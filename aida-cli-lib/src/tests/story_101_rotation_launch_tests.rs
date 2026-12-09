@@ -843,3 +843,100 @@ exit 0
     let lines = generations(&fx);
     assert_eq!(lines.len(), 1, "no child spawned after the refusal");
 }
+
+#[test]
+fn story_985_agent_launcher_effort_argv() {
+    use aida_core::vendors::{profile, LaunchVendor};
+
+    let fx = fixture("exit 99");
+    let root = &fx.project;
+    let home = root.to_str().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home), ("CODEX_HOME", home)]);
+    let plan = plan(root, None, None);
+    #[rustfmt::skip]
+    let cases = [
+        (LaunchVendor::Claude, vec!["--effort", "low", "--effort=medium"], ["--effort", "high"]),
+        (LaunchVendor::Agy, vec!["--effort=medium"], ["--effort", "high"]),
+        (LaunchVendor::Codex, vec!["-c", "model_reasoning_effort='low'", "--config", "model_reasoning_effort = \"medium\"", "--effort", "low", "--effort=medium"], ["-c", "model_reasoning_effort=high"]),
+    ];
+    for (vendor, configured, explicit) in cases {
+        let profile = profile(vendor);
+        for settings in [&[][..], &configured] {
+            let mut defaults = vec!["--verbose"];
+            defaults.extend_from_slice(settings);
+            defaults.extend(["--example", "keep"]);
+            let name = profile.launch_name;
+            let body = format!(
+                "[agents]\nmcp = 'native'\n[agents.{name}]\ndefault_flags = {defaults:?}\n"
+            );
+            std::fs::write(root.join(".aida/agents.toml"), body).unwrap();
+            for with_effort in [false, true] {
+                let mut config = AgentLaunchConfig {
+                    agent_type: profile.launch_name,
+                    binary: profile.executable,
+                    prompt_style: profile.interactive_prompt,
+                    ..claude_config(None)
+                };
+                let separator = (vendor != LaunchVendor::Agy).then_some("--");
+                let extra = separator.map(String::from).into_iter().collect();
+                let flags = AgentDefaultFlagOptions::new(true, extra, None)
+                    .with_effort(with_effort.then(|| "high".into()));
+                apply_agent_default_flags(&mut config, root, flags, false).unwrap();
+                let prompt = config.prompt_style.expand("fixture prompt".into());
+                let (_, args) =
+                    resolved_agent_program_and_args(&fx.binary, &config, &plan, &prompt, false)
+                        .unwrap();
+                let mut expected = defaults.clone();
+                if with_effort {
+                    expected.splice(1..1 + settings.len(), []);
+                    expected.extend(explicit);
+                }
+                expected.extend(separator);
+                expected.extend(prompt.iter().map(String::as_str));
+                assert_eq!(args, expected);
+                if vendor == LaunchVendor::Codex && with_effort {
+                    let flags = &config.default_args[..config.default_args.len() - 1];
+                    agent_codex_background::refuse_posture_overrides(flags).unwrap();
+                    let args = agent_codex_background::exec_args(flags, &prompt);
+                    #[rustfmt::skip]
+                    assert_eq!(args, ["--verbose", "--example", "keep", "-c",
+                        "model_reasoning_effort=high", "exec", "--json", "--", "fixture prompt"]);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn story_985_rotation_retains_effort() {
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let fx = fixture(
+        r#"
+printf '%s\n' "$@" >> "$AIDA_PROJECT_ROOT/argv.log"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
+exit 0
+"#,
+    );
+    let mut plan = plan(&fx.project, None, None);
+    plan.native_session_id = agent_native_session_id_for_new("claude");
+    let mut config = claude_config(plan.native_session_id.as_deref());
+    let flags = AgentDefaultFlagOptions::new(false, vec![], None).with_effort(Some("high".into()));
+    apply_agent_default_flags(&mut config, &fx.project, flags, false).unwrap();
+    let supervision = Supervision {
+        policy: quick(),
+        on_gap: &mut |_| {},
+        tick: &mut || panic!("unexpected wait"),
+    };
+    #[rustfmt::skip]
+    let result = run_rotating_agent(
+        &fx.binary, &config, &plan, None, &["first prompt".into()], None,
+        false, false, None, supervision, || {},
+    ).unwrap();
+    assert!(matches!(result, RotationOutcome::Exited(status) if status.success()));
+    let log = std::fs::read_to_string(fx.project.join("argv.log")).unwrap();
+    let (first, second) = log.split_once("first prompt\n").unwrap();
+    for generation in [first, second] {
+        assert_eq!(generation.matches("--effort\nhigh\n").count(), 1, "{log}");
+    }
+    assert!(second.contains("You were relaunched"), "{log}");
+}

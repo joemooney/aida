@@ -40,6 +40,26 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
     };
     let options = command.options();
     let name = vendor.as_str();
+    // trace:STORY-B6B1278890774EF993D2EBC327862470-985 | ai:codex
+    if let Some(level) = options.effort.as_deref() {
+        if let AgentNewCommand::Antigravity { uncontained, .. } = command {
+            anyhow::ensure!(
+                !uncontained,
+                "--effort cannot be combined with --uncontained"
+            );
+        }
+        let vendor = review_runner::review_vendor(name)?;
+        anyhow::ensure!(
+            vendor.efforts.contains(&level),
+            "unknown effort {level:?} for {name}; valid levels: {}",
+            vendor.efforts.join(", ")
+        );
+        let extra = &options.extra_flags;
+        anyhow::ensure!(
+            !(0..extra.len()).any(|i| vendor.effort_arg_count(&extra[i..]) > 0),
+            "--effort conflicts with an effort setting in --extra-flag; give only one"
+        );
+    }
     let is_claude = vendor == LaunchVendor::Claude;
     let is_codex = vendor == LaunchVendor::Codex;
     let is_agy = vendor == LaunchVendor::Agy;

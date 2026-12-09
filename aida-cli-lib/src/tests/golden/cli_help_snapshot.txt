@@ -18745,6 +18745,9 @@ Options:
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
+      --effort <LEVEL>
+          Set the reasoning level for this launch
+
       --sandbox
           Launch Claude in contained mode. Other vendors refuse this option
 
@@ -18912,6 +18915,9 @@ Options:
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
+      --effort <LEVEL>
+          Set the reasoning level for this launch
+
       --sandbox
           Launch Claude in contained mode. Other vendors refuse this option
 
@@ -19071,6 +19077,9 @@ Options:
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --effort <LEVEL>
+          Set the reasoning level for this launch
 
       --sandbox
           Launch Claude in contained mode. Other vendors refuse this option
@@ -52465,6 +52474,11 @@ Working on aida itself
         "help": "Optional human-readable description of this agent session"
       },
       {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Set the reasoning level for this launch"
+      },
+      {
         "name": "extra-flag",
         "takes_value": true,
         "help": "Append one additional raw flag to the spawned vendor argv"
@@ -52662,6 +52676,11 @@ Working on aida itself
         "help": "Optional human-readable description of this agent session"
       },
       {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Set the reasoning level for this launch"
+      },
+      {
         "name": "extra-flag",
         "takes_value": true,
         "help": "Append one additional raw flag to the spawned vendor argv"
@@ -52857,6 +52876,11 @@ Working on aida itself
         "name": "description",
         "takes_value": true,
         "help": "Optional human-readable description of this agent session"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Set the reasoning level for this launch"
       },
       {
         "name": "extra-flag",
