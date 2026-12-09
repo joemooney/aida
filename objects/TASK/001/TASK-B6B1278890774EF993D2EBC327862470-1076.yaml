@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-11-29T12:09:02.426922075Z
+modified_at: 2026-12-09T13:07:08.258303235Z
 req_type: Task
 tags:
 - track:integration
@@ -25,6 +25,13 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:09:02.426922075Z
   modified_at: 2026-11-29T12:09:02.426922075Z
+- id: 01a25aea-3630-75c1-be38-f2df6900b91f
+  author: joe
+  content: 'INTEGRATION TRIAGE 2026-12-09 06:20 MST (main bfaab2084fa): needs a sketch (advisor signoff before code). Target/overlay cleanup is still report-only on main. The sketch must say how a live overlay user is detected, that doubt keeps the overlay, and how deletion stays inside target/. Disk growth is about 47 GiB/day. Next after BUG-2885 (advisor 06:22).'
+  created_at: 2026-12-09T13:07:08.258303235Z
+  modified_at: 2026-12-09T13:07:08.258303235Z
+  session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
