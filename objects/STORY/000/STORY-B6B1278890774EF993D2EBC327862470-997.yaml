@@ -1,0 +1,36 @@
+id: 01a25a33-2cd3-7f61-8e12-a7c5957bde84
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-997
+title: 'Review PR-5578: [AI:claude] chore(integration): a landing refuses if the environment selects another repository [promotion 134] (Refs TASK-4367)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-134`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5578>
+  - Branch: `promote/integration-134` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4367
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5578` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T09:47:12.979038990Z
+modified_at: 2026-12-09T09:47:12.979038990Z
+req_type: Story
+filed_at:
+  code_sha: 31f6f5f72d905463adadc56f24a4ede62437069e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e4ed3b052af
+  vendor: claude
+  session: 01a25991-f259-7f72-a580-da26736170e3
+  harness_version: 2.1.340 (Claude Code)
