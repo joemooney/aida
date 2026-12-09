@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T01:48:45.112506132Z
+modified_at: 2026-12-09T02:51:42.314786098Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1022,10 +1022,10 @@ comments:
   harness_version: 2.1.340 (Claude Code)
 - id: 01a2587d-2124-78a1-952e-039e71a7d0ad
   author: dirtlab
-  content: |-
+  content: |
     ## Implementer self-review
 
-    Reviewed HEAD 5766e4728925c1f710f2c99abf32054b3c7377a9, the merge-base diff, and the pending native worktree diff. The pending diff is 380 changed lines against origin/main, with no untracked additions. The host will create the slice B follow-up commit.
+    Reviewed HEAD: 5766e4728925c1f710f2c99abf32054b3c7377a9, the merge-base diff, and the pending native worktree diff. The pending diff is 380 changed lines against origin/main, with no untracked additions. The host will create the slice B follow-up commit.
 
     AC1: [evidence: behavioral-test] The verified train checks for a readable base retarget before transport at aida-cli-lib/src/pr_train_verified.rs:151. The merge_verified fixture at aida-cli-lib/src/tests/bug2406_train_tests.rs:1104 asserts the refusal, zero merge requests and zero diagnostic records. The shared gate retains its existing retarget check and caller routing.
 
@@ -1033,9 +1033,13 @@ comments:
 
     The deep pass checked filename canonicalization, malformed or oversized record input, zero and multiple records, and the concurrency boundary. Each directory is opened relative to its verified parent. Staging uses exclusive temporary files in the pinned directory, and Doctor checks whether the record changed while probing before it removes it. The diagnostic call sites preserve their refusal and transport paths. The gate inventory has one diagnostic leaf and grants no merge authority. Independent review, FULL CI, the current hold, and Joe's approval remain pending.
 
-    Formatting exited 0, the ratchet manifest matched 381 tests, all seven structural-guard tests passed, the store-writer inventory reconciled 4,077 sites, all 56 CI-guard tests passed, and make check-ci-fast reported 48 gates passed. The first broad Rust run passed 672 tests, including the new train and landing regressions and BUG-2735. The BUG-1749 and BUG-2185 subprocess fixtures needed the matching CLI binary, which is queued. The scan-limit fixture failed while populating via the best-effort writer and now seeds timestamped rows directly. The final Rust rerun and removal checks are pending at this self-review checkpoint.
+    Formatting exited 0, the ratchet manifest matched 381 tests, all seven structural-guard tests passed, and the store-writer inventory reconciled 4,077 sites. All 56 CI-guard tests and all 80 gate-path and command-registry tests passed. The final restored-source targeted run exited 0 with 673 passed, including BUG-2735, with the two BUG-1749 subprocess tests skipped because the frozen tree lacks Git metadata. The same subprocess commands against the built main binary at ebfb687ef0 under an equivalent frozen-tree mount reproduced both missing report assertions. FULL CI still needs to show both BUG-1749 tests and BUG-2735 green.
+
+    All three removal checks failed at their intended assertions. Without the .aida check, the other checkout's count changed from three to four. Without train recording, the first unreadable final base produced no record. Without the two-read stop, the scanner probed 99 changes with two expected. The initial symlink removal check stopped at a transient fixture setup error, so Doctor fixtures now seed their timestamped histories directly. Writers explicitly release the directory lock before closing the handle. I verified that the patch was restored byte-for-byte.
+
+    The final make check-ci-fast run exited 0 with 48 gates passed. The final Rust run pinned tree e570d4e59d7f1b14e60a4d7e5639782f7f690154.
   created_at: 2026-12-09T01:48:45.112506132Z
-  modified_at: 2026-12-09T01:48:45.112506132Z
+  modified_at: 2026-12-09T02:51:42.314786020Z
   session_id: 01a258574a9b
   harness_version: codex-cli 0.167.0
 history:
@@ -1240,6 +1244,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a258b6-c98d-73c1-8f65-cdeccf2cdb4e
+  author: dirtlab
+  timestamp: 2026-12-09T02:51:43.885467490Z
+  session_id: 01a258574a9b
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
