@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T14:55:34.281567063Z
+modified_at: 2026-12-09T14:55:41.939265252Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1005,6 +1005,15 @@ history:
   session_id: 01a25b044214
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a25b4d-9a7e-7002-8d4f-5f149edc2a3c
+  author: joe
+  timestamp: 2026-12-09T14:55:42.206010658Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
