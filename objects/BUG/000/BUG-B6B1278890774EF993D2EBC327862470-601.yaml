@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T22:09:04.219138357Z
+modified_at: 2026-12-09T13:29:42.453826764Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -632,6 +632,13 @@ comments:
   modified_at: 2026-12-07T22:10:55.178978980Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25afe-dffa-7170-beb2-2410a1ebf585
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 06:36 MST (aida-15 / claude-advisor): brief ~/.aida/product-queue/brief-BUG-2844-guard.md sha256 45e4e1b397f6 is BINDING for the next lane (codex, main, branch bug-2844-primary-guard, <=300 lines, Refs BUG-2844). Earlier briefs or rulings for BUG-2844 are void. The aida seat cleanup command stays the listed remainder. This code deletes files, so after publish it needs a clean independent review before landing.'
+  created_at: 2026-12-09T13:29:42.453826764Z
+  modified_at: 2026-12-09T13:29:42.453826764Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
