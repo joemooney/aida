@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T12:45:01.100668414Z
+modified_at: 2026-12-09T13:30:43.750762309Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -41,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:1be1ec0d
 - deferred-comment:finding-hash:269135f2
 - deferred-comment:finding-hash:2a79f8ba
+- deferred-comment:finding-hash:2ddde660
 - deferred-comment:finding-hash:3073a884
 - deferred-comment:finding-hash:34907cf9
 - deferred-comment:finding-hash:34ba3081
@@ -98,6 +99,7 @@ tags:
 - deferred-comment:finding-hash:dcee2c0c
 - deferred-comment:finding-hash:e452101f
 - deferred-comment:finding-hash:e539f32e
+- deferred-comment:finding-hash:e66e02a7
 - deferred-comment:finding-hash:e71a1804
 - deferred-comment:finding-hash:ee08ed56
 - deferred-comment:finding-hash:f1c5a0f1
@@ -1933,6 +1935,30 @@ comments:
   modified_at: 2026-12-09T12:45:01.100668414Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25aff-cde3-7992-bc99-a2b44261d1cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2ddde660
+
+    from-review:PR-5592
+    Reviewed sha: 9b9c27cf70b1b3b158f3f019c261d20fdeb3bc3b
+
+    Deferred follow-up already tracked on STORY-HOME-924 in comments[132] and [137]. aida-cli-lib/src/review_prepare.rs:8331–8340,8373–8388 stores the canonical candidate, so automatic startup or selection can give a symlink-discovered report a grant. The PR body invokes the advisor's line-cap deferral for discovery provenance. Preserve provenance through deduplication and verify both discovery entry points before using the grant for publication.
+  created_at: 2026-12-09T13:30:43.555325722Z
+  modified_at: 2026-12-09T13:30:43.555325722Z
+  session_id: 01a25afca641
+- id: 01a25aff-cea6-7160-8083-17b1eb990421
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e66e02a7
+
+    from-review:PR-5592
+    Reviewed sha: 9b9c27cf70b1b3b158f3f019c261d20fdeb3bc3b
+
+    Deferred follow-up. aida-cli-lib/src/review_prepare.rs:8272–8305 still inspects candidate bytes with path metadata followed by blocking read_to_string, before the new loader is called at aida-cli-lib/src/review_ui.rs:1146–1155,1187–1189. Startup still has a separate read, with no descriptor-bound size or type enforcement for discovery's read. Pinned main 07fb49ea987588701102156f230ac0aaaaf0024c has the same discovery path. Use a bounded nonblocking descriptor for discovery or omit counts until the report is loaded.
+  created_at: 2026-12-09T13:30:43.750758340Z
+  modified_at: 2026-12-09T13:30:43.750758340Z
+  session_id: 01a25afca641
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
