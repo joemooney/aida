@@ -336,6 +336,46 @@ pub struct WaiverAuditSummary {
     pub malformed_waivers: Vec<MalformedWaiver>,
 }
 
+// trace:STORY-3765 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FinderProvenance {
+    pub agent: Option<String>,
+    pub effort: Option<String>,
+    pub model: Option<String>,
+    pub program: Option<String>,
+}
+
+// trace:STORY-3765 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AdversarialProvenance {
+    pub enabled: bool,
+    pub challenger_agent: Option<String>,
+    pub challenger_effort: Option<String>,
+    pub challenger_model: Option<String>,
+    pub challenger_program: Option<String>,
+}
+
+// trace:STORY-3765 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CodegraphProvenance {
+    pub active: bool,
+    pub status: String,
+}
+
+// trace:STORY-3765 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RunProvenance {
+    pub aida_version: String,
+    pub aida_git_sha: String,
+    pub confinement_mode: String,
+    pub finder: FinderProvenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_finder: Option<FinderProvenance>,
+    pub follow_up: bool,
+    pub adversarial: AdversarialProvenance,
+    pub codegraph: CodegraphProvenance,
+}
+
 /// Complete output of `aida review prepare`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReviewPreparationBundle {
@@ -386,6 +426,10 @@ pub struct ReviewPreparationBundle {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waivers: Option<WaiverAuditSummary>,
+    /// Non-secret execution provenance (build identity, confinement, finders, challenger, CodeGraph).
+    // trace:STORY-3765 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_provenance: Option<RunProvenance>,
 }
 
 impl ReviewPreparationBundle {
@@ -681,10 +725,16 @@ fn review_prepare(
     )?;
 
     let parent_env = Environment::capture().to_pairs();
-    let codegraph_context = if args.no_codegraph {
-        None
+    let (codegraph_db, codegraph_status) = if args.no_codegraph {
+        (None, "disabled_flag")
+    } else if inventory.reviewable_files.is_empty() {
+        (None, "skipped_empty_inventory")
     } else {
+        resolve_trusted_codegraph_db_with_status(&project_root)
+    };
+    let codegraph_context = codegraph_db.and_then(|db| {
         build_codegraph_review_context(
+            &db,
             &project_root,
             &mode,
             merge_base.as_deref(),
@@ -692,7 +742,7 @@ fn review_prepare(
             &inventory,
             &excludes,
         )
-    };
+    });
     let prepare_elapsed_ms = prepare_start.elapsed().as_millis() as u64;
     let verify_start = std::time::Instant::now();
 
@@ -726,6 +776,11 @@ fn review_prepare(
     let mut second_finder_program_path = None;
     let mut finder_model_name = None;
     let mut finder_effort_name = None;
+    let mut confinement_mode = "prepare-only";
+    let mut second_finder_meta: Option<(String, Option<String>, Option<String>)> = None;
+    let mut challenger_model_name = None;
+    let mut challenger_program_path = None;
+    let mut effective_follow_up_used = false;
     // Producers of the findings that could read local files, by name: they
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
@@ -776,6 +831,13 @@ fn review_prepare(
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
+        confinement_mode = if call.runner_cmd_set() {
+            "custom-runner"
+        } else if call.vendor().is_some_and(|v| v.confinement_verified) {
+            "bwrap-zero-tool"
+        } else {
+            "bwrap-unverified"
+        };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
         let prompt = |batch: &ReviewBatch| {
@@ -854,6 +916,14 @@ fn review_prepare(
         )?;
         let pass = challenge.as_ref().map(|(pass, _)| pass);
         let second_pass = second_finder_call.as_ref();
+        second_finder_meta = second_pass.map(|sf| {
+            (
+                sf.label().to_owned(),
+                sf.tuning.effort().map(str::to_owned),
+                sf.tuning.model().map(str::to_owned),
+            )
+        });
+        challenger_model_name = pass.and_then(|p| p.tuning.model().map(str::to_owned));
         let passes = [
             Some(call.vendor()),
             second_pass.map(|p| p.vendor()),
@@ -909,6 +979,7 @@ fn review_prepare(
             &inventory,
         )?;
         let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
+        effective_follow_up_used = effective_follow_up;
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
             run_sibling_followup_pass(
                 &call,
@@ -940,6 +1011,7 @@ fn review_prepare(
         finder_program_path = metrics.finder_program.clone();
         second_finder_program_path = metrics.second_finder_program.clone();
         let executed_challenger_program = metrics.challenger_program.clone();
+        challenger_program_path = executed_challenger_program.clone();
         runner_metrics = metrics;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
@@ -1119,6 +1191,39 @@ fn review_prepare(
         Some(waiver_audit)
     };
 
+    let scrub =
+        |v: Option<String>| v.map(|s| RunnerCall::redact_credentials_in_env(&parent_env, &s));
+    let adv = adversarial.as_ref();
+    let run_provenance = RunProvenance {
+        aida_version: env!("CARGO_PKG_VERSION").to_string(),
+        aida_git_sha: crate::BUILD_GIT_SHA.to_string(),
+        confinement_mode: confinement_mode.to_string(),
+        finder: FinderProvenance {
+            agent: scrub(finder_agent_name.clone()),
+            effort: scrub(finder_effort_name.clone()),
+            model: scrub(finder_model_name.clone()),
+            program: scrub(program_basename(finder_program_path.as_deref())),
+        },
+        second_finder: second_finder_meta.map(|(agent, effort, model)| FinderProvenance {
+            agent: scrub(Some(agent)),
+            effort: scrub(effort),
+            model: scrub(model),
+            program: scrub(program_basename(second_finder_program_path.as_deref())),
+        }),
+        follow_up: effective_follow_up_used,
+        adversarial: AdversarialProvenance {
+            enabled: adv.is_some(),
+            challenger_agent: scrub(adv.and_then(|a| a.challenger_agent.clone())),
+            challenger_effort: scrub(adv.and_then(|a| a.challenger_effort.clone())),
+            challenger_model: scrub(challenger_model_name),
+            challenger_program: scrub(program_basename(challenger_program_path.as_deref())),
+        },
+        codegraph: CodegraphProvenance {
+            active: codegraph_context.is_some(),
+            status: codegraph_status.to_string(),
+        },
+    };
+
     let mut bundle = ReviewPreparationBundle {
         mode,
         base_ref,
@@ -1139,6 +1244,7 @@ fn review_prepare(
         propose_fixes: propose_fixes_summary,
         saved_sarif_path: None,
         waivers,
+        run_provenance: Some(run_provenance),
     };
 
     // trace:STORY-3120 | ai:codex
@@ -1326,6 +1432,7 @@ fn review_prepare(
             bundle.merge_base.as_deref(),
             finder_agent_name.as_deref(),
         );
+        attach_run_provenance_sarif_telemetry(&mut report, bundle.run_provenance.as_ref());
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {
             write_output(&project_root, path, &sarif_pretty)
@@ -7879,6 +7986,33 @@ pub(crate) fn attach_standard_sarif_telemetry(
     }
 }
 
+/// Extract the bare program file name only (never a directory path or CLI arguments).
+// trace:STORY-3765 | ai:antigravity
+fn program_basename(raw: Option<&str>) -> Option<String> {
+    let tok = raw?.trim().split_whitespace().next()?;
+    let name = Path::new(tok).file_name()?.to_str()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+// trace:STORY-3765 | ai:antigravity
+fn attach_run_provenance_sarif_telemetry(
+    report: &mut serde_json::Value,
+    provenance: Option<&RunProvenance>,
+) {
+    let Some(val) = provenance.and_then(|p| serde_json::to_value(p).ok()) else {
+        return;
+    };
+    if !report["runs"][0]["properties"].is_object() {
+        report["runs"][0]["properties"] = serde_json::json!({});
+    }
+    if !report["runs"][0]["properties"]["aidaTelemetry"].is_object() {
+        report["runs"][0]["properties"]["aidaTelemetry"] = serde_json::json!({});
+    }
+    if let Some(obj) = report["runs"][0]["properties"]["aidaTelemetry"].as_object_mut() {
+        obj.insert("run_provenance".into(), val);
+    }
+}
+
 // trace:STORY-3120 | ai:antigravity
 #[allow(clippy::too_many_arguments)]
 fn build_review_telemetry_record(
@@ -8492,9 +8626,17 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
 /// from:
 ///   1. The operator's primary worktree `<primary>/.codegraph/codegraph.db` when `primary != checkout`, or
 ///   2. `[codegraph] db = "/abs/path"` in `~/.aida/config.toml`.
-// trace:STORY-3120 | ai:antigravity
+// trace:STORY-3120 STORY-3765 | ai:antigravity
+#[cfg(test)]
 fn resolve_trusted_codegraph_db(checkout: &Path) -> Option<PathBuf> {
-    let checkout_real = checkout.canonicalize().ok()?;
+    resolve_trusted_codegraph_db_with_status(checkout).0
+}
+
+// trace:STORY-3120 STORY-3765 | ai:antigravity
+fn resolve_trusted_codegraph_db_with_status(checkout: &Path) -> (Option<PathBuf>, &'static str) {
+    let Ok(checkout_real) = checkout.canonicalize() else {
+        return (None, "not_found");
+    };
     let accept = |candidate: PathBuf| -> Option<PathBuf> {
         if !candidate.is_absolute() {
             return None;
@@ -8510,12 +8652,15 @@ fn resolve_trusted_codegraph_db(checkout: &Path) -> Option<PathBuf> {
         Some(real)
     };
 
+    let mut skipped_same = false;
     let primary = crate::main_worktree_root_from(checkout);
     if let Ok(primary_real) = primary.canonicalize() {
         if primary_real != checkout_real {
             if let Some(db) = accept(primary_real.join(".codegraph/codegraph.db")) {
-                return Some(db);
+                return (Some(db), "trusted_primary_worktree");
             }
+        } else if std::fs::symlink_metadata(checkout_real.join(".codegraph/codegraph.db")).is_ok() {
+            skipped_same = true;
         }
     }
 
@@ -8529,21 +8674,27 @@ fn resolve_trusted_codegraph_db(checkout: &Path) -> Option<PathBuf> {
                     .and_then(|d| d.as_str())
                 {
                     if let Some(db) = accept(PathBuf::from(db_str.trim())) {
-                        return Some(db);
+                        return (Some(db), "trusted_user_config");
                     }
                 }
             }
         }
     }
 
-    None
+    let st = if skipped_same {
+        "skipped_same_checkout"
+    } else {
+        "not_found"
+    };
+    (None, st)
 }
 
 /// Query the operator's trusted CodeGraph SQLite index in read-only mode to enrich
 /// the review preparation bundle and batch prompts with AST symbol definitions, inbound
 /// cross-file callers (highlighting callers untouched by this diff), and outbound callees.
-// trace:STORY-3120 | ai:antigravity
+// trace:STORY-3120 STORY-3765 | ai:antigravity
 fn build_codegraph_review_context(
+    db_path: &Path,
     project_root: &Path,
     mode: &str,
     merge_base: Option<&str>,
@@ -8556,7 +8707,6 @@ fn build_codegraph_review_context(
     if inventory.reviewable_files.is_empty() {
         return None;
     }
-    let db_path = resolve_trusted_codegraph_db(project_root)?;
     let conn = Connection::open_with_flags(
         &db_path,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -12461,6 +12611,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             propose_fixes: None,
             saved_sarif_path: None,
             waivers: None,
+            run_provenance: None,
         };
         let forge = crate::forge::fake::RecordingForge::new();
         post_review_comment(&forge, 42, &bundle, "out.md").unwrap();
@@ -12567,6 +12718,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             propose_fixes: None,
             saved_sarif_path: None,
             waivers: None,
+            run_provenance: None,
         };
         let full = render_bundle_markdown(&bundle);
         assert!(full.chars().count() > 70_000, "{}", full.len());
@@ -13281,6 +13433,147 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         assert!(md.contains("this is not a pass"), "{md}");
         assert!(md.contains("**Passed**: not applicable"), "{md}");
         assert!(!md.contains("`true`"), "{md}");
+    }
+
+    // trace:STORY-3765 | ai:antigravity
+    #[test]
+    fn story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let bn = program_basename(Some("/home/alice/.local/bin/codex --api-key=TOK"));
+        assert_eq!(
+            (bn, program_basename(Some("/"))),
+            (Some("codex".into()), None)
+        );
+        let td = tempfile::tempdir().unwrap();
+        let (pri, lnk) = (td.path().join("pri"), td.path().join("lnk"));
+        let (bin, hm) = (td.path().join("bin"), td.path().join("hm"));
+        for d in [&pri, &bin, &hm] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        git_text(&pri, &["init", "-q"]).unwrap();
+        for body in ["pub fn f() -> i32 { 1 }\n", "pub fn f() -> i32 { 2 }\n"] {
+            std::fs::write(pri.join("lib.rs"), body).unwrap();
+            git_text(&pri, &["add", "."]).unwrap();
+            crate::test_git::commit_fixture(&pri);
+        }
+        let base = git_text(&pri, &["rev-parse", "HEAD~1"]).unwrap();
+        let path = format!("{}:/usr/bin:/bin", bin.display());
+        let sh = "#!/bin/sh\ninp=$(cat)\nif echo \"$inp\" | grep -q 'challenger'; then\n\
+                  echo '{\"verdicts\":[{\"index\":0,\"verdict\":\"reproduced\",\"reason\":\"ok\"}]}'\n\
+                  else\n\
+                  echo '{\"files\":[{\"path\":\"lib.rs\",\"status\":\"reviewed\"}],\"findings\":[{\"path\":\"lib.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"m\",\"existing_code\":\"pub fn f() -> i32 { 2 }\"}]}'\n\
+                  fi\n";
+        for n in ["codex", "claude"] {
+            crate::test_exec::write_executable(&bin.join(n), sh);
+        }
+        crate::launch::review_runner::passthrough_bwrap(&bin);
+        let envs = [
+            ("PATH", Some(path.as_str())),
+            ("HOME", Some(hm.to_str().unwrap())),
+            ("OPENAI_API_KEY", Some("SECRET_CANARY_960")),
+        ];
+        let _env = crate::test_env::AmbientGuard::hermetic_and(&pri, None, &envs);
+        let cg = |p: &Path| resolve_trusted_codegraph_db_with_status(p).1;
+        assert_eq!(cg(&pri), "not_found");
+        let db = pri.join(".codegraph/codegraph.db");
+        std::fs::create_dir_all(db.parent().unwrap()).unwrap();
+        let c = rusqlite::Connection::open(&db).unwrap();
+        c.execute_batch(
+            "CREATE TABLE nodes (id TEXT PRIMARY KEY, kind TEXT, name TEXT, file_path TEXT, start_line INTEGER, end_line INTEGER, signature TEXT);
+             CREATE TABLE edges (source TEXT, target TEXT, kind TEXT, line INTEGER);
+             INSERT INTO nodes VALUES ('n1','function','f','lib.rs',1,1,'pub fn f() -> i32');",
+        )
+        .unwrap();
+        drop(c);
+        assert_eq!(cg(&pri), "skipped_same_checkout");
+        let ext = td.path().join("ext.db");
+        std::fs::copy(&db, &ext).unwrap();
+        let ucfg = hm.join(".aida/config.toml");
+        std::fs::create_dir_all(ucfg.parent().unwrap()).unwrap();
+        std::fs::write(&ucfg, format!("[codegraph]\ndb = {:?}\n", ext)).unwrap();
+        assert_eq!(cg(&pri), "trusted_user_config");
+        std::fs::remove_file(&ucfg).unwrap();
+        let lnks = lnk.to_str().unwrap();
+        git_text(&pri, &["worktree", "add", "-q", "-b", "wt", lnks]).unwrap();
+        assert_eq!(cg(&lnk), "trusted_primary_worktree");
+        let run = |root: &Path, mut a: ReviewPrepareArgs, sarif: Option<&str>, ok: bool| {
+            let st = Storage::new(root.join(".aida-store"));
+            if a.from.is_none() {
+                a.from = Some(base.trim().into());
+            }
+            (a.json, a.write, a.sarif) = (true, Some("b.json".into()), sarif.map(Into::into));
+            assert_eq!(handle_review_prepare_in_root(root, &a, &st).is_ok(), ok);
+            let jb = std::fs::read_to_string(root.join("b.json")).unwrap();
+            let j: serde_json::Value = serde_json::from_str(&jb).unwrap();
+            let sp = sarif.unwrap_or_else(|| j["saved_sarif_path"].as_str().unwrap());
+            let sb = std::fs::read_to_string(root.join(sp)).unwrap();
+            assert!(!jb.contains("SECRET_CANARY_960") && !sb.contains("SECRET_CANARY_960"));
+            (j, serde_json::from_str::<serde_json::Value>(&sb).unwrap())
+        };
+        fn tel(s: &serde_json::Value) -> &serde_json::Value {
+            &s["runs"][0]["properties"]["aidaTelemetry"]
+        }
+        let a1 = ReviewPrepareArgs {
+            run_review: true,
+            no_codegraph: true,
+            agent: Some("codex".into()),
+            model: Some("SECRET_CANARY_960".into()),
+            ..Default::default()
+        };
+        let (j1, s1) = run(&pri, a1.clone(), Some("b.sarif"), true);
+        let p1 = &j1["run_provenance"];
+        assert_eq!(p1["aida_version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(p1["aida_git_sha"], crate::BUILD_GIT_SHA);
+        assert!(p1["confinement_mode"] == "bwrap-zero-tool");
+        assert!(p1["finder"]["model"] == "[REDACTED]" && p1["finder"]["program"] == "codex");
+        assert!(p1.get("second_finder").is_none() && p1["follow_up"] == false);
+        assert!(p1["adversarial"]["enabled"] == false && p1["codegraph"]["active"] == false);
+        assert!(p1["codegraph"]["status"] == "disabled_flag" && tel(&s1)["agent"] == "codex");
+        assert_eq!(tel(&s1)["run_provenance"], *p1);
+        let (_, s1a) = run(&pri, a1, None, true);
+        assert_eq!(tel(&s1a)["run_provenance"], *p1);
+        let dual = ReviewPrepareArgs {
+            run_review: true,
+            adversarial: true,
+            follow_up: true,
+            agent: Some("codex".into()),
+            second_finder: Some("claude".into()),
+            challenger_agent: Some("claude".into()),
+            ..Default::default()
+        };
+        let (j2, s2) = run(&lnk, dual.clone(), Some("b.sarif"), true);
+        let (p2, a2) = (&j2["run_provenance"], &j2["run_provenance"]["adversarial"]);
+        assert!(p2["finder"]["model"].is_null() && p2["second_finder"]["agent"] == "claude");
+        assert!(p2["second_finder"]["program"] == "claude" && p2["follow_up"] == true);
+        assert!(a2["enabled"] == true && a2["challenger_program"] == "claude");
+        assert!(a2["challenger_model"].is_null() && tel(&s2)["run_provenance"] == *p2);
+        assert!(
+            p2["codegraph"]["active"] == true
+                && p2["codegraph"]["status"] == "trusted_primary_worktree"
+        );
+        let (j3, _) = run(&pri, dual, Some("b.sarif"), true);
+        assert!(j3["run_provenance"]["codegraph"]["active"] == false);
+        assert_eq!(
+            j3["run_provenance"]["codegraph"]["status"],
+            "skipped_same_checkout"
+        );
+        let empty = ReviewPrepareArgs {
+            from: Some("HEAD".into()),
+            to: Some("HEAD".into()),
+            ..Default::default()
+        };
+        let (je, se) = run(&lnk, empty, Some("e.sarif"), false);
+        assert!(je["run_provenance"]["codegraph"]["active"] == false);
+        assert_eq!(
+            je["run_provenance"]["codegraph"]["status"],
+            "skipped_empty_inventory"
+        );
+        assert_eq!(
+            tel(&se)["run_provenance"]["codegraph"],
+            je["run_provenance"]["codegraph"]
+        );
     }
 
     // trace:STORY-3120 | ai:antigravity
