@@ -1,0 +1,19 @@
+{
+  "id": "1c716b6a-a798-4913-b5a3-010acfda826d",
+  "thread_id": "1c716b6a-a798-4913-b5a3-010acfda826d",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796840115390,
+  "body": "pushed: #5602 @85bfabd387d\n\nFinal shrink round on story-home-924-pr2b2a2-synced-scopes addressing the 10:08 MST ruling:\n1. Reserved prefix lstats .aida/reviews/.synced-scopes (+ open_dir confinement) first; if it is a symlink or not a real dir, does not canonicalize into its target. Fixture tests symlink AT .synced-scopes -> repo/reports and -> repo root (reports/run.sarif discovers, opens, and writes its normal sidecar), while keeping the existing symlink-into-real-reserved-dir refusal.\n2. Ownership marker .aida-owned-<scope>.mark is written only after replace_confined_bytes publishes the sidecar under the exclusive flock, recording dev:ino. GET and locked POST adopt only on exact single-link RegularFile dev:ino match; mismatch or missing sidecar warns + refuses 422 without modifying files. Fixtures cover held-lock failed first save + later unrelated file, replaced sidecar (new inode), and missing sidecar.\n\nMust-fail verified for Item 1, Item 2a (dev:ino check), and Item 2b (no pre-lock marker): all 3 failed (rc=101) -> restored -> passed.\nDiff vs main: 315+ / 17- = 332 changed lines (+48 vs 215c5d5b885, cap +50).\nVerification: review_line_comments + story_home924 8/8, aida-ci-guards 56/56, make check-ci-fast 48/48.",
+  "subject": "pushed: #5602 @85bfabd387d",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
