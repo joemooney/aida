@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '21:15 advisor-125 after rotation: 11 open PRs. Landing jobs armed for #5550, #5485, #5534 (full CI running). #5553 ruled minor, its hold clears after fast compile. Reviews running for #5554 and #5549 (new head c8381f186f2). dell1: BUG-2910 running; --effort allowed to start. Old relay folders from October are dead and ignored. Nothing waits on Joe.'
+due_since: 2026-12-09T05:18:07.323570064Z
+due_reason: every 1h
