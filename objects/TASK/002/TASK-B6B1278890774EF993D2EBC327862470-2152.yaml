@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T05:29:56.032064762Z
+modified_at: 2026-12-09T05:31:17.566814217Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -376,6 +376,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4355-signal-cases` at head `8bc9d3a128be280e5cd4baca1a9179dbf6a6024a`.'
   created_at: 2026-12-09T05:29:56.032060979Z
   modified_at: 2026-12-09T05:29:56.032060979Z
+  session_id: 01a259213e6f
+- id: 01a25948-debe-7dd3-a624-fc78f89c5e0f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4355-signal-cases` at head `unavailable`.'
+  created_at: 2026-12-09T05:31:17.566808196Z
+  modified_at: 2026-12-09T05:31:17.566808196Z
   session_id: 01a259213e6f
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
