@@ -549,3 +549,53 @@ fn bug_2752_remote_policy_refuses_until_published() {
         ContainmentPosture::Native
     );
 }
+
+// trace:TASK-4366 | ai:claude
+#[cfg(unix)]
+#[test]
+fn task_4366_contained_codex_refusal_names_the_failed_config_read() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let [root, bin] = ["project", "bin"].map(|name| tmp.path().join(name));
+    std::fs::create_dir_all(&bin).unwrap();
+    std::os::unix::fs::symlink("/bin/sh", bin.join("codex")).unwrap();
+    policy(&root, "codex = \"native\"");
+    let env = aida_core::exec_context::Environment::capture();
+    let path = format!("{}:{}", bin.display(), env.var("PATH").unwrap());
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("HOME", tmp.path().to_str()),
+        ("AIDA_HOME", tmp.path().join(".aida").to_str()),
+        ("AIDA_PROJECT_ROOT", None),
+        ("PATH", Some(&path)),
+    ]);
+    std::env::set_current_dir(&root).unwrap();
+    crate::bypass_confirm::tests::remove_loose_object(&root, "HEAD:.aida/config.toml");
+    let error = session::preflight_interactive_session("codex", None, true)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("could not be read"), "{error}");
+    assert!(error.contains("git show failed"), "{error}");
+    assert!(!error.contains("aida init"), "{error}");
+    // The containment check itself names the cause, not only the preflight.
+    let direct = session::containment_posture_in(&root, "codex", true).unwrap_err();
+    let direct = format!("{direct:#}");
+    assert!(
+        direct.contains("containment policy for `codex` could not be read"),
+        "{direct}"
+    );
+    assert!(direct.contains("git show failed"), "{direct}");
+    // Claude keeps its default containment.
+    assert_eq!(
+        session::containment_posture_in(&root, "claude", true).unwrap(),
+        ContainmentPosture::Aida
+    );
+    // A trusted commit that cannot be resolved keeps the general refusal.
+    crate::bypass_confirm::tests::remove_loose_object(&root, "HEAD");
+    let error = session::preflight_interactive_session("codex", None, true)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("without a trusted policy"), "{error}");
+    assert!(!error.contains("could not be read"), "{error}");
+}

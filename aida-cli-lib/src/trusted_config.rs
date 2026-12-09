@@ -38,7 +38,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// Path, relative to the repo root, of the project config file.
-const CONFIG_RELPATH: &str = ".aida/config.toml";
+pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 
 /// Pin origin's default branch, using the forge when origin/HEAD is absent.
 /// Preserve the committed local default as the bootstrap fallback.

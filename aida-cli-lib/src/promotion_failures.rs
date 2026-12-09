@@ -714,9 +714,8 @@ fn read_ci(ev: &mut dyn Evidence, sha: &str) -> Read {
         Ok(required) => required,
         Err(why) => {
             return Read::Unusable(format!(
-                "while checking {}: {}",
-                short(sha),
-                crate::dev_build::unreadable_promotion_policy(why)
+                "the project's landing policy cannot be read while checking {}: {why}",
+                short(sha)
             ))
         }
     };
@@ -934,7 +933,8 @@ impl Decision {
             format!(
                 "the live binary is promoted only when every failure at the candidate also \
                  fails at the promoted commit (`[landing] promote_live_binary_from = \
-                 \"no-new-failures\"`), and {}; the live binary stays where it is.",
+                 \"no-new-failures\"`), and {}; the live binary stays where it is. \
+                 Use `aida dev build --no-promote` to build without promoting.",
                 self.reason
             )
         })
