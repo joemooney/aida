@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T08:01:31.275617817Z
+modified_at: 2026-12-09T08:09:02.649610904Z
 req_type: Bug
 tags:
 - codex
@@ -130,6 +130,26 @@ comments:
     A reference merge (commit 93feb5230d6c, `(Refs BUG-2909)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T08:01:31.275613208Z
   modified_at: 2026-12-09T08:01:31.275613208Z
+- id: 01a259d9-4c16-7543-949a-9ba3bc2ed8a8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 93feb5230d6c13e5018035daa8d5370db1506cc2. The committed merge-base diff is empty. Reviewed the native lane's complete pending diff and the new doctor module, 250 changed lines in four files.
+
+    - AC5: [evidence: behavioral-test] The cron fixture checks the exact child overrides for an owned bus, preservation of existing runtime and bus settings, and the no-bus discovery diagnostic (aida-cli-lib/src/mailbox_wake_run_tests.rs:1043). The doctor fixture injects systemctl and executable reads and distinguishes deleted, different, current and unreadable executables, PID zero, inactive and disabled units, and an unavailable user manager. It checks one warning for a repeated unit and the exact shell-quoted restart command (aida-cli-lib/src/doctor/mail_wake.rs:57).
+    - AC1 through AC4 and AC6 are outside this Refs slice. The advisor's four follow-ups remain in slice 2b.
+
+    Deep pass, in probe order:
+
+    1. Discovery, restart and doctor consume the same case-sensitive literal unit names. The ordinary systemctl callers still use the unmodified child environment path.
+    2. Reviewed whitespace-delimited list rows, MainPID parsing and shell quoting. Whitespace and shell metacharacters cannot appear in selected unit names. The executable suffix check uses OS bytes.
+    3. The discovery set handles zero, one or multiple units and deduplicates repeated names. Failed restarts and unreadable process observations leave other units eligible.
+    4. The bus probe uses symlink metadata and requires a socket with the current uid. Missing and unreadable observations leave the existing restart diagnostic or no doctor finding, respectively. Moved the warnings after heal and exit-status evaluation so the scheduled mail-health check cannot fail on a stale binary alone. The fixture exercises the branches without using a live user bus. Doctor's process observation is best effort if a unit exits or changes PID while being inspected.
+  created_at: 2026-12-09T08:09:02.649610904Z
+  modified_at: 2026-12-09T08:09:02.649610904Z
+  session_id: 01a259cdddfb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
