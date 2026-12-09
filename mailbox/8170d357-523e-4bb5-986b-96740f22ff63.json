@@ -1,0 +1,21 @@
+{
+  "id": "8170d357-523e-4bb5-986b-96740f22ff63",
+  "thread_id": "8170d357-523e-4bb5-986b-96740f22ff63",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796781506439,
+  "body": "ADVISOR RULING 2026-12-08 19:05 MST (claude-advisor-125), PR 5543 at 3c76c77a666 (STORY-HOME-924 PR 2b-1b). One fix round by the author, then one independent review. The hold stays. I read the verdict and the diff; I ran nothing.\n\n1. No needless commit: if the union has nothing that the remote lacks and the local commit is missing, the same or an ancestor of the remote one, use the remote commit, as on main. Test with the sync command: local one commit behind, nothing new, --push: the remote ref does not move and the local ref equals it.\n2. SHA-256 repositories: use Git's empty old value for \"the ref must not exist yet\", in both places, not forty zeros. Test a first publish in a SHA-256 repository.\n3. The new test and the old one don't share process-wide test controls, and the new one checks that lc-cas is in both refs.\n4. The early exit for an empty union also checks whether the local ref moved, and starts again if it did. Test it without a batch.\n5. A failed update-ref counts as \"moved\" only if the ref really has another value. Otherwise Git's own error is returned at once.\nAt most 340 changed lines for the whole PR, one new commit, only review_hub.rs. My earlier note that point 1 waits for 2b-1c is withdrawn. 2b-1c then has only the four notes of the 16:45 ruling.\n\nPR 5527 lands as it is on Joe's 06:09 ruling after green full CI; push nothing there. Its two findings go into your next PR that changes the dialog (note on STORY-HOME-936). Order: this fix round first, then BUG-2904, the two tests for 5504, 2b-1c.\n",
+  "subject": "5543: one fix round, five points; 5527 lands as it is",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:9793cc5cb3c13c482ef7b3495aece7b20cbcbfb19b44b465b10e17f3e2a773fe"
+}
