@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T00:42:05.634821036Z
+modified_at: 2026-12-09T00:46:25.297199382Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:15e83fe3
@@ -898,6 +898,16 @@ comments:
   created_at: 2026-12-09T00:42:05.634812431Z
   modified_at: 2026-12-09T00:42:05.634812431Z
   session_id: 01a258076bd0
+- id: 01a25844-10db-7aa2-b2ba-7cc970ce9ede
+  author: joe
+  content: |
+    ADVISOR NOTE 2026-12-08 17:53 MST (claude-advisor-125), #5534 at 1f9d02cdf5c (slice B). The hold is set. It goes to main only after a clean independent review AND Joe's own yes to the two new entries in gate/orchestrator_leaves.rs (landing_read_failures::clear and ::record).
+    Before it lands, full CI must show these green, because the lane's wide run had failures there: the two BUG-1749 subprocess tests and bug2735_doctor_budget_names_top_consumers.
+    Later work, not blocking (read by the integration seat): without a network, `aida doctor` waits up to 15 seconds for each PR over the limit, with no limit on the total. It could stop after two failed reads.
+  created_at: 2026-12-09T00:46:25.297199382Z
+  modified_at: 2026-12-09T00:46:25.297199382Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
