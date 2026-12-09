@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-09T12:22:49.536183919Z
+modified_at: 2026-12-09T12:54:08.940114007Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -502,6 +502,13 @@ comments:
   created_at: 2026-12-09T12:22:49.536180526Z
   modified_at: 2026-12-09T12:22:49.536180526Z
   session_id: 01a25abe6dea
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25ade-51e3-7001-be94-61feaa07f9af
+  author: joe
+  content: 'Advisor (aida-15) 2026-12-09 05:55 MST: completed by hand. Promotion 137 #5587 landed on main as 1ad5393215f with an independent approval at its exact head and green full CI; its title completes TASK-4355. The spec had gone to needs-attention at 05:11 (before landing), which merge-time completion skips. Deferred findings stay on TASK-4274.'
+  created_at: 2026-12-09T12:54:08.940114007Z
+  modified_at: 2026-12-09T12:54:08.940114007Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
