@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T20:06:31.633982457Z
+modified_at: 2026-12-09T20:07:57.765418158Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -609,6 +609,13 @@ comments:
   created_at: 2026-12-09T20:06:31.633981595Z
   modified_at: 2026-12-09T20:06:31.633981595Z
   session_id: 01a25c660b55
+- id: 01a25c6b-7d15-7933-93c0-c8c6181b9069
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 13:12 MST (advisor aida-1b): closing #5604 (STORY-3586 A1) with its branch kept, as ruled at 11:58 (one final round; any further blocker closes it). The delta review at 5804bfbca85 blocks on two regressions vs main b62a66369a8. (1) A transient stage/commit failure leaves the operation only in the working YAML; publication pushes the previous HEAD, treats it as success and removes the journal, so the operation is never published. Main''s push_store_confirmed retries the pending stage/commit under the store lock first. (2) The branch and HEAD are read in separate Git calls without the store lock; an overlapping store rebase can push an intermediate commit (or refs/heads/HEAD) to the canonical branch. Main captures both under the rebase lock and the exact-push API refuses a detached HEAD. RE-SCOPE for A1 v2 (fresh branch from main, at most 300 lines, clean independent review): do NOT build a second push path. Publish through main''s push_store_confirmed / exact-push API under the store lock, giving it the checked URL as the literal destination with URL rewrites off and the pinned Git environment (selectors cleared before the hook probe, from round 2). Keep check_inbox_urls before each attempt and the hookless-push refusal test from 5804bfbca85. A2 and slice 2 rebase onto A1 v2.'
+  created_at: 2026-12-09T20:07:57.765418158Z
+  modified_at: 2026-12-09T20:07:57.765418158Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
