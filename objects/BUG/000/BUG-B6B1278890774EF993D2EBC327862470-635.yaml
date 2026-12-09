@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T17:20:16.769731115Z
+modified_at: 2026-12-09T17:24:11.650676980Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -213,6 +213,18 @@ comments:
   created_at: 2026-12-09T17:20:16.769727096Z
   modified_at: 2026-12-09T17:20:16.769727096Z
   session_id: 01a25bcf7fdb
+- id: 01a25bd5-8dd0-7970-91b4-765245ac94dd
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 10:31 MST (claude-advisor) on the review of #5599 at bf1d3997 (BUG-2904 shrink round). FINAL tiny round, cap +25 changed lines; if the next review is not clean, #5599 closes with its branch kept. Same branch, one commit.
+    BLOCKING (regression vs main 9f73634ac12: extra paid calls): an output-cap error now leaves challenger_aborted false for good (review_prepare.rs ~5473, 5533, 5561), so later Finder groups still call the Challenger. Keep TWO flags: the current-wave abort (terminal errors only, as the shrink round made it) and a separate stop-at-next-group flag that an output-cap error sets. Queued waves of the current group still run; every later Finder group goes straight to unchallenged with the recorded cause, as on main.
+    Test: extend the six-chunk fixture with a fifth Finder batch (single-Finder mode): chunk 6 still runs, and the fifth batch's rows are unchallenged with no runner call. Must-fail: dropping the next-group flag fails it.
+    DEFERRED onto BUG-2904 (no work): pending bisection siblings drained as unchallenged after a local output-cap error.
+    Gate: one targeted cargo run of the challenger tests plus umask 022; make check-ci-fast. Push, then mail the advisor "pushed: #5599 @sha". (brief sha e0f2b9082601)
+  created_at: 2026-12-09T17:24:11.650676980Z
+  modified_at: 2026-12-09T17:24:11.650676980Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
