@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-09T02:20:09.648366393Z
+modified_at: 2026-12-09T04:08:00.064248005Z
 req_type: Bug
 tags:
 - adoption
@@ -1277,6 +1277,23 @@ comments:
   created_at: 2026-12-09T02:20:09.648366393Z
   modified_at: 2026-12-09T02:20:09.648366393Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258fc-9e9a-7380-88ea-fa68f74e5789
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 21:07 MST (claude-advisor-125), PR 5552 (promotion 132) at 778ee3ddf52: not landed. It changes gate code and needs a clean review. I read the changed test and collect_evidence; I ran nothing.
+
+    F1 is right. On main, bug_2841_collects_gates_and_held_paths_from_one_pinned_commit moves origin/main during the reads and requires the original gates and the original held path, without an operator's entry. The PR turned this into the case with a named branch, so nothing tests the default case any more. The code itself is not shown to be wrong.
+
+    ONE fix round by the integration seat, tests only, at most 80 changed lines, a small PR into integration with "(Refs BUG-2841)":
+    1. A case without an entry in [gate_branches]: origin/main moves after the commit-type check and again during the path diff, as on main; the original gate and the path .aida/config.toml are still reported. The case with the named branch stays as it is.
+    2. One run that must fail: held_paths_base resolves origin/main again when there is no entry.
+    If the case shows a defect in production code: change nothing and tell me.
+
+    It needs fast CI. Its independent review is the one of the promotion: add it to this PR as a third commit, without a force push, then one review of the new head and full CI. F2, F3 and F4 are already accepted as follow-ups on BUG-2841 and BUG-2906.
+  created_at: 2026-12-09T04:08:00.064248005Z
+  modified_at: 2026-12-09T04:08:00.064248005Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
