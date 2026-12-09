@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-09T00:31:00.201002882Z
+modified_at: 2026-12-09T00:54:04.499563906Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -272,6 +272,39 @@ comments:
   modified_at: 2026-12-08T23:44:43.182114298Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2584b-1234-7260-a588-c1f379429b93
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 92ece03ed883131fe99e1206140404da5a3592a3, equal to origin/main. The committed merge-base diff and `git log --format=%s origin/main..HEAD` were empty before host publication. Reviewed `git diff HEAD` and confirmed no untracked additions. The pending diff adds six lines and removes five across the skill master and its existing prompt test.
+
+    - d468c273, documentation inspection. `aida-core/templates/skills/aida-review.md:1542` tells the reviewer to record `p3` and defer only if `p3` falls outside the active blocking classes. `aida-cli-lib/src/gate/kernel_deps.rs:1290` matches listed tiers and `:1388` stamps the disposition from policy.
+    - db3e9794, documentation inspection. `aida-core/templates/skills/aida-review.md:1541` describes possible completion. `aida-cli-lib/src/db_reconcile.rs:2570` excludes unfinished numbered slices from Refs landings, and `:2770` applies the Done check to eligible landings.
+    - Prompt evidence. The existing whitespace-normalized assertions at `aida-cli-lib/src/review_blocking.rs:346` and `:347` check both complete sentences. The status-read failure rule is still covered at `:348`.
+
+    Adversarial pass
+
+    1. Cross-reference consistency. The master and assertions use identical trailer, status and tier spellings after normalizing line wraps, and the tier wording matches the rendered active blocking classes.
+    2. Format. Markdown code spans preserve literal `(Refs SPEC)`, `p3` and the status values. A squash subject with `[1/2]` and the forge-number suffix is handled by the existing unfinished-slice predicate.
+    3. Multiplicity. The rule applies to each partially addressed spec. No lookup or iteration changed. The writer can match a listed `p3` among several classes, and the prompt still tests empty policy separately.
+    4. Adversarial cases. A stale Done spec with an eligible Refs landing can complete. An unfinished `[1/2]` landing is excluded. A configured `p3` blocks, while an unreadable spec status still goes in the summary without blocking on status.
+    5. Authority. The patch changes two guidance sentences and their assertions. It introduces no authority, grant or gate path. Existing writer and reconciliation tests are intact.
+
+    Validation evidence
+
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- review_blocking` returned 0. `test result: ok. 21 passed; 0 failed`.
+    - `cargo fmt --all -- --check` returned 0 without output. `python3 scripts/check-ratchets.py --only-set` returned 0: `the manifest matches the 381 tests cargo would run (no build)`.
+    - `cargo test --profile agent -p aida-ci-guards --lib` returned 0. `test result: ok. 56 passed; 0 failed`.
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` returned 0. `test result: ok. 80 passed; 0 failed`.
+    - `make check-ci-fast` returned 0. `check-ci-gates: 48 gate(s) passed (fast tier).`
+    - With the lane-built renderer, `make sync-templates` and `make check-templates` returned 0 in a temporary checkout with a writable `.agents` directory: `Template sync complete!` and `All templates OK!` The generated reviewer skill contains both revised sentences. Sync produced no tracked drift. `make check-templates` also returned 0 in the native seat, where the portable pack is absent and `.agents` is read-only.
+
+    The host handoff is a single Refs commit on `task-4337-status-wording` for a PR against `main`. Independent review follows publication.
+  created_at: 2026-12-09T00:54:04.499563906Z
+  modified_at: 2026-12-09T00:54:04.499563906Z
+  session_id: 01a25835b2ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe

@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-09T00:32:57.974990430Z
+modified_at: 2026-12-09T00:55:53.772162190Z
 req_type: Task
 tags:
 - agents
@@ -219,6 +219,26 @@ comments:
   modified_at: 2026-12-09T00:11:03.936798148Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2584c-bd3e-7e93-9277-4a50a93fc28d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 92ece03ed883131fe99e1206140404da5a3592a3. The merge-base diff against origin/main is empty. I reviewed all three native worktree edits and checked for untracked additions. The reviewed diff has 52 additions and 9 deletions (SHA-256 fbbeda32fdae3d16ad07ac2c8af9ab68d2eae47f9c84d5aed9827c8b198e2c53).
+
+    - AC1 / finding 90f72e7b: [evidence: behavioral-test] The fixture in aida-cli-lib/src/agent_handle.rs:1424 checks that a fresh same-host heartbeat row shows "-" for the recorded name " worker-08 " both with and without its reservation. The exact name "worker-08" keeps seat:dispatch. The fixture checks the reader's spelling predicate for every advertised address and checks that the padded row still displays worker-08 as HANDLE. Main failed with ["seat:dispatch", "worker-08"] for the two padded-name cases, with exit 101.
+    - AC2: N/A for this slice under the advisor ruling. Other-host visibility is tracked with STORY-2748.
+    - Cross-reference probe: aida-cli-lib/src/agent_registry_root.rs:88 calls the same valid_handle predicate as SessionBindingFacts::verify_with in aida-core/src/mailbox_identity.rs:434. It receives the original field, including case and whitespace. Accepted spellings match the handle passed to the existing resolver.
+    - Format probe: Registry TOML and list rendering use the existing serializers. The fixture writes and rereads a padded TOML string and verifies that the JSON HANDLE and liveness fields survive the address refusal.
+    - Multiplicity probe: The check runs per row. A missing name yields "-", the fixture exercises one eligible intake recipient and two eligible dispatch recipients, and an empty row iterator yields an empty result.
+    - Adversarial probe: A missing name, a padded name, and a plain valid name exercise both refusal and acceptance. Inspection of the shared predicate confirms it also rejects mixed case, embedded whitespace, and non-ASCII characters; the list has no alternate normalization path before this check.
+    - Authority probe: The list's check only controls the displayed ADDRESS. The shared predicate checks spelling and grants no inbox binding or send authority. Refusal bypasses both address branches, and the fixture covers both with the reservation present and absent.
+    - Residual risk: A later send observes the recipient directory at send time, so the displayed seat membership can age between listing and delivery.
+    - Validation at self-review: The patched TASK-4334 run passed both tests. The CI guard crate passed all 56 tests, the source ratchet manifest matches 381 tests, the Python structural guard suite passed all seven tests, and git diff --check passed. The separate gate-path/command-registry run and fast gate were still in progress at this point.
+  created_at: 2026-12-09T00:55:53.772162190Z
+  modified_at: 2026-12-09T00:55:53.772162190Z
+  session_id: 01a258378a6a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
