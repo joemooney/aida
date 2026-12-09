@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T13:30:02.009441398Z
+modified_at: 2026-12-09T13:30:15.462830747Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -644,6 +644,27 @@ comments:
   content: 'Advisor ruling: brief-BUG-2844-guard.md 45e4e1b397f6 is binding; earlier BUG-2844 briefs are void'
   created_at: 2026-12-09T13:30:01.844165592Z
   modified_at: 2026-12-09T13:30:01.844165592Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aff-5f58-7750-b3b4-16df833564ab
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2844):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: aa035050be41
+    Recorded: 2026-12-06T04:46:41.746674298+00:00
+    Findings:
+    1. F1. AC1 says a candidate is protected if “it's an alternates target of any seat.” The scan at primary_checkout.rs:54–72 only checks the checkout parent's children and their children. Set the candidate checkout's [worktree_pool] worktree_parent to an absolute seat directory outside that scan, which worktree_placement_path supports. A private seat created there with --reference to the candidate is invisible to the guard. If the candidate is a clone eligible for teardown from another project, with no .git/worktrees, destroy_inner gets Ok from the guard and can remove the object store the seat still needs. Pinned main had no alternates veto at this point. The PR adds one but misses a supported placement within claimed AC1. Use authoritative seat locations, including configured parents, and cover a borrower outside the sibling scan.
+    2. F2. AC1 says the cleanup paths refuse when “it's an alternates target of any seat.” primary_checkout.rs:54–85 collapses directory and entry errors, alternates read errors, and alternates target-resolution errors into absence. For example, if a known seat uses the candidate's object store but its alternates file is unreadable to the cleanup process, a candidate with no linked worktrees that is distinct from the caller's root passes the guard. Expected a named refusal because the dependency is unresolved. Pinned main lacked this check and could also continue, while the new guard claims to cover the dependent seat scenario. Distinguish a confirmed absence from incomplete evidence for known seats and retain the candidate on incomplete evidence.
+    3. F3. The new guard can hang or exhaust memory during unrelated seat cleanup. primary_checkout.rs:55–80 walks directory entries without an aggregate limit, follows directory symlinks, and opens alternates with unbounded read_to_string. An otherwise valid private clone with an object store and no linked worktrees reaches this scan, where a FIFO with no writer at a scanned sibling's alternates path can block before clone teardown even starts. A sufficiently large file can exhaust memory. Pinned main did not open neighboring alternates in this path, and the existing seat_clone_detect regular-file reader already rejects blocking and oversized inputs. Limit discovery to appropriate seat evidence and bound traversal and handle-based reads. Add regression coverage for non-regular and oversized evidence.
+    4. F4. AC1 covers AIDA's “salvage/cleanup helpers.” The rollback hooks added in seat_clone.rs:546 and :766 do not cover SessionStartCleanup::release_tree, which recursively deletes a created clone at session_start.rs:1716–1723. If a clone acquires a linked worktree before a later launch failure, its .git directory keeps the same device/inode and the existing identity check passes. With holders and mail clear, rollback removes a primary checkout with .git/worktrees. Pinned main has the same raw removal, and the PR's newly guarded cleanup paths leave it reachable. Put the shared guard on this deletion path and preserve rollback ownership if it refuses.
+    5. F5. AC1 says “AIDA's own seat cleanup paths ... refuse to delete a path that is a primary checkout.” The new early veto only covers teardown_worktree_path. The separate worktree_pool_destroy::destroy path runs its configured pre_destroy hook at line 316, before the new removal guard in git_ops.rs:5307. A stale pool entry pointing to a checkout with .git/worktrees and no local mailbox can pass selection, then run a cleanup hook that deletes files from that checkout before the guard refuses the Git removal. A dry run can also advertise removal. Pinned main likewise runs the hook before Git's refusal. Apply the primary check before staging or running cleanup on this pool path, with a test that the hook never runs on a protected entry.
+    6. F6. AC1 says the cleanup paths “refuse to delete a path that is a primary checkout.” destroy_inner checks at seat_clone.rs:6636, before probes, possible salvage and mail retirement, then calls remove_dir_all at :6769 with only the mail fence refreshed. If a linked worktree registers against the same clone while the probe or salvage is in progress, and the other holder and mail checks pass, the clone now meets AC1 but removal still deletes its registry and object store. Pinned main also allowed removal here. The new guard does not enforce its claimed protection at deletion. Recheck at the destructive boundary and coordinate with seat or worktree creation so dependency evidence cannot change between the check and removal.
+    7. F7. The new tests exercise detection and one destroy_inner refusal. They would still pass if the new guards were independently removed from cleanup_failed_clone, CloneCleanupGuard::drop, git_ops::remove_worktree_unguarded, or teardown_worktree_path. Existing successful removal tests do not exercise the new refusal. These are new safety paths relative to pinned main. Add temp-fixture tests that require the primary-specific refusal, check that the protected tree survives, and verify no pre_destroy hook runs where applicable.
+    8. F8. Deferred follow-up. The author explicitly punted AC2's safe cleanup command and described AC2 as deferred, but the PR title still carries completing credit and the generated worksheet has no formal slice deferral. The shared helper landed in the diff, while the command and playbook/docs links remain absent as on pinned main. Put the remaining AC2 work in a linked Draft or declare a Refs-only slice with the deferral retained before treating BUG-2844 as complete.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T13:30:15.256211866Z
+  modified_at: 2026-12-09T13:30:15.256211866Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
 history:
