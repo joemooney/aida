@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a25c59-6b5f-7092-8dbc-28981b5fbd51
+  position: -2186000
+  added_by: role:implementer
+  added_at: 2026-12-09T23:34:25.400747237Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
   position: -2185000
   added_by: role:implementer
@@ -23,12 +29,6 @@
   added_by: role:implementer
   note: 'deferred: disk below floor at 2026-12-09T23:03:02Z'
   added_at: 2026-12-09T22:19:35.376829752Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a25c59-6b5f-7092-8dbc-28981b5fbd51
-  position: -2179000
-  added_by: role:implementer
-  added_at: 2026-12-09T21:50:25.995056558Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24960-64d4-7270-9754-b2e8248ec041
