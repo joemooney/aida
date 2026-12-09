@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T15:07:10.935196038Z
+modified_at: 2026-12-09T15:11:35.863431555Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:76d8f475
@@ -1271,6 +1271,13 @@ comments:
   created_at: 2026-12-09T15:07:10.935192475Z
   modified_at: 2026-12-09T15:07:10.935192475Z
   session_id: 01a25b54848d
+- id: 01a25b5c-287d-7630-bca3-ce3167dbde23
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 08:25 MST (aida-15 / claude-advisor) on the request-changes review of #5600 at 86dfd64d9f2 (BUG-2868 slice 2). ONE fix round that SHRINKS the slice to case 1 only. (a) REMOVE cases 2-3 (a release committing pending store writes) entirely. The review shows regressions against main 9f73634: whole-tree staging publishes a pending roster or claim change under host authority (authority bypass), a split index/worktree loses the staged version (data loss), and a failed commit leaves the edit staged while reporting it untouched. A release goes back to main''s behaviour. Cases 2-3 return as their own slice with a sketch that answers findings 1, 2, 5, 6 and 7 before any code. (b) KEEP case 1 (an acquisition recognises its own lease and claim IDs on origin after a reported rejection) and fix finding 3 in the same round: read the canonical and equivalent claims from ONE fetched tip, with a bounded retry if the tip moves, never a pair of ls-remote and a stale scan; add a test where a peer commit lands between the fetch and the check. (c) Finding 4 (reconcile when the retry loop cannot advance) is deferred onto BUG-2868. The PR must get smaller. This releases claims, so it lands only on a CLEAN independent delta review; if that still blocks, close with the branch kept.'
+  created_at: 2026-12-09T15:11:35.863431555Z
+  modified_at: 2026-12-09T15:11:35.863431555Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
