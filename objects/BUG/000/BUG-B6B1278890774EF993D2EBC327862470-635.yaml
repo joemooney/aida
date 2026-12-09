@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T22:18:42.505081123Z
+modified_at: 2026-12-09T22:19:21.712607523Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -402,6 +402,13 @@ comments:
   created_at: 2026-12-09T22:18:42.505081123Z
   modified_at: 2026-12-09T22:18:42.505081123Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ce3-c844-7530-99e9-ef4cd0522663
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2904-s2.md 8640fdeb2b68 is binding for BUG-2904 s2 (ADVISOR RULING 2026-12-09 15:25 MST: s2 APPROVED, codex, cap 150, light gate). Fresh branch bug-2904-s2-chunk-deadline from main 21811bf5a9b. Covers 3f4e3bde (repair/split share the original chunk deadline) and 812940c5 (a malformed leaf never leaves later healthy chunks unchallenged), each with a must-fail; 733d2b86 cheap form only (label byte figures an estimate, no accounting change). AC2/AC3(c) resume is s3, NOT this lane.'
+  created_at: 2026-12-09T22:19:21.540157530Z
+  modified_at: 2026-12-09T22:19:21.540157530Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
