@@ -560,6 +560,8 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         cli = crate::command_registry::parse_from(dispatch_argv);
     }
 
+    crate::landing_preflight::run(&cli.command);
+
     // BUG-2221: `show` records per-phase timings (BUG-1993); everything from
     // process entry to here — alias rewrites, extension-shadowing guards, the
     // clap parse, the JSON capability gate and its reparse — is the `argv`
