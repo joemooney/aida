@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T07:29:47.992247626Z
+modified_at: 2026-12-09T07:38:53.928976677Z
 req_type: Bug
 tags:
 - agent-new
@@ -120,6 +120,12 @@ comments:
   modified_at: 2026-12-09T07:29:47.992247626Z
   session_id: 01a2598ea334
   harness_version: codex-cli 0.167.0
+- id: 01a259bd-b268-7882-b20d-fd850abdac21
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2908-agy-question` at head `a8061ee869a99bc3ccd82c2bf2a084744debffe9`.'
+  created_at: 2026-12-09T07:38:53.928972201Z
+  modified_at: 2026-12-09T07:38:53.928972201Z
+  session_id: 01a2598ea334
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
   author: joe
