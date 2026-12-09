@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Known watchdog exit; no runaway seat seen in this sweep. No further work.
+due_since: 2026-12-09T00:44:32.100961626Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-09T00:34:53.792552999Z
+  job: watchdog
+  error: 'exit 1: '
