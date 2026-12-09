@@ -1,0 +1,34 @@
+id: 01a25a16-3dc8-7db2-9ecc-c5bf07443ef8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-198
+title: 'Review PR-5573: [AI:codex] fix(config): an unreadable trusted config fails the fast gate and requires launch confirmation (Refs TASK-4369)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a259ea`) for branch `task-4369-unreadable-callers`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5573>
+  - Branch: `task-4369-unreadable-callers` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4369
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5573` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T09:15:36.776760389Z
+modified_at: 2026-12-09T09:15:36.776760389Z
+req_type: Story
+filed_at:
+  code_sha: e4ed3b052af13fbc227540e54cb60e2142d275a3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e4ed3b052af
+  session: 01a259eaca16
