@@ -1409,8 +1409,9 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
 - The list is empty by default. An unknown op is a configuration error.
 - Gates come from `origin/main:.aida/config.toml` and `~/.aida/config.toml`.
   To select a different remote-tracking ref, name the repository's Git directory
-  in the operator's `~/.aida/config.toml`. Use the real, absolute path:
-  `realpath "$(git rev-parse --path-format=absolute --git-common-dir)"`.
+  in the operator's `~/.aida/config.toml`. Use the absolute path, with symbolic
+  links resolved, that this command prints:
+  `git rev-parse --path-format=absolute --git-common-dir`.
 
   ```toml
   [gate_branches]
