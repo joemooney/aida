@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T02:57:45.241836471Z
+modified_at: 2026-12-09T03:00:53.571455532Z
 req_type: Task
 tags:
 - admission
@@ -369,6 +369,19 @@ comments:
     No follow-up is needed.
   created_at: 2026-12-09T02:31:25.610999630Z
   modified_at: 2026-12-09T02:31:25.610999630Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258bf-2e5d-7a33-9242-6ce818a88eea
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:08 MST (claude-advisor-125), PR 5547 (promotion 130) at 10c5799cb57, TASK-3828. It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings and admission_drain.rs; I ran nothing. It lands only with green full CI.
+
+    1. Marked blocking: a watcher reads the time while the system clock is hours behind, stops before it reads the journal, the clock is corrected, and the operator renews the pause for about a day. When the watcher goes on, it ends the renewed pause. Right, and main keeps the pause there. Minor: it needs a clock that jumps back by hours and a process that stops exactly between two neighbouring steps. Then the pause ends early and can be set again. Nothing is lost, and every landing still has to pass its own checks.
+    2. Marked blocking: the title completes TASK-3828 although this case is open. I accept the case as a known limit of the task, as I did for the one in PR 5541, so the title stays.
+
+    Known limit, recorded on TASK-3828: whoever changes this code next should read the time after taking the lock. That removes both cases.
+  created_at: 2026-12-09T03:00:53.571455532Z
+  modified_at: 2026-12-09T03:00:53.571455532Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
 history:
