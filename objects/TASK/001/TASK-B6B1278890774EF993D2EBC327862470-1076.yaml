@@ -8,9 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T13:17:17.858089103Z
+modified_at: 2026-12-09T14:27:05.291432431Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:adfb9528
+- deferred-comment:finding-hash:d1867304
+- deferred-comment:finding-hash:f136577c
 - track:integration
 comments:
 - id: 01a1e0f7-4535-7f41-8f51-c12556a30f70
@@ -67,6 +70,42 @@ comments:
   modified_at: 2026-12-09T13:16:11.427552943Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b33-66cf-7ba1-87d9-a139fe8d743f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1867304
+
+    from-review:PR-5595
+    Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
+
+    4. The signed-off criterion says 'the gc/doctor report names every skipped pid with its comm.' At lines 976–991 the list reaches only eligible scan reasons. A subsequent mount refusal drops it, remove_target at lines 1177–1184 discards the final scan reason, and the doctor path at lines 1197–1216 sends only a byte count on success. For example, the disk floor can delete an eligible overlay after skipping systemd with no attributable PID/comm in its report, and a PID appearing only at revalidation is absent even from the initial GC reason. The collector in worktree_holders.rs lines 549–550 also converts failed or non-UTF-8 comm reads into empty names. Preserve safely rendered PID/comm evidence through the actual removal result into both reports and represent missing comm explicitly.
+  created_at: 2026-12-09T14:27:05.039507238Z
+  modified_at: 2026-12-09T14:27:05.039507238Z
+  session_id: 01a25b300a79
+- id: 01a25b33-674d-7b93-b701-686b80f1c327
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f136577c
+
+    from-review:PR-5595
+    Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
+
+    5. The S1 test condition requires a must-fail case in which unreadable status keeps the overlay. The core test at line 896 feeds strings directly to all_uids_are, and the CLI test at line 2192 always supplies real readable status. The old real-scan unknown-holder assertion is removed. Mutating the runtime branch to accept a failed status read would leave these new tests unchanged. Add a cache-scan test with EACCES on cwd and an unreadable status, and prove it fails with that mutation. The child fixture at lines 2158–2173 also ignores chdir, prctl and readiness syscall results, so the inside case can pass without an inside non-dumpable child because the lease short-circuits before inspection. Require verified child readiness and check the intended condition before asserting retention.
+  created_at: 2026-12-09T14:27:05.165631128Z
+  modified_at: 2026-12-09T14:27:05.165631128Z
+  session_id: 01a25b300a79
+- id: 01a25b33-67cb-7620-9392-0a9ab067e505
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:adfb9528
+
+    from-review:PR-5595
+    Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
+
+    6. The advisor's S1 signoff specifies '<=200 lines', including tests. The integration merge-base diff has 179 additions and 39 deletions (218 changed lines), and the PR body acknowledges the overage. Bring the slice within the agreed limit or get the advisor to update the size constraint for the rework.
+  created_at: 2026-12-09T14:27:05.291429141Z
+  modified_at: 2026-12-09T14:27:05.291429141Z
+  session_id: 01a25b300a79
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
