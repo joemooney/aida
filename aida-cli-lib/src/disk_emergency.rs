@@ -164,9 +164,37 @@ impl FsStats {
 /// filesystem.
 // trace:STORY-1916 | ai:claude
 pub(crate) fn fs_stats(path: &Path) -> Option<FsStats> {
-    use std::os::unix::ffi::OsStrExt;
+    fs_stats_with(|| path_device(path), || fs_space(path))
+}
+
+fn path_device(path: &Path) -> Option<u64> {
     use std::os::unix::fs::MetadataExt;
-    let dev = std::fs::metadata(path).ok()?.dev();
+    Some(std::fs::metadata(path).ok()?.dev())
+}
+
+// trace:TASK-4331 | ai:codex
+fn fs_stats_with(
+    mut device: impl FnMut() -> Option<u64>,
+    space: impl FnOnce() -> Option<(u64, u64)>,
+) -> Option<FsStats> {
+    let dev = device()?;
+    let (total, avail) = read_on_device(dev, space, device)??;
+    Some(FsStats { total, avail, dev })
+}
+
+fn read_on_device<T>(
+    expected: u64,
+    read: impl FnOnce() -> Option<T>,
+    device: impl FnOnce() -> Option<u64>,
+) -> Option<Option<T>> {
+    let reading = read();
+    let observed = device();
+    // An unavailable type probe can fall back to measured capacity.
+    (observed == Some(expected) || (observed.is_none() && reading.is_none())).then_some(reading)
+}
+
+fn fs_space(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::ffi::OsStrExt;
     let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
     let mut buf: libc::statvfs = unsafe { std::mem::zeroed() };
     // SAFETY: `c_path` is a valid NUL-terminated string and `buf` is a
@@ -175,11 +203,10 @@ pub(crate) fn fs_stats(path: &Path) -> Option<FsStats> {
         return None;
     }
     let frsize = buf.f_frsize as u64;
-    Some(FsStats {
-        total: (buf.f_blocks as u64).saturating_mul(frsize),
-        avail: (buf.f_bavail as u64).saturating_mul(frsize),
-        dev,
-    })
+    Some((
+        (buf.f_blocks as u64).saturating_mul(frsize),
+        (buf.f_bavail as u64).saturating_mul(frsize),
+    ))
 }
 
 /// Size and newest write of a cache tree.
@@ -938,22 +965,32 @@ pub(crate) struct GrowthSample {
     pub filesystems: Vec<(u64, u64)>,
 }
 
-pub(crate) fn growth_capacity(_path: &Path, capacity: u64) -> u64 {
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        if let Ok(path) = std::ffi::CString::new(_path.as_os_str().as_bytes()) {
-            let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
-            // SAFETY: path is NUL-terminated and stats is writable.
-            if unsafe { libc::statfs(path.as_ptr(), &mut stats) } == 0 {
-                return capacity_for_fs_type(stats.f_type as i64, capacity);
-            }
-        }
-    }
-    capacity
+pub(crate) fn growth_capacity(path: &Path, fs: FsStats) -> Option<u64> {
+    growth_capacity_with(fs, || path_device(path), || filesystem_type(path))
 }
 
-#[cfg(any(target_os = "linux", test))]
+fn growth_capacity_with(
+    fs: FsStats,
+    device: impl FnOnce() -> Option<u64>,
+    fs_type: impl FnOnce() -> Option<i64>,
+) -> Option<u64> {
+    Some(
+        read_on_device(fs.dev, fs_type, device)?
+            .map_or(fs.total, |kind| capacity_for_fs_type(kind, fs.total)),
+    )
+}
+
+fn filesystem_type(path: &Path) -> Option<i64> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: path is NUL-terminated and stats is writable.
+    if unsafe { libc::statfs(path.as_ptr(), &mut stats) } != 0 {
+        return None;
+    }
+    Some(stats.f_type as i64)
+}
+
 fn capacity_for_fs_type(fs_type: i64, capacity: u64) -> u64 {
     // Available pool space contributes to ZFS's reported capacity.
     if fs_type == 0x2fc12fc1 {

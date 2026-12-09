@@ -210,7 +210,7 @@ fn report_disk_growth(
         let mut filesystems = Vec::with_capacity(monitored.len());
         for (_, path, fs) in monitored {
             free_bytes = free_bytes.saturating_add(fs.avail);
-            filesystems.push((fs.dev, de::growth_capacity(&path, fs.total)));
+            filesystems.push((fs.dev, de::growth_capacity(&path, fs)?));
         }
         filesystems.sort_unstable();
         Some(de::GrowthSample {

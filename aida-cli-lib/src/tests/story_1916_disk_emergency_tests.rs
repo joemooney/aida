@@ -1703,3 +1703,38 @@ fn task_4331_growth_capacity_ignores_zfs_capacity_only() {
         [0, 200 * GIB]
     );
 }
+
+#[test]
+fn task_4331_split_read_mount_transition() {
+    let expected = Some(FsStats {
+        dev: 1,
+        total: 200 * GIB,
+        avail: 150 * GIB,
+    });
+    let probe = |change| {
+        let device = Cell::new(1);
+        let calls = Cell::new(0);
+        let stats = fs_stats_with(
+            || Some(device.get()),
+            || {
+                device.set(change);
+                calls.set(calls.get() + 1);
+                Some((200 * GIB, 150 * GIB))
+            },
+        );
+        (stats, calls.get())
+    };
+    let device = Cell::new(1);
+    let capacity = growth_capacity_with(
+        expected.unwrap(),
+        || Some(device.get()),
+        || {
+            device.set(2);
+            Some(0x2fc12fc1)
+        },
+    );
+    assert_eq!(
+        (probe(2), probe(1), capacity),
+        ((None, 1), (expected, 1), None)
+    );
+}
