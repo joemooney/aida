@@ -51,14 +51,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T18:39:54.196728032Z
+modified_at: 2026-12-09T18:47:56.164877855Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
 - deferred-comment:finding-hash:47c8c42a
 - deferred-comment:finding-hash:74f09138
 - deferred-comment:finding-hash:8d8f0b09
+- deferred-comment:finding-hash:c8b84011
+- deferred-comment:finding-hash:e07b9177
 - deferred-comment:finding-hash:e7db14fa
+- deferred-comment:finding-hash:f833af20
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
   author: joe
@@ -427,6 +430,42 @@ comments:
   modified_at: 2026-12-09T18:39:54.196728032Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c22-3804-7b92-838d-895a28b02251
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e07b9177
+
+    from-review:PR-5604
+    Reviewed sha: 86dc21b632318c9223bee2fa57a7b2139c80a0ee
+
+    Bind the outgoing store range to the receipts that actually won. intent_intake.rs:1356–1359 pushes the whole current tip. A later successful observation in a clone with a losing operation can publish the linked losing change as an ancestor, including after rebase. Extend the receipt race fixture to cover the loser's subsequent successful observation.
+  created_at: 2026-12-09T18:47:56.164810735Z
+  modified_at: 2026-12-09T18:47:56.164810735Z
+  session_id: 01a25c1e374e
+- id: 01a25c22-3804-7b92-838d-89662974cc7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8b84011
+
+    from-review:PR-5604
+    Reviewed sha: 86dc21b632318c9223bee2fa57a7b2139c80a0ee
+
+    Use invocation-private fetch state for the new retry. intent_intake.rs:1370–1377 reuses refs/aida-inbox/store-tip across concurrent operations and overwrites the store worktree's FETCH_HEAD. Use a private ref with cleanup and preserve FETCH_HEAD as the existing store fetch helper does.
+  created_at: 2026-12-09T18:47:56.164848589Z
+  modified_at: 2026-12-09T18:47:56.164848589Z
+  session_id: 01a25c1e374e
+- id: 01a25c22-3804-7b92-838d-8973ad45c6c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f833af20
+
+    from-review:PR-5604
+    Reviewed sha: 86dc21b632318c9223bee2fa57a7b2139c80a0ee
+
+    Close the remaining config-file rewrite window between check_inbox_urls and Git's own route resolution. A file-config rule inserted after validation can tie the identity rewrite. Keep the push's configuration context and the checked route bound together.
+  created_at: 2026-12-09T18:47:56.164876987Z
+  modified_at: 2026-12-09T18:47:56.164876987Z
+  session_id: 01a25c1e374e
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
