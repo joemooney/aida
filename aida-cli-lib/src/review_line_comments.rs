@@ -285,10 +285,9 @@ pub(crate) fn merge_line_comments(
     }
     let mut comments: Vec<_> = map.into_values().collect();
     comments.sort_by(|a, b| (&a.timestamp, &a.id).cmp(&(&b.timestamp, &b.id)));
-    let mut w: Vec<String> = synced
-        .warning
-        .iter()
-        .chain(&local.warning)
+    let mut w: Vec<_> = [&synced.warning, &local.warning]
+        .into_iter()
+        .flatten()
         .cloned()
         .collect();
     if !bad.is_empty() {
