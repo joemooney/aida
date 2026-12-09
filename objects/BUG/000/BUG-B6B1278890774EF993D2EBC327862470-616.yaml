@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T12:39:35.848977773Z
+modified_at: 2026-12-09T12:54:10.322394629Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1812,6 +1812,18 @@ comments:
     The restored integration run executed both new tests and exited 0. FAST passed 48 gates and the CI guard crate passed 56 tests. Formatting, the ratchet manifest, and the seven structural-selection tests also passed. The targeted library rerun and the final registry and gate-path rerun are in the launcher.
   created_at: 2026-12-09T12:39:35.848977773Z
   modified_at: 2026-12-09T12:39:35.848977773Z
+  session_id: 01a25ab74c1d
+  harness_version: codex-cli 0.167.0
+- id: 01a25ade-56e2-7ba2-b42b-bb35e5470b3e
+  author: dirtlab
+  content: |
+    ## Implementer self-review update
+
+    Reviewed HEAD: 70a7bdca883e55a05f43240348a1bfd83137d007. The native worktree remains uncommitted at that base. The final pending diff, including the untracked integration fixture, totals 100 changed lines. SHA-256 `9803c7547eab0fab90c273fdb0fa1ed378b41f2f3088db7d6d059c69175e9f88`.
+
+    The first library run exposed an old argv expectation. The existing scheduler test at `aida-cli-lib/src/tests/maintenance_schedule_tests.rs:429` now requires the explicit human-format flag and still checks hook exclusion and the job timeout. The final rerun passed 194 library tests, including scheduler behavior, backend routing, command registry and gate paths. Both integration cases passed again with the same assertions. The production changes and the previously recorded mutation result are identical. The reported iMac dry-run timeout remains open.
+  created_at: 2026-12-09T12:54:10.322394629Z
+  modified_at: 2026-12-09T12:54:10.322394629Z
   session_id: 01a25ab74c1d
   harness_version: codex-cli 0.167.0
 history:
