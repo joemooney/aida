@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: emergency land with a retargeted target is refused; with an unchanged target it merges without consulting supervision; from a headless or agent seat it is refused as not break-glass; each use writes an audit event.
   - AC2: release.sh merges through `aida release --after-pr`, and R3 fails on a planted raw `gh pr merge` in scripts/.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T09:45:18.293901463Z
+modified_at: 2026-12-09T09:45:26.534515999Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1258,6 +1258,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25a31-8e1a-7012-bab1-e1c098191d18
+  author: joe
+  timestamp: 2026-12-09T09:45:26.811000873Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
