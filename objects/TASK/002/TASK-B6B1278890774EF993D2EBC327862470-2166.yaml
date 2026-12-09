@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T08:20:33.314384886Z
+modified_at: 2026-12-09T08:21:21.266617675Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4dd86f05
@@ -197,6 +197,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 01:22 (design fork from the S5b punt at 01:15): YES to a second prerequisite PR into integration, Refs TASK-4369, same pattern as PR 5562. project_checks.rs and bypass_confirm.rs must tell ''proven absent'' from ''could not be read''. Unreadable trusted config: the lane fast gate FAILS (not skipped(unconfigured)) with a message naming .aida/config.toml and the reason, so publication readiness cannot pass at that head; bypass confirmation is REQUIRED (a user confirm_bypass=false cannot relax it). Proven absent keeps today''s behaviour. Codex, cap ~150, one commit, must-fail for each caller. If the lane finds a third such caller, it lists it in the PR text and does not change it. S5b then resumes on the signed brief cbb62d1e4ba4 unchanged.'
   created_at: 2026-12-09T08:20:33.314384886Z
   modified_at: 2026-12-09T08:20:33.314384886Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259e4-91bd-7ae3-9b84-55dafbb38c04
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 01:24: second prerequisite brief 0226f49f4100 (product queue brief-TASK-4369-prereq2.md) approved as written: codex, branch task-4369-unreadable-callers from integration, cap 150, one commit, Refs TASK-4369; nothing under gate/.'
+  created_at: 2026-12-09T08:21:21.266617675Z
+  modified_at: 2026-12-09T08:21:21.266617675Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
