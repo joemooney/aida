@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-579
 agreed_id: BUG-2821
 title: Lane reports untested=false although its last targeted cargo test at the published tree failed (rc=101); host then commits and publishes the pending work
 description: 'Evidence: #5039 BUG-2804 final round, lane log .aida/tmp/lanes/BUG-2804-final2.log, attempt 3f5935af. Lane jobs: seat_publish_tests rc=0 at 02:57 and 03:17 (BEFORE the new test file existed); then ''cargo test -p aida-cli-lib --lib -- bug_2804_ship_from_seat_tracking_base_cannot_exempt_post_launch_trailers'' exited rc=101 after 717s (log :479). The agent session then ended. The host committed the pending work as fa7c911d187 (''committed the work lane ... left pending''), ran the fast gate (make check-ci-fast, rc=0, which does not build lib tests), and reported ''pushed ... untested=false''. The independent review found that the new tests do not compile (bug_2804_ship_from_seat_tests.rs:97/:166 call private seat_clone::rework_pin_ref). So the untested flag appears to count ANY earlier successful test job in the attempt, not a passing test run at the final published tree. Acceptance: (AC1) untested=false only when a test job that exited 0 ran against the exact tree being published (same HEAD / no later source edits); a later failing job (rc!=0) or source edits after the last pass yield untested=true and name the failing job. (AC2) when the host commits work a lane left pending after a failed test job, the publication summary and PR body say the last targeted test failed (job id + rc). (AC3) a regression test covers: pass, then edit, then fail, then publish → untested=true. Filed by product at the advisor''s request (12-03 21:35 MST).'
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-09T10:22:44.735589469Z
+modified_at: 2026-12-09T10:22:48.320544455Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -635,6 +635,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25a53-c200-74f3-9174-93ff20a24493
+  author: joe
+  timestamp: 2026-12-09T10:22:48.320540682Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: e818825acefad35f04e906f040fe0a4afcf2fa36
   branch: main
@@ -644,3 +653,6 @@ filed_at:
   vendor: claude
   session: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T10:22:48.165597692Z
