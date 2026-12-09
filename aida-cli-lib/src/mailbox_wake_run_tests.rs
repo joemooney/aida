@@ -49,12 +49,13 @@ fn scan(unread: &[&str], acked: &[&str]) -> Scan {
         unread: unread.iter().map(|s| s.to_string()).collect(),
         acknowledged: acked.iter().map(|s| s.to_string()).collect(),
         partial: false,
-        role_pending: 0,
+        ..Scan::default()
     }
 }
 
 fn step(ledger: &mut Ledger, scan: Scan, now: f64, queue: &FakeQueue) -> TickReport {
-    tick(ledger, scan, &inbox(), now, 5.0, queue, &mut |_| Ok(())).unwrap()
+    let (_dir, state) = thread_state();
+    tick(ledger, scan, &inbox(), now, 5.0, queue, &state).unwrap()
 }
 
 fn ledger() -> Ledger {
@@ -124,8 +125,7 @@ fn story_home_096_spawn_failure_backs_off_and_uncertainty_needs_recovery() {
     assert!(retried.pending.contains("m1") && retried.accepted.is_empty());
 }
 
-// A partial view and queued role mail each wake once per episode with no
-// IDs; a rise in queued role mail wakes again.
+// A partial view wakes once per thread; new queued role IDs wake again.
 #[test]
 fn story_home_096_partial_and_role_mail_wake_once_per_episode() {
     let queue = FakeQueue::ok();
@@ -137,17 +137,14 @@ fn story_home_096_partial_and_role_mail_wake_once_per_episode() {
     assert!(step(&mut l, partial(), 0.0, &queue).queue_submitted);
     assert!(!step(&mut l, partial(), 30.0, &queue).queue_submitted);
     step(&mut l, scan(&[], &[]), 60.0, &queue);
-    assert!(
-        step(&mut l, partial(), 90.0, &queue).queue_submitted,
-        "new episode"
-    );
-    let role = |n| Scan {
-        role_pending: n,
-        ..scan(&[], &[])
+    assert!(!step(&mut l, partial(), 90.0, &queue).queue_submitted);
+    let (_dir, state) = thread_state();
+    let mut role = |ids: &[&str], now| {
+        run_tick(&mut l, roles(ids, false), now, &queue, &state).queue_submitted
     };
-    assert!(step(&mut l, role(1), 120.0, &queue).queue_submitted);
-    assert!(!step(&mut l, role(1), 150.0, &queue).queue_submitted);
-    assert!(step(&mut l, role(2), 180.0, &queue).queue_submitted);
+    assert!(role(&["a"], 120.0));
+    assert!(!role(&["a"], 150.0));
+    assert!(role(&["a", "b"], 180.0));
     let sent = queue.sent.borrow();
     assert!(sent
         .last()
@@ -1302,4 +1299,175 @@ fn task_home_2146_session_start_hook_exits_with_stalled_unit() {
     assert!(crate::agent_registry::load_entries(&root)
         .iter()
         .any(|(_, row)| row.mail_wake == Some(MailWake::Pending)));
+}
+
+fn thread_state() -> (tempfile::TempDir, ThreadState) {
+    let dir = tempfile::tempdir().unwrap();
+    let state = ThreadState::open(dir.path(), THREAD).unwrap();
+    (dir, state)
+}
+
+fn run_tick(
+    l: &mut Ledger,
+    scan: Scan,
+    now: f64,
+    queue: &dyn ThreadQueue,
+    state: &ThreadState,
+) -> TickReport {
+    tick(l, scan, &inbox(), now, 0.0, queue, state).unwrap()
+}
+
+fn roles(ids: &[&str], partial: bool) -> Scan {
+    Scan {
+        role_ids: ids.iter().map(|id| (*id).into()).collect(),
+        role_pending: ids.len(),
+        partial,
+        ..Scan::default()
+    }
+}
+
+#[test]
+fn bug_2909_partial_alone_once_and_new_mail_still_wakes() {
+    let (_dir, state) = thread_state();
+    let mut ledger = ledger();
+    let queue = FakeQueue::ok();
+    let mut run = |scan| run_tick(&mut ledger, scan, 0.0, &queue, &state);
+    assert_eq!(run(roles(&[], true)).reasons, ["partial_view"]);
+    for partial in [false, true, false, true] {
+        let report = serde_json::to_value(run(roles(&[], partial))).unwrap();
+        assert!(report.get("reasons").is_none());
+    }
+    let mut own = scan(&["own"], &[]);
+    own.partial = true;
+    assert_eq!(run(own).ids, ["own"]);
+    let role = run(roles(&["role-secret"], true));
+    assert_eq!(role.reasons, ["role_mail"]);
+    assert!(role.ids.is_empty());
+    let mut mixed = roles(&["role-secret", "another"], true);
+    mixed.unread.insert("new-own".into());
+    assert_eq!(run(mixed).reasons, ["new_mail", "role_mail"]);
+    assert!(queue.sent.borrow()[3].contains("view as partial"));
+}
+
+#[test]
+fn bug_2909_role_identity_survives_count_changes_and_restart() {
+    let (dir, state) = thread_state();
+    let queue = FakeQueue::ok();
+    let legacy = serde_json::json!({
+        "version":1,"project":"/p","thread":THREAD,"handle":"codex-agent-02",
+        "accepted":[],"accepted_at":{},"pending":[],"failures":0,"retry_after":0.0,
+        "first_pending":null,"last_acceptance":null,"inflight":null,
+        "partial_notified":false,"role_notified":2
+    });
+    std::fs::write(state.dir.join("ledger.json"), legacy.to_string()).unwrap();
+    drop(state);
+    let run = |ids: &[&str], partial, due| {
+        let state = ThreadState::open(dir.path(), THREAD).unwrap();
+        let mut l = state.load().unwrap().unwrap();
+        let report = run_tick(&mut l, roles(ids, partial), 0.0, &queue, &state);
+        assert_eq!(report.reasons.contains(&"role_mail"), due);
+    };
+    run(&["a", "b"], false, true);
+    run(&["a"], false, false);
+    run(&["a", "b"], false, false);
+    run(&["a", "b", "c"], true, true);
+    run(&["c"], true, false);
+    run(&["a", "b", "c"], true, false);
+    assert_eq!(queue.sent.borrow().len(), 2);
+    let bytes = std::fs::read(dir.path().join(THREAD).join("ledger.json")).unwrap();
+    let actual: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_slice(&bytes).unwrap();
+    assert!(actual.keys().eq(legacy.as_object().unwrap().keys()));
+}
+
+#[test]
+fn bug_2909_bad_memory_is_replaced_or_role_notice_is_suppressed() {
+    for broken in [
+        Some(b"{".to_vec()),
+        Some(vec![b' '; ROLE_MEMORY_BYTES as usize + 1]),
+        None,
+    ] {
+        let (_dir, state) = thread_state();
+        let path = state.dir.join(ROLE_MEMORY_FILE);
+        let writable = broken.is_some();
+        match broken {
+            Some(bytes) => std::fs::write(&path, bytes).unwrap(),
+            None => std::fs::create_dir(&path).unwrap(),
+        }
+        let queue = FakeQueue::ok();
+        let mut l = ledger();
+        for i in 0..3 {
+            let report = run_tick(&mut l, roles(&["a"], false), 0.0, &queue, &state);
+            assert_eq!(report.queue_submitted, writable && i == 0);
+        }
+        let mut own = roles(&["a"], false);
+        own.unread.insert("own".into());
+        let report = run_tick(&mut l, own, 0.0, &queue, &state);
+        assert_eq!(report.reasons, ["new_mail"]);
+        assert_eq!(report.ids, ["own"]);
+    }
+}
+
+#[test]
+fn bug_2909_role_memory_is_durable_at_submit_and_retries_only_not_created() {
+    struct CheckQueue<'a>(&'a ThreadState, FakeQueue);
+    impl ThreadQueue for CheckQueue<'_> {
+        fn submit(&self, thread: &str, message: &str) -> Result<(), QueueError> {
+            assert!(self.0.load_roles().unwrap().contains_key("a"));
+            self.1.submit(thread, message)
+        }
+    }
+    let (_dir, state) = thread_state();
+    let answers = vec![Err(QueueError::NotCreated), Err(QueueError::Uncertain)];
+    let queue = CheckQueue(&state, FakeQueue::answering(answers));
+    let mut l = ledger();
+    let mut run = |now| run_tick(&mut l, roles(&["a"], false), now, &queue, &state);
+    assert!(run(0.0).reasons.is_empty());
+    assert!(run(9.0).reasons.is_empty());
+    assert_eq!(run(10.0).reasons, ["role_mail"]);
+    assert!(run(30.0).reasons.is_empty());
+    assert_eq!(queue.1.sent.borrow().len(), 2);
+}
+
+#[test]
+fn bug_2909_overflow_keeps_fixed_prefix_and_wakes_once() {
+    let (_dir, state) = thread_state();
+    let role_ids: BTreeSet<_> = (0..4098).map(|i| format!("id-{i:04}")).collect();
+    let scan = Scan {
+        role_pending: role_ids.len(),
+        role_ids,
+        ..Scan::default()
+    };
+    let queue = FakeQueue::ok();
+    let mut l = ledger();
+    for i in 0..3 {
+        let report = run_tick(&mut l, scan.clone(), 0.0, &queue, &state);
+        assert_eq!(report.queue_submitted, i == 0);
+    }
+    let memory = state.load_roles().unwrap();
+    assert!(memory.keys().eq(scan.role_ids.iter().take(4096)));
+}
+
+#[test]
+fn bug_2909_snapshot_keeps_queued_ids_out_of_json() {
+    let r = mail_repo();
+    let sidecar = aida_core::mailbox_delivery::DeliverySidecar::queued("queued", "implementer", 5);
+    crate::mailbox_store::write_message_with_deliveries(
+        &r.sib,
+        &mail("queued", "implementer", 5, false),
+        Some(&sidecar),
+    )
+    .unwrap();
+    let handle = "codex-agent-02";
+    let row = register_self(&r.main, handle, Some("armed"));
+    let entry = toml::from_str(&std::fs::read_to_string(&row).unwrap()).unwrap();
+    crate::mailbox_resolver::reserve_test_reader(&r.main, &entry);
+    let lock = WatchLock::acquire(&r.main.join(".wake"), &r.main).unwrap();
+    let audience = lock.armed_audience(&row, handle).unwrap();
+    let snapshot = crate::mailbox_wake::snapshot(&r.main, &r.store, &audience).unwrap();
+    let expected = serde_json::json!({
+        "version":1,"messages":[],"acknowledged_ids":[],"partial":false,"partial_codes":[],"pending":1
+    });
+    assert_eq!(serde_json::to_value(&snapshot).unwrap(), expected);
+    assert!(snapshot.scan().role_ids.iter().eq(["queued"]));
 }

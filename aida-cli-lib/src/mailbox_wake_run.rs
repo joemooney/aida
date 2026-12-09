@@ -15,7 +15,7 @@ use aida_core::mailbox_logical::ResolvedAudience;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -45,7 +45,7 @@ pub(crate) struct Ledger {
     /// A submission whose result is unknown: the row pauses until an
     /// explicit `--recover <thread> --accepted|--retry`.
     inflight: Option<Receipt>,
-    /// The current partial-view episode has been announced.
+    /// A partial view has been announced for this thread.
     partial_notified: bool,
     /// The queued role-mail count last announced (0: none).
     role_notified: usize,
@@ -115,6 +115,7 @@ pub(crate) struct Scan {
     pub(crate) acknowledged: BTreeSet<String>,
     pub(crate) partial: bool,
     pub(crate) role_pending: usize,
+    pub(crate) role_ids: BTreeSet<String>,
 }
 
 /// Who a notice is for: the handle and the inboxes it read.
@@ -260,14 +261,47 @@ pub(crate) struct TickReport {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) ids: Vec<String>,
     pub(crate) partial: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    reasons: Vec<&'static str>,
     /// The submission's result is unknown; the row pauses for recovery.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) uncertain: bool,
 }
 
-/// One watcher step for one thread over a fresh scan. `persist` durably
-/// records the ledger; it runs before any submission so a crash after
-/// Codex accepted a notice leaves the in-flight record behind.
+// trace:BUG-2909 | ai:codex
+const ROLE_MEMORY_LIMIT: usize = 4096;
+const ROLE_MEMORY_BYTES: u64 = 1024 * 1024;
+const ROLE_MEMORY_FILE: &str = "role-notified.json";
+type RoleMemory = BTreeMap<String, f64>;
+
+fn remember_roles(memory: &RoleMemory, queued: &BTreeSet<String>, now: f64) -> Option<RoleMemory> {
+    // Keep remembered queued IDs first, then fill available slots in lexical order.
+    let current: Vec<_> = queued
+        .iter()
+        .filter(|id| memory.contains_key(*id))
+        .chain(queued.iter().filter(|id| !memory.contains_key(*id)))
+        .take(ROLE_MEMORY_LIMIT)
+        .collect();
+    if current.iter().all(|id| memory.contains_key(*id)) {
+        return None;
+    }
+    let mut next = RoleMemory::new();
+    for id in current {
+        next.insert(id.clone(), memory.get(id).copied().unwrap_or(now));
+    }
+    // Keep absent IDs across partial and complete scans while space permits.
+    let mut absent: Vec<_> = memory
+        .iter()
+        .filter(|(id, _)| !queued.contains(*id))
+        .collect();
+    absent.sort_by(|a, b| b.1.total_cmp(a.1).then_with(|| a.0.cmp(b.0)));
+    for (id, at) in absent.into_iter().take(ROLE_MEMORY_LIMIT - next.len()) {
+        next.insert(id.clone(), *at);
+    }
+    Some(next)
+}
+
+/// One watcher step over a fresh scan, with state pinned by the thread lock.
 pub(crate) fn tick(
     ledger: &mut Ledger,
     scan: Scan,
@@ -275,26 +309,21 @@ pub(crate) fn tick(
     now: f64,
     batch_seconds: f64,
     queue: &dyn ThreadQueue,
-    persist: &mut dyn FnMut(&Ledger) -> Result<()>,
+    state: &ThreadState,
 ) -> Result<TickReport> {
     let Scan {
         unread,
         mut acknowledged,
         partial,
         role_pending,
+        role_ids,
     } = scan;
     // Only a complete scan prunes with read evidence; a partial view keeps
     // every accepted ID suppressed. Absence from an inventory proves no read.
     if partial {
         acknowledged.clear();
-    } else {
-        ledger.partial_notified = false;
     }
-    if role_pending == 0 {
-        ledger.role_notified = 0;
-    } else if role_pending < ledger.role_notified {
-        ledger.role_notified = role_pending;
-    }
+    ledger.role_notified = ledger.role_notified.min(role_pending);
     ledger.accepted.retain(|id| !acknowledged.contains(id));
     let accepted = ledger.accepted.clone();
     ledger.accepted_at.retain(|id, _| accepted.contains(id));
@@ -310,66 +339,99 @@ pub(crate) fn tick(
     if !ledger.pending.is_empty() && ledger.first_pending.is_none() {
         ledger.first_pending = Some(now);
     }
-    persist(ledger)?;
+    state.write(ledger, now)?;
     let quiet = |ledger: &Ledger| TickReport {
         pending: ledger.pending.len(),
         queue_submitted: false,
         ids: Vec::new(),
         partial,
+        reasons: Vec::new(),
         uncertain: false,
     };
-    let partial_due = partial && !ledger.partial_notified;
-    let role_due = role_pending > ledger.role_notified;
-    let role_announced = if role_due { role_pending } else { 0 };
-    if ledger.pending.is_empty() && (partial_due || role_due) && now >= ledger.retry_after {
-        // No IDs to lose, so an uncertain result counts as sent: the cost of
-        // a miss is one notice.
-        return match queue.submit(&ledger.thread, &inbox.bare_notice(partial, role_announced)) {
-            Err(QueueError::NotCreated) => {
-                ledger.backoff(now);
-                persist(ledger)?;
-                Ok(quiet(ledger))
-            }
-            result => {
-                ledger.mark_notified(partial, role_announced);
-                if result.is_ok() {
-                    ledger.failures = 0;
-                    ledger.retry_after = 0.0;
-                }
-                persist(ledger)?;
-                Ok(TickReport {
-                    queue_submitted: result.is_ok(),
-                    ..quiet(ledger)
-                })
-            }
-        };
-    }
+    let new_mail = !ledger.pending.is_empty();
     let waited = ledger.first_pending.map_or(0.0, |first| now - first);
-    if ledger.pending.is_empty() || now < ledger.retry_after || waited < batch_seconds {
+    if now < ledger.retry_after || (new_mail && waited < batch_seconds) {
         return Ok(quiet(ledger));
     }
-    let (batch, message) = inbox.notice(&ledger.pending, partial, role_pending)?;
-    ledger.inflight = Some(Receipt {
-        ids: batch.clone(),
-        at: now,
-    });
-    persist(ledger)?;
-    match queue.submit(&ledger.thread, &message) {
+    let partial_due = partial && !ledger.partial_notified;
+    let previous_roles = (!role_ids.is_empty())
+        .then(|| state.load_roles().unwrap_or_default())
+        .unwrap_or_default();
+    let next_roles = remember_roles(&previous_roles, &role_ids, now);
+    let role_due = next_roles
+        .as_ref()
+        .is_some_and(|memory| state.write_roles(memory).is_ok());
+    if !new_mail && !partial_due && !role_due {
+        return Ok(quiet(ledger));
+    }
+    let role_announced = if role_due || (new_mail && next_roles.is_none()) {
+        role_pending
+    } else {
+        0
+    };
+    let submit = |ledger: &mut Ledger| {
+        let (batch, message) = if new_mail {
+            let (batch, message) = inbox.notice(&ledger.pending, partial, role_announced)?;
+            ledger.inflight = Some(Receipt {
+                ids: batch.clone(),
+                at: now,
+            });
+            (batch, message)
+        } else {
+            (Vec::new(), inbox.bare_notice(partial, role_announced))
+        };
+        ledger.partial_notified |= partial;
+        state.write(ledger, now)?;
+        Ok::<_, anyhow::Error>((batch, queue.submit(&ledger.thread, &message)))
+    };
+    let submission = submit(ledger);
+    let rollback =
+        if role_due && matches!(submission, Err(_) | Ok((_, Err(QueueError::NotCreated)))) {
+            state.write_roles(&previous_roles)
+        } else {
+            Ok(())
+        };
+    let (batch, result) = submission?;
+    let reasons = [
+        ("new_mail", new_mail),
+        ("partial_view", partial_due),
+        ("role_mail", role_due),
+    ]
+    .into_iter()
+    .filter_map(|(reason, due)| due.then_some(reason))
+    .collect();
+    match result {
         Err(QueueError::NotCreated) => {
             ledger.inflight = None;
+            ledger.partial_notified &= !partial_due;
             ledger.backoff(now);
-            persist(ledger)?;
+            state.write(ledger, now)?;
+            rollback?;
             Ok(quiet(ledger))
         }
-        Err(QueueError::Uncertain) => {
+        Err(QueueError::Uncertain) if new_mail => {
             ledger.backoff(now);
-            persist(ledger)?;
+            state.write(ledger, now)?;
             Ok(TickReport {
                 uncertain: true,
+                reasons,
                 ..quiet(ledger)
             })
         }
-        Ok(()) => {
+        result if !new_mail => {
+            ledger.mark_notified(partial, role_announced);
+            if result.is_ok() {
+                ledger.failures = 0;
+                ledger.retry_after = 0.0;
+            }
+            state.write(ledger, now)?;
+            Ok(TickReport {
+                queue_submitted: result.is_ok(),
+                reasons,
+                ..quiet(ledger)
+            })
+        }
+        _ => {
             for id in &batch {
                 ledger.pending.remove(id);
                 ledger.accepted.insert(id.clone());
@@ -384,10 +446,11 @@ pub(crate) fn tick(
                 at: now,
             });
             ledger.mark_notified(partial, role_pending);
-            persist(ledger)?;
+            state.write(ledger, now)?;
             Ok(TickReport {
                 queue_submitted: true,
                 ids: batch,
+                reasons,
                 ..quiet(ledger)
             })
         }
@@ -476,6 +539,30 @@ impl ThreadState {
         Ok(Some(
             serde_json::from_slice(&bytes).context("ledger has an invalid schema")?,
         ))
+    }
+
+    fn load_roles(&self) -> Result<RoleMemory> {
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(self.dir.join(ROLE_MEMORY_FILE))?;
+        anyhow::ensure!(file.metadata()?.is_file());
+        let mut bytes = Vec::new();
+        file.take(ROLE_MEMORY_BYTES + 1).read_to_end(&mut bytes)?;
+        anyhow::ensure!(bytes.len() as u64 <= ROLE_MEMORY_BYTES);
+        let memory: RoleMemory = serde_json::from_slice(&bytes)?;
+        anyhow::ensure!(
+            memory.len() <= ROLE_MEMORY_LIMIT
+                && memory.keys().all(|id| crate::mailbox_wake::safe_id(id))
+        );
+        Ok(memory)
+    }
+
+    fn write_roles(&self, memory: &RoleMemory) -> Result<()> {
+        write_private(
+            &self.dir.join(ROLE_MEMORY_FILE),
+            &serde_json::to_vec(memory)?,
+        )
     }
 
     pub(crate) fn write(&self, ledger: &Ledger, now: f64) -> Result<()> {
@@ -668,10 +755,7 @@ pub(crate) fn run(opts: &RunOptions) -> Result<()> {
     loop {
         for report in run_once(opts, &lock, &own, &queue) {
             let quiet = report.skipped.is_none()
-                && report
-                    .tick
-                    .as_ref()
-                    .is_some_and(|t| !t.queue_submitted && !t.uncertain);
+                && report.tick.as_ref().is_some_and(|t| t.reasons.is_empty());
             if opts.once || !quiet {
                 println!("{}", serde_json::to_string(&report)?);
             }
@@ -781,7 +865,6 @@ fn watch_row(
         );
     }
     let snapshot = crate::mailbox_wake::snapshot(&opts.project, &opts.store, &audience)?;
-    let mut persist = |l: &Ledger| state.write(l, now);
     let validate_generation = || -> Result<()> {
         let _guard =
             crate::agent_handle::lock_namespace_within(&opts.project, Duration::from_secs(2))?;
@@ -803,7 +886,7 @@ fn watch_row(
         now,
         opts.batch_seconds,
         queue,
-        &mut persist,
+        &state,
     );
     validate_generation()?;
     result
