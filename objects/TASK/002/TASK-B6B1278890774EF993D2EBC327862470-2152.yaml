@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T05:19:17.686513391Z
-modified_at: 2026-12-08T23:48:36.271669394Z
+modified_at: 2026-12-09T01:35:54.804905634Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:09069498
@@ -326,6 +326,13 @@ comments:
   created_at: 2026-12-08T23:48:36.271669394Z
   modified_at: 2026-12-08T23:48:36.271669394Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25871-6070-7170-af07-b3530361b91b
+  author: joe
+  content: 'JOE''S DECISION, 2026-12-08 18:34 MST ("yes to all if you think it best"): the entry landing_policy::load_for_merge, which PR 5503 added to landing_merge.rs''s list in gate/orchestrator_leaves.rs, stays on main. Recorded by claude-advisor-125. It covers this entry only; later entries need Joe''s own yes.'
+  created_at: 2026-12-09T01:35:54.804905634Z
+  modified_at: 2026-12-09T01:35:54.804905634Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25418-6bfc-7ba3-bcae-f3eb048ad39f
