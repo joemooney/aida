@@ -2895,6 +2895,59 @@ mod fast_gate_job_tests {
         assert!(!out.contains("no target seed"));
     }
 
+    /// A gate job started while the launcher holds these back still ends on them.
+    // trace:TASK-HOME-2155 | ai:claude
+    #[test]
+    fn task_2155_fast_gate_job_ends_on_blocked_signals() {
+        for (signal, name) in [(libc::SIGTERM, "TERM"), (libc::SIGHUP, "HUP")] {
+            fast_gate_job_ends_on(signal, name);
+        }
+    }
+
+    fn fast_gate_job_ends_on(signal: i32, name: &str) {
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("bin");
+        let seat = tmp.path().join("seat");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&seat).unwrap();
+        crate::test_exec::write_executable(
+            &bin.join("make"),
+            &format!("#!/bin/sh\necho started\nkill -{name} $$\necho survived\n"),
+        );
+        let lane = LaneJobs {
+            inbox: seat.join(INBOX_RELATIVE),
+            seat,
+            results: tmp.path().join("host-results"),
+            lease_id: "sigterm".into(),
+            build_env: Vec::new(),
+            host_env: vec![("PATH".into(), bin.display().to_string())],
+            program: "cargo".into(),
+            sandbox: Sandbox::TestUnwrapped,
+        };
+        lane.prepare().unwrap();
+        let job = JobRequest {
+            argv: vec!["make".into(), "check-ci-fast".into()],
+            env: BTreeMap::new(),
+        };
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                // SAFETY: changes only the mask of this thread, which then ends.
+                unsafe {
+                    let mut mask = std::mem::zeroed();
+                    libc::sigemptyset(&mut mask);
+                    libc::sigaddset(&mut mask, signal);
+                    let rc = libc::pthread_sigmask(libc::SIG_BLOCK, &mask, std::ptr::null_mut());
+                    assert_eq!(rc, 0);
+                }
+                run_seeded_fast_gate(&lane, "sigterm", job);
+            });
+        });
+        let out = std::fs::read_to_string(out_path(&lane.results, "sigterm")).unwrap();
+        assert!(out.contains("started"), "{out}");
+        assert!(!out.contains("survived"), "{out}");
+        assert_eq!(read_rc(&lane.results, "sigterm"), Some(STOPPED_RC), "{out}");
+    }
+
     // The unwrapped fixture is test-only. Production run_fast_gate always
     // selects BwrapDefaultOn before calling the same execution engine.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-563.acb1c30b | ai:codex

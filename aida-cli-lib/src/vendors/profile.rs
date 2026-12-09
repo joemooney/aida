@@ -42,6 +42,11 @@ pub(crate) fn prepare_fast_gate_signals(cmd: &mut Command) {
                 }
                 libc::sigaddset(&mut signals, signal);
             }
+            // `exit_step` starts this job with SIGTERM and SIGHUP blocked. The
+            // sccache script ends its server with SIGTERM, and a project's own
+            // check can need either one. trace:TASK-HOME-2155 | ai:claude
+            libc::sigaddset(&mut signals, libc::SIGTERM);
+            libc::sigaddset(&mut signals, libc::SIGHUP);
             if libc::sigprocmask(libc::SIG_UNBLOCK, &signals, std::ptr::null_mut()) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
