@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T03:25:24.519834509Z
+modified_at: 2026-12-09T04:07:35.150082806Z
 req_type: Bug
 tags:
 - codex
@@ -50,6 +50,27 @@ comments:
   modified_at: 2026-12-09T02:15:07.049078810Z
   session_id: 01a25894-3088-7620-b99d-10acd3f11547
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258fc-3c3f-7fb3-af55-e82b4d60a335
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: e92e0344097f88a6b7e9bcb3ac2e69ff2a5a39fc. The merge-base range is empty before host publication. I reviewed the pending diff and the untracked regression against that base.
+
+    AC1: [evidence: behavioral-test] The bound WORK fixture creates a document with two references and shows it immediately under read-only Git metadata. See aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:126.
+    AC2: [evidence: behavioral-test] The two contained adds and the next host add have distinct IDs. The host commits the contained object under its original ID after refusing invalid pending YAML. See aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:117 and :139.
+    AC3: [evidence: behavioral-test] Both references are present in the canonical object. A linked host add makes one commit. An unwritable document shard leaves no document and no Create operation. Restoring either old write independently made the corresponding assertion fail. See aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:148 and :170.
+    AC4: [evidence: behavioral-test] A standalone note can be edited and shown from the contained fixture. See aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:134.
+    AC5: [evidence: behavioral-test] The temporary authoritative-clone probe preserved the allocator's refusal and told the caller to retry from the host checkout. See aida-cli-lib/src/doc_cmd.rs:122.
+    AC6: [evidence: behavioral-test] The BUG-2370 bound fixture keeps its counter and Git HEAD unchanged while contained, with a writable store worktree. See aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:137.
+
+    Probes covered case-insensitive document IDs, the existing comma-delimited parser and whitespace normalization, optional and multiple references, concurrent writers, a read-only object shard, and host refusal of malformed YAML. The changed call uses the existing backend admission and commit logic. The writer inventory tracks that call without changing its disposition. The deliberate failures were restored byte for byte. The authoritative clone still needs writable Git counter metadata for both commands, and the reporting iMac was unavailable for direct verification.
+
+    Final CLI selection passed 102 tests. Core allocation passed 55, CI guards passed 56, and make check-ci-fast passed 48 gates. Formatting, the ratchet manifest, structural guards and the store writer inventory passed.
+  created_at: 2026-12-09T04:07:35.150082806Z
+  modified_at: 2026-12-09T04:07:35.150082806Z
+  session_id: 01a258d56387
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
