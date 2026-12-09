@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T21:49:20.634837915Z
+modified_at: 2026-12-09T21:50:16.697758891Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7000c73d
@@ -104,6 +104,13 @@ comments:
   created_at: 2026-12-09T21:49:20.435393460Z
   modified_at: 2026-12-09T21:49:20.435393460Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25cc9-27df-71c2-8c47-4a07e2fc2212
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2912-r2.md 6acf288ddb29 implements the ADVISOR RULING 2026-12-09 14:55 MST on #5612 at e288cd3d0ff, which wins over the brief: ONE fix round, same branch bug-2912-lease-real-head, base integration, one commit; round +200, PR cap 330. Blocking F1 (protect destination ref), F2 (one observation per lease vs both targets), F3 (corroborate with worktree registration), F4 (aggregate deadline, exhaustion keeps block), F5 (unresponsive-probe fixture with watchdog). F6 deferred. Light gate: one targeted session_start run + check-ci-fast.'
+  created_at: 2026-12-09T21:50:16.543063645Z
+  modified_at: 2026-12-09T21:50:16.543063645Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
