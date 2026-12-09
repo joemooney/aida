@@ -319,10 +319,13 @@ impl RunnerCall<'_> {
     /// Scrub any credential or secret environment value from `self.parent_env`
     /// plus any staged keyring or auth-file secret values in `extra_secrets`
     /// so vendor stderr or quota messages never leak secrets.
-    // trace:TASK-3972 | ai:antigravity
-    fn redact_credentials_with(&self, text: &str, extra_secrets: &[String]) -> String {
+    // trace:TASK-3972 STORY-3765 | ai:antigravity
+    pub(crate) fn redact_credentials_in_env(
+        parent_env: &[(OsString, OsString)],
+        text: &str,
+    ) -> String {
         let mut out = text.to_owned();
-        for (key, value) in self.parent_env {
+        for (key, value) in parent_env {
             let k = key.to_string_lossy();
             let upper = k.to_ascii_uppercase();
             let is_secret_key = upper.ends_with("_KEY")
@@ -338,6 +341,12 @@ impl RunnerCall<'_> {
                 }
             }
         }
+        out
+    }
+
+    // trace:TASK-3972 | ai:antigravity
+    fn redact_credentials_with(&self, text: &str, extra_secrets: &[String]) -> String {
+        let mut out = Self::redact_credentials_in_env(self.parent_env, text);
         for secret in extra_secrets {
             if secret.len() >= 4 && out.contains(secret.as_str()) {
                 out = out.replace(secret.as_str(), "[REDACTED]");
