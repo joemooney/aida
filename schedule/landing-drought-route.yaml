@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '21:44 advisor-125: 3 landings on main since 21:17 (#5550, #5534, #5485). Remaining PRs have owners: #5551 and #5549 landing jobs wait for full CI; #5557 (BUG-2910) new, review-watch picks it up; #5556 in review; #5555/#5554 fix rounds; #5488 product push; #5540 lane queued; #5546/#5552 promotions wait for their corrections.'
+due_since: 2026-12-09T13:06:47.667997579Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-09T12:59:47.529660570Z
+  job: landing-drought
+  error: 'exit 1: '
