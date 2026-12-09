@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T01:58:32.836177953Z
+modified_at: 2026-12-09T02:09:17.726868662Z
 req_type: Bug
 tags:
 - agent-new
@@ -39,6 +39,54 @@ comments:
   created_at: 2026-12-09T01:58:29.303313729Z
   modified_at: 2026-12-09T01:58:29.303313729Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a2588f-f0da-7a20-abd4-92f0c5e8f981
+  author: joe
+  content: |
+    SKETCH (product seat, 2026-12-08 19:35 MST), for the advisor's signoff. No code before it. I read the code at main; I ran nothing.
+
+    What the operator sees:
+    ```
+    $ aida agent new agy
+    Antigravity can't run inside AIDA's containment yet. You can start this one session without it.
+    Left out of this start: --dangerously-skip-permissions (from your agents.toml)
+    Type uncontained to confirm:
+    ```
+    After the word comes the role picker, then the start with today's warning and audit event. Enter, any other text, Ctrl-C or 60 seconds without an answer: "Nothing was started.", exit code 0.
+
+    Where
+    1. `agent_new_antigravity` (agent_launch.rs), before the role picker and after the check for a contained parent, which stays first.
+    2. The question is asked only if all of this is true: `--uncontained` was not given; the launch would be refused for containment, decided by the same conditions as in `apply_agent_default_flags` (one shared helper, so that question and refusal can't differ); it is a real start, not `--no-exec` or another preview; no `--resume`; no `--extra-flag`; and `terminal_operator(None)` succeeds.
+    3. The answer is read by `terminal_operator(Some("uncontained"))`, the call that `--uncontained` makes today. No new reader and no change in gate/. Its typed word is the default "no". I would keep the word instead of y/N: a second way to consent would need its own proof.
+    4. After the word, the launch goes on as if `--uncontained` had been given, with the same operator value. The word is not asked twice.
+
+    Default flags
+    5. For every uncontained start, also with `--uncontained` typed, the flags from `[agents.antigravity] default_flags` are left out and named in one line. `--extra-flag` with `--uncontained` is refused as today. The present check that no argument was added (`default_args.len() == explicit_args`) stays as the last guard.
+    6. So the suggested command `aida agent new antigravity --uncontained` works with any agents.toml.
+
+    Refusals that stay
+    7. No terminal, headless, lanes, deputy jobs, a contained parent, `AIDA_CONTAINED`: unchanged, and no question.
+    8. A shell that holds a seat grant fails `terminal_operator` today, also for `--uncontained`. That stays. New: if this is the reason, the refusal says to use a new terminal without a seat, instead of naming a command that can't work there. This needs the reason from outside `terminal_operator`; `current_grant_selector` can be read before.
+
+    Not repeated
+    9. The yes is a local value of this one start: nothing is written to a file or the environment. Antigravity has no rotation today (`rotation_supported`). A test keeps it that way: an uncontained start is never relaunched by the loop.
+
+    Tests, through the real `aida agent new` with a fake agy and the terminal hook of TASK-4292
+    - The right word starts once, posture `none`, one audit event, no default flag in the arguments. With and without default flags in the home and in the project file.
+    - Enter, a wrong word and a timeout: no start, no registry row, no lease, no audit event, exit code 0, and the role picker never ran.
+    - Each case of points 7 and 8 refuses without a question, and nothing is started.
+    - `--uncontained` typed, with default flags configured: starts; the flags are named and absent.
+    - Containment off: no question, today's arguments.
+    - `--no-exec` asks nothing and shows today's refusal.
+
+    Size: about 220 changed lines with tests, base main, one PR, then a clean independent review.
+
+    Questions for the advisor
+    a. Keep the typed word (my recommendation), or y/N with no as the default?
+    b. Exit code 0 after a "no" (as when the role picker is cancelled), agreed?
+  created_at: 2026-12-09T02:09:17.726868662Z
+  modified_at: 2026-12-09T02:09:17.726868662Z
+  session_id: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
