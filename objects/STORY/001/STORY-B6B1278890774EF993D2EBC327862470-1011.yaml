@@ -1,5 +1,6 @@
 id: 01a25c57-3ec7-7fb1-8b14-a7af175d5f35
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1011
+agreed_id: STORY-3856
 title: GitLab one-command install, SHA256SUMS + glibc 2.39 checks, install-source record, and aida update (modeled on aida-herdr)
 description: |
   Make the `aida` Linux x86_64 binary as easy to install and update from `gitlab.joemooney.com` as `aida-herdr` (`~/ai/herdr`: `scripts/fork-release.sh`, `scripts/install-fork.sh`, `src/fork_update.rs`, `FORK.md`).
@@ -32,6 +33,13 @@ tags:
 - install
 - release
 - update
+history:
+- id: 01a25c9b-2d18-7262-9435-1186e0a48225
+  author: joe
+  timestamp: 2026-12-09T21:00:03.224710129Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main

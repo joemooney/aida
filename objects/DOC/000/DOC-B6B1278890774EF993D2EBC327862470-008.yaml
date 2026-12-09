@@ -1,5 +1,6 @@
 id: 01a25c52-a569-7af0-994e-1c8cc285368c
 spec_id: DOC-b6b1278890774ef993d2ebc327862470-008
+agreed_id: DOC-208
 title: Running the Full ReviewBench Regression Suite with a Specific AIDA Binary (including GitLab Binary Fetch)
 description: |
   # Running the Full ReviewBench Regression Suite with a Specific AIDA Binary
@@ -1013,6 +1014,12 @@ history:
       - **Before accepting any regression score:** Verify `len(hashes) == 1` (single binary across all cases), `len(modes) == 1` (never mix `single` and `dual` runs), `unchallenged == 0`, `traps == 0`, and `codegraph_db_sha256` present on every case (when `--codegraph on`).
       - **GitLab upload returns 401/403:** Refresh your personal access token (`api` scope) with `glab auth login --hostname gitlab.joemooney.com` and export `GITLAB_TOKEN`.
       - **Rate limits / quota mid-suite:** Stop cleanly (Ctrl-C) and resume later or on another machine — already-scored `case-NN/score.json` directories are preserved and skipped automatically.
+- id: 01a25c9b-343b-7650-8691-6f0b9afbf256
+  author: joe
+  timestamp: 2026-12-09T21:00:05.051602790Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main

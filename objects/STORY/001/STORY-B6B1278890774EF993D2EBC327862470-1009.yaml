@@ -1,5 +1,6 @@
 id: 01a25c17-7011-7f32-a29e-954becd4233d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1009
+agreed_id: STORY-3854
 title: 'Review PR-5606: [AI:claude] feat(gc): prove overlay layer membership by device and inode, not wired in yet (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s1a-layers`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25c9b-2bfa-7fd3-9edf-597e668ac325
+  author: joe
+  timestamp: 2026-12-09T21:00:02.938090366Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
   branch: task-3793-s1a-layers

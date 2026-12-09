@@ -1,5 +1,6 @@
 id: 01a25c72-8c34-7292-b0a6-334343fe382e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-213
+agreed_id: STORY-3860
 title: 'Review PR-5609: [AI:codex] fix(review): a malformed Challenger chunk is retried once and then bisected, and any other call error stays local to its chunk (Refs BUG-2904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25c39`) for branch `bug-2904-s1-retry-bisect`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T20:16:10.115341821Z
   session_id: 01a25c396c56
+  changes: []
+- id: 01a25c9b-30b3-73b1-86a5-df3a9d7bd253
+  author: joe
+  timestamp: 2026-12-09T21:00:04.147953770Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94

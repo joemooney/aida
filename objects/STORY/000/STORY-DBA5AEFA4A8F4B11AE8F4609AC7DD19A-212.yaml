@@ -1,5 +1,6 @@
 id: 01a25c70-d53c-75b3-b9d9-03803e6c1c47
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-212
+agreed_id: STORY-3858
 title: 'Review PR-5608: [AI:codex] fix(seat): a seat whose only extra commit is the clean automatic merge counts as published (Refs BUG-2868)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25c32`) for branch `bug-2868-s6-auto-merge`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T20:14:09.554239504Z
   session_id: 01a25c326a50
+  changes: []
+- id: 01a25c9b-2f32-71b3-8fa0-b88afa7ab512
+  author: joe
+  timestamp: 2026-12-09T21:00:03.762508540Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94

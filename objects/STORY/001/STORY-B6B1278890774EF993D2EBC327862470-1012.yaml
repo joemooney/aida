@@ -1,5 +1,6 @@
 id: 01a25c63-4ee2-7a20-be35-f91aec5294dd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1012
+agreed_id: STORY-3855
 title: 'Review PR-5607: [AI:claude] chore(integration): prove overlay layer membership by device and inode, not wired in yet [promotion 140] (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-140`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25c9b-2c83-7283-a8d3-d851a0c8c759
+  author: joe
+  timestamp: 2026-12-09T21:00:03.075407366Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6bb42c26694ba1c2b9dc9949d08b6a54c62f3e22
   branch: integration
