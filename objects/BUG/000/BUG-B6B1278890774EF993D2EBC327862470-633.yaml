@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T11:22:31.238350171Z
+modified_at: 2026-12-09T12:18:45.781890669Z
 req_type: Bug
 tags:
 - coordination
@@ -1699,6 +1699,13 @@ comments:
   created_at: 2026-12-09T11:22:31.238350171Z
   modified_at: 2026-12-09T11:22:31.238350171Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25abd-ec56-7241-b8cf-12913e615b51
+  author: joe
+  content: 'Integration seat 2026-12-09 05:18 MST: #5583 (store-checkout guard; one test-only round, re-review approved at 5b3e02cebaf) merged into integration as ce4a80562c8. Promotion 131e opened as #5588 = 131d''s six + #5583; #5574 closed with its branch kept. Per the advisor''s 02:52 ruling this is the last BUG-2902 round in this promotion.'
+  created_at: 2026-12-09T12:18:45.781890669Z
+  modified_at: 2026-12-09T12:18:45.781890669Z
+  session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
