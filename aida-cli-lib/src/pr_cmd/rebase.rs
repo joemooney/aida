@@ -180,10 +180,7 @@ pub(crate) fn pr_rebase_handler(
     // (now squash-merged) commits are skipped, guarded by an ancestor check.
     onto_parent: Option<&str>,
 ) -> Result<()> {
-    use pr_rebase::{
-        cross_fork_refusal, default_smoke_check, manual_recipe, read_pr_rebase_config,
-        resolve_smoke_check,
-    };
+    use pr_rebase::{cross_fork_refusal, manual_recipe, plan_smoke_check, read_pr_rebase_config};
 
     let mode = if check {
         PrRebaseMode::Check
@@ -287,7 +284,13 @@ pub(crate) fn pr_rebase_handler(
 
     // ---- Step 4 (--check only): report + exit zero. ----
     if matches!(mode, PrRebaseMode::Check) {
-        return pr_rebase_check_report(&project_root, &info, &origin_base, &pr_local_branch);
+        pr_rebase_check_report(&project_root, &info, &origin_base, &pr_local_branch)?;
+        // trace:TASK-4369 | ai:claude — the dry run names the same refusal.
+        let read = || read_pr_rebase_config(&project_root);
+        if let Err(why) = plan_smoke_check(no_smoke, read, &project_root) {
+            println!("  smoke      rebase would refuse: {}", why.yellow());
+        }
+        return Ok(());
     }
 
     // ---- Step 5: create the temp worktree on the PR branch. ----
@@ -482,10 +485,18 @@ pub(crate) fn pr_rebase_handler(
     // TASK-969 trust boundary: smoke_check is executed via `sh -c` below, so
     // read_pr_rebase_config takes it from the TRUSTED default-branch copy of
     // .aida/config.toml (origin/<default>), not the branch-local working copy
-    // a pushed branch controls. Fail-closed to the built-in default.
-    let cfg = read_pr_rebase_config(&project_root);
-    let project_default = default_smoke_check(&project_root);
-    let smoke_cmd = resolve_smoke_check(no_smoke, &cfg, &project_default);
+    // a pushed branch controls. A config that could not be read runs nothing
+    // and refuses; `--no-smoke` skips the read. trace:TASK-4369 | ai:claude
+    let read = || read_pr_rebase_config(&project_root);
+    let smoke_cmd = match plan_smoke_check(no_smoke, read, &project_root) {
+        Ok(cmd) => cmd,
+        Err(why) => {
+            if !matches!(mode, PrRebaseMode::Interactive) {
+                cleanup_worktree();
+            }
+            anyhow::bail!("{why}");
+        }
+    };
 
     if let Some(cmd) = smoke_cmd.as_deref() {
         eprintln!("{} smoke check: {}", "→".cyan(), cmd.dimmed());
