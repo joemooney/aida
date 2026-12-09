@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T18:53:51.488014235Z
+modified_at: 2026-12-09T19:34:24.708553295Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -478,6 +478,13 @@ comments:
   content: 'Advisor ruling: ADVISOR RULING 2026-12-09 11:58 MST (aida-1b), SUPERSEDES the close clause of my 11:55 ruling, on the rereview of #5604 at 86dc21b6. Two blockers stand: (1) security: in build_host_git_command the store-hooks probe (resolve_store_hooks_dir, git_ops.rs ~644-669) and the .gitmodules read (~381-435) run before PINNED_REPO clears the Git selectors, so a stale inherited GIT_DIR/GIT_COMMON_DIR makes the hook probe return None and the push runs with core.hooksPath=/dev/null, skipping the store pre-push identity gate. (2) The help golden snapshot was not regenerated (red fast compile). ONE FINAL ROUND, same branch and PR, one commit on 86dc21b6, at most 60 changed lines plus the snapshot: (a) apply the pin (selector removal + GIT_CEILING_DIRECTORIES) BEFORE the hook probe and the gitmodules read, and make a hook probe that cannot resolve under the pin REFUSE instead of falling back to hooksPath=/dev/null; test: publication with a stale inherited GIT_DIR pointing at a missing checkout either runs the store pre-push hook or refuses, never pushes hookless. (b) Regenerate rendered and schema help with the test''s update command, then run it again without the flag. Deferred and not in this round: outgoing range bound to winning receipts, private fetch ref/FETCH_HEAD, and the post-check config-rewrite window. A delta review follows the push. If it blocks for any reason, the PR closes with its branch kept and A1 is re-scoped; no further round.'
   created_at: 2026-12-09T18:53:51.488014235Z
   modified_at: 2026-12-09T18:53:51.488014235Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25c4c-c6ad-7252-868c-b2eda47353ee
+  author: joe
+  content: 'Advisor ruling: ADVISOR RULING 2026-12-09 12:55 MST (advisor aida-1b), SUPERSEDES the 10:20 slice 2 ruling (option a). Option (a), first publish fatal while its journal exists, contradicts Joe''s signed design (docs/plans/2026-12-06-spike-717-intent-setup.md Rule 1, line 45: ''A receipt from the remote never hides a message or blocks processing''; slice 2 test, line 72) and this story''s criterion on forged receipts. Under (a) anyone who can publish to the receipt branch can block a message. An advisor ruling cannot override an operator-signed rule. SIGNED (b''): home records its receipt locally and publishes best-effort with the repair warning, as in the slice 2 sketch. The duplicate-write risk (a) addressed needs two home clones sharing one private writer ID, which setup refuses (''setup home'' on a second clone stops when main names another ID). Change concurrent_comments_on_one_target_report_the_losing_operation to test that guarantee: a second home clone cannot enroll under home''s ID. The PR body states that two clones sharing a hand-copied private ID are unsupported by design. Lock and journal still prevent a double write within one clone. Slice 2 stays held until A1 (#5604) and A2 land, at most 300 lines, clean independent review.'
+  created_at: 2026-12-09T19:34:24.708553295Z
+  modified_at: 2026-12-09T19:34:24.708553295Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 history:
