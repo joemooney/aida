@@ -1,0 +1,24 @@
+id: 01a25c48-3411-7fc3-99a6-a0a395e79c3b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1010
+title: Contained Claude seats load hooks and settings from the trusted main checkout, not from the seat's own worktree
+description: 'Follow-up to BUG-2911 (option B, signed 2026-12-09 12:45). Today a contained seat runs with --setting-sources project, so hook scripts and settings it can edit in its worktree (including symlink targets such as aida-core/templates/hooks/*.sh) execute on the host. BUG-2911 denies those paths, which blocks contained seats from legitimate template work. This story removes the cause: aida passes the hooks and settings from the trusted main checkout (default branch) through --settings and drops project setting sources, so edited copies never execute in the seat, and the BUG-2911 path denies on template targets can then be relaxed. Architecture change: a sketch on this spec and advisor signoff before implementation.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T19:29:25.521169433Z
+modified_at: 2026-12-09T19:29:25.521169433Z
+req_type: Story
+tags:
+- architecture
+- containment
+- security
+filed_at:
+  code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a7ab99c3381
+  vendor: claude
+  session: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
