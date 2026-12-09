@@ -4950,7 +4950,8 @@ async function doHubSync(direction) {
     const parts = [];
     if (rep.pulled) parts.push("pulled");
     if (rep.pushed) parts.push("pushed");
-    showToast(`Synced ${rep.sync_ref || app.syncRef} (${parts.join(" & ") || "up to date"} · ${(rep.scopes || []).length} scope(s))`, null);
+    const warn = rep.line_comments_warning ? ` — ${rep.line_comments_warning}` : "";
+    showToast(`Synced ${rep.sync_ref || app.syncRef} (${parts.join(" & ") || "up to date"} · ${(rep.scopes || []).length} scope(s))${warn}`, null, Boolean(rep.line_comments_warning));
   } catch (err) {
     app.syncing = false;
     endRunLoad();

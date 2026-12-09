@@ -241,7 +241,6 @@ pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn serialize_line_comments_jsonl(cs: &[LineComment]) -> String {
     cs.iter()
         .filter(|c| is_valid_comment(c))
@@ -250,7 +249,6 @@ pub(crate) fn serialize_line_comments_jsonl(cs: &[LineComment]) -> String {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn fold_synced_comment(
     map: &mut BTreeMap<String, LineComment>,
     bad: &mut BTreeSet<String>,
@@ -271,7 +269,6 @@ pub(crate) fn fold_synced_comment(
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn merge_line_comments(
     synced: &LineCommentsLoadResult,
     local: LineCommentsLoadResult,
