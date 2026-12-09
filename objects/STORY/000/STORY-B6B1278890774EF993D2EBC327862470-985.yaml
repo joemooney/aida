@@ -1,0 +1,43 @@
+id: 01a2587b-96b6-7a22-8b78-a7778ab81d2f
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-985
+title: aida agent new asks for seat, vendor and reasoning level, each with a default
+description: |
+  ## Need
+  Operator, 2026-12-08 18:45 MST: if a project has several vendors, `aida agent new` should ask for the vendor with a default, and likewise for the reasoning level, perhaps after the seat.
+
+  Today `aida agent new` without a vendor silently takes the configured default vendor, and there is no option for the reasoning level.
+
+  ## Change
+  At a terminal, ask in this order: seat, vendor, reasoning level. The seat comes first because it can decide the defaults of the other two. Enter accepts each default.
+
+  ## Acceptance
+  1. Vendor: asked only if none was named and at least two supported vendors are installed. The default is the configured one (`[agents] vendor`). A vendor that can't start here is shown with the reason.
+  2. Reasoning level: shows the levels that the chosen vendor accepts. The default is the configured value for this vendor and seat; if there is none, "vendor default", which passes no option. Not asked for a vendor without such an option.
+  3. New option `--effort <LEVEL>` on `aida agent new` for every vendor that supports it. A level the vendor doesn't know is refused with the list of valid ones.
+  4. What was given on the command line is not asked. With seat, vendor and level given, there is no question.
+  5. Without a terminal nothing is asked, and today's defaults apply.
+  6. Before the start, one line shows the full command for the same choice, so that it can be repeated without questions.
+  7. A setting turns the vendor and reasoning questions off for people who always use the defaults.
+  8. The level is used again when the session is relaunched after a context rotation.
+
+  ## Notes
+  The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T01:47:04.246744044Z
+modified_at: 2026-12-09T01:47:04.246744044Z
+req_type: Story
+tags:
+- agent-new
+- ux
+filed_at:
+  code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a36c25408a
+  vendor: claude
+  session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
+  harness_version: 2.1.340 (Claude Code)
