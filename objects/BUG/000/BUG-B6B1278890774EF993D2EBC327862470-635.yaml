@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T22:19:32.608393737Z
+modified_at: 2026-12-09T22:27:49.873209915Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -408,6 +408,84 @@ comments:
   content: 'Advisor ruling: brief-BUG-2904-s2.md 8640fdeb2b68 is binding for BUG-2904 s2 (ADVISOR RULING 2026-12-09 15:25 MST: s2 APPROVED, codex, cap 150, light gate). Fresh branch bug-2904-s2-chunk-deadline from main 21811bf5a9b. Covers 3f4e3bde (repair/split share the original chunk deadline) and 812940c5 (a malformed leaf never leaves later healthy chunks unchallenged), each with a must-fail; 733d2b86 cheap form only (label byte figures an estimate, no accounting change). AC2/AC3(c) resume is s3, NOT this lane.'
   created_at: 2026-12-09T22:19:21.540157530Z
   modified_at: 2026-12-09T22:19:21.540157530Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ceb-8aca-7d12-bd0a-605592a94760
+  author: joe
+  content: |
+    DESIGN SKETCH BUG-2904 s3 (AC2 + AC3(c)): resume the Challenger from a saved Finder bundle. Product seat claude-product-20, 2026-12-09 15:30 MST. Covers the four bundle-trust items of the ADVISOR RULING 15:25. Needs advisor signoff before any lane.
+
+    FINDINGS ON MAIN
+    - Nothing saves raw Finder output today.
+    - In review_batches (review_prepare.rs:5171), each batch's Finder stdout goes through parse_runner_findings_json, normalize_window, ensure_in_inventory, the own-batch check and the dual-finder merge. Pass-2 chunks then queue in pending_challenges per Finder group.
+    - The --write --json report holds only post-Challenger, consolidated results.
+    - head_ref and merge_base are SHAs.
+    - inventory_sha256 frames excluded paths with their reason, but not the exclusion patterns.
+    - The existing --anchor-findings import reads with plain read_to_string and no confinement, so it is NOT the model.
+
+    (1) SAVE SIDE (new; s3 adds it)
+    - Flag --save-finder <PATH>: requires --run-review and --adversarial, conflicts with --resume-challenger.
+    - Written with write_output_no_overwrite after review_batches returns Ok, including Finder done with the Challenger unchallenged or partial.
+    - FinderBundle, #[serde(deny_unknown_fields)]:
+      - schema "aida.review.finder-bundle", version 1, mode, base_ref, merge_base, head_sha
+      - inventory_sha256
+      - excludes_sha256: length-framed sha256 over the sorted effective set, rules_cfg.exclude plus args.exclude
+      - batches_sha256: over each batch's batch_index, label, files and chunk start/end
+      - finder: FinderProvenance, confinement_mode
+      - outputs: [{batch_index, primary: String, secondary: Option<String>}]
+    - outputs hold RAW Finder stdout. On resume it goes back through the same parse and checks, so nothing is trusted or skipped.
+
+    (2) RESUME FLOW
+    - Flag --resume-challenger <FINDER_JSON> on ReviewPrepareArgs, wired via the existing ReviewCommand::Prepare (review_cmd_args.rs), so no new registry entry.
+    - Requires --run-review and --adversarial. Conflicts with --anchor-findings, --follow-up and --save-finder.
+    - Steps:
+      1. review_prepare resolves endpoints, the trusted base, excludes, the inventory and batches exactly as today.
+      2. Right after batch planning, before any agent or sign-in check: finder_bundle::load_bound(root, path, &Binding{..}) returns the bundle or refuses.
+      3. review_batches gets one new parameter, finder: FinderSource { Run | Resume(&FinderBundle) }. Resume skips Pass-0 and does not spawn Finder threads. It sets finder_outputs[i] = Ok((saved.primary, "<bundle>", 0)), and the secondary the same way. Everything after is unchanged: parse, normalize, inventory and batch checks, merge, pending_challenges, Challenger waves.
+      4. The Finder sandbox_check and sign_in_check are skipped. The Challenger checks still run.
+      5. IMPORTED_PRODUCER is pushed to unconfined, so --post-comment is refused, as for --anchor-findings.
+
+    (3) TRUST ITEMS
+    1. Path confinement
+       - The bundle may sit anywhere inside the repository; the default is under .aida/reviews/.
+       - Reuse open_confined_output_dir_labeled(root, path, false, "--resume-challenger", ...). It allows only relative Normal/CurDir components and refuses absolute-outside ("outside repository"), .. ("escapes repository") and Git metadata.
+       - Parent directories are opened with O_NOFOLLOW|O_DIRECTORY, so a symlinked directory gives ELOOP.
+       - The leaf is opened with openat(pinned, name, RDONLY|NOFOLLOW|NONBLOCK|CLOEXEC); a symlink leaf is refused. Then verify_confined().
+    2. Schema and size cap
+       - fstat; require is_file() (refuses FIFO, device and directory) and len <= 16 MiB; read with take(cap+1) and refuse on overflow.
+       - serde_json::from_slice with deny_unknown_fields; refuse a wrong schema or version != 1.
+       - Each primary/secondary must be <= STDOUT_CAP.
+       - outputs must hold exactly one entry per planned batch, with unique indices.
+       - The save side refuses to write over the same cap.
+    3. Binding
+       - load_bound compares exactly, in this order: mode, head_sha, merge_base, base_ref, inventory_sha256, excludes_sha256, batches_sha256.
+       - The first mismatch refuses before any runner starts, e.g. "bundle head 1a2b… ≠ this run's head 3c4d…; re-run the Finder" or "exclusion set differs from the saved Finder run".
+    4. Read-only input
+       - The bundle is opened RDONLY only; there is no write path on resume.
+       - --save-finder conflicts with --resume-challenger.
+       - Refuse when --write, --sarif, --html or --patch normalizes to the same repo-relative path or the same dev/ino ("output would overwrite the --resume-challenger bundle").
+       - The auto SARIF is written no-overwrite.
+
+    (4) TESTS (fake runner AIDA_REVIEW_RUNNER_CMD; review_finder_bundle.rs and the review_prepare tests)
+    - AC3(c): save then resume; the fake runner counts Finder 0 and Challenger >= 1, and verdicts are applied. A second resume whose primary cites an excluded or out-of-batch path is refused by the batch check. Must-fail: resume pushes rows straight into found, or Finder threads are not skipped.
+    - Item 1: a symlinked parent, ../x and a symlink leaf are each refused. Must-fail: std::fs::read in place of the confined open.
+    - Item 2: one byte over the cap; version 2; an unknown field; a FIFO under a 5 s watchdog. Must-fail: remove the cap, deny_unknown_fields, or O_NONBLOCK.
+    - Item 3: save at head A, commit, resume; separately resume with an extra --exclude. Each is refused with its own message. Must-fail: delete the head or excludes comparison.
+    - Item 4: --write naming the bundle path is refused; after a valid resume the bundle's bytes and mtime are unchanged. Must-fail: remove the alias check.
+
+    (5) BUDGET AND SPLIT
+    About 330 total: new review_finder_bundle.rs ~110, review_prepare.rs ~70, tests ~150. That does NOT fit 300, so split:
+    - s3a: save side, schema and load_bound with trust items 1-3 and their tests (~220; the new module plus --save-finder wiring).
+    - s3b: --resume-challenger plumbing, item 4 and AC3(c) (~150).
+    s3b follows s3a's landing. Both on codex unless the cyber filter refuses the confinement code; then Claude.
+
+    (6) FORKS, with the product seat's recommendation
+    a. When to save: ONE write after review_batches returns Ok (recommended, simplest), versus a rewrite after each Finder group (+15; survives a crash mid-Challenger).
+    b. Opt-in or automatic: product recommends AUTOMATIC. Save beside the auto SARIF as .aida/reviews/finder-<head8>-<inv8>.json, governed by --no-save-sarif / AIDA_REVIEW_SAVE_SARIF, plus --save-finder for an explicit path. The 46-minute case is exactly the one nobody foresees, and opt-in would miss it.
+    c. Pass-0 context on resume: not saved (recommended); the Challenger context is the deterministic batch prompt plus collect_challenger_evidence_for_findings. Alternative: save the Pass-0 additions (+10, bound by hash).
+    d. Posting comments from a resumed run: refuse (recommended), since the recorded confinement_mode cannot be verified.
+  created_at: 2026-12-09T22:27:49.873209915Z
+  modified_at: 2026-12-09T22:27:49.873209915Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
