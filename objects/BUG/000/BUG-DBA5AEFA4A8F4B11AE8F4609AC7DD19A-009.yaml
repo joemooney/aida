@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T15:41:20.078564894Z
+modified_at: 2026-12-09T16:17:26.323701171Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:76d8f475
@@ -1319,6 +1319,24 @@ comments:
   modified_at: 2026-12-09T15:13:46.672830002Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b98-6fdf-7402-956b-a4bdc6a42bf3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ccdadfd2200520ae2631cd6e2670a25dc5c2ab61 with the pending native-seat diff against main 9f73634ac12e5fb6d41358697a81fef67e988617. The host assigns the new commit after exit.
+
+    - Slice 2 case 1 [evidence: behavioral-test] The own-claim case checks the acquisition outcome and full rollback receipt. The foreign claim ID and missing lease ID controls require the ordinary admission refusal (coordination.rs:4904).
+    - Finding 3 [evidence: behavioral-test] The peer fixture advances origin immediately before the freshness response with a commit initially absent from the checkout. The regression checks the peer change reached the checkout and acquisition retained the exact receipt (coordination.rs:4925). With the reviewed source, the regression exited 101 and Git reported `fatal: not a tree object`.
+    - Release scope [evidence: manual-inspection] Compared the release function, admission writer, roster protection, and BUG-2501 regression to origin/main. Those bodies match; refresh runs the same existing fetch and locked rebase operations.
+    - Adversarial pass. Canonical paths and equivalent-holder scopes share the existing normalization. The pinned read uses NUL-delimited Git entries and the strict claim parser. Zero or multiple equivalent holders cannot yield a recovered receipt. Exact lease and claim IDs and the current origin advertisement are required. If a local commit changes the alias-resolution inputs, recovery refuses to infer ownership. Movement counts are bounded, and an unavailable refetch after movement refuses. Existing force, grant, and release decisions remain in their original paths.
+    - Deferred. Finding 4 still requires a follow-up for a rejected push when rollback fails or the CAS loop cannot advance.
+    - Fast-gate finding. The first run caught missing auto-maintenance flags on the peer fixture's Git command. Added the flags, and the focused ratchet test passed.
+    - Validation. The final fixture passed all 131 targeted tests. The CI guard suite passed 56 tests, and the gate-path and command-registry suite passed 80. Formatting, ratchet selection, structural guards, and the store writer inventory passed.
+  created_at: 2026-12-09T16:17:26.323701171Z
+  modified_at: 2026-12-09T16:17:26.323701171Z
+  session_id: 01a25b770ff7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
