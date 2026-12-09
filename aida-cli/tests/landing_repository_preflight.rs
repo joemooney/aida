@@ -79,6 +79,65 @@ fn message(output: &Output) -> String {
     String::from_utf8_lossy(&[output.stdout.as_slice(), &output.stderr].concat()).into_owned()
 }
 
+fn effective_root_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
+    let [main, linked, home] = ["project", "lanes/linked", "home"].map(|name| root.join(name));
+    for dir in [&main, linked.parent().unwrap(), &home] {
+        fs::create_dir(dir).unwrap();
+    }
+    for repo in [root, &main] {
+        git(repo, &home, &["init", "-q", "-b", "main"]);
+        git(repo, &home, &["commit", "-qm", "fixture", "--allow-empty"]);
+    }
+    git(
+        &main,
+        &home,
+        &["worktree", "add", "--detach", "../lanes/linked"],
+    );
+    (main, linked, home)
+}
+
+#[test]
+fn task_4367_effective_root_main_relative_selector_reaches_admission() {
+    let temp = tempfile::tempdir().unwrap();
+    let (main, linked, home) = effective_root_fixture(temp.path());
+    let selector = Path::new("../project/.git");
+    assert!(main.join(selector).is_dir() && !linked.join(selector).exists());
+    let output = run(&linked, &home, selector, &["land", "run", "--once"]);
+    let text = message(&output);
+    assert_eq!(output.status.code(), Some(1), "{text}");
+    assert!(
+        text.contains("no valid parent seat grant is active"),
+        "{text}"
+    );
+    assert!(main.join(".aida/admission-owner").is_dir());
+}
+
+#[test]
+fn task_4367_effective_root_other_repo_still_refused() {
+    let temp = tempfile::tempdir().unwrap();
+    let (main, linked, home) = effective_root_fixture(temp.path());
+    let trace = temp.path().join("git-trace");
+    let output = environment(&mut Command::new("timeout"), &home)
+        .args(["--kill-after=1s", "15s", env!("CARGO_BIN_EXE_aida")])
+        .current_dir(&linked)
+        .env("GIT_DIR", "../.git")
+        .env("GIT_TRACE", &trace)
+        .args(["land", "run", "--once"])
+        .output()
+        .unwrap();
+    let text = message(&output);
+    assert_eq!(output.status.code(), Some(1), "{text}");
+    assert!(
+        text.contains("GIT_DIR: the environment selects another repository")
+            && text.contains(main.to_str().unwrap()),
+        "{text}"
+    );
+    assert!(!main.join(".aida/admission-owner").exists());
+    assert!(!main.join(".aida/cache/land-run.lock").exists());
+    let git_trace = fs::read_to_string(trace).unwrap();
+    assert!(!git_trace.contains("built-in: git fetch"), "{git_trace}");
+}
+
 #[test]
 fn landing_commands_refuse_before_any_write() {
     let temp = tempfile::tempdir().unwrap();
