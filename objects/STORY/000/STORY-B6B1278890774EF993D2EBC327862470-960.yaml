@@ -22,11 +22,21 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-08T17:31:19.638848503Z
+modified_at: 2026-12-09T13:20:51.345639051Z
 req_type: Story
 tags:
 - area:review-engine
 - area:review-workbench
+- deferred-comment:finding-hash:0648759b
+- deferred-comment:finding-hash:1127ba1a
+- deferred-comment:finding-hash:783c3561
+- deferred-comment:finding-hash:a4f8da2f
+- deferred-comment:finding-hash:ab68cf12
+- deferred-comment:finding-hash:bc83aa85
+- deferred-comment:finding-hash:cceeff98
+- deferred-comment:finding-hash:e511420f
+- deferred-comment:finding-hash:e96fc35f
+- deferred-comment:finding-hash:f425d27d
 comments:
 - id: 01a256b5-b9c9-7ec2-9743-2a9370bb161a
   author: joe
@@ -40,6 +50,126 @@ comments:
   modified_at: 2026-12-08T17:31:19.638848503Z
   session_id: 01a256a0-a452-71d2-a679-c6ef6369bd94
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25af6-bfda-7180-995e-22d71beca8f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab68cf12
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "confinement_mode", review_prepare.rs:832–841. A Claude-only review reports bwrap-zero-tool even though Claude has no confined_auth and RunnerCall::run spawns it directly. A Codex Finder with an explicit OpenCode or Pi second Finder likewise reports bwrap-zero-tool despite a directly spawned second pass. Report the actual launcher posture for all executed passes or make the field explicitly primary-only and expose the remaining postures separately.
+  created_at: 2026-12-09T13:20:50.138950601Z
+  modified_at: 2026-12-09T13:20:50.138950601Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c05c-7c81-a56c-f9a76515bc56
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e96fc35f
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "finder … program" and the advisor’s basename-only condition, review_prepare.rs:1200,1206,1218,7990–7993. The execution metrics carry a canonical executable path without arguments. For an admitted executable at /opt/Review Tools/bin/reviewer, splitting first on whitespace returns Review, which is a directory fragment, instead of reviewer. Paths with spaces in the basename are also truncated. Take the basename from the complete executed Path before any display conversion.
+  created_at: 2026-12-09T13:20:50.268850328Z
+  modified_at: 2026-12-09T13:20:50.268850328Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c0e1-7f13-81e6-27bb96251210
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:783c3561
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "follow_up" and the advisor’s actual-use condition, review_prepare.rs:979–996. With --follow-up and one changed file, even a confirmed finding cannot produce a sibling follow-up task. The artifact still reports follow_up=true. This also occurs when every batch finds nothing or when an unavailable challenger prevents entry. Record whether the pass ran or distinguish the setting from execution.
+  created_at: 2026-12-09T13:20:50.401045062Z
+  modified_at: 2026-12-09T13:20:50.401045062Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c16b-7a51-ac97-6d05701d650b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e511420f
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "adversarial … enabled", review_prepare.rs:1133–1152,1210. With adversarial review disabled, two batches can generate duplicate findings that consolidation folds into refuted. The legacy summary becomes Some solely to carry those duplicates, then the new provenance reports enabled=true even though no challenger was selected. Source enabled from the resolved adversarial decision, independently of the legacy summary.
+  created_at: 2026-12-09T13:20:50.539028547Z
+  modified_at: 2026-12-09T13:20:50.539028547Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c1ed-7380-a45d-e41947b65c56
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cceeff98
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "challenger_agent, challenger_effort, challenger_model, challenger_program" and the advisor’s actual-use condition, review_prepare.rs:924,1211–1218. An adversarial run whose Finders return zero findings still reports a selected Challenger and its resolved tuning even though the Challenger never reviewed anything. Also, with --agent codex plus AIDA_REVIEW_RUNNER_CMD, the legacy summary identifies Codex from the selected descriptor even when the custom executable runs the Challenger. Distinguish configured from executed passes and derive the executed agent from the effective runner.
+  created_at: 2026-12-09T13:20:50.669033700Z
+  modified_at: 2026-12-09T13:20:50.669033700Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c26e-7692-b0d0-977c67f677b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f425d27d
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 Finder effort and the advisor’s actual-use condition, review_prepare.rs:829–832,918–923,1196–1206. An explicit OpenCode Finder with --effort high reports high even though its descriptor has no supported effort argument and append_effort_args emits nothing. This also affects the explicit second-Finder variant. Record applied tuning or separately identify requested settings.
+  created_at: 2026-12-09T13:20:50.798737817Z
+  modified_at: 2026-12-09T13:20:50.798737817Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c2ef-7342-9d2d-52854c488a4d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc83aa85
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC1 "codegraph: { active, status }" and the stated reason for skipping enrichment, review_prepare.rs:727–743,1220–1223,8654–8687. A regular non-SQLite index at the trusted primary path yields active=false with status=trusted_primary_worktree, indistinguishable from a valid index containing no matching data. A checkout-local index in a linked worktree with no usable external index reports not_found, although the checkout-local index was skipped. Keep source and outcome distinct without publishing index paths.
+  created_at: 2026-12-09T13:20:50.927422172Z
+  modified_at: 2026-12-09T13:20:50.927422172Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c38b-7e23-9935-621c8d1732bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0648759b
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC2 "SARIF runs[0].properties.aidaTelemetry mirrors" the summary, review_prepare.rs:1326–1333,1434,8203–8233. --record-telemetry writes a separate review-telemetry SARIF archive with the existing finder_agent telemetry but without run_provenance. In one invocation with --record-telemetry and --sarif, only the explicit report gets the new field. Attach the same non-secret object to the recorded archive while preserving its existing fields.
+  created_at: 2026-12-09T13:20:51.083465455Z
+  modified_at: 2026-12-09T13:20:51.083465455Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c410-7be3-8be6-93c0d83605f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4f8da2f
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    STORY-3765 AC3 "Unit tests verify … --follow-up … and confirm no secret or env-var leakage", review_prepare.rs:13450–13555. The new test changes only one reviewable file, so build_sibling_followup_tasks returns before any follow-up invocation. Its canary is an unrelated ignored variable, so it cannot detect credential strings that reach serialized metadata through a resolved input. Exercise a sibling invocation and the credential-bearing input boundary in both JSON and SARIF.
+  created_at: 2026-12-09T13:20:51.216950264Z
+  modified_at: 2026-12-09T13:20:51.216950264Z
+  session_id: 01a25af2387f
+- id: 01a25af6-c491-7060-9ba7-6ab111619da5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1127ba1a
+
+    from-review:PR-5591
+    Reviewed sha: 76a84d8b8aa412d7ee0095381caedb65a4dc6eb4
+
+    PR description says SARIF uses runs[0].properties.aidaRunProvenance and that the new field carries CodeGraph symbols. The implementation and AC2 use runs[0].properties.aidaTelemetry.run_provenance, and its CodeGraph record carries active and status only. Correct the PR description to identify the actual schema.
+  created_at: 2026-12-09T13:20:51.345635335Z
+  modified_at: 2026-12-09T13:20:51.345635335Z
+  session_id: 01a25af2387f
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
