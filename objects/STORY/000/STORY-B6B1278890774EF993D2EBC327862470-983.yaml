@@ -1,5 +1,6 @@
 id: 01a25860-7766-7193-a1f9-5cc188ad12e5
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-983
+agreed_id: STORY-3800
 title: 'Review PR-5541: [AI:claude] fix(review-watch): an old clock value no longer ends a renewed pause of the loops (TASK-3828)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3828-replaced-drain`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-09T01:17:44.714432770Z
   session_id: 01a2584a-945d-70c3-a794-4afdc2680d98
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a2586d-70cf-7012-8665-405cecfcf3d6
+  author: joe
+  timestamp: 2026-12-09T01:31:37.039332146Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
