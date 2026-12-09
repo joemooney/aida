@@ -197,12 +197,28 @@ description: |
   ### finding-hash:24e455e7
 
   F5 — If a required-check policy read fails under no-new-failures, promotion_failures.rs:713–720 puts the complete promotion-refusal message into Decision.reason. Decision::refusal at lines 932–939 wraps it and repeats ‘the live binary stays where it is’ after ‘build without promoting.;’. Keep the policy-read cause in the decision and render the unchanged-binary and --no-promote guidance once.
+
+
+  ## Unlinked findings from PR-5552
+  Reviewed sha: 778ee3ddf528d6e1ddf09187e4e058a49baad830
+
+  ### finding-hash:83a7a0fc
+
+  F2 (BUG-2841, existing deferred follow-up): AC2 says whoami and mandate status name the branch they read. At aida-cli-lib/src/mandate_gates.rs:68-86, replacing the operator config with a named override while preserving its mtime allows whoami to reuse a cached main description while status and enforcement use the named ref. The display cache can also outlive a change in checkout-entry validation when the config file itself stays unchanged. Main 96f439629ce1 already keys the display cache on mtime, but has no named-ref or checkout-entry decision to disagree about. Validate the operator and branch-selection evidence before serving a cached description. The previously reported same-mtime case was accepted for follow-up on BUG-2841.
+
+  ### finding-hash:5ed8b819
+
+  F3 (BUG-2841, existing deferred follow-up): The signed 14:27 condition says an alias of the right Git directory is refused with the corrected line. At aida-cli-lib/src/gate/mandate_gates.rs:351-359, a table with both the canonical key and its symlink alias takes the exact-match arm and skips the alias check. Main 96f439629ce1 has no branch-table handling. Check for the duplicate spelling before accepting the exact key, and cover the mixed table. The advisor accepted this case as a follow-up on BUG-2841.
+
+  ### finding-hash:8f7c61ce
+
+  F4 (TASK-4360, existing deferred follow-up BUG-2906): aida-cli-lib/src/launch_sequence.rs:185-194 can identify a same-session adopter as the starter when the initiating shell exits before the first observation. Main 96f439629ce1 records the direct parent and the loop has no production entry point in this slice. The advisor deferred this case to BUG-2906 and TASK-4362. Establish the original starter through the activation work and cover the fallback through the review-authority lease reader before production use.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-09T00:10:12.904400168Z
+modified_at: 2026-12-09T04:05:37.043896524Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -243,6 +259,9 @@ tags:
 - carried-finding:PR-5529:8b94885b
 - carried-finding:PR-5529:b27ad8fd
 - carried-finding:PR-5529:b2a4cd90
+- carried-finding:PR-5552:5ed8b819
+- carried-finding:PR-5552:83a7a0fc
+- carried-finding:PR-5552:8f7c61ce
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -254,6 +273,7 @@ tags:
 - carried-from:PR-5512
 - carried-from:PR-5515
 - carried-from:PR-5529
+- carried-from:PR-5552
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
@@ -271,11 +291,14 @@ tags:
 - finding-hash:5722512e
 - finding-hash:5727531b
 - finding-hash:5c9e8ae5
+- finding-hash:5ed8b819
 - finding-hash:661e57dc
 - finding-hash:7e2e21f0
 - finding-hash:821e508b
+- finding-hash:83a7a0fc
 - finding-hash:8a5e4686
 - finding-hash:8b94885b
+- finding-hash:8f7c61ce
 - finding-hash:9773fac3
 - finding-hash:9d389260
 - finding-hash:9e0bebb6
@@ -303,6 +326,7 @@ tags:
 - from-review:PR-5512
 - from-review:PR-5515
 - from-review:PR-5529
+- from-review:PR-5552
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -360,6 +384,11 @@ history:
   author: joe
   timestamp: 2026-12-09T00:10:14.872313121Z
   session_id: 01a2581f83ae
+  changes: []
+- id: 01a258fa-8d32-7400-963f-87fd9813393b
+  author: joe
+  timestamp: 2026-12-09T04:05:44.882454609Z
+  session_id: 01a258f54bbd
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
