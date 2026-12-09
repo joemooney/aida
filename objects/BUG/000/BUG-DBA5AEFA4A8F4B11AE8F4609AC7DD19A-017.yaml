@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T01:00:51.094112339Z
+modified_at: 2026-12-09T01:02:57.544813470Z
 req_type: Bug
 tags:
 - bridge
@@ -382,6 +382,12 @@ comments:
   content: Implementer push f82f12f8c5f3 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-09T00:58:57.197738180Z
   modified_at: 2026-12-09T00:58:57.197738180Z
+  session_id: 01a258312bc4
+- id: 01a25853-3408-7a30-b403-974f56082948
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2876-kept-label` at head `f82f12f8c5f3ca9bcf8b7ca2f3b1d0a5ec883a7d`.'
+  created_at: 2026-12-09T01:02:57.544798542Z
+  modified_at: 2026-12-09T01:02:57.544798542Z
   session_id: 01a258312bc4
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
