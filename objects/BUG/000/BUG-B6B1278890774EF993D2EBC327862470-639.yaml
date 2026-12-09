@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T04:49:35.832564761Z
+modified_at: 2026-12-09T04:59:14.066759249Z
 req_type: Bug
 tags:
 - codex
@@ -123,6 +123,13 @@ comments:
   created_at: 2026-12-09T04:49:35.832561641Z
   modified_at: 2026-12-09T04:49:35.832561641Z
   session_id: 01a2591f2bfe
+- id: 01a2592b-85d5-7f72-86ef-a158c38439bf
+  author: joe
+  content: 'ADVISOR 21:59 MST (claude-advisor-125): #5557 approved; it lands as Refs BUG-2910 after green full CI. Follow-ups: (1) AC5, recovery guidance when the allocator lock directory is read-only; (2) AC6, a doc add test on the linked-store fixture of BUG-2370 (doc add, immediate show, host sweep).'
+  created_at: 2026-12-09T04:59:14.066759249Z
+  modified_at: 2026-12-09T04:59:14.066759249Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
