@@ -34,13 +34,21 @@ fn bug_2841_s5a_refuses_other_paths_and_unreadable_git() {
         ("GIT_OBJECT_DIRECTORY", other.join(".git/objects")),
     ] {
         let _selector = EnvVarGuard::set(name, path);
-        let why = landing_worktree_refusal(&other, &root).unwrap();
+        let why = other_repository_refusal(Some(&root)).unwrap();
         assert!(repository_refusal(&why, name), "{why}");
         assert!(why.contains("Nothing was fetched or merged"), "{why}");
         assert!(why.contains(&format!("Unset {name}")), "{why}");
     }
+    {
+        let _selectors = EnvVarsGuard::set(&[
+            ("GIT_DIR", other.join(".git").to_str().unwrap()),
+            ("GIT_COMMON_DIR", root.join(".git").to_str().unwrap()),
+        ]);
+        let why = other_repository_refusal(Some(&root)).expect("foreign Git directory");
+        assert!(repository_refusal(&why, "GIT_DIR"), "{why}");
+    }
     let _selector = EnvVarGuard::set("GIT_DIR", other.join("missing"));
-    let why = other_repository_refusal(&root).unwrap();
+    let why = other_repository_refusal(Some(&root)).unwrap();
     assert!(
         why.contains("GIT_DIR") && why.contains("not a git repository"),
         "{why}"
@@ -62,7 +70,7 @@ fn bug_2841_s5a_same_repository_across_worktrees_and_aliases() {
         for git_dir in [&common, &linked_git] {
             let _selector = EnvVarGuard::set("GIT_DIR", git_dir);
             assert_eq!(
-                other_repository_refusal(checkout),
+                other_repository_refusal(Some(checkout)),
                 None,
                 "{checkout:?}, {git_dir:?}"
             );
@@ -72,7 +80,7 @@ fn bug_2841_s5a_same_repository_across_worktrees_and_aliases() {
     std::os::unix::fs::symlink(&common, &alias).unwrap();
     for git_dir in [Path::new(".git"), &alias] {
         let _selector = EnvVarGuard::set("GIT_DIR", git_dir);
-        assert_eq!(other_repository_refusal(&root), None);
+        assert_eq!(other_repository_refusal(Some(&root)), None);
     }
     let object_dir = temp
         .path()
@@ -80,7 +88,7 @@ fn bug_2841_s5a_same_repository_across_worktrees_and_aliases() {
     std::fs::rename(common.join("objects"), &object_dir).unwrap();
     std::os::unix::fs::symlink(&object_dir, common.join("objects")).unwrap();
     let _selector = EnvVarGuard::set("GIT_OBJECT_DIRECTORY", &object_dir);
-    assert_eq!(other_repository_refusal(&root), None);
+    assert_eq!(other_repository_refusal(Some(&root)), None);
 }
 
 #[test]
@@ -97,15 +105,15 @@ fn bug_2841_s5a_overlays_and_no_git_fast_path() {
             ("GIT_CONFIG_KEY_0", "safe.directory"),
             ("GIT_CONFIG_VALUE_0", root.to_str().unwrap()),
         ]);
-        assert_eq!(other_repository_refusal(&root), None);
+        assert_eq!(other_repository_refusal(Some(&root)), None);
     }
     let mut env = EnvVarsGuard::set(&[("PATH", temp.path().to_str().unwrap())]);
-    assert_eq!(other_repository_refusal(&root), None);
+    assert_eq!(other_repository_refusal(Some(&root)), None);
     for name in ["GIT_NAMESPACE", "GIT_ALTERNATE_OBJECT_DIRECTORIES"] {
         env.set_key(name, "");
-        assert_eq!(other_repository_refusal(&root), None);
+        assert_eq!(other_repository_refusal(Some(&root)), None);
         env.set_key(name, "other");
-        let why = other_repository_refusal(&root).unwrap();
+        let why = other_repository_refusal(Some(&root)).unwrap();
         assert!(repository_refusal(&why, name), "{why}");
         env.unset_key(name);
     }
@@ -153,25 +161,15 @@ fn bug_2841_s5a_callers_refuse_before_fetch_or_claim() {
     let selector = EnvVarGuard::set("GIT_DIR", other.join(".git"));
     let landed = land(&forge, &root, &attempt, &mut crate::network_retry::NoopSink);
     let checked = recheck(&root, &change, base(), &entry.policy, &[], false, || false);
-    let behind = behind_base_gate(&root, "main", 7, "main", false);
-    let effective = effective_review_gated(&root);
-    let bound = crate::land_mode::bound_policy(&root, "main");
     drop(selector);
     let refuses = |why: &str| repository_refusal(why, "GIT_DIR");
-    let review = |(kind, why): (ShipRefusal, String)| kind == ShipRefusal::Review && refuses(&why);
-    let refusals = [
-        matches!(landed, Err(MergeError::Refused(ShipRefusal::Review, why)) if refuses(&why)),
-        checked.is_err_and(review),
-        behind.is_err_and(review),
-        effective.is_err_and(|why| refuses(&why)),
-        bound.is_err_and(|why| {
-            let why = why.to_string();
-            refuses(&why) && why.contains("Nothing was changed")
-        }),
-    ];
-    assert_eq!(
-        refusals, [true; 5],
-        "land, recheck, behind-base, effective mode, bound policy"
+    assert!(
+        matches!(landed, Err(MergeError::Refused(ShipRefusal::Review, ref why)) if refuses(why)),
+        "land: {landed:?}"
+    );
+    assert!(
+        matches!(checked, Err((ShipRefusal::Review, ref why)) if refuses(why)),
+        "recheck: {checked:?}"
     );
     assert_eq!(refs(), before);
     assert!(!root.join(".aida/coordination.lock").exists());

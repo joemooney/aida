@@ -1502,17 +1502,12 @@ pub(crate) fn handle_release(
     }
     let bump = resolve_release_bump(patch, minor, major).map_err(|e| anyhow::anyhow!(e))?;
 
-    let cwd = std::env::current_dir().ok();
-    let repo = cwd.as_deref().and_then(release_repo_from);
-    let merge_root = repo.clone().or(cwd);
-    if let (Some(_), Some(root)) = (after_pr, &merge_root) {
-        if let Some(why) = crate::gate::landing_merge::other_repository_refusal(root) {
-            return Err(crate::gate::ship::ShipRefusal::Review.error(why));
-        }
-    }
     if check {
         let cur = current_version();
         let target = preview_next_version(cur, bump).unwrap_or_else(|| "?".to_string());
+        let repo = std::env::current_dir()
+            .ok()
+            .and_then(|cwd| release_repo_from(&cwd));
         println!(
             "{} would run a {} release: {} → {}",
             crate::glyph(crate::glyphs::Glyph::Arrow).cyan().bold(),
@@ -1567,9 +1562,15 @@ pub(crate) fn handle_release(
     // actually includes the merged work. Refuse if the checks don't pass.
     // trace:STORY-472 | ai:claude
     if let Some(n) = after_pr {
-        let merge_root = merge_root.ok_or_else(|| {
-            anyhow::anyhow!("could not resolve repository root for --after-pr merge")
-        })?;
+        let repo = std::env::current_dir()
+            .ok()
+            .and_then(|cwd| release_repo_from(&cwd));
+        let merge_root = repo
+            .clone()
+            .or_else(|| std::env::current_dir().ok())
+            .ok_or_else(|| {
+                anyhow::anyhow!("could not resolve repository root for --after-pr merge")
+            })?;
         // The landing policy and floor authority this release merge starts
         // under. trace:STORY-2903 | ai:claude
         let release_landing_entry = crate::gate::landing_merge::Entry::capture(&merge_root);

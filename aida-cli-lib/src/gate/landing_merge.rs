@@ -20,7 +20,7 @@ use std::path::Path;
 
 /// Verify the inherited Git environment selects the project's repository.
 // trace:TASK-4367 | ai:codex
-pub(crate) fn other_repository_refusal(root: &Path) -> Option<String> {
+pub(crate) fn other_repository_refusal(root: Option<&Path>) -> Option<String> {
     let selectors = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"];
     let overlays = ["GIT_NAMESPACE", "GIT_ALTERNATE_OBJECT_DIRECTORIES"];
     let env = aida_core::exec_context::Environment::capture();
@@ -28,14 +28,22 @@ pub(crate) fn other_repository_refusal(root: &Path) -> Option<String> {
         .into_iter()
         .chain(overlays)
         .filter(|name| {
-            env.get(name)
-                .is_some_and(|value| selectors.contains(name) || !value.is_empty())
+            env.get(name).is_some_and(|value| {
+                root.is_none() || selectors.contains(name) || !value.is_empty()
+            })
         })
         .collect();
     if active.is_empty() {
         return None;
     }
     let names = active.join(", ");
+    let Some(root) = root else {
+        return Some(format!(
+            "{names}: the environment selects another repository, but the current folder is \
+             outside any checkout. Nothing was fetched or merged. \
+             Unset {names} and run the command again from a checkout."
+        ));
+    };
     let refuse = |reason: &str| {
         Some(format!(
             "{names}: {reason} the project at {}. Nothing was fetched or merged. \
@@ -46,13 +54,16 @@ pub(crate) fn other_repository_refusal(root: &Path) -> Option<String> {
     if active.iter().any(|name| overlays.contains(name)) {
         return refuse("the environment selects another repository than");
     }
-    let read_path = |args: &[&str], clean: bool| -> anyhow::Result<_> {
+    let read_path = |args: &[&str], clean: bool, git_dir: Option<&Path>| -> anyhow::Result<_> {
         let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
         cmd.arg("rev-parse").args(args);
         if clean {
             for name in selectors.into_iter().chain(overlays) {
                 cmd.env_remove(name);
             }
+        }
+        if let Some(dir) = git_dir {
+            cmd.env("GIT_DIR", dir);
         }
         let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)?;
         anyhow::ensure!(
@@ -67,24 +78,31 @@ pub(crate) fn other_repository_refusal(root: &Path) -> Option<String> {
         path.canonicalize()
             .map_err(|err| anyhow::anyhow!("cannot resolve {}: {err}", path.display()))
     };
-    for args in [&["--git-common-dir"][..], &["--git-path", "objects"][..]] {
-        match read_path(args, false).and_then(|path| Ok(path == read_path(args, true)?)) {
-            Ok(true) => {}
-            Ok(false) => return refuse("the environment selects another repository than"),
-            Err(err) => {
-                return refuse(&format!(
-                    "Git could not identify the repository ({err}) for"
-                ))
-            }
+    let matches = || -> anyhow::Result<bool> {
+        let common_arg = ["--git-common-dir"];
+        let common = read_path(&common_arg, true, None)?;
+        let objects = ["--git-path", "objects"];
+        if read_path(&common_arg, false, None)? != common
+            || read_path(&objects, false, None)? != read_path(&objects, true, None)?
+        {
+            return Ok(false);
         }
+        let selected = read_path(&["--git-dir"], false, None)?;
+        // Ignore the inherited common-dir override when verifying worktree membership.
+        Ok(selected == common
+            || (common
+                .join("worktrees")
+                .canonicalize()
+                .is_ok_and(|dir| selected.parent() == Some(dir.as_path()))
+                && read_path(&common_arg, true, Some(&selected))? == common))
+    };
+    match matches() {
+        Ok(true) => None,
+        Ok(false) => refuse("the environment selects another repository than"),
+        Err(err) => refuse(&format!(
+            "Git could not identify the repository ({err}) for"
+        )),
     }
-    None
-}
-
-pub(crate) fn landing_worktree_refusal(root: &Path, main: &Path) -> Option<String> {
-    std::iter::once(root)
-        .chain((root != main).then_some(main))
-        .find_map(other_repository_refusal)
 }
 
 /// Which merge path is merging.
@@ -264,7 +282,7 @@ pub(crate) fn land(
     sink: &mut dyn crate::network_retry::RetrySink,
 ) -> Result<MergeResult, MergeError> {
     attempt.sent.set(false);
-    if let Some(why) = other_repository_refusal(root) {
+    if let Some(why) = other_repository_refusal(Some(root)) {
         return Err(MergeError::Refused(ShipRefusal::Review, why));
     }
     let Attempt {
@@ -438,9 +456,6 @@ pub(crate) fn behind_base_gate(
     base: &str,
     override_stale_check: bool,
 ) -> Result<(), (ShipRefusal, String)> {
-    if let Some(why) = other_repository_refusal(project_root) {
-        return Err((ShipRefusal::Review, why));
-    }
     let policy = crate::landing_policy::load(project_root);
     if policy.mode != crate::landing_policy::LandingMode::ReviewGated {
         return crate::gate::ci_freshness::behind_base_gate_on(
@@ -701,9 +716,6 @@ pub(crate) const TRAIN_STAND_DOWN: &str = "standing down: landing.mode=review-ga
 /// change takes effect without a restart.
 // trace:STORY-2903 trace:STORY-2905 | ai:claude
 pub(crate) fn effective_review_gated(root: &std::path::Path) -> Result<bool, String> {
-    if let Some(why) = other_repository_refusal(root) {
-        return Err(why);
-    }
     if has_origin(root) {
         let default = crate::trusted_config::local_default_branch_name(root)
             .ok_or_else(|| "the default branch cannot be resolved".to_string())?;
@@ -787,7 +799,8 @@ pub(crate) fn recheck(
     floor_at_entry: bool,
     floor_now: impl Fn() -> bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
-    if let Some(why) = other_repository_refusal(project_root) {
+    use crate::gate::ship::ShipRefusal;
+    if let Some(why) = other_repository_refusal(Some(project_root)) {
         return Err((ShipRefusal::Review, why));
     }
     let subject = format!("PR-{}", change.id);

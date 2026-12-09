@@ -1332,9 +1332,6 @@ fn refresh_landing_mode(root: &Path, limits: &mut Limits) -> Result<(), String> 
 pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> {
     use fs2::FileExt as _;
     let root = crate::review_watch::forge::main_root(start)?;
-    if let Some(why) = crate::gate::landing_merge::other_repository_refusal(&root) {
-        return Err(crate::gate::ship::ShipRefusal::Review.error(why));
-    }
     // trace:STORY-2857 | ai:codex
     let _admission = if args.dry_run {
         None

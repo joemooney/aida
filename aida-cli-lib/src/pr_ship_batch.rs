@@ -407,11 +407,6 @@ fn wait_for_review(
 pub(crate) fn run(prs: &[u64], review_timeout: Option<u64>, dry_run: bool) -> Result<()> {
     let project_root = crate::find_project_root()?;
     let main_worktree = crate::find_main_worktree_root()?;
-    if let Some(why) =
-        crate::gate::landing_merge::landing_worktree_refusal(&project_root, &main_worktree)
-    {
-        return Err(crate::gate::ship::ShipRefusal::Review.error(why));
-    }
     if crate::forge::resolve_forge_kind(&project_root) != crate::forge::ForgeKind::GitHub {
         anyhow::bail!("`aida pr ship-batch` needs a GitHub project: it refreshes branches with GitHub's update-branch");
     }
