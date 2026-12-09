@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-09T03:51:42.888158672Z
+last_run: 2026-12-09T04:09:33.069800701Z
 last_by:
   seat: advisor
   session: 01a258d2-a141-7291-b274-84edc9104f17
   vendor: claude
 result: done
-note: 'PR 5488 was the only finding: approved, but full CI is red from a real failure in CI (lib-0), not a flake. Ruling on the PR; waits for the operator. Main last moved 20:40.'
-due_since: 2026-12-09T04:07:17.830105010Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-09T03:57:05.692235933Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'Only PR 5488 again: real red in CI (lib-0). The operator allowed one more commit at 21:00; the product seat pushes it after its tests.'
