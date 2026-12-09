@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-08T18:36:42.000677595Z
+modified_at: 2026-12-09T00:00:35.251687764Z
 req_type: Bug
 tags:
 - coordination
@@ -663,6 +663,20 @@ comments:
   modified_at: 2026-12-08T18:36:42.000677595Z
   session_id: 01a256ab-9b9e-7e22-86d9-8807c0bbca6d
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2581a-1aca-7c22-8038-fe9bd2fe6245
+  author: joe
+  content: |
+    Leftover claim of a refused start, 2026-12-08 16:58 MST (product seat; before the three-day count).
+
+    - Spec: BUG-2902, host dell1, claim 5de298bc-931c-4330-acb3-ec0f3a0592a6, lease 01a258184e68. The lane log says started=false, reason=admission-refused.
+    - Reason given: "the unpushed claim commit 047fdef616 ... was not dropped (a rebase rewrote it, or removing it conflicted with a later commit); the claim is still in the local store".
+    - What the store history shows: the claim was committed at 16:58:43 as 047fdef616. The other host had pushed a claim for PR-5527 at 16:58:34, so a rebase at 16:58:47 rewrote the commit to 08e7b6223e. The rollback looked for the old commit and did not drop it. The claim is now on origin too.
+    - State at 17:00: the creator process 3033631 is gone, and there is no session file for the lease and no seat folder.
+    - The claim expires at 17:28:37. Then the product seat checks it again and clears only this one. A copy of the claim file and the lane log are kept on dell1.
+  created_at: 2026-12-09T00:00:35.251687764Z
+  modified_at: 2026-12-09T00:00:35.251687764Z
+  session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
