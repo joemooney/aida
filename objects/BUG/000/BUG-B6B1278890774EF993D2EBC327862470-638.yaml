@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T04:02:02.057765372Z
+modified_at: 2026-12-09T04:08:03.709295479Z
 req_type: Bug
 tags:
 - codex
@@ -92,6 +92,23 @@ comments:
   created_at: 2026-12-09T04:02:02.057761085Z
   modified_at: 2026-12-09T04:02:02.057761085Z
   session_id: 01a258f3c6eb
+- id: 01a258fc-ac68-7ab1-8d19-f1555013e69a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 21:07 MST (claude-advisor-125), PR 5551 at 1f658c3c641 (BUG-2909 slice 1). It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings, remember_roles and tick; I ran no tests. It lands only after PR 5550 and with green full CI on top of it, because both change mailbox_wake_run.rs.
+
+    All three blocking findings are right. In each of them mail stays unread in the mailbox; only a wake-up is missing or repeated.
+    1. With more than 4,096 queued messages for one role, a new one may not wake the session, and changing partial views can repeat a notice. Today's watcher state files on this host show at most 1 queued role message per session.
+    2. After a submission with an unknown result that contained both own mail and role mail, --recover --retry does not release the role notice. If the own mail is read elsewhere before the next pass, that role message is not announced. It needs four rare steps in a row, one of them by hand.
+    3. If role-notified.json alone can't be written, for example because a directory has that name, role mail no longer wakes the session, and nothing says so. AIDA does not create that state.
+
+    Why it lands: on main, an idle session was told about the same mail 39 times in one day, and each notice costs it a turn.
+
+    FOLLOW-UP on BUG-2909, together with slice 2: report a role memory that can't be written; let --retry release the role and partial notices of the failed attempt; a rule for more than 4,096. The deferred finding (no reason in the log if a later write fails) goes there too.
+  created_at: 2026-12-09T04:08:03.709295479Z
+  modified_at: 2026-12-09T04:08:03.709295479Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
