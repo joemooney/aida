@@ -12,12 +12,12 @@ description: |
   - AC2: a build that doesn't promote, a provisional promote and a rollback work as before.
   - AC3: no config file, a config that doesn't parse, and no local default branch behave as before.
   - AC4 (F2): the last check before a merge, and the promotion, use a lower-ranked default branch only if each higher-ranked one is proven absent.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-09T08:15:13.627578295Z
+modified_at: 2026-12-09T08:15:27.263011515Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7850b5f9
@@ -205,6 +205,15 @@ history:
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
   changes: []
+- id: 01a259df-2a1f-79d1-8926-af72c56a2632
+  author: aida-pr-open
+  timestamp: 2026-12-09T08:15:27.263010763Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 7817aa206aab5b9520187f3243f88ae4271b23d5
   branch: integration
