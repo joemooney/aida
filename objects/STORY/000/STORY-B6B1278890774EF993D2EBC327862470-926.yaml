@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T16:39:47.375537320Z
+modified_at: 2026-12-09T17:18:34.959639113Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -340,6 +340,13 @@ comments:
   modified_at: 2026-12-09T16:39:47.375537320Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bd0-69d0-7ec3-9ca9-f61b069cc971
+  author: joe
+  content: |
+    Slice 2 sketch, point 2 amended (advisor ruling 10:20, option a): a version 2 home commits its receipt locally, but the FIRST publish of a new receipt stays fatal while its journal exists, because that publish decides which clone won the race. A duplicate write is worse than a loud stop. The warn-and-continue path covers only re-publishing a receipt this clone already holds (pull, the receipt-exists path). When a hub refuses because of a forged or rewritten receipt branch, the error names the manual repair: compare the hub's branch with this clone's, then set the hub's branch to this clone's tip. The forged-receipt test still shows the message is not hidden, and concurrent_comments_on_one_target_report_the_losing_operation stays as it is.
+  created_at: 2026-12-09T17:18:34.959639113Z
+  modified_at: 2026-12-09T17:18:34.959639113Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
