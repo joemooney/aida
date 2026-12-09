@@ -18,8 +18,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T06:42:49.055608173Z
+modified_at: 2026-12-09T06:49:32.615184755Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:4dd86f05
+- deferred-comment:finding-hash:ef94fd40
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -99,6 +102,30 @@ comments:
   modified_at: 2026-12-09T06:42:49.055608173Z
   session_id: 01a2596a2678
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25990-8248-76d0-8b27-1ca37e69b08d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef94fd40
+
+    from-review:PR-5562
+    Reviewed sha: 0dc7622a1c19f86795a72c98bdb8638c16cd890e
+
+    F2. The added test at aida-cli-lib/src/pr_rebase.rs:1244 injects Err directly into the pure selector. It would stay green if the production adapter at lines 327–332 converted the new missing-SHA or failed-read cases to Ok(None). Add a fixture that calls read_pr_rebase_config with a missing trusted SHA or an existing config that Git cannot read, and assert the planner selects no smoke command. This covers the new adapter, which the reported mutation does not exercise.
+  created_at: 2026-12-09T06:49:32.488692124Z
+  modified_at: 2026-12-09T06:49:32.488692124Z
+  session_id: 01a2598d80d7
+- id: 01a25990-82c7-7ed3-a57e-f27003928073
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4dd86f05
+
+    from-review:PR-5562
+    Reviewed sha: 0dc7622a1c19f86795a72c98bdb8638c16cd890e
+
+    F3. docs/internal/security/config-trust-boundary.md:69–94 describes pr rebase smoke selection as unreadable config falling back to the built-in default. Update the smoke-specific text and cited source paths to describe proven absence, refusal on read failure and --no-smoke. The PR body already identifies this follow-up.
+  created_at: 2026-12-09T06:49:32.615180551Z
+  modified_at: 2026-12-09T06:49:32.615180551Z
+  session_id: 01a2598d80d7
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
