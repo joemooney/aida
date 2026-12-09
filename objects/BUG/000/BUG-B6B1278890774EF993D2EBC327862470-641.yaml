@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T23:33:40.307462587Z
+modified_at: 2026-12-09T23:34:12.215781777Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -233,6 +233,13 @@ comments:
   created_at: 2026-12-09T23:33:40.307462587Z
   modified_at: 2026-12-09T23:33:40.307462587Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d28-4d79-7163-8865-001e2a39364a
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2912-s2.md ad7895a8e4d4 is binding for the BUG-2912 re-scope (ADVISOR RULING 16:42 + SIGNOFF 16:46 over the 16:35 sketch). CLAUDE opus lane, INTEGRATION track, fresh branch bug-2912-sync-branch from integration, one commit, cap 200 (215 with T8), light gate. aida session sync-branch: holder-only (alive holder_record, ancestor pid, starttime, pidns), git symbolic-ref in own cwd, canonical toplevel == recorded worktree path (T8), toml_edit branch patch under the lease lock with a 5 s deadline, audit line; admission unchanged; refusal text names holder + command. F-a/F-b/F-c as recommended. SUPERSEDES brief-BUG-2912-r2.md 6acf288ddb29 (PR 5612 closed).'
+  created_at: 2026-12-09T23:34:12.089227524Z
+  modified_at: 2026-12-09T23:34:12.089227524Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
