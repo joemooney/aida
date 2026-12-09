@@ -246,6 +246,7 @@ fn main_worktree_candidate(current: &Path, rel_store: &str) -> Option<PathBuf> {
     for key in GIT_DIRECTORY_SELECTORS {
         cmd.env_remove(key);
     }
+    clear_git_tracing(&mut cmd, &crate::exec_context::Environment::capture());
     let out = crate::store_hooks::probe_output(cmd).ok()?;
     if !out.status.success() {
         return None;
@@ -263,6 +264,15 @@ fn main_worktree_candidate(current: &Path, rel_store: &str) -> Option<PathBuf> {
     };
     let common_dir = common_dir.canonicalize().ok()?;
     Some(common_dir.parent()?.join(rel_store))
+}
+
+/// Keep read-only routing probes from writing to inherited trace sinks.
+pub fn clear_git_tracing(cmd: &mut std::process::Command, env: &crate::exec_context::Environment) {
+    for (key, _) in env.to_pairs() {
+        if key.as_encoded_bytes().starts_with(b"GIT_TRACE") {
+            cmd.env_remove(key);
+        }
+    }
 }
 
 /// Walk up from `start` and return the store path declared by the nearest

@@ -5891,6 +5891,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     crate::standalone_implementer::refuse_under_marker("pr train")?;
     let project_root = crate::find_project_root()?;
     let main_worktree = crate::main_worktree_root_from(&project_root);
+    crate::landing_preflight::require(&project_root)?;
+    crate::landing_preflight::require(&main_worktree)?;
     // A train merges: where the advisor performs merges (review-gated mode),
     // anyone else is refused before a train is built; the merge boundary
     // judges it again for every car. trace:STORY-2905 | ai:claude

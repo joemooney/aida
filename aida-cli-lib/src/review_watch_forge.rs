@@ -61,6 +61,8 @@ pub(crate) fn clear_routing(command: &mut Command) {
         "GIT_INDEX_FILE",
         "GIT_NAMESPACE",
         "GIT_OBJECT_DIRECTORY",
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM",
         "GIT_ALTERNATE_OBJECT_DIRECTORIES",
         "GIT_CONFIG_COUNT",
         "GIT_CONFIG_PARAMETERS",
@@ -75,6 +77,10 @@ fn output(root: &Path, program: &str, args: &[&str]) -> Result<Vec<u8>> {
     let mut command = Command::new(program);
     command.current_dir(root).args(args).stdin(Stdio::null());
     clear_routing(&mut command);
+    aida_core::store_locate::clear_git_tracing(
+        &mut command,
+        &aida_core::exec_context::Environment::capture(),
+    );
     // trace:TASK-3854 | ai:codex
     let cap = std::time::Duration::from_secs(30);
     let timeout = crate::forge_lookup::forge_lookup_deadline()
@@ -135,7 +141,11 @@ pub(crate) fn main_root(start: &Path) -> Result<PathBuf> {
         }
         crate::seat_clone::MainFor::NotAClone => {}
     }
-    let root = PathBuf::from(git(start, &["rev-parse", "--show-toplevel"])?.trim());
+    let top = output(start, "git", &["rev-parse", "--show-toplevel"])?;
+    use std::os::unix::ffi::OsStrExt;
+    let root = PathBuf::from(std::ffi::OsStr::from_bytes(
+        top.strip_suffix(b"\n").context("invalid Git top level")?,
+    ));
     match crate::seat_clone::main_for(&root) {
         crate::seat_clone::MainFor::Verified(main) => return Ok(main.canonicalize()?),
         crate::seat_clone::MainFor::Unverified(clone) => {
@@ -143,14 +153,14 @@ pub(crate) fn main_root(start: &Path) -> Result<PathBuf> {
         }
         crate::seat_clone::MainFor::NotAClone => {}
     }
-    let listing = git(&root, &["worktree", "list", "--porcelain", "-z"])?;
+    let listing = output(&root, "git", &["worktree", "list", "--porcelain", "-z"])?;
     let main = listing
-        .split('\0')
+        .split(|&b| b == 0)
         .next()
-        .and_then(|s| s.strip_prefix("worktree "))
+        .and_then(|row| row.strip_prefix(b"worktree "))
         .filter(|s| !s.is_empty())
         .context("cannot resolve review-watch main worktree")?;
-    Ok(PathBuf::from(main).canonicalize()?)
+    Ok(Path::new(std::ffi::OsStr::from_bytes(main)).canonicalize()?)
 }
 
 impl Repository {
