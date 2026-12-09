@@ -39,11 +39,9 @@ fn display_oid(root: &Path) -> Option<String> {
         .find_map(|line| oid(line.strip_suffix(suffix.as_bytes())?))
 }
 
-/// What a cached description is keyed on: the committed layer's commit and
-/// the operator layer's modification time.
-fn describe_key(commit: &str) -> Option<String> {
+fn operator_stamp() -> Option<String> {
     let home = crate::aida_home_dir()?.join(".aida").join("config.toml");
-    let mtime = match std::fs::metadata(&home) {
+    Some(match std::fs::metadata(&home) {
         Ok(meta) => meta
             .modified()
             .ok()?
@@ -53,12 +51,11 @@ fn describe_key(commit: &str) -> Option<String> {
             .to_string(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => "absent".into(),
         Err(_) => return None,
-    };
-    Some(format!("v3:{commit}:{mtime}"))
+    })
 }
 
 /// The human gates in force, for display. Cached in
-/// `.aida/mandate-gates-cache.json` keyed on [`describe_key`], so the
+/// `.aida/mandate-gates-cache.json` keyed on the commit and operator mtime, so the
 /// per-turn notice can reuse the description for the pinned commit.
 /// An unreadable layer is never cached.
 // trace:STORY-1700 | ai:claude
@@ -68,7 +65,9 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
         return UNREADABLE.into();
     };
     let cache = root.join(".aida").join(DESCRIBE_CACHE);
-    if let Some(key) = display_oid(root).and_then(|oid| describe_key(&oid)) {
+    let stamp = operator_stamp();
+    let key_for = |oid: &str| stamp.as_ref().map(|mtime| format!("v3:{oid}:{mtime}"));
+    if let Some(key) = display_oid(root).and_then(|oid| key_for(&oid)) {
         let hit = std::fs::read(&cache)
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -81,11 +80,11 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
     let Ok(commit) = committed_tip(root) else {
         return UNREADABLE.into();
     };
-    let key = describe_key(&commit);
-    match human_gates_from_commit(root, &commit) {
+    let key = key_for(&commit.commit);
+    match human_gates_from_commit(root, commit) {
         Ok(g) => {
             let text = g.describe();
-            if let Some(key) = key {
+            if let Some(key) = key.filter(|_| g.named_ref.is_none()) {
                 let body = serde_json::json!({ "key": key, "describe": text });
                 let tmp = cache.with_extension(format!("tmp-{}", uuid::Uuid::new_v4()));
                 if std::fs::write(&tmp, body.to_string()).is_ok() {
@@ -102,23 +101,26 @@ pub(crate) fn describe(main_worktree: Option<&Path>) -> String {
 /// each entry's source, or `{"error": ...}` (then only the floor is known
 /// to hold, and every op is gated).
 // trace:STORY-1888 | ai:claude
-pub(crate) fn protected_paths_json(project_root: &Path) -> serde_json::Value {
-    match load_human_gates(project_root) {
-        Ok(g) => g.protected.to_json(),
+pub(crate) fn protected_paths_json(project_root: &Path, out: &mut serde_json::Value) {
+    out["protected_paths"] = match load_human_gates(project_root) {
+        Ok(g) => {
+            out["committed_gates_ref"] = g.named_ref.as_deref().unwrap_or("origin/main").into();
+            g.protected.to_json()
+        }
         Err(e) => serde_json::json!({
             "error": format!("{e:#}"),
             "floor": ProtectedPaths::floor().to_json(),
         }),
-    }
+    };
 }
 
 /// The `aida mandate status` block listing the effective protected set.
 // trace:STORY-1888 | ai:claude
-pub(crate) fn protected_paths_text(project_root: &Path) -> String {
-    let (set, note) = match load_human_gates(project_root) {
-        Ok(g) => (g.protected, String::new()),
+pub(crate) fn protected_paths_text(gates: &anyhow::Result<HumanGates>) -> String {
+    let (set, note) = match gates {
+        Ok(g) => (&g.protected, g.committed_ref_note()),
         Err(e) => (
-            ProtectedPaths::floor(),
+            ProtectedPaths::floor_ref(),
             format!(" (gate config unreadable, built-in floor only: {e:#})"),
         ),
     };
