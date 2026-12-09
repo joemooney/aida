@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T06:51:23.344970648Z
+modified_at: 2026-12-09T07:07:56.937665783Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4dd86f05
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-09T06:51:23.344967450Z
   modified_at: 2026-12-09T06:51:23.344967450Z
   session_id: 01a2596a2678
+- id: 01a259a1-5d3e-7e52-b571-da7e7d64c8cb
+  author: joe
+  content: 'ADVISOR 2026-12-09 00:15: PR #5562 (prerequisite) lands on the 12-07 minor rule. Follow-ups: (1) rebase --check must not print ''Recommendation: rebase needed'' when the smoke-config refusal applies; point to config recovery or --no-smoke instead (review F1). (2) refusal happens only after the temp-worktree rebase; could refuse earlier.'
+  created_at: 2026-12-09T07:07:56.937665783Z
+  modified_at: 2026-12-09T07:07:56.937665783Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
