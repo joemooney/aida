@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T16:56:50.376444724Z
+modified_at: 2026-12-09T16:57:00.922198858Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:51257320
@@ -1394,6 +1394,24 @@ comments:
   content: 'Advisor ruling: brief-BUG-2868-s2-r3-tests.md 058d5e7e22dd is binding NOW (advisor aida-6d ruling 09:58 MST on #5600 @61487857884): TESTS-ONLY round on the SAME branch bug-2868-s2-own-claim, at most +80 test lines, NO production change: a negative pinned-holder fixture and a moving-remote bound fixture, each with a must-fail. This is NOT slice 6 (brief 64f52dfb5be6 runs later): do not touch seat_clone.rs. Codex, (Refs BUG-2868).'
   created_at: 2026-12-09T16:56:50.217462363Z
   modified_at: 2026-12-09T16:56:50.217462363Z
+  session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bbc-aa24-7d92-bd02-87f76e30f793
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5600):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 61487857884e
+    Recorded: 2026-12-09T16:50:11.947484337+00:00
+    Findings:
+    1. Prove the pinned holder scan gates admission. At aida-cli-lib/src/coordination.rs:1391–1415, the new Acquired return grants admission when the local worktree has this attempt's exact IDs and the pinned result equals the local holder set. Current tests at :4904–4989 reach that comparison only with matching sets. Their foreign/unbound controls fail earlier on the local IDs. By inspection, allowing Acquired without using the pinned result would still pass these fixtures. Add a negative acquisition fixture where the worktree has only this launch's claim but the stable fetched tip contains a second equivalent holder under an alias that a local commit removed. Require refusal and no receipt, and demonstrate that ignoring the pinned result fails the test. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 routed the retry through ordinary admission; this success branch and its missing control are new.
+    2. Cover termination when the remote keeps moving. The new admission retry at aida-cli-lib/src/coordination.rs:1377–1419 holds the store writer lock across the loop and relies on the three-mismatch bound. The peer fixture at :4939–4948 clears its marker on the first probe and performs exactly one advance. By inspection, dropping the bound survives the current fixtures. Add a peer that advances the tip on each check and assert refusal with the movement diagnostic, three checks and no acquisition receipt. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 had no such inner retry while holding the writer lock.
+    3. Resolve holder identities at the fetched tip even when unrelated local objects differ. The signed brief says an acquisition finding its exact lease and claim IDs on origin after rejection 'treats it as its own, keeps its rollback receipt and prints the one line.' After the accepted push reports rejection and the rollback succeeds, let a peer local writer leave a valid edit to an unrelated spec that the next refresh commits and rebases. The stable tip and rebased worktree both contain only the exact claim, and neither the claimed scope nor any holder identity changed. At aida-cli-lib/src/coordination.rs:680–686, any objects-tree difference returns an empty pinned holder set, so :1409–1411 falls through to ordinary admission and :1429–1432 refuses the launch's as-yet-unregistered lease without a receipt. Build the identity snapshot from the fetched tip and compare resolved holder evidence across views. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already refused this recovery, so this is a missed slice claim.
+    4. Use one remote for fetched ownership and its freshness check. The signed brief requires 'ONE fetched origin tip' and bounded retry 'if the tip moves.' In a supported store with push_hubs excluding origin, let the first hub accept the exact claim while the push reports rejection, then let the bridge copy the claim to origin and origin gain an unrelated commit. Both branches then remain stable and carry the exact sole claim. The fetch at aida-cli-lib/src/coordination.rs:591–596 uses the first hub via aida-core/src/git_ops.rs:1764–1772 and :2165, while coordination.rs:1405–1408 directly advertises origin. Every comparison is between different stable remotes. It eventually reports 'origin kept moving' and returns no receipt despite the exact claim on origin. Keep the normal routed refresh and explicitly pin and check the intended ownership remote consistently. Add a two-remote fixture. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 also refused the accepted claim, so this is a missed slice claim.
+    5. Batch pinned claim reads under the writer lock. The new scan at aida-cli-lib/src/coordination.rs:688–698 and :2081–2088 runs ls-tree and cat-file separately for every claim TOML at each freshness check. The review store contains 2,119 entries in coordination/leases, so a scan with that many claim files can require roughly 4,200 Git child processes per check and repeat on movement. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 used one worktree file read per claim and did not have this recovery scan. Reuse the modes and object IDs from one tree listing and batch-read the corresponding blobs to reduce contention on the store writer lock.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T16:57:00.708741339Z
+  modified_at: 2026-12-09T16:57:00.708741339Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
 history:
