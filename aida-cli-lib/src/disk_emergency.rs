@@ -1533,6 +1533,17 @@ pub(crate) fn emergency_scratch_survey(
     scratch
 }
 
+/// Unlock explicitly: a child that another thread is starting holds a copy of
+/// the lock until it execs, so closing this file alone can leave it taken.
+// trace:TASK-4333 | ai:claude
+struct EmergencyLock(std::fs::File);
+
+impl Drop for EmergencyLock {
+    fn drop(&mut self) {
+        let _ = fs2::FileExt::unlock(&self.0);
+    }
+}
+
 /// The scheduled emergency run. `None` when the tier is off, the cache
 /// filesystem is under the ceiling, or another run holds the lock.
 // trace:STORY-1916 | ai:claude
@@ -1621,6 +1632,7 @@ pub(crate) fn run_emergency_probed_with_dev(
     std::fs::create_dir_all(lock_path.parent()?).ok()?;
     let lock = std::fs::File::create(&lock_path).ok()?;
     lock.try_lock_exclusive().ok()?;
+    let _lock = EmergencyLock(lock);
 
     let worktrees = worktree_entries(main_root);
     let home = crate::home_dir();
