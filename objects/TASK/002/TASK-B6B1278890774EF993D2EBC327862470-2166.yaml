@@ -13,12 +13,12 @@ description: |
   3. The review admission hub reports an unreadable config as an error, not as "no hub".
 
   The signed brief brief-BUG-2841-s5b.md (sha256 a8dfcc1f55d1, limit 480 changed lines) has the details. The rulings on BUG-2841 apply to this task too.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T05:50:45.104653077Z
+modified_at: 2026-12-09T05:55:57.700281756Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -66,6 +66,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2595f-751e-7c50-a66c-c3155f28ed5b
+  author: dirtlab
+  timestamp: 2026-12-09T05:55:57.854287207Z
+  session_id: 01a2595a5bfb
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2c4205bf953e5a425fbd14e440882120bdae7df2
   branch: integration
@@ -75,3 +84,9 @@ filed_at:
   vendor: claude
   session: 01a257b9-c83e-70c0-b4e3-aca4d9cb5947
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Signed S5b brief requires stopping if a caller gains permission on a failed trusted-config read. In pr_rebase.rs:329-379, a failed read drops an explicit [pr-rebase] smoke_check = "off" and a Rust checkout falls back to cargo build --release. pr_cmd/rebase.rs:486-496 runs that command in the rebased PR worktree unless --no-smoke was passed. S5b intentionally makes some previously readable configs unavailable, including when safe.directory is supplied only through the inherited environment. Approval is needed for a prerequisite that distinguishes proven absence from an unreadable config before applying the S5b Git environment changes.
+  lean: Preserve the existing built-in smoke check for proven absence and refuse an unreadable policy before command selection.
+  raised_by: implementer
+  raised_at: 2026-12-09T05:55:57.700281756Z
