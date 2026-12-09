@@ -51,18 +51,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T23:10:08.084968310Z
+modified_at: 2026-12-09T23:17:42.771869933Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:07409908
+- deferred-comment:finding-hash:136b1f87
 - deferred-comment:finding-hash:284f7842
 - deferred-comment:finding-hash:291a1254
 - deferred-comment:finding-hash:378e28bd
 - deferred-comment:finding-hash:47c8c42a
+- deferred-comment:finding-hash:56cbad16
 - deferred-comment:finding-hash:6d85befb
 - deferred-comment:finding-hash:74f09138
 - deferred-comment:finding-hash:80773ebb
 - deferred-comment:finding-hash:8d8f0b09
 - deferred-comment:finding-hash:9e5c61d8
+- deferred-comment:finding-hash:ae9087f0
 - deferred-comment:finding-hash:bfccd3f4
 - deferred-comment:finding-hash:c8b84011
 - deferred-comment:finding-hash:ccf962e2
@@ -717,6 +721,54 @@ comments:
   modified_at: 2026-12-09T23:10:08.084968310Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d19-3379-78f0-914a-b0790104df48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ae9087f0
+
+    from-review:PR-5614
+    Reviewed sha: b131fb75a7d78d3a33c330c21c6805c29fc17bd0
+
+    scripts/store-writers.toml:1155-1156 — The publication and capture inventory point at inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journal, which does not exist at the reviewed head. Replace both entries with inbox_store_reaches_the_checked_url_by_name_and_rechecks_the_route_per_retry.
+  created_at: 2026-12-09T23:17:42.393489915Z
+  modified_at: 2026-12-09T23:17:42.393489915Z
+  session_id: 01a25d14cdd6
+- id: 01a25d19-33f6-7821-a38c-1574f7890bc7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07409908
+
+    from-review:PR-5614
+    Reviewed sha: b131fb75a7d78d3a33c330c21c6805c29fc17bd0
+
+    aida-cli-lib/src/intent_intake.rs:1348-1356 and aida-core/src/git_ops.rs:230-244 — The appended remote URL configuration is multi-valued and the Git push rereads the on-disk configuration. A concurrent local configuration change can still invalidate an earlier route check. Snapshot or otherwise bind effective routing to the network command.
+  created_at: 2026-12-09T23:17:42.518856346Z
+  modified_at: 2026-12-09T23:17:42.518856346Z
+  session_id: 01a25d14cdd6
+- id: 01a25d19-3475-74b0-8f5e-829272c643c0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56cbad16
+
+    from-review:PR-5614
+    Reviewed sha: b131fb75a7d78d3a33c330c21c6805c29fc17bd0
+
+    aida-cli-lib/src/intent_intake.rs:1347-1350 — A winning operation can publish earlier committed losing notices as ancestors of captured HEAD. Bind the outgoing history to winning receipts and exercise a second observation after a lost receipt race.
+  created_at: 2026-12-09T23:17:42.645096327Z
+  modified_at: 2026-12-09T23:17:42.645096327Z
+  session_id: 01a25d14cdd6
+- id: 01a25d19-34f3-7791-9f2e-32a3e0a20684
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:136b1f87
+
+    from-review:PR-5614
+    Reviewed sha: b131fb75a7d78d3a33c330c21c6805c29fc17bd0
+
+    aida-cli-lib/src/intent_intake.rs:1333-1358 — The final non-fast-forward refusal still fetches and rebases when no push attempt remains. Avoid changing local history on that terminal path or test and document the intended result.
+  created_at: 2026-12-09T23:17:42.771865981Z
+  modified_at: 2026-12-09T23:17:42.771865981Z
+  session_id: 01a25d14cdd6
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
