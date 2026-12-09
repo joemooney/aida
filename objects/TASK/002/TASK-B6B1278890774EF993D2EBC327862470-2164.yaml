@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:39:37.316997487Z
+modified_at: 2026-12-09T14:40:15.245555976Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1162,6 +1162,13 @@ comments:
   content: Reference merge `78843abadec92fba13cb2ddffa6b61a7a932e06e` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T14:39:37.316983515Z
   modified_at: 2026-12-09T14:39:37.316983515Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b3f-74d4-7491-ae90-410e7abdad73
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1a.md 8f1b2b2d740c is binding; brief-TASK-4367-s1.md is void; PR 5596 is replaced'
+  created_at: 2026-12-09T14:40:15.060532028Z
+  modified_at: 2026-12-09T14:40:15.060532028Z
   session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
 history:
