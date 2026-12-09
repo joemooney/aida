@@ -207,16 +207,18 @@ assert_exit "export -p alone is allowed" 0 "$(run '{"tool_input":{"command":"exp
 # trace:TASK-4341 | ai:codex
 fixture= temp_repo=
 trap 'rm -rf "$TMP" "${fixture:-}" "${temp_repo:-}"' EXIT
-case "$ROOT/" in
-/tmp/*|/var/tmp/*|/private/tmp/*|/private/var/tmp/*)
-    echo "SKIP - checkout deletion fixtures need a non-temporary repository ($ROOT)" ;;
+# The folder for the fixtures. The guard must not exempt its real path. trace:TASK-4341 | ai:claude
+base=${GUARDRAILS_FIXTURE_ROOT:-$ROOT/.aida} skipped=
+mkdir -p -- "$base" 2>/dev/null && base=$(CDPATH= cd -P -- "$base" && pwd) &&
+    fixture=$(mktemp -d "$base/.guardrails.XXXXXX" 2>/dev/null) || fixture=
+case "$fixture/" in
+/) skipped="cannot write to $base" ;;
+"$(cd -P /tmp && pwd)"/*|"$(cd -P /var/tmp && pwd)"/*|*/target/*|*/node_modules/*|*/.cargo/*|*/.cache/*|*/_deps/*|*/.terraform/*|*/.build/*|*/venv/*|*/.venv/*)
+    skipped="the guard exempts temporary and build folders: $base" ;;
+*[[:cntrl:]]*) skipped="the guard does not read paths with control characters" ;;
 /*)
-    mkdir -p "$ROOT/.aida" || exit 1
-    fixture=$(mktemp -d "$ROOT/.aida/.guardrails.XXXXXX") || exit 1
     temp_repo=$(mktemp -d /tmp/guardrails.XXXXXX) || exit 1
     main="$fixture/parent/two/repo space"
-    # Backslash-escape the whole path: the checkout itself can lie below a folder with a space.
-    escaped=$(printf '%s' "$main" | LC_ALL=C sed 's/[ -,:-@[-^`{-~]/\\&/g')
     linked="$fixture/linked"
     special="$fixture/\$literal*"
     mkdir -p "$fixture"/{target/repo/.git,near/a/b/c,far/a/b/c/d/.git,wide,cleanup/scratch/repo/.git} \
@@ -227,16 +229,38 @@ case "$ROOT/" in
         ln -s "$main" "$fixture/link" || exit 1
     export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false
     export GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
+    unset GIT_CONFIG_PARAMETERS
     git init -q "$temp_repo" && git init -q "$main" && git init -q "$fixture/near/a/b/c" &&
         git -C "$main" -c core.hooksPath=/dev/null -c user.name=Test -c user.email=test@example.invalid \
-            commit -q --allow-empty -m fixture &&
+            -c commit.gpgSign=false commit -q --allow-empty -m fixture &&
         git -C "$main" worktree add -q --detach "$linked" &&
         git -C "$main" worktree add -q --detach "$fixture/other" &&
         mkdir -p "$linked/destination/x/.git" || exit 1
+    # Prints the payload. Escapes the fixture path in the command for the quotes around it.
+    cat > "$TMP/payload.py" <<'PAYLOAD'
+import json, re, sys
+cwd, command, path = sys.argv[1:]
+escaped = {"'": path.replace("'", "'\\''"), '"': re.sub(r'([\\"$`])', r"\\\1", path),
+           "": re.sub(r"([^\w/.-])", r"\\\1", path)}
+out, quote, i = "", "", 0
+while i < len(command):
+    part = command[i]
+    if command.startswith(path, i):
+        out, i = out + escaped[quote], i + len(path)
+        continue
+    if part == "\\" and quote != "'":
+        part = command[i:i + 2]
+    elif part == quote:
+        quote = ""
+    elif not quote and part in "'\"":
+        quote = part
+    out, i = out + part, i + len(part)
+print(json.dumps(dict(cwd=cwd, tool_input=dict(command=out)), ensure_ascii=False))
+PAYLOAD
     check_rm() {
         local payload actual
-        payload=$(python3 -c 'import json,sys; print(json.dumps(dict(cwd=sys.argv[1],tool_input=dict(command=sys.argv[2])),ensure_ascii=False))' \
-            "${4-$linked}" "${3//<newline>/$'\n'}") || exit 1
+        payload=$(python3 "$TMP/payload.py" "${4-$linked}" "${3//<newline>/$'\n'}" "$fixture") || exit 1
         output=$(run_stderr "$payload"); actual=$?
         assert_exit "$1" "$2" "$actual"
         if [ "$2" = 2 ]; then
@@ -260,7 +284,7 @@ case "$ROOT/" in
 0|root protection removed in another command|rm -rf --no-preserve-root '$fixture/file'; rm -rf / '$fixture/file'
 2|parent traversal inside the path|rm -rf '$fixture/parent/../parent/two/../two/${main##*/}'
 2|read-write redirection|rm -rf '$main' 3<>/dev/null
-2|unquoted and backslash-escaped space|rm -r $escaped/
+2|unquoted and backslash-escaped space|rm -r $fixture/parent/two/repo\ space/
 2|split flags|rm -r -f '$main'
 2|absolute executable and long option|/bin/rm --recursive '$main'
 2|flag after path|/usr/bin/rm '$main' -R
@@ -395,4 +419,12 @@ FIND
     ;;
 esac
 [ "$fail" -eq 0 ] || exit 1
+if [ -n "$skipped" ]; then
+    echo "GIT GUARDRAILS PARSE: checkout cases SKIPPED ($skipped); the other checks passed"
+    exit 0
+fi
+# Once more from a folder whose name needs escaping in every kind of quotes.
+if [ -z "${GUARDRAILS_NESTED:-}" ]; then
+    GUARDRAILS_NESTED=1 GUARDRAILS_FIXTURE_ROOT="$fixture/it's \$HOME \`x\` \"q\"" bash "$0" || exit 1
+fi
 echo "GIT GUARDRAILS PARSE: all checks passed"
