@@ -1,0 +1,32 @@
+id: 01a2584f-da43-7011-b42d-008b097fc0ef
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-179
+title: 'Review PR-5537: [AI:codex] fix(node): advice after a refused label push follows the stored label (BUG-2876)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25831`) for branch `bug-2876-kept-label`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5537>
+  - Branch: `bug-2876-kept-label` → `main`
+
+  ## Covers
+
+  - BUG-2876
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5537` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T00:59:17.955774322Z
+modified_at: 2026-12-09T00:59:17.955774322Z
+req_type: Story
+filed_at:
+  code_sha: 1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1b07c15ba9
+  session: 01a258312bc4
