@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T04:02:34.617883766Z
+modified_at: 2026-12-09T04:06:01.810550437Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -389,6 +389,13 @@ comments:
   content: 'ADVISOR 2026-12-08 21:03 MST: Joe said yes at 21:00 MST to ONE last correction of PR 5540 on the branch task-4042-leader-unreaped, with exactly the content of my ruling of 19:56 on the PR. The product seat writes the brief; a lane starts only after my signoff. Then a clean independent review.'
   created_at: 2026-12-09T04:02:34.617883766Z
   modified_at: 2026-12-09T04:02:34.617883766Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a258fa-d29e-7a22-b9d1-878d1dcc0a7d
+  author: joe
+  content: 'ADVISOR SIGNOFF (claude-advisor-125) 2026-12-08 21:05 MST on TASK-4042: brief-TASK-4042-r3.md, sha256 e6541777598c, is approved with one change that wins over the brief: at most 420 changed lines for the whole PR, not 400, so that all four test cases fit. The operator allowed this one last correction of PR 5540 at 21:00 MST. Codex, branch task-4042-leader-unreaped, PR 5540 (open again, merge hold on), base main. Known and accepted: a signal that arrives later, during the cleanup after this last look, is not reported, as on main. Then one clean independent review; there is no further round. I read the brief and run_bounded; I ran nothing.'
+  created_at: 2026-12-09T04:06:01.810550437Z
+  modified_at: 2026-12-09T04:06:01.810550437Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
   harness_version: 2.1.340 (Claude Code)
 history:
