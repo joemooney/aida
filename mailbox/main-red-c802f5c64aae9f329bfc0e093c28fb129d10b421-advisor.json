@@ -1,0 +1,18 @@
+{
+  "id": "main-red-c802f5c64aae9f329bfc0e093c28fb129d10b421-advisor",
+  "thread_id": "main-red-c802f5c64aae9f329bfc0e093c28fb129d10b421",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796782537898,
+  "body": "Main is red at c802f5c64aae9f329bfc0e093c28fb129d10b421 ([AI:antigravity] fix(review-runner): name path, owner and mode when a review program is refused (Refs BUG-2901) (#5504)).\nPR: #5504\nSpecs: BUG-2901\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48206653617/job/147973872324)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147973872324/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, ebfb687ef058.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at c802f5c64aae: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

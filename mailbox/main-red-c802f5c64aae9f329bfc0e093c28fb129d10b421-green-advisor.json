@@ -1,0 +1,18 @@
+{
+  "id": "main-red-c802f5c64aae9f329bfc0e093c28fb129d10b421-green-advisor",
+  "thread_id": "main-red-c802f5c64aae9f329bfc0e093c28fb129d10b421-green",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796782538015,
+  "body": "Main is green again at f6331fc0216b after 0 min red (first red: c802f5c64aae). Outcome: cleared.",
+  "subject": "main is green again at f6331fc0216b",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
