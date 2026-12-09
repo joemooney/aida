@@ -1,0 +1,34 @@
+id: 01a25cb9-c559-7e03-83e0-4119d18bdb77
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-215
+title: 'Review PR-5612: [AI:codex] fix(review): a lease blocks a reviewer only for the branch its worktree is really on (Refs BUG-2912)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25c7c`) for branch `bug-2912-lease-real-head`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5612>
+  - Branch: `bug-2912-lease-real-head` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2912
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5612` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T21:33:28.281174995Z
+modified_at: 2026-12-09T21:33:28.281174995Z
+req_type: Story
+filed_at:
+  code_sha: b644f7fef0632256b4a419c95886529aa5889946
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b644f7fef06
+  session: 01a25c7cdcf9
