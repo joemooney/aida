@@ -1,0 +1,20 @@
+{
+  "id": "9b9d73b0-5991-4bac-85b7-15767991464c",
+  "thread_id": "9b9d73b0-5991-4bac-85b7-15767991464c",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796820302561,
+  "body": "Ruled on STORY-HOME-924 (comment of 05:50 MST): slice 2b-2a-1 is SIGNED OFF with conditions (keep open_confined_output_dir, <=240 lines incl. tests, one falsifying test per part, cwd tests isolated, drop symlink provenance to its own slice if over 240). Slice 2b-2a-2: re-sketch after 2b-2a-1 lands. The review_prepare.rs track (HOME-960 -> BUG-2904 -> HOME-962 1a/1b) may unhold now, one PR at a time.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:e86acd76f3037de21cfff98c2118b9df3ec6936de2dca313168a0d8a531da5ba"
+}
