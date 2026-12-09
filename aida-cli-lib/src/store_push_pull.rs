@@ -661,6 +661,12 @@ pub(crate) fn push_store_confirmed(
 ) -> std::result::Result<(), String> {
     use aida_core::git_ops;
 
+    // An intake writer only writes locally: `aida intent process` checks the
+    // inbox's push URL again and publishes the store itself.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        return Err("the intake writer leaves publishing to `aida intent process`".into());
+    }
     // BUG-2696 (round 4, finding 2): only a store git positively reports as
     // not a repository, or as having no `origin`, is local-only. A probe that
     // cannot answer defers the push; it is never read as success.

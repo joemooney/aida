@@ -154,6 +154,19 @@ pub fn host_fetch_git_command(cwd: &Path) -> Command {
     cmd
 }
 
+thread_local! { static PINNED_REPO: std::cell::RefCell<Option<(PathBuf, String)>> = const { std::cell::RefCell::new(None) }; }
+
+/// Run `f` with every host git command this thread builds pinned to `repo`:
+/// selectors and inherited `-c` config cleared, discovery stopped at `repo`,
+/// and an identity rewrite of `url` outranking shorter (push)insteadOf rules.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+pub fn with_pinned_repo<T>(repo: &Path, url: &str, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    PINNED_REPO.with(|pin| *pin.borrow_mut() = Some((repo.to_path_buf(), url.to_string())));
+    let result = f();
+    PINNED_REPO.with(|pin| *pin.borrow_mut() = None);
+    result
+}
+
 fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // Git never runs under the mailbox Lifecycle lock. trace:STORY-1843 | ai:claude
     #[cfg(all(unix, feature = "native"))]
@@ -193,6 +206,21 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    PINNED_REPO.with(|pin| {
+        if let Some((repo, url)) = &*pin.borrow() {
+            for key in crate::store_locate::GIT_DIRECTORY_SELECTORS {
+                cmd.env_remove(key);
+            }
+            cmd.env_remove("GIT_CONFIG_PARAMETERS")
+                .env("GIT_CEILING_DIRECTORIES", repo.parent().unwrap_or(repo))
+                .env("GIT_CONFIG_COUNT", "2");
+            for (i, rule) in ["insteadOf", "pushInsteadOf"].iter().enumerate() {
+                cmd.env(format!("GIT_CONFIG_KEY_{i}"), format!("url.{url}.{rule}"))
+                    .env(format!("GIT_CONFIG_VALUE_{i}"), url);
+            }
+        }
+    });
     // Every commit an aida build makes in a store tree carries the store
     // write marker, whatever the caller: the shipped hooks key their
     // store-commit handling on it (the commit-msg hook never sources the

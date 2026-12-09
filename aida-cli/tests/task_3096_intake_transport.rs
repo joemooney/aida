@@ -411,21 +411,16 @@ fn unpublishable_receipt_retries_without_a_second_spec_write() {
     good(&enroll_with_inbox(&home, &remote, true, true));
     let checksum = work.note("Receipt retry");
     good(&work.publish());
-    // Fetch still works from a read-only object database; push cannot write.
-    let objects = remote.join("objects");
-    fs::set_permissions(&objects, fs::Permissions::from_mode(0o555)).unwrap();
-    if fs::write(objects.join("probe"), b"").is_ok() {
-        // Running as a superuser: permissions cannot simulate a refused push.
-        fs::remove_file(objects.join("probe")).unwrap();
-        fs::set_permissions(&objects, fs::Permissions::from_mode(0o755)).unwrap();
-        return;
-    }
+    // The store branch is accepted; the receipt push is refused.
+    let hook = remote.join("hooks/pre-receive");
+    fs::write(&hook, RECEIPT_DENIED).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
     good(&home.run(&["intent", "pull"]));
     let checkpoint = home.root.join(".git/aida-intake/validated-tip");
     let accepted = fs::read(&checkpoint).unwrap();
     let failed = home.run(&["intent", "process", &checksum, "--action", "create"]);
     assert_eq!(fs::read(&checkpoint).unwrap(), accepted);
-    fs::set_permissions(&objects, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::remove_file(&hook).unwrap();
     bad(&failed, "rerun the same process command");
     bad(&failed, "Intake push refused:");
     assert!(!String::from_utf8_lossy(&failed.stderr).contains("lost the race"));
@@ -1749,8 +1744,7 @@ fn sync_failures_preserve_git_stderr_and_local_ahead_push_keeps_policy_error() {
     f.enroll(&remote);
     f.note("Initial");
     good(&f.publish());
-    let shim = temp.path().join("shim");
-    fs::create_dir(&shim).unwrap();
+    let shim = temp.path();
     // Resolve before adding the shim so its delegation cannot recurse.
     let git_path = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|dir| dir.join("git"))
@@ -1994,6 +1988,9 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let written = git(&store, &["rev-parse", "HEAD"]);
     assert_ne!(written, tip);
     assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    // The writer wrote only locally: nothing reached the hub before the check.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    assert!(!git(&hub, &["for-each-ref", "refs/heads/aida-store"]).contains(&written));
     let receipt_path = home.intake().join(format!("receipts/{checksum}.json"));
     assert!(!receipt_path.exists());
     let receipts = "refs/heads/aida-feedback-receipts-*";
@@ -2011,6 +2008,128 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     ]));
     assert_ne!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
 }
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+#[test]
+fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journal() {
+    let temp = tempfile::tempdir().unwrap();
+    let hub = remote(&temp);
+    let wrong = temp.path().join("wrong.git");
+    let wrong_url = wrong.to_str().unwrap();
+    git(temp.path(), &["init", "--bare", wrong_url]);
+    let (sender, home) = (Fixture::new(), Fixture::new());
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    let store = aida_core::store_locate::detect_distributed_store_from(&home.root).unwrap();
+    let enrolled = hub.to_str().unwrap();
+    home.git(&["remote", "add", "origin", enrolled]);
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let checksum = sender.note("Synthetic request");
+    good(&sender.publish());
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let journal = home
+        .root
+        .join(format!(".git/aida-intake/operation-{checksum}.json"));
+    // origin reaches the enrolled URL through a rewrite, while a second rule
+    // sends a push to the enrolled URL itself somewhere else.
+    home.git(&["remote", "set-url", "origin", "inbox-alias:"]);
+    let alias = format!("url.{enrolled}.insteadOf");
+    home.git(&["config", &alias, "inbox-alias:"]);
+    let away = format!("url.{wrong_url}.pushInsteadOf");
+    home.git(&["config", &away, enrolled]);
+    let tip = git(&store, &["rev-parse", "HEAD"]);
+    bad(&home.run(&args), "Inbox refused");
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), tip);
+    assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    assert!(!journal.exists());
+    home.git(&["config", "--unset", &away]);
+    // The hub refuses the store branch: the write stays local, the journal stays.
+    use std::os::unix::fs::PermissionsExt;
+    let hook = hub.join("hooks/pre-receive");
+    fs::write(&hook, "#!/bin/sh\n! grep -q refs/heads/aida-store\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    bad(&home.run(&args), "the store is not yet");
+    let written = git(&store, &["rev-parse", "HEAD"]);
+    assert_ne!(written, tip);
+    assert!(journal.exists());
+    let hub_store = || git(&hub, &["for-each-ref", "refs/heads/aida-store"]);
+    assert!(!hub_store().contains(&written));
+    // The receipt went first; the journal stays until the store is published.
+    let receipts = "refs/heads/aida-feedback-receipts-*";
+    assert!(!git(&hub, &["for-each-ref", receipts]).is_empty());
+    fs::remove_file(&hook).unwrap();
+    good(&home.run(&args));
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), written);
+    assert!(hub_store().contains(&written));
+    assert!(!journal.exists());
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+#[test]
+fn inbox_store_push_rebases_onto_a_moved_hub_and_rechecks_the_route_per_retry() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let hub = remote(&temp);
+    let (sender, home) = (Fixture::new(), Fixture::new());
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    let store = aida_core::store_locate::detect_distributed_store_from(&home.root).unwrap();
+    home.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let start = git(&store, &["rev-parse", "HEAD"]);
+    let create = |title: &str| {
+        let checksum = sender.note(title);
+        good(&sender.publish());
+        home.cmd(&["intent", "process", &checksum, "--action", "create"])
+    };
+    good(&create("First request").output().unwrap());
+    let before = git(&store, &["rev-parse", "HEAD"]);
+    // A real store commit lands on the hub in between.
+    let hub_tip = || git(&hub, &["rev-parse", "refs/heads/aida-store"]);
+    let land = || {
+        let tree = "aida-store^{tree}";
+        let tip = git(&hub, &["commit-tree", "-p", "aida-store", "-m", "x", tree]);
+        git(&hub, &["update-ref", "refs/heads/aida-store", &tip]);
+        tip
+    };
+    let intervening = land();
+    let mut second = create("Second request");
+    // An explicitly empty push_hubs denies publication before any write.
+    let layer = home.home.join(".aida/store-local.toml");
+    let key = home.root.canonicalize().unwrap().display().to_string();
+    fs::write(&layer, format!("[repo.{key:?}]\npush_hubs = []\n")).unwrap();
+    bad(&second.output().unwrap(), "push_hubs is an empty list");
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
+    fs::remove_file(&layer).unwrap();
+    good(&second.output().unwrap());
+    // Refused once, rebased onto the hub's tip: one write (as many commits as the first) on top.
+    let store_tip = "refs/aida-inbox/store-tip";
+    assert_eq!(home.git(&["rev-parse", store_tip]), intervening);
+    let range = format!("{start}..{before}");
+    let one_write = git(&store, &["rev-list", "--count", &range]);
+    assert_eq!(hub_tip(), git(&store, &["rev-parse", "HEAD"]));
+    let below = format!("HEAD~{one_write}");
+    assert_eq!(git(&store, &["rev-parse", &below]), intervening);
+    // Once a retry fetches the hub's new tip, the push route moves elsewhere.
+    let intervening = land();
+    let (hook, global) = (temp.path().join("pack-hook"), temp.path().join("gitconfig"));
+    let script = "#!/bin/sh\nin=$(cat; echo x)\ncase \"$in\" in *\"$WANT\"*) a=\"$HOME/../repo/.git\"; git --git-dir=\"$a\" config remote.origin.pushurl \"$a\";; esac\nprintf %s \"${in%x}\" | exec \"$@\"\n";
+    fs::write(&hook, script).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    let config = format!("[uploadpack]\npackObjectsHook = {}\n", hook.display());
+    fs::write(&global, config).unwrap();
+    let mut third = create("Third request");
+    third.env("GIT_CONFIG_GLOBAL", &global);
+    third.env("WANT", &intervening);
+    bad(&third.output().unwrap(), "Inbox refused");
+    assert_eq!(home.git(&["rev-parse", store_tip]), intervening);
+    assert_eq!(hub_tip(), intervening);
+}
+
+// A hub hook that accepts the store branch and refuses every receipt branch.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+const RECEIPT_DENIED: &str =
+    "#!/bin/sh\nif grep -q receipts; then echo receipt-publication-denied >&2; exit 1; fi\n";
 
 fn init_fixture_store(home: &Fixture) {
     home.git(&["branch", "-D", "aida-store"]);
@@ -2204,11 +2323,7 @@ fn per_writer_receipt_retry(hold_store_lock: bool) {
     let checksum = work.note("Separated receipt retry");
     good(&work.publish());
     let hook = remote.join("hooks/pre-receive");
-    fs::write(
-        &hook,
-        "#!/bin/sh\necho receipt-publication-denied >&2\nexit 1\n",
-    )
-    .unwrap();
+    fs::write(&hook, RECEIPT_DENIED).unwrap();
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
     let failed = home.run(&["intent", "process", &checksum, "--action", "create"]);
     bad(
