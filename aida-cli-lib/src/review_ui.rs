@@ -425,7 +425,6 @@ pub(crate) struct WorkbenchState {
     active_scope: Option<String>,
     active_sarif_path: PathBuf,
     line_comments_sarif_path: PathBuf,
-    publication_grant: Option<lc::LocalCommentPublicationGrant>,
     sarif_path_display: String,
     active_sarif_index: usize,
     discovered_sarifs: Vec<DiscoveredSarif>,
@@ -932,32 +931,15 @@ impl WorkbenchState {
         git_ref: &str,
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
-    ) -> Result<(
-        serde_json::Value,
-        Vec<UiFinding>,
-        Option<lc::LocalCommentPublicationGrant>,
-    )> {
-        let cwd = if sarif_path.is_absolute() {
-            project_root.into()
-        } else {
-            std::env::current_dir()?
-        };
-        let res = compute_line_comments_sarif_path(project_root, sarif_path, Some(&cwd));
-        let (raw, g) = lc::read_disk_sarif_with_grant(
-            project_root,
-            &cwd,
-            sarif_path,
-            &res,
-            MAX_SARIF_INPUT_BYTES,
-        )?;
-        let (d, f) = Self::load_sarif_from_text(
+    ) -> Result<(serde_json::Value, Vec<UiFinding>)> {
+        let raw_sarif = lc::read_disk_sarif(sarif_path, MAX_SARIF_INPUT_BYTES)?;
+        Self::load_sarif_from_text(
             project_root,
             git_ref,
-            &raw,
+            &raw_sarif,
             &sarif_path.display().to_string(),
             excludes,
-        )?;
-        Ok((d, f, g))
+        )
     }
 
     fn load_sarif_from_text(
@@ -1175,7 +1157,6 @@ impl WorkbenchState {
         let excludes = compile_exclusions(&exclude_patterns)?;
         let default_author = git_user_identity(&project_root);
 
-        let mut publication_grant = None;
         let (
             has_active_review,
             active_sarif_path,
@@ -1184,9 +1165,8 @@ impl WorkbenchState {
             findings,
             feedback_events,
         ) = if let Some(active_path) = active_path_opt {
-            let (sarif_doc, findings, grant) =
+            let (sarif_doc, findings) =
                 Self::load_sarif_findings(&project_root, &git_ref, &active_path, &excludes)?;
-            publication_grant = grant;
             let feedback_events =
                 Self::load_feedback_events(&project_root, &active_path, &sarif_doc);
             let display = discovered_sarifs
@@ -1245,7 +1225,6 @@ impl WorkbenchState {
             active_scope: None,
             active_sarif_path,
             line_comments_sarif_path,
-            publication_grant,
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
@@ -1342,7 +1321,7 @@ impl WorkbenchState {
             .cloned()
             .context("SARIF index out of range")?;
         let excludes = self.compiled_excludes()?;
-        let (sarif_doc, findings, grant) =
+        let (sarif_doc, findings) =
             Self::load_sarif_findings(&self.project_root, &self.git_ref, &entry.path, &excludes)?;
         let feedback_events =
             Self::load_feedback_events(&self.project_root, &entry.path, &sarif_doc);
@@ -1351,7 +1330,6 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = feedback_events;
         self.set_active_sarif_path(entry.path, Some(&cwd));
-        self.publication_grant = grant;
         self.active_sarif_index = index;
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
@@ -2382,7 +2360,6 @@ impl WorkbenchState {
         self.findings = findings;
         self.feedback_events = events;
         self.set_active_sarif_path(virtual_sarif, None);
-        self.publication_grant = None;
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
@@ -8527,7 +8504,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     #[test]
-    fn story_home924_pr2b2a1_disk_grant_nonblock_hardlink_and_missing_dir() {
+    fn story_home924_pr2b2a1_nonblock_hardlink_trailing_slash_and_missing_dir() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -8538,7 +8515,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         fs::create_dir_all(&repo).unwrap();
         let commits = explorer_history(&repo, "", "plain");
         let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
-        let st = explorer_state(&repo, &commits["plain"], &commits["change"]);
+        let _st = explorer_state(&repo, &commits["plain"], &commits["change"]);
         let (sarif, t) = (repo.join("review.sarif"), Duration::from_secs(2));
         let js = fs::read_to_string(&sarif).unwrap();
         let ld = |p: &Path| {
@@ -8550,25 +8527,55 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let (f, k, b) = ("shown.rs".into(), "new".into(), "ok".into());
             s.add_line_comment(f, k, 2, b, None, None, None, t)
         };
-        let rg = |s: &WorkbenchState| {
-            s.publication_grant
-                .as_ref()
-                .unwrap()
-                .read_verified_sidecar()
-        };
         let (fifo, sfifo) = (repo.join("f.sarif"), repo.join("sf.sarif"));
-        let big = repo.join("big.sarif");
         assert!(Command::new("mkfifo")
             .arg(&fifo)
             .status()
             .unwrap()
             .success());
         symlink(&fifo, &sfifo).unwrap();
-        let bf = fs::File::create(&big).unwrap();
-        bf.set_len(MAX_SARIF_INPUT_BYTES + 1).unwrap();
-        for p in [&fifo, &sfifo, &big] {
-            assert!(ld(p).is_err());
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        let watchdog = std::thread::spawn(move || {
+            if matches!(
+                wait.recv_timeout(Duration::from_secs(10)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ) {
+                eprintln!("FIFO SARIF regression test exceeded 10s");
+                std::process::exit(124);
+            }
+        });
+        assert!(ld(&fifo).is_err() && ld(&sfifo).is_err());
+        drop(done);
+        watchdog.join().unwrap();
+        let big = repo.join("big.sarif");
+        fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_SARIF_INPUT_BYTES + 1)
+            .unwrap();
+        #[cfg(target_os = "linux")]
+        fn rchar() -> Option<u64> {
+            let s = fs::read_to_string("/proc/self/io").ok()?;
+            s.lines()
+                .find_map(|l| l.strip_prefix("rchar:"))?
+                .trim()
+                .parse()
+                .ok()
         }
+        #[cfg(not(target_os = "linux"))]
+        fn rchar() -> Option<u64> {
+            None
+        }
+        let before = rchar();
+        let big_err = lc::read_disk_sarif(&big, MAX_SARIF_INPUT_BYTES)
+            .unwrap_err()
+            .to_string();
+        if let (Some(b), Some(a)) = (before, rchar()) {
+            assert!(a.saturating_sub(b) < MAX_SARIF_INPUT_BYTES);
+        }
+        assert!(big_err.contains("exceeds") && !big_err.contains("grew past"));
+        assert!(ld(&big).err().unwrap().to_string().contains("exceeds"));
+        let slash = PathBuf::from(format!("{}/", sarif.display()));
+        assert!(ld(&slash).is_err() && ld(&sarif.join(".")).is_err() && ld(&repo).is_err());
         let (sub, real) = (repo.join("sub"), repo.join("sub/real"));
         fs::create_dir_all(real.join("n")).unwrap();
         let js_b = js.replace(&commits["change"], &commits["plain"]);
@@ -8577,21 +8584,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
         symlink(real.join("n"), sub.join("dl")).unwrap();
         std::env::set_current_dir(&sub).unwrap();
         let sr = ld(Path::new("dl/../run.sarif")).unwrap();
-        let want_head = Some(commits["plain"].as_str());
-        assert!(sr.publication_grant.is_none() && sr.recorded_reviewed_head() == want_head);
+        assert_eq!(sr.recorded_reviewed_head(), Some(commits["plain"].as_str()));
         std::env::set_current_dir(&repo).unwrap();
-        add(&st).unwrap();
-        assert_eq!(rg(&st).unwrap().comments.len(), 1);
-        fs::write(repo.join("sw"), &js).unwrap();
-        fs::rename(repo.join("sw"), &sarif).unwrap();
-        assert!(rg(&st).is_err());
-        let (ext, hl, sl) = (tmp.path().join("e"), repo.join("hl"), repo.join("sl"));
-        fs::write(&ext, &js).unwrap();
-        fs::hard_link(&ext, &hl).unwrap();
-        symlink(&ext, &sl).unwrap();
-        for p in [&ext, &hl, &sl] {
-            assert!(ld(p).unwrap().publication_grant.is_none());
-        }
         let head = &commits["change"];
         let row = format!(
             r#"{{"id":"c1","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"2026-12-09T00:00:00Z","body":"ok","head_sha":"{head}"}}"#
