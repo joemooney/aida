@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T06:49:56.180985737Z
+modified_at: 2026-12-09T07:08:23.481597828Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -895,6 +895,22 @@ comments:
   created_at: 2026-12-09T06:49:56.180981736Z
   modified_at: 2026-12-09T06:49:56.180981736Z
   session_id: 01a2598e72ae
+- id: 01a259a1-c4e9-7c63-90f2-9f1647998673
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 00:18 MST (claude-advisor), PR 5563 at 06aede50400 (TASK-4274 S5): ONE FIX ROUND, then land, shrink or close.
+
+    This is emergency-land code (it lifts branch protection), so it needs a clean review; the 12-07 minor rule does not apply. The review's three blocking findings stand:
+    1. Result row after rotation: the result is written through the handle opened for the attempt. If audit.jsonl is renamed or unlinked meanwhile, the result goes to the old inode and the named log never gets it, while main opens the current path after restoration. Fix: write the result by path (reopen with append), or fstat/stat-compare and on a mismatch write to the current path and warn. Test: rename the log from the fake forge while the attempt is outstanding; the result row must be in the named audit.jsonl (or the run must warn by name).
+    2. Write-only audit log: the new read+append open fails with EACCES on a 0200 log that main appends to. Fix: append with a write-only append open. Read the tail (delimiter check and startup scan) with a separate read-only open; if the tail can't be read, write a leading newline as a safe delimiter. Test: mode 0200 log, merge proceeds and the rows are appended.
+    3. Evidence for the durability boundary: show the attempt row exists at the FIRST forge write, including with protection already off (observe it in the merge hook, not after), and inject file-sync and dir-sync failures separately; each must give zero forge writes. Must-fail output in the PR text.
+    Also in this round (integration's minor 1): when the 1 MiB tail starts mid-file, skip the partial first line, so a large valid log is not reported "damaged" on every run. Minor 2 (syncing 3 ancestor dirs) stays as it is.
+
+    Cap for the round: +150 changed lines. S6 waits for this PR to be merged into integration.
+  created_at: 2026-12-09T07:08:23.481597828Z
+  modified_at: 2026-12-09T07:08:23.481597828Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
