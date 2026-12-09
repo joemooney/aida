@@ -38,6 +38,20 @@ pub fn read_regular_file_result(path: &Path) -> std::io::Result<String> {
 /// Marker and alternates readers retain their independent 64 KiB default.
 // trace:BUG-2595 | ai:codex
 pub fn read_regular_file_result_with_limit(path: &Path, max_read: u64) -> std::io::Result<String> {
+    let body = read_regular_file_bytes_with_limit(path, max_read)?;
+    // Preserve the decoding cause so record readers can distinguish malformed contents.
+    // trace:TASK-3920 | ai:codex
+    String::from_utf8(body)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.utf8_error()))
+}
+
+/// Bounded no-follow read for files containing native pathname bytes.
+// trace:TASK-4367 | ai:codex
+pub fn read_regular_file_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+    read_regular_file_bytes_with_limit(path, MAX_READ)
+}
+
+fn read_regular_file_bytes_with_limit(path: &Path, max_read: u64) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let invalid = || {
         std::io::Error::new(
@@ -72,10 +86,7 @@ pub fn read_regular_file_result_with_limit(path: &Path, max_read: u64) -> std::i
     if body.len() as u64 > max_read {
         return Err(invalid());
     }
-    // Preserve the decoding cause so record readers can distinguish malformed contents.
-    // trace:TASK-3920 | ai:codex
-    String::from_utf8(body)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.utf8_error()))
+    Ok(body)
 }
 
 /// Whether `path` itself (not a symlink target) is a directory.
