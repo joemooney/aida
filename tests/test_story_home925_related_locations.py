@@ -27,7 +27,7 @@ class TestStoryHome925RelatedLocations(unittest.TestCase):
         rel_start = script.index("function renderRelatedLocationsHtml(")
         rel_end = script.index("function openFileInPrDiff(")
         ed_start = script.index("function editorUriFor(")
-        ed_end = script.index("function commentPrefixForPath(")
+        ed_end = script.index("function dismissRequiresReason(")
         harness = f"""
 const app = {{ projectRoot: "/home/dev/my repo", editorScheme: "vscode" }};
 function escapeHtml(s) {{
