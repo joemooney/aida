@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T01:17:46.676222873Z
+modified_at: 2026-12-09T01:22:16.336150645Z
 req_type: Task
 tags:
 - admission
@@ -21,6 +21,7 @@ tags:
 - deferred-comment:finding-hash:1fa17b70
 - deferred-comment:finding-hash:931341b1
 - deferred-comment:finding-hash:9c5a7c6d
+- deferred-comment:finding-hash:ec556fef
 - linked:BUG-2703
 relationships:
 - rel_type: Supersedes
@@ -321,6 +322,18 @@ comments:
   modified_at: 2026-12-08T23:54:58.452107948Z
   session_id: 01a2580f-d850-75e0-84b2-0f2bece3566b
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25864-e290-7971-9f48-82f79594ed17
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec556fef
+
+    from-review:TASK-3828
+    Reviewed sha: 5330055e4a8b3c9bdb428bdf570361e273f761f8
+
+    aida-cli-lib/src/admission_drain.rs:252 — Compare the identity of the journal event before applying stale expiry. The advisor's criterion says active_at records expiry “only if the active receipt is still the one it saw before the lock.” In the new fixture at line 464, renew with the same actor, reason, 24-hour duration and issuance time as the first drain, keeping the same rollback value and interleaving. The writer appends a second Drain event. Receipt equality matches every field, so the stale reader takes the expiry branch, appends Expired after that second Drain, and returns None. The renewed drain should stay active and retain its deadline. Distinguish separate events even when all receipt fields match, and extend the fixture to exercise identical fields. Trusted main 2a36c25408abe6c643996d561e9c5cc0d6c9d59f preserves both events in this rollback case because it only journals elapsed deadlines. The broad stale-expiry failure is already present in the PR merge base 96997889ce45838e571b774aa061163dc5a6954f, so the narrowed equality defect is a missed claimed criterion, with no new regression against the PR base.
+  created_at: 2026-12-09T01:22:16.336146891Z
+  modified_at: 2026-12-09T01:22:16.336146891Z
+  session_id: 01a25862ba3a
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
