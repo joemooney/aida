@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T11:33:52.084460223Z
+modified_at: 2026-12-09T10:21:50.623007390Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -847,6 +847,13 @@ comments:
     A reference merge (commit 4caab103f514, `(Refs BUG-2827)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T11:33:52.084446400Z
   modified_at: 2026-12-07T11:33:52.084446400Z
+- id: 01a25a52-e171-7ed2-9dd7-db0844d01aaa
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 03:23 MST (claude-advisor): COMPLETED. AC1+AC2 met by s1 (#5195, on main via promotion 102, 41a677af62d); s3 #5311 and s4 #5334 covered the 12-06 20:40 note (bug_2827_staged_status_* on main). The 4 deferred findings (32161f55, 854e40dd, a96182b3, bd59a19c) stay as findings on this spec, not requirements; none is lost work, security or a regression against main. They are not laned now.'
+  created_at: 2026-12-09T10:21:50.623007390Z
+  modified_at: 2026-12-09T10:21:50.623007390Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
