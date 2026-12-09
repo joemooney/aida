@@ -1,5 +1,6 @@
 id: 01a2598b-72f6-73a2-ae2d-cee951c71094
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-193
+agreed_id: STORY-3821
 title: 'Review PR-5563: [AI:codex] fix(pr): emergency land records its attempt before it lifts protection (Refs TASK-4274)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25960`) for branch `task-4274-attempt-record`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T06:44:12.075683900Z
   session_id: 01a25960ecba
+  changes: []
+- id: 01a259c0-c6d6-7aa2-b47b-d2b4ca2f61db
+  author: joe
+  timestamp: 2026-12-09T07:42:15.766365526Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8d88d0186a46fa26d3555e3a6000ca7388355aa2

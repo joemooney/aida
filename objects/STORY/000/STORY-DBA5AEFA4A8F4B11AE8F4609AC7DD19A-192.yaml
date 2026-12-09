@@ -1,5 +1,6 @@
 id: 01a25983-58d5-76f1-b117-9727ec0946df
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-192
+agreed_id: STORY-3817
 title: 'Review PR-5540: [AI:codex] fix(process): a bounded command is reaped only after its last cleanup signal (Refs TASK-4042)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2594f`) for branch `task-4042-leader-unreaped`.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a259c0-c377-7120-b689-6cd21f727094
+  author: joe
+  timestamp: 2026-12-09T07:42:14.903047735Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8d88d0186a46fa26d3555e3a6000ca7388355aa2
   branch: main

@@ -1,5 +1,6 @@
 id: 01a259bc-6fc9-7482-aa52-ed079afa43c8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-195
+agreed_id: STORY-3820
 title: 'Review PR-5566: [AI:codex] fix(agent): aida agent new agy asks to start without containment (Refs BUG-2908)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2598e`) for branch `bug-2908-agy-question`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T07:37:48.113989985Z
   session_id: 01a2598ea334
+  changes: []
+- id: 01a259c0-c5d8-7220-a56c-2d1ab46ea19a
+  author: joe
+  timestamp: 2026-12-09T07:42:15.512837988Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: ffb8613897eeae094c4831f91ea4d5a61ab2b576
