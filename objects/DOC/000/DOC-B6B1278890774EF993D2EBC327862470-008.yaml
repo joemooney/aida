@@ -4,7 +4,7 @@ title: Running the Full ReviewBench Regression Suite with a Specific AIDA Binary
 description: |
   # Running the Full ReviewBench Regression Suite with a Specific AIDA Binary
 
-  This guide explains how to publish and fetch a pinned `aida` binary via GitLab (`gitlab.joemooney.com`), prepare a workstation (e.g., a work machine with separate model tokens), run the full 32-PR showcase and 4-PR diagnostic ReviewBench regression suites against that exact binary, and aggregate/compare scores against the locked baselines.
+  This guide explains how to publish and fetch a pinned `aida` binary via GitLab (`gitlab.joemooney.com`), prepare a workstation (including **no-Claude / Codex-only work environments**), run the full 32-PR showcase and 4-PR diagnostic ReviewBench regression suites against that exact binary, and aggregate/compare scores against locked apples-to-apples baselines.
 
   ---
 
@@ -39,7 +39,7 @@ description: |
 
   ### B. Publishing & Fetching a Candidate / Pre-Release Binary (`aida-bench` Package)
 
-  To test an unreleased candidate (such as `candidate-v3`) without touching the official `aida/latest` release package, publish it under a separate generic package name `aida-bench` with a `SHA256SUMS` file.
+  To test an unreleased candidate (such as `candidate-v3`) or the baseline binary (`baseline-ffb8613897e`) without touching the official `aida/latest` release package, publish under a separate generic package name `aida-bench` with a `SHA256SUMS` file.
 
   **On the build machine (requires a valid GitLab `api`-scoped PAT in `GITLAB_TOKEN`):**
 
@@ -84,18 +84,21 @@ description: |
 
   ---
 
-  ## 2. Work-Machine Prerequisites & Authentication
+  ## 2. Work-Machine Prerequisites & Runner Modes (No-Claude vs. Dual-Finder)
 
   Verify these tools are installed and signed in on the workstation:
 
   1. **Core tools:** `git`, `python3` (>= 3.10), `node` (>= 20) + `npm`, `bwrap` (`bubblewrap`, required for zero-tool confinement).
   2. **CodeGraph:** `codegraph` on `PATH` (`codegraph --version`) so `codegraph init -y` builds `.codegraph/codegraph.db`.
-  3. **Model runners (work tokens):**
-     - `codex` CLI signed in and working (`codex --version`).
-     - `claude` CLI signed in and working (`claude --version`).
+  3. **Model runners:**
+     - **Codex-only work environment (NO Claude required):** Only `codex` CLI is required (`codex --version`). Both the Finder and Challenger run on `codex`, and the strict ReviewBench judge (`--provider openai-codex --model gpt-6.2-sol`) also uses OpenAI/Codex only — **zero Claude access needed**.
+     - **Dual-Finder environment (home / Claude-enabled host):** Requires both `codex` and `claude` CLIs.
+     - **Alternative non-Claude second Finder (optional at work):** If you have another supported non-Claude CLI at work (e.g., `agy`, `opencode`, or `pi`), you can pass `--second-finder <vendor>` — just keep the exact same Finder/Challenger flags for both baseline and candidate runs.
   4. **ReviewBench strict judge:**
      - Have the ReviewBench evaluation harness checked out at `$JUDGE_DIR` (containing `scripts/eval/eval.ts`, `golden/`, `corpus/manifest.json`) with dependencies installed (`npm ci` / `npm install` so `$JUDGE_DIR/node_modules/.bin/tsx` exists).
-     - Configure judge credentials in `$PI_CODING_AGENT_DIR` (the uniform baseline uses `--provider openai-codex --model gpt-6.2-sol`). Keep the judge provider and model identical across before/after comparisons.
+     - Configure judge credentials in `$PI_CODING_AGENT_DIR` (`--provider openai-codex --model gpt-6.2-sol`). Keep the judge provider and model identical across before/after comparisons.
+
+  > **Important apples-to-apples rule for no-Claude work runs:** Do **not** compare a Codex-only (`--finders single`) run directly against the home Dual-Finder (Codex + Claude) baseline (`82.2%`). On a no-Claude machine, run the baseline binary (`aida-baseline-ffb8613897e`) once in Codex-only mode to lock your **Codex-only baseline**, then measure every candidate binary's delta against that Codex-only baseline. Use home Claude tokens only for final Dual-Finder verification of winning candidates.
 
   ---
 
@@ -117,7 +120,6 @@ description: |
   export REPO_CACHE="$HOME/aida-bench/repos"
   mkdir -p "$REPO_CACHE"
 
-  # For each PR in the roster (owner/repo, pr_number, base, head):
   python3 - "$ROSTER_JSON" "$REPO_CACHE" <<'PY'
   import json, pathlib, subprocess, sys
   picks = json.loads(pathlib.Path(sys.argv[1]).read_text())["picks"]
@@ -138,7 +140,7 @@ description: |
 
   ## 4. Exact Per-PR Review & Strict Scoring Procedure
 
-  Every regression run must use identical flags and isolated per-case directories so results are strictly comparable to the locked baselines.
+  Every regression run must use identical flags and isolated per-case directories so before/after results are strictly comparable.
 
   ### Step 1 — Clean Checkout + CodeGraph Index
 
@@ -157,6 +159,22 @@ description: |
 
   ### Step 2 — Uniform `aida review prepare` Invocation
 
+  **Mode A — Codex-Only (No-Claude work machine):**
+
+  ```bash
+  (cd "$CASE_DIR/wt" && timeout 3600 "$AIDA_BIN" review prepare \
+    --from "$BASE_SHA" --to "$HEAD_SHA" \
+    --run-review \
+    --agent codex --effort high \
+    --adversarial --challenger-agent codex --challenger-effort high \
+    --follow-up --no-save-sarif --json \
+    > "$CASE_DIR/review.raw.out" 2> "$CASE_DIR/review.stderr.log")
+  ```
+
+  *(Note: omitting `--challenger-effort` in same-vendor Codex mode lets AIDA automatically step up Challenger effort one tier from `high` to `xhigh`, which is useful if you want stronger self-challenge without Claude — just keep the flag choice identical across baseline and candidate runs.)*
+
+  **Mode B — Dual-Finder (Codex + Claude, home / Claude-enabled host):**
+
   ```bash
   (cd "$CASE_DIR/wt" && timeout 3600 "$AIDA_BIN" review prepare \
     --from "$BASE_SHA" --to "$HEAD_SHA" \
@@ -174,7 +192,7 @@ description: |
   - Confirm `adversarial.unchallenged` is empty (`unchallenged_count == 0`) and `codegraph_context.total_touched_symbols` is populated when CodeGraph is ON.
   - Record `aida --version`, `sha256sum "$AIDA_BIN"`, and `sha256sum "$CASE_DIR/mirror/.codegraph/codegraph.db"` in `provenance.json`.
 
-  ### Step 3 — Normalize Findings & Run Strict Official Judge
+  ### Step 3 — Normalize Findings & Run Strict Official Judge (Codex/OpenAI-Only, No Claude)
 
   Normalize `review.json`'s `anchored_findings` into `$CASE_DIR/score-input/case-NN.json`:
 
@@ -211,30 +229,50 @@ description: |
 
   ## 5. Running the Full Suite in Batch (`run_exp_v2.py`) & Splitting Across Machines
 
-  When using the batch harness (`run_exp_v2.py`), set the experiment name, dataset, and exact `--aida-bin`:
+  ### Codex-Only (No-Claude Work Machine)
 
   ```bash
-  # Full 32-PR showcase non-regression suite (Dual-Finder + Codex Challenger + CodeGraph ON):
+  # 1. Lock the Codex-only baseline once with the baseline binary:
+  python3 run_exp_v2.py exp-showcase-codex-only-baseline \
+    --dataset showcase \
+    --codegraph on --finders single --challenger codex \
+    --aida-bin "$BASELINE_AIDA_BIN" \
+    --timeout 3600 \
+    $(seq 1 32)
+
+  # 2. Run any candidate binary under the exact same Codex-only flags:
+  python3 run_exp_v2.py exp-showcase-codex-only-<tag> \
+    --dataset showcase \
+    --codegraph on --finders single --challenger codex \
+    --aida-bin "$AIDA_BIN" \
+    --timeout 3600 \
+    $(seq 1 32)
+
+  # 3. 4-PR diagnostic set (Codex-only, private roster/mirrors required; never logs identities):
+  python3 run_exp_v2.py exp-blind4-codex-only-<tag> \
+    --dataset blind-four \
+    --codegraph on --finders single --challenger codex \
+    --aida-bin "$AIDA_BIN" \
+    --timeout 3600 \
+    1 2 3 4
+  ```
+
+  ### Dual-Finder (Codex + Claude Host)
+
+  ```bash
   python3 run_exp_v2.py exp-showcase-<tag> \
     --dataset showcase \
     --codegraph on --finders dual --challenger codex \
     --aida-bin "$AIDA_BIN" \
     --timeout 3600 \
     $(seq 1 32)
-
-  # Full 4-PR diagnostic set (private roster/mirrors required; never logs identities):
-  python3 run_exp_v2.py exp-blind4-<tag> \
-    --dataset blind-four \
-    --codegraph on --finders dual --challenger codex \
-    --aida-bin "$AIDA_BIN" \
-    --timeout 3600 \
-    1 2 3 4
   ```
 
   ### Resuming & Splitting Token Budget Across Machines
 
   - **Automatic resume:** `run_exp_v2.py` skips any `case-NN` that already has `score.json`, and reuses an existing `review.json` if a run was interrupted during scoring.
-  - **Splitting across work + home:** Because every case directory (`case-01` .. `case-32`) is completely independent, you can fetch the **exact same SHA-256 binary** from GitLab on both machines, run `$(seq 1 16)` on one machine and `$(seq 17 32)` on the other, copy the `case-NN/{score.json,provenance.json,review.json}` directories together, and run one aggregation pass.
+  - **Splitting across machines:** Only combine `case-NN` directories across machines when **both** machines used the **exact same binary SHA-256 AND the exact same `--finders`/`--challenger`/`--codegraph` mode** (e.g., both Codex-only). Do not mix `--finders single` cases and `--finders dual` cases inside one experiment directory.
+  - **Scoring offload trick:** Even for a home Dual-Finder review run, `score.json` uses only OpenAI/Codex (`gpt-6.2-sol`), so you can copy `case-NN/review.json` from home to work and run all strict judge scoring on your work tokens!
   - **Porting `run_exp_v2.py` to another workstation:** Update the 5 path constants at the top of `run_exp_v2.py` (`HIST_ROOT`, `OUT_ROOT`, `JUDGE`, `TRY_REPOS`, `BASE_REPOS`) to match your work machine's directories.
 
   ---
@@ -252,7 +290,7 @@ description: |
   hi_cov = hi_tot = hi_tp = hi_m = hi_utp = hi_ufp = 0
   hm_cov = hm_tot = hm_tp = hm_m = 0
   ov_tp = ov_fp = ov_utp = ov_ufp = traps = total_findings = unch = 0
-  hashes = set()
+  hashes, modes = set(), set()
   for sp in scores:
       sc = json.loads(sp.read_text())["micro"]
       ov = sc["overall"]
@@ -274,6 +312,7 @@ description: |
           total_findings += pr.get("anchored_findings", 0)
           unch += pr.get("unchallenged_count", 0)
           hashes.add(pr.get("aida_sha256", "")[:12])
+          modes.add(f"{pr.get('finders')}/{pr.get('challenger')}/cg={pr.get('codegraph_mode')}")
   def f1(r, p): return (2 * r * p / (r + p)) if (r + p) else 0.0
   hi_r = hi_cov / hi_tot if hi_tot else 0.0
   hi_p = hi_tp / hi_m if hi_m else 0.0
@@ -281,26 +320,27 @@ description: |
   hm_p = hm_tp / hm_m if hm_m else 0.0
   ov_augp = (ov_tp + ov_utp) / (ov_tp + ov_fp + ov_utp + ov_ufp) if (ov_tp + ov_fp + ov_utp + ov_ufp) else 0.0
   hi_augp = (hi_tp + hi_utp) / (hi_m + hi_utp + hi_ufp) if (hi_m + hi_utp + hi_ufp) else 0.0
-  print(f"Cases: {len(scores)} | Binary SHA(s): {sorted(hashes)} | Findings: {total_findings} | Unchallenged: {unch} | Traps: {traps}")
+  print(f"Cases: {len(scores)} | Mode(s): {sorted(modes)} | Binary SHA(s): {sorted(hashes)} | Findings: {total_findings} | Unchallenged: {unch} | Traps: {traps}")
   print(f"High Grounded F1: {f1(hi_r, hi_p)*100:.1f}% (R={hi_cov}/{hi_tot}={hi_r*100:.1f}%, P={hi_tp}/{hi_m}={hi_p*100:.1f}%, High AugP={hi_augp*100:.1f}%)")
   print(f"H+M  Grounded F1: {f1(hm_r, hm_p)*100:.1f}% (R={hm_cov}/{hm_tot}={hm_r*100:.1f}%, P={hm_tp}/{hm_m}={hm_p*100:.1f}%)")
   print(f"Overall AugP:     {ov_augp*100:.1f}%")
   PY
   ```
 
-  ### Locked Reference Baselines (Dual-Finder + Codex Challenger + CodeGraph ON)
+  ### Locked Reference Baselines
 
-  | Run | Dataset | High Grounded F1 | High R / P | H+M Grounded F1 | Overall AugP | Traps | Unchallenged |
-  |---|---|---:|---|---:|---:|---:|---:|
-  | `exp-codex-challenger-cg` | 32-PR showcase | **82.2%** | `28/39` R, `25/26` P | **74.8%** | **92.6%** | 0 | 0 |
-  | `exp-blind4-codex-cg` | 4-PR diagnostic | **45.5%** | `5/17` R, `4/4` P | **65.8%** | **94.1%** | 0 | 0 |
-  | `exp-blind4-candidate-v3` | 4-PR diagnostic | **64.0%** (`+18.5pp`) | `8/17` R, `7/7` P | **68.3%** (`+2.5pp`) | **94.3%** | 0 | 0 |
+  | Run | Mode | Dataset | High Grounded F1 | High R / P | H+M Grounded F1 | Overall AugP | Traps | Unchallenged |
+  |---|---|---|---:|---|---:|---:|---:|---:|
+  | `exp-codex-challenger-cg` | Dual (Codex+Claude) + Codex Chall + CG ON | 32-PR showcase | **82.2%** | `28/39` R, `25/26` P | **74.8%** | **92.6%** | 0 | 0 |
+  | `exp-blind4-codex-cg` | Dual (Codex+Claude) + Codex Chall + CG ON | 4-PR diagnostic | **45.5%** | `5/17` R, `4/4` P | **65.8%** | **94.1%** | 0 | 0 |
+  | `exp-blind4-candidate-v3` | Dual (Codex+Claude) + Codex Chall + CG ON | 4-PR diagnostic | **64.0%** (`+18.5pp`) | `8/17` R, `7/7` P | **68.3%** (`+2.5pp`) | **94.3%** | 0 | 0 |
+  | *(Lock on work host)* | Single (Codex) + Codex Chall + CG ON | 32-PR showcase | *Run `aida-baseline-ffb8613897e` first* | — | — | — | 0 | 0 |
 
   ---
 
   ## 7. Quick Checklist & Troubleshooting
 
-  - **Before accepting any regression score:** Verify `len(hashes) == 1` (single binary across all cases), `unchallenged == 0`, `traps == 0`, and `codegraph_db_sha256` present on every case (when `--codegraph on`).
+  - **Before accepting any regression score:** Verify `len(hashes) == 1` (single binary across all cases), `len(modes) == 1` (never mix `single` and `dual` runs), `unchallenged == 0`, `traps == 0`, and `codegraph_db_sha256` present on every case (when `--codegraph on`).
   - **GitLab upload returns 401/403:** Refresh your personal access token (`api` scope) with `glab auth login --hostname gitlab.joemooney.com` and export `GITLAB_TOKEN`.
   - **Rate limits / quota mid-suite:** Stop cleanly (Ctrl-C) and resume later or on another machine — already-scored `case-NN/score.json` directories are preserved and skipped automatically.
 status: Approved
@@ -308,7 +348,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-09T19:40:49.897831329Z
+modified_at: 2026-12-09T19:42:24.580545423Z
 req_type: Doc
 tags:
 - benchmark
@@ -323,6 +363,656 @@ relationships:
 - rel_type: References
   target_id: 01a256b2-b643-73b3-aa6c-5ab296e0c74d
   created_at: 2026-12-09T19:40:49.897853853Z
+history:
+- id: 01a25c54-1744-7ed3-ab23-6a6503d80622
+  author: joe
+  timestamp: 2026-12-09T19:42:24.580544772Z
+  changes:
+  - field_name: description
+    old_value: |
+      # Running the Full ReviewBench Regression Suite with a Specific AIDA Binary
+
+      This guide explains how to publish and fetch a pinned `aida` binary via GitLab (`gitlab.joemooney.com`), prepare a workstation (e.g., a work machine with separate model tokens), run the full 32-PR showcase and 4-PR diagnostic ReviewBench regression suites against that exact binary, and aggregate/compare scores against the locked baselines.
+
+      ---
+
+      ## 1. Publishing & Fetching a Specific `aida` Binary on GitLab
+
+      AIDA's self-hosted GitLab project is `ai/aida` (numeric project ID **`2`**) on `https://gitlab.joemooney.com`.
+
+      ### A. Fetching an Official Release Binary from GitLab
+
+      Official tagged releases (`v0.17.0`, `latest`, etc.) are mirrored into the GitLab Generic Package Registry at:
+      `https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/<VERSION>/aida-linux-x86_64.tar.gz`
+
+      Fetch and install a pinned release on a work machine:
+
+      ```bash
+      # Option 1: Direct curl download + extract into a versioned directory
+      VERSION="v0.17.0"   # or "latest"
+      mkdir -p "$HOME/aida-bench/bin/$VERSION"
+      curl --fail --location \
+        "https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/${VERSION}/aida-linux-x86_64.tar.gz" \
+        -o /tmp/aida-${VERSION}.tar.gz
+      tar -xzf /tmp/aida-${VERSION}.tar.gz -C "$HOME/aida-bench/bin/$VERSION" aida
+      export AIDA_BIN="$HOME/aida-bench/bin/$VERSION/aida"
+      "$AIDA_BIN" --version
+      sha256sum "$AIDA_BIN"
+
+      # Option 2: Using scripts/install.sh (note: set AIDA_GITLAB_PROJECT_ID=2 for ai/aida)
+      AIDA_GITLAB_PROJECT_ID=2 ./scripts/install.sh --host gitlab --version v0.17.0 --prefix "$HOME/aida-bench/bin/v0.17.0"
+      ```
+
+      > **Note:** `scripts/install.sh` defaults `AIDA_GITLAB_PROJECT_ID` to `joemooney%2Faida`. For `gitlab.joemooney.com`, always pass `AIDA_GITLAB_PROJECT_ID=2` (or `ai%2Faida`).
+
+      ### B. Publishing & Fetching a Candidate / Pre-Release Binary (`aida-bench` Package)
+
+      To test an unreleased candidate (such as `candidate-v3`) without touching the official `aida/latest` release package, publish it under a separate generic package name `aida-bench` with a `SHA256SUMS` file.
+
+      **On the build machine (requires a valid GitLab `api`-scoped PAT in `GITLAB_TOKEN`):**
+
+      ```bash
+      TAG="candidate-v3"
+      SRC_BIN="/home/joe/ai/aida/.aida/benchmarks/reviewbench-true-scores-2026-12-08/bin/aida-candidate-v3"
+
+      # Optional: strip debug symbols first to shrink ~120 MB -> ~25 MB (~9 MB .tar.gz)
+      TMPDIR=$(mktemp -d)
+      cp "$SRC_BIN" "$TMPDIR/aida"
+      # strip "$TMPDIR/aida"   # omit if you want the exact unstripped binary hash to match home runs
+      tar -C "$TMPDIR" -czf "$TMPDIR/aida-linux-x86_64.tar.gz" aida
+      (cd "$TMPDIR" && sha256sum aida aida-linux-x86_64.tar.gz > SHA256SUMS)
+
+      REGISTRY="https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida-bench/${TAG}"
+      curl --fail-with-body --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        --upload-file "$TMPDIR/aida-linux-x86_64.tar.gz" "${REGISTRY}/aida-linux-x86_64.tar.gz"
+      curl --fail-with-body --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        --upload-file "$TMPDIR/SHA256SUMS" "${REGISTRY}/SHA256SUMS"
+      rm -rf "$TMPDIR"
+      ```
+
+      **On the work machine (fetch + verify exact binary hash):**
+
+      ```bash
+      TAG="candidate-v3"
+      DEST="$HOME/aida-bench/bin/${TAG}"
+      mkdir -p "$DEST"
+      REGISTRY="https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida-bench/${TAG}"
+
+      # Add --header "PRIVATE-TOKEN: $GITLAB_TOKEN" if the project requires auth from your work network
+      curl --fail --location "${REGISTRY}/aida-linux-x86_64.tar.gz" -o "$DEST/aida-linux-x86_64.tar.gz"
+      curl --fail --location "${REGISTRY}/SHA256SUMS" -o "$DEST/SHA256SUMS"
+      tar -C "$DEST" -xzf "$DEST/aida-linux-x86_64.tar.gz" aida
+      (cd "$DEST" && sha256sum -c SHA256SUMS)
+
+      export AIDA_BIN="$DEST/aida"
+      "$AIDA_BIN" --version
+      ```
+
+      > **glibc compatibility note:** Binaries built on Ubuntu 24.04 link against `glibc 2.39`. If your work machine runs an older glibc (check `ldd --version`), either use an official CI release tarball built on the older CI base image or build the exact commit on the work machine with `cargo build --release -p aida-cli`.
+
+      ---
+
+      ## 2. Work-Machine Prerequisites & Authentication
+
+      Verify these tools are installed and signed in on the workstation:
+
+      1. **Core tools:** `git`, `python3` (>= 3.10), `node` (>= 20) + `npm`, `bwrap` (`bubblewrap`, required for zero-tool confinement).
+      2. **CodeGraph:** `codegraph` on `PATH` (`codegraph --version`) so `codegraph init -y` builds `.codegraph/codegraph.db`.
+      3. **Model runners (work tokens):**
+         - `codex` CLI signed in and working (`codex --version`).
+         - `claude` CLI signed in and working (`claude --version`).
+      4. **ReviewBench strict judge:**
+         - Have the ReviewBench evaluation harness checked out at `$JUDGE_DIR` (containing `scripts/eval/eval.ts`, `golden/`, `corpus/manifest.json`) with dependencies installed (`npm ci` / `npm install` so `$JUDGE_DIR/node_modules/.bin/tsx` exists).
+         - Configure judge credentials in `$PI_CODING_AGENT_DIR` (the uniform baseline uses `--provider openai-codex --model gpt-6.2-sol`). Keep the judge provider and model identical across before/after comparisons.
+
+      ---
+
+      ## 3. Dataset Boundaries & Repo Mirror Setup
+
+      There are three distinct PR sets — **keep their boundaries strictly separate**:
+
+      | Dataset | Size | Purpose | Visibility / Rule |
+      |---|---:|---|---|
+      | **Showcase regression suite (`showcase`)** | 32 PRs | Non-regression verification across public GitHub PRs | Public GitHub PRs (`historical-showcase-roster.reconstructed.json`). Safe to clone on demand from GitHub. |
+      | **Diagnostic set (`blind-four`)** | 4 PRs | Recall/error-analysis iteration | **Identities sealed** — never print repo names, PR numbers, URLs, or file snippets in docs, commits, or public logs. Transfer roster/mirrors privately if running at work. |
+      | **Sealed holdout (`baseline-14`)** | 7 PRs | Final blinded evaluation only | **NEVER inspect or iterate on these PRs.** |
+
+      ### Populating Local Repo Mirrors for the 32 Public Showcase PRs
+
+      Each entry in `historical-showcase-roster.reconstructed.json` provides `{ "nwo": "owner/repo", "pr_number": N, "base": "<sha>", "head": "<sha>" }`. Populate a reusable mirror cache once:
+
+      ```bash
+      export REPO_CACHE="$HOME/aida-bench/repos"
+      mkdir -p "$REPO_CACHE"
+
+      # For each PR in the roster (owner/repo, pr_number, base, head):
+      python3 - "$ROSTER_JSON" "$REPO_CACHE" <<'PY'
+      import json, pathlib, subprocess, sys
+      picks = json.loads(pathlib.Path(sys.argv[1]).read_text())["picks"]
+      cache = pathlib.Path(sys.argv[2])
+      for p in picks:
+          nwo, pr, base, head = p["nwo"], p["pr_number"], p["base"], p["head"]
+          dst = cache / f"{nwo.replace('/', '__')}__{pr}"
+          if not dst.exists():
+              subprocess.run(["git", "clone", "--no-checkout", f"https://github.com/{nwo}.git", str(dst)], check=True)
+          for sha in (base, head):
+              if subprocess.run(["git", "-C", str(dst), "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True).returncode != 0:
+                  subprocess.run(["git", "-C", str(dst), "fetch", "--depth=1", "origin", sha], check=True)
+      print(f"Prepared {len(picks)} repos in {cache}")
+      PY
+      ```
+
+      ---
+
+      ## 4. Exact Per-PR Review & Strict Scoring Procedure
+
+      Every regression run must use identical flags and isolated per-case directories so results are strictly comparable to the locked baselines.
+
+      ### Step 1 — Clean Checkout + CodeGraph Index
+
+      ```bash
+      # Given: $SRC_REPO, $BASE_SHA, $HEAD_SHA, $CASE_DIR, $AIDA_BIN
+      rm -rf "$CASE_DIR/mirror" "$CASE_DIR/wt"
+      git clone --shared --no-checkout "$SRC_REPO" "$CASE_DIR/mirror"
+      git -C "$CASE_DIR/mirror" checkout --detach "$HEAD_SHA"
+
+      # Build CodeGraph AST index (omit only when running --codegraph off ablation)
+      (cd "$CASE_DIR/mirror" && codegraph init -y > "$CASE_DIR/codegraph.log" 2>&1)
+      test -s "$CASE_DIR/mirror/.codegraph/codegraph.db"
+
+      git -C "$CASE_DIR/mirror" worktree add --detach "$CASE_DIR/wt" "$HEAD_SHA"
+      ```
+
+      ### Step 2 — Uniform `aida review prepare` Invocation
+
+      ```bash
+      (cd "$CASE_DIR/wt" && timeout 3600 "$AIDA_BIN" review prepare \
+        --from "$BASE_SHA" --to "$HEAD_SHA" \
+        --run-review \
+        --agent codex --effort high \
+        --second-finder claude --second-finder-effort high \
+        --adversarial --challenger-agent codex --challenger-effort high \
+        --follow-up --no-save-sarif --json \
+        > "$CASE_DIR/review.raw.out" 2> "$CASE_DIR/review.stderr.log")
+      ```
+
+      Verify the run is clean before scoring:
+      - Parse the JSON object from `review.raw.out` into `review.json`.
+      - Confirm `base_ref == $BASE_SHA`, `head_ref == $HEAD_SHA`.
+      - Confirm `adversarial.unchallenged` is empty (`unchallenged_count == 0`) and `codegraph_context.total_touched_symbols` is populated when CodeGraph is ON.
+      - Record `aida --version`, `sha256sum "$AIDA_BIN"`, and `sha256sum "$CASE_DIR/mirror/.codegraph/codegraph.db"` in `provenance.json`.
+
+      ### Step 3 — Normalize Findings & Run Strict Official Judge
+
+      Normalize `review.json`'s `anchored_findings` into `$CASE_DIR/score-input/case-NN.json`:
+
+      ```json
+      {
+        "pr": { "repo": "https://github.com/<nwo>", "pr_number": 123, "base": "<base>", "head": "<head>" },
+        "findings": [
+          {
+            "producer": "aida",
+            "file": "<path>",
+            "message": "<message>",
+            "start_line": 42,
+            "end_line": 45,
+            "source": { "type": "aida", "alignment": "on_chosen_head" }
+          }
+        ]
+      }
+      ```
+
+      Reset the detached worktree to a clean `$HEAD_SHA` (`git reset --hard "$HEAD_SHA" && git clean -fdx`), then score:
+
+      ```bash
+      PI_CODING_AGENT_DIR="$BENCH_ROOT/pi-dir" \
+      "$JUDGE_DIR/node_modules/.bin/tsx" "$JUDGE_DIR/scripts/eval/eval.ts" \
+        --strict --provider openai-codex --model gpt-6.2-sol \
+        --candidate "$CASE_DIR/score-input" \
+        --golden "$JUDGE_DIR/golden" \
+        --manifest "$JUDGE_DIR/corpus/manifest.json" \
+        --snapshot-dir "$CASE_DIR/wt" \
+        --output "$CASE_DIR/score.json"
+      ```
+
+      ---
+
+      ## 5. Running the Full Suite in Batch (`run_exp_v2.py`) & Splitting Across Machines
+
+      When using the batch harness (`run_exp_v2.py`), set the experiment name, dataset, and exact `--aida-bin`:
+
+      ```bash
+      # Full 32-PR showcase non-regression suite (Dual-Finder + Codex Challenger + CodeGraph ON):
+      python3 run_exp_v2.py exp-showcase-<tag> \
+        --dataset showcase \
+        --codegraph on --finders dual --challenger codex \
+        --aida-bin "$AIDA_BIN" \
+        --timeout 3600 \
+        $(seq 1 32)
+
+      # Full 4-PR diagnostic set (private roster/mirrors required; never logs identities):
+      python3 run_exp_v2.py exp-blind4-<tag> \
+        --dataset blind-four \
+        --codegraph on --finders dual --challenger codex \
+        --aida-bin "$AIDA_BIN" \
+        --timeout 3600 \
+        1 2 3 4
+      ```
+
+      ### Resuming & Splitting Token Budget Across Machines
+
+      - **Automatic resume:** `run_exp_v2.py` skips any `case-NN` that already has `score.json`, and reuses an existing `review.json` if a run was interrupted during scoring.
+      - **Splitting across work + home:** Because every case directory (`case-01` .. `case-32`) is completely independent, you can fetch the **exact same SHA-256 binary** from GitLab on both machines, run `$(seq 1 16)` on one machine and `$(seq 17 32)` on the other, copy the `case-NN/{score.json,provenance.json,review.json}` directories together, and run one aggregation pass.
+      - **Porting `run_exp_v2.py` to another workstation:** Update the 5 path constants at the top of `run_exp_v2.py` (`HIST_ROOT`, `OUT_ROOT`, `JUDGE`, `TRY_REPOS`, `BASE_REPOS`) to match your work machine's directories.
+
+      ---
+
+      ## 6. Aggregating Scores & Comparing to Locked Baselines
+
+      Aggregate micro metrics across all `case-*/score.json` and `case-*/provenance.json` files in an experiment directory:
+
+      ```bash
+      python3 - "$EXP_DIR" <<'PY'
+      import glob, json, pathlib, sys
+      exp = pathlib.Path(sys.argv[1])
+      scores = sorted(exp.glob("case-*/score.json"))
+      def g(d, k): return d.get(k, 0)
+      hi_cov = hi_tot = hi_tp = hi_m = hi_utp = hi_ufp = 0
+      hm_cov = hm_tot = hm_tp = hm_m = 0
+      ov_tp = ov_fp = ov_utp = ov_ufp = traps = total_findings = unch = 0
+      hashes = set()
+      for sp in scores:
+          sc = json.loads(sp.read_text())["micro"]
+          ov = sc["overall"]
+          hi = sc.get("by_severity", {}).get("high", {})
+          md = sc.get("by_severity", {}).get("medium", {})
+          hi_cov += g(hi, "golden_covered_count"); hi_tot += g(hi, "golden_tp_count")
+          hi_tp += g(hi, "matched_tp_count"); hi_m += g(hi, "matched_count")
+          hi_utp += g(hi, "unmatched_tp_count"); hi_ufp += g(hi, "unmatched_fp_count")
+          hm_cov += g(hi, "golden_covered_count") + g(md, "golden_covered_count")
+          hm_tot += g(hi, "golden_tp_count") + g(md, "golden_tp_count")
+          hm_tp += g(hi, "matched_tp_count") + g(md, "matched_tp_count")
+          hm_m += g(hi, "matched_count") + g(md, "matched_count")
+          ov_tp += g(ov, "matched_tp_count"); ov_fp += g(ov, "matched_count") - g(ov, "matched_tp_count")
+          ov_utp += g(ov, "unmatched_tp_count"); ov_ufp += g(ov, "unmatched_fp_count")
+          traps += g(ov, "golden_fp_triggered_count") or g(ov, "golden_fp_hit_count")
+          pp = sp.parent / "provenance.json"
+          if pp.exists():
+              pr = json.loads(pp.read_text())
+              total_findings += pr.get("anchored_findings", 0)
+              unch += pr.get("unchallenged_count", 0)
+              hashes.add(pr.get("aida_sha256", "")[:12])
+      def f1(r, p): return (2 * r * p / (r + p)) if (r + p) else 0.0
+      hi_r = hi_cov / hi_tot if hi_tot else 0.0
+      hi_p = hi_tp / hi_m if hi_m else 0.0
+      hm_r = hm_cov / hm_tot if hm_tot else 0.0
+      hm_p = hm_tp / hm_m if hm_m else 0.0
+      ov_augp = (ov_tp + ov_utp) / (ov_tp + ov_fp + ov_utp + ov_ufp) if (ov_tp + ov_fp + ov_utp + ov_ufp) else 0.0
+      hi_augp = (hi_tp + hi_utp) / (hi_m + hi_utp + hi_ufp) if (hi_m + hi_utp + hi_ufp) else 0.0
+      print(f"Cases: {len(scores)} | Binary SHA(s): {sorted(hashes)} | Findings: {total_findings} | Unchallenged: {unch} | Traps: {traps}")
+      print(f"High Grounded F1: {f1(hi_r, hi_p)*100:.1f}% (R={hi_cov}/{hi_tot}={hi_r*100:.1f}%, P={hi_tp}/{hi_m}={hi_p*100:.1f}%, High AugP={hi_augp*100:.1f}%)")
+      print(f"H+M  Grounded F1: {f1(hm_r, hm_p)*100:.1f}% (R={hm_cov}/{hm_tot}={hm_r*100:.1f}%, P={hm_tp}/{hm_m}={hm_p*100:.1f}%)")
+      print(f"Overall AugP:     {ov_augp*100:.1f}%")
+      PY
+      ```
+
+      ### Locked Reference Baselines (Dual-Finder + Codex Challenger + CodeGraph ON)
+
+      | Run | Dataset | High Grounded F1 | High R / P | H+M Grounded F1 | Overall AugP | Traps | Unchallenged |
+      |---|---|---:|---|---:|---:|---:|---:|
+      | `exp-codex-challenger-cg` | 32-PR showcase | **82.2%** | `28/39` R, `25/26` P | **74.8%** | **92.6%** | 0 | 0 |
+      | `exp-blind4-codex-cg` | 4-PR diagnostic | **45.5%** | `5/17` R, `4/4` P | **65.8%** | **94.1%** | 0 | 0 |
+      | `exp-blind4-candidate-v3` | 4-PR diagnostic | **64.0%** (`+18.5pp`) | `8/17` R, `7/7` P | **68.3%** (`+2.5pp`) | **94.3%** | 0 | 0 |
+
+      ---
+
+      ## 7. Quick Checklist & Troubleshooting
+
+      - **Before accepting any regression score:** Verify `len(hashes) == 1` (single binary across all cases), `unchallenged == 0`, `traps == 0`, and `codegraph_db_sha256` present on every case (when `--codegraph on`).
+      - **GitLab upload returns 401/403:** Refresh your personal access token (`api` scope) with `glab auth login --hostname gitlab.joemooney.com` and export `GITLAB_TOKEN`.
+      - **Rate limits / quota mid-suite:** Stop cleanly (Ctrl-C) and resume later or on another machine — already-scored `case-NN/score.json` directories are preserved and skipped automatically.
+    new_value: |
+      # Running the Full ReviewBench Regression Suite with a Specific AIDA Binary
+
+      This guide explains how to publish and fetch a pinned `aida` binary via GitLab (`gitlab.joemooney.com`), prepare a workstation (including **no-Claude / Codex-only work environments**), run the full 32-PR showcase and 4-PR diagnostic ReviewBench regression suites against that exact binary, and aggregate/compare scores against locked apples-to-apples baselines.
+
+      ---
+
+      ## 1. Publishing & Fetching a Specific `aida` Binary on GitLab
+
+      AIDA's self-hosted GitLab project is `ai/aida` (numeric project ID **`2`**) on `https://gitlab.joemooney.com`.
+
+      ### A. Fetching an Official Release Binary from GitLab
+
+      Official tagged releases (`v0.17.0`, `latest`, etc.) are mirrored into the GitLab Generic Package Registry at:
+      `https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/<VERSION>/aida-linux-x86_64.tar.gz`
+
+      Fetch and install a pinned release on a work machine:
+
+      ```bash
+      # Option 1: Direct curl download + extract into a versioned directory
+      VERSION="v0.17.0"   # or "latest"
+      mkdir -p "$HOME/aida-bench/bin/$VERSION"
+      curl --fail --location \
+        "https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/${VERSION}/aida-linux-x86_64.tar.gz" \
+        -o /tmp/aida-${VERSION}.tar.gz
+      tar -xzf /tmp/aida-${VERSION}.tar.gz -C "$HOME/aida-bench/bin/$VERSION" aida
+      export AIDA_BIN="$HOME/aida-bench/bin/$VERSION/aida"
+      "$AIDA_BIN" --version
+      sha256sum "$AIDA_BIN"
+
+      # Option 2: Using scripts/install.sh (note: set AIDA_GITLAB_PROJECT_ID=2 for ai/aida)
+      AIDA_GITLAB_PROJECT_ID=2 ./scripts/install.sh --host gitlab --version v0.17.0 --prefix "$HOME/aida-bench/bin/v0.17.0"
+      ```
+
+      > **Note:** `scripts/install.sh` defaults `AIDA_GITLAB_PROJECT_ID` to `joemooney%2Faida`. For `gitlab.joemooney.com`, always pass `AIDA_GITLAB_PROJECT_ID=2` (or `ai%2Faida`).
+
+      ### B. Publishing & Fetching a Candidate / Pre-Release Binary (`aida-bench` Package)
+
+      To test an unreleased candidate (such as `candidate-v3`) or the baseline binary (`baseline-ffb8613897e`) without touching the official `aida/latest` release package, publish under a separate generic package name `aida-bench` with a `SHA256SUMS` file.
+
+      **On the build machine (requires a valid GitLab `api`-scoped PAT in `GITLAB_TOKEN`):**
+
+      ```bash
+      TAG="candidate-v3"
+      SRC_BIN="/home/joe/ai/aida/.aida/benchmarks/reviewbench-true-scores-2026-12-08/bin/aida-candidate-v3"
+
+      # Optional: strip debug symbols first to shrink ~120 MB -> ~25 MB (~9 MB .tar.gz)
+      TMPDIR=$(mktemp -d)
+      cp "$SRC_BIN" "$TMPDIR/aida"
+      # strip "$TMPDIR/aida"   # omit if you want the exact unstripped binary hash to match home runs
+      tar -C "$TMPDIR" -czf "$TMPDIR/aida-linux-x86_64.tar.gz" aida
+      (cd "$TMPDIR" && sha256sum aida aida-linux-x86_64.tar.gz > SHA256SUMS)
+
+      REGISTRY="https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida-bench/${TAG}"
+      curl --fail-with-body --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        --upload-file "$TMPDIR/aida-linux-x86_64.tar.gz" "${REGISTRY}/aida-linux-x86_64.tar.gz"
+      curl --fail-with-body --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+        --upload-file "$TMPDIR/SHA256SUMS" "${REGISTRY}/SHA256SUMS"
+      rm -rf "$TMPDIR"
+      ```
+
+      **On the work machine (fetch + verify exact binary hash):**
+
+      ```bash
+      TAG="candidate-v3"
+      DEST="$HOME/aida-bench/bin/${TAG}"
+      mkdir -p "$DEST"
+      REGISTRY="https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida-bench/${TAG}"
+
+      # Add --header "PRIVATE-TOKEN: $GITLAB_TOKEN" if the project requires auth from your work network
+      curl --fail --location "${REGISTRY}/aida-linux-x86_64.tar.gz" -o "$DEST/aida-linux-x86_64.tar.gz"
+      curl --fail --location "${REGISTRY}/SHA256SUMS" -o "$DEST/SHA256SUMS"
+      tar -C "$DEST" -xzf "$DEST/aida-linux-x86_64.tar.gz" aida
+      (cd "$DEST" && sha256sum -c SHA256SUMS)
+
+      export AIDA_BIN="$DEST/aida"
+      "$AIDA_BIN" --version
+      ```
+
+      > **glibc compatibility note:** Binaries built on Ubuntu 24.04 link against `glibc 2.39`. If your work machine runs an older glibc (check `ldd --version`), either use an official CI release tarball built on the older CI base image or build the exact commit on the work machine with `cargo build --release -p aida-cli`.
+
+      ---
+
+      ## 2. Work-Machine Prerequisites & Runner Modes (No-Claude vs. Dual-Finder)
+
+      Verify these tools are installed and signed in on the workstation:
+
+      1. **Core tools:** `git`, `python3` (>= 3.10), `node` (>= 20) + `npm`, `bwrap` (`bubblewrap`, required for zero-tool confinement).
+      2. **CodeGraph:** `codegraph` on `PATH` (`codegraph --version`) so `codegraph init -y` builds `.codegraph/codegraph.db`.
+      3. **Model runners:**
+         - **Codex-only work environment (NO Claude required):** Only `codex` CLI is required (`codex --version`). Both the Finder and Challenger run on `codex`, and the strict ReviewBench judge (`--provider openai-codex --model gpt-6.2-sol`) also uses OpenAI/Codex only — **zero Claude access needed**.
+         - **Dual-Finder environment (home / Claude-enabled host):** Requires both `codex` and `claude` CLIs.
+         - **Alternative non-Claude second Finder (optional at work):** If you have another supported non-Claude CLI at work (e.g., `agy`, `opencode`, or `pi`), you can pass `--second-finder <vendor>` — just keep the exact same Finder/Challenger flags for both baseline and candidate runs.
+      4. **ReviewBench strict judge:**
+         - Have the ReviewBench evaluation harness checked out at `$JUDGE_DIR` (containing `scripts/eval/eval.ts`, `golden/`, `corpus/manifest.json`) with dependencies installed (`npm ci` / `npm install` so `$JUDGE_DIR/node_modules/.bin/tsx` exists).
+         - Configure judge credentials in `$PI_CODING_AGENT_DIR` (`--provider openai-codex --model gpt-6.2-sol`). Keep the judge provider and model identical across before/after comparisons.
+
+      > **Important apples-to-apples rule for no-Claude work runs:** Do **not** compare a Codex-only (`--finders single`) run directly against the home Dual-Finder (Codex + Claude) baseline (`82.2%`). On a no-Claude machine, run the baseline binary (`aida-baseline-ffb8613897e`) once in Codex-only mode to lock your **Codex-only baseline**, then measure every candidate binary's delta against that Codex-only baseline. Use home Claude tokens only for final Dual-Finder verification of winning candidates.
+
+      ---
+
+      ## 3. Dataset Boundaries & Repo Mirror Setup
+
+      There are three distinct PR sets — **keep their boundaries strictly separate**:
+
+      | Dataset | Size | Purpose | Visibility / Rule |
+      |---|---:|---|---|
+      | **Showcase regression suite (`showcase`)** | 32 PRs | Non-regression verification across public GitHub PRs | Public GitHub PRs (`historical-showcase-roster.reconstructed.json`). Safe to clone on demand from GitHub. |
+      | **Diagnostic set (`blind-four`)** | 4 PRs | Recall/error-analysis iteration | **Identities sealed** — never print repo names, PR numbers, URLs, or file snippets in docs, commits, or public logs. Transfer roster/mirrors privately if running at work. |
+      | **Sealed holdout (`baseline-14`)** | 7 PRs | Final blinded evaluation only | **NEVER inspect or iterate on these PRs.** |
+
+      ### Populating Local Repo Mirrors for the 32 Public Showcase PRs
+
+      Each entry in `historical-showcase-roster.reconstructed.json` provides `{ "nwo": "owner/repo", "pr_number": N, "base": "<sha>", "head": "<sha>" }`. Populate a reusable mirror cache once:
+
+      ```bash
+      export REPO_CACHE="$HOME/aida-bench/repos"
+      mkdir -p "$REPO_CACHE"
+
+      python3 - "$ROSTER_JSON" "$REPO_CACHE" <<'PY'
+      import json, pathlib, subprocess, sys
+      picks = json.loads(pathlib.Path(sys.argv[1]).read_text())["picks"]
+      cache = pathlib.Path(sys.argv[2])
+      for p in picks:
+          nwo, pr, base, head = p["nwo"], p["pr_number"], p["base"], p["head"]
+          dst = cache / f"{nwo.replace('/', '__')}__{pr}"
+          if not dst.exists():
+              subprocess.run(["git", "clone", "--no-checkout", f"https://github.com/{nwo}.git", str(dst)], check=True)
+          for sha in (base, head):
+              if subprocess.run(["git", "-C", str(dst), "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True).returncode != 0:
+                  subprocess.run(["git", "-C", str(dst), "fetch", "--depth=1", "origin", sha], check=True)
+      print(f"Prepared {len(picks)} repos in {cache}")
+      PY
+      ```
+
+      ---
+
+      ## 4. Exact Per-PR Review & Strict Scoring Procedure
+
+      Every regression run must use identical flags and isolated per-case directories so before/after results are strictly comparable.
+
+      ### Step 1 — Clean Checkout + CodeGraph Index
+
+      ```bash
+      # Given: $SRC_REPO, $BASE_SHA, $HEAD_SHA, $CASE_DIR, $AIDA_BIN
+      rm -rf "$CASE_DIR/mirror" "$CASE_DIR/wt"
+      git clone --shared --no-checkout "$SRC_REPO" "$CASE_DIR/mirror"
+      git -C "$CASE_DIR/mirror" checkout --detach "$HEAD_SHA"
+
+      # Build CodeGraph AST index (omit only when running --codegraph off ablation)
+      (cd "$CASE_DIR/mirror" && codegraph init -y > "$CASE_DIR/codegraph.log" 2>&1)
+      test -s "$CASE_DIR/mirror/.codegraph/codegraph.db"
+
+      git -C "$CASE_DIR/mirror" worktree add --detach "$CASE_DIR/wt" "$HEAD_SHA"
+      ```
+
+      ### Step 2 — Uniform `aida review prepare` Invocation
+
+      **Mode A — Codex-Only (No-Claude work machine):**
+
+      ```bash
+      (cd "$CASE_DIR/wt" && timeout 3600 "$AIDA_BIN" review prepare \
+        --from "$BASE_SHA" --to "$HEAD_SHA" \
+        --run-review \
+        --agent codex --effort high \
+        --adversarial --challenger-agent codex --challenger-effort high \
+        --follow-up --no-save-sarif --json \
+        > "$CASE_DIR/review.raw.out" 2> "$CASE_DIR/review.stderr.log")
+      ```
+
+      *(Note: omitting `--challenger-effort` in same-vendor Codex mode lets AIDA automatically step up Challenger effort one tier from `high` to `xhigh`, which is useful if you want stronger self-challenge without Claude — just keep the flag choice identical across baseline and candidate runs.)*
+
+      **Mode B — Dual-Finder (Codex + Claude, home / Claude-enabled host):**
+
+      ```bash
+      (cd "$CASE_DIR/wt" && timeout 3600 "$AIDA_BIN" review prepare \
+        --from "$BASE_SHA" --to "$HEAD_SHA" \
+        --run-review \
+        --agent codex --effort high \
+        --second-finder claude --second-finder-effort high \
+        --adversarial --challenger-agent codex --challenger-effort high \
+        --follow-up --no-save-sarif --json \
+        > "$CASE_DIR/review.raw.out" 2> "$CASE_DIR/review.stderr.log")
+      ```
+
+      Verify the run is clean before scoring:
+      - Parse the JSON object from `review.raw.out` into `review.json`.
+      - Confirm `base_ref == $BASE_SHA`, `head_ref == $HEAD_SHA`.
+      - Confirm `adversarial.unchallenged` is empty (`unchallenged_count == 0`) and `codegraph_context.total_touched_symbols` is populated when CodeGraph is ON.
+      - Record `aida --version`, `sha256sum "$AIDA_BIN"`, and `sha256sum "$CASE_DIR/mirror/.codegraph/codegraph.db"` in `provenance.json`.
+
+      ### Step 3 — Normalize Findings & Run Strict Official Judge (Codex/OpenAI-Only, No Claude)
+
+      Normalize `review.json`'s `anchored_findings` into `$CASE_DIR/score-input/case-NN.json`:
+
+      ```json
+      {
+        "pr": { "repo": "https://github.com/<nwo>", "pr_number": 123, "base": "<base>", "head": "<head>" },
+        "findings": [
+          {
+            "producer": "aida",
+            "file": "<path>",
+            "message": "<message>",
+            "start_line": 42,
+            "end_line": 45,
+            "source": { "type": "aida", "alignment": "on_chosen_head" }
+          }
+        ]
+      }
+      ```
+
+      Reset the detached worktree to a clean `$HEAD_SHA` (`git reset --hard "$HEAD_SHA" && git clean -fdx`), then score:
+
+      ```bash
+      PI_CODING_AGENT_DIR="$BENCH_ROOT/pi-dir" \
+      "$JUDGE_DIR/node_modules/.bin/tsx" "$JUDGE_DIR/scripts/eval/eval.ts" \
+        --strict --provider openai-codex --model gpt-6.2-sol \
+        --candidate "$CASE_DIR/score-input" \
+        --golden "$JUDGE_DIR/golden" \
+        --manifest "$JUDGE_DIR/corpus/manifest.json" \
+        --snapshot-dir "$CASE_DIR/wt" \
+        --output "$CASE_DIR/score.json"
+      ```
+
+      ---
+
+      ## 5. Running the Full Suite in Batch (`run_exp_v2.py`) & Splitting Across Machines
+
+      ### Codex-Only (No-Claude Work Machine)
+
+      ```bash
+      # 1. Lock the Codex-only baseline once with the baseline binary:
+      python3 run_exp_v2.py exp-showcase-codex-only-baseline \
+        --dataset showcase \
+        --codegraph on --finders single --challenger codex \
+        --aida-bin "$BASELINE_AIDA_BIN" \
+        --timeout 3600 \
+        $(seq 1 32)
+
+      # 2. Run any candidate binary under the exact same Codex-only flags:
+      python3 run_exp_v2.py exp-showcase-codex-only-<tag> \
+        --dataset showcase \
+        --codegraph on --finders single --challenger codex \
+        --aida-bin "$AIDA_BIN" \
+        --timeout 3600 \
+        $(seq 1 32)
+
+      # 3. 4-PR diagnostic set (Codex-only, private roster/mirrors required; never logs identities):
+      python3 run_exp_v2.py exp-blind4-codex-only-<tag> \
+        --dataset blind-four \
+        --codegraph on --finders single --challenger codex \
+        --aida-bin "$AIDA_BIN" \
+        --timeout 3600 \
+        1 2 3 4
+      ```
+
+      ### Dual-Finder (Codex + Claude Host)
+
+      ```bash
+      python3 run_exp_v2.py exp-showcase-<tag> \
+        --dataset showcase \
+        --codegraph on --finders dual --challenger codex \
+        --aida-bin "$AIDA_BIN" \
+        --timeout 3600 \
+        $(seq 1 32)
+      ```
+
+      ### Resuming & Splitting Token Budget Across Machines
+
+      - **Automatic resume:** `run_exp_v2.py` skips any `case-NN` that already has `score.json`, and reuses an existing `review.json` if a run was interrupted during scoring.
+      - **Splitting across machines:** Only combine `case-NN` directories across machines when **both** machines used the **exact same binary SHA-256 AND the exact same `--finders`/`--challenger`/`--codegraph` mode** (e.g., both Codex-only). Do not mix `--finders single` cases and `--finders dual` cases inside one experiment directory.
+      - **Scoring offload trick:** Even for a home Dual-Finder review run, `score.json` uses only OpenAI/Codex (`gpt-6.2-sol`), so you can copy `case-NN/review.json` from home to work and run all strict judge scoring on your work tokens!
+      - **Porting `run_exp_v2.py` to another workstation:** Update the 5 path constants at the top of `run_exp_v2.py` (`HIST_ROOT`, `OUT_ROOT`, `JUDGE`, `TRY_REPOS`, `BASE_REPOS`) to match your work machine's directories.
+
+      ---
+
+      ## 6. Aggregating Scores & Comparing to Locked Baselines
+
+      Aggregate micro metrics across all `case-*/score.json` and `case-*/provenance.json` files in an experiment directory:
+
+      ```bash
+      python3 - "$EXP_DIR" <<'PY'
+      import glob, json, pathlib, sys
+      exp = pathlib.Path(sys.argv[1])
+      scores = sorted(exp.glob("case-*/score.json"))
+      def g(d, k): return d.get(k, 0)
+      hi_cov = hi_tot = hi_tp = hi_m = hi_utp = hi_ufp = 0
+      hm_cov = hm_tot = hm_tp = hm_m = 0
+      ov_tp = ov_fp = ov_utp = ov_ufp = traps = total_findings = unch = 0
+      hashes, modes = set(), set()
+      for sp in scores:
+          sc = json.loads(sp.read_text())["micro"]
+          ov = sc["overall"]
+          hi = sc.get("by_severity", {}).get("high", {})
+          md = sc.get("by_severity", {}).get("medium", {})
+          hi_cov += g(hi, "golden_covered_count"); hi_tot += g(hi, "golden_tp_count")
+          hi_tp += g(hi, "matched_tp_count"); hi_m += g(hi, "matched_count")
+          hi_utp += g(hi, "unmatched_tp_count"); hi_ufp += g(hi, "unmatched_fp_count")
+          hm_cov += g(hi, "golden_covered_count") + g(md, "golden_covered_count")
+          hm_tot += g(hi, "golden_tp_count") + g(md, "golden_tp_count")
+          hm_tp += g(hi, "matched_tp_count") + g(md, "matched_tp_count")
+          hm_m += g(hi, "matched_count") + g(md, "matched_count")
+          ov_tp += g(ov, "matched_tp_count"); ov_fp += g(ov, "matched_count") - g(ov, "matched_tp_count")
+          ov_utp += g(ov, "unmatched_tp_count"); ov_ufp += g(ov, "unmatched_fp_count")
+          traps += g(ov, "golden_fp_triggered_count") or g(ov, "golden_fp_hit_count")
+          pp = sp.parent / "provenance.json"
+          if pp.exists():
+              pr = json.loads(pp.read_text())
+              total_findings += pr.get("anchored_findings", 0)
+              unch += pr.get("unchallenged_count", 0)
+              hashes.add(pr.get("aida_sha256", "")[:12])
+              modes.add(f"{pr.get('finders')}/{pr.get('challenger')}/cg={pr.get('codegraph_mode')}")
+      def f1(r, p): return (2 * r * p / (r + p)) if (r + p) else 0.0
+      hi_r = hi_cov / hi_tot if hi_tot else 0.0
+      hi_p = hi_tp / hi_m if hi_m else 0.0
+      hm_r = hm_cov / hm_tot if hm_tot else 0.0
+      hm_p = hm_tp / hm_m if hm_m else 0.0
+      ov_augp = (ov_tp + ov_utp) / (ov_tp + ov_fp + ov_utp + ov_ufp) if (ov_tp + ov_fp + ov_utp + ov_ufp) else 0.0
+      hi_augp = (hi_tp + hi_utp) / (hi_m + hi_utp + hi_ufp) if (hi_m + hi_utp + hi_ufp) else 0.0
+      print(f"Cases: {len(scores)} | Mode(s): {sorted(modes)} | Binary SHA(s): {sorted(hashes)} | Findings: {total_findings} | Unchallenged: {unch} | Traps: {traps}")
+      print(f"High Grounded F1: {f1(hi_r, hi_p)*100:.1f}% (R={hi_cov}/{hi_tot}={hi_r*100:.1f}%, P={hi_tp}/{hi_m}={hi_p*100:.1f}%, High AugP={hi_augp*100:.1f}%)")
+      print(f"H+M  Grounded F1: {f1(hm_r, hm_p)*100:.1f}% (R={hm_cov}/{hm_tot}={hm_r*100:.1f}%, P={hm_tp}/{hm_m}={hm_p*100:.1f}%)")
+      print(f"Overall AugP:     {ov_augp*100:.1f}%")
+      PY
+      ```
+
+      ### Locked Reference Baselines
+
+      | Run | Mode | Dataset | High Grounded F1 | High R / P | H+M Grounded F1 | Overall AugP | Traps | Unchallenged |
+      |---|---|---|---:|---|---:|---:|---:|---:|
+      | `exp-codex-challenger-cg` | Dual (Codex+Claude) + Codex Chall + CG ON | 32-PR showcase | **82.2%** | `28/39` R, `25/26` P | **74.8%** | **92.6%** | 0 | 0 |
+      | `exp-blind4-codex-cg` | Dual (Codex+Claude) + Codex Chall + CG ON | 4-PR diagnostic | **45.5%** | `5/17` R, `4/4` P | **65.8%** | **94.1%** | 0 | 0 |
+      | `exp-blind4-candidate-v3` | Dual (Codex+Claude) + Codex Chall + CG ON | 4-PR diagnostic | **64.0%** (`+18.5pp`) | `8/17` R, `7/7` P | **68.3%** (`+2.5pp`) | **94.3%** | 0 | 0 |
+      | *(Lock on work host)* | Single (Codex) + Codex Chall + CG ON | 32-PR showcase | *Run `aida-baseline-ffb8613897e` first* | — | — | — | 0 | 0 |
+
+      ---
+
+      ## 7. Quick Checklist & Troubleshooting
+
+      - **Before accepting any regression score:** Verify `len(hashes) == 1` (single binary across all cases), `len(modes) == 1` (never mix `single` and `dual` runs), `unchallenged == 0`, `traps == 0`, and `codegraph_db_sha256` present on every case (when `--codegraph on`).
+      - **GitLab upload returns 401/403:** Refresh your personal access token (`api` scope) with `glab auth login --hostname gitlab.joemooney.com` and export `GITLAB_TOKEN`.
+      - **Rate limits / quota mid-suite:** Stop cleanly (Ctrl-C) and resume later or on another machine — already-scored `case-NN/score.json` directories are preserved and skipped automatically.
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main
