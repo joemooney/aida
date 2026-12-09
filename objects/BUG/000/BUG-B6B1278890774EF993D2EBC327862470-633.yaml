@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T02:04:16.018260292Z
+modified_at: 2026-12-09T02:14:57.932449741Z
 req_type: Bug
 tags:
 - coordination
@@ -43,6 +43,10 @@ tags:
 - deferred-comment:finding-hash:88c539e8
 - deferred-comment:finding-hash:89946cfb
 - deferred-comment:finding-hash:8edf191d
+- deferred-comment:finding-hash:910be6e6
+- deferred-comment:finding-hash:92dd3b9b
+- deferred-comment:finding-hash:9e524edb
+- deferred-comment:finding-hash:a402802b
 - deferred-comment:finding-hash:a9891df6
 - deferred-comment:finding-hash:ab12cedb
 - deferred-comment:finding-hash:acfd168b
@@ -820,6 +824,54 @@ comments:
   created_at: 2026-12-09T02:04:16.018254847Z
   modified_at: 2026-12-09T02:04:16.018254847Z
   session_id: 01a258496909
+- id: 01a25895-1f02-7142-a1ea-691cee34ae26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a402802b
+
+    from-review:PR-5544
+    Reviewed sha: 17f55505f181efa07e884b043c540d8c613bb1ce
+
+    aida-cli-lib/src/leases.rs:3133 prints ‘Released claims are gone on origin’ after any counted success. With origin excluded from the configured store push hubs, coordination.rs:1813–1814 accepts the first hub’s result via git_ops.rs:1782–1811 and 2074–2088. A primary hub can accept while origin still carries the claim until bridging. The signed slice preserves this routing, but the new message asserts a stronger fact than the operation observed. Name the accepting destination or describe the configured store upstream, and cover a redirected release. Integration 689f80f607f printed the release count without the new unconditional origin assertion.
+  created_at: 2026-12-09T02:14:57.538861235Z
+  modified_at: 2026-12-09T02:14:57.538861235Z
+  session_id: 01a25890edaf
+- id: 01a25895-1f80-7702-95ff-8843cf8e8924
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92dd3b9b
+
+    from-review:PR-5544
+    Reviewed sha: 17f55505f181efa07e884b043c540d8c613bb1ce
+
+    aida-cli-lib/src/coordination.rs:1825–1830 reports ‘the claim may have been released’ for every push error except StorePushRefused. When the local preflight refuses the candidate tree or Git fails to spawn, git_ops.rs:2094–2120 has not started a push and the claim definitely remains at the destination. Preserve the distinction between known pre-push refusal and lost post-start acknowledgment, as the node-alias writer already does using the typed PushStarted marker. Neither path increments the release count.
+  created_at: 2026-12-09T02:14:57.664712967Z
+  modified_at: 2026-12-09T02:14:57.664712967Z
+  session_id: 01a25890edaf
+- id: 01a25895-2001-7360-bf7e-5fa4a73297f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:910be6e6
+
+    from-review:PR-5544
+    Reviewed sha: 17f55505f181efa07e884b043c540d8c613bb1ce
+
+    The new store Git object writer at aida-core/src/git_ops/remove_path.rs:37–51 is absent from scripts/store-writers.toml. The diff inventories refresh and publication, but the scanner’s Rust sinks do not discover the commit-tree call built through a generic run closure or the new commit_without_path wrapper at coordination.rs:1809. Register this operation and its private-index boundary with the writer inventory so later changes to the operation remain visible to the writer ratchet.
+  created_at: 2026-12-09T02:14:57.793600179Z
+  modified_at: 2026-12-09T02:14:57.793600179Z
+  session_id: 01a25890edaf
+- id: 01a25895-208c-7ab1-a849-ce898c9af9f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e524edb
+
+    from-review:PR-5544
+    Reviewed sha: 17f55505f181efa07e884b043c540d8c613bb1ce
+
+    aida-cli-lib/src/tests/bug_1633_pull_push_followups_tests.rs:477–478 now documents the newly inserted BUG-2902 test as a code-only pull test, although that fixture exercises a full pull. Move those two doc-comment lines back above bug_1633_pull_code_only_defers_followup_extraction_to_next_full_pull.
+  created_at: 2026-12-09T02:14:57.932446511Z
+  modified_at: 2026-12-09T02:14:57.932446511Z
+  session_id: 01a25890edaf
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
