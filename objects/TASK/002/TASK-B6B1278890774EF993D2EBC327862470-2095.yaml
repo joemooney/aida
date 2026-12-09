@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-09T02:51:42.314786098Z
+modified_at: 2026-12-09T03:01:46.910143656Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:070938ac
@@ -1042,6 +1042,12 @@ comments:
   modified_at: 2026-12-09T02:51:42.314786020Z
   session_id: 01a258574a9b
   harness_version: codex-cli 0.167.0
+- id: 01a258bf-fd1e-7af3-b488-90560ab232ad
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4264-b-lasting-read-failure` at head `90387cdb251df00d3a72dd05366955a5ff6702d3`.'
+  created_at: 2026-12-09T03:01:46.910139322Z
+  modified_at: 2026-12-09T03:01:46.910139322Z
+  session_id: 01a258574a9b
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
