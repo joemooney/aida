@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Known PRs; #5498 got its review and a ruling at 17:15'
+due_since: 2026-12-09T00:26:30.601738663Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-09T00:19:22.018794991Z
+  job: stalled-reviews
+  error: 'exit 1: '
