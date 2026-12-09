@@ -28,7 +28,7 @@ pub(crate) enum Decision {
 pub(crate) fn load(project_root: &Path) -> ConfirmBypass {
     let user_path = crate::aida_home_dir().map(|h| h.join(".aida/config.toml"));
     let user_value = user_path.as_deref().and_then(read_value);
-    // trace:TASK-HOME-2162 | ai:codex
+    // trace:TASK-HOME-2162 trace:TASK-4369 | ai:codex
     let project_text = match crate::trusted_config::trusted_default_branch_sha(project_root) {
         Some(sha) => {
             match crate::trusted_config::read_config_at_sha_for_merge(project_root, &sha) {
@@ -36,7 +36,9 @@ pub(crate) fn load(project_root: &Path) -> ConfirmBypass {
                 Err(_) => return require_confirmation("trusted project config is unreadable"),
             }
         }
-        None => None,
+        None => {
+            return require_confirmation("the trusted default-branch commit could not be resolved")
+        }
     };
     let project_malformed = project_text
         .as_deref()
@@ -192,7 +194,7 @@ pub(crate) mod tests {
         String::from_utf8(out.stdout).unwrap().trim().to_owned()
     }
 
-    fn project(body: Option<&str>) -> tempfile::TempDir {
+    pub(crate) fn project(body: Option<&str>) -> tempfile::TempDir {
         let root = tempfile::tempdir().unwrap();
         crate::test_git::commit_fixture(root.path());
         if let Some(body) = body {
@@ -255,15 +257,30 @@ pub(crate) mod tests {
         assert!(setting.on);
         assert!(setting.source.contains("trusted project config"));
 
-        for root in [
-            project(None),
-            project(Some("[agents]")),
-            tempfile::tempdir().unwrap(),
-        ] {
+        for root in [project(None), project(Some("[agents]"))] {
             let setting = load(root.path());
             assert!(!setting.on, "{setting:?}");
             assert_eq!(setting.source, "user config");
         }
+    }
+
+    #[test]
+    fn task_4369_unreadable_bypass_requires_confirmation_with_user_opt_out() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let home = tempfile::tempdir().unwrap();
+        write_config(home.path(), "[agents]\nconfirm_bypass = false");
+        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+
+        let unresolved = tempfile::tempdir().unwrap();
+        let setting = load(unresolved.path());
+        assert!(setting.on, "{setting:?}");
+        assert_eq!(
+            setting.project_config_error,
+            Some("the trusted default-branch commit could not be resolved")
+        );
+        assert!(!load(project(None).path()).on);
     }
 
     #[test]
