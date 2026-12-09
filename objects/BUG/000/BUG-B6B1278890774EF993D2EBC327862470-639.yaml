@@ -1,0 +1,46 @@
+id: 01a25886-7d64-7233-8414-54b137c1d48e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-639
+agreed_id: BUG-2910
+title: aida doc add fails in a sandboxed agent session, although aida add and comments have a host-commit path
+description: |
+  ## What happened
+  Operator, 2026-12-08 18:58 MST: a sandboxed Codex session on the iMac, started by the operator, could not run `aida doc add`. The ID allocator needed to write to a read-only location. AIDA wrote neither metadata nor the document. `aida comment add` worked in the same session and was queued for a host commit.
+
+  The operator wants agents to be able to keep notes and blog entries this way, also agents that an operator-started agent delegates to.
+
+  ## What the code shows
+  BUG-2370 gave `aida add` a way to file specs from a contained session. `aida doc add` has its own write path (`doc_cmd.rs`): it saves the entry through `update_atomically`, and then saves the links to the `--about` specs in a second write. Why the allocation fails there has not been reproduced yet. If the second write fails, the entry stays without its links.
+
+  ## Change
+  `aida doc add` works wherever `aida add` works, by the same allocation and the same host commit. No new permission: who may add a spec may add a document.
+
+  ## Acceptance
+  1. In a contained Claude session and in a native Codex session, `aida doc add` saves the entry with its links, prints its ID and says that it is queued for the host commit. `aida doc show <ID>` works at once in the same session.
+  2. The host commit brings it into the store under the same ID. Two sessions adding at the same time never get the same ID.
+  3. Entry and links are saved in one write, or not at all.
+  4. `--about` stays optional, so that free-standing notes are possible. A later change of such an entry with `aida edit` works from the same sandboxed session.
+  5. If the allocation is refused all the same, the message names what the user can do.
+  6. Tests use the contained fixture of BUG-2370, with the counter folder read-only.
+
+  ## Not part of this
+  Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T01:58:58.660861318Z
+modified_at: 2026-12-09T01:58:58.660861318Z
+req_type: Bug
+tags:
+- codex
+- contained
+- docs
+filed_at:
+  code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a36c25408a
+  vendor: claude
+  session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
+  harness_version: 2.1.340 (Claude Code)
