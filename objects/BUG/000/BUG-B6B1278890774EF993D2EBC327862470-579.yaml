@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-06T22:55:40.973076790Z
+modified_at: 2026-12-09T10:22:44.735589469Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -465,6 +465,13 @@ comments:
   content: Reference merge `b2694bfe74a59e1ec9b568d3d38f1a4d2c0fd0b8` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-06T22:55:40.973069070Z
   modified_at: 2026-12-06T22:55:40.973069070Z
+- id: 01a25a53-b4d5-7cc2-872e-8d47e245630f
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 03:26 MST (claude-advisor): COMPLETED. AC1-AC3 landed in #5135 (b2694bfe74a). They worked as specified on #5570 tonight: the lane reported untested=true with rc=101 and the PR body said so. The refuse-untested publish gate from my 12-04 note is NOT pursued now. Lanes publish untested work on purpose when a failure comes only from the sandbox, with CI''s full tier as the gate, so refusing would cost landings. Any such gate would be a project knob that keeps the old behaviour as the default. Branch bug-2821-s2-untested-reason @7d49429 is kept. The deferred findings stay on this spec.'
+  created_at: 2026-12-09T10:22:44.735589469Z
+  modified_at: 2026-12-09T10:22:44.735589469Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
