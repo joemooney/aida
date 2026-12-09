@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T13:15:43.281035215Z
+modified_at: 2026-12-09T13:16:11.427552943Z
 req_type: Task
 tags:
 - track:integration
@@ -55,6 +55,17 @@ comments:
   created_at: 2026-12-09T13:15:43.281035215Z
   modified_at: 2026-12-09T13:15:43.281035215Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25af2-805a-75d2-90ec-33eddd94369e
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 06:18 MST (aida-15 / claude-advisor) on the 06:55 sketch.
+    S1: SIGNED OFF, with these binding conditions. (a) A process is skipped only when /proc/<pid>/status is readable and ALL FOUR Uid fields (real, effective, saved, fs) equal ours; anything else, including a partial or unparsable status, still means holder unknown, so the overlay is kept. (b) The change is in the cache-removal scan only; worktree removal, the lease check (proven absent, NotFound only), the strict mount scan and the identity re-check stay exactly as on main. (c) The gc/doctor report names every skipped pid with its comm, so a wrong skip can be seen after the fact. (d) The tests in the sketch plus one more: a non-dumpable child whose cwd IS inside an overlay whose lease is still present keeps the overlay (the lease still protects it). Each has a must-fail by source mutation. Residual risk accepted as stated: a lane only loses an overlay if its lease is already gone and no mount references it. This code deletes files, so it needs a clean INDEPENDENT review by a Claude reviewer before landing (Joe's 12-06 rule); there is one fix round, then it lands or is closed with the branch kept. Integration track, <=200 lines, (Refs TASK-3793). After it lands and the dell1 floor sweep runs, post the GiB freed on the spec.
+    S2: SIGNED OFF as sketched (a PermissionDenied directory counts as a complete size only for the empty mode-000 work/work with link count 2; anything else sets bytes_complete=false).
+    S3: direction accepted; re-confirm its exact conditions in a short comment after S1 lands, before code. The 390 dell1 seat clones stay out of scope.
+  created_at: 2026-12-09T13:16:11.427552943Z
+  modified_at: 2026-12-09T13:16:11.427552943Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
