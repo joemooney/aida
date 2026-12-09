@@ -1538,10 +1538,11 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   <!-- trace:TASK-4337 | ai:codex -->
   For a PR that leaves a claimed criterion unmet, also read the spec's status with
   `aida show <SPEC>`. If the spec is still `done` from an earlier publication, a
-  `(Refs SPEC)` commit completes it when it lands under the BUG-2696 rule in
+  `(Refs SPEC)` commit can complete it when it lands, under the BUG-2696 rule in
   `aida-cli-lib/src/db_reconcile.rs`. Note this in the verdict summary and record a
-  deferred finding with `blocking_tier` `p3` asking the advisor to set the spec
-  back to `in-progress` before the PR lands. This finding is nonblocking.
+  finding with `blocking_tier` `p3` asking the advisor to set the spec back to
+  `in-progress` before the PR lands. Defer it unless `p3` is one of the project's
+  active blocking classes.
   If the status cannot be read, note that in the verdict summary and continue
   the review without blocking on status. A `done` spec whose PR leaves no
   claimed criterion unmet is correct and needs no finding.

@@ -1608,6 +1608,12 @@ fn legacy_verdict_files_are_read_only_through_the_ledger_projection() {
             "retained history: the archive plus the ledger's rounds (RetainedHistory::with_ledger)",
         ),
         (
+            "pr_emergency_land.rs",
+            "read_verdict_body",
+            1,
+            "emergency-land evidence: an archived refusal can only add a restriction; an unreadable one refuses",
+        ),
+        (
             "review_classes.rs",
             "read_verdict_body",
             1,

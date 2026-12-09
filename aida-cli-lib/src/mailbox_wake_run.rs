@@ -430,12 +430,35 @@ pub(crate) struct ThreadState {
 
 impl ThreadState {
     pub(crate) fn open(state_root: &Path, thread: &str) -> Result<Self> {
+        let at = |name| std::fs::symlink_metadata(state_root.join(name)).ok();
+        Self::open_beside(state_root, thread, [at("watch.lock"), at("serve.lock")])
+    }
+
+    /// Wait for `thread.lock`, unless it is busy and one of the `watcher`'s own
+    /// locks: those are held for its lifetime, so the wait would not end.
+    // trace:TASK-4346 | ai:claude
+    fn open_beside(
+        root: &Path,
+        thread: &str,
+        watcher: [Option<std::fs::Metadata>; 2],
+    ) -> Result<Self> {
         use fs2::FileExt;
-        let dir = state_root.join(thread);
+        use std::os::unix::fs::MetadataExt;
+        let dir = root.join(thread);
         private_dir(&dir)?;
         let lock = lock_file(&dir.join("thread.lock"))?;
-        lock.lock_exclusive()
-            .context("locking the thread's mail-wake state")?;
+        if lock.try_lock_exclusive().is_err() {
+            let own = lock.metadata()?;
+            for (name, held) in ["watch.lock", "serve.lock"].into_iter().zip(watcher) {
+                anyhow::ensure!(
+                    held.is_none_or(|h| (h.dev(), h.ino()) != (own.dev(), own.ino())),
+                    "thread.lock is a hard link to the watcher's {name}; remove {}/thread.lock",
+                    dir.display()
+                );
+            }
+            lock.lock_exclusive()
+                .context("locking the thread's mail-wake state")?;
+        }
         Ok(Self { dir, _lock: lock })
     }
 
@@ -541,11 +564,13 @@ pub(crate) fn row_thread(entry: &AgentRegistryEntry) -> Option<String> {
         .map(|u| u.to_string())
 }
 
-/// Proof that this process is a project's running mail-wake watcher: only
+/// Proof that this process may run a project's mail-wake pass: only
 /// the holder of its exclusive `watch.lock` can construct one, and only it
 /// may read another session's inbox (an armed row's own).
 pub(crate) struct WatchLock {
     project: PathBuf,
+    // Release the serving lock before allowing another pass to acquire watch.lock.
+    serve: Option<std::fs::File>,
     _file: std::fs::File,
 }
 
@@ -559,8 +584,36 @@ impl WatchLock {
             .map_err(|_| anyhow::anyhow!("another mail-wake watcher owns this project"))?;
         Ok(Self {
             project: project.to_path_buf(),
+            serve: None,
             _file: file,
         })
+    }
+
+    // trace:TASK-4346 | ai:codex
+    fn start_serving(&mut self, state_root: &Path, timeout: Duration) -> Result<()> {
+        use std::io::ErrorKind::WouldBlock;
+        use std::time::Instant;
+
+        let path = state_root.join("serve.lock");
+        let file = lock_file(&path)?;
+        let regular = file.metadata()?.is_file();
+        anyhow::ensure!(regular, "{} must be a regular file", path.display());
+        let deadline = Instant::now() + timeout;
+        loop {
+            match fs2::FileExt::try_lock_exclusive(&file) {
+                Ok(()) => {
+                    self.serve = Some(file);
+                    return Ok(());
+                }
+                Err(err) if err.kind() == WouldBlock => {}
+                Err(err) => return Err(err).with_context(|| format!("locking {}", path.display())),
+            }
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                bail!("timed out locking {}", path.display());
+            }
+            std::thread::sleep(remaining.min(Duration::from_millis(10)));
+        }
     }
 
     /// The verified audience of the armed row at `row`, which must be a
@@ -602,9 +655,12 @@ pub(crate) struct RunOptions {
     pub(crate) once: bool,
 }
 
-/// The watcher loop. One watcher per project holds `watch.lock`.
+/// One watcher per project holds `watch.lock`. A lasting watcher also holds `serve.lock`.
 pub(crate) fn run(opts: &RunOptions) -> Result<()> {
-    let lock = WatchLock::acquire(&opts.state_root, &opts.project)?;
+    let mut lock = WatchLock::acquire(&opts.state_root, &opts.project)?;
+    if !opts.once {
+        lock.start_serving(&opts.state_root, Duration::from_secs(2))?;
+    }
     let own = crate::mailbox_view::own_audience();
     let queue = CodexQueue {
         codex: opts.codex.clone(),
@@ -704,7 +760,10 @@ fn watch_row(
     }
     drop(_namespace);
     let inbox = Inbox::from_audience(&handle, &audience, entry.role.as_deref());
-    let state = ThreadState::open(&opts.state_root, &thread)?;
+    // The files this watcher holds open, whatever their names point to now.
+    let serve = lock.serve.as_ref().map(|f| f.metadata()).transpose()?;
+    let held = [Some(lock._file.metadata()?), serve];
+    let state = ThreadState::open_beside(&opts.state_root, &thread, held)?;
     let mut ledger = match state.load()? {
         Some(ledger) => ledger,
         None => Ledger::new(&opts.project, &thread, &handle),
@@ -1007,7 +1066,7 @@ fn watcher_running(project: &Path) -> bool {
     let fd = unsafe {
         libc::openat(
             dir.as_raw_fd(),
-            c"watch.lock".as_ptr(),
+            c"serve.lock".as_ptr(),
             libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC,
         )
     };

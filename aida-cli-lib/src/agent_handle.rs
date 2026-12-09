@@ -1423,6 +1423,7 @@ mod tests {
     #[test]
     fn task_4334_mail_rows_use_resolvable_addresses_for_live_agents() {
         use crate::agent_registry_root::{agent_mail_rows, render_agent_mail_table};
+        use aida_core::mailbox_identity::valid_handle;
 
         let root = tempfile::tempdir().unwrap();
         let project = root.path();
@@ -1430,7 +1431,7 @@ mod tests {
         let now = Utc::now();
         for (id, name, seat) in [
             ("a", Some("worker-01"), Some(" Intake ")),
-            ("b", Some(" Worker-02 "), None),
+            ("b", Some("worker-02"), None),
             ("c", None, None),
             ("d", Some("worker-04"), Some("intake")),
             ("e", Some("implementer"), None),
@@ -1485,7 +1486,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             [
                 "seat:intake",
-                "Worker-02",
+                "worker-02",
                 "-",
                 "worker-04",
                 "-",
@@ -1494,16 +1495,26 @@ mod tests {
                 "seat:dispatch"
             ]
         );
+        let entries = agent_registry::load_entries(project);
         for row in json.as_array().unwrap() {
             let address = row["address"].as_str().unwrap();
             if address == "-" {
                 continue;
             }
+            let handle = row["handle"].as_str().unwrap();
+            let recorded_name = entries
+                .iter()
+                .filter_map(|(_, entry)| entry.name.as_deref())
+                .find(|name| name.trim() == handle)
+                .unwrap();
+            assert!(
+                valid_handle(recorded_name),
+                "{recorded_name:?} advertised as {address}"
+            );
             let resolved = directory.resolve_send(address, false).unwrap();
             assert_eq!(resolved.address, address);
             crate::mailbox_resolver::delivery_sidecar(&resolved, "test-message", 1, true).unwrap();
             if address.starts_with("seat:") {
-                let handle = row["handle"].as_str().unwrap();
                 let id = match handle {
                     "worker-01" => "a",
                     "worker-08" => "h",
@@ -1532,6 +1543,33 @@ mod tests {
         assert!(table.contains("Mail to seat:dispatch reaches 2 holders shown with that address."));
         assert!(!table.contains("Mail to seat:intake"));
         assert!(table.ends_with("Only agents on this host are listed.\n"));
+
+        let (_, mut agent) = entries
+            .into_iter()
+            .find(|(_, entry)| entry.id == "h")
+            .unwrap();
+        agent.name = Some(" worker-08 ".to_string());
+        agent_registry::write_entry(project, &agent).unwrap();
+        let listed_address = || {
+            let directory = crate::mailbox_resolver::RecipientDirectory::load(
+                project,
+                &project.join(".aida-store"),
+            )
+            .unwrap();
+            let rows = agent_mail_rows(project, &ctx, &directory, "test-host");
+            let json = serde_json::to_value(rows).unwrap();
+            assert_eq!(json[6]["handle"], "worker-08");
+            assert_eq!(json[6]["liveness"], "heartbeat");
+            json[6]["address"].as_str().unwrap().to_string()
+        };
+        let with_reservation = listed_address();
+        std::fs::remove_file(reservation_path(project, "worker-08")).unwrap();
+        let without_reservation = listed_address();
+        assert_eq!(
+            [with_reservation.as_str(), without_reservation.as_str()],
+            ["-", "-"],
+            "padded name with and without a reservation, respectively"
+        );
     }
 
     fn req<'a>(explicit: Option<&'a str>, sid: Option<&'a str>) -> HandleRequest<'a> {

@@ -919,6 +919,11 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         findings.extend(crate::loose_objects::scan(&project_root));
         findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
     }
+    let category = crate::landing_read_failures::CATEGORY;
+    if doctor_category_selected(opts.category.as_deref(), category)? {
+        findings.extend(crate::landing_read_failures::scan(&project_root));
+        findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
+    }
     // STORY-1699: stalled relay runs (opt-in append path, like disk-headroom).
     // trace:STORY-1699 | ai:claude
     if opts.category.is_some()

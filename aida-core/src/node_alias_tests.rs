@@ -506,6 +506,93 @@ fn bug_2876_replayed_descendant_recovers_by_rerunning() {
 }
 
 #[cfg(feature = "native")]
+fn bug_2876_disable_fetch(repo: &Path) {
+    run_git(repo, &["config", "remote.origin.uploadpack", "exit 1"]);
+}
+
+#[cfg(feature = "native")]
+fn bug_2876_kept_label_recovers_by_sync(rename: bool) {
+    use crate::git_ops;
+    let (hub, store) = bug_2876_diverged_origin();
+    let repo = store.path();
+    if rename {
+        home().save(repo).unwrap();
+        run_git(repo, &["add", NODE_ALIASES_TOML_REL]);
+        run_git(repo, &["commit", "-qm", "seed HOME"]);
+    }
+    set_hook(&BEFORE_ROLLBACK, |peer| {
+        crate::db::with_store_write_lock(peer, || {
+            let rejected = git_ops::head_sha(peer)?;
+            git_ops::pull_rebase_auto_merge(peer, "origin", "aida-store")?;
+            assert_ne!(git_ops::head_sha(peer)?, rejected);
+            bug_2876_disable_fetch(peer);
+            Ok(())
+        })
+        .unwrap();
+    });
+    let msg = mutate_cas(repo, "label node test", |map| {
+        if rename {
+            map.rename("HOME", "FJORD")
+        } else {
+            map.set("HOME", NODE_A)
+        }
+    })
+    .unwrap_err()
+    .to_string();
+    assert!(msg.contains("saved locally but not published"), "{msg}");
+    assert!(msg.contains("aida db sync --pull --push"), "{msg}");
+    assert!(!msg.contains("label was not saved"), "{msg}");
+
+    run_git(repo, &["config", "--unset", "remote.origin.uploadpack"]);
+    git_ops::pull_rebase_auto_merge(repo, "origin", "aida-store").unwrap();
+    let sha = git_ops::head_sha(repo).unwrap();
+    assert!(git_ops::push_exact(repo, "origin", &sha, "aida-store").unwrap());
+    let alias_ref = format!("aida-store:{NODE_ALIASES_TOML_REL}");
+    let published: NodeAliasMap =
+        toml::from_str(&run_git(hub.path(), &["show", &alias_ref])).unwrap();
+    let current = if rename { "FJORD" } else { "HOME" };
+    assert_eq!(published.current_label(NODE_A), Some(current));
+    assert_eq!(published.binding("HOME").unwrap().retired, rename);
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_kept_set_recovers_by_sync() {
+    bug_2876_kept_label_recovers_by_sync(false);
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_kept_rename_recovers_by_sync() {
+    bug_2876_kept_label_recovers_by_sync(true);
+}
+
+#[cfg(feature = "native")]
+#[test]
+fn bug_2876_kept_label_state_unknown_when_map_is_malformed() {
+    let (_hub, store) = bug_2876_diverged_origin();
+    set_hook(&AFTER_ROLLBACK, |peer| {
+        crate::db::with_store_write_lock(peer, || {
+            let path = NodeAliasMap::path(peer);
+            std::fs::create_dir_all(path.parent().unwrap())?;
+            std::fs::write(path, "[malformed")?;
+            run_git(peer, &["add", NODE_ALIASES_TOML_REL]);
+            run_git(peer, &["commit", "-qm", "peer wrote malformed map"]);
+            bug_2876_disable_fetch(peer);
+            Ok(())
+        })
+        .unwrap();
+    });
+    let msg = mutate_cas(store.path(), "label node test", |map| {
+        map.set("HOME", NODE_A)
+    })
+    .unwrap_err()
+    .to_string();
+    assert!(msg.contains("saved locally is unknown"), "{msg}");
+    assert!(msg.contains("aida node alias list"), "{msg}");
+}
+
+#[cfg(feature = "native")]
 #[test]
 fn bug_2876_detached_head_reports_local_refusal() {
     let (_hub, store) = bug_2876_diverged_origin();

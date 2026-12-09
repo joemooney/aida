@@ -85,9 +85,13 @@ pub(crate) fn agent_mail_rows(
         })
         .map(|agent| {
             let handle = ls_handle_cell(agent.name.as_deref());
-            let address = agent
-                .seat
+            // Inbox binding checks the recorded name as written. trace:TASK-4334 | ai:codex
+            let readable_handle = agent
+                .name
                 .as_deref()
+                .filter(|name| aida_core::mailbox_identity::valid_handle(name));
+            let address = readable_handle
+                .and(agent.seat.as_deref())
                 .and_then(aida_core::mailbox_identity::seat_address)
                 .filter(|seat| {
                     directory.resolve_send(seat, false).is_ok_and(|resolved| {
@@ -97,16 +101,17 @@ pub(crate) fn agent_mail_rows(
                     })
                 })
                 .or_else(|| {
+                    let handle = readable_handle?;
                     // Resolve both spellings so a reserved alias or ambiguous handle
                     // cannot be advertised as this agent's private inbox.
-                    [agent.id.as_str(), handle.as_str()]
+                    [agent.id.as_str(), handle]
                         .into_iter()
                         .all(|target| {
                             directory.resolve_send(target, false).is_ok_and(|resolved| {
                                 resolved.cohort.is_none() && resolved.address == handle
                             })
                         })
-                        .then(|| handle.clone())
+                        .then(|| handle.to_string())
                 })
                 .unwrap_or_else(|| "-".to_string());
             AgentMailRow {

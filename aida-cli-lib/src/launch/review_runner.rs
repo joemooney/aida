@@ -152,6 +152,7 @@ impl RunnerCall<'_> {
     pub(crate) fn resolve_vendor_on_path(&self, agent: &ReviewVendor) -> Result<Option<PathBuf>> {
         let roots = self.forbidden_writable_roots()?;
         let mut trusted_dir_err = None;
+        let mut untrusted_dir_err = None;
         for dir in std::env::split_paths(self.var("PATH").unwrap_or_default()) {
             let candidate = dir.join(agent.program);
             if !candidate.is_absolute() || !candidate.is_file() {
@@ -160,7 +161,11 @@ impl RunnerCall<'_> {
             let dir_untrusted = is_dir_untrusted(&dir, &roots);
             match self.validate_program_candidate(&candidate) {
                 Ok(real) => return Ok(Some(real)),
-                Err(_) if dir_untrusted => {}
+                Err(e) if dir_untrusted => {
+                    if untrusted_dir_err.is_none() {
+                        untrusted_dir_err = Some(e);
+                    }
+                }
                 Err(e) => {
                     if trusted_dir_err.is_none() {
                         trusted_dir_err = Some(e);
@@ -168,7 +173,7 @@ impl RunnerCall<'_> {
                 }
             }
         }
-        match trusted_dir_err {
+        match trusted_dir_err.or(untrusted_dir_err) {
             Some(e) => Err(e),
             None => Ok(None),
         }
@@ -1113,8 +1118,8 @@ fn check_owner_and_mode(
     let perm = mode & 0o7777;
     ensure!(
         owner == me || owner == system_owner,
-        "review runner {kind} has untrusted owner (uid {owner}, expected {me} or {system_owner}, mode 0o{perm:04o}): {}",
-        path.display()
+        "review runner {kind} has untrusted owner (owner uid {owner}, gid {group}, effective uid {me}, expected {me} or {system_owner}, mode 0o{perm:04o}): {:?}",
+        path.as_os_str()
     );
     let sticky_system = sticky_ancestor_allowed && owner == system_owner && (mode & 0o1000 != 0);
     if sticky_system {
@@ -1122,14 +1127,14 @@ fn check_owner_and_mode(
     }
     ensure!(
         mode & 0o002 == 0,
-        "review runner {kind} must not be world-writable (mode 0o{perm:04o}, uid {owner}, gid {group}): {}",
-        path.display()
+        "review runner {kind} must not be world-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
+        path.as_os_str()
     );
     let user_private_group = owner == me && private_gid == Some(group);
     ensure!(
         mode & 0o020 == 0 || user_private_group,
-        "review runner {kind} must not be group-writable (mode 0o{perm:04o}, uid {owner}, gid {group}): {}",
-        path.display()
+        "review runner {kind} must not be group-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
+        path.as_os_str()
     );
     Ok(())
 }
@@ -2845,6 +2850,7 @@ mod tests {
     // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
     #[test]
     fn bug2901_ac1_owner_and_mode_diagnostics_report_exact_path_mode_owner_and_keep_decisions() {
+        use std::os::unix::fs::PermissionsExt;
         let chk = |kind, p, uid, gid, mode, sticky| {
             check_owner_and_mode(
                 kind,
@@ -2858,24 +2864,103 @@ mod tests {
                 sticky,
             )
         };
-        // Refusal messages include exact path, masked 4-digit octal mode, owner uid, and gid.
-        let e_own = chk("executable", "/opt/bin/codex", 2000, 2000, 0o100755, false)
+        // Refusal messages include lossless path, 4-digit octal mode, owner uid, gid, and effective uid.
+        let e_own = chk("executable", "/opt/bin/codex", 2000, 2001, 0o100755, false)
             .unwrap_err()
             .to_string();
         assert!(e_own.contains("untrusted owner") && e_own.contains("/opt/bin/codex"));
-        assert!(e_own.contains("uid 2000, expected 1000 or 0, mode 0o0755"));
+        assert!(e_own.contains(
+            "owner uid 2000, gid 2001, effective uid 1000, expected 1000 or 0, mode 0o0755"
+        ));
 
-        let e_world = chk("executable", "/opt/bin/codex", 1000, 1000, 0o100757, false)
+        let e_world = chk("executable", "/opt/bin/codex", 0, 50, 0o100777, false)
             .unwrap_err()
             .to_string();
         assert!(e_world.contains("world-writable") && e_world.contains("/opt/bin/codex"));
-        assert!(e_world.contains("mode 0o0757, uid 1000, gid 1000"));
+        assert!(e_world.contains("mode 0o0777, owner uid 0, gid 50, effective uid 1000"));
 
         let e_grp = chk("ancestor directory", "/shared/tools", 0, 50, 0o40775, true)
             .unwrap_err()
             .to_string();
         assert!(e_grp.contains("group-writable") && e_grp.contains("/shared/tools"));
-        assert!(e_grp.contains("mode 0o0775, uid 0, gid 50"));
+        assert!(e_grp.contains("mode 0o0775, owner uid 0, gid 50, effective uid 1000"));
+
+        // Non-UTF-8 Unix path bytes are escaped losslessly; preflight keeps refusal when no safe candidate exists; npm native binary reports mode/uid.
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let raw = std::ffi::OsStr::from_bytes(b"/opt/bin/bad\xffcodex");
+            let e_bin = check_owner_and_mode(
+                "executable",
+                Path::new(raw),
+                1000,
+                1000,
+                0o100757,
+                1000,
+                0,
+                Some(1000),
+                false,
+            )
+            .unwrap_err()
+            .to_string();
+            assert!(
+                !e_bin.contains('\u{fffd}') && e_bin.contains("\\xFF"),
+                "{e_bin}"
+            );
+        }
+        let (co, bad_dir, ok_dir) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        script(bad_dir.path(), "codex", "#!/bin/sh\n");
+        std::fs::set_permissions(bad_dir.path(), std::fs::Permissions::from_mode(0o777)).unwrap();
+        let bad_only = vars(&[("PATH", &bad_dir.path().display().to_string())]);
+        let r_bad = RunnerCall {
+            agent: vendor("codex"),
+            ..call(co.path(), &bad_only)
+        };
+        assert!(r_bad
+            .resolve_vendor_on_path(vendor("codex").unwrap())
+            .unwrap_err()
+            .to_string()
+            .contains("world-writable"));
+        script(ok_dir.path(), "codex", "#!/bin/sh\n");
+        let both = vars(&[(
+            "PATH",
+            &format!("{}:{}", bad_dir.path().display(), ok_dir.path().display()),
+        )]);
+        let r_both = RunnerCall {
+            agent: vendor("codex"),
+            ..call(co.path(), &both)
+        };
+        assert!(r_both
+            .resolve_vendor_on_path(vendor("codex").unwrap())
+            .unwrap()
+            .is_some());
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            let npm = tempfile::tempdir().unwrap();
+            let js = npm.path().join("@openai/codex/bin/codex.js");
+            let nat = npm
+                .path()
+                .join("@openai/codex/vendor/x86_64-unknown-linux-musl/bin/codex");
+            for p in [&js, &nat] {
+                std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            }
+            std::fs::write(&js, "#!/usr/bin/env node\n").unwrap();
+            std::fs::write(&nat, "bin").unwrap();
+            std::fs::set_permissions(&nat, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let e_nat = codex_auth::resolve_native_program(&js)
+                .unwrap_err()
+                .to_string();
+            assert!(
+                e_nat.contains("0o0644")
+                    && e_nat.contains("owner uid")
+                    && e_nat.contains("effective uid"),
+                "{e_nat}"
+            );
+        }
 
         let e_sticky_parent = chk("ancestor directory", "/var/shared", 0, 0, 0o41777, false)
             .unwrap_err()

@@ -1320,19 +1320,12 @@ fn review_prepare(
             }
         }
         // What was reviewed and which agent ran, for the workbench. trace:STORY-3559 BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
-        let mut telemetry = serde_json::Map::new();
-        if let (Some(head), Some(base)) = (&bundle.head_ref, &bundle.merge_base) {
-            telemetry.insert("head_ref".into(), serde_json::json!(head));
-            telemetry.insert("merge_base".into(), serde_json::json!(base));
-        }
-        if let Some(ref name) = finder_agent_name {
-            if review_vendor_ext(name).is_ok() {
-                telemetry.insert("agent".into(), serde_json::json!(name));
-            }
-        }
-        if !telemetry.is_empty() {
-            report["runs"][0]["properties"]["aidaTelemetry"] = serde_json::Value::Object(telemetry);
-        }
+        attach_standard_sarif_telemetry(
+            &mut report,
+            bundle.head_ref.as_deref(),
+            bundle.merge_base.as_deref(),
+            finder_agent_name.as_deref(),
+        );
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {
             write_output(&project_root, path, &sarif_pretty)
@@ -7861,6 +7854,29 @@ pub(crate) fn fenced_suggestion(text: &str) -> String {
     let fence = "`".repeat(longest_run(&text, '`').max(2) + 1);
     let body = text.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
+}
+
+// Attach standard-SARIF range and agent metadata for the Review Workbench.
+// trace:STORY-3559 BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+pub(crate) fn attach_standard_sarif_telemetry(
+    report: &mut serde_json::Value,
+    head_ref: Option<&str>,
+    merge_base: Option<&str>,
+    finder_agent_name: Option<&str>,
+) {
+    let mut telemetry = serde_json::Map::new();
+    if let (Some(head), Some(base)) = (head_ref, merge_base) {
+        telemetry.insert("head_ref".into(), serde_json::json!(head));
+        telemetry.insert("merge_base".into(), serde_json::json!(base));
+    }
+    if let Some(name) = finder_agent_name {
+        if review_vendor_ext(name).is_ok() {
+            telemetry.insert("agent".into(), serde_json::json!(name));
+        }
+    }
+    if !telemetry.is_empty() {
+        report["runs"][0]["properties"]["aidaTelemetry"] = serde_json::Value::Object(telemetry);
+    }
 }
 
 // trace:STORY-3120 | ai:antigravity
