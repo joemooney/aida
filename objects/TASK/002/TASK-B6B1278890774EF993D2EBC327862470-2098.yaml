@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T10:37:29.755894604Z
+modified_at: 2026-12-09T10:45:20.635346574Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1103,6 +1103,13 @@ comments:
   created_at: 2026-12-09T10:37:29.755886809Z
   modified_at: 2026-12-09T10:37:29.755886809Z
   session_id: 01a25a347537
+- id: 01a25a68-6533-7ef1-a214-6f2fdf8654ec
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 03:50 MST (claude-advisor), PR 5575 at b1f9088b098b (TASK-4274 S6), after its one fix round: the remaining finding (pr_emergency_land.rs:390-408, a legacy 7-character archive filename that shares its prefix with the live head is read as contradictory) is NOT blocking. It is reachable only when two commits of the same PR share a 7-hex-digit prefix (about 1 in 268 million per pair), and it fails closed: the deputy asks for terminal confirmation; nothing is lost and no authority is widened. It is deferred as a follow-up on TASK-4274 (use the validated body SHA to tell compatible short filenames apart; pre-lift regression with the short filename). Because this is emergency-land code, a clean independent review is still required: a re-review at this head with this ruling, approving if nothing else blocks.'
+  created_at: 2026-12-09T10:45:20.635346574Z
+  modified_at: 2026-12-09T10:45:20.635346574Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
