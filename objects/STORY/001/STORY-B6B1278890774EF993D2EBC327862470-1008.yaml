@@ -1,5 +1,6 @@
 id: 01a25bf9-d6f9-72d2-8528-6ce8b31be122
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1008
+agreed_id: STORY-3853
 title: 'Review PR-5605: [AI:claude] chore(integration): an unreadable build directory no longer counts as fully sized [promotion 139] (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-139`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25c16-8bf8-7a92-b58d-25a0b22e18ca
+  author: joe
+  timestamp: 2026-12-09T18:35:11.224913905Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6fdbf116f435bab21e5135e47c9fcb391fb2b95b
   branch: integration
