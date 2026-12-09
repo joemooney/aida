@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930330Z
-modified_at: 2026-12-08T14:24:54.348141849Z
+modified_at: 2026-12-09T19:26:38.269353128Z
 req_type: Story
 tags:
 - containment
@@ -56,6 +56,46 @@ comments:
   modified_at: 2026-12-08T14:24:54.348141849Z
   session_id: 01a2560a-3738-7be2-94ee-f73b5e3faf1b
   harness_version: 2.1.339 (Claude Code)
+- id: 01a25c45-a782-71b1-aa1a-3917e41846d1
+  author: joe
+  content: |
+    DESIGN SKETCH (product seat aida-38, 2026-12-09 12:35 MST), STORY-3597: image paste in attended contained Claude seats. For advisor signoff, then Joe's yes. No code before both.
+
+    ## What a contained Claude seat is today (main b62a66369a8)
+    - Posture "aida" for Claude = Claude Code's own sandbox: aida passes `--setting-sources project --settings <json>` (containment.rs ~774, ~1485): sandbox.enabled, failIfUnavailable, allowUnsandboxedCommands=false, no allowUnixSockets. Only Bash commands are sandboxed; the Claude process, its hooks and MCP servers run on the host.
+    - Probe from a Claude Code Bash sandbox on the iMac: `socket(AF_UNIX)` -> EPERM, AF_INET ok. So X11 (path /tmp/.X11-unix/X1 and abstract @/tmp/.X11-unix/X1), D-Bus, PipeWire, Pulse and any Wayland socket are all unreachable from sandboxed commands. Xorg runs -nolisten tcp. This host has no wayland-* socket.
+    - Two other contained forms run the whole Claude process in bwrap: `os_wrap` (tmpfs /tmp, but NO net unshare, so the abstract X socket stays reachable) and the shared wrapper (`[contained.vendors] claude = "aida"`). #5347 already gives them nothing (program != claude binary).
+
+    ## The answers the story asks for
+    1. Hooks and MCP. MCP is off by default (--strict-mcp-config). Hooks come from the worktree's `.claude/settings.json` and run outside the sandbox with Claude's env; aida cannot withhold variables from hooks alone. Withholding DISPLAY is not a boundary for them anyway: any host process of the user can connect to the abstract X socket and read /run/user/1000/gdm/Xauthority. The real gap: `write_allow_rules` (contained_boundary.rs ~94-108) lets a contained agent Edit/Write its own `.claude/settings.json` and `.mcp.json`, i.e. author a hook that runs unsandboxed. That is a containment hole TODAY, independent of display, and it is the precondition below.
+    2. XDG_RUNTIME_DIR is forwarded to every seat (profile.rs ~96). Its sockets (bus, pipewire-0, pulse/native, gdm/Xauthority) are reachable by the Claude process and hooks today and unreachable from sandboxed Bash (no AF_UNIX). Forwarding the display variables adds no reachability for sandboxed commands.
+    3. Socket test cannot run or fails: no display variables, and one launch line says why ("image paste off in this seat: <reason>").
+
+    ## The rule (slice 1)
+    An attended Claude seat (same attended test as #5347: foreground TTY, fresh, not --bg/-p/reviewer/lane/headless) with posture "aida" via Claude Code's sandbox gets DISPLAY, WAYLAND_DISPLAY, XAUTHORITY only if ALL hold, checked at launch from the exact settings aida generates:
+    a. the generated settings have sandbox.enabled, failIfUnavailable, allowUnsandboxedCommands=false, and no allowUnixSockets/allowAllUnixSockets;
+    b. the worktree's `.claude/settings.json` and `.claude/settings.local.json` (what --setting-sources project loads) contain no sandbox.network unix-socket key and no sandbox.enabled=false;
+    c. the generated permissions deny Edit/Write of `.claude/**` and `.mcp.json` (precondition S0);
+    d. a socket probe under Claude Code's sandbox runtime with these settings returns EPERM for AF_UNIX, cached per host + Claude Code version (re-run when either changes); if the runtime cannot be invoked directly, the fact is unknown.
+    Any unknown, error or mismatch: none. os_wrap, the shared wrapper, Codex and every non-attended launch: none (unchanged).
+
+    ## Setting
+    `~/.aida/agents.toml`: `[agents] paste_images = true|false`, default true. A project file can only turn it off, read from the trusted default branch (the bypass_confirm.rs ~30-80 pattern: a project `true` is ignored).
+
+    ## Slices
+    - S0 (security, prerequisite, Claude lane): contained Claude seats deny Edit/Write to `.claude/**` and `.mcp.json`; test that a contained seat's generated permissions carry the deny and a write attempt is refused. Separate bug if the advisor prefers.
+    - S1: rule a-d + the setting + launch notice; tests: attended contained on (all facts proven), each fact missing -> off, project off wins, project on ignored, headless/--bg/reviewer/os_wrap -> off.
+    - S2: Joe pastes an image in a real `aida agent new claude` contained seat (X11 on the iMac); Wayland noted untested unless a host has it.
+
+    ## Open (sketch for S1 must settle)
+    - Does Claude Code merge a project `sandbox.network.allowUnixSockets` with the --settings JSON? Rule b refuses it either way.
+    - Does Claude Code reload settings mid-session? S0's deny makes it moot for agent edits.
+    - How to invoke Claude Code's sandbox runtime for probe d without a model call; if impossible, d is "unknown" and S1 must propose another proof or ship off.
+    - Not in scope (listed only): EDITOR, VISUAL, BROWSER, TERM_PROGRAM.
+  created_at: 2026-12-09T19:26:38.269353128Z
+  modified_at: 2026-12-09T19:26:38.269353128Z
+  session_id: 01a25bf7-4f35-7801-b5de-72a904999613
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
   author: dirtlab
