@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T08:09:02.649610904Z
+modified_at: 2026-12-09T08:46:06.296760927Z
 req_type: Bug
 tags:
 - codex
@@ -150,6 +150,12 @@ comments:
   modified_at: 2026-12-09T08:09:02.649610904Z
   session_id: 01a259cdddfb
   harness_version: codex-cli 0.167.0
+- id: 01a259fb-39d8-7930-a5f1-38ef226169ae
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2909-cron-restart` at head `09684530e0688cd13a237461679e5ebf6e0059bd`.'
+  created_at: 2026-12-09T08:46:06.296756583Z
+  modified_at: 2026-12-09T08:46:06.296756583Z
+  session_id: 01a259cdddfb
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
