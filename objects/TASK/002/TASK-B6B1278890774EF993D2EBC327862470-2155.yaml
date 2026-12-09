@@ -17,12 +17,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:09:07.181395371Z
-modified_at: 2026-12-09T09:19:49.620182751Z
+modified_at: 2026-12-09T09:43:53.127739930Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:16c4ab0b
 - deferred-comment:finding-hash:31229f17
+- deferred-comment:finding-hash:34ecd9b0
 - deferred-comment:finding-hash:391f41cb
+- deferred-comment:finding-hash:6f056179
+- deferred-comment:finding-hash:71762fc8
 - deferred-comment:finding-hash:9437e756
 - deferred-comment:finding-hash:cc962f1b
 - deferred-comment:finding-hash:e0ef170d
@@ -353,6 +356,42 @@ comments:
   modified_at: 2026-12-09T09:19:49.620182751Z
   session_id: 01a25a000f11
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25a30-1f29-79b2-89b0-ff90ea62de12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71762fc8
+
+    from-review:PR-5576
+    Reviewed sha: 7ccdf1de1513592d76325ddf6150ec1a5feb69be
+
+    A commit step can finish inside the last pass while the watcher still forces the signal exit. AC2 says ‘after the step the signal takes the effect and gives the exit status it has today,’ and the PR claims ‘if the step has returned, the watcher does not raise.’ At aida-cli-lib/src/exit_step.rs:78–82, run restores the signal mask before dropping the stop sender. If the step returns after SIGINT and the launcher thread is descheduled during or just after mask restoration, the final watcher poll at :45–53 still sees Empty and raises SIGINT with the default disposition. That bypasses finish and can replace the session's own status even though the commit step already returned before the poll. Publish completion before mask restoration and describe the remaining return-to-publication window. Pinned integration 31f6f5f72d905463adadc56f24a4ede62437069e always forced the signal in this case, so this is a partial miss of the claim.
+  created_at: 2026-12-09T09:43:52.873672718Z
+  modified_at: 2026-12-09T09:43:52.873672718Z
+  session_id: 01a25a2dbfaa
+- id: 01a25a30-1fa8-7e80-a26e-294f023b0894
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f056179
+
+    from-review:PR-5576
+    Reviewed sha: 7ccdf1de1513592d76325ddf6150ec1a5feb69be
+
+    The new last-pass child has no external deadline. At aida-cli-lib/src/exit_step.rs:484–493, Command::status waits indefinitely for a fixture that intentionally hangs. If signal handling fails to count the triggering SIGINT, or if the forced raise is removed, the last_pass_sighup child keeps waiting on RELEASE and the test never reports the failure. The returning hook's wait at :264–266 is also unbounded. Give the fixture a parent-side deadline that kills and reaps the child and reports the last state. The existing integration fixture has a 20-second child wait and cleanup for corresponding hang cases.
+  created_at: 2026-12-09T09:43:53.000782151Z
+  modified_at: 2026-12-09T09:43:53.000782151Z
+  session_id: 01a25a2dbfaa
+- id: 01a25a30-2027-7643-8a41-344e331a6a1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34ecd9b0
+
+    from-review:PR-5576
+    Reviewed sha: 7ccdf1de1513592d76325ddf6150ec1a5feb69be
+
+    The returning fixture uses a sleep in place of a stop-channel handshake. At aida-cli-lib/src/exit_step.rs:261–268 and :294–297, RETURNED is set before the closure returns and before run drops its sender at :82. A delayed or paused caller can miss the 500 ms sleep and produce a false SIGINT failure on correct channel-handling code. Synchronize the hook on the actual completion publication with the fixture deadline, and update the after_kill comment at :283 to match the new returning variant.
+  created_at: 2026-12-09T09:43:53.127735852Z
+  modified_at: 2026-12-09T09:43:53.127735852Z
+  session_id: 01a25a2dbfaa
 history:
 - id: 01a25558-b6d6-78a2-9b71-d67f695481b5
   author: joe
