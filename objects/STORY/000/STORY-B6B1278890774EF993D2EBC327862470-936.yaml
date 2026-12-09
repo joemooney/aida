@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T01:35:28.274363579Z
+modified_at: 2026-12-09T01:52:07.698271323Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:48dd2901
 - deferred-comment:finding-hash:56806057
 - deferred-comment:finding-hash:6db7ba1e
+- deferred-comment:finding-hash:70283007
 - deferred-comment:finding-hash:726a0ece
 - deferred-comment:finding-hash:80c55a8a
 - deferred-comment:finding-hash:916607c1
@@ -335,6 +336,18 @@ comments:
   modified_at: 2026-12-09T01:35:28.274363579Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25880-3812-7f23-9677-c1cc4cfbc799
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:70283007
+
+    from-review:PR-5527
+    Reviewed sha: a6804f411967971c1e9885bc775e9d953e0bc4a3
+
+    Preserve waiver eligibility when a reviewer types after choosing SARIF-only during the first eligibility check. AC2 says the dialog 'lets the reviewer choose between' a waiver and a SARIF-only dismissal using the same rationale. On an eligible Rust finding, hold the first preview response, choose SARIF-only, then type and release the response. review_workbench.html:5307–5308 starts no replacement request in SARIF mode, and line 5295 discards the initial eligible result because the text changed. The waiver stays disabled and the reviewer must reopen the dialog to switch. Retain the explicit SARIF selection while accepting eligibility independently from text-specific preview content, or refresh eligibility with the current text. Pinned main b31978706c8b83743a7e9f9acc52f4d1bdc89ce7 has separate actions, so this is a partial delivery of the new combined choice rather than a regression in the old action. The same combined-dialog edge exists at 9f0d2708f41c8f2f051ef1af7220aa8c1fb85ffc.
+  created_at: 2026-12-09T01:52:07.698266882Z
+  modified_at: 2026-12-09T01:52:07.698266882Z
+  session_id: 01a2587dc76d
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
