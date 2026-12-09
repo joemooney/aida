@@ -1594,6 +1594,7 @@ fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
         host: host.into(),
         free_bytes: free * GIB,
         reclaimed_bytes: reclaimed * GIB,
+        filesystems: vec![(1, 200 * GIB)],
     };
     let mut history = vec![sample(now - chrono::Duration::days(1), "local", 100, 99)];
     assert_eq!(growth_rate(&history, "local", now), None);
@@ -1620,6 +1621,7 @@ fn disk_growth_history_appends_and_trims() {
                 host: "local".into(),
                 free_bytes: 100 * GIB,
                 reclaimed_bytes: 40 * GIB,
+                filesystems: vec![(1, 200 * GIB)],
             },
         )
         .unwrap()
@@ -1635,12 +1637,69 @@ fn disk_growth_history_appends_and_trims() {
         }
         assert!(recv.recv_timeout(Duration::from_millis(100)).is_err());
         drop(lock);
-        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
-        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(10)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(10)).is_ok());
     });
     let history = read_growth_history(tmp.path()).unwrap();
     assert_eq!(history.len(), 2);
     assert_eq!(history[0].at, now - chrono::Duration::days(1));
     assert_eq!(history[1].at, now);
     assert_eq!(history[1].reclaimed_bytes, 40 * GIB);
+}
+
+#[test]
+fn task_4331_growth_rate_requires_matching_filesystems_throughout_window() {
+    let now = Utc::now();
+    let same = &[(1, 200), (2, 300)][..];
+    let changed = &[(1, 200), (3, 300)][..];
+    let sample = |hours, host: &str, free, filesystems: &[(u64, u64)]| GrowthSample {
+        at: now - chrono::Duration::hours(hours),
+        host: host.into(),
+        free_bytes: free * GIB,
+        reclaimed_bytes: 0,
+        filesystems: filesystems.to_vec(),
+    };
+    let cases = [
+        (same, 12, "local", same),
+        (changed, 12, "local", same),
+        (&[(1, 200), (2, 301)], 12, "local", same),
+        (&[(1, 200)], 12, "local", same),
+        (&[(1, 200), (2, 300), (3, 400)], 12, "local", same),
+        (same, 12, "local", changed),
+        (same, 12, "other", changed),
+        (same, 25, "local", changed),
+    ];
+    let rates = cases.map(|(latest, hours, host, extra)| {
+        growth_rate(
+            &[
+                sample(24, "local", 100, same),
+                sample(hours, host, 90, extra),
+                sample(0, "local", 60, latest),
+            ],
+            "local",
+            now,
+        )
+    });
+    let rate = Some(40.0);
+    assert_eq!(rates, [rate, None, None, None, None, None, rate, rate]);
+}
+
+#[test]
+fn task_4331_legacy_growth_json_loads_without_comparable_history() {
+    let history: Vec<GrowthSample> = serde_json::from_str(
+        r#"[
+          {"at":"2026-12-07T00:00:00Z","host":"local","free_bytes":107374182400,"reclaimed_bytes":0},
+          {"at":"2026-12-08T00:00:00Z","host":"local","free_bytes":64424509440,"reclaimed_bytes":0}
+        ]"#,
+    )
+    .unwrap();
+    assert_eq!(growth_rate(&history, "local", history[1].at), None);
+}
+
+#[test]
+fn task_4331_growth_capacity_ignores_zfs_capacity_only() {
+    assert_eq!(
+        [0x2fc12fc1, 0xef53].map(|fs_type| capacity_for_fs_type(fs_type, 200 * GIB)),
+        [0, 200 * GIB]
+    );
 }

@@ -927,12 +927,40 @@ pub(crate) fn save_guard_state(main_root: &Path, state: &GuardState) -> Result<(
 }
 
 // trace:TASK-HOME-2123 | ai:codex
+// trace:TASK-4331 | ai:codex
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct GrowthSample {
     pub at: DateTime<Utc>,
     pub host: String,
     pub free_bytes: u64,
     pub reclaimed_bytes: u64,
+    #[serde(default)]
+    pub filesystems: Vec<(u64, u64)>,
+}
+
+pub(crate) fn growth_capacity(_path: &Path, capacity: u64) -> u64 {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        if let Ok(path) = std::ffi::CString::new(_path.as_os_str().as_bytes()) {
+            let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
+            // SAFETY: path is NUL-terminated and stats is writable.
+            if unsafe { libc::statfs(path.as_ptr(), &mut stats) } == 0 {
+                return capacity_for_fs_type(stats.f_type as i64, capacity);
+            }
+        }
+    }
+    capacity
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn capacity_for_fs_type(fs_type: i64, capacity: u64) -> u64 {
+    // Available pool space contributes to ZFS's reported capacity.
+    if fs_type == 0x2fc12fc1 {
+        0
+    } else {
+        capacity
+    }
 }
 
 const GROWTH_HISTORY_LIMIT: usize = 1024;
@@ -1006,6 +1034,13 @@ pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Ut
         .filter(|row| row.at <= cutoff)
         .max_by_key(|row| row.at)
         .filter(|row| cutoff - row.at <= hour)?;
+    if latest.filesystems.is_empty()
+        || local
+            .clone()
+            .any(|row| row.at >= baseline.at && row.filesystems != latest.filesystems)
+    {
+        return None;
+    }
     let reclaimed: i128 = local
         .filter(|row| row.at > baseline.at && row.at <= latest.at)
         .map(|row| i128::from(row.reclaimed_bytes))
