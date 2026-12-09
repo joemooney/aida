@@ -19,6 +19,9 @@ modified_at: 2026-12-09T20:56:36.416669161Z
 req_type: Bug
 tags:
 - containment
+- deferred-comment:finding-hash:2a454255
+- deferred-comment:finding-hash:e547ee33
+- deferred-comment:finding-hash:fc7b83ff
 - security
 - track:main
 relationships:
@@ -82,6 +85,42 @@ comments:
   modified_at: 2026-12-09T20:45:51.042475802Z
   session_id: 01a25c506bf4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25c93-9c8c-7be1-bdb7-ae0a43366625
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a454255
+
+    from-review:BUG-2911
+    Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
+
+    BUG-2911 acf43a20, signed scope: protect every in-root hook command path or refuse unresolved commands. At contained_boundary.rs:216–243, slash filtering assumes any slashless word comes from PATH. A supported interpreter’s project-relative script operand can be a basename and is then omitted from both deny layers. Shell constructs that change resolution context can likewise be accepted as though each word were a literal path relative to the worktree. The pinned base has no hook-target denies, so this is incomplete claimed coverage. Resolve only a closed command grammar with explicit operand and working-directory semantics, and refuse the remaining command forms.
+  created_at: 2026-12-09T20:51:47.468120014Z
+  modified_at: 2026-12-09T20:51:47.468120014Z
+  session_id: 01a25c91236c
+- id: 01a25c93-9d0b-7d01-8085-2b799140db21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc7b83ff
+
+    from-review:BUG-2911
+    Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
+
+    BUG-2911 acf43a20, signed scope: resolved hook and configuration paths must be protected or fail closed. At contained_boundary.rs:159–164 and :177–185, a missing leaf under a symlinked ancestor yields only the supplied spelling, even when that ancestor resolves inside the write root. The canonical destination then has no deny entry if the leaf is created later. The hook branch also treats every metadata error as absence. The pinned base has no hook-target denies. Resolve through existing ancestors and distinguish genuine absence from resolution errors, refusing when the effective path is unknown.
+  created_at: 2026-12-09T20:51:47.595612078Z
+  modified_at: 2026-12-09T20:51:47.595612078Z
+  session_id: 01a25c91236c
+- id: 01a25c93-9d8b-7d00-b6b7-dd3f9891061a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e547ee33
+
+    from-review:BUG-2911
+    Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
+
+    Deferred follow-up: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED and recommends a different seat even when the error is unrelated to permissions. Keep the path and original error for all failures, and attach the containment guidance to permission and read-only filesystem errors.
+  created_at: 2026-12-09T20:51:47.723382570Z
+  modified_at: 2026-12-09T20:51:47.723382570Z
+  session_id: 01a25c91236c
 - id: 01a25c96-57c8-7243-9fa3-7cea2e00176b
   author: aida-publication-done
   content: Implementer push 3fc8b7bad0f1 declared this spec complete for its scope; Done until it lands.
