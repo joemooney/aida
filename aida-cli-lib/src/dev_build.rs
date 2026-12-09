@@ -710,7 +710,7 @@ impl std::fmt::Display for PromotionRefused {
 
 impl std::error::Error for PromotionRefused {}
 
-pub(crate) fn unreadable_promotion_policy(why: String) -> PromotionRefused {
+fn unreadable_promotion_policy(why: String) -> PromotionRefused {
     PromotionRefused(format!(
         "the project's landing policy cannot be read: {why}. The live binary stays where it is. \
          Use `aida dev build --no-promote` to build without promoting."
@@ -731,6 +731,14 @@ pub(crate) trait BuildSteps {
         sha: Option<&str>,
     ) -> Result<Option<String>, PromotionRefused> {
         green_main_refusal(repo, sha)
+    }
+    /// The landing policy whose warnings are shown before the build.
+    // trace:TASK-4364 | ai:claude
+    fn landing_policy(
+        &mut self,
+        repo: &Path,
+    ) -> Result<crate::landing_policy::LandingPolicy, String> {
+        crate::landing_policy::load_for_merge(repo)
     }
     /// `[landing] promote_live_binary_from` for `repo`.
     // trace:STORY-2897 | ai:claude
@@ -879,7 +887,7 @@ pub(crate) fn run_dev_build_with(
             // Every live promotion (main or integration) answers to
             // `[landing] promote_live_binary_from`; checked now to fail fast,
             // and again for the staged SHA before the swap. trace:STORY-2897 | ai:claude
-            match crate::landing_policy::load_for_merge(&layout.repo) {
+            match steps.landing_policy(&layout.repo) {
                 Ok(policy) => {
                     for w in policy.warnings {
                         writeln!(out, "warning: {w}")?;
@@ -890,7 +898,7 @@ pub(crate) fn run_dev_build_with(
                     "warning: the project's landing policy cannot be read: {}",
                     why.replace(['\r', '\n'], " ")
                 )?,
-                Err(_) => {}
+                Err(why) => return Err(unreadable_promotion_policy(why).into()),
             }
             if provisional.is_none() {
                 if let Err(why) = ci_gate(layout, steps, state.head.as_deref(), out)? {

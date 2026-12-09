@@ -973,5 +973,11 @@ fn task_2161_unreadable_required_policy_refuses_either_ci_read() {
         assert!(!decision.allowed(), "{reason}");
         assert!(reason.contains(short(commit)), "{reason}");
         assert!(reason.contains(&why), "{reason}");
+        // trace:TASK-4364 | ai:claude
+        let refusal = decision.refusal().unwrap();
+        for once in ["live binary stays where it is", "--no-promote"] {
+            assert!(!reason.contains(once), "{reason}");
+            assert_eq!(refusal.matches(once).count(), 1, "{refusal}");
+        }
     }
 }

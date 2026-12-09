@@ -347,8 +347,25 @@ pub(crate) fn containment_admission_in(
     root: &Path,
     vendor: &str,
 ) -> Result<Result<ContainmentPosture>> {
-    let setting = crate::agent_config::load_contained_vendor(root, vendor)?;
-    if setting.is_none() && vendor == crate::vendors::native_setup::KEY {
+    // This vendor refuses without a setting, so a failed read names its cause.
+    // The others keep their default posture. trace:TASK-4366 | ai:claude
+    let needs_setting = vendor == crate::vendors::native_setup::KEY;
+    let setting = if needs_setting {
+        let body = crate::trusted_config::trusted_default_branch_sha(root)
+            .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+            .transpose()
+            .map_err(|why| {
+                anyhow::anyhow!(
+                    "the trusted containment policy for `{vendor}` could not be read; \
+                     refusing to launch: {why}"
+                )
+            })?
+            .flatten();
+        crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?
+    } else {
+        crate::agent_config::load_contained_vendor(root, vendor)?
+    };
+    if setting.is_none() && needs_setting {
         let branch = crate::forge::default_branch_of(root);
         if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &branch) {
             anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
