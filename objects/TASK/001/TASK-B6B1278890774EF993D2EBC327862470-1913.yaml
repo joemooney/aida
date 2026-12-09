@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T00:15:05.807416372Z
+modified_at: 2026-12-09T00:58:31.946493582Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -232,6 +232,27 @@ comments:
   modified_at: 2026-12-09T00:10:01.561912008Z
   session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2584f-26e4-7372-9861-dd86a947af9b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6e1f1c0faf5fd464b3154378ae4a00c184fdd95d (origin/main). Reviewed the uncommitted native-seat diff and checked for untracked additions. The only modified file is aida-cli-lib/src/bounded_process.rs, blob 404027892b73d25b7cf6dc2729bd65c8ffa0e182, 168 insertions and 31 deletions.
+
+    AC1: [evidence: behavioral-test] task_4042_reaped_state_refuses_cleanup_signals exercises ECHILD and the timeout fallback path at bounded_process.rs:533. Inspection of bounded_process.rs:220 confirms WNOWAIT, WNOHANG and EINTR retry and the error path at line 437.
+    AC2: [evidence: behavioral-test] task_4042_group_kill_precedes_reap observes the original leader as a zombie of the test process at the signal hook, then checks the leader was reaped and the helper stopped. With main's reap-first order the test fails with “leader was reaped before group kill” (exit 101).
+    AC3: [evidence: behavioral-test] task_4042_reaped_state_refuses_cleanup_signals drives the cap signal path after the runner reaps and after ECHILD. The timeout, cap and pipe-deadline sends and the final wait share the same lock at bounded_process.rs:220, :245 and :258. Pipe waits and poll sleeps occur outside that lock.
+    AC4: [evidence: behavioral-test] task_4042_normal_exit_and_timeout_reap_the_leader checks stdout, exit code, timeout stderr and that both leader PIDs are gone at bounded_process.rs:551.
+    AC5: [evidence: manual-inspection] Walked the signal targets and compared the discovery calls to origin/main. The forwarding tree walk still uses the leader's spawned PID at bounded_process.rs:187 and :417. Helpers in another group or session may survive once they escape that walk.
+    AC6: [evidence: behavioral-test] The bounded_process and forwarded_signals filters include the original inherited-pipe regression and the original terminal signal forwarding regression. The pipe deadlines, byte cap, backoff and stderr collection are still set at the original call sites. Non-Unix still uses Child::try_wait and the same kill/wait behavior on error or timeout.
+
+    Probe findings. The wait and signal paths use the same spawned PID, with no text normalization in production. The procfs test parses the state and parent fields from after the final process-name delimiter. Zero, one or both pipes may be left open, and both reader cap paths go through the same state. The regression and shared state tests exercise leader exit before pipe EOF, a cap reached after reap and a child previously reaped outside the runner. The separate-waiter check closes signal paths on observed ECHILD. An external waiter racing a successful wait observation is outside this lock. No authority or gate changes are in the diff.
+
+    Lane evidence. The combined filter ran five tests and all four bounded-process tests passed. The existing SIGINT forwarding test failed in the same way against main and the patch. A temporary read-only probe on main measured SIGINT ignored=true and blocked=0 before the handler was installed. The handler preserves SIG_IGN by design and the native Cargo job inherits it. Removed the temporary probe and verified the working file's blob matches the tested patch. CI guards passed 56, gate paths and registry passed 80, formatting and ratchet coverage passed, Python structural guards passed seven, and the fast tier passed all 48 gates.
+  created_at: 2026-12-09T00:58:31.946493582Z
+  modified_at: 2026-12-09T00:58:31.946493582Z
+  session_id: 01a2582724d1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
