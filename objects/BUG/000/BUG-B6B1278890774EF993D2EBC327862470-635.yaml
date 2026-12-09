@@ -17,21 +17,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T21:33:53.475195221Z
+modified_at: 2026-12-09T21:38:51.702430058Z
 req_type: Bug
 tags:
 - area:review-engine
 - deferred-comment:finding-hash:0c015d7d
 - deferred-comment:finding-hash:167ec257
+- deferred-comment:finding-hash:20ee8928
 - deferred-comment:finding-hash:29d5c0a8
 - deferred-comment:finding-hash:31ccef8f
 - deferred-comment:finding-hash:3f4e3bde
 - deferred-comment:finding-hash:45507fcb
 - deferred-comment:finding-hash:46b7106b
 - deferred-comment:finding-hash:569d3682
+- deferred-comment:finding-hash:587e12c7
 - deferred-comment:finding-hash:6f91c341
 - deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
+- deferred-comment:finding-hash:812940c5
 - deferred-comment:finding-hash:c984c9f5
 comments:
 - id: 01a25707-0e99-7612-911f-60a16d543307
@@ -357,6 +360,42 @@ comments:
   created_at: 2026-12-09T21:33:53.475191861Z
   modified_at: 2026-12-09T21:33:53.475191861Z
   session_id: 01a25c837a21
+- id: 01a25cbe-b3b5-7d11-ab56-202b7bce3f48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:587e12c7
+
+    from-review:PR-5609
+    Reviewed sha: 6881c4347926d09381eb1d7b99652571965c2b49
+
+    Deferred follow-up 3f4e3bde, aida-cli-lib/src/review_prepare.rs:5547–5561. AC1(a) calls for a retry “bounded within the existing per-chunk timeout/attempt budget.” With a 15-minute allowance, an initial valid process exit with malformed output at minute 14 and a repair taking another 14 minutes consume 28 minutes before any split. The pinned base b644f7fef0632256b4a419c95886529aa5889946 ended that chunk at the original output rejection. Share the original chunk deadline with the repair and split calls. The advisor deferred the remaining elapsed allowance.
+  created_at: 2026-12-09T21:38:51.445749718Z
+  modified_at: 2026-12-09T21:38:51.445749718Z
+  session_id: 01a25cbc6da1
+- id: 01a25cbe-b436-71d2-8a5c-f5566bbbf824
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20ee8928
+
+    from-review:PR-5609
+    Reviewed sha: 6881c4347926d09381eb1d7b99652571965c2b49
+
+    Deferred follow-up 733d2b86, aida-cli-lib/src/review_prepare.rs:5547–5551. A retryable nonzero exit with stdout counts its input, then a successful retry counts both streams. The initial stdout byte count is lost at aida-cli-lib/src/launch/review_runner.rs:928–934, and an invocation refused before spawn can still count the entire input. The pinned base counted one prepared prompt and only accepted output. Measure at the runner I/O boundary or label the telemetry as an estimate. The advisor deferred launch-accurate byte accounting.
+  created_at: 2026-12-09T21:38:51.574167457Z
+  modified_at: 2026-12-09T21:38:51.574167457Z
+  session_id: 01a25cbc6da1
+- id: 01a25cbe-b4b6-7ff2-bef7-43a5781d958f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:812940c5
+
+    from-review:PR-5609
+    Reviewed sha: 6881c4347926d09381eb1d7b99652571965c2b49
+
+    Deferred follow-up, aida-cli-lib/src/review_prepare.rs:5555–5566 and 5606–5625. AC1(b) aims for “one malformed item never abandons 79 sibling findings.” Give the first Finder batch two findings and queue healthy chunks from the next Finder batch in the same group. If one initial finding causes both successful runner calls to return malformed JSON, the two-row leaf has no usable verdict. challenger_verified stays false and all healthy queued chunks are marked unchallenged without a call. Pinned main b644f7fef0632256b4a419c95886529aa5889946 likewise stops after its initial malformed response, so this is a limit of the claimed recovery. Distinguish exhausted output rejection from runner unavailability at the inline probe, and cover a malformed probe followed by a healthy chunk.
+  created_at: 2026-12-09T21:38:51.702426195Z
+  modified_at: 2026-12-09T21:38:51.702426195Z
+  session_id: 01a25cbc6da1
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
