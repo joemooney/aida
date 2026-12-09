@@ -1,5 +1,6 @@
 id: 01a2582c-4515-7e22-92e9-81233ec11b6b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-980
+agreed_id: STORY-3790
 title: 'Review PR-5533: [AI:claude] chore(integration): a guard against deleting Git checkouts by their full path [promotion 127e] (Refs TASK-4341)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-127e`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T00:20:52.489155643Z
   session_id: 01a2580f-d850-75e0-84b2-0f2bece3566b
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25838-2102-7c93-8aa9-944deed43eb1
+  author: joe
+  timestamp: 2026-12-09T00:33:23.202805815Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
