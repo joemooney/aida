@@ -13,12 +13,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:55:07.495815470Z
-modified_at: 2026-12-09T01:22:29.631316775Z
+modified_at: 2026-12-09T02:22:26.515023956Z
 req_type: Task
 tags:
 - admission
 - batch:shift-20261126-0733
 - deferred-comment:finding-hash:1fa17b70
+- deferred-comment:finding-hash:2a632708
 - deferred-comment:finding-hash:931341b1
 - deferred-comment:finding-hash:9c5a7c6d
 - deferred-comment:finding-hash:ec556fef
@@ -340,6 +341,18 @@ comments:
   created_at: 2026-12-09T01:22:29.917670865Z
   modified_at: 2026-12-09T01:22:29.917670865Z
   session_id: 01a25862ba3a
+- id: 01a2589b-f8d3-7a42-97da-0834df1fa845
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a632708
+
+    from-review:TASK-3828
+    Reviewed sha: 4bbca6c05d07cb376c009adff023f2c5439bdd78
+
+    aida-cli-lib/src/admission_drain.rs:255 — A full journal can compare equal after a renewal. The advisor's criterion says active_at records expiry “only if the active receipt is still the one it saw before the lock.” Fill the journal to MAX_EVENTS with valid 24-hour Drain events with identical actor, reason and issuance time T. Observe at T minus two hours and use the existing pre-lock hook to renew once with the same values at T. Journal::push at line 82 drops the oldest entry and appends the renewal, leaving the two event lists equal. The stale check then appends Expired and returns None. The renewal should stay active through T plus 24 hours. The fixture at line 467 starts with one event, so its identical renewal changes the list length and misses this case. Compare a snapshot identity that changes across atomic writes even when retention leaves the same content, and extend the regression to a full journal. Trusted main 9abd37fdc30e586639bd53101f5adc31964a585e preserves the pause in this rollback scenario. The PR merge base 96997889ce45838e571b774aa061163dc5a6954f already fails it. This is a missed claimed criterion in the replacement check, with no new regression relative to the PR merge base.
+  created_at: 2026-12-09T02:22:26.515019287Z
+  modified_at: 2026-12-09T02:22:26.515019287Z
+  session_id: 01a25899deee
 history:
 - id: 01a1fabe-87ba-7a40-a129-42ec48c4fd58
   author: joe
