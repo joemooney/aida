@@ -18,24 +18,34 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T12:36:27.096313522Z
+modified_at: 2026-12-09T12:44:15.295389551Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
+- deferred-comment:finding-hash:0637ea09
 - deferred-comment:finding-hash:0a0b22f0
 - deferred-comment:finding-hash:0ff66700
 - deferred-comment:finding-hash:28f6e46c
+- deferred-comment:finding-hash:3446c915
 - deferred-comment:finding-hash:4a52cb1c
 - deferred-comment:finding-hash:51876545
 - deferred-comment:finding-hash:57972089
+- deferred-comment:finding-hash:57a02b18
 - deferred-comment:finding-hash:5ab9c789
 - deferred-comment:finding-hash:78d2542c
+- deferred-comment:finding-hash:82b7db30
 - deferred-comment:finding-hash:a35b463d
 - deferred-comment:finding-hash:b9c98ead
+- deferred-comment:finding-hash:becb1779
 - deferred-comment:finding-hash:c09283d6
+- deferred-comment:finding-hash:c2e6d1a2
 - deferred-comment:finding-hash:c6bd13b9
+- deferred-comment:finding-hash:cdfbb463
 - deferred-comment:finding-hash:d34d5bf8
+- deferred-comment:finding-hash:d541d688
+- deferred-comment:finding-hash:e834485a
 - deferred-comment:finding-hash:efd27e71
+- deferred-comment:finding-hash:f6cf9644
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -883,6 +893,126 @@ comments:
   created_at: 2026-12-09T12:36:27.096310095Z
   modified_at: 2026-12-09T12:36:27.096310095Z
   session_id: 01a25ab97387
+- id: 01a25ad5-3daa-7f93-8e01-ac16470b7381
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0637ea09
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Compare the effective index. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:70–75 lists GIT_INDEX_FILE but compares only the Git directory, common directory, objects, and top level. A different index leaves all four paths unchanged, while scripts/release.sh:95–97 uses the selected index for its dirty check and later stages the bump. Specify a canonical index comparison or explicit refusal and add an isolated real-Git case for an alternate index.
+  created_at: 2026-12-09T12:44:14.122366293Z
+  modified_at: 2026-12-09T12:44:14.122366293Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-3e29-7010-8adc-b12f6ddab7f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d541d688
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Define and test linked-worktree membership. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:72–75 requires all paths to match and then allows a different per-worktree Git directory if the common directory matches. Exact matching over-refuses a genuine sibling worktree, while common-dir equality alone leaves per-worktree HEAD and config unchecked. Define which paths must match, how the clean repository proves membership for an accepted Git directory, and which worktree context is allowed for each operation. Cover genuine linked worktrees and mismatched per-worktree metadata. Specify lossless path decoding and reject ambiguous output.
+  created_at: 2026-12-09T12:44:14.249738200Z
+  modified_at: 2026-12-09T12:44:14.249738200Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-3ea8-76d3-b302-74bad56e14fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:becb1779
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Account for store Git roots before effects. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:36–43,123–128 lists only project and main checkouts, but live release runs pull_rebase in the attached store (upgrade_release.rs:1793–1806), train fetches from the store after admission (pr_train.rs:5915–5932 and pr_train_store_refresh.rs:7–14,34–61), and burndown syncs the store before the proposed handler check (burndown_run.rs:374–385 vs. :476). A relative selector verified in the main checkout can resolve differently at the store, and the shared store fetch builder inherits routing variables outside the contained-clone case (aida-core/src/git_ops.rs:151–155,191–195,253–287). Account for store Git in the startup plan or establish an independently isolated store Git environment. Cover a linked-checkout invocation with an attached store and assert the refusal precedes the store fetch and writes.
+  created_at: 2026-12-09T12:44:14.376708725Z
+  modified_at: 2026-12-09T12:44:14.376708725Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-3f28-7fd1-8c9b-f19e62d2efb6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cdfbb463
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Keep production train entry paths coherent across slices. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:39,159,203–208 places require in the shared train handler in S1 but only adds other entry points in S3. With a relevant variable set, the advisor and dispatch callers can then reach the shared handler without a verified train root. The listed admission_owner.rs:2332 and pr_train_store_refresh.rs:136 are test calls. The production callers include dispatch_flow.rs:301 (the dispatch-context entry) and pr_train.rs:6372. Specify where each production caller obtains a preflight before effects and preserve working in-process invocations when S1 lands independently.
+  created_at: 2026-12-09T12:44:14.504938063Z
+  modified_at: 2026-12-09T12:44:14.504938063Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-3fbc-7ca3-8c3a-11da4363a173
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57a02b18
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Include top-level ship in the landing inventory. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:50–52,185–186,203–208 promises coverage for registered landing commands but lists pr ship without the separately registered aida ship (command_registry.rs:157). Its finish ceremony can commit and fetch at pr_cmd/finish.rs:253–258,322–332 before reaching pr_ship_handler at :445–451. Include the full-ship command and both roots, and verify live and dry-run entry. The current CmdReg type (aida-cmdkit/src/cmdkit.rs:244–254) has no call-reachability metadata, so specify an independent inventory or a coverage check that detects a missing full-ship row.
+  created_at: 2026-12-09T12:44:14.652887017Z
+  modified_at: 2026-12-09T12:44:14.652887017Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-403d-7263-bc5a-cad2a2f0ba21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2e6d1a2
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Carry one train-check deadline through successful preflight. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:91–102,175–177 verifies only a probe that stalls. pr_train_check.rs:463–474 starts a fresh opts.timeout when checks begin. A slow successful preflight followed by slow checks can spend nearly two full budgets if S1 only installs the proposed CLI scope. Carry an absolute deadline or its remainder into the check and test delayed success followed by a stalled check. Derive the error message from the actual timeout and active probe instead of always naming 10 seconds and GIT_DIR.
+  created_at: 2026-12-09T12:44:14.781234493Z
+  modified_at: 2026-12-09T12:44:14.781234493Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-40bd-7df2-a96e-02463dd2ca49
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e834485a
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Cover writes produced by the preflight probes. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:19–26,91–102,153–165 promises a no-write refusal while its inherited-environment Git probes are expected to append to a file through GIT_TRACE. deadline_output (forge_lookup.rs:96–104,110–122) supplies a timeout and does not filter the command environment. A configured trace destination inside either repository could therefore change before the refusal. Specify which probe tracing variables are removed or explicitly redirected to a test-only sink. Compare Git metadata and refs as well as .aida paths in the no-effects test.
+  created_at: 2026-12-09T12:44:14.909426511Z
+  modified_at: 2026-12-09T12:44:14.909426511Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-413c-7b70-9a0e-965cce9097b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82b7db30
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Exercise real queue-work refusal handling. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:21–23,120–122,161–165,203–208 relies on process exit bypassing the error path. The proposed land run test cannot detect a leak through the queue-work refusal writer, which only accepts queue work and writes a sibling refusal.txt (orchestrator_leases.rs:142–182). The parent currently reads this sidecar and may retry missing child state (phase_driver.rs:1638–1657,1675–1706). S3 should test the actual orchestrated queue-work child and assert both no sidecar write and handling of exit 78 as an environment refusal so it is not retried or treated as a work failure.
+  created_at: 2026-12-09T12:44:15.036582067Z
+  modified_at: 2026-12-09T12:44:15.036582067Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-41bf-7493-9a5c-b98e68b6100f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6cf9644
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Use a merge-ready burndown control for the must-fail case. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:178–180,219–220 seeds a ready spec, but that alone does not reach merge_wave_pr on pinned main. burndown_run.rs:676–690 invokes integration only after the coordinator returns and residual work contains an open PR. A mutant that moves the refusal downstream can stop earlier and leave the spec unchanged without exercising parking. Require a controlled coordinator and a merge-eligible residual PR, and assert the mutant reaches the parking path for that PR.
+  created_at: 2026-12-09T12:44:15.167104949Z
+  modified_at: 2026-12-09T12:44:15.167104949Z
+  session_id: 01a25ad157e3
+- id: 01a25ad5-423f-7570-a9d4-b4a2da107433
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3446c915
+
+    from-review:PR-5589
+    Reviewed sha: 284a50b40a133e70b35d2f170b11d3d77b0c49ff
+
+    Bring the sketch's decision record up to date. docs/plans/2026-12-09-task-4367-effective-root-sketch.md:3,130–149,234–250 calls all seven questions open. The advisor's TASK-4367 signoff on this exact head already resolves them, including exit 78, the shared train deadline, no gate changes, the PTY test, and the 300-line slice cap with a later S1 test allowance. Link or summarize the signoff and binding S1 amendment so implementation uses the settled decisions.
+  created_at: 2026-12-09T12:44:15.295385883Z
+  modified_at: 2026-12-09T12:44:15.295385883Z
+  session_id: 01a25ad157e3
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
