@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T07:15:04.820474260Z
+modified_at: 2026-12-09T07:15:17.682549765Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4dd86f05
@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-09T07:15:04.820474260Z
   modified_at: 2026-12-09T07:15:04.820474260Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259a8-1710-7c92-92bd-3cb29423e3e0
+  author: joe
+  content: 'ADVISOR NOTE relayed by the product seat (aida-31, 2026-12-09 00:15 MST, on signing brief-TASK-4369-s5b-resume.md cbb62d1e4ba4): if parts 1 and 2 alone run past about 300 changed lines, publish what is done and correct and list the rest precisely in the PR text, instead of stopping (this wins over the brief''s ''If the line limit is too small, STOP''). Smaller PRs converge faster.'
+  created_at: 2026-12-09T07:15:17.682549765Z
+  modified_at: 2026-12-09T07:15:17.682549765Z
+  session_id: 01a25955-1f87-73d1-b8bd-ea35637b8a53
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
