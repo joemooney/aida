@@ -1,5 +1,6 @@
 id: 01a25818-f2f2-7fe2-86e9-55397e317f50
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-979
+agreed_id: STORY-3788
 title: 'Review PR-5529: [AI:claude] chore(integration): an unreadable project config no longer counts as no setting [promotion 128c] (Refs TASK-4364 TASK-4366)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-128c`.
@@ -50,6 +51,12 @@ history:
   author: joe
   timestamp: 2026-12-08T23:59:52.681005419Z
   session_id: 01a2580f-d850-75e0-84b2-0f2bece3566b
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a25827-eea2-73d1-b537-952a6f588646
+  author: joe
+  timestamp: 2026-12-09T00:15:41.730678936Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
