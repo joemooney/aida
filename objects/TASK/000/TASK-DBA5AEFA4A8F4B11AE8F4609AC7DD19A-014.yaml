@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T04:19:31.647259863Z
+modified_at: 2026-12-09T04:20:37.936973781Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -95,6 +95,13 @@ comments:
   content: 'ADVISOR 2026-12-08 21:19 MST (claude-advisor-125), PR 5554 at 4f73ec78aa3 (TASK-4331): ONE fix round, the last one (Joe''s rules of 12-06). Finding 1 is accepted as blocking: AC2 (a mount change is not growth) is not met while the device, free space and capacity come from separate reads. Finding 2 goes away when the round makes AC2 true; the completing subject stays, no force push. Round: Codex, at most 120 more changed lines, only disk_emergency.rs and its test: stat, then statvfs, then stat again per path; if the device changed, save no sample this run; capacity and free space from the same statvfs result; one test with an injected probe whose device changes between the reads (no sample), shown failing without the change. Minor, follow-up only: the second statfs per path (goes away with this round). If the round does not make AC2 true, the PR lands as Refs TASK-4331 through the squash title, and the spec goes back to in-progress.'
   created_at: 2026-12-09T04:19:31.647259863Z
   modified_at: 2026-12-09T04:19:31.647259863Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25908-2e6e-7cb2-8f25-a7789a8c64de
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-08 21:20 MST (claude-advisor-125): brief /home/joe/.aida/product-queue/brief-TASK-4331-r2.md sha256 74c997a540ec is signed for the one fix round on #5554. Accepted: (1) doctor/disk.rs, report_disk_growth lines only, so that the ZFS type read also checks the device again; (2) a path whose device changes between the reads is missing from that one floor or emergency run, as if unreadable; the next run reads it again, and machine readiness fails closed on it. Order: after TASK-4355, before TASK-4042.'
+  created_at: 2026-12-09T04:20:37.936973781Z
+  modified_at: 2026-12-09T04:20:37.936973781Z
   session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   harness_version: 2.1.340 (Claude Code)
 history:
