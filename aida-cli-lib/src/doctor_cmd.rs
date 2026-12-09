@@ -34,6 +34,9 @@ pub(crate) use doctor_cmd_args::*;
 #[path = "doctor/lane_binaries.rs"]
 mod lane_binaries;
 
+#[path = "doctor/mail_wake.rs"]
+mod mail_wake;
+
 #[path = "doctor/uncommitted_scaffold.rs"]
 mod scaffold;
 
@@ -1185,6 +1188,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
             )
         );
     } else {
+        if doctor_category_selected(opts.category.as_deref(), crate::codex_mail_health::CATEGORY)? {
+            mail_wake::append_warnings(&mut report);
+        }
         return emit_doctor_report(
             report,
             reason,
@@ -1532,7 +1538,7 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     // trace:STORY-2630 | ai:codex
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
-    let report = match category {
+    let mut report = match category {
         scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
         // trace:TASK-3899 | ai:codex
         crate::forge::CORE_BUDGET_CATEGORY => {
@@ -1635,6 +1641,9 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
             report.findings.len()
         )
     });
+    if category == crate::codex_mail_health::CATEGORY {
+        mail_wake::append_warnings(&mut report);
+    }
     emit_doctor_report(report, reason, doctor_render_mode(json), false, |_| {})
 }
 

@@ -1039,6 +1039,53 @@ fn restart_mail_wake_empty_and_unavailable_manager() {
     assert!(restart_enabled_services_with(&mut out, |_| anyhow::bail!("no user manager")).is_err());
 }
 
+#[test]
+fn bug_2909_s2a_cron_systemctl_child_environment() {
+    use aida_core::exec_context::Environment;
+    use std::ffi::OsStr;
+
+    let env = Environment::default();
+    let command = mail_wake_systemctl_command(&env, 1234, |bus| {
+        assert_eq!(bus, Path::new("/run/user/1234/bus"));
+        true
+    });
+    assert_eq!(
+        command.get_envs().collect::<Vec<_>>(),
+        [
+            (
+                OsStr::new("DBUS_SESSION_BUS_ADDRESS"),
+                Some(OsStr::new("unix:path=/run/user/1234/bus"))
+            ),
+            (
+                OsStr::new("XDG_RUNTIME_DIR"),
+                Some(OsStr::new("/run/user/1234"))
+            )
+        ]
+    );
+    let with_runtime = env
+        .clone()
+        .with_value("XDG_RUNTIME_DIR", Some("/other".into()));
+    let command = mail_wake_systemctl_command(&with_runtime, 1234, |_| panic!("unexpected probe"));
+    assert_eq!(command.get_envs().count(), 0);
+    let with_dbus = env
+        .clone()
+        .with_value("DBUS_SESSION_BUS_ADDRESS", Some("unix:path=/other".into()));
+    let command = mail_wake_systemctl_command(&with_dbus, 1234, |_| true);
+    assert_eq!(command.get_envs().count(), 1);
+    assert_eq!(command.get_envs().next().unwrap().0, "XDG_RUNTIME_DIR");
+
+    let command = mail_wake_systemctl_command(&env, 1234, |_| false);
+    assert_eq!(command.get_envs().count(), 0);
+    let error = restart_enabled_services_with(&mut Vec::new(), |args| {
+        assert_eq!(args[0], "list-unit-files");
+        Ok(failed_run("Failed to connect to bus: No medium found"))
+    })
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("Failed to connect to bus: No medium found"));
+}
+
 // trace:TASK-3366 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
