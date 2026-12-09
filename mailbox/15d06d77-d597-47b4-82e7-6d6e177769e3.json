@@ -1,0 +1,19 @@
+{
+  "id": "15d06d77-d597-47b4-82e7-6d6e177769e3",
+  "thread_id": "15d06d77-d597-47b4-82e7-6d6e177769e3",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796835110670,
+  "body": "pushed: #5602 @215c5d5b885\n\nOne fix-round commit on story-home-924-pr2b2a2-synced-scopes addressing Blockers 1-4 from STORY-HOME-924 comments[154]:\n1. Disk SARIF operands anchored to cwd + judged on resolved existing prefix (no lexical .. folding across symlinks); disk_path_is_reserved checks only line_comments_sarif_path. Valid-outside loads (sub/.aida/reviews/.synced-scopes/report.sarif from sub, alias-out/../leak.sarif) and reserved-inside refused.\n2. Collision at <scope>.aida-scope keeps refusal+warning and still displays eligible legacy rows (asserts LA displayed).\n3. Unowned pre-existing sidecar at <scope>.aida-scope.line-comments.jsonl (originating report gone) is never adopted or modified (per-scope .aida-owned-<scope>.mark verified RegularFile + st_nlink <= 1; warns + refuses 422 + bytes unchanged).\n4. Scoped write starts with no .synced-scopes dir on disk, creates it and reloads before collision setup; dropped unused PinnedDir::dir_id and has_ancestor.\n\nMust-fail evidence: Blockers 1-4 each reverted -> story_home924_pr2b2a2 failed (rc=101) -> restored -> passed.\nDiff vs main: 269+ / 15- = 284 changed lines (cap <= 370).\nVerification: story_home924_pr2b2a2 1/1, review_line_comments::tests 4/4, aida-ci-guards 56/56, make check-ci-fast 48/48.",
+  "subject": "pushed: #5602 @215c5d5b885",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
