@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T05:39:52.747160306Z
+modified_at: 2026-12-09T05:42:25.009480967Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -1487,6 +1487,16 @@ comments:
   created_at: 2026-12-09T05:39:52.747156388Z
   modified_at: 2026-12-09T05:39:52.747156388Z
   session_id: 01a2594d1162
+- id: 01a25953-0eae-7950-80a9-dcede17c415d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 22:42 MST (claude-advisor-125), PR 5560 at e5502e2afb6 (STORY-HOME-924, PR 2b-2): the review asks for changes, and all four blocking findings are right. They have one cause: the PR takes the Workbench's sync, pull, open-scope and review-pr handlers out from under the shared lock that main holds them under. That loses a newly saved local review (data loss) and lets a sync publish another report than the one named. This is the PR's ONE fix round, by Antigravity, same branch, one commit, no force push, at most 400 changed lines against main in total.
+    FIX: every handler that writes the review ref or switches the report runs under the shared lock again, exactly as on main: pull, sync (through the end of the push), open-scope, review-pr and the report switch. Only reading synced comments may run without the lock, and its result is checked against the current report under the lock before use (sketch point c). The ?report= name is checked against the same locked state that the action uses. With that serialization, a report switch cannot happen during a sync, so the mid-sync 409 hook goes: nothing is written to the local sync ref by a request that is refused. Tests: (1) a pull and a local-only review-pr at the same time: the new run stays on the local ref; (2) a sync naming A while B is opened: either A is published or a 409 comes and nothing is published, and nothing of the refused request is on either ref or in the next sync.
+    Then one review. Another regression against main closes the PR, with the branch kept.
+  created_at: 2026-12-09T05:42:25.009480967Z
+  modified_at: 2026-12-09T05:42:25.009480967Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
