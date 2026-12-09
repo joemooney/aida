@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T21:38:51.702430058Z
+modified_at: 2026-12-09T22:18:42.505081123Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -396,6 +396,13 @@ comments:
   created_at: 2026-12-09T21:38:51.702426195Z
   modified_at: 2026-12-09T21:38:51.702426195Z
   session_id: 01a25cbc6da1
+- id: 01a25ce3-3094-71a3-928f-77571850b015
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 15:25 MST (advisor), re-scope after s1 (#5609) landed: s2 is APPROVED for a codex lane, cap 150, light gate. It covers (a) 3f4e3bde: the repair and split calls share the original chunk deadline, with a must-fail where 14 min + 14 min overruns; and (b) 812940c5: a malformed one-finding leaf does not mark queued healthy chunks from the next Finder batch unchallenged, with a must-fail. Plus 733d2b86 cheap form only: label the telemetry byte number an estimate in output and docs, with no accounting change. s3 (AC2 + AC3(c): --resume-challenger on a saved Finder bundle) needs a sketch and my signoff first. The sketch must say how the saved bundle is trusted (path confinement, a schema and size cap, binding to base/head shas and exclusion set, refusal on any mismatch), and that the bundle is read-only input. s2 and s3 are independent. One fix round each.'
+  created_at: 2026-12-09T22:18:42.505081123Z
+  modified_at: 2026-12-09T22:18:42.505081123Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
