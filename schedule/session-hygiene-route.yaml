@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-09T03:00:57.009771384Z
+last_run: 2026-12-09T04:09:47.590401006Z
 last_by:
   seat: advisor
-  session: 01a25894-3088-7620-b99d-10acd3f11547
+  session: 01a258d2-a141-7291-b274-84edc9104f17
   vendor: claude
 result: done
-note: Known time limit of the hygiene pass; PR 5485 changes it and waits for the operator's decision.
-due_since: 2026-12-09T04:07:17.830105010Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-09T03:57:05.692235933Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: Known timeout until PR 5485 lands; its full CI is queued.
