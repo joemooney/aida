@@ -23,10 +23,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-08T23:38:59.481296823Z
+modified_at: 2026-12-09T00:23:10.946345731Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:0b414c2a
 - deferred-comment:finding-hash:0bf3572a
 - deferred-comment:finding-hash:107e0d0c
 - deferred-comment:finding-hash:120dbc7f
@@ -48,11 +49,13 @@ tags:
 - deferred-comment:finding-hash:95901f41
 - deferred-comment:finding-hash:97a78440
 - deferred-comment:finding-hash:9b336649
+- deferred-comment:finding-hash:9fbcf164
 - deferred-comment:finding-hash:a3b4e815
 - deferred-comment:finding-hash:ac1240f1
 - deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
 - deferred-comment:finding-hash:bbc95432
+- deferred-comment:finding-hash:c28f3b0b
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
 - deferred-comment:finding-hash:d8564b78
@@ -62,6 +65,7 @@ tags:
 - deferred-comment:finding-hash:f4ce6de3
 - deferred-comment:finding-hash:f546ebe5
 - deferred-comment:finding-hash:f7f0b2c8
+- deferred-comment:finding-hash:fd43ab3e
 - deferred-comment:finding-hash:fefb71db
 - review-adoption
 comments:
@@ -1040,6 +1044,54 @@ comments:
   modified_at: 2026-12-08T23:38:59.481296823Z
   session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2582e-c7bf-7790-863e-d8b4c2fc6fb6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd43ab3e
+
+    from-review:PR-5523
+    Reviewed sha: 2fe076593952d66002b6817dc7a84a827351e04e
+
+    review_hub.rs:755–803, 827–830. The signed step says to “build one more commit on top” of the saved tip. With a valid existing remote review ref whose tip has an empty tree, an empty extra_files map and an eligible local line comment, the engine skips the saved tip and builds a parentless batch commit. The non-forced push rejects it on every retry. If the empty ref exists only locally, the remote accepts the batch but the local compare-and-swap incorrectly expects an absent ref and warns about a nonexistent concurrent writer. Preserve existing ref identity and ancestry even when the blob union is empty, and cover both cases. Pinned main has no batch path and skips an empty ordinary publish, which this PR preserves.
+  created_at: 2026-12-09T00:23:10.527611609Z
+  modified_at: 2026-12-09T00:23:10.527611609Z
+  session_id: 01a2582b658e
+- id: 01a2582e-c853-7142-a37b-d33d21c38fd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b414c2a
+
+    from-review:PR-5523
+    Reviewed sha: 2fe076593952d66002b6817dc7a84a827351e04e
+
+    review_hub.rs:678–733. The revised guard criterion says can_push is asked “at the start of each attempt, before the local ref changes.” With pull=true, push=true, a newer remote tip and an immediately false guard, the legacy pull block advances the local ref before the first check. Nothing goes to the remote, and the signed allowance for a remote union after a late refusal is satisfied. If the first-check guarantee applies to the combined operation, check it before the pull write too and cover immediate refusal. Pinned main performs the same initial pull without a hook, so ordinary sync has no regression.
+  created_at: 2026-12-09T00:23:10.675943329Z
+  modified_at: 2026-12-09T00:23:10.675943329Z
+  session_id: 01a2582b658e
+- id: 01a2582e-c8db-7362-8aab-5e7d54e0c283
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9fbcf164
+
+    from-review:PR-5523
+    Reviewed sha: 2fe076593952d66002b6817dc7a84a827351e04e
+
+    review_hub.rs:734–789. The attempt snapshots the local ref, then runs the batch reader before the unconditional saved-ref update. A local-only feedback append that lands while that potentially slow reader is active can be overwritten by the stale saved union and omitted from the push. Pinned main has a read/write race too, but it has no batch-read interval after the snapshot. Stage the saved union with an expected-old check and retry from a fresh snapshot if the local ref moved. Add a fixture that moves it during batch construction.
+  created_at: 2026-12-09T00:23:10.811881992Z
+  modified_at: 2026-12-09T00:23:10.811881992Z
+  session_id: 01a2582b658e
+- id: 01a2582e-c962-79e0-b032-575497931f9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c28f3b0b
+
+    from-review:PR-5523
+    Reviewed sha: 2fe076593952d66002b6817dc7a84a827351e04e
+
+    review_hub.rs:2494–2514, 3138–3147. The fixture labelled CLI sync with and without --push calls the collector and sync core directly. The no-flag command normally sets both pull and push, whereas the fixture invokes pull-only and then push-only. It would pass if handle_review_sync later collected or passed a new payload independently. Exercise the command handler or binary for both invocations.
+  created_at: 2026-12-09T00:23:10.946341618Z
+  modified_at: 2026-12-09T00:23:10.946341618Z
+  session_id: 01a2582b658e
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
