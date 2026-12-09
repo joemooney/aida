@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-09T04:16:03.189779942Z
+modified_at: 2026-12-09T04:53:36.884595673Z
 req_type: Story
 tags:
 - agent-new
@@ -48,6 +48,24 @@ comments:
   modified_at: 2026-12-09T02:09:25.931622009Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25926-604c-7bf1-ae27-4b85870e12f1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 96f439629ce1ccb2c4e0d7eab9a761d29e925bd6, plus the native lane's uncommitted diff against HEAD. The branch and origin/main pointed to the same commit. The patch is 320 changed lines.
+
+    AC3 [evidence: behavioral-test] — PASS for the slice. aida-cli-lib/src/tests/agent_launcher_tests.rs:6021 covers invalid levels, vendor diagnostics, refusal before launch, conflicting extra flags, and the uncontained combination. aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:848 covers all three vendor argv forms, configured overrides, vendor prompt order, the no-option case, and the Codex background argument and posture checks.
+
+    AC8 [evidence: behavioral-test] — PASS for a level selected explicitly. aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:911 runs two generations with a shell fixture and checks the argv of each. aida-cli-lib/src/next_spec_request.rs:276 covers next-spec argv, and the test at line 287 checks the original JSON shape and decoding an old request.
+
+    The format and multiplicity probes checked exact vendor levels, spaced Codex config keys, zero or multiple configured settings, and the argument delimiter. The existing contained Claude allowlist still checks raw flags before defaults are removed. The uncontained rejection test exercises the new refusal before operator setup. No existing review test was changed.
+
+    All five new tests and the help snapshot passed in the broad run. The broad run also had 11 existing fixture failures involving private-seat paths and process visibility. Formatting, the 381-test ratchet inventory, seven structural fixtures, all 48 FAST gates, and all 56 Rust CI guards passed. The dedicated test run, gate-path and registry tests, and the three mutation checks are pending.
+  created_at: 2026-12-09T04:53:36.884595673Z
+  modified_at: 2026-12-09T04:53:36.884595673Z
+  session_id: 01a25903bffb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
