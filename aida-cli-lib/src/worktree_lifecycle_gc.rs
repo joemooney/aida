@@ -134,37 +134,63 @@ fn default_remote(default: &str) -> &str {
         .map_or("origin", |(remote, _)| remote)
 }
 
-/// Logical bytes, without following symlinks (including a symlinked root).
-fn bytes(path: &Path) -> Result<u64> {
+/// Logical bytes, without following symlinks (including a symlinked root),
+/// and whether every directory could be read.
+fn bytes(path: &Path) -> Result<(u64, bool)> {
     bytes_until(path, Instant::now() + Duration::from_secs(5))
 }
 
 // Bound large build-directory walks as well as the outer inventory scan.
-fn bytes_until(path: &Path, deadline: Instant) -> Result<u64> {
+fn bytes_until(path: &Path, deadline: Instant) -> Result<(u64, bool)> {
     anyhow::ensure!(
         Instant::now() < deadline,
         "byte estimate budget exhausted; retained"
     );
     let meta = std::fs::symlink_metadata(path)?;
     if meta.is_symlink() {
-        return Ok(0);
+        return Ok((0, true));
     }
     if !meta.is_dir() {
-        return Ok(meta.len());
+        return Ok((meta.len(), true));
     }
-    let mut total = 0u64;
+    let (mut total, mut complete) = (0u64, true);
     let entries = match std::fs::read_dir(path) {
         Ok(entries) => entries,
-        // An overlay's kernel scratch directory (`work/work`) is mode 000 and
-        // empty at rest; count the directory itself and go on.
+        // An unreadable directory counts its own entry, keeps the bytes beside
+        // it, and leaves the size incomplete unless it is an empty scratch.
         // trace:BUG-2587 | ai:claude
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => return Ok(meta.len()),
+        // trace:TASK-3793 | ai:claude
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+            return Ok((meta.len(), overlay_scratch(path, &meta)))
+        }
         Err(error) => return Err(error.into()),
     };
     for entry in entries {
-        total = total.saturating_add(bytes_until(&entry?.path(), deadline)?);
+        let (bytes, done) = bytes_until(&entry?.path(), deadline)?;
+        total = total.saturating_add(bytes);
+        complete &= done;
     }
-    Ok(total)
+    Ok((total, complete))
+}
+
+/// A lane overlay's kernel scratch directory,
+/// `target/lane-overlay/<id>/work/work`: mode 000 and empty.
+// trace:TASK-3793 | ai:claude
+fn overlay_scratch(path: &Path, meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let names: Vec<_> = path.iter().rev().take(5).collect();
+    names.len() == 5
+        && names[..2] == ["work", "work"]
+        && names[3..] == [LANE_OVERLAY, "target"]
+        && meta.mode() & 0o7777 == 0
+        && empty_dir_links(meta.nlink(), meta.len())
+}
+
+/// Two links: no subdirectory (ext4, xfs). Btrfs keeps one link per
+/// directory and sizes it by its entry names, so only size 0 is empty.
+// trace:TASK-3793 | ai:claude
+fn empty_dir_links(nlink: u64, len: u64) -> bool {
+    nlink == 2 || (nlink == 1 && len == 0)
 }
 
 // Runtime noise is shared with seat probes; tracked changes always retain work.
@@ -545,9 +571,12 @@ fn inspect_full(
 
 // Accounting is informational: incomplete walks must never veto safe cleanup.
 // trace:TASK-1222 | ai:codex
-fn estimate_bytes(row: &mut Candidate, estimate: Result<u64>) {
+fn estimate_bytes(row: &mut Candidate, estimate: Result<(u64, bool)>) {
     match estimate {
-        Ok(size) => row.bytes = row.bytes.saturating_add(size),
+        Ok((size, complete)) => {
+            row.bytes = row.bytes.saturating_add(size);
+            row.bytes_complete &= complete;
+        }
         Err(_) => row.bytes_complete = false,
     }
 }
@@ -2720,6 +2749,52 @@ mod tests {
         assert!(none.is_empty());
         assert_eq!(deferred, 5);
 
+        // Any other unreadable directory keeps the measured bytes and leaves
+        // the size incomplete: one case per condition of the exception.
+        // trace:TASK-3793 | ai:claude
+        assert!(empty_dir_links(2, 4096) && empty_dir_links(1, 0));
+        assert!(!empty_dir_links(1, 12) && !empty_dir_links(3, 4096));
+        // SAFETY: geteuid has no preconditions.
+        if unsafe { libc::geteuid() } != 0 {
+            let perm = |dir: &Path, bits| {
+                std::fs::set_permissions(dir, std::fs::Permissions::from_mode(bits)).unwrap()
+            };
+            let mode = |dir: &Path, bits| {
+                perm(dir, bits);
+                let denied = std::fs::read_dir(dir).map(|_| ()).unwrap_err().kind();
+                assert_eq!(denied, std::io::ErrorKind::PermissionDenied);
+            };
+            let sizes = || -> Vec<(bool, bool)> {
+                let rows = orphan_targets(&main, None, Duration::ZERO).0;
+                rows.iter()
+                    .map(|r| (r.bytes >= 500, r.bytes_complete))
+                    .collect()
+            };
+            mode(&scratch, 0);
+            let locked = targets.join("vanished/agent/locked");
+            std::fs::create_dir_all(&locked).unwrap();
+            std::fs::write(locked.join("lib"), [0u8; 700]).unwrap();
+            mode(&locked, 0);
+            assert_eq!(sizes(), vec![(true, true), (true, false)]);
+            perm(&locked, 0o755);
+            std::fs::remove_dir_all(&locked).unwrap();
+            // An empty mode-000 work/work outside a lane overlay.
+            let elsewhere = targets.join("vanished/work/work");
+            std::fs::create_dir_all(&elsewhere).unwrap();
+            mode(&elsewhere, 0);
+            assert_eq!(sizes(), vec![(true, true), (true, false)]);
+            perm(&elsewhere, 0o755);
+            std::fs::remove_dir_all(targets.join("vanished/work")).unwrap();
+            // The scratch directory unreadable, but not mode 000.
+            mode(&scratch, 0o300);
+            assert_eq!(sizes(), vec![(true, false), (true, true)]);
+            // The scratch directory with a subdirectory in it.
+            std::fs::create_dir(scratch.join("index")).unwrap();
+            mode(&scratch, 0);
+            assert_eq!(sizes(), vec![(true, false), (true, true)]);
+            perm(&scratch, 0o700);
+        }
+
         // A session that starts after the scan keeps its overlay.
         let reborn = lease(&main, "gone", &tree);
         assert!(remove_target(&main, &rows[0]).is_err());
@@ -2899,7 +2974,7 @@ mod tests {
         std::fs::write(target.join("cache"), "build cache").unwrap();
         let row = inspect_with(&main, &clone, true, "origin/main", &mut closed);
         assert!(row.eligible, "{}", row.reason);
-        assert_eq!(row.bytes, bytes(&clone).unwrap());
+        assert_eq!(row.bytes, bytes(&clone).unwrap().0);
         assert!(inventory(&main)
             .unwrap()
             .iter()
@@ -3030,7 +3105,7 @@ mod tests {
         let (_tmp, main) = fixture();
         let link = main.parent().unwrap().join("aida-seat-foreign");
         std::os::unix::fs::symlink(&main, &link).unwrap();
-        assert_eq!(bytes(&link).unwrap(), 0);
+        assert_eq!(bytes(&link).unwrap(), (0, true));
         assert!(!inventory(&main).unwrap().iter().any(|(p, _)| p == &link));
         assert!(!inspect_with(&main, &main, false, "origin/main", &mut closed).eligible);
         let clone = main.parent().unwrap().join("aida-seat-project-test");
