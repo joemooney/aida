@@ -565,8 +565,37 @@ mod git_integration_tests {
         |_p: &Path| {}
     }
 
+    // trace:BUG-2844 | ai:codex
+    fn check_primary_refusal(remove: impl FnOnce(&Path, &Path) -> Result<()>) {
+        let primary = init_repo();
+        let operating = init_repo();
+        let root = primary.path();
+        let linked = operating.path().join("linked");
+        let linked = linked.to_str().unwrap();
+        git(root, &["worktree", "add", "--detach", linked]);
+        let err = remove(operating.path(), root).unwrap_err();
+        assert!(err.is::<crate::primary_checkout::PrimaryCheckoutRefusal>());
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), 2);
+        assert_eq!(std::fs::read(root.join("README.md")).unwrap(), b"seed");
+        assert!(root.join(".git/worktrees/linked").is_dir());
+    }
+
     #[test]
-    fn bug_2844_checkout_guard_pool_protects_primary_before_hooks() {
+    fn bug_2844_remove_worktree_unguarded_refuses_primary() {
+        check_primary_refusal(|repo, path| git_ops::remove_worktree_unguarded(repo, path, true));
+    }
+
+    #[test]
+    fn bug_2844_teardown_worktree_path_refuses_primary_before_hooks() {
+        check_primary_refusal(|repo, path| {
+            let result = teardown_worktree_path(repo, path, &["touch hook-ran".into()]);
+            assert!(!path.join("hook-ran").exists());
+            result.map(|_| ())
+        });
+    }
+
+    #[test]
+    fn destroy_dry_run_removes_nothing() {
         let repo = init_repo();
         let root = repo.path();
         let p1 = worktree_pool::acquire(
@@ -580,7 +609,7 @@ mod git_integration_tests {
         // Return so the entry has no live owner (a clean, disposable tree).
         worktree_pool::return_to_pool(root, &p1).unwrap();
 
-        let opts = DestroyOptions {
+        let mut opts = DestroyOptions {
             dry_run: true,
             ..Default::default()
         };
@@ -598,13 +627,15 @@ mod git_integration_tests {
             Ok(())
         })
         .unwrap();
-        let opts = DestroyOptions {
-            pre_destroy_hooks: vec!["touch hook-ran".into()],
-            ..Default::default()
-        };
+        opts.dry_run = false;
+        opts.pre_destroy_hooks.push("touch hook-ran".into());
+        let entries = std::fs::read_dir(root).unwrap().count();
         let report = destroy(root, &DestroySelector::All, &opts, &mut sv).unwrap();
         assert!(report.targets[0].reason.contains("is the primary checkout"));
         assert!(!root.join("hook-ran").exists());
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), entries);
+        assert_eq!(std::fs::read(root.join("README.md")).unwrap(), b"seed");
+        assert_eq!(std::fs::read(p1.join("README.md")).unwrap(), b"seed");
     }
 
     // Hooks run via `sh -c` and this test hands the shell an absolute host

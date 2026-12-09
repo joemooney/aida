@@ -394,8 +394,6 @@ pub(crate) fn create(
             ),
         ));
     }
-    let _source = aida_core::primary_checkout::lock_dependency_source(&main.join(".git"))
-        .map_err(|e| refusal(dest, e.into()))?;
     if dest.exists() {
         return Err(refusal(
             dest,
@@ -6913,7 +6911,7 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 mod tests;
 
 #[cfg(test)]
-pub(crate) use tests::fixture as publication_fixture;
+pub(crate) use tests::{assert_primary_survives, cleanup_checkout, fixture as publication_fixture};
 
 #[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]

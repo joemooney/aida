@@ -1792,7 +1792,7 @@ impl SessionStartCleanup {
                 aida_core::mailbox_lifecycle::guard::remove_retired(
                     &clone.path,
                     retirement,
-                    || aida_core::primary_checkout::remove_checkout(path, &self.root),
+                    || aida_core::primary_checkout::remove_checkout(&clone.path, &self.root),
                     aida_core::mailbox_lifecycle::guard::Retirement::complete,
                 )
                 .and_then(|_| {
@@ -1934,6 +1934,23 @@ impl Drop for SessionStartCleanup {
 #[cfg(test)]
 mod bug2188_release_branch_tests {
     use super::*;
+
+    // trace:BUG-2844 | ai:codex
+    #[test]
+    fn bug_2844_session_start_rollback_keeps_primary_and_pin() {
+        use crate::seat_clone::{assert_primary_survives, cleanup_checkout, publication_fixture};
+
+        let fx = publication_fixture();
+        let made = cleanup_checkout(&fx, fx.root.join("aida-seat-rollback"), true);
+        let mut cleanup = SessionStartCleanup::new(&fx.main, "BUG-2844");
+        cleanup.armed = false;
+        cleanup.clone_git_identity = clone_git_identity(&made.path);
+        cleanup.clone = Some(made.clone());
+        assert!(aida_core::worktree_holders::check_worktree_removal(&made.path).is_ok());
+        assert!(!cleanup.release_tree());
+        assert_primary_survives(&made.path);
+        assert_eq!(rollback_ref_sha(&fx.main, &made.pin), Some(made.base_sha));
+    }
 
     // An absent branch is clean; a branch whose tip moved is kept.
     // trace:BUG-2188 | ai:claude
