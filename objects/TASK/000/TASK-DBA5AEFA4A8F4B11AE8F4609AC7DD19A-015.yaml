@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-015
 agreed_id: TASK-4333
 title: Emergency scratch fixtures intermittently fail on repeat setup
 description: Two launcher-backed parallel aida-cli-lib targeted runs in TASK-4310 returned 101. Job j20261206T180644562-2-0 reported 53 passed and 1 failed. Job j20261206T181006093-2-0 reported 53 passed and 3 failed. Existing fixtures task_2325_f1_emergency_scratch_restricts_to_pressured_filesystem_device, task_2325_f3_scheduled_emergency_uses_configured_scratch_roots_without_claude_tmpdir, and task_1_482_run_emergency_glue_locks_ledgers_and_dedupes sometimes received None on a repeat run_emergency call within a tempdir. The affected production function and assertions are unchanged from origin/main. Capture the suppressed setup error and reproduce against the baseline under parallel load before deciding whether the problem is lock handoff, resource exhaustion, or another cause.
-status: Draft
+status: Approved
 priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T18:35:05.478340691Z
-modified_at: 2026-12-09T01:27:28.229763527Z
+modified_at: 2026-12-09T01:27:30.908609211Z
 req_type: Task
 tags:
 - from-advisor:TASK-4310
@@ -28,6 +28,15 @@ history:
   author: joe
   timestamp: 2026-12-06T18:54:00.376431039Z
   changes: []
+- id: 01a25869-af5c-7841-a717-bafb9c2da403
+  author: joe
+  timestamp: 2026-12-09T01:27:30.908605429Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
