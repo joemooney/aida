@@ -18,12 +18,12 @@ description: |-
   4. Tests: a deadline that expires mid-classification stops within the bound and persists the cursor; a resumed tick starts after the last visited lease.
 
   Operator note: a one-time backlog clean-up of the 576 iMac leases (most are stale) is separate and should follow the fix.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T11:22:17.240831675Z
+modified_at: 2026-12-09T11:55:43.702593337Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -2183,6 +2183,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25aa8-d4d6-7a53-ae71-6f3187866795
+  author: aida-session-start
+  timestamp: 2026-12-09T11:55:43.702590285Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
