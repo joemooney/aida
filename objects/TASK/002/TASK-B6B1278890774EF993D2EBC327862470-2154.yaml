@@ -173,12 +173,36 @@ description: |
   ### finding-hash:9e0bebb6
 
   F4. In docs/cli/06-roles-sessions.md:188, specify invalid TOML syntax. At bypass_confirm.rs:41–44 and :92–94 a syntactically valid confirm_bypass with a non-boolean value supplies no usable setting. A private opt-out remains effective in that case, which the new unqualified 'malformed' wording can obscure.
+
+
+  ## Unlinked findings from PR-5529
+  Reviewed sha: 4375b468c3d99452f863ba23121c9f4d6a426be1
+
+  ### finding-hash:8b94885b
+
+  F1 — With absent origin/main, readable origin/master, and origin/main/obsolete pointing to a missing object, trusted_config.rs:215–229 rejects the unrelated for-each-ref warning. Main 1b07c15ba9c resolves origin/master and continues in this scenario. Query the exact ref and preserve the distinction between an absent name and a failed lookup.
+
+  ### finding-hash:5722512e
+
+  F2 — TASK-4364 AC1 says ‘This holds for each read of the policy during one build.’ At dev_build.rs:882–896, an error confined to the first policy read is discarded. If the next read succeeds, a clean-main promotion can continue with no diagnostic. Feed warnings from the checked preflight read or propagate that first error, and cover a failure confined to that read.
+
+  ### finding-hash:b27ad8fd
+
+  F3 — TASK-4366 AC1 requires that ‘the message gives the reason.’ When a Codex launch requests containment and the committed config blob is missing, session/interactive.rs:262–264 can refuse via session/containment.rs:341–348 before the checked read in codex_tool_env.rs:178. The early resolver reports missing policy and drops Git's cause. Use a checked read in that resolver while preserving the unresolved-anchor behavior.
+
+  ### finding-hash:b2a4cd90
+
+  F4 — docs/cli/06-roles-sessions.md:188 says ‘malformed’ can force bypass confirmation. Clarify that this means invalid TOML syntax. A valid file with a non-boolean confirm_bypass is still treated as having no usable setting at bypass_confirm.rs:91–94, so a user opt-out still applies.
+
+  ### finding-hash:24e455e7
+
+  F5 — If a required-check policy read fails under no-new-failures, promotion_failures.rs:713–720 puts the complete promotion-refusal message into Decision.reason. Decision::refusal at lines 932–939 wraps it and repeats ‘the live binary stays where it is’ after ‘build without promoting.;’. Keep the policy-read cause in the decision and render the unchanged-binary and --no-promote guidance once.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-08T22:10:56.305957801Z
+modified_at: 2026-12-09T00:10:12.904400168Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -214,6 +238,11 @@ tags:
 - carried-finding:PR-5515:3bd4087a
 - carried-finding:PR-5515:490d0c99
 - carried-finding:PR-5515:9e0bebb6
+- carried-finding:PR-5529:24e455e7
+- carried-finding:PR-5529:5722512e
+- carried-finding:PR-5529:8b94885b
+- carried-finding:PR-5529:b27ad8fd
+- carried-finding:PR-5529:b2a4cd90
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -224,11 +253,13 @@ tags:
 - carried-from:PR-5495
 - carried-from:PR-5512
 - carried-from:PR-5515
+- carried-from:PR-5529
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
 - finding-hash:1c95b721
 - finding-hash:2449792b
+- finding-hash:24e455e7
 - finding-hash:29384c01
 - finding-hash:3115b788
 - finding-hash:3bd4087a
@@ -237,17 +268,21 @@ tags:
 - finding-hash:50970615
 - finding-hash:531d841d
 - finding-hash:56303425
+- finding-hash:5722512e
 - finding-hash:5727531b
 - finding-hash:5c9e8ae5
 - finding-hash:661e57dc
 - finding-hash:7e2e21f0
 - finding-hash:821e508b
 - finding-hash:8a5e4686
+- finding-hash:8b94885b
 - finding-hash:9773fac3
 - finding-hash:9d389260
 - finding-hash:9e0bebb6
 - finding-hash:a0d9c7c3
 - finding-hash:a2ce8c27
+- finding-hash:b27ad8fd
+- finding-hash:b2a4cd90
 - finding-hash:c245e93b
 - finding-hash:cb6e5ba3
 - finding-hash:cb8f4201
@@ -267,6 +302,7 @@ tags:
 - from-review:PR-5495
 - from-review:PR-5512
 - from-review:PR-5515
+- from-review:PR-5529
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -319,6 +355,11 @@ history:
   author: joe
   timestamp: 2026-12-08T22:10:58.724531608Z
   session_id: 01a257b1bcf8
+  changes: []
+- id: 01a25822-f1d8-7592-bb16-457db83bab32
+  author: joe
+  timestamp: 2026-12-09T00:10:14.872313121Z
+  session_id: 01a2581f83ae
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
