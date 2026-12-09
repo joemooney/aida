@@ -10,12 +10,12 @@ description: |-
   2. If it is real: contained settings deny Edit on <worktree>/.claude/** and <worktree>/.mcp.json (path_deny_rules for each write root), and the sandbox denyWrite covers the same paths for Bash.
   3. Test: the generated contained settings carry both denies for every write root; a must-fail removing them fails.
   Claude lane (codex cyber filter); clean independent review.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:08:12.467966675Z
+modified_at: 2026-12-09T23:08:28.216298449Z
 req_type: Bug
 tags:
 - containment
@@ -423,6 +423,13 @@ comments:
   modified_at: 2026-12-09T23:08:12.467966675Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d10-beb8-7dd3-a417-76edc532f5a8
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 reviewed PR 5610 at 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479 as it would land on pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a, tree b8631eb541f2d858e8eedd0bf8771458a98ef6da. The head is one base commit behind. The intervening Challenger change affects neither these paths nor the findings. PASS for ac674298. The PR and BUG-2911 both record the signed AC1 probes. Probe (c) established that editing an existing template hook led to host execution. PARTIAL for acf43a20 and the signed round-two ruling. Both deny layers cover the four fixed paths and ordinary resolved hook files. The bounded reader checks for a regular file and reports refusal by path. The canonical parent-component control covers ordinary source writes. The rule selection still rejects some representable canonical targets and can deny the entire worktree for an ordinary directory argument. File identity binding remains open. PARTIAL for Both deny layers and mutation evidence. The distinct-root fixture asserts the exact rules in both layers. The published mutation evidence removes both target-resolution insertions together at an earlier head. The FIFO fixture still needs an independent deadline. FAIL for Partial-completion publication. All four non-merge subjects use (Refs BUG-2911). The live title still ends in (BUG-2911), and the body describes an earlier head. BUG-2911 is Needs Attention. Four findings block. Two ordinary configurations regress launch or source writes, the live title signals completion, and ADR-76 test evidence remains incomplete. Compared individually with previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40, all four scenarios already failed. The current head adds the read-only writer-inventory entry that was missing in round two. Exact-head FAST gates, compile and merge-hold status were pending at review time. The verdict rests on source and recorded evidence. No local tests or builds were run. Deferred work covers settings identity binding, closed hook grammar, resolution of missing leaves, sync diagnostic classification, and status-line and MCP command dependencies.. No triage reason was given.'
+  created_at: 2026-12-09T23:08:28.216296909Z
+  modified_at: 2026-12-09T23:08:28.216296909Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
@@ -490,6 +497,15 @@ history:
   timestamp: 2026-12-09T22:46:27.679982657Z
   session_id: 01a25cfa164c
   changes: []
+- id: 01a25d10-beb8-7dd3-a417-76d6819e09d5
+  author: joe
+  timestamp: 2026-12-09T23:08:28.216288552Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
   branch: main
@@ -502,11 +518,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 3 reviewed PR 5610 at 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479 as it would land on pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a, tree b8631eb541f2d858e8eedd0bf8771458a98ef6da. The head is one base commit behind. The intervening Challenger change affects neither these paths nor the findings. PASS for ac674298. The PR and BUG-2911 both record the signed AC1 probes. Probe (c) established that editing an existing template hook led to host execution. PARTIAL for acf43a20 and the signed round-two ruling. Both deny layers cover the four fixed paths and ordinary resolved hook files. The bounded reader checks for a regular file and reports refusal by path. The canonical parent-component control covers ordinary source writes. The rule selection still rejects some representable canonical targets and can deny the entire worktree for an ordinary directory argument. File identity binding remains open. PARTIAL for Both deny layers and mutation evidence. The distinct-root fixture asserts the exact rules in both layers. The published mutation evidence removes both target-resolution insertions together at an earlier head. The FIFO fixture still needs an independent deadline. FAIL for Partial-completion publication. All four non-merge subjects use (Refs BUG-2911). The live title still ends in (BUG-2911), and the body describes an earlier head. BUG-2911 is Needs Attention. Four findings block. Two ordinary configurations regress launch or source writes, the live title signals completion, and ADR-76 test evidence remains incomplete. Compared individually with previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40, all four scenarios already failed. The current head adds the read-only writer-inventory entry that was missing in round two. Exact-head FAST gates, compile and merge-hold status were pending at review time. The verdict rests on source and recorded evidence. No local tests or builds were run. Deferred work covers settings identity binding, closed hook grammar, resolution of missing leaves, sync diagnostic classification, and status-line and MCP command dependencies.
-  recovery_hint: address the review findings, move BUG-2911 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-09T22:46:27.268817299Z
