@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T23:30:27.344672235Z
+modified_at: 2026-12-09T23:33:40.307462587Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -226,6 +226,13 @@ comments:
   created_at: 2026-12-09T23:30:27.344672235Z
   modified_at: 2026-12-09T23:30:27.344672235Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d27-d212-7220-9f92-b821922a8bae
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 16:46 MST (advisor) on the re-scope sketch (product seat, 16:35): SIGNED. Forks: F-a YES (no creator_pid fallback). F-b YES (refuse when more than one lease covers the caller, unless --lease is given). F-c YES (no other-lease check): git''s own checkout guard already prevents two worktrees on one branch, so a stale record on another lease is that holder''s to fix. One addition: sync-branch refuses unless the caller cwd''s git toplevel, canonicalized, equals the lease''s recorded worktree path. Otherwise a holder running from another checkout would record that checkout''s branch. Add a T8 must-fail for it. Cap 200 (the T8 test may push it to 215). VENDOR: Claude, --model claude-opus-5-5. It is authority code, and codex blocked twice on this spec. Integration track (base integration, newi). Light gate, clean independent review, one fix round.'
+  created_at: 2026-12-09T23:33:40.307462587Z
+  modified_at: 2026-12-09T23:33:40.307462587Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
