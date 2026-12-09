@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T08:03:54.179220644Z
+modified_at: 2026-12-09T08:04:38.233248601Z
 req_type: Bug
 tags:
 - coordination
@@ -1471,6 +1471,21 @@ comments:
   content: 'ADVISOR 2026-12-09 01:04: PR #5568 (fix round) approved clean at b74b4eafd6f. Deferred follow-up from the review: when the rollback finds a successor claim, keep the original git commit error in the report instead of replacing it with the collision diagnostic (coordination.rs ~1894).'
   created_at: 2026-12-09T08:03:54.179220644Z
   modified_at: 2026-12-09T08:03:54.179220644Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259d5-43c1-7bb1-a507-518a2398048c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 01:10 MST (claude-advisor), promotion 131c PR 5567 at a2e9f453cbf: CLOSE once 131d is open, branch kept.
+
+    The review's two blocking findings are right:
+    1. Regression against main (BUG-2902 AC5): with #5555 left out, an expired reviewer claim that origin never got is no longer removed (main removes it). #5555 is the change that restores that cleanup, so leaving it out (my 00:28 ruling on 131b) kept the regression. My mistake: the fix for the 131b finding is #5568 (the create_new rollback), now approved clean at b74b4eafd6f.
+    2. Untested path: no test asserts that a salvage error keeps the claims (nonzero prune, no push, same local claim and remote tip).
+
+    Plan: (a) #5568 merges into integration once its hold clears. (b) The integration seat adds ONE small test-only PR into integration for finding 2 (extend the bound-holder fixture as the review describes; must-fail by ignoring the salvage error), one clean review. (c) Promotion 131d = #5456 #5476 #5544 #5555 #5568 + that test, one clean review + full CI, then land.
+    The 11 deferred findings stay BUG-2902 follow-ups (recorded on the spec).
+  created_at: 2026-12-09T08:04:38.233248601Z
+  modified_at: 2026-12-09T08:04:38.233248601Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
