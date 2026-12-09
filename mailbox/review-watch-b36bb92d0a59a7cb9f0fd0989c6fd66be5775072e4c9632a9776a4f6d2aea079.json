@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-b36bb92d0a59a7cb9f0fd0989c6fd66be5775072e4c9632a9776a4f6d2aea079",
+  "thread_id": "review-watch-b36bb92d0a59a7cb9f0fd0989c6fd66be5775072e4c9632a9776a4f6d2aea079",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796845597529,
+  "body": "PR-5597 reached the 4-round review cap: the reviews of `724001a4c880729cdc9af292cc6f54e29147f753`, `b273bbac264f927c4ef75d612596f003e7b8f34f`, `b4a8d4f6cb66acd7d31f932a65e1e4af046cf1da`, `ed88ad54ef8e9b6f84bf1d87e24164330542f165` each blocked done. The current head b4a8d4f6cb66acd7d31f932a65e1e4af046cf1da is blocked. Decide whether to authorize another rework round, re-scope, or close the change. Verdict sources: `.aida/gate-ledger/PR-5597.jsonl`.",
+  "subject": "PR-5597: 4-round review cap reached",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "f6c63113-7673-46ff-8c98-82f544d8e73f",
+  "thread_id": "f6c63113-7673-46ff-8c98-82f544d8e73f",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796845163746,
+  "body": "BUG-2885 final round pushed: #5597 @b4a8d4f6cb66acd7d31f932a65e1e4af046cf1da (one commit, +27 -4, no gate/ edits). (1) Absence only from the anchored read_verdict_body NotFound; the symlink_metadata probe is gone. (2) Only an approved ledger verdict skips the request; malformed findings parse as request-changes and now file it. A separate findings check was dropped as redundant (its must-fail passed). dell1: head 7 passed, guards 56 passed; m-symlink and m-approved each rc=101 on their own fixture; check-ci-fast 48 passed. PR body updated.",
+  "subject": "pushed: #5597 @b4a8d4f6cb6",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:c751962de90853104c1777c37a4c852920cba9dc8afa6bd359ce08ceada862f3"
+}
