@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T14:49:44.431925531Z
+modified_at: 2026-12-09T15:00:23.072911205Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1205,6 +1205,12 @@ comments:
   modified_at: 2026-12-09T14:49:44.431925531Z
   session_id: 01a25b0bfab2
   harness_version: codex-cli 0.167.0
+- id: 01a25b51-e3a0-7310-b125-d2db586e631c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-s2-own-claim` at head `86dfd64d9f21dc12ad215ec6c99d29cc58d91eb9`.'
+  created_at: 2026-12-09T15:00:23.072907128Z
+  modified_at: 2026-12-09T15:00:23.072907128Z
+  session_id: 01a25b0bfab2
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
