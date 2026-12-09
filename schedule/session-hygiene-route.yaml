@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-09T00:45:04.794160312Z
+last_run: 2026-12-09T01:58:47.062527952Z
 last_by:
   seat: advisor
-  session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
+  session: 01a25852-0f98-7660-bce6-030c40afdc93
   vendor: claude
 result: done
-note: 'Known: hygiene timeout waits for #5485 (operator question); watchdog exit without a runaway seat.'
-due_since: 2026-12-09T01:47:37.685558289Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-09T01:38:07.876030386Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: 'known: timeout until PR 5485 lands / known trip'
