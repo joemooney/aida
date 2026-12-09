@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-09T00:00:03.640416286Z
+modified_at: 2026-12-09T00:04:22.155817388Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47ea713b
@@ -180,6 +180,18 @@ comments:
   created_at: 2026-12-09T00:00:03.640412172Z
   modified_at: 2026-12-09T00:00:03.640412172Z
   session_id: 01a25816b953
+- id: 01a2581d-9149-72f2-8363-4638435c9a98
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 17:15 MST, #5498 at 3bbe9da0458 (TASK-4360). I read the verdict and the two files; I ran nothing.
+
+    The finding is right: if the last free file descriptor is missing exactly when the child opens /proc/<pid>/status, the loop ends with a warning instead of trying once more without the mark. It is harmless, and nothing in production starts this loop yet. But the mark decides who counts as the creator of a launch, so this PR needs a clean review, and its one fix round is used. It waits with #5480, #5485, #5487, #5488 and #5492 for Joe's decision about one last correction.
+
+    Prepared meanwhile, locally and not pushed, by the product seat, at most 40 changed lines: parent_pending keeps EMFILE and ENFILE, and spawn_next returns them as that error, so that the existing retry runs once. Every other failed read stays as it is. One test for exactly this open; it fails without the change.
+  created_at: 2026-12-09T00:04:22.155817388Z
+  modified_at: 2026-12-09T00:04:22.155817388Z
+  session_id: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
