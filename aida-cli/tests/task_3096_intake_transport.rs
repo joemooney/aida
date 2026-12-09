@@ -1994,6 +1994,8 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let written = git(&store, &["rev-parse", "HEAD"]);
     assert_ne!(written, tip);
     assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    // The writer wrote only locally. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    assert!(!git(&hub, &["for-each-ref", "refs/heads/aida-store"]).contains(&written));
     let receipt_path = home.intake().join(format!("receipts/{checksum}.json"));
     assert!(!receipt_path.exists());
     let receipts = "refs/heads/aida-feedback-receipts-*";
@@ -2010,6 +2012,136 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
         "intent", "process", &comment, "--action", "comment", "--target", target,
     ]));
     assert_ne!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+}
+
+// An inbox processor clone `home` whose origin is the hub, and a sender.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+fn inbox_pair(temp: &TempDir) -> (PathBuf, Fixture, Fixture, PathBuf) {
+    let (hub, sender, home) = (remote(temp), Fixture::new(), Fixture::new());
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    home.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let store = aida_core::store_locate::detect_distributed_store_from(&home.root).unwrap();
+    (hub, sender, home, store)
+}
+
+fn exec_file(path: &Path, text: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(path, text).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
+fn inbox_store_reaches_only_the_enrolled_url_and_a_refused_push_keeps_the_journal() {
+    let temp = tempfile::tempdir().unwrap();
+    let (hub, sender, home, store) = inbox_pair(&temp);
+    let (enrolled, wrong) = (hub.to_str().unwrap(), temp.path().join("wrong.git"));
+    git(temp.path(), &["init", "--bare", wrong.to_str().unwrap()]);
+    let checksum = sender.note("Synthetic request");
+    good(&sender.publish());
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let journal = format!(".git/aida-intake/operation-{checksum}.json");
+    let journal = home.root.join(journal);
+    // origin reaches the enrolled URL through a rewrite, while a second rule
+    // sends a push to the enrolled URL itself somewhere else.
+    home.git(&["remote", "set-url", "origin", "inbox-alias:"]);
+    let alias = format!("url.{enrolled}.insteadOf");
+    home.git(&["config", &alias, "inbox-alias:"]);
+    let away = format!("url.{}.pushInsteadOf", wrong.display());
+    home.git(&["config", &away, enrolled]);
+    let tip = git(&store, &["rev-parse", "HEAD"]);
+    bad(&home.run(&args), "Inbox refused");
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), tip);
+    assert!(git(&wrong, &["for-each-ref"]).is_empty() && !journal.exists());
+    home.git(&["config", "--unset", &away]);
+    // The hub refuses the store branch: the receipt went first, the journal stays.
+    let hook = hub.join("hooks/pre-receive");
+    exec_file(&hook, "#!/bin/sh\n! grep -q refs/heads/aida-store\n");
+    bad(&home.run(&args), "not yet on the inbox");
+    let written = git(&store, &["rev-parse", "HEAD"]);
+    let hub_store = || git(&hub, &["for-each-ref", "refs/heads/aida-store"]);
+    assert!(written != tip && journal.exists() && !hub_store().contains(&written));
+    let receipts = "refs/heads/aida-feedback-receipts-*";
+    assert!(!git(&hub, &["for-each-ref", receipts]).is_empty());
+    fs::remove_file(&hook).unwrap();
+    // A pending change the capture cannot commit: nothing is pushed, the journal stays.
+    fs::create_dir_all(store.join("scratch/objects")).unwrap();
+    fs::write(store.join("scratch/objects/pending.yaml"), "<<<<<<< ours\n").unwrap();
+    bad(&home.run(&args), "conflict markers");
+    assert!(journal.exists() && !hub_store().contains(&written));
+    fs::remove_dir_all(store.join("scratch")).unwrap();
+    // A stale GIT_DIR: publication runs the store's pre-push hook (which runs
+    // `aida identity check-push`; this shim logs it) or refuses, never hookless.
+    let (dir, log) = (temp.path(), "#!/bin/sh\necho \"$*\" >> \"$0.log\"\n[ \"$1\" = identity ] || exec \"$REAL_AIDA\" \"$@\"\n");
+    exec_file(&dir.join("aida"), log);
+    let mut cmd = home.cmd(&args);
+    cmd.env("GIT_DIR", dir.join("missing/.git"))
+        .env("PATH", format!("{}:/usr/bin:/bin", dir.display()));
+    let out = cmd
+        .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"))
+        .output()
+        .unwrap();
+    let log = fs::read_to_string(dir.join("aida.log")).unwrap_or_default();
+    assert!(
+        !hub_store().contains(&written) || log.contains("check-push"),
+        "hookless push"
+    );
+    if !out.status.success() {
+        good(&home.run(&args));
+    }
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), written);
+    assert_eq!(git(&hub, &["rev-parse", "aida-store"]), written);
+    assert!(!journal.exists());
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+#[test]
+fn inbox_store_push_rebases_onto_a_moved_hub_and_rechecks_the_route_per_retry() {
+    let temp = tempfile::tempdir().unwrap();
+    let (hub, sender, home, store) = inbox_pair(&temp);
+    let create = |title: &str| {
+        let checksum = sender.note(title);
+        good(&sender.publish());
+        home.cmd(&["intent", "process", &checksum, "--action", "create"])
+    };
+    good(&create("First request").output().unwrap());
+    let before = git(&store, &["rev-parse", "HEAD"]);
+    // A real store commit lands on the hub in between.
+    let hub_tip = || git(&hub, &["rev-parse", "refs/heads/aida-store"]);
+    let land = || {
+        let tree = "aida-store^{tree}";
+        let tip = git(&hub, &["commit-tree", "-p", "aida-store", "-m", "x", tree]);
+        git(&hub, &["update-ref", "refs/heads/aida-store", &tip]);
+        tip
+    };
+    let intervening = land();
+    let mut second = create("Second request");
+    // An explicitly empty push_hubs denies publication before any write.
+    let layer = home.home.join(".aida/store-local.toml");
+    let key = home.root.canonicalize().unwrap().display().to_string();
+    fs::write(&layer, format!("[repo.{key:?}]\npush_hubs = []\n")).unwrap();
+    bad(&second.output().unwrap(), "push_hubs is an empty list");
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
+    fs::remove_file(&layer).unwrap();
+    good(&second.output().unwrap());
+    // Refused once, rebased onto the hub's tip (only a fetch brings it here), pushed.
+    assert_eq!(hub_tip(), git(&store, &["rev-parse", "HEAD"]));
+    let rebased_onto = |tip: &str| git(&store, &["merge-base", "--is-ancestor", tip, "HEAD"]);
+    rebased_onto(&intervening);
+    // Once a retry fetches the hub's new tip, the push route moves elsewhere.
+    let intervening = land();
+    let (hook, global) = (temp.path().join("pack-hook"), temp.path().join("gitconfig"));
+    exec_file(&hook, "#!/bin/sh\nin=$(cat; echo x)\ncase \"$in\" in *\"$WANT\"*) a=\"$HOME/../repo/.git\"; git --git-dir=\"$a\" config remote.origin.pushurl \"$a\";; esac\nprintf %s \"${in%x}\" | exec \"$@\"\n");
+    let config = format!("[uploadpack]\npackObjectsHook = {}\n", hook.display());
+    fs::write(&global, config).unwrap();
+    let mut third = create("Third request");
+    third
+        .env("GIT_CONFIG_GLOBAL", &global)
+        .env("WANT", &intervening);
+    bad(&third.output().unwrap(), "Inbox refused");
+    rebased_onto(&intervening);
+    assert_eq!(hub_tip(), intervening);
 }
 
 fn init_fixture_store(home: &Fixture) {
@@ -2231,9 +2363,14 @@ fn per_writer_receipt_retry(hold_store_lock: bool) {
     };
     assert_eq!(count(), 1);
     fs::remove_file(hook).unwrap();
-    let hold = hold_store_lock.then(|| aida_core::db::hold_store_write(&store_path).unwrap());
+    if hold_store_lock {
+        let hold = aida_core::db::hold_store_write(&store_path).unwrap();
+        let mut held = home.cmd(&["intent", "process", &checksum, "--action", "create"]);
+        held.env("AIDA_STORE_LOCK_TIMEOUT_SECS", "2");
+        bad(&held.output().unwrap(), "Pending publication");
+        drop(hold);
+    }
     good(&home.run(&["intent", "process", &checksum, "--action", "create"]));
-    drop(hold);
     assert_eq!(count(), 1);
     assert!(!journal.exists());
     good(&work.run(&["intent", "pull"]));

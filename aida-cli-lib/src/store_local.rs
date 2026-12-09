@@ -205,6 +205,14 @@ pub(crate) fn push_hubs(project_root: &Path) -> PushHubs {
 /// may be the store worktree; it resolves to the same clone entry.
 pub(crate) fn store_push_gate(repo: &Path, remote: &str) -> aida_core::git_ops::StorePushRoute {
     use aida_core::git_ops::StorePushRoute;
+    // The intake writer never pushes; the inbox publication pushes only to the
+    // URL it checked and pinned. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        return StorePushRoute::Refuse("the intake writer only writes locally".into());
+    }
+    if aida_core::git_ops::pinned_push_url().as_deref() == Some(remote) {
+        return StorePushRoute::Allow;
+    }
     let policy = push_hubs(repo);
     if policy.allows(remote) {
         return StorePushRoute::Allow;

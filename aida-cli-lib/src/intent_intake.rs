@@ -51,9 +51,9 @@ pub(crate) enum IntakeCommand {
         /// Opt into per-writer histories (omitting this preserves legacy enrollment).
         #[clap(long, value_enum)]
         role: Option<IntakeRole>,
-        /// Mark a fresh processor clone for create/comment. The post-write check
-        /// only gates the receipt: a child push can precede it and miss a URL
-        /// change. Plain aida push, aida db sync and other writes are unchecked.
+        /// Mark a fresh processor clone for create/comment. Process checks the
+        /// URLs again and pushes the store to the enrolled URL. Plain aida push,
+        /// aida db sync and other writes are unchecked.
         #[clap(long, requires = "role")]
         inbox: bool,
         /// Stable opaque writer ID; defaults to WORK binding or a clone-local UUID.
@@ -1231,6 +1231,11 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
         checkout_common == store_common,
         "Inbox refused: the canonical store must belong to the inbox repository"
     );
+    // An empty push_hubs denies store pushes. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    anyhow::ensure!(
+        crate::store_local::load(&project)?.push_hubs != Some(Vec::new()),
+        "Inbox refused: this clone's push_hubs is an empty list, which denies every store push"
+    );
     let check = || -> Result<()> {
         let mirrors = crate::store_sync::read_store_sync_config_strict(&project)?.mirror_remotes;
         let deadline = Instant::now() + Duration::from_secs(15);
@@ -1258,6 +1263,12 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
                 let remote = key.starts_with("remote.");
                 let remote_url = remote && (key.ends_with(".url") || key.ends_with(".pushurl"));
                 if remote_url && split_http_url_userinfo(value).1.is_some() {
+                    return false;
+                }
+                // No rule may rewrite the enrolled URL. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+                let k = key.to_ascii_lowercase();
+                let rewrite = k.ends_with(".insteadof") || k.ends_with(".pushinsteadof");
+                if k.starts_with("url.") && rewrite && enrolled.starts_with(value) {
                     return false;
                 }
                 !(remote || key.starts_with("url.")) || !value.contains('\n')
@@ -1293,6 +1304,41 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
     check().map_err(|_| anyhow::anyhow!(
         "Inbox refused: every project/store remote, mirror and push hub must resolve to the enrolled push URL; check local and global Git settings"
     ))
+}
+
+const STORE_PUSH_ATTEMPTS: usize = 3;
+
+/// Push the commit captured under the store lock to the URL checked before each
+/// attempt; a non-fast-forward rebases and retries. Errors keep the journal.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+fn publish_inbox_store(enrolled: &str, store: &Path) -> Result<()> {
+    use aida_core::git_ops::{self, PushFailure, PushOutcome};
+    let mut refused = String::new();
+    for _ in 0..STORE_PUSH_ATTEMPTS {
+        let pushed = check_inbox_urls(enrolled, store).and_then(|()| {
+            git_ops::with_pinned_repo(store, enrolled, || {
+                let (branch, sha) = crate::store_push_pull::capture_store_commit(store)?;
+                // remote-creds-ok(TASK-2001): the enrolled inbox URL, checked to carry no credentials.
+                match git_ops::push_exact_outcome(store, enrolled, &sha, &branch)? {
+                    PushOutcome::Pushed => Ok(true),
+                    PushOutcome::Failed { kind, stderr } if kind == PushFailure::NonFastForward => {
+                        refused = stderr;
+                        // remote-creds-ok(TASK-2001): the same checked URL.
+                        let tip = git_ops::fetch_store_tip(store, enrolled, &branch)?;
+                        git_ops::pull_rebase_fetched(store, &tip)?;
+                        Ok(false)
+                    }
+                    PushOutcome::Failed { stderr, .. } => bail!("the inbox refused: {stderr}"),
+                }
+            })
+        });
+        match pushed {
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(error) => bail!("Pending publication: the spec change is recorded here but not yet on the inbox; run the same process command again: {error:#}"),
+        }
+    }
+    bail!("Pending publication: the inbox's store kept moving; run the same process command again: {refused}")
 }
 
 fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
@@ -1453,6 +1499,9 @@ fn process(
                             .friendly_id();
                         bail!("Orphaned duplicate spec write {spec} ({destination}): published receipt belongs to another operation; journal retained for operator reconciliation");
                     }
+                    if intake.profile.inbox {
+                        publish_inbox_store(&intake.profile.remote, &journal.store)?;
+                    }
                 }
             }
             intake.private.remove(&journal_name)?;
@@ -1511,6 +1560,8 @@ fn process(
     }
     let mut destination = None;
     let mut operation = uuid::Uuid::new_v4().to_string();
+    // Published only after this clone's receipt won: never a duplicate write.
+    let mut publish_store = None;
     if matches!(action, Action::Create | Action::Comment) {
         let store_path = canonical_store_path()?;
         if intake.profile.inbox {
@@ -1654,6 +1705,7 @@ fn process(
         }
         if intake.profile.inbox {
             check_inbox_urls(&intake.profile.remote, &journal.store)?;
+            publish_store = Some(journal.store.clone());
         }
     } else if intake.private.read(&journal_name)?.is_some() {
         bail!("Unresolved spec write; cannot dismiss before reconciliation");
@@ -1679,6 +1731,9 @@ fn process(
             };
             anyhow::anyhow!("{recovery}: {error:#}")
         })?;
+    if let Some(store) = &publish_store {
+        publish_inbox_store(&intake.profile.remote, store)?;
+    }
     // Receipt is durable before journal cleanup; retry after either crash is safe.
     intake.private.remove(&journal_name)?;
     print_receipt(&receipt, json)?;

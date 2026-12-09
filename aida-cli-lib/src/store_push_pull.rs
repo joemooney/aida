@@ -649,6 +649,30 @@ pub(crate) fn auto_push_store_best_effort(store_path: &std::path::Path, reason: 
     let _ = push_store_confirmed(store_path, reason);
 }
 
+/// Commit pending store changes and capture the branch and commit to push, under
+/// the store write lock. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+pub(crate) fn capture_store_commit(store_path: &std::path::Path) -> Result<(String, String)> {
+    use aida_core::git_ops;
+    // trace:TASK-1717 | ai:claude — commit pending changes and capture the
+    // exact commit under the store write lock; the timed push (and its
+    // pre-push hook) runs after release and names that commit.
+    aida_core::db::with_store_write_lock(store_path, || {
+        let branch =
+            git_ops::current_branch(store_path).unwrap_or_else(|_| "aida-store".to_string());
+        // A failing `git status` defers the push (warned below); it is
+        // never read as "nothing pending".
+        git_ops::protect_roster_advisors(store_path)?; // trace:BUG-2209 | ai:claude
+        if git_ops::has_changes_checked(store_path)? {
+            // trace:BUG-2490 | ai:codex — retain unmerged stages on refusal.
+            git_ops::validate_pending_store_commit(store_path)?;
+            git_ops::add_all(store_path, ".")
+                .and_then(|_| git_ops::commit(store_path, "chore: sync pending changes"))
+                .context("could not commit pending store changes")?;
+        }
+        Ok((branch, git_ops::head_sha(store_path)?))
+    })
+}
+
 /// [`auto_push_store_best_effort`] that says whether the store reached its
 /// remote. `Ok(())` when the exact local HEAD was pushed or the store has no
 /// remote to share it with; `Err(why)` when the push was deferred (commit,
@@ -676,25 +700,7 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     }
-    // trace:TASK-1717 | ai:claude — commit pending changes and capture the
-    // exact commit under the store write lock; the timed push (and its
-    // pre-push hook) runs after release and names that commit.
-    let captured = aida_core::db::with_store_write_lock(store_path, || {
-        let branch =
-            git_ops::current_branch(store_path).unwrap_or_else(|_| "aida-store".to_string());
-        // A failing `git status` defers the push (warned below); it is
-        // never read as "nothing pending".
-        git_ops::protect_roster_advisors(store_path)?; // trace:BUG-2209 | ai:claude
-        if git_ops::has_changes_checked(store_path)? {
-            // trace:BUG-2490 | ai:codex — retain unmerged stages on refusal.
-            git_ops::validate_pending_store_commit(store_path)?;
-            git_ops::add_all(store_path, ".")
-                .and_then(|_| git_ops::commit(store_path, "chore: sync pending changes"))
-                .context("could not commit pending store changes")?;
-        }
-        Ok((branch, git_ops::head_sha(store_path)?))
-    });
-    let (branch, sha) = match captured {
+    let (branch, sha) = match capture_store_commit(store_path) {
         Ok(c) => c,
         Err(e) => {
             eprintln!(
@@ -704,6 +710,10 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     };
+    // The intake writer commits only locally; `aida intent process` publishes. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        return Err("the intake writer leaves publishing to `aida intent process`".into());
+    }
     // The same refusal `git_ops::push_exact` makes: never publish a store
     // holding an embedded repository. trace:BUG-1929 | ai:claude
     if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, &sha) {
