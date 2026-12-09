@@ -8,9 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T14:31:28.190393752Z
+modified_at: 2026-12-09T15:14:47.364191716Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:47d32abe
+- deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:f136577c
@@ -113,6 +115,30 @@ comments:
   modified_at: 2026-12-09T14:31:28.190393752Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25b5f-1334-7a81-9322-0a5df1a2b5e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47d32abe
+
+    from-review:PR-5601
+    Reviewed sha: c6e2d7a8b8f64e93c1c224855b3755b331c1f309
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:163-169,179-185 — S2 signoff says 'a PermissionDenied directory counts as a complete size only for the empty mode-000 work/work with link count 2; anything else sets bytes_complete=false'. In an orphan seat target on ext4, put a regular file in target/worktrees/vanished/work/work and chmod the inner work to 000. Regular files do not add directory links, so the inner directory still has nlink=2. The global suffix check accepts this non-overlay path, and the row reports bytes_complete=true with the file's bytes missing. Even a populated directory at the real scratch path can match these metadata checks. Scope the exception to the actual lane workdir and require reliable evidence of emptiness before reporting complete. The broad PermissionDenied arm on pinned main already misreports this input, so this is a claimed-acceptance follow-up.
+  created_at: 2026-12-09T15:14:47.220699215Z
+  modified_at: 2026-12-09T15:14:47.220699215Z
+  session_id: 01a25b5c805d
+- id: 01a25b5f-13c4-7550-93ef-dda6d1aa0a9d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d38afb0
+
+    from-review:PR-5601
+    Reviewed sha: c6e2d7a8b8f64e93c1c224855b3755b331c1f309
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2693-2694,2741-2754 — The reporting regression test only distinguishes an empty work/work from a populated agent/locked. A mutant that drops the mode or link-count predicates still passes those assertions, and the added negative assertion is skipped when euid is zero. Add discriminating cases for a populated same-name directory and the individual exception conditions, with explicit evidence that the fixture reaches PermissionDenied. This gap affects the changed reporting branch and leaves deletion eligibility and ownership checks outside its scope.
+  created_at: 2026-12-09T15:14:47.364187961Z
+  modified_at: 2026-12-09T15:14:47.364187961Z
+  session_id: 01a25b5c805d
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
