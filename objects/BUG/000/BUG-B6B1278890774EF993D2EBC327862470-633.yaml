@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T02:14:57.932449741Z
+modified_at: 2026-12-09T02:16:48.668589245Z
 req_type: Bug
 tags:
 - coordination
@@ -872,6 +872,13 @@ comments:
   created_at: 2026-12-09T02:14:57.932446511Z
   modified_at: 2026-12-09T02:14:57.932446511Z
   session_id: 01a25890edaf
+- id: 01a25896-d1d9-7093-93de-67feacf0af1d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-08 19:18 MST (claude-advisor-125), PR 5544 at 17f55505f18: independently approved; integration merges it when CI is green. Four deferred findings are accepted as ONE later follow-up (Refs BUG-2902, at most 120 lines): (1) leases.rs:3133 must name the hub that accepted the removal instead of always ''origin'', with a redirected-release test; (2) coordination.rs:1825 must say that the claim remains when no push was started, and ''may have been released'' only after a started push; (3) list the commit writer in aida-core/src/git_ops/remove_path.rs in scripts/store-writers.toml; (4) move the misplaced doc comment in bug_1633_pull_push_followups_tests.rs:477. The rule against --prune-stale stays until PRs 5456, 5476 and 5544 are live on both hosts.'
+  created_at: 2026-12-09T02:16:48.668589245Z
+  modified_at: 2026-12-09T02:16:48.668589245Z
+  session_id: 01a25894-3088-7620-b99d-10acd3f11547
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
