@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-09T02:59:25.536335340Z
+modified_at: 2026-12-09T03:08:47.331709752Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:89b2587a
 - deferred-comment:finding-hash:9d994fe6
 - deferred-comment:finding-hash:a1b6fa49
+- deferred-comment:finding-hash:a828fa92
 - deferred-comment:finding-hash:ba515fa7
 - deferred-comment:finding-hash:dc4d6574
 relationships:
@@ -1047,6 +1048,18 @@ comments:
   modified_at: 2026-12-09T01:35:22.792983403Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258c6-6763-7d53-8d5c-ff716f7aa74a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a828fa92
+
+    from-review:PR-5492
+    Reviewed sha: 641ca61b559cc8b13583993e9b5eed9dbba3a51a
+
+    F3. Deferred follow-up. The PR body says, 'while a running watcher holds the linked file, recovery refuses with a message that names it.' Retain a running watcher's original watch.lock inode with a hard link at thread.lock, then rename watch.lock and install a new file at that name. The watcher still holds the original inode and its pass correctly skips the row using descriptor metadata at lines 764–766. Recovery at lines 432–459 snapshots only the current top-level names, misses the held inode and waits for the watcher to exit instead of returning the promised diagnostic. The pinned default main c2574233a9f76a3468e78cad6becb4851d148305 already waits in this watch.lock scenario, so this is a gap in the claimed recovery behavior. The previous head also used pathname metadata for recovery.
+  created_at: 2026-12-09T03:08:47.331705557Z
+  modified_at: 2026-12-09T03:08:47.331705557Z
+  session_id: 01a258c3e6ab
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
