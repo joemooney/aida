@@ -3155,6 +3155,17 @@ fn task_2712_foreground_lane_commits_pending_work_after_exit() {
                   spec: &str,
                   lane: &str,
                   clean: bool| {
+                // The launcher runs the step through `exit_step::run`.
+                // trace:TASK-HOME-2155 | ai:claude
+                for sig in crate::forwarded_signals::SIGNALS {
+                    // SAFETY: only reads this thread's signal mask.
+                    let blocked = unsafe {
+                        let mut mask = std::mem::zeroed();
+                        libc::pthread_sigmask(libc::SIG_BLOCK, std::ptr::null(), &mut mask);
+                        libc::sigismember(&mask, sig)
+                    };
+                    assert_eq!(blocked, 1, "signal {sig} can interrupt the commit");
+                }
                 seen.lock()
                     .unwrap()
                     .push((tree.to_path_buf(), spec.to_string(), clean));
