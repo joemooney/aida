@@ -3130,6 +3130,9 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         }
     }
 
+    if released > 0 {
+        println!("Released claims are gone on origin. The next aida pull updates this clone.");
+    }
     println!();
     println!(
         "Released {} of {} stale cross-clone lease claim(s), and {} of {} stale local harness lease(s).",
