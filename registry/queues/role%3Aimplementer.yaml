@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a25701-8590-7d51-8fec-422ff9addee6
+  position: -2170000
+  added_by: role:implementer
+  added_at: 2026-12-09T19:10:10.734907011Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
   position: -2169000
   added_by: role:implementer
@@ -24,12 +30,6 @@
   added_by: role:implementer
   note: 'CR at 441f13c3c79: 1 blocking regression vs main'
   added_at: 2026-12-09T15:53:23.999965298Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a25701-8590-7d51-8fec-422ff9addee6
-  position: -2159000
-  added_by: role:implementer
-  added_at: 2026-12-09T15:12:38.731183719Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24f1a-f907-7612-bac3-eac0a2de9093
