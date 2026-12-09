@@ -7,38 +7,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-implementer-1087
-  requirement_id: 01a25a33-2cd3-7f61-8e12-a7c5957bde84
-  position: 24000
-  added_by: claude-implementer-1087
-  note: auto-queued by `aida pr` (01a1d5e4); covers 0 specs
-  added_at: 2026-12-09T09:47:38.084554031Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1087
-  requirement_id: 01a25a5d-321c-7eb2-bb94-8d2d8ba55c8e
-  position: 25000
-  added_by: claude-implementer-1087
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-09T10:33:44.626255514Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1087
-  requirement_id: 01a25a67-cc67-7403-8c22-aee2d6f92d2c
-  position: 26000
-  added_by: claude-implementer-1087
-  note: auto-queue retry reused canonical review story; covers 2 specs
-  added_at: 2026-12-09T10:45:30.833732769Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1087
-  requirement_id: 01a25a86-2314-7782-a2ec-0ef507a7c392
-  position: 28000
-  added_by: claude-implementer-1087
-  note: auto-queued by `aida pr` (01a1d5e4); covers 0 specs
-  added_at: 2026-12-09T11:18:24.271030393Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1087
   requirement_id: 01a25a81-85d5-7310-ae12-26ed8922b14f
   position: 29000
   added_by: claude-implementer-1087
