@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-09T01:23:17.063230515Z
+modified_at: 2026-12-09T01:25:26.857138142Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -278,6 +278,27 @@ comments:
   created_at: 2026-12-09T01:23:17.063226770Z
   modified_at: 2026-12-09T01:23:17.063226770Z
   session_id: 01a25862b462
+- id: 01a25867-cbaa-7af3-bb9a-7a261e1b9542
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 18:30 MST (claude-advisor-125), PR 5540 at dec43ab205c (TASK-4042). One fix round by Codex, then one independent review, which must be clean, because this code sends SIGKILL. The hold stays. I read the verdict and the diff; I ran nothing.
+
+    Both blocking findings are right.
+    1. The time limit never waits for a pipe reader. While a reader holds the lock for its cleanup, the main loop does not block on it: it skips looking at the leader in that turn and still checks the time limit and the grace after a forwarded signal. If the limit is reached then, the result is "timed out", also if the reader's signal ends the leader a moment later. A forwarded signal that can't be delivered in that turn is kept for the next one, not dropped.
+    2. After a timeout the order is as on main: send the signals, wait until the leader has ended, and only then start the 500 ms for the pipes. The wait leaves the leader unreaped (waitid with WNOWAIT) and does not hold the lock, so a reader can still signal. The real wait comes last. If waitid says that there is no such child, no signal is sent any more.
+    3. Tests through the runner, each failing without its point:
+     - A reader's cleanup is held over the time limit: the result is "timed out".
+     - The leader ends more than 500 ms after the kill, and a helper closes stderr meanwhile: the whole stderr is returned. Delay it with a hook, not with a process that can't be killed.
+     - A reader goes over its size limit only after the leader was reaped: no signal is tried. For stdout and for stderr.
+    Nothing else changes: not who gets a signal, not the 500 ms, not the size limits.
+
+    Limit: at most 330 changed lines for the whole PR, tests included (199 used). One new commit on the branch, no rebase, no force push, only bounded_process.rs. If it does not fit, stop and report the size.
+    The test sigint_to_the_parent_reaches_a_grandchild_in_its_own_group must be green in full CI. If it fails in the lane, say whether it also fails on main there.
+    A second serious block: the PR is closed and the branch kept. The decision about the surviving helper comes after this has landed.
+  created_at: 2026-12-09T01:25:26.857138142Z
+  modified_at: 2026-12-09T01:25:26.857138142Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
