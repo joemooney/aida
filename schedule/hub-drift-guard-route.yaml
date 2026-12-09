@@ -1,14 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-09T04:09:44.567327335Z
+last_run: 2026-12-09T10:25:18.954731165Z
 last_by:
   seat: advisor
-  session: 01a258d2-a141-7291-b274-84edc9104f17
+  session: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   vendor: claude
 result: done
-note: 'aida remote status: all remotes agree; mirror-sync had nothing to do.'
-due_since: 2026-12-09T10:20:19.142476439Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-09T10:14:52.772976331Z
-  job: hub-drift-guard
-  error: 'exit 1: '
