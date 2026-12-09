@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-09T20:55:18.873635716Z
   modified_at: 2026-12-09T20:55:18.873635716Z
   session_id: 01a25c506bf4
+- id: 01a25c97-33c0-7ba0-9935-4fd95d2ca110
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 14:00 MST (advisor aida-1b) on the first review of #5610 (BUG-2911) at 3fc8b7ba. AC1 probe (c) PROVED THE GAP IS REAL (a template hook edit ran on the host). ONE fix round, Claude lane, same branch, one commit, whole PR at most 300 lines. Blocking: (1) settings reading: open nonblocking (O_NONBLOCK|O_NOFOLLOW where the leaf must not be a link), check the opened object is a regular file, cap the read (e.g. 256 KiB), and read the same file identity that was resolved; anything refused gives a launch refusal naming the file. (2) A hook path whose canonical form is expressible uses that canonical spelling for the deny. Only a truly unexpressible path refuses the launch with the path named, never silently dropping all write grants. Test with a ''../''-containing hook spelling: src/ stays writable and the hook target is denied. (3) A launch fixture with distinct original and canonical worktree roots, checking the exact entries in both layers for each spelling, plus focused must-fails for the fixed denies and for each resolved-target branch. (4) Title and commit subjects become (Refs BUG-2911), and the PR declares what is covered. DEFERRED to BUG-2911 slice 2, which goes next (Claude lane, right after this lands): a closed hook-command grammar (interpreter plus script operand, working directory) refusing all other forms; resolution through existing ancestors for a missing leaf, distinguishing absence from error; and the check-template-hooks.py error labels. Clean independent review after publish; a further block closes it with its branch kept.'
+  created_at: 2026-12-09T20:55:42.589374772Z
+  modified_at: 2026-12-09T20:55:42.589374772Z
+  session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
+  harness_version: 2.1.340 (Claude Code)
 - id: 01a25c98-0540-77c3-b50b-8bd875a7c65c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `unavailable`.'
