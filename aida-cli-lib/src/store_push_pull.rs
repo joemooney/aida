@@ -704,6 +704,12 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     };
+    // The intake writer only commits locally: `aida intent process` checks the inbox
+    // route and publishes the store through this same function.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    if aida_core::store_locate::intent_writer_store().is_some() {
+        return Err("the intake writer only writes locally".into());
+    }
     // The same refusal `git_ops::push_exact` makes: never publish a store
     // holding an embedded repository. trace:BUG-1929 | ai:claude
     if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, &sha) {

@@ -1928,6 +1928,10 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let journal = format!(".git/aida-intake/operation-{checksum}.json");
     let refused = |out: Output| {
         bad(&out, "Inbox refused");
+        assert!(!home
+            .intake()
+            .join(format!("receipts/{checksum}.json"))
+            .exists());
         assert_eq!(git(&store, &["rev-parse", "HEAD"]), tip);
         assert!(git(&wrong, &["for-each-ref"]).is_empty());
         assert!(!home.root.join(&journal).exists());
@@ -1994,6 +1998,8 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let written = git(&store, &["rev-parse", "HEAD"]);
     assert_ne!(written, tip);
     assert!(git(&wrong, &["for-each-ref"]).is_empty());
+    // The writer wrote only locally. trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+    assert!(!git(&hub, &["for-each-ref", "refs/heads/aida-store"]).contains(&written));
     let receipt_path = home.intake().join(format!("receipts/{checksum}.json"));
     assert!(!receipt_path.exists());
     let receipts = "refs/heads/aida-feedback-receipts-*";
@@ -2010,6 +2016,125 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
         "intent", "process", &comment, "--action", "comment", "--target", target,
     ]));
     assert_ne!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+}
+
+// Process publishes through the normal store push after the receipt: a held push reads as
+// pending and keeps the journal, mismatched retries and pending --reconcile never push, and an
+// empty push_hubs refuses publication but not enrollment.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:claude
+#[test]
+fn inbox_publishes_the_store_after_the_receipt_and_holds_reads_as_pending() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let (hub, sender, home) = (remote(&temp), Fixture::new(), Fixture::new());
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    home.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    let layer = home.home.join(".aida/store-local.toml");
+    let key = home.root.canonicalize().unwrap().display().to_string();
+    fs::create_dir_all(layer.parent().unwrap()).unwrap();
+    fs::write(&layer, format!("[repo.{key:?}]\npush_hubs = []\n")).unwrap();
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let store = aida_core::store_locate::detect_distributed_store_from(&home.root).unwrap();
+    let head = || git(&store, &["rev-parse", "HEAD"]);
+    let hub_tip = || {
+        git(
+            &hub,
+            &[
+                "for-each-ref",
+                "--format=%(objectname)",
+                "refs/heads/aida-store",
+            ],
+        )
+    };
+    let journal = |c: &str| {
+        home.root
+            .join(format!(".git/aida-intake/operation-{c}.json"))
+    };
+    let process = |c: &str, args: &[&str]| {
+        home.run(&[&["intent", "process", c, "--action"][..], args].concat())
+    };
+    let request = |title: &str| {
+        let checksum = sender.note(title);
+        good(&sender.publish());
+        checksum
+    };
+    let first = request("First request");
+    let tip = head();
+    bad(&process(&first, &["create"]), "push_hubs is an empty list");
+    assert!(head() == tip && !journal(&first).exists());
+    fs::remove_file(&layer).unwrap();
+    let hook = hub.join("hooks/pre-receive");
+    let hold = || {
+        fs::write(&hook, "#!/bin/sh\n! grep -q refs/heads/aida-store\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    // The hub refuses the store push: the receipt went first, the change reads as pending.
+    hold();
+    let held = process(&first, &["create"]);
+    bad(&held, "Pending publication");
+    assert!(
+        held.stdout.is_empty() && !String::from_utf8_lossy(&held.stderr).contains("auto-pushed")
+    );
+    assert!(head() != tip && journal(&first).exists() && hub_tip().is_empty());
+    assert!(home
+        .intake()
+        .join(format!("receipts/{first}.json"))
+        .exists());
+    fs::remove_file(&hook).unwrap();
+    bad(&process(&first, &["dismiss"]), "another action");
+    assert!(journal(&first).exists() && hub_tip().is_empty());
+    good(&process(&first, &["create"]));
+    assert!(hub_tip() == head() && !journal(&first).exists());
+    let reqs = || {
+        let backend = aida_core::GitBackend::new(&store).unwrap();
+        aida_core::DatabaseBackend::load(&backend)
+            .unwrap()
+            .requirements
+    };
+    assert_eq!(
+        reqs().iter().filter(|r| r.title == "First request").count(),
+        1
+    );
+    // pending --reconcile with a journal never pushes.
+    let second = request("Second request");
+    let published = hub_tip();
+    hold();
+    bad(&process(&second, &["create"]), "Pending publication");
+    fs::remove_file(&hook).unwrap();
+    assert!(journal(&second).exists());
+    good(&process(&second, &["pending", "--reconcile"]));
+    assert_eq!(hub_tip(), published);
+    // A rerun after the reconcile still publishes the unpublished commit.
+    good(&process(&second, &["create"]));
+    let published = hub_tip();
+    assert_eq!(published, head());
+    // A held comment retried for another target refuses without pushing.
+    let dest = |c: &str| -> String {
+        let receipt = fs::read(home.intake().join(format!("receipts/{c}.json"))).unwrap();
+        serde_json::from_slice::<Value>(&receipt).unwrap()["destination"]
+            .as_str()
+            .unwrap()
+            .into()
+    };
+    let note = request("Comment request");
+    let comment = |on: &str| process(&note, &["comment", "--target", on]);
+    hold();
+    bad(&comment(&dest(&first)), "Pending publication");
+    fs::remove_file(&hook).unwrap();
+    bad(&comment(&dest(&second)), "another destination");
+    assert!(journal(&note).exists() && hub_tip() == published);
+    good(&comment(&dest(&first)));
+    assert!(hub_tip() == head() && !journal(&note).exists());
+    let on = reqs()
+        .into_iter()
+        .find(|r| r.id.to_string() == dest(&first))
+        .unwrap();
+    let marks = on
+        .comments
+        .iter()
+        .filter(|c| c.content.contains("Comment request"));
+    assert_eq!(marks.count(), 1);
 }
 
 fn init_fixture_store(home: &Fixture) {
