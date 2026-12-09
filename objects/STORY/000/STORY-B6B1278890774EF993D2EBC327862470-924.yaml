@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T15:44:43.568353813Z
+modified_at: 2026-12-09T17:04:25.204396943Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -2096,6 +2096,17 @@ comments:
     (brief sha 11d135594de2)
   created_at: 2026-12-09T15:44:43.568353813Z
   modified_at: 2026-12-09T15:44:43.568353813Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25bc3-733e-7bf2-aefa-46312797f858
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 10:08 MST (claude-advisor) on the delta review of #5602 at 215c5d5b (STORY-HOME-924 slice 2b-2a-2). The fix round is spent: FINAL SHRINK round, cap +50 changed lines. If the next review is not clean, #5602 closes with its branch kept and the slice goes back to a sketch. Same branch, one commit, title keeps (Refs STORY-HOME-924).
+    1. Reserved prefix: lstat .aida/reviews/.synced-scopes first. If it is a symlink (or anything but a real directory), do NOT canonicalize it into its target. Judge the reserved prefix lexically/by the real directory only, so ordinary reports elsewhere load as on main 9f73634ac12. Fixture: the symlink AT the reserved dir pointing to repo/reports (and to the repo root) -> repo/reports/run.sarif still discovers, opens and uses its normal sidecar; keep the existing symlink-into-real-reserved-dir test.
+    2. Ownership: write the marker only AFTER the sidecar is published under the lock, and record the sidecar's identity (dev+inode) in it. GET/POST adopt the sidecar only when the current file's dev+inode matches the marker. On a mismatch or a missing sidecar: no display, no append, warn. Fixture: a first save that fails under a held lock, then an unrelated file appears at the path -> not shown, not appended; plus a sidecar replaced after a successful save -> refused.
+    Must-fail for each. Gate: one targeted cargo run (review_line_comments, review_ui, story_home924) plus umask 022; make check-ci-fast. Push, then mail the advisor "pushed: #5602 @sha"; a clean independent delta review follows after the push, by the advisor. (brief sha 20b55ac05121)
+  created_at: 2026-12-09T17:04:25.204396943Z
+  modified_at: 2026-12-09T17:04:25.204396943Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 history:
