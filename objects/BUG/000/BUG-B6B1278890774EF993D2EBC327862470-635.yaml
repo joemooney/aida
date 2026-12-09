@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T20:17:56.819954402Z
+modified_at: 2026-12-09T20:22:32.221354687Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -25,10 +25,12 @@ tags:
 - deferred-comment:finding-hash:167ec257
 - deferred-comment:finding-hash:29d5c0a8
 - deferred-comment:finding-hash:31ccef8f
+- deferred-comment:finding-hash:3f4e3bde
 - deferred-comment:finding-hash:45507fcb
 - deferred-comment:finding-hash:46b7106b
 - deferred-comment:finding-hash:569d3682
 - deferred-comment:finding-hash:6f91c341
+- deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
 - deferred-comment:finding-hash:c984c9f5
 comments:
@@ -281,6 +283,30 @@ comments:
   created_at: 2026-12-09T20:17:56.819948292Z
   modified_at: 2026-12-09T20:17:56.819948292Z
   session_id: 01a25c396c56
+- id: 01a25c78-d356-70c3-864c-7d8379fbaf2e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f4e3bde
+
+    from-review:PR-5609
+    Reviewed sha: aa494182b4591c19edb4eb4546791114c5268186
+
+    aida-cli-lib/src/review_prepare.rs:5533–5555 — AC1(a) calls for the repair to be 'bounded within the existing per-chunk timeout/attempt budget.' With a 15-minute deadline, a successful but malformed response at minute 14 followed by a repair taking 14 minutes consumes 28 minutes before any bisection. On pinned main b62a66369a882ea54e34d7ef782cbd26f0531a94 the same successful malformed response ends the chunk at minute 14. The signed slice bounds recovery by count and keeps per-call deadlines, but does not carry a remaining elapsed allowance into recovery calls. Track the root chunk's remaining time across repair and split dispatch in a follow-up.
+  created_at: 2026-12-09T20:22:32.022742975Z
+  modified_at: 2026-12-09T20:22:32.022742975Z
+  session_id: 01a25c759e87
+- id: 01a25c78-d41d-7800-a359-11de2d84b054
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:733d2b86
+
+    from-review:PR-5609
+    Reviewed sha: aa494182b4591c19edb4eb4546791114c5268186
+
+    aida-cli-lib/src/review_prepare.rs:5540–5544 — The signed brief says 'prompt and response bytes count every call, including retries.' A runner can consume the prompt, write stdout, and exit nonzero with a retryable error. The two input attempts are counted but the first stdout is lost at the error return in launch/review_runner.rs:928–934, so the reported output-token and cost estimates omit it. The input counter also charges preflight and spawn refusals that never send the prompt. Pinned main counted one prepared prompt and only accepted verdict output. Reconcile the telemetry with actual launches or document its limits, and cover a transient exit with nonempty stdout.
+  created_at: 2026-12-09T20:22:32.221350030Z
+  modified_at: 2026-12-09T20:22:32.221350030Z
+  session_id: 01a25c759e87
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
