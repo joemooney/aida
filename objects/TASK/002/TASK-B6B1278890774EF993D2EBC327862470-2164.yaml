@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T14:37:13.503128946Z
+modified_at: 2026-12-09T14:37:15.718715214Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1148,6 +1148,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR #5596 at 7de08f3b75716393d83b34aa3ae8cca9bd804198. I reviewed the complete landed diff 93c8870fd9eee748c93b961f11e83a9c2e943afd against protected main 7d449f437e00bf013b7a2f2e095b0fdaff3af811 and confirmed the merge-base patch matches. The head is three commits behind. None of the findings depends on code changed by those commits. GitHub CI (fast gates) and CI (fast compile) were pending at review time. The generated worksheet linked TASK-4367 but omitted its unheaded acceptance list, which I recovered from aida show and assessed against the signed S1 scope.. No triage reason was given.'
   created_at: 2026-12-09T14:37:13.503120018Z
   modified_at: 2026-12-09T14:37:13.503120018Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25b3c-b932-7882-a95f-2e394ee824f3
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 07:52 MST (aida-15): brief ~/.aida/product-queue/brief-TASK-4367-s1a.md sha256 8f1b2b2d740c is BINDING for S1a (codex, main, fresh branch task-4367-s1a, 300 production / 160 test lines, Refs TASK-4367). brief-TASK-4367-s1.md is void and #5596 is replaced (closed with its branch kept). (a) Accepted: the store checkout becomes an effective row root, verified before any store lock or fetch; the same burndown maybe_sync_pull issue goes to S1b. (b) Status set back to in-progress so a Refs PR cannot complete it through the BUG-2696 reconcile.'
+  created_at: 2026-12-09T14:37:15.718715214Z
+  modified_at: 2026-12-09T14:37:15.718715214Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 history:
