@@ -1,0 +1,19 @@
+{
+  "id": "0b5a2103-d3f6-4422-9704-329d9158f033",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796845775142,
+  "body": "Two updates from Joe's direction:\n1. Created DOC-HOME-008 documenting how to run the full ReviewBench regression suites (both Codex-only for no-Claude work machines and Dual-Finder) with a pinned AIDA binary fetched from GitLab, and uploaded + byte-verified both baseline-ffb8613897e and candidate-v3 under gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida-bench/.\n2. Filed Draft STORY-HOME-1011 for herdr-modeled GitLab install.sh + aida update (flagging existing aida upgrade collision and Cloudflare Access outside LAN) and notified Advisor per Joe's suggestion that the integration agent handle it.",
+  "subject": "Filed STORY-HOME-1011 (GitLab install + aida update) & DOC-HOME-008",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

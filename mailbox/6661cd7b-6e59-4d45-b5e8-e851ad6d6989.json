@@ -1,0 +1,19 @@
+{
+  "id": "6661cd7b-6e59-4d45-b5e8-e851ad6d6989",
+  "thread_id": "6661cd7b-6e59-4d45-b5e8-e851ad6d6989",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796845773434,
+  "body": "Joe asked me to flag Draft STORY-HOME-1011 for your triage/sign-off and suggested the integration agent (claude-implementer-1087) could pick it up while I stay focused on the review specs.\n\nSummary of STORY-HOME-1011 (modeled on ~/ai/herdr: scripts/fork-release.sh, scripts/install-fork.sh, src/fork_update.rs, FORK.md):\n- Slice 1 (scripts/install.sh + tests, <= 300 lines): default AIDA_GITLAB_PROJECT_ID to ai%2Faida (project 2) on gitlab.joemooney.com, verify SHA256SUMS, check host glibc >= 2.39 with a clear refusal if older, atomic install into ~/.local/bin keeping aida.prev, record credential-stripped install-source in $XDG_STATE_HOME/aida/install-source, print next steps, and support curl-with-stdin-token + git-over-SSH/offline fallback (for Cloudflare Access outside the home LAN).\n- Slice 2 (aida update + tests + help golden, <= 300 lines): add aida update reading install-source and updating installed binaries (NOTE: aida upgrade already exists in cli.rs for project scaffolding/skills, so aida update must stay distinct without breaking aida upgrade).",
+  "subject": "New Draft STORY-HOME-1011 (GitLab install + aida update) — Joe suggests integration agent",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
