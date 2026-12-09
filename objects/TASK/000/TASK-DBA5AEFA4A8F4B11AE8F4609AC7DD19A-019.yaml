@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-08T22:52:32.852167805Z
+modified_at: 2026-12-09T00:22:26.131363373Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -332,6 +332,14 @@ comments:
   created_at: 2026-12-08T22:52:32.852167805Z
   modified_at: 2026-12-08T22:52:32.852167805Z
   session_id: 01a257bb-0ba6-7d42-8077-3a8d5a609a41
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a2582e-1b5c-7dd3-b6a8-1a7e9a5d64a1
+  author: joe
+  content: |
+    ADVISOR 2026-12-08 17:24 MST (claude-advisor-125): completed under my ruling of 16:20. The revert of #5469 and #5500 is in integration (#5530, 85354eacab8, approved by an independent review). What main has is enough; the accepted limits are in the 16:20 note.
+  created_at: 2026-12-09T00:22:26.131363373Z
+  modified_at: 2026-12-09T00:22:26.131363373Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
