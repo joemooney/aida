@@ -967,8 +967,7 @@ fn task_1_482_run_emergency_glue_locks_ledgers_and_dedupes() {
 
     // Nothing left to delete and still over the margin: the notice dedupe
     // state is written, and a tick 30 m later stays quiet (state unchanged).
-    run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97))
-        .expect("ran (None here means the tempdir-private lock open/flock failed — a host-level fs error such as EMFILE, not shared test state)");
+    run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97)).expect("ran");
     let stuck_at = load_guard_state(&main)
         .last_emergency_stuck_at
         .expect("stuck state written");
@@ -983,6 +982,28 @@ fn task_1_482_run_emergency_glue_locks_ledgers_and_dedupes() {
     let lock = std::fs::File::create(main.join(".aida/disk-emergency.lock")).unwrap();
     lock.lock_exclusive().unwrap();
     assert!(run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97)).is_none());
+}
+
+/// A child that is being started while the lock is held keeps a copy of it.
+/// The next run must not find the lock taken.
+// trace:TASK-4333 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4333_a_copy_of_the_lock_does_not_block_the_next_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, root) = layout(tmp.path());
+    cache(&root, "idle-a", 10, 9 * HOUR);
+    let lock = main.join(".aida/disk-emergency.lock");
+    let copy = RefCell::new(None);
+    let used = || {
+        if copy.borrow().is_none() {
+            *copy.borrow_mut() = crate::test_exec::copy_of_open_file(&lock);
+        }
+        Some(97)
+    };
+    run_emergency_probed(&main, &root, &cfg(), empty_scratch(), used).expect("first run");
+    assert!(copy.borrow().is_some(), "the lock was held during the run");
+    run_emergency_probed(&main, &root, &cfg(), empty_scratch(), || Some(97)).expect("second run");
 }
 
 // trace:STORY-1916.ac641c6e | ai:claude
