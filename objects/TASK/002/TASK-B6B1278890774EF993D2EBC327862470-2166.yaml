@@ -18,10 +18,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T09:17:40.754714166Z
+modified_at: 2026-12-09T09:22:08.294372745Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:03164ed1
+- deferred-comment:finding-hash:49b77fb6
 - deferred-comment:finding-hash:4dd86f05
+- deferred-comment:finding-hash:7466b895
+- deferred-comment:finding-hash:abf7cce7
 - deferred-comment:finding-hash:ef94fd40
 relationships:
 - rel_type: Child
@@ -240,6 +244,54 @@ comments:
   created_at: 2026-12-09T09:17:40.754711446Z
   modified_at: 2026-12-09T09:17:40.754711446Z
   session_id: 01a259eaca16
+- id: 01a25a1c-3599-71e0-b4ae-25b328c5186f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03164ed1
+
+    from-review:PR-5573
+    Reviewed sha: fd6433f32e71d88ead6467e4bd3387b1c25879ba
+
+    F1. The brief requires that a trusted-config read error be a FAILED gate and says to keep it out of every skipped marker. At lane_fast_gate.rs:607–610 this PR puts the raw config error into the same failure_output used for command output. Give the reader a failed Git config read whose diagnostic contains “No space left on device,” such as an object lookup that fails while fetching a missing blob, with the receipt directory still writable. read() at lines 36–49 reinterprets the persisted config failure as skipped(disk-full), erases its head, and resets repair_used. If repair startup then errors, native_error at lines 710–730 can persist skipped(infrastructure) and restore native_ready for the clean head. Preserve the origin of the failure so command-ENOSPC recovery cannot erase config-read failure, and cover the receipt readback and recovery path. Main e4ed3b052af already skipped unreadable config and did not route this diagnostic into failure_output. This is a failure of the new claim.
+  created_at: 2026-12-09T09:22:07.897650115Z
+  modified_at: 2026-12-09T09:22:07.897650115Z
+  session_id: 01a25a19586d
+- id: 01a25a1c-361f-7111-a294-fb290f9016bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49b77fb6
+
+    from-review:PR-5573
+    Reviewed sha: fd6433f32e71d88ead6467e4bd3387b1c25879ba
+
+    F2. The brief requires that publication readiness cannot pass at the checked head after an unreadable-config failure. With an ordinary missing blob, make the first red receipt write at lane_fast_gate.rs:818 fail once, then allow writes to recover while the config remains unreadable. The only durable receipt can still be skipped(pending); the error returned by native_rounds is the write failure, so native_error at lines 710–730 runs the infrastructure skip path and stamps the clean head with native_ready=true. publication_ready at lines 1141–1148 can then accept it. Carry the already-observed config-read refusal across the receipt-write error and test a one-shot persistence failure. Main e4ed3b052af already permits an unreadable-config skip, so this is scoped to the new fail-closed claim.
+  created_at: 2026-12-09T09:22:08.031405368Z
+  modified_at: 2026-12-09T09:22:08.031405368Z
+  session_id: 01a25a19586d
+- id: 01a25a1c-36a2-7961-ac78-45f7ffb7e933
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:abf7cce7
+
+    from-review:PR-5573
+    Reviewed sha: fd6433f32e71d88ead6467e4bd3387b1c25879ba
+
+    F4. The PR body tells operators to use --no-smoke for an unresolved default branch in the lane fast gate. That flag belongs to pr rebase at aida-cli-lib/src/pr_cmd/rebase.rs:489–491; the fast gate at lane_fast_gate.rs:607–617 has no corresponding override. Remove that workaround from the fast-gate guidance and direct operators to restore a resolvable trusted default ref.
+  created_at: 2026-12-09T09:22:08.162987341Z
+  modified_at: 2026-12-09T09:22:08.162987341Z
+  session_id: 01a25a19586d
+- id: 01a25a1c-3726-7360-9fbe-538e9c4f40bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7466b895
+
+    from-review:PR-5573
+    Reviewed sha: fd6433f32e71d88ead6467e4bd3387b1c25879ba
+
+    F5. Complete the PR description required by the signed brief. List agent_launch_prompt.rs:58 (prompts report unavailable validation config and supply no project command) and lane_job.rs:2509 (repair checking returns the load error before running a command). Disclose the already identified review-admission follow-on in gate/review_publication/admission.rs:67–74 and :801–804, where an unreadable config can be read as no hub if no publisher requires one. That behavior predates this PR and belongs to S5b. Put the requested targeted, guard, and must-fail evidence in the PR body; the source spec already contains the implementer report.
+  created_at: 2026-12-09T09:22:08.294368990Z
+  modified_at: 2026-12-09T09:22:08.294368990Z
+  session_id: 01a25a19586d
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
