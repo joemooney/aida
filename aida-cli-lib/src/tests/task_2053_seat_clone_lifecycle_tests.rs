@@ -4098,3 +4098,79 @@ fn bug_2844_destroy_refuses_primary_before_probing() {
     destroy(&fx.main, &absent, mode, None).unwrap();
     assert_primary_survives(&made.path);
 }
+
+/// A clean automatic merge ends after salvage; every other case keeps clone,
+/// lease and grant, except a mail refusal, as on main. trace:BUG-2868 | ai:claude
+#[test]
+fn bug_2868_s6p_merge_only_seat_ends_after_salvage_and_recheck() {
+    use crate::gate::seat_authority::{read_grant, test_support::mint_grant_for};
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    for case in "open stash stale conflict tag vtag write late mail".split_whitespace() {
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(case != "mail");
+        let (fx, id, grants) = (fixture(), "c0ffee002868", tempfile::tempdir().unwrap());
+        let clone = seat(&fx, "s6p", id);
+        let edit = |dir: &Path, side: &str| {
+            let file = [side, "README.md"][usize::from(case == "conflict")];
+            std::fs::write(dir.join(file), side).unwrap();
+            seat_git(dir, &["add", file]);
+            seat_git(dir, &["commit", "-qm", side]);
+        };
+        edit(&fx.main, "base");
+        seat_git(&fx.main, &["push", "-q", "origin", "main"]);
+        let base = seat_git(&fx.main, &["rev-parse", "HEAD"]);
+        seat_git(&clone, &["fetch", "-q", "origin"]);
+        if case == "stale" {
+            let old = format!("{base}~1");
+            seat_git(&clone, &["reset", "-q", "--hard", &base]);
+            seat_git(&fx.origin, &["update-ref", "refs/heads/main", &old]);
+        }
+        edit(&clone, "source");
+        seat_git(&clone, &["push", "-q", "origin", "feat"]);
+        let pr = seat_git(&clone, &["rev-parse", "HEAD"]);
+        let mt = "alias.mt=!f() { git merge-tree --write-tree \"$@\" | head -n1; }; f";
+        let tree = seat_git(&clone, &["-c", mt, "mt", &pr, &base]);
+        let args = ["commit-tree", &tree, "-p", &pr, "-p", &base, "-mM"];
+        let merge = seat_git(&clone, &args);
+        seat_git(&clone, &["reset", "-q", "--hard", &merge]);
+        if case == "stash" {
+            std::fs::write(clone.join("source"), "scratch").unwrap();
+            seat_git(&clone, &["stash", "-q"]);
+        }
+        if case.ends_with("tag") {
+            let name = ["v1", "slice-1"][usize::from(case == "tag")];
+            seat_git(&clone, &["tag", "-am", "t", name, "HEAD"]);
+        }
+        let canary = fx.root.join("driver-ran");
+        std::fs::write(fx.main.join(".git/info/attributes"), "* merge=x\n").unwrap();
+        let driver = format!("touch '{}'", canary.display());
+        seat_git(&fx.main, &["config", "merge.x.driver", &driver]);
+        let (shims, origin, at) = (fx.root.join("shims"), fx.origin.display(), clone.display());
+        std::fs::create_dir(&shims).unwrap();
+        crate::test_exec::write_executable(&shims.join("git"), format!("#!/bin/sh\ncase \" $* \" in *' remote get-url origin '*) echo https://github.com/test/repo; exit 0;; esac\nexec /usr/bin/git -c 'url.{origin}.insteadOf=https://github.com/test/repo' \"$@\"\n"));
+        let write = format!("g='/usr/bin/git -C {at} -c user.name=S -c user.email=s@t'; $g tag w $($g commit-tree HEAD^{{tree}} -p HEAD -m w)");
+        let state = if case == "late" { "CLOSED" } else { "OPEN" };
+        let view = serde_json::json!({"number":7,"baseRefName":"main","state":state,
+            "headRefName":"feat","headRefOid":pr,"isCrossRepository":false});
+        crate::test_exec::write_executable(&shims.join("gh"), format!("#!/bin/sh\ncase \"$*\" in\n'--version') exit 0;;\n*'--limit 2'*'-R github.com/test/repo') echo '[{{\"number\":7,\"headRefName\":\"feat\"}}]';;\n'pr view '*'-R github.com/test/repo') [ {case} != write ] || {write}; echo '{view}';;\n*) exit 1;;\nesac\n"));
+        let ambient = aida_core::exec_context::Environment::capture();
+        let path = format!("{}:{}", shims.display(), ambient.var("PATH").unwrap());
+        let trust = ("AIDA_TRUST_PID_NAMESPACE", Some("1"));
+        let vars = [("PATH", Some(&*path)), trust];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &vars);
+        let grant = mint_grant_for(grants.path(), "bug-2868-user", "implementer", &[]);
+        crate::session::stamp_lease_child_grant_at(&fx.main, id, &grant).unwrap();
+        let result = end_session(id, false);
+        let lease = std::fs::read_to_string(crate::lease_path(&fx.main, id)).unwrap_or_default();
+        let revoked = read_grant(&grant).unwrap().revoked_at.is_some();
+        let salvage = fx.main.join(".aida/salvage");
+        let salvaged = salvage.read_dir().map_or(0, Iterator::count);
+        let (open, mail) = (case == "open", case == "mail");
+        assert!(!canary.exists() && (!open || salvaged > 0), "{case}");
+        let kept = (clone.exists(), lease.contains(&grant), revoked);
+        let stamped = lease.contains("ending_retained_at");
+        let want = (open, (!open, !open, open || mail), mail);
+        assert_eq!((result.is_ok(), kept, stamped), want, "{case}: {result:?}");
+    }
+}

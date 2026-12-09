@@ -3016,6 +3016,98 @@ fn is_full_oid(oid: &str) -> bool {
     (oid.len() == 40 || oid.len() == 64) && oid.chars().all(|c| c.is_ascii_hexdigit())
 }
 
+/// The clone state a merge-only teardown is pinned to. trace:BUG-2868 | ai:claude
+const MERGE_SNAPSHOT_SCRIPT: &str = concat!(
+    "set -eu\ngit rev-parse HEAD\n",
+    "git status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none\n",
+    stash_entries_sh!(),
+    "printf '%s\\n' \"$s\"\ngit for-each-ref --format='%(objectname) %(refname)'\n"
+);
+
+/// [`merge_proof`]'s local reads, then the snapshot; remote-tracking refs are not seat work.
+const MERGE_PROOF_SCRIPT: &str = r#"set -eu; b=$1; e=$2; sub=$3; snap=$4
+test "$(git symbolic-ref HEAD)" = "refs/heads/$b"; test "$(git rev-parse HEAD)" = "$e"
+test ! -e "$GIT_DIR/info/grafts"; test ! -e "$GIT_DIR/shallow"; test ! -e "$GIT_DIR/logs/refs/stash"
+o=$(sh -c "$sub"); test -z "$o"; o=$(git for-each-ref refs/stash refs/replace); test -z "$o"
+o=$(git status --porcelain --untracked-files=all --ignore-submodules=none); test -z "$o"
+c=$(git log -1 --format='%H %T %P' HEAD --); set -- $c; test "$#" -eq 4
+o=$(git rev-list --exclude='refs/remotes/*' --all --not "$3" "$4"); test "$o" = "$1"
+o=$(git for-each-ref --contains "$1" --format='%(refname)'); test "$o" = "refs/heads/$b"
+printf '%s\n' "$c"; exec sh -c "$snap"
+"#;
+
+/// The clone's only extra commit is the clean automatic merge of its pushed branch
+/// with main: the snapshot to recheck, or `None`. `full` adds a scratch-repository
+/// fetch, `merge-tree` and the open PR. trace:BUG-2868 | ai:claude
+pub(crate) fn merge_proof(
+    main: &Path,
+    lease: &crate::leases::SessionLease,
+    expected: &str,
+    full: bool,
+) -> Option<Vec<u8>> {
+    let (clone, branch) = (&lease.worktree_path, lease.branch.as_str());
+    let mr = lease.scope.trim().to_ascii_uppercase().starts_with("MR-");
+    if branch == "main" || mr || !plausible_host_main(main) {
+        return None;
+    }
+    let deadline = ship_cleanup_cap(Some(std::time::Instant::now() + ORIGIN_REFRESH_CAP));
+    #[rustfmt::skip]
+    let args = ["-c", MERGE_PROOF_SCRIPT, "aida-merge", branch, expected,
+        SUBMODULE_EVIDENCE_SCRIPT, MERGE_SNAPSHOT_SCRIPT].map(std::ffi::OsStr::new);
+    let out = run_sandboxed_until(clone, main, "sh", &args, PROBE_OUTPUT_CAP, deadline).ok()?;
+    let (commit, snap) = out.split_at(out.iter().position(|&b| b == b'\n')?);
+    let ids: Vec<&str> = std::str::from_utf8(commit).ok()?.split(' ').collect();
+    let [head, tree, first, second]: [&str; 4] = ids.try_into().ok()?;
+    let oids = [head, tree, first, second].into_iter().all(is_full_oid);
+    let snap = (head == expected && first != second && oids).then(|| snap[1..].to_vec())?;
+    if !full {
+        return Some(snap);
+    }
+    let origin = crate::forge::origin_url(main)?;
+    origin.strip_prefix("https://github.com/")?;
+    let scratch = tempfile::tempdir().ok()?;
+    let env = aida_core::exec_context::Environment::capture();
+    let git = |args: &[&str]| {
+        let mut cmd = aida_core::git_ops::host_git_command(scratch.path());
+        #[rustfmt::skip]
+        cmd.env_clear().env("PATH", env.get("PATH")?).env("GIT_TERMINAL_PROMPT", "0").envs([
+            ("GIT_CONFIG_NOSYSTEM", "1"), ("GIT_CONFIG_GLOBAL", "/dev/null"),
+            ("GIT_ATTR_NOSYSTEM", "1"), ("GIT_ATTR_SOURCE", "4b825dc642cb6eb9a060e54bf8d69288fbee4904")]);
+        cmd.args(["-c", "core.attributesFile=/dev/null"]).args(args);
+        run_bounded(cmd, "", deadline)
+    };
+    git(&["init", "--bare", "--template="])?;
+    #[rustfmt::skip]
+    git(&["fetch", "--no-tags", "--no-recurse-submodules", "--", &origin,
+        &format!("refs/heads/{branch}:refs/heads/source"), "refs/heads/main:refs/heads/base"])?;
+    let pr = git(&["rev-parse", "--verify", "refs/heads/source"])?;
+    let pr = pr.strip_suffix('\n')?;
+    (first == pr || second == pr).then_some(())?;
+    let base = [first, second][usize::from(first == pr)];
+    git(&["merge-base", "--is-ancestor", base, "refs/heads/base"])?;
+    let merged = git(&["merge-tree", "--write-tree", "--no-messages", first, second])?;
+    (merged.strip_suffix('\n') == Some(tree)).then_some(())?;
+    let known = crate::session_warnings::pr_number_from_scope(&lease.scope);
+    let (_, current) = crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+        crate::forge::GitHubForge::open_main_pr_head(main, &origin, branch, known)
+    })?;
+    (current == pr).then_some(snap)
+}
+
+/// Refuse unless the clone still matches its [`merge_proof`] snapshot. trace:BUG-2868 | ai:claude
+fn recheck_snapshot(main: &Path, clone: &Path, snapshot: &Option<Vec<u8>>) -> Result<()> {
+    let Some(snapshot) = snapshot else {
+        return Ok(());
+    };
+    let args = ["-c", MERGE_SNAPSHOT_SCRIPT].map(std::ffi::OsStr::new);
+    let now = run_sandboxed(clone, main, "sh", &args, PROBE_OUTPUT_CAP).ok();
+    anyhow::ensure!(
+        now.as_ref() == Some(snapshot),
+        "the clone changed or is unreadable"
+    );
+    Ok(())
+}
+
 /// The head commits of `branch`'s merged PRs on GitHub (`gh pr list --head
 /// <branch> --state merged`), for [`probe_with_shipped`]. Empty when gh is
 /// missing, fails, or the forge is not GitHub: the count then stays
@@ -6533,6 +6625,8 @@ pub(crate) enum DestroyMode {
     /// Explicit discard and dismiss, after their own confirmation: salvage a
     /// patch, then remove the clone.
     SalvageUnshipped,
+    /// Merge-only session end: salvage, [`merge_proof`], recheck. trace:BUG-2868 | ai:claude
+    SessionEndMerge,
 }
 
 /// What [`destroy`] did.
@@ -6658,7 +6752,7 @@ fn destroy_inner(
             main.display()
         );
     }
-    let mut salvaged = None;
+    let (mut salvaged, mut snapshot) = (None, None);
     if std::fs::symlink_metadata(clone).is_ok() {
         // Recheck publication against origin, including explicit refspec pushes
         // that left no tracking ref. Keep fresh dirty/unpublished work protected.
@@ -6736,7 +6830,15 @@ fn destroy_inner(
                     })
                 }
             }
-            if mode != DestroyMode::SalvageUnshipped && facts.unshipped() {
+            // After salvage: the full proof, never past a checkpoint. trace:BUG-2868 | ai:claude
+            if mode == DestroyMode::SessionEndMerge && facts.unshipped() && !checkpoints {
+                let leases = crate::list_leases(main);
+                let mut ours = leases.iter().filter(|l| l.worktree_path == clone);
+                if let (Some(lease), None, Some(head)) = (ours.next(), ours.next(), expect_head) {
+                    snapshot = merge_proof(main, lease, head, true);
+                }
+            }
+            if mode != DestroyMode::SalvageUnshipped && facts.unshipped() && snapshot.is_none() {
                 return Ok(Destroyed::Kept {
                     reason: unshipped_reason(&facts),
                     salvage: salvaged,
@@ -6781,7 +6883,7 @@ fn destroy_inner(
         let removed = aida_core::mailbox_lifecycle::guard::remove_retired(
             clone,
             retirement,
-            || remove_checkout(clone, main),
+            || recheck_snapshot(main, clone, &snapshot).and_then(|()| remove_checkout(clone, main)),
             aida_core::mailbox_lifecycle::guard::Retirement::complete,
         );
         if let Err(error) = removed {

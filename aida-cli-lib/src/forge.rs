@@ -1952,7 +1952,10 @@ pub(crate) fn resolve_forge_kind_readonly(project_root: &Path) -> ForgeKind {
 /// or `git@github.com:o/r(.git)`), read-only.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) fn origin_github_repo_slug(project_root: &Path) -> Option<String> {
-    let url = origin_url(project_root)?;
+    github_repo_slug(&origin_url(project_root)?)
+}
+
+fn github_repo_slug(url: &str) -> Option<String> {
     let trimmed = url.trim().trim_end_matches('/').trim_end_matches(".git");
     let rest = trimmed
         .strip_prefix("https://github.com/")
@@ -2473,6 +2476,40 @@ impl GitHubForge {
             metadata_repo: None,
             landing_cache: None,
         }
+    }
+
+    // trace:BUG-2868 | ai:claude
+    pub(crate) fn open_main_pr_head(
+        root: &Path,
+        origin: &str,
+        branch: &str,
+        known: Option<u64>,
+    ) -> Option<(u64, String)> {
+        let repo = format!("github.com/{}", github_repo_slug(origin)?);
+        let forge = Self::new(root);
+        let id = if let Some(id) = known {
+            id
+        } else {
+            #[rustfmt::skip]
+            let out = forge.landing_gh(&["pr", "list", "--state", "open", "--head", branch,
+                "--limit", "2", "--json", "number,headRefName", "-R", &repo]).ok()?;
+            let [row]: [serde_json::Value; 1] = serde_json::from_slice(&out.stdout).ok()?;
+            (out.status.success() && row["headRefName"].as_str() == Some(branch)).then_some(())?;
+            row["number"].as_u64()?
+        };
+        #[rustfmt::skip]
+        let out = forge.landing_gh(&["pr", "view", &id.to_string(), "--json",
+            "number,state,baseRefName,headRefName,headRefOid,isCrossRepository", "-R", &repo]).ok()?;
+        let row: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+        (out.status.success()
+            && id != 0
+            && row["number"].as_u64() == Some(id)
+            && row["state"].as_str() == Some("OPEN")
+            && row["baseRefName"].as_str() == Some("main")
+            && row["headRefName"].as_str() == Some(branch)
+            && row["isCrossRepository"].as_bool() == Some(false))
+        .then_some(())?;
+        Some((id, row["headRefOid"].as_str()?.to_owned()))
     }
 
     fn gh_binary(&self) -> Option<PathBuf> {

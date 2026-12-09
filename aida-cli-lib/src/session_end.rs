@@ -1224,11 +1224,19 @@ pub(crate) fn session_end_with_discard_unpushed(
         crate::lane_recovery::exit_head(&project_root, &target.branch, &leases)?
     };
 
+    // Locally just the automatic merge: destroy proves it. trace:BUG-2868 | ai:claude
+    let merge_candidate = clone_facts
+        .as_ref()
+        .filter(|f| !force && !discard_unpushed && f.unpushed == 1 && f.dirty.is_empty())
+        .and(recovery_head.as_deref())
+        .is_some_and(|head| {
+            crate::seat_clone::merge_proof(&project_root, &target, head, false).is_some()
+        });
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
     if !target.worktree_path.as_os_str().is_empty() && target.worktree_path.exists() {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        guard_remote_commits(&project_root, &target, discard_unpushed || merge_candidate)?;
     }
 
     // BUG-361: visibility-first guard for the ceiling variant where an agent
@@ -1580,7 +1588,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // only in the clone, so commits origin lacks are lost with it as surely
     // as uncommitted files: they need `--force` too (both are salvaged).
     // trace:TASK-2053 | ai:claude
-    let dirty_entries = if let Some(facts) = &clone_facts {
+    let dirty_entries = if let Some(facts) = clone_facts.as_ref().filter(|_| !merge_candidate) {
         // BUG-2224 / BUG-051: name every changed path and every ref holding
         // commits origin lacks, so a refusal is never an empty list.
         // trace:BUG-2224 trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
@@ -1716,7 +1724,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
     if has_worktree && !tree_missing {
-        guard_remote_commits(&project_root, &target, discard_unpushed)?;
+        guard_remote_commits(&project_root, &target, discard_unpushed || merge_candidate)?;
     }
 
     // Snapshot the lease file's authoritative on-disk location BEFORE we
@@ -1952,15 +1960,22 @@ pub(crate) fn session_end_with_discard_unpushed(
             "run `aida worktree dismiss {}` once it is readable",
             target.worktree_path.display()
         );
+        // A kept or failed merge-mode teardown ends nothing: the grant revoke
+        // and lease delete below never run. trace:BUG-2868 | ai:claude
+        let salvage = project_root.join(".aida/salvage");
+        let ended = "The session was NOT ended; lease, grant and clone unchanged; salvage";
+        let kept = |why: String| anyhow::anyhow!("{why}. {ended}: {}", salvage.display());
         let left_in_place = match crate::seat_clone::destroy_retained(
             &project_root,
             &target.worktree_path,
             if discard_unpushed {
                 crate::seat_clone::DestroyMode::SalvageUnshipped
+            } else if merge_candidate {
+                crate::seat_clone::DestroyMode::SessionEndMerge
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            None,
+            recovery_head.as_deref().filter(|_| merge_candidate),
             &[],
             retirement.take(),
         ) {
@@ -1985,6 +2000,10 @@ pub(crate) fn session_end_with_discard_unpushed(
                 late_refusal = Some(refusal);
                 None
             }
+            Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) if merge_candidate => {
+                return Err(kept(reason));
+            }
+            Err(error) if merge_candidate => return Err(kept(format!("{error:#}"))),
             Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) => Some((
                 "the seat clone was kept",
                 if dirty_entries.is_empty() {
