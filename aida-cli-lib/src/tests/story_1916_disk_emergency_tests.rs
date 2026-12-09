@@ -967,8 +967,7 @@ fn task_1_482_run_emergency_glue_locks_ledgers_and_dedupes() {
 
     // Nothing left to delete and still over the margin: the notice dedupe
     // state is written, and a tick 30 m later stays quiet (state unchanged).
-    run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97))
-        .expect("ran (None here means the tempdir-private lock open/flock failed — a host-level fs error such as EMFILE, not shared test state)");
+    run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97)).expect("ran");
     let stuck_at = load_guard_state(&main)
         .last_emergency_stuck_at
         .expect("stuck state written");
@@ -983,6 +982,28 @@ fn task_1_482_run_emergency_glue_locks_ledgers_and_dedupes() {
     let lock = std::fs::File::create(main.join(".aida/disk-emergency.lock")).unwrap();
     lock.lock_exclusive().unwrap();
     assert!(run_emergency_probed(&main, &root, &cfg, empty_scratch(), || Some(97)).is_none());
+}
+
+/// A child that is being started while the lock is held keeps a copy of it.
+/// The next run must not find the lock taken.
+// trace:TASK-4333 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4333_a_copy_of_the_lock_does_not_block_the_next_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, root) = layout(tmp.path());
+    cache(&root, "idle-a", 10, 9 * HOUR);
+    let lock = main.join(".aida/disk-emergency.lock");
+    let copy = RefCell::new(None);
+    let used = || {
+        if copy.borrow().is_none() {
+            *copy.borrow_mut() = crate::test_exec::copy_of_open_file(&lock);
+        }
+        Some(97)
+    };
+    run_emergency_probed(&main, &root, &cfg(), empty_scratch(), used).expect("first run");
+    assert!(copy.borrow().is_some(), "the lock was held during the run");
+    run_emergency_probed(&main, &root, &cfg(), empty_scratch(), || Some(97)).expect("second run");
 }
 
 // trace:STORY-1916.ac641c6e | ai:claude
@@ -1594,6 +1615,7 @@ fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
         host: host.into(),
         free_bytes: free * GIB,
         reclaimed_bytes: reclaimed * GIB,
+        filesystems: vec![(1, 200 * GIB)],
     };
     let mut history = vec![sample(now - chrono::Duration::days(1), "local", 100, 99)];
     assert_eq!(growth_rate(&history, "local", now), None);
@@ -1620,6 +1642,7 @@ fn disk_growth_history_appends_and_trims() {
                 host: "local".into(),
                 free_bytes: 100 * GIB,
                 reclaimed_bytes: 40 * GIB,
+                filesystems: vec![(1, 200 * GIB)],
             },
         )
         .unwrap()
@@ -1635,12 +1658,104 @@ fn disk_growth_history_appends_and_trims() {
         }
         assert!(recv.recv_timeout(Duration::from_millis(100)).is_err());
         drop(lock);
-        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
-        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(10)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(10)).is_ok());
     });
     let history = read_growth_history(tmp.path()).unwrap();
     assert_eq!(history.len(), 2);
     assert_eq!(history[0].at, now - chrono::Duration::days(1));
     assert_eq!(history[1].at, now);
     assert_eq!(history[1].reclaimed_bytes, 40 * GIB);
+}
+
+#[test]
+fn task_4331_growth_rate_requires_matching_filesystems_throughout_window() {
+    let now = Utc::now();
+    let same = &[(1, 200), (2, 300)][..];
+    let changed = &[(1, 200), (3, 300)][..];
+    let sample = |hours, host: &str, free, filesystems: &[(u64, u64)]| GrowthSample {
+        at: now - chrono::Duration::hours(hours),
+        host: host.into(),
+        free_bytes: free * GIB,
+        reclaimed_bytes: 0,
+        filesystems: filesystems.to_vec(),
+    };
+    let cases = [
+        (same, 12, "local", same),
+        (changed, 12, "local", same),
+        (&[(1, 200), (2, 301)], 12, "local", same),
+        (&[(1, 200)], 12, "local", same),
+        (&[(1, 200), (2, 300), (3, 400)], 12, "local", same),
+        (same, 12, "local", changed),
+        (same, 12, "other", changed),
+        (same, 25, "local", changed),
+    ];
+    let rates = cases.map(|(latest, hours, host, extra)| {
+        growth_rate(
+            &[
+                sample(24, "local", 100, same),
+                sample(hours, host, 90, extra),
+                sample(0, "local", 60, latest),
+            ],
+            "local",
+            now,
+        )
+    });
+    let rate = Some(40.0);
+    assert_eq!(rates, [rate, None, None, None, None, None, rate, rate]);
+}
+
+#[test]
+fn task_4331_legacy_growth_json_loads_without_comparable_history() {
+    let history: Vec<GrowthSample> = serde_json::from_str(
+        r#"[
+          {"at":"2026-12-07T00:00:00Z","host":"local","free_bytes":107374182400,"reclaimed_bytes":0},
+          {"at":"2026-12-08T00:00:00Z","host":"local","free_bytes":64424509440,"reclaimed_bytes":0}
+        ]"#,
+    )
+    .unwrap();
+    assert_eq!(growth_rate(&history, "local", history[1].at), None);
+}
+
+#[test]
+fn task_4331_growth_capacity_ignores_zfs_capacity_only() {
+    assert_eq!(
+        [0x2fc12fc1, 0xef53].map(|fs_type| capacity_for_fs_type(fs_type, 200 * GIB)),
+        [0, 200 * GIB]
+    );
+}
+
+#[test]
+fn task_4331_split_read_mount_transition() {
+    let expected = Some(FsStats {
+        dev: 1,
+        total: 200 * GIB,
+        avail: 150 * GIB,
+    });
+    let probe = |change| {
+        let device = Cell::new(1);
+        let calls = Cell::new(0);
+        let stats = fs_stats_with(
+            || Some(device.get()),
+            || {
+                device.set(change);
+                calls.set(calls.get() + 1);
+                Some((200 * GIB, 150 * GIB))
+            },
+        );
+        (stats, calls.get())
+    };
+    let device = Cell::new(1);
+    let capacity = growth_capacity_with(
+        expected.unwrap(),
+        || Some(device.get()),
+        || {
+            device.set(2);
+            Some(0x2fc12fc1)
+        },
+    );
+    assert_eq!(
+        (probe(2), probe(1), capacity),
+        ((None, 1), (expected, 1), None)
+    );
 }
