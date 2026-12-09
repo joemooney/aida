@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T13:37:00.934681047Z
+modified_at: 2026-12-09T13:45:22.686672454Z
 req_type: Bug
 tags:
 - codex
@@ -409,6 +409,13 @@ comments:
   created_at: 2026-12-09T13:37:00.934677373Z
   modified_at: 2026-12-09T13:37:00.934677373Z
   session_id: 01a25b01f138
+- id: 01a25b0d-38bb-7d81-9b0e-db10727a15e9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 06:58 MST (aida-15 / claude-advisor) on the request-changes review of #5594 at 9310774251a (BUG-2909 s2b). ONE fix round, limited to the two regressions against main 07fb49ea987: (1) a definite pre-submit failure (the ledger is saved, then the health write fails, so submit is never called) must leave the over-limit notice eligible to retry, as main does by rolling back; add the fixture from the review (second health write fails after the ledger commits, health recovers, and the next same-count tick submits exactly one notice). (2) Record the partial-view warning as delivered when a direct-mail submission carries it during a latched overflow, so the later bare wake does not repeat it, as on main; add a test. Each test gets a must-fail by source mutation. DEFERRED onto BUG-2909 as follow-ups (they concern the new retry recovery''s own claims, not a regression against main): keeping the displaced prior mark when a full role memory rotates during an uncertain attempt; keeping the release intent across restart when the role-file replacement fails; releasing per-thread role fallbacks when a thread retires. Cap: +80 changed lines over the current PR. After this round: land on a clean delta review, or close with the branch kept.'
+  created_at: 2026-12-09T13:45:22.686672454Z
+  modified_at: 2026-12-09T13:45:22.686672454Z
+  session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
