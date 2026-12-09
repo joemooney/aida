@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T10:44:00.577467211Z
+modified_at: 2026-12-09T11:31:21.110242944Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -353,6 +353,21 @@ comments:
   created_at: 2026-12-09T10:10:37.887586301Z
   modified_at: 2026-12-09T10:10:37.887586301Z
   session_id: 01a25a267e91
+- id: 01a25a92-8396-7a52-9093-f9adda13eaf7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c32dddcb903 (S5b, PR #5585, base integration; 6 files +327/-53).
+    - AC1 [evidence: behavioral-test] trusted_git (trusted_config.rs) builds every Git command there and in load_checked_at; trusted_config::tests::bug_2841_s5b_inherited_git_dir_and_replace_refs_cannot_change_reads (GIT_DIR of another repo + replace ref) and story_1888_gate_paths_tests::bug_2841_s5b_trusted_git_scrubs_like_the_gate_builder (env vs gate_git_command, single Command::new("git") source check).
+    - AC2 [evidence: behavioral-test] ref_is_absent uses symbolic-ref + rev-parse --symbolic-full-name; bug_2841_s5b_ref_is_absent_asks_about_exactly_this_ref covers every table row and origin/master fall-back past a broken origin/main/obsolete.
+    - AC3 [evidence: behavioral-test] Hub::load via merge_default_branch_sha + read_config_at_sha_for_merge; admission bug_2841_s5b_an_unreadable_trusted_config_is_not_no_hub incl. reserve_dispatch spawning nothing.
+    Must-fail: reverting the three changes fails all 4 new tests (exit 101). Probes: exact-name comparison is byte-exact on both sides (P1); dangling symref, garbage, empty, packed-refs damage, unreadable file/folder are not-absent (P2/P4); 0/1/N callers of Hub::load all propagate the error, none treats it as no hub (P3/P5); no test weakened, no existing test needed a repo added.
+    Gates: 383 targeted tests ok, aida-ci-guards 56 ok, check-ci-fast 48 gates, fmt, ratchets.
+    Residual risks: forge::probe_default_branch still follows the caller env (branch name only, when origin/HEAD missing); env-only safe.directory now fails reads in another user's checkout (disclosed in PR).
+  created_at: 2026-12-09T11:31:21.110242944Z
+  modified_at: 2026-12-09T11:31:21.110242944Z
+  session_id: 01a25a66ed09
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
   author: joe
