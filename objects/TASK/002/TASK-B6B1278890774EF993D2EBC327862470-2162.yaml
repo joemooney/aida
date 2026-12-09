@@ -11,12 +11,12 @@ description: |
   - AC1: if the config at the trusted commit can't be read, or Git can't say whether it exists, a Codex launch outside AIDA containment is refused, and the message gives the reason.
   - AC2: in the same case a launch with permission prompts switched off needs the confirmation, also if the user has switched the confirmation off for themselves. The output says why.
   - AC3: a project without a config file, a config without these settings, and a trusted commit that can't be resolved behave as before.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-09T08:23:44.625923981Z
+modified_at: 2026-12-09T08:31:18.780919997Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -200,6 +200,11 @@ comments:
   modified_at: 2026-12-09T08:23:44.625920661Z
   session_id: 01a259e2507a
   harness_version: 2.1.340 (Claude Code)
+- id: 01a259ed-aefc-7bf0-9268-252c52c8f91c
+  author: lane-recovery
+  content: Reference merge `92ece03ed883131fe99e1206140404da5a3592a3` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T08:31:18.780913938Z
+  modified_at: 2026-12-09T08:31:18.780913938Z
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
   author: joe
@@ -253,6 +258,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a259ed-aefc-7bf0-9268-2531b60a87b4
+  author: lane-recovery
+  timestamp: 2026-12-09T08:31:18.780919876Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 7e529fa4a2aa60421157b131fbb208bc57cc83ad
   branch: integration
