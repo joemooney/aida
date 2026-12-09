@@ -20,12 +20,12 @@ description: |
   6. Tests drive `tick` through partial, complete, partial, and through a role count that falls and rises.
 
   Suggested slices: 1 to 4 and 6 together, then 5. Related: BUG-2892 (read receipts with a partial view).
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T01:58:35.994514155Z
+modified_at: 2026-12-09T01:58:39.205392104Z
 req_type: Bug
 tags:
 - codex
@@ -39,6 +39,16 @@ comments:
   modified_at: 2026-12-09T01:58:35.994514155Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+history:
+- id: 01a25886-3165-7150-b2b6-f8cc4515e07b
+  author: joe
+  timestamp: 2026-12-09T01:58:39.205388417Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
