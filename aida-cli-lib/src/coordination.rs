@@ -2802,8 +2802,19 @@ mod tests {
         );
     }
 
+    /// A peer commit on origin, so the release's rebase has work to do.
+    fn bug_2902_advance_origin(root: &Path, store: &Path) -> String {
+        let branch = git::current_branch(store).unwrap();
+        let peer = root.join("peer");
+        bug_2902_git(root, &["clone", "-q", "-b", &branch, "origin.git", "peer"]);
+        git::configure_user(&peer, "Test", "test@example.com").unwrap();
+        bug_2902_local_commit(&peer, "peer-file");
+        bug_2902_git(&peer, &["push", "-q", "origin", "HEAD"]);
+        git::head_sha(&peer).unwrap()
+    }
+
     /// Another writer switches the store's branch while the release fetches:
-    /// nothing is rebased, released or pushed.
+    /// nothing is rebased, released or pushed, also when origin moved on.
     // trace:BUG-2902 | ai:claude
     #[test]
     fn bug_2902_checkout_switched_during_fetch_releases_nothing() {
@@ -2811,7 +2822,8 @@ mod tests {
         let path = claim_path(&store, &holder.scope);
         let bytes = std::fs::read(&path).unwrap();
         let head = git::head_sha(&store).unwrap();
-        let tip = bug_2902_origin_tip(dir.path(), &store);
+        let tip = bug_2902_advance_origin(dir.path(), &store);
+        assert_ne!(tip, head);
         let switched = store.clone();
         AFTER_PRUNE_FETCH.set(Some(Box::new(move || {
             bug_2902_git(&switched, &["checkout", "-q", "-b", "other-writer"]);
@@ -2822,10 +2834,68 @@ mod tests {
             format!("{error:#}").contains("store checkout changed"),
             "{error:#}"
         );
+        // The rebase would have moved the switched-to branch onto origin's tip.
+        assert_eq!(git::current_branch(&store).unwrap(), "other-writer");
+        assert_eq!(git::head_sha(&store).unwrap(), head);
         bug_2902_git(&store, &["checkout", "-q", &branch]);
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(git::head_sha(&store).unwrap(), head);
         assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+    }
+
+    /// Another writer commits on the store's branch while the release fetches:
+    /// the same branch at another HEAD refuses too, and the commit stays.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_commit_during_fetch_releases_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let path = claim_path(&store, &holder.scope);
+        let bytes = std::fs::read(&path).unwrap();
+        let tip = bug_2902_origin_tip(dir.path(), &store);
+        let writer = store.clone();
+        AFTER_PRUNE_FETCH.set(Some(Box::new(move || {
+            bug_2902_local_commit(&writer, "writer-file");
+        })));
+        let error = release_stale_foreign_claim(&store, &holder).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        assert_eq!(
+            bug_2902_git(&store, &["log", "-1", "--format=%s"]),
+            b"writer-file\n"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(bug_2902_origin_tip(dir.path(), &store), tip);
+    }
+
+    /// Another writer commits on the store's branch between the refresh and the
+    /// local-only removal: the claim stays and the writer's commit is HEAD.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_commit_before_local_removal_removes_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let writer = store.clone();
+        AFTER_PRUNE_REFRESH.set(Some(Box::new(move || {
+            bug_2902_local_commit(&writer, "writer-file");
+        })));
+        let error = release_stale_foreign_claim(&store, &review).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store checkout changed"),
+            "{error:#}"
+        );
+        let after = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        assert_eq!(
+            bug_2902_git(&store, &["log", "-1", "--format=%s"]),
+            b"writer-file\n"
+        );
+        assert_eq!(
+            (&after.0, after.1, &after.2),
+            (&before.0, before.1, &before.2)
+        );
+        assert_eq!(after.4, before.4);
     }
 
     /// Another writer switches the store's branch between the refresh and the
