@@ -356,6 +356,13 @@ comments:
   modified_at: 2026-12-09T09:19:49.620182751Z
   session_id: 01a25a000f11
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25a2a-b433-7571-a085-1cfad30ff2c3
+  author: dirtlab
+  content: 'Follow-up PR 5576 open against integration at 7ccdf1de151 (Refs). Since the self-review comment: the test now binds the test runner as `exe` so the story_2326 launch-site ratchet passes (aida-ci-guards 56/56); targeted tests 3/3 and make check-ci-fast rc=0 at that head.'
+  created_at: 2026-12-09T09:37:57.811311886Z
+  modified_at: 2026-12-09T09:37:57.811311886Z
+  session_id: 01a25a000f11
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a25a30-1f29-79b2-89b0-ff90ea62de12
   author: joe
   content: |-
