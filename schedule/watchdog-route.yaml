@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-09T01:16:17.339817459Z
+last_run: 2026-12-09T01:59:02.483829462Z
 last_by:
   seat: advisor
   session: 01a25852-0f98-7660-bce6-030c40afdc93
   vendor: claude
 result: done
-note: known trip, no loop to stop
-due_since: 2026-12-09T01:47:37.685558289Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-09T01:38:07.876030386Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'known: timeout until PR 5485 lands / known trip'
