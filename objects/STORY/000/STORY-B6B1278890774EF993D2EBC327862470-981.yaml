@@ -1,5 +1,6 @@
 id: 01a25848-0530-7512-83d2-c668551a4d6e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-981
+agreed_id: STORY-3792
 title: 'Review PR-5535: [AI:claude] test(hooks): the checkout guard''s tests depend neither on Git settings nor on the checkout''s path (Refs TASK-4341)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `task-4341-test-fixture`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-09T00:51:21.536044295Z
   session_id: 01a25832-df82-7f93-a49b-e36cbfa99d5d
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
+- id: 01a2584c-2912-7e60-936b-d6e076c10a74
+  author: joe
+  timestamp: 2026-12-09T00:55:15.986304686Z
+  session_id: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
