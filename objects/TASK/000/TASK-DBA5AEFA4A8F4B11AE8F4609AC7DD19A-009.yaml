@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working BUG-2858.
   Branch: bug-2858-keyring-enosys-skip  ·  Commit: e80eefd80e
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:41:11.524244851Z
-modified_at: 2026-12-09T02:44:27.745376934Z
+modified_at: 2026-12-09T04:01:12.367978607Z
 req_type: Task
 tags:
 - from-implementer:BUG-2858
@@ -103,6 +103,19 @@ history:
   timestamp: 2026-12-09T02:41:49.617417232Z
   session_id: 01a2586ad0a3
   changes: []
+- id: 01a258f6-639b-7060-a0ea-e6312ac8cade
+  author: aida-auto-bump
+  timestamp: 2026-12-09T04:01:12.091697959Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a258f6-64af-7e51-a2db-542d524de41e
+  timestamp: 2026-12-09T04:01:12.367976683Z
+  agent: aida
+  commit_sha: e92e0344097f88a6b7e9bcb3ac2e69ff2a5a39fc
+  summary: Completed via merge e92e0344
 filed_at:
   code_sha: e80eefd80e0534bc9cd53737f60566e2671f5326
   branch: bug-2858-keyring-enosys-skip
@@ -112,3 +125,7 @@ filed_at:
   vendor: claude
   session: 01a24ba90ce8
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-09T04:01:12.091690996Z
+  completion_sha: e92e0344097f88a6b7e9bcb3ac2e69ff2a5a39fc
