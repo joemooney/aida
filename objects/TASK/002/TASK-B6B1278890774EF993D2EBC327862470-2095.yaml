@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-08T23:40:27.199150101Z
+modified_at: 2026-12-09T00:31:20.175654095Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:15e83fe3
@@ -846,6 +846,46 @@ comments:
     A reference merge (commit fe91a2b2d4ef, `(Refs TASK-4264)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T23:33:20.684692796Z
   modified_at: 2026-12-08T23:33:20.684692796Z
+- id: 01a25836-40d3-7800-97ef-11953d3ad638
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `1b07c15ba9c5da45e3ceb8609ea5d86e7868c07d` and the pending native worktree diff, including the new module. The origin/main merge-base diff is empty before host publication. The pending patch is 300 changed lines.
+
+    AC2: [evidence: behavioral-test] The recording-forge cases in `aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:343,693` check accumulated failures, one count across a retried call, recovery, unavailable storage and pure Git. The fixed-clock doctor case in `aida-cli-lib/src/landing_read_failures.rs:130` checks the reporting threshold, a single check per eligible record, tally preservation and recovery for open and closed PRs. The production train case in `aida-cli-lib/src/tests/bug2406_train_tests.rs:1102` checks the final response with the right head and an empty or different base, with zero merge requests.
+
+    I checked exact base comparisons, whitespace handling, numeric canonical record names, bounded regular-file reads, and the no-record and multi-record scan paths. The report lives outside the status collector. Diagnostic I/O failures preserve the original landing result. The train rejection occurs before the transport and retains the existing head and authority checks. Concurrent diagnostic updates can lose a count, as approved. The forge can change state between its last read and transport. Independent review follows host publication.
+
+    ### Mutation checks
+
+    Each behavior was removed once for a single temporary test build. All three selected tests failed as expected.
+
+    | Removed behavior | Test | Observed failure |
+    | --- | --- | --- |
+    | Clear after a good live base read | `task_4264_admit_and_live_base_refuse_then_recover` | The diagnostic record still existed after a successful landing. |
+    | Report a two-failure streak spanning more than 30 minutes | `doctor_landing_read_failure_threshold_and_recovery` | Doctor skipped the metadata read for the 31-minute streak. |
+    | Check the train's final base | `bug2406_landing_read_failure_train_refuses_final_base` | The empty-base fixture returned a successful merge. |
+
+    The three files matched their original SHA-256 checksums after restoration, and the complete patch matched byte for byte before the final test run. Mutation job `j20261209T000534940-2-0` reported `0 passed; 3 failed` as expected.
+
+    ### Validation
+
+    - `cargo build --profile agent -p aida-cli --bin aida` exited 0 and provided the matching CLI for subprocess fixtures.
+    - `cargo test --profile agent -p aida-ci-guards --lib` reported `test result: ok. 56 passed; 0 failed`.
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` reported `test result: ok. 80 passed; 0 failed`.
+    - `cargo fmt --all -- --check` and `git diff --check` exited 0.
+    - `python3 scripts/check-ratchets.py --only-set` matched all 381 tests.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` ran 7 tests and reported `OK`.
+    - `python3 scripts/check-store-writers.py` reconciled 4082 sink sites and 298 operation mappings.
+    - `make check-ci-fast` reported `check-ci-gates: 48 gate(s) passed (fast tier).` and exited 0.
+    - The final focused launcher run passed 10 tests with 0 failures, including the forge budget lock test. Its receipt names restored tree `570f8e3f94d506313641478112e2dd10a7d46332`.
+
+    The full requested filter run reported 591 passed and 3 failed. Both BUG-1749 subprocess tests invoke the legacy `doctor check performance` shortcut, which bypasses the new category. The launcher mounts its tracked-source snapshot without Git metadata. Running the base CLI from a directory without Git metadata reproduced `error: "not inside a git repository"`, while the same command from the actual seat produced the expected report. The third failure, `bug2735_doctor_budget_names_top_consumers`, hit a nonblocking fixture log lock with `WouldBlock` during the parallel run.
+  created_at: 2026-12-09T00:31:20.175654095Z
+  modified_at: 2026-12-09T00:31:20.175654095Z
+  session_id: 01a258076bd0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
