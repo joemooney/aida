@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '19:50 sweep: 12 open PRs, 3 reviews running, 2 lanes on dell1; #5540 closed, #5487 ready for integration, #5543/5545/5546/5547 on the way to main.'
+due_since: 2026-12-09T03:54:32.817814117Z
+due_reason: every 1h
