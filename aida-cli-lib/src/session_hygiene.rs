@@ -211,7 +211,9 @@ pub(crate) fn route_line(items: &[KeepItem]) -> String {
         .iter()
         .map(|i| format!("{} — {}", i.what, i.act))
         .collect::<Vec<_>>()
-        .join("; ");
+        .join("; ")
+        // Keep multiline paths and probe errors inside the routed line. trace:BUG-2860 | ai:codex
+        .replace(['\r', '\n'], " ");
     format!(
         "session hygiene kept {} item(s) that need the advisor: {body}",
         items.len()
