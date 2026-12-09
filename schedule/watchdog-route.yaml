@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-09T13:21:03.735973898Z
 due_reason: on CronJobFailed:watchdog
 due_failure:
-  trip_id: watchdog@2026-12-09T15:11:28.686790926Z
+  trip_id: watchdog@2026-12-09T17:45:40.497770338Z
   job: watchdog
   error: 'exit 1: '
