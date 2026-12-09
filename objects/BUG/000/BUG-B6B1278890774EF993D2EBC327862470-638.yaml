@@ -1,0 +1,42 @@
+id: 01a25880-3bd4-7c72-bd8d-30e0957bdf42
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-638
+agreed_id: BUG-2909
+title: Mail wake repeats the same notice to an idle Codex session, and a promotion from cron leaves the service on the old program
+description: |
+  ## What happened
+  Operator, 2026-12-08 18:48 MST: an idle Codex session (codex-implementer-777, iMac) keeps getting the same mail notice without a message ID: "AIDA reported the mail view as partial ... Mail for the implementer role is queued and not yet taken by any reader". The service log shows 39 submitted notices for this session on 2026-12-08 up to 18:51. Each one costs the session a turn, and it finds nothing new.
+
+  ## Causes
+  1. Read in the code (`tick` in mailbox_wake_run.rs): the memory of "already told" is lost too easily. One complete scan resets `partial_notified`, so a view that changes between partial and complete sends the notice again each time. `role_notified` follows the number of queued role messages down, so every later rise sends it again, also if the session can't or needn't take that mail.
+  2. Seen on the iMac: the service still ran the program of 2026-12-04, without this week's mail changes. After each promotion the scheduled autobuild says "mail-wake service discovery failed ... Failed to connect to bus: No medium found", because cron has no address for the user's systemd. So BUG-2424's restart never works there. The service was restarted by hand at 18:51.
+  Which of the two triggers caused each of the 39 notices isn't known; the log doesn't name the reason.
+
+  ## Acceptance
+  1. A session gets a notice without message IDs at most once for the same state. A view that alternates between partial and complete, with no new mail, sends no second one.
+  2. Queued role mail is announced once per message, not per change of the count. A session that has been told about a message isn't told again.
+  3. New mail to the session itself still wakes it as today.
+  4. The service log names the reason for each notice: new mail, partial view or role mail.
+  5. A promotion from cron restarts the enabled mail-wake services if the user's systemd is running (`/run/user/<uid>/bus` exists). Doctor reports a mail-wake service that runs a replaced program, with the restart command.
+  6. Tests drive `tick` through partial, complete, partial, and through a role count that falls and rises.
+
+  Suggested slices: 1 to 4 and 6 together, then 5. Related: BUG-2892 (read receipts with a partial view).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-09T01:52:08.660631529Z
+modified_at: 2026-12-09T01:52:08.660631529Z
+req_type: Bug
+tags:
+- codex
+- mailbox
+- token-cost
+filed_at:
+  code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a36c25408a
+  vendor: claude
+  session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
+  harness_version: 2.1.340 (Claude Code)
