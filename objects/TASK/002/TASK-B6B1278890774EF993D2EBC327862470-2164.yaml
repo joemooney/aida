@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T23:13:55.229495471Z
+modified_at: 2026-12-09T23:17:51.904124192Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1607,6 +1607,13 @@ comments:
   created_at: 2026-12-09T23:13:55.229491624Z
   modified_at: 2026-12-09T23:13:55.229491624Z
   session_id: 01a25d1129e6
+- id: 01a25d19-5963-7cd2-9d6b-2ac18def1e7f
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 16:24 MST (advisor): #5613 (S1b) CR at 132bcd0e8c4 -> ONE fix round (final), in place, codex. Blocking, because each regresses main 21811bf5a9b: (1) the live train''s landed-spec reconciliation still selects <main>/.aida-store, which can commit and push, and S1b no longer verifies that root. Verify EVERY Git root the live train still uses, or route those operations through the verified store. (2) burndown residual refresh and residual decisions must use ONE store: the verified one, or refuse if the configured store changed since launch; test a store change across the coordinator boundary. (3) restore the BUG-2750 single five-second wall-clock budget over discovery plus refresh on the unarmed path, and pass verified paths into the bounded fetch on the armed path; extend the BUG-2750 test with slow discovery plus a stalled fetch. (4) dry-run/preview adds the fallback .aida-store only when the route has a real Git consumer; cover the legacy preview (no exit 78). Also required, since it already existed temporarily: keep the durable positive wave control and the negative no-park/no-file/no-sync control in the committed fixture. Deferred to follow-up notes (pre-existing on main or invariant hardening): promotion-hold probe routing; the land-without-row registry invariant for nested forms and wrappers; pasted gate transcripts. Round +200 changed, PR cap 600. Light gate: targeted landing_repository_preflight + pr_train_store_refresh runs on dell1, plus check-ci-fast. Any p1 after this round closes #5613 with the branch kept.'
+  created_at: 2026-12-09T23:17:51.904124192Z
+  modified_at: 2026-12-09T23:17:51.904124192Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
