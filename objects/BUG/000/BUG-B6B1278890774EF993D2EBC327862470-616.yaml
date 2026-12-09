@@ -23,12 +23,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T13:26:13.151137435Z
+modified_at: 2026-12-09T13:30:51.403473413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
 - deferred-comment:finding-hash:76503149
 - deferred-comment:finding-hash:c7d47434
+- deferred-comment:finding-hash:d658cc14
 - deferred-comment:finding-hash:d9c355da
 - deferred-comment:finding-hash:ead0be33
 - deferred-comment:finding-hash:fa6f84fa
@@ -1852,6 +1853,18 @@ comments:
   created_at: 2026-12-09T13:26:13.151133715Z
   modified_at: 2026-12-09T13:26:13.151133715Z
   session_id: 01a25ab74c1d
+- id: 01a25aff-ec8b-7b82-b2d8-fdc8e46089ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d658cc14
+
+    from-review:PR-5593
+    Reviewed sha: 9bc912ad4728954b8899b40fde5a9403d1f3064b
+
+    aida-cli-lib/src/tests/story_2351_session_hygiene_tests.rs:123–134: The new CRLF input and lines().count() assertion would still pass if route_line stripped LF only, leaving an embedded carriage return that can overwrite part of a terminal diagnostic. Assert the result contains neither CR nor LF and retains the diagnostic text.
+  created_at: 2026-12-09T13:30:51.403469138Z
+  modified_at: 2026-12-09T13:30:51.403469138Z
+  session_id: 01a25afd4fc3
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
