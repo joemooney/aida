@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T21:08:58.186483700Z
-modified_at: 2026-12-09T00:08:49.982832296Z
+modified_at: 2026-12-09T00:17:42.627077228Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1108835b
@@ -31,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:574285b8
 - deferred-comment:finding-hash:6e522df4
 - deferred-comment:finding-hash:7300b612
+- deferred-comment:finding-hash:9332a18a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -179,6 +180,18 @@ comments:
   created_at: 2026-12-09T00:08:49.982827620Z
   modified_at: 2026-12-09T00:08:49.982827620Z
   session_id: 01a258103371
+- id: 01a25829-c6e3-7290-b22b-1faca17ae571
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9332a18a
+
+    from-review:TASK-4365
+    Reviewed sha: d395f2830d735831c3d529ed3940a7afecbcf951
+
+    Add explicit disabled-floor and enabled dry-run coverage in tests/test_lane_autobuild.py:125–131, 216–222, 252–297. The new parser and build guard at scripts/aida-autobuild.sh:102–105, 212 and 320 are exercised with unset, positive and invalid settings. This diff drops the protected base's explicit AIDA_AUTOBUILD_MIN_FREE_GB=0 promotion run and the successful dry-run fixture uses an unset floor. A stub that flags any /proc/meminfo access would confirm that explicit 0 promotes and a positive floor in a dry run still reaches the normal dry-run result without sampling memory. Source inspection verifies both paths today.
+  created_at: 2026-12-09T00:17:42.627073430Z
+  modified_at: 2026-12-09T00:17:42.627073430Z
+  session_id: 01a2582777bb
 history:
 - id: 01a25780-e3be-7220-830a-774ed487ca37
   author: joe
