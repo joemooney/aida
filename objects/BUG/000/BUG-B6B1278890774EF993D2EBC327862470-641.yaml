@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T23:27:59.323928311Z
+modified_at: 2026-12-09T23:30:27.344672235Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -167,6 +167,65 @@ comments:
   created_at: 2026-12-09T23:27:59.323928311Z
   modified_at: 2026-12-09T23:27:59.323928311Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d24-e060-7653-bd21-7b713bec1b6c
+  author: joe
+  content: |
+    DESIGN SKETCH BUG-2912 re-scope (product seat claude-product-20, 2026-12-09 16:35 MST) for the ADVISOR RULING 16:42 (recorded branch only; the holder fixes its own lease). Integration track, anchored to origin/integration 9470b9699c5. Cap 200. Needs advisor signoff.
+
+    ADMISSION UNCHANGED
+    preflight_review_source_leases (session_start.rs:154, message :186), review_branch_conflicts (:981) and the setup refusal and prompt (:3188, :3203) keep comparing ONLY lease.branch. No filesystem probing on the reviewer side.
+
+    (1) NEW SUBCOMMAND: aida session sync-branch [--lease <id>]
+    - A SyncBranch { lease: Option<String> } variant in SessionCommand (agent_launch_args.rs, next to HarnessWorktreeRegister), reached through the existing SESSION CommandReg (agent_launch.rs:8439) with a dispatch arm near :234. session_cli_policy already gates it, so the policy needs no change.
+    - Core: sync_lease_branch_at(root, cwd, caller_pid, lease_id, deadline) in session/lease_lock.rs, next to stamp_lease_holder_at:
+      (a) Candidates are the leases where lease_covers_cwd(l, canon(cwd)) holds, filtered by --lease. More than one without --lease refuses and lists the ids.
+      (b) The branch comes from git symbolic-ref --quiet --short HEAD in the caller's OWN cwd. Detached HEAD, a git error or empty output refuses ("detached or unknown HEAD; lease left on <old>"). Also run git_arg_guard::reject_option_like.
+      (c) Take with_lease_write_lock_until(root, Some(now+5s)). Inside the lock: re-read the lease, re-run the holder check (2), and patch ONLY the branch key with toml_edit, so unknown keys survive (not orchestrator_leases::update_lease_branch, which is unlocked and round-trips the struct). An unchanged branch is a no-op.
+      (d) Under the lock, write the audit line with append_session_activity(root, id, role, scope, "branch-sync <old> -> <new> by pid <caller>"), plus one stdout line.
+    - The command takes NO branch argument; the value always comes from git.
+
+    (2) WHO MAY UPDATE: THE HOLDER ONLY
+    - lease_holder_record(l) is present, not refused, and observe() returns Alive.
+    - Its identity().pid is the caller or an ancestor of the caller (agent_registry::ancestor_depth).
+    - process_start_identity(pid) equals the recorded starttime (no pid reuse).
+    - PidObserver::current().can_observe(l.pid_namespace) holds.
+    - Anything else refuses, including a legacy lease with no holder_record: "not the holder of lease X (holder pid P); only that session can run this; otherwise use aida session end X".
+    - A reviewer or another seat is not a descendant of the holder's process, so it is refused. Env vars (AIDA_SESSION_ID) are ignored.
+    - Same-seat subagents share the harness pid (BUG-752). The worst they can do is make the record MATCH that worktree's real HEAD; they cannot make it false.
+
+    (3) HOOKS: FOLLOW-UP, NOT THIS SLICE
+    No git post-checkout hook is installed in harness worktrees, and the template hooks only cover SubagentStart/Stop and PreToolUse guardrails. Follow-up: a PostToolUse Bash hook that runs "aida session sync-branch >/dev/null 2>&1 || true" after a git checkout, git switch or gh pr checkout (settings.json template change).
+
+    (4) REFUSAL TEXT AT BOTH REVIEW-START SITES (absorbs F6)
+    A pure helper lease_block_hint(&SessionLease) -> String:
+    "held by <role> session <id8> (owner <owner>, holder pid <pid|unrecorded>, worktree <path>) recorded on `<branch>`; if that session has switched branches, it must run `aida session sync-branch` in <path>; otherwise end it or wait"
+    Used at :186, :3188 and the :3203 prompt header.
+
+    (5) TESTS (new tests/bug_2912_sync_branch_tests.rs plus mod.rs; a tmp repo with a linked worktree; lease with HolderRecord::capture(own pid); each with a must-fail)
+    - T1, holder sync: X -> checkout Y -> sync. The lease is on Y; review_branch_conflicts("X") is empty and ("Y") holds the lease; all other keys, including an unknown one, are byte-identical. Must-fail: skip the write, or round-trip through SessionLease.
+    - T2, non-holder refused: the holder is a spawned "sleep 30" child (alive, not an ancestor), and the lease is unchanged. Must-fail: ancestor check -> true.
+    - T3, start-time mismatch refused. Must-fail: drop the starttime comparison.
+    - T4, detached HEAD refused and the lease stays on X. Must-fail: use rev-parse --abbrev-ref, which accepts "HEAD".
+    - T5, lock held: another thread holds the lock; with a 200 ms deadline the call errors within a 5 s watchdog and the lease is unchanged. Must-fail: no deadline, or a write outside the lock.
+    - T6, audit line: exactly one "branch-sync X -> Y" entry, and none on any refusal. Must-fail: remove the append, or move it before the holder check.
+    - T7, message text: lease_block_hint contains the id, role, recorded branch and "aida session sync-branch". Must-fail: the old string.
+
+    (6) BUDGET
+    - agent_launch_args.rs ~10
+    - agent_launch.rs ~6
+    - session/lease_lock.rs ~60
+    - session_start.rs ~22
+    - tests ~95
+    - Total ~193
+
+    (7) FORKS (product recommendation in brackets)
+    - F-a: accept an alive creator_pid with a matching starttime for legacy leases with no holder_record? [NO: refuse and point to aida session end]
+    - F-b: more than one lease covering the cwd? [refuse unless --lease is given]
+    - F-c: refuse when another live lease already records the new branch? [NO: git's one-checkout-per-branch rule covers it]
+  created_at: 2026-12-09T23:30:27.344672235Z
+  modified_at: 2026-12-09T23:30:27.344672235Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
