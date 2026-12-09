@@ -34,10 +34,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T16:39:31.632817362Z
+modified_at: 2026-12-09T16:50:20.456679092Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:51257320
+- deferred-comment:finding-hash:64cb69ef
 - deferred-comment:finding-hash:76d8f475
+- deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
 - deferred-comment:finding-hash:b38e39ff
 comments:
@@ -1350,6 +1353,42 @@ comments:
   modified_at: 2026-12-09T16:41:22.157857852Z
   session_id: 01a25b54-39c9-7f82-aba1-3522e026bb9c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25bb6-8d7b-7140-a2d0-48f6712826cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9859fc05
+
+    from-review:PR-5600
+    Reviewed sha: 61487857884e370b02ddc22604ab9acb7878d1a1
+
+    Resolve holder identities at the fetched tip even when unrelated local objects differ. The signed brief says an acquisition finding its exact lease and claim IDs on origin after rejection 'treats it as its own, keeps its rollback receipt and prints the one line.' After the accepted push reports rejection and the rollback succeeds, let a peer local writer leave a valid edit to an unrelated spec that the next refresh commits and rebases. The stable tip and rebased worktree both contain only the exact claim, and neither the claimed scope nor any holder identity changed. At aida-cli-lib/src/coordination.rs:680–686, any objects-tree difference returns an empty pinned holder set, so :1409–1411 falls through to ordinary admission and :1429–1432 refuses the launch's as-yet-unregistered lease without a receipt. Build the identity snapshot from the fetched tip and compare resolved holder evidence across views. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 already refused this recovery, so this is a missed slice claim.
+  created_at: 2026-12-09T16:50:20.155864027Z
+  modified_at: 2026-12-09T16:50:20.155864027Z
+  session_id: 01a25bb3804c
+- id: 01a25bb6-8e14-7cd1-8175-339aeb5e0984
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51257320
+
+    from-review:PR-5600
+    Reviewed sha: 61487857884e370b02ddc22604ab9acb7878d1a1
+
+    Use one remote for fetched ownership and its freshness check. The signed brief requires 'ONE fetched origin tip' and bounded retry 'if the tip moves.' In a supported store with push_hubs excluding origin, let the first hub accept the exact claim while the push reports rejection, then let the bridge copy the claim to origin and origin gain an unrelated commit. Both branches then remain stable and carry the exact sole claim. The fetch at aida-cli-lib/src/coordination.rs:591–596 uses the first hub via aida-core/src/git_ops.rs:1764–1772 and :2165, while coordination.rs:1405–1408 directly advertises origin. Every comparison is between different stable remotes. It eventually reports 'origin kept moving' and returns no receipt despite the exact claim on origin. Keep the normal routed refresh and explicitly pin and check the intended ownership remote consistently. Add a two-remote fixture. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 also refused the accepted claim, so this is a missed slice claim.
+  created_at: 2026-12-09T16:50:20.308502483Z
+  modified_at: 2026-12-09T16:50:20.308502483Z
+  session_id: 01a25bb3804c
+- id: 01a25bb6-8ea8-7740-8f2b-d10442c19bc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:64cb69ef
+
+    from-review:PR-5600
+    Reviewed sha: 61487857884e370b02ddc22604ab9acb7878d1a1
+
+    Batch pinned claim reads under the writer lock. The new scan at aida-cli-lib/src/coordination.rs:688–698 and :2081–2088 runs ls-tree and cat-file separately for every claim TOML at each freshness check. The review store contains 2,119 entries in coordination/leases, so a scan with that many claim files can require roughly 4,200 Git child processes per check and repeat on movement. Pinned main 9f73634ac12e5fb6d41358697a81fef67e988617 used one worktree file read per claim and did not have this recovery scan. Reuse the modes and object IDs from one tree listing and batch-read the corresponding blobs to reduce contention on the store writer lock.
+  created_at: 2026-12-09T16:50:20.456672035Z
+  modified_at: 2026-12-09T16:50:20.456672035Z
+  session_id: 01a25bb3804c
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
