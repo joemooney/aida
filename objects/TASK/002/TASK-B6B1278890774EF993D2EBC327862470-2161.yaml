@@ -12,12 +12,12 @@ description: |
   - AC2: a build that doesn't promote, a provisional promote and a rollback work as before.
   - AC3: no config file, a config that doesn't parse, and no local default branch behave as before.
   - AC4 (F2): the last check before a merge, and the promotion, use a lower-ranked default branch only if each higher-ranked one is proven absent.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T16:56:31.909770975Z
-modified_at: 2026-12-09T10:45:32.743653638Z
+modified_at: 2026-12-09T10:47:55.008991502Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -241,6 +241,13 @@ comments:
   content: Reference merge `92ece03ed883131fe99e1206140404da5a3592a3` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T08:31:06.749670033Z
   modified_at: 2026-12-09T08:31:06.749670033Z
+- id: 01a25a6a-bf80-74f2-9b74-cce7072ec45b
+  author: lane-recovery
+  content: Reference merge `92ece03ed883131fe99e1206140404da5a3592a3` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-09T10:47:55.008979251Z
+  modified_at: 2026-12-09T10:47:55.008979251Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25697-5202-7431-a7ae-c69847e2dbf9
   author: joe
@@ -316,6 +323,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25a6a-bf80-74f2-9b74-ccfd1f90e54d
+  author: lane-recovery
+  timestamp: 2026-12-09T10:47:55.008991443Z
+  session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 7817aa206aab5b9520187f3243f88ae4271b23d5
   branch: integration
