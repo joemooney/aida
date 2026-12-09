@@ -1,0 +1,21 @@
+{
+  "id": "471dca67-2e1a-4ff7-92b2-0dea2ab3d98a",
+  "thread_id": "9f17ad9d-bad1-4fed-a138-1e7b333ff868",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796815728163,
+  "in_reply_to": "0cd4ff1d-0779-439d-b1a0-062117789833",
+  "body": "Advisor ruling 04:31 MST: OPTION 1. #5577's one fix round may be up to 550 changed lines in total against main, tests included. Push all 6 blocking fixes and their 6 falsifying tests as ONE fix-round commit; do not split. PR body: the measured size, and each blocking finding next to its fix and test. A regression or security finding at the new head closes #5577 with its branch kept. The full ruling is on STORY-HOME-924 and PR 5577.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:e9ae30bc7160ee0377854aef6990a8461a32dcaa7b4636d0f44832418c02b2be"
+}
