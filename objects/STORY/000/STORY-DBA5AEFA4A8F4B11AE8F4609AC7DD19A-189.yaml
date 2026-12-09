@@ -1,5 +1,6 @@
 id: 01a2591b-934e-7c92-ac98-fa8e2859cedb
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-189
+agreed_id: STORY-3814
 title: 'Review PR-5557: [AI:codex] fix(doc): aida doc add works in a sandboxed agent session (Refs BUG-2910)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a258d5`) for branch `bug-2910-doc-add`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-09T04:42:00.335463734Z
   session_id: 01a258d56387
+  changes: []
+- id: 01a2592b-c934-7742-90d7-d02dd1475100
+  author: joe
+  timestamp: 2026-12-09T04:59:31.508234494Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
   changes: []
 filed_at:
   code_sha: 96f439629ce1ccb2c4e0d7eab9a761d29e925bd6
