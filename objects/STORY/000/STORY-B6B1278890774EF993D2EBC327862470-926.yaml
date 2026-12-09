@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-09T19:34:24.708553295Z
+modified_at: 2026-12-09T19:34:41.017406492Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291a1254
@@ -487,6 +487,36 @@ comments:
   modified_at: 2026-12-09T19:34:24.708553295Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c4d-0479-7df3-a309-f909da4ef602
+  author: joe
+  content: |
+    SKETCH for slices 4 and 5 of STORY-HOME-926 (STORY-3586). node-communication seat, 2026-12-09, for advisor signoff. Not built yet. Follows docs/plans/2026-12-06-spike-717-intent-setup.md. Each PR at most 200 changed lines with tests; split as marked.
+
+    Today a processor's profile names exactly one producer branch (validate() refuses more), and `setup home` refuses when the hub has two or more sender branches.
+
+    Slice 4a: home reads several senders.
+    1. The set of senders leaves the profile. Home keeps it in a private file `senders.json` in the clone's intake folder (written through `Private`, mode 0600, never committed): sender ID -> state `new` | `named` (with a name) | `ignored`. The profile keeps what never changes: remote, writer ID, its own receipt branch, the inbox mark. Profile version 2 processors with one producer are migrated on first read: that producer becomes a `named` sender with the name "sender 1".
+    2. Discovery: `pull` lists `refs/heads/aida-feedback-*` on the enrolled URL (receipt branches excluded), validates each ID, and adds unknown ones as `new`. Nothing from the hub is trusted beyond the branch name, as today.
+    3. Each sender branch is fetched and validated on its own. A damaged or rewritten branch is reported with its sender ID (and name) and skipped; the others are still read and processed.
+    4. One receipt branch for all senders: receipts are keyed by message checksum already, and each sender's producer reads home's receipt branch (`--receipt-writer <home id>`), so senders need no change.
+    Tests: two senders publish; home lists both, one as `new`. One sender branch is rewritten to unrelated history: the other sender's message is still listed and processed. senders.json is in no commit and in no pushed ref.
+
+    Slice 4b: naming and ignoring.
+    1. `aida intent sender name <id-or-prefix> <name>` and `aida intent sender ignore <id-or-prefix>`. Names are local text, shown escaped, at most 40 characters.
+    2. Messages from an `ignored` sender are not listed and `process` refuses them ("ignored sender; name it first to accept its messages"). A `new` sender's messages are listed and marked "new sender".
+    3. `setup home` no longer refuses several sender branches: it enrolls without any, and senders appear through discovery.
+    Tests: two senders, one ignored; name, then accept; the ignored sender's message refuses; names appear in no commit.
+
+    Slice 5: `aida intent send` and `aida intent inbox`.
+    1. `aida intent send "<title>" --file <text.md> [--yes]` works from any folder. It finds the single producer clone under ~/.aida/repos/ (or `--inbox <folder name>` when there are several), checks home's ID on main as setup sender does, shows the title and the text with control characters escaped, asks for a yes, then runs the existing note and publish in that clone. A "no" publishes nothing. Text over the existing note size limit is refused before the question.
+    2. `aida intent inbox` at home finds the single processor inbox clone the same way, pulls, then lists messages: age, sender name or "new sender", escaped title, state, and "unverified" on every row while sender checks are off. `--json` gives the same rows.
+    3. Neither command passes message text to an agent or a shell; accepting still goes through `process`, which writes only a draft in the inbox.
+    Tests: send from an unrelated folder; a "no" publishes nothing; control characters are escaped in both commands; text over the limit is refused; inbox shows age, sender and "unverified".
+
+    Out of scope: signed sender checks (slice 6, optional), and the bridge (slices E, after Joe's yes before any crontab change). No real work message before Joe's yes.
+  created_at: 2026-12-09T19:34:41.017406492Z
+  modified_at: 2026-12-09T19:34:41.017406492Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
