@@ -29,19 +29,32 @@ const MAX_FILENAME_BYTES: usize = 255;
 fn no_entry(d: &crate::review_prepare::PinnedDir, name: &str) -> bool {
     rfs::statat(d, name, AtFlags::SYMLINK_NOFOLLOW).err() == Some(rustix::io::Errno::NOENT)
 }
-fn is_owned_mark(d: &crate::review_prepare::PinnedDir, scope: &str) -> bool {
-    let mk = format!(".aida-owned-{scope}.mark");
-    rfs::statat(d, &mk, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|s| {
-        rfs::FileType::from_raw_mode(s.st_mode) == rfs::FileType::RegularFile && s.st_nlink <= 1
+fn read_owned_mark(d: &crate::review_prepare::PinnedDir, mk: &str) -> Option<(u64, u64)> {
+    let fl = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let f = std::fs::File::from(rfs::openat(d, mk, fl, Mode::empty()).ok()?);
+    let m = f.metadata().ok()?;
+    if !m.file_type().is_file() || m.nlink() > 1 || m.len() > 64 {
+        return None;
+    }
+    let mut s = String::new();
+    f.take(65).read_to_string(&mut s).ok()?;
+    let (a, b) = s.trim().split_once(':')?;
+    Some((a.parse().ok()?, b.parse().ok()?))
+}
+fn sidecar_matches_mark(d: &crate::review_prepare::PinnedDir, sc: &str, mk: &str) -> bool {
+    let Some((dev, ino)) = read_owned_mark(d, mk) else {
+        return false;
+    };
+    rfs::statat(d, sc, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|s| {
+        let reg = rfs::FileType::from_raw_mode(s.st_mode) == rfs::FileType::RegularFile;
+        reg && s.st_nlink <= 1 && (s.st_dev, s.st_ino) == (dev, ino)
     })
 }
 fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
     let (mut cur, mut tail) = (path.to_path_buf(), Vec::new());
     loop {
         if let Ok(mut canon) = cur.canonicalize() {
-            for seg in tail.into_iter().rev() {
-                canon.push(seg);
-            }
+            tail.into_iter().rev().for_each(|s| canon.push(s));
             return Some(canon);
         }
         match cur.components().next_back()? {
@@ -56,24 +69,30 @@ fn resolve_existing_prefix(path: &Path) -> Option<PathBuf> {
 }
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn is_reserved_synced_scopes_path(root: &Path, path: &Path) -> bool {
-    let Some(res) = resolve_existing_prefix(&root.join(SYNCED_SCOPES_SUBDIR)) else {
+    let raw = root.join(SYNCED_SCOPES_SUBDIR);
+    let real = std::fs::symlink_metadata(&raw).is_ok_and(|m| m.file_type().is_dir())
+        && open_dir(root, &raw.join("_")).is_ok();
+    let Ok(rc) = root.canonicalize() else {
         return false;
     };
+    let res = real
+        .then(|| raw.canonicalize().ok())
+        .flatten()
+        .unwrap_or_else(|| rc.join(SYNCED_SCOPES_SUBDIR));
     let full = root.join(path);
     let hit = |p: &Path| resolve_existing_prefix(p).is_some_and(|c| c.starts_with(&res));
     hit(&full) || full.parent().is_some_and(hit)
 }
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn load_synced_scope_line_comments(root: &Path, scope: &str) -> LineCommentsLoadResult {
-    let (base, sc) = (
-        format!("{scope}.aida-scope"),
-        format!("{scope}.aida-scope.line-comments.jsonl"),
-    );
+    let base = format!("{scope}.aida-scope");
+    let sc = format!("{base}.line-comments.jsonl");
+    let mk = format!(".aida-owned-{scope}.mark");
     let np = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{base}"));
     let nr = match open_dir(root, &np) {
         Ok(d) if !no_entry(&d, &base) => warn_res("synced scope storage collision"),
-        Ok(d) if no_entry(&d, &sc) => LineCommentsLoadResult::default(),
-        Ok(d) if is_owned_mark(&d, scope) => load_line_comments(root, &np),
+        Ok(d) if no_entry(&d, &sc) && no_entry(&d, &mk) => LineCommentsLoadResult::default(),
+        Ok(d) if sidecar_matches_mark(&d, &sc, &mk) => load_line_comments(root, &np),
         Ok(_) => warn_res("unowned synced scope sidecar"),
         Err(_) => LineCommentsLoadResult::default(),
     };
@@ -96,9 +115,8 @@ pub(crate) fn append_synced_scope_line_comment(
     c: &LineComment,
     t: Duration,
 ) -> std::result::Result<(), LineCommentWriteError> {
-    let (base, sc, mk) = (
+    let (base, mk) = (
         format!("{scope}.aida-scope"),
-        format!("{scope}.aida-scope.line-comments.jsonl"),
         format!(".aida-owned-{scope}.mark"),
     );
     let p = root.join(format!("{SYNCED_SCOPES_SUBDIR}/{base}"));
@@ -109,24 +127,7 @@ pub(crate) fn append_synced_scope_line_comment(
             "synced scope storage collision".into(),
         ));
     }
-    if no_entry(&d, &sc) {
-        let fl =
-            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-        match rfs::openat(&d, &mk, fl, Mode::from_raw_mode(0o600)) {
-            Ok(_) => {}
-            Err(rustix::io::Errno::EXIST) if is_owned_mark(&d, scope) => {}
-            Err(_) => {
-                return Err(LineCommentWriteError::Refused(
-                    "unowned synced scope sidecar".into(),
-                ));
-            }
-        }
-    } else if !is_owned_mark(&d, scope) {
-        return Err(LineCommentWriteError::Refused(
-            "unowned synced scope sidecar".into(),
-        ));
-    }
-    append_line_comment(root, &p, c, t)
+    append_line_comment_inner(root, &p, c, t, Some(&mk))
 }
 
 pub(crate) fn warn_res(m: &str) -> LineCommentsLoadResult {
@@ -469,6 +470,15 @@ pub(crate) fn append_line_comment(
     comment: &LineComment,
     lock_timeout: Duration,
 ) -> std::result::Result<(), LineCommentWriteError> {
+    append_line_comment_inner(project_root, sarif_path, comment, lock_timeout, None)
+}
+fn append_line_comment_inner(
+    project_root: &Path,
+    sarif_path: &Path,
+    comment: &LineComment,
+    lock_timeout: Duration,
+    own_mark: Option<&str>,
+) -> std::result::Result<(), LineCommentWriteError> {
     let names = sidecar_names_for_sarif(sarif_path)?;
     let serialized = serde_json::to_string(comment)
         .map_err(|e| LineCommentWriteError::Refused(format!("serialize line comment: {e}")))?;
@@ -549,6 +559,11 @@ pub(crate) fn append_line_comment(
             if meta.nlink() > 1 {
                 return Err(LineCommentWriteError::Refused("sidecar hard links".into()));
             }
+            if own_mark
+                .is_some_and(|mk| read_owned_mark(&dir_fd, mk) != Some((meta.dev(), meta.ino())))
+            {
+                return Err(LineCommentWriteError::Refused("unowned".into()));
+            }
             if meta.len() > MAX_LINE_COMMENTS_BYTES {
                 return Err(LineCommentWriteError::Refused(
                     "existing line comments sidecar exceeds size limit; refusing to overwrite"
@@ -571,7 +586,12 @@ pub(crate) fn append_line_comment(
             }
             existing
         }
-        Err(rustix::io::Errno::NOENT) => Vec::with_capacity(serialized.len() + 1),
+        Err(rustix::io::Errno::NOENT) => {
+            if own_mark.is_some_and(|mk| !no_entry(&dir_fd, mk)) {
+                return Err(LineCommentWriteError::Refused("unowned".into()));
+            }
+            Vec::with_capacity(serialized.len() + 1)
+        }
         Err(e) => {
             return Err(LineCommentWriteError::Refused(format!(
                 "existing line comments sidecar cannot be opened safely ({e}); refusing to save"
@@ -598,7 +618,16 @@ pub(crate) fn append_line_comment(
         OsStr::new(&names.sidecar_name),
         &payload,
     )
-    .map_err(|e| LineCommentWriteError::Refused(format!("write line comments sidecar: {e:#}")))
+    .map_err(|e| LineCommentWriteError::Refused(format!("write line comments sidecar: {e:#}")))?;
+    if let Some(mk) = own_mark {
+        let e_ref = |e: String| LineCommentWriteError::Refused(e);
+        let st = rfs::statat(&dir_fd, &names.sidecar_name, AtFlags::SYMLINK_NOFOLLOW)
+            .map_err(|e| e_ref(e.to_string()))?;
+        let id = format!("{}:{}\n", st.st_dev, st.st_ino);
+        crate::review_prepare::replace_confined_bytes(&dir_fd, OsStr::new(mk), id.as_bytes())
+            .map_err(|e| e_ref(format!("{e:#}")))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
