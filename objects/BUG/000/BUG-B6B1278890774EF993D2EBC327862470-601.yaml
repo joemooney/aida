@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T16:50:40.567172232Z
+modified_at: 2026-12-09T16:54:26.977379260Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -878,6 +878,18 @@ comments:
   created_at: 2026-12-09T16:50:40.567167915Z
   modified_at: 2026-12-09T16:50:40.567167915Z
   session_id: 01a25bb423cf
+- id: 01a25bba-527b-7b81-b51a-0cde75e2a14a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-09 09:58 MST (claude-advisor) on the delta review of #5598 at 1d072bf9140 (BUG-2844, deletes files). FINAL small round, cap +40 changed lines; if the next review is not clean, #5598 closes with its branch kept. Codex, same branch, one commit, title unchanged.
+    Both blockers are regressions vs main 9f73634ac12 in the fail-safe direction; fix both:
+    1. A dangling .git SYMLINK inside an old, unowned target/worktrees/<dir> must not count as a primary checkout (primary_checkout.rs ~20-42). Only a .git that resolves to a real git dir/registry (or a .git directory) protects; a confirmed-absent target is disposable, while any other ambiguous evidence still refuses. Test: the disposable dangling-symlink cache is removed, next to the existing protected-checkout test.
+    2. CloneCleanupGuard (seat_clone.rs ~775-787): a clone directory that is already ABSENT counts as removed, so the base pin is released as on main; keep the pin when a protected or unverified checkout still exists. Extend the Drop fixture with the already-absent clone.
+    Must-fail for each. Gate: one targeted cargo run of the touched tests plus umask 022; make check-ci-fast. A clean independent delta review follows after publish, by the advisor. (brief sha 6c8da7aa988d)
+  created_at: 2026-12-09T16:54:26.977379260Z
+  modified_at: 2026-12-09T16:54:26.977379260Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
