@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-09T04:09:47.590401006Z
+last_run: 2026-12-09T05:19:43.629665974Z
 last_by:
   seat: advisor
-  session: 01a258d2-a141-7291-b274-84edc9104f17
+  session: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
   vendor: claude
 result: done
-note: Known timeout until PR 5485 lands; its full CI is queued.
-due_since: 2026-12-09T05:10:55.404120264Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-09T05:00:17.134325494Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: '22:21 advisor-125: hygiene timed out at 300s (known). The fix #5485 (BUG-2860) landed at 21:41 as 80db873; the live binary (3c2eb462582) does not have it yet; the local autobuild promotes on the next main move. Nothing to salvage by hand.'
