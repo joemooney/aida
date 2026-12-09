@@ -2969,6 +2969,116 @@ mod tests {
         assert_eq!(bug_2902_git(&store, &["rev-parse", "HEAD"]), head);
     }
 
+    /// A reviewer claim that only this store's own commits contain.
+    fn bug_2902_unpublished_review(store: &Path, holder: &Claim) -> (Claim, PathBuf, String) {
+        let mut review = holder.clone();
+        review.scope = "REVIEW-4".into();
+        review.host = "review-host".into();
+        review.review_verb = true;
+        let path = claim_path(store, &review.scope);
+        std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
+        bug_2902_git(store, &["add", LEASES_SUBDIR]);
+        bug_2902_git(store, &["commit", "-m", "unpublished review claim"]);
+        let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&review.scope));
+        (review, path, rel)
+    }
+
+    type Bug2902ClaimState = (Vec<u8>, u32, Vec<u8>, Vec<u8>, String);
+
+    /// Bytes, mode, index entry, HEAD and origin tip: what a refused removal keeps.
+    fn bug_2902_claim_state(
+        root: &Path,
+        store: &Path,
+        path: &Path,
+        rel: &str,
+    ) -> Bug2902ClaimState {
+        use std::os::unix::fs::PermissionsExt;
+        (
+            std::fs::read(path).unwrap(),
+            std::fs::metadata(path).unwrap().permissions().mode(),
+            bug_2902_git(store, &["ls-files", "-s", "--", rel]),
+            bug_2902_git(store, &["rev-parse", "HEAD"]),
+            bug_2902_origin_tip(root, store),
+        )
+    }
+
+    fn bug_2902_git_dir(store: &Path) -> PathBuf {
+        let out = bug_2902_git(store, &["rev-parse", "--absolute-git-dir"]);
+        PathBuf::from(String::from_utf8(out).unwrap().trim())
+    }
+
+    /// Every directory below `dir` gets `mode`, so that Git can or cannot add objects.
+    fn bug_2902_dirs_mode(dir: &Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                bug_2902_dirs_mode(&entry.path(), mode);
+            }
+        }
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_local_removal_refused_commit_keeps_claim_exactly() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let objects = bug_2902_git_dir(&store).join("objects");
+        bug_2902_dirs_mode(&objects, 0o555);
+        let result = remove_local_only_claim(&store, &path, &rel, &review);
+        bug_2902_dirs_mode(&objects, 0o755);
+        let error = result.unwrap_err();
+        assert!(
+            format!("{error:#}").contains("the claim was not removed"),
+            "{error:#}"
+        );
+        assert_eq!(
+            bug_2902_claim_state(dir.path(), &store, &path, &rel),
+            before
+        );
+    }
+
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_local_removal_mode_only_change_removes_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let outcome = remove_local_only_claim(&store, &path, &rel, &review).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+        assert_eq!(
+            bug_2902_claim_state(dir.path(), &store, &path, &rel),
+            before
+        );
+    }
+
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_local_removal_failed_comparison_removes_nothing() {
+        let (dir, store, holder) = bug_2902_fixture();
+        let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
+        let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
+        let index = bug_2902_git_dir(&store).join("index");
+        let index_bytes = std::fs::read(&index).unwrap();
+        std::fs::write(&index, "not an index").unwrap();
+        let error = remove_local_only_claim(&store, &path, &rel, &review).unwrap_err();
+        std::fs::write(&index, index_bytes).unwrap();
+        assert!(
+            format!("{error:#}").contains("cannot compare the claim with HEAD"),
+            "{error:#}"
+        );
+        assert_eq!(
+            bug_2902_claim_state(dir.path(), &store, &path, &rel),
+            before
+        );
+    }
+
     #[test]
     fn bug_2902_prune_continues_after_error() {
         let (dir, store, mut other) = bug_2902_fixture();
