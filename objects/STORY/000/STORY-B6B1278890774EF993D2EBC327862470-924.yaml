@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T17:04:25.204396943Z
+modified_at: 2026-12-09T18:27:09.848825033Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -87,13 +87,16 @@ tags:
 - deferred-comment:finding-hash:adfab098
 - deferred-comment:finding-hash:af7c1640
 - deferred-comment:finding-hash:b0a99002
+- deferred-comment:finding-hash:b4a83dbd
 - deferred-comment:finding-hash:b5165cb0
 - deferred-comment:finding-hash:b6eecf6a
+- deferred-comment:finding-hash:b9e93ff9
 - deferred-comment:finding-hash:bbc95432
 - deferred-comment:finding-hash:bfa8738e
 - deferred-comment:finding-hash:c0a542f5
 - deferred-comment:finding-hash:c28f3b0b
 - deferred-comment:finding-hash:c3a14675
+- deferred-comment:finding-hash:c44d0817
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
 - deferred-comment:finding-hash:d2f8b487
@@ -2109,6 +2112,42 @@ comments:
   modified_at: 2026-12-09T17:04:25.204396943Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
+- id: 01a25c0f-329b-7550-b18b-c8c4eb146905
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4a83dbd
+
+    from-review:PR-5602
+    Reviewed sha: 85bfabd387db5c0c8631f9f18cfd9e0aa2e7097c
+
+    Deferred follow-up to finding-hash:54e55d9b. The final ruling says “GET/POST adopt the sidecar only when the current file's dev+inode matches the marker.” Lines 95 and 278–299 check the name and reopen it to read. A regular-file replacement between those operations can be displayed despite having a different inode. Lines 616–628 also stat the name after publication, so replacement in that interval can cause POST to mark the replacement instead of the file it published. Verify the opened file on GET and carry the published object's identity through POST. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 has no synced ownership check and does not bind checked sidecar identity to the read.
+  created_at: 2026-12-09T18:27:09.595525381Z
+  modified_at: 2026-12-09T18:27:09.595525381Z
+  session_id: 01a25c0c2283
+- id: 01a25c0f-331a-71c1-9f10-f4371fdf9faa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c44d0817
+
+    from-review:PR-5602
+    Reviewed sha: 85bfabd387db5c0c8631f9f18cfd9e0aa2e7097c
+
+    Deferred follow-up already recorded as finding-hash:5abb7095. With a real reserved directory, discovery checks both raw and canonical candidates before deduplication at lines 8478–8479 and 8522–8525. Each reserved check can start two Git metadata subprocesses from review_line_comments.rs:73–74. Compute the reserved context once per discovery.
+  created_at: 2026-12-09T18:27:09.722620012Z
+  modified_at: 2026-12-09T18:27:09.722620012Z
+  session_id: 01a25c0c2283
+- id: 01a25c0f-3398-7b81-bbdb-4f2b19c68212
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b9e93ff9
+
+    from-review:PR-5602
+    Reviewed sha: 85bfabd387db5c0c8631f9f18cfd9e0aa2e7097c
+
+    Deferred follow-up already recorded as finding-hash:f85a2de0. At lines 105–108 the new-store warning can replace the legacy read or truncation warning even though both contribute to the omitted count. Retain both diagnostics.
+  created_at: 2026-12-09T18:27:09.848821792Z
+  modified_at: 2026-12-09T18:27:09.848821792Z
+  session_id: 01a25c0c2283
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
