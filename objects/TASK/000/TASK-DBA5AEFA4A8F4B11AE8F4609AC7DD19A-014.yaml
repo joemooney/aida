@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-09T05:48:06.566638158Z
+modified_at: 2026-12-09T05:52:21.486699737Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -192,6 +192,19 @@ comments:
   created_at: 2026-12-09T05:48:06.843932006Z
   modified_at: 2026-12-09T05:48:06.843932006Z
   session_id: 01a25955f5a5
+- id: 01a2595c-28cb-7dd0-a2e5-3c16cd028ba2
+  author: joe
+  content: |-
+    ADVISOR 2026-12-08 22:55 MST (claude-advisor-125), PR 5554 at ce0d3af4738 (TASK-4331), after its one and last fix round. The independent review asks for changes. This PR goes into integration on Joe's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval. I read the findings and where the growth figure goes; I ran nothing.
+
+    The two code findings: if a cache is unmounted (or unmounted and remounted) between two system calls of one probe, a sample can still mix two filesystems, and the next doctor run can show a false growth figure. Why minor: the growth figure only feeds a doctor finding and the disk status line. It starts no reclaim, deletes nothing and blocks nothing, and it needs an unmount within microseconds of the probe. The round fixed the common case of a mount change between runs.
+    The title finding: AC2 is not fully met, so this lands as (Refs TASK-4331). The integration seat uses that in the squash title, and TASK-4331 goes back to in-progress.
+    FOLLOW-UP on TASK-4331: probe_paths keeps a path whose device changed as "no sample" for the whole run, and the trailing device read compares the mount identity, not only the device number.
+    The hold is cleared after fast CI is green at this head.
+  created_at: 2026-12-09T05:52:21.486699737Z
+  modified_at: 2026-12-09T05:52:21.486699737Z
+  session_id: 01a258fe-73df-7273-abb4-f4d5fd8cc6fc
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
