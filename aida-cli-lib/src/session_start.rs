@@ -24,6 +24,8 @@ use crate::{
 use aida_core::git_ops::RemoteCredentialsExt as _;
 use anyhow::{Context, Result};
 use colored::Colorize;
+use std::path::Path;
+use std::time::{Duration, Instant};
 
 /// STORY-61: forge-specific PR/MR scope. When `aida session start
 /// --owns PR-1` or `--owns MR-42` is invoked, we route through a
@@ -147,30 +149,99 @@ pub(crate) fn review_pickup_conflict_decision(
     decide(backing)
 }
 
+// Only consult HEAD when the checkout and this project's registration agree.
+fn registered_review_gitdir(project_gitdir: &Path, checkout: &Path) -> Option<std::path::PathBuf> {
+    use aida_core::seat_clone_detect::read_regular_file;
+    let checkout = checkout.canonicalize().ok()?;
+    let marker = checkout.join(".git");
+    if marker == project_gitdir && std::fs::symlink_metadata(&marker).ok()?.is_dir() {
+        return Some(marker);
+    }
+    let pointer = read_regular_file(&marker)?;
+    let link = pointer.strip_prefix("gitdir: ")?.strip_suffix('\n')?;
+    let admin = checkout.join(link).canonicalize().ok()?;
+    let common = read_regular_file(&admin.join("commondir"))?;
+    let backlink = read_regular_file(&admin.join("gitdir"))?;
+    let backlink = Path::new(backlink.strip_suffix('\n')?);
+    let registered = admin.join(backlink).canonicalize().ok()?;
+    (admin.parent()? == project_gitdir.join("worktrees")
+        && admin.join(common.strip_suffix('\n')?).canonicalize().ok()? == project_gitdir
+        && registered == marker)
+        .then_some(admin)
+}
+
 // Missing or inconclusive branch evidence leaves the recorded branch in force.
 // trace:BUG-2912 | ai:codex
-fn review_lease_branch(lease: &SessionLease) -> Option<String> {
+fn review_lease_branch(
+    project_gitdir: &Path,
+    lease: &SessionLease,
+    deadline: Instant,
+) -> Option<String> {
+    if Instant::now() >= deadline {
+        return None;
+    }
+    let admin = registered_review_gitdir(project_gitdir, &lease.worktree_path)?;
     let mut git = aida_core::git_ops::host_fetch_git_command(&lease.worktree_path);
     // Anchor discovery to this checkout. Use the full ref because a tag of
     // the same name can make Git abbreviate a branch as "heads/<name>".
     git.env_remove("GIT_COMMON_DIR")
         .env_remove("GIT_WORK_TREE")
-        .args(["--git-dir=.git", "symbolic-ref", "--quiet", "HEAD"]);
-    let out = crate::command_output_with_timeout(git, std::time::Duration::from_secs(2))?;
-    if !out.status.success() {
+        .arg("--git-dir")
+        .arg(&admin)
+        .args(["symbolic-ref", "--quiet", "--no-recurse", "HEAD"]);
+    let out =
+        crate::command_output_with_timeout(git, deadline.checked_duration_since(Instant::now())?)?;
+    if !out.status.success()
+        || registered_review_gitdir(project_gitdir, &lease.worktree_path)? != admin
+        || Instant::now() >= deadline
+    {
         return None;
     }
     let branch = std::str::from_utf8(&out.stdout)
         .ok()?
         .strip_suffix('\n')?
         .strip_prefix("refs/heads/")?;
-    (!branch.is_empty() && !branch.bytes().any(|b| b.is_ascii_control() || b == b' '))
-        .then(|| branch.to_owned())
+    (!branch.ends_with('.')
+        && !branch.contains("..")
+        && !branch.contains("@{")
+        && !branch
+            .bytes()
+            .any(|b| b.is_ascii_control() || b" ~^:?*[\\".contains(&b))
+        && branch
+            .split('/')
+            .all(|part| !part.is_empty() && !part.starts_with('.') && !part.ends_with(".lock")))
+    .then(|| branch.to_owned())
+}
+
+fn short_review_branch(branch: &str) -> &str {
+    branch.strip_prefix("refs/heads/").unwrap_or(branch)
+}
+
+fn review_lease_matches<'a>(
+    root: &Path,
+    source: Option<&'a str>,
+    destination: Option<&'a str>,
+) -> impl Iterator<Item = (SessionLease, String)> + use<'a> {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let project_gitdir = root.join(".git").canonicalize().ok().filter(|p| p.is_dir());
+    list_leases(root).into_iter().filter_map(move |lease| {
+        // The forced fetch can overwrite this ref even after the checkout moves.
+        let recorded = [short_review_branch(&lease.branch), lease.branch.as_str()];
+        let branch = if let Some(destination) = destination.filter(|b| recorded.contains(b)) {
+            destination.to_owned()
+        } else {
+            project_gitdir
+                .as_deref()
+                .and_then(|gitdir| review_lease_branch(gitdir, &lease, deadline))
+                .unwrap_or_else(|| lease.branch.clone())
+        };
+        (source == Some(branch.as_str()) || destination == Some(branch.as_str()))
+            .then_some((lease, branch))
+    })
 }
 
 /// Read-only queue admission uses the same source-branch resolver and
-/// coexistence rules as setup. Do not use review_branch_conflicts here: it can
-/// release dead leases. Setup retains its full conflict and cleanup recheck.
+/// coexistence rules as setup, without releasing dead leases.
 // trace:BUG-2548 | ai:codex
 pub(crate) fn preflight_review_source_leases(
     root: &std::path::Path,
@@ -180,24 +251,18 @@ pub(crate) fn preflight_review_source_leases(
     review_coexistence: Option<(&str, &str)>,
     store: Option<&aida_core::RequirementsStore>,
 ) -> Result<()> {
-    let Some(source) = query_pr_source_branch(forge, number, root) else {
-        return Ok(());
-    };
-    for lease in list_leases(root) {
-        let observed = review_lease_branch(&lease);
-        let lease_branch = observed.as_deref().unwrap_or(&lease.branch);
-        if lease_branch != source && lease_branch != branch {
-            continue;
-        }
+    let source = query_pr_source_branch(forge, number, root);
+    let branch = short_review_branch(branch);
+    for (lease, lease_branch) in review_lease_matches(root, source.as_deref(), Some(branch)) {
         let decision = review_pickup_conflict_decision(
             // Admission cannot prompt or end ownership before refreshed gates.
             // Setup still uses its ordinary terminal-aware conflict decision.
             true,
             crate::ownership::reader::lease_retained(root, &lease),
             lease.role.as_deref(),
-            review_coexistence,
+            review_coexistence.filter(|_| lease_branch != branch && source.is_some()),
             store,
-            &source,
+            source.as_deref().unwrap_or_default(),
             || {
                 crate::forge::forge_for_kind(root, forge.forge_kind())
                     .change_metadata(number, &mut crate::network_retry::NoopSink)
@@ -1001,23 +1066,35 @@ pub(crate) fn pickup_worktree_path(
 /// here directly: neither a prompt nor store lock contention stands between
 /// it and the review.
 // trace:BUG-b6b1278890774ef993d2ebc327862470-024 | ai:claude
+#[cfg(test)]
 pub(crate) fn review_branch_conflicts(
-    project_root: &std::path::Path,
+    project_root: &Path,
     source_branch: &str,
 ) -> Vec<SessionLease> {
+    review_setup_conflicts(project_root, Some(source_branch), None)
+}
+
+fn review_setup_conflicts(
+    project_root: &Path,
+    source: Option<&str>,
+    destination: Option<&str>,
+) -> Vec<SessionLease> {
+    let (on_source, on_destination): (Vec<_>, Vec<_>) =
+        review_lease_matches(project_root, source, destination)
+            .partition(|(_, matched)| Some(matched.as_str()) == source);
+    let leases = |matches: Vec<(SessionLease, String)>| {
+        matches.into_iter().map(|(lease, _)| lease).collect()
+    };
     let (released, conflicting) = crate::session_reap::release_gone_worktree_leases_among(
         project_root,
-        list_leases(project_root)
-            .into_iter()
-            .filter(|l| review_lease_branch(l).as_deref().unwrap_or(&l.branch) == source_branch)
-            .collect(),
+        crate::pr_lease_takeover::merge_review_conflicts(leases(on_source), leases(on_destination)),
     );
     for l in &released {
         eprintln!(
             "{} released lease {} on `{}`: its worktree {} is gone and its session has exited",
             crate::glyph(crate::glyphs::Glyph::Info).cyan(),
             &l.id[..l.id.len().min(8)],
-            source_branch,
+            l.branch,
             l.worktree_path.display()
         );
     }
@@ -1098,11 +1175,86 @@ mod bug_2912_review_lease_tests {
         assert_blocked("feature/y");
         git(&worktree, &["switch", "-q", "--detach"]);
         assert_blocked("feature/x");
-        git(root, &["worktree", "remove", "linked"]);
+        git(&worktree, &["switch", "-q", "feature/x"]);
+        git(root, &["worktree", "move", "linked", "moved"]);
         assert_blocked("feature/x");
         std::fs::create_dir(&worktree).unwrap();
         assert_blocked("feature/x");
-        assert_eq!(std::fs::read_to_string(path).unwrap(), record);
+        crate::test_git::commit_fixture(&worktree);
+        assert_blocked("feature/x");
+        std::fs::remove_dir_all(&worktree).unwrap();
+        git(root, &["worktree", "move", "moved", "linked"]);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), record);
+
+        // Exercise the ordinary review setup and its real forced-fetch destination.
+        git(&worktree, &["switch", "-qc", "pr-42"]);
+        git(&worktree, &["commit", "--allow-empty", "-qm", "draft"]);
+        let tip = || rollback_ref_sha(root, "refs/heads/pr-42").unwrap();
+        let unpublished = tip();
+        git(&worktree, &["switch", "-q", "feature/y"]);
+        git(root, &["remote", "add", "origin", "."]);
+        git(root, &["update-ref", "refs/pull/42/head", "main"]);
+        let mut holder = lease.clone();
+        holder.branch = "pr-42".into();
+        std::fs::write(&path, toml::to_string(&holder).unwrap()).unwrap();
+        std::env::set_current_dir(root).unwrap();
+        #[rustfmt::skip]
+        let start_review = |branch| {
+            session_start(
+                "PR-42", branch, None, false, Some(root.join("review").to_str().unwrap()),
+                Some("github"), "plain", false, None, false, None, None, false, None,
+                false, Some(false), false, None, false,
+            )
+        };
+        let refusal = start_review(Some("refs/heads/pr-42"));
+        assert_eq!(tip(), unpublished, "{refusal:?}");
+        assert!(refusal
+            .unwrap_err()
+            .to_string()
+            .contains("protected by LIVE lease"));
+        assert!(preflight("refs/heads/pr-42").is_err());
+        std::fs::write(&path, &record).unwrap();
+        let mock_git = |probe: &str| {
+            let script = format!(
+                r#"#!/bin/sh
+case " $* " in *' symbolic-ref --quiet --no-recurse HEAD '*) {probe} ;; esac
+exec /usr/bin/git "$@"
+"#
+            );
+            crate::test_exec::write_executable(&root.join("git"), script);
+        };
+        mock_git("printf 'refs/heads/invalid^branch\\n'; exit");
+        assert_blocked("feature/x");
+        // A second read would see the opposite branch and hide both conflicts.
+        mock_git("if test -e calls; then ref=feature/x; else touch calls; ref=pr-42; fi; printf 'refs/heads/%s\\n' \"$ref\"; exit");
+        assert!(start_review(None)
+            .unwrap_err()
+            .to_string()
+            .contains("review is blocked by LIVE lease lease-test"));
+
+        let watchdog = || {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let root = root.to_owned();
+            std::thread::spawn(move || {
+                use ReviewForge::GitHub;
+                let verdict =
+                    preflight_review_source_leases(&root, GitHub, 42, "pr-42", None, None);
+                tx.send(verdict).ok();
+            });
+            rx.recv_timeout(Duration::from_secs(8))
+                .expect("review probe watchdog")
+                .unwrap_err()
+                .to_string()
+        };
+        mock_git("exec sleep 20");
+        assert!(watchdog().contains("lease lease-test on `feature/x`"));
+        holder.id = "slow-unrelated".into();
+        holder.branch = "other".into();
+        holder.started_at = lease.started_at - chrono::Duration::seconds(1);
+        let encoded = toml::to_string(&holder).unwrap();
+        std::fs::write(lease_path(root, &holder.id), encoded).unwrap();
+        mock_git("if test -e slow; then printf 'refs/heads/feature/y\\n'; exit; fi; touch slow; exec sleep 20");
+        assert!(watchdog().contains("lease lease-test on `feature/x`"));
     }
 }
 
@@ -2520,6 +2672,7 @@ pub(crate) fn session_start_with_receipt(
     let branch = pr_branch.or(branch);
     let branch_name = match (&review_target, branch) {
         (Some((forge, n)), None) => forge.local_branch_for(*n),
+        (Some(_), Some(b)) => short_review_branch(b).to_string(),
         (_, Some(b)) => b.to_string(),
         (None, None) => resolve_session_branch(&project_root, &slug, branch_style)?,
     };
@@ -3181,24 +3334,11 @@ pub(crate) fn session_start_with_receipt(
         )
         .with_context(|| format!("prepare submodules in worktree {}", worktree_path.display()))?;
     } else if let Some((forge, n)) = review_target {
-        // TASK-76: pre-flight check — if PR-N's source branch is held by
-        // another active lease, any subsequent `gh pr checkout` (manual
-        // or future auto) will fail with `branch already used by worktree
-        // at ...`. Detect now and offer end / force-end / proceed-anyway.
-        // Gracefully skipped when gh/glab isn't installed.
-        // trace:TASK-76 | ai:claude
-        if let Some(source_branch) = query_pr_source_branch(forge, n, &project_root) {
-            // STORY-2315: a previous reviewer's lease on the local `pr-N`
-            // branch blocks the checkout too, and every blocking lease is
-            // handled, not only the first. trace:STORY-2315 | ai:claude
-            let conflicting = crate::pr_lease_takeover::merge_review_conflicts(
-                review_branch_conflicts(&project_root, &source_branch),
-                if branch_name != source_branch {
-                    review_branch_conflicts(&project_root, &branch_name)
-                } else {
-                    Vec::new()
-                },
-            );
+        {
+            let source = query_pr_source_branch(forge, n, &project_root);
+            let source_branch = source.as_deref().unwrap_or_default();
+            let conflicting =
+                review_setup_conflicts(&project_root, source.as_deref(), Some(&branch_name));
             for l in &conflicting {
                 // BUG-1205: there is nobody to answer the prompt under a
                 // headless drain (or any non-TTY caller). Decide from the
@@ -3210,6 +3350,11 @@ pub(crate) fn session_start_with_receipt(
                     || !std::io::IsTerminal::is_terminal(&std::io::stdin());
                 // trace:TASK-3420 | ai:codex
                 let is_live = crate::ownership::reader::lease_retained(&project_root, l);
+                anyhow::ensure!(
+                    !is_live || (l.branch != branch_name && short_review_branch(&l.branch) != branch_name),
+                    "PR-{n}'s review destination `{branch_name}` is protected by LIVE lease {}; end that session or wait for it, then retry",
+                    l.id
+                );
                 // BUG-2150: an explicit reviewer pickup coexists with the
                 // implementer's lease; another reviewer's lease still conflicts.
                 // trace:BUG-2150 | ai:claude
@@ -3221,9 +3366,9 @@ pub(crate) fn session_start_with_receipt(
                     headless,
                     is_live,
                     l.role.as_deref(),
-                    review_coexistence,
+                    review_coexistence.filter(|_| source.is_some()),
                     preflight_store.as_ref(),
-                    &source_branch,
+                    source_branch,
                     || {
                         crate::forge::forge_for_kind(&project_root, forge.forge_kind())
                             .change_metadata(n, &mut crate::network_retry::NoopSink)
@@ -3257,7 +3402,7 @@ pub(crate) fn session_start_with_receipt(
                         match crate::pr_lease_takeover::plan_lease_end(
                             &project_root,
                             l,
-                            Some(&source_branch),
+                            source.as_deref(),
                         ) {
                             crate::pr_lease_takeover::LeaseEndAction::SafeEnd => {}
                             crate::pr_lease_takeover::LeaseEndAction::Bail(message) => {
@@ -3389,7 +3534,7 @@ pub(crate) fn session_start_with_receipt(
         //      then commit feedback / try fixes locally without disturbing
         //      the contributor's branch on origin.
         let head_ref = forge.pr_head_ref(n);
-        let refspec = format!("+{}:{}", head_ref, branch_name);
+        let refspec = format!("+{head_ref}:refs/heads/{branch_name}");
         let fetch = std::process::Command::new("git")
             .arg("-C")
             .arg(&project_root)
