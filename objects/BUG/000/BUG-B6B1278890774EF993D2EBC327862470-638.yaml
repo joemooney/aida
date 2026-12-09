@@ -25,13 +25,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T10:02:04.204898008Z
+modified_at: 2026-12-09T10:06:19.144740188Z
 req_type: Bug
 tags:
 - codex
+- deferred-comment:finding-hash:0182f0ec
 - deferred-comment:finding-hash:02987580
 - deferred-comment:finding-hash:1f4c4484
 - deferred-comment:finding-hash:4e20399c
+- deferred-comment:finding-hash:87d3c2ed
+- deferred-comment:finding-hash:b6cf52f6
 - mailbox
 - token-cost
 comments:
@@ -246,6 +249,42 @@ comments:
   created_at: 2026-12-09T10:02:04.204893473Z
   modified_at: 2026-12-09T10:02:04.204893473Z
   session_id: 01a25a191acc
+- id: 01a25a44-a907-7580-9d9f-7253e0756aed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6cf52f6
+
+    from-review:PR-5572
+    Reviewed sha: 7cd438a858aaccf0081fb13eee07155edcc6aa38
+
+    BUG-2909 AC5, custom live layout (retained from round 1). “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” With an enabled watcher on the current custom AIDA_DEV_LIVE_DIR binary, a corresponding AIDA_DEV_LINK_DIR and a legacy ~/.local/bin/aida, doctor/mail_wake.rs:23 and :62 report the current binary as replaced. Restarting through the configured link leaves the warning. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 supports the custom layout and has no replaced-program diagnostic. Resolve the configured live layout and cover this case.
+  created_at: 2026-12-09T10:06:18.887712167Z
+  modified_at: 2026-12-09T10:06:18.887712167Z
+  session_id: 01a25a42d7da
+- id: 01a25a44-a987-7813-8879-43a61dd9d08c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0182f0ec
+
+    from-review:PR-5572
+    Reviewed sha: 7cd438a858aaccf0081fb13eee07155edcc6aa38
+
+    BUG-2909 AC5, disabled-but-running unit (retained from round 1). “Doctor reports a mail-wake service that runs a replaced program, with the restart command.” A unit disabled without stopping it can still run an old executable after promotion. doctor/mail_wake.rs:43 and mailbox_wake_run.rs:1477 filter the disabled row before the doctor can inspect MainPID. Pinned main e4ed3b052af13fbc227540e54cb60e2142d275a3 also emits no replaced-program warning for this scenario. Discover active units separately for doctor while retaining enabled-only promotion restarts.
+  created_at: 2026-12-09T10:06:19.015218534Z
+  modified_at: 2026-12-09T10:06:19.015218534Z
+  session_id: 01a25a42d7da
+- id: 01a25a44-aa08-7742-9c10-70714e3e31e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:87d3c2ed
+
+    from-review:PR-5572
+    Reviewed sha: 7cd438a858aaccf0081fb13eee07155edcc6aa38
+
+    BUG-2909 round 2 test gap. The hanging-systemctl fixture in doctor/mail_wake.rs:79 calls append_warnings_with on a default report. It would still pass if doctor_cmd.rs:1617–1649 computed the scheduled exit reason after adding warnings or moved the real failure summary ahead of the timeout note. Add scheduled-entry coverage for a healthy base result, a base failure, and stderr ordering with a stalled probe.
+  created_at: 2026-12-09T10:06:19.144737044Z
+  modified_at: 2026-12-09T10:06:19.144737044Z
+  session_id: 01a25a42d7da
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
