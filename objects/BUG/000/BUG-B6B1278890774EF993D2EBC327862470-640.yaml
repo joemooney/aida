@@ -20,9 +20,14 @@ req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:2a454255
+- deferred-comment:finding-hash:40b4b095
 - deferred-comment:finding-hash:71d512c3
 - deferred-comment:finding-hash:73c5d97a
+- deferred-comment:finding-hash:8b1c1043
+- deferred-comment:finding-hash:94a67d2f
+- deferred-comment:finding-hash:aaa7befb
 - deferred-comment:finding-hash:de9f7eb4
+- deferred-comment:finding-hash:e1a28024
 - deferred-comment:finding-hash:e547ee33
 - deferred-comment:finding-hash:f0d35536
 - deferred-comment:finding-hash:fc7b83ff
@@ -264,6 +269,66 @@ comments:
   modified_at: 2026-12-09T22:43:50.211257935Z
   session_id: 01a25cbc3337
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25cfc-5b25-7a23-b687-f6f9c82e39a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1a28024
+
+    from-review:BUG-2911
+    Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
+
+    Deferred follow-up for BUG-2911. The signed round-two criterion requires reading 'the same file identity that was resolved.' aida-cli-lib/src/contained_boundary.rs:159–168 resolves a pathname, then :215–224 opens it independently. An ordinary atomic file replacement between those operations can yield a different regular file that the opened-object check accepts. Tie the read to the resolved identity and refuse mismatches. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a performs no settings discovery. This is incomplete claimed coverage, also present at 0cea2239bec70aa9eef6cedbabce400dbe26fd40.
+  created_at: 2026-12-09T22:46:12.005549659Z
+  modified_at: 2026-12-09T22:46:12.005549659Z
+  session_id: 01a25cfa164c
+- id: 01a25cfc-5ba7-7e21-b248-4485f67b4296
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b1c1043
+
+    from-review:BUG-2911
+    Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
+
+    Deferred follow-up assigned to BUG-2911 slice 2. Replace slash-based hook-word classification in aida-cli-lib/src/contained_boundary.rs:247–277 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
+  created_at: 2026-12-09T22:46:12.135007986Z
+  modified_at: 2026-12-09T22:46:12.135007986Z
+  session_id: 01a25cfa164c
+- id: 01a25cfc-5c28-73c0-94c4-9923e7eec9ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aaa7befb
+
+    from-review:BUG-2911
+    Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
+
+    Deferred follow-up assigned to BUG-2911 slice 2. At aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, resolve missing leaves through existing ancestors and distinguish absence from metadata errors.
+  created_at: 2026-12-09T22:46:12.264615228Z
+  modified_at: 2026-12-09T22:46:12.264615228Z
+  session_id: 01a25cfa164c
+- id: 01a25cfc-5caa-79d0-b61a-2bc7e2d0e2bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40b4b095
+
+    from-review:BUG-2911
+    Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
+
+    Deferred follow-up assigned to BUG-2911 slice 2. scripts/check-template-hooks.py:47–50 labels all OSError cases as containment denials. Keep the path and underlying error and reserve containment guidance for permissions and read-only filesystem errors.
+  created_at: 2026-12-09T22:46:12.394832023Z
+  modified_at: 2026-12-09T22:46:12.394832023Z
+  session_id: 01a25cfa164c
+- id: 01a25cfc-5d2d-7d31-9ee3-bc231aceb881
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94a67d2f
+
+    from-review:BUG-2911
+    Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
+
+    Deferred follow-up beyond this slice. The PR body identifies that the path discovery covers hook commands, while status-line and MCP server command dependencies remain outside the deny inventory. Track those host-executed dependencies with the follow-up containment work.
+  created_at: 2026-12-09T22:46:12.525122339Z
+  modified_at: 2026-12-09T22:46:12.525122339Z
+  session_id: 01a25cfa164c
 - id: 01a25d05-92e2-7480-a65f-a3a42b86250f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `0dac9733d9b3a13ef238ded9a8b2bbd1bb159479`.'
