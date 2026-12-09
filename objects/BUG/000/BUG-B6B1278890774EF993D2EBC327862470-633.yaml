@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-09T07:09:54.574351767Z
+modified_at: 2026-12-09T07:57:26.328971170Z
 req_type: Bug
 tags:
 - coordination
@@ -62,6 +62,7 @@ tags:
 - deferred-comment:finding-hash:910be6e6
 - deferred-comment:finding-hash:91df74ca
 - deferred-comment:finding-hash:92dd3b9b
+- deferred-comment:finding-hash:938b17ea
 - deferred-comment:finding-hash:96bd4e03
 - deferred-comment:finding-hash:9880f023
 - deferred-comment:finding-hash:9a432bbb
@@ -1297,6 +1298,18 @@ comments:
   modified_at: 2026-12-09T07:09:54.574351767Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a259ce-abb8-7813-964a-c254a1b32717
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:938b17ea
+
+    from-review:PR-5568
+    Reviewed sha: b74b4eafd6f482dc6ad9667f970a2c41f03c28cd
+
+    Deferred follow-up: preserve the original Git commit error when rollback also reports a successor claim. At aida-cli-lib/src/coordination.rs:1894, put_claim_back(...)? replaces the commit error with the collision diagnostic. If Git refuses the commit and a successor is present, the operator learns the successor was kept but loses the reason Git refused. Include both errors without changing the exclusive-create recovery. The integration parent retained the Git cause when recovery completed but overwrote the successor. Trusted main 93feb5230d6c13e5018035daa8d5370db1506cc2 did not reliably report this failed commit.
+  created_at: 2026-12-09T07:57:26.328966897Z
+  modified_at: 2026-12-09T07:57:26.328966897Z
+  session_id: 01a259ccbb30
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
