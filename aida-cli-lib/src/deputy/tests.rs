@@ -1287,6 +1287,31 @@ mod worker_fixtures {
         assert!(worker::acquire_lock(&spool).is_err());
     }
 
+    /// A child that is being started while the lock is held keeps a copy of it.
+    /// The next deputy must not find the name taken.
+    // trace:TASK-4296 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn task_4296_a_copy_of_the_lock_does_not_block_the_next_deputy() {
+        let dir = tempfile::tempdir().unwrap();
+        let spool = spool_in(&dir);
+        let copy = Arc::new(std::sync::Mutex::new(None));
+        let (slot, lock) = (copy.clone(), spool.lock_path());
+        let mut first = cfg(1);
+        first.grant = Arc::new(move || {
+            let mut slot = slot.lock().unwrap();
+            if slot.is_none() {
+                *slot = crate::test_exec::copy_of_open_file(&lock);
+            }
+            GrantState::Valid { expires_at: None }
+        });
+        for cfg in [first, cfg(1)] {
+            spool.submit(&job(sh("true"), None, 30)).unwrap();
+            run(&spool, &cfg);
+            assert!(copy.lock().unwrap().is_some(), "the lock was held");
+        }
+    }
+
     #[test]
     fn a_cancel_request_stops_a_running_job() {
         let dir = tempfile::tempdir().unwrap();
