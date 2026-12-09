@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T20:19:30.675524133Z
-modified_at: 2026-12-09T10:48:08.575610544Z
+modified_at: 2026-12-09T11:00:51.193818558Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03db8c8b
@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:917f9785
 - deferred-comment:finding-hash:9807be5f
 - deferred-comment:finding-hash:b1d3d46a
+- deferred-comment:finding-hash:c4ceca73
 - deferred-comment:finding-hash:d0f40107
 relationships:
 - rel_type: Child
@@ -223,6 +224,19 @@ comments:
   created_at: 2026-12-09T10:48:08.575601264Z
   modified_at: 2026-12-09T10:48:08.575601264Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25a76-9779-7e53-a2f5-454632fea71b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4ceca73
+
+    from-review:TASK-4366
+    Reviewed sha: b399ef058a1c7305ca3011d72c2150550134d312
+
+    TASK-4366 AC3 says a trusted commit that cannot be resolved behaves as before. After #5573, bypass_confirm::load at aida-cli-lib/src/bypass_confirm.rs:39-41 now requires bypass confirmation in that case, even when the user set confirm_bypass=false. On main c3cfba5deb4 the project setting counted as absent and the user setting applied. The signed advisor ruling of 2026-12-09 01:22 on TASK-4369 orders this change (bypass confirmation is REQUIRED when the trusted config could not be read, including an unresolved commit, per the 23:01 signoff). So the code follows the governing ruling, and the change is fail-closed. The written criterion is now out of date. Follow-up: amend TASK-4366 AC3 to exclude bypass confirmation for an unresolved trusted commit, so the spec matches the shipped behaviour and task_4369_unreadable_bypass_requires_confirmation_with_user_opt_out.
+  created_at: 2026-12-09T11:00:51.193814852Z
+  modified_at: 2026-12-09T11:00:51.193814852Z
+  session_id: 01a25a743583
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25750-b37a-7ef0-94ce-ffed70815e3e
