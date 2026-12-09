@@ -1,22 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-09T00:04:30.804423877Z
+last_run: 2026-12-09T00:25:20.526638991Z
 last_by:
   seat: advisor
-  session: 01a257dd-0ceb-7ca2-8269-1319713a95fb
+  session: 01a2581f-c207-78b0-bfd6-01e50be1c3d5
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  launch a reviewer for #5532 at 4025c48c (#5532 at 4025c48c has had no verdict and no reviewer for 41 min)
-  route rework of #5522 to a lane (#5522 has changes requested at 20245c2a (round 1) and no lane or session on it for 52 min)
-due_since: 2026-12-09T00:21:52.014984113Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-09T00:21:52Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    launch a reviewer for #5532 at 4025c48c (#5532 at 4025c48c has had no verdict and no reviewer for 41 min)
-    route rework of #5522 to a lane (#5522 has changes requested at 20245c2a (round 1) and no lane or session on it for 52 min)
+note: '#5532 is in review; #5522 waits for the operator or is replaced by #5533.'
