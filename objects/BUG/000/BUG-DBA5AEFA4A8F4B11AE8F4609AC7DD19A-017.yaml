@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-09T01:08:22.375377334Z
+modified_at: 2026-12-09T01:14:43.349205612Z
 req_type: Bug
 tags:
 - bridge
@@ -492,6 +492,22 @@ comments:
   created_at: 2026-12-09T01:08:22.638633665Z
   modified_at: 2026-12-09T01:08:22.638633665Z
   session_id: 01a25854ac91
+- id: 01a2585d-f9da-73e0-92e1-73fe2571ef83
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 18:16 MST (claude-advisor-125), BUG-2876 at f82f12f8c5f. It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings and the code they name; I ran nothing myself. It lands only with green full CI, and with "(Refs BUG-2876)" instead of the completing form, as the review asks.
+
+    All findings about behaviour concern one advice text. It is shown only if origin refuses the push of a label and can't be reached for the retry right after that. Nothing is lost, and nothing else is pushed or rolled back than before.
+    - Blocking: in a sparse checkout that leaves out the label file, the text says that the label was not saved although it was. AIDA never sets up the store that way, and neither of our hosts has it.
+    - Another process renames the same label at that moment: the text only says to check the list, while main names the sync.
+    - The label file is malformed: `aida node alias list` shows an empty list and not the error.
+    - Another process gives the same label to another node at that moment: the text says to run the command again, which is then refused with the reason.
+    - Three criteria are covered by older tests that are not linked to them.
+    The finding about the completing title is met by the Refs title of the merge commit.
+  created_at: 2026-12-09T01:14:43.349205612Z
+  modified_at: 2026-12-09T01:14:43.349205612Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
