@@ -19,12 +19,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5597` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T14:30:20.452541977Z
-modified_at: 2026-12-09T14:30:44.022013848Z
+modified_at: 2026-12-09T19:59:12.016795490Z
 req_type: Story
 relationships:
 - rel_type:
@@ -32,6 +32,12 @@ relationships:
   target_id: 01a24f09-94a0-7381-a13d-a4fb1f782335
   created_at: 2026-12-09T14:30:43.784694639Z
   created_by: joe
+comments:
+- id: 01a25c63-7690-71d2-95fb-137fc055e086
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5597 closed on the forge without merging.'
+  created_at: 2026-12-09T19:59:12.016954638Z
+  modified_at: 2026-12-09T19:59:12.016954638Z
 history:
 - id: 01a25b36-c6d8-7042-b8e2-8b83ec71595c
   author: joe
@@ -45,6 +51,13 @@ history:
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
   changes: []
+- id: 01a25c63-7690-71d2-95fb-138ff87ac5f1
+  author: aida-auto-bump
+  timestamp: 2026-12-09T19:59:12.016960487Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: b273bbac264f927c4ef75d612596f003e7b8f34f
   branch: bug-2885-local-ledger
