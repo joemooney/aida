@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T04:08:03.709295479Z
+modified_at: 2026-12-09T07:34:40.847188394Z
 req_type: Bug
 tags:
 - codex
@@ -108,6 +108,13 @@ comments:
   created_at: 2026-12-09T04:08:03.709295479Z
   modified_at: 2026-12-09T04:08:03.709295479Z
   session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a259b9-c760-79b0-bacf-da6ac20a6615
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 00:37: slice 2a brief 2b317279df7f (acceptance 5 only: systemctl --user children get XDG_RUNTIME_DIR/DBUS when the uid''s bus socket exists; doctor warning for a mail-wake unit on a replaced binary; codex, base main, cap 250, Refs) approved as written. Slice 2b (the 21:07 follow-ups) next.'
+  created_at: 2026-12-09T07:34:37.152274971Z
+  modified_at: 2026-12-09T07:34:37.152274971Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
