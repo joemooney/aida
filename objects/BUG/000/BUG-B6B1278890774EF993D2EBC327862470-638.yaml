@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-09T16:48:53.007706503Z
+modified_at: 2026-12-09T16:59:49.471969192Z
 req_type: Bug
 tags:
 - codex
@@ -532,6 +532,12 @@ comments:
   modified_at: 2026-12-09T16:48:53.007706503Z
   session_id: 01a25b90590a
   harness_version: codex-cli 0.167.0
+- id: 01a25bbf-3d5f-7192-b340-b25fd72c4202
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2909-s2b` at head `c3f613cc0503bb46932bf8b7c4c5853f75a5d68f`.'
+  created_at: 2026-12-09T16:59:49.471964885Z
+  modified_at: 2026-12-09T16:59:49.471964885Z
+  session_id: 01a25b90590a
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
