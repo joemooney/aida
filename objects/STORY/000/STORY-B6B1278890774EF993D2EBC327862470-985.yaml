@@ -1,5 +1,6 @@
 id: 01a2587b-96b6-7a22-8b78-a7778ab81d2f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-985
+agreed_id: STORY-3801
 title: aida agent new asks for seat, vendor and reasoning level, each with a default
 description: |
   ## Need
@@ -32,6 +33,13 @@ req_type: Story
 tags:
 - agent-new
 - ux
+history:
+- id: 01a25882-ed7b-7792-8608-1d792d51506f
+  author: joe
+  timestamp: 2026-12-09T01:55:05.211033686Z
+  session_id: 01a25852-0f98-7660-bce6-030c40afdc93
+  harness_version: 2.1.340 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
   branch: main
