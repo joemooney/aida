@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-09T07:39:30.625777935Z
+modified_at: 2026-12-09T08:25:03.749156962Z
 req_type: Story
 tags:
 - area:review-engine
@@ -74,6 +74,16 @@ comments:
     Awaiting Advisor sign-off to approve STORY-HOME-962.
   created_at: 2026-12-09T07:39:30.625777935Z
   modified_at: 2026-12-09T07:39:30.625777935Z
+- id: 01a259e7-f6c8-75e3-8b50-d7d91e04e61a
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 01:36 MST (claude-advisor), STORY-HOME-962 slice 1 sketch comments[1]: SIGNED as written. It answers all four questions: only directly readable disagreements, no false alarms for workspace, renamed, optional, path or git dependencies, NOT CHECKED never shown as consistent, and bounded, marked PR data in the prompt.
+    Split into 1a (npm plus the shared plumbing and the three-state section) and 1b (Cargo), each at most 300 changed lines, base main, one commit, (Refs STORY-HOME-962), clean independent review, one fix round at most. No new crate: serde_json, toml and semver only. A test for each NOT CHECKED reason (oversize, excluded, unparseable, unsupported lockfileVersion, missing lockfile) asserts that the word "consistent" does not appear.
+    Order: after STORY-HOME-960 is on main (comments[0]). It touches no review_ui.rs or workbench file, so it does not wait for the 924/936 chain.
+  created_at: 2026-12-09T08:25:03.749156962Z
+  modified_at: 2026-12-09T08:25:03.749156962Z
+  session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
