@@ -1,0 +1,19 @@
+{
+  "id": "e329f22b-dc92-457a-a12a-804365ae8dae",
+  "thread_id": "e329f22b-dc92-457a-a12a-804365ae8dae",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796833037511,
+  "body": "pushed: #5599 @97fc98c6fbb\n\nOne fix-round commit on bug-2904-challenger-bisect addressing all 4 items from the 08:25 MST ruling:\n1. Terminal runner error after initial success stops later Finder groups via challenger_aborted while keeping malformed output separate (also resolves Finding 5). Tested in bug2904_terminal_error_stops_later_finder_groups_and_renders_count.\n2. Every runner launch including transient retry is admitted via ChallengePassBudget::run_admitted (tested with cap=1 + transient error -> 1 launch + CALL_CAP_MSG).\n3. Unchallenged cause + count rendered from structured Unchallenged.budget_exhausted in finalize_unchallenged_cause instead of .contains(\"unchallenged\") (tested with diagnostic text containing \"unchallenged\").\n4. STRICT_JSON_RETRY_NOTE example is valid JSON (parsed by serde_json in bug2904_retry_bisect_and_whole_pass_budget).\n\nDiff vs main: 301+ / 45- = 346 changed lines (cap <= 349).\nVerification: bug2904_terminal_error 1/1, review_challenger::tests 10/10, aida-ci-guards 56/56, make check-ci-fast 48/48. Ready for delta review.",
+  "subject": "pushed: #5599 @97fc98c6fbb (BUG-2904 fix round)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
