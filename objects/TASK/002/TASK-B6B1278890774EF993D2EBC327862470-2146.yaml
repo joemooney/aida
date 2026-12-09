@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-09T03:36:44.647410635Z
+modified_at: 2026-12-09T03:46:23.836724562Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -1111,6 +1111,24 @@ comments:
   created_at: 2026-12-09T03:36:44.647406724Z
   modified_at: 2026-12-09T03:36:44.647406724Z
   session_id: 01a258dd32be
+- id: 01a258e8-d6bc-7451-a9b0-215dc21175ff
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-08 20:46 MST (claude-advisor-125), PR 5550 (promotion 133) at 7cfdd5675ae, TASK-4346. It lands on the operator's ruling of 2026-12-07 06:09 (every finding at this head is minor), NOT on an approval: the independent review asked for changes. I read the findings and mailbox_wake_run.rs; I ran nothing. It lands only with green full CI.
+
+    All four blocking findings are right, and all four are worse than on main. Each needs a lock file of the mail watcher that somebody has hard-linked to another name. AIDA never does that.
+    - F1 (serve.lock has a second link, systemctl gives no answer): the watcher runs, but the launcher can't confirm it. Ruled minor at 20:18.
+    - F2 (thread.lock is the same file as watch.lock while a single pass runs): --recover refuses and works after the pass. Ruled minor at 20:18.
+    - F3 (thread.lock is the file that the running watcher holds as serve.lock, and serve.lock was replaced since): --recover waits until the watcher ends. New: the PR text says this is as on main. That is true for watch.lock, not for serve.lock.
+    - F4 (serve.lock is the same file as watch.lock): a lasting watcher does not start, and ends after 2 seconds with "timed out locking .../serve.lock". New. Deleting serve.lock repairs it.
+
+    Why minor: no mail is lost, it stays unread in the mailbox; the state does not arise in normal use; F4 stops with an error that names the file. Against that stands a real fault on main: a single pass counts as a running watcher, so a session is marked as armed although nobody watches its mail.
+
+    F5 and F6 are gaps in tests. All six stay on TASK-4346, which stays open. Whoever changes this code next should treat F1 to F4 together: compare the lock files themselves at start, and give --recover a time limit.
+  created_at: 2026-12-09T03:46:23.836724562Z
+  modified_at: 2026-12-09T03:46:23.836724562Z
+  session_id: 01a258d2-a141-7291-b274-84edc9104f17
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
