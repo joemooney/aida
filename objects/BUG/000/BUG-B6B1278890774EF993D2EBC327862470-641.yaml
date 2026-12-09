@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-09T22:06:18.105831236Z
+modified_at: 2026-12-09T23:05:03.858738369Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7000c73d
@@ -112,6 +112,29 @@ comments:
   modified_at: 2026-12-09T21:50:16.543063645Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d0d-a0c1-7f03-83c4-d8624c4325f3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c9356b05765fdc6a416fcee23816896e7e980948 (launcher integration merge), with native-seat pending file blob 4b023f86f3c2844142b0259db5dc4e132a185a60. The integration-base diff changes only aida-cli-lib/src/session_start.rs. The origin/main comparison also includes inherited integration changes in main-watch reporting.
+
+    AC1: [evidence: behavioral-test] The regression starts with a live lease on feature/x, switches it to feature/y, and proves that both entry points match the current branch. When the checkout is detached, missing, replaced by another repository, or returns an invalid ref, the original live refusal still applies. See aida-cli-lib/src/session_start.rs:1106.
+    AC2: N/A. The spec offers lease-record refresh as an alternative implementation. The review admission path reads checkout evidence directly.
+
+    F1: [evidence: behavioral-test] The ordinary session-start path refuses before a real forced fetch could replace an unpublished destination tip. See aida-cli-lib/src/session_start.rs:1188 and :3359.
+    F2: [evidence: behavioral-test] A probe that would report opposite branches on successive reads still blocks setup on the first observation. See aida-cli-lib/src/session_start.rs:1074 and :1226.
+    F3: [evidence: behavioral-test] A different Git repository at the old checkout path leaves the recorded source block in force. See aida-cli-lib/src/session_start.rs:153 and :1177.
+    F4 and F5: [evidence: behavioral-test] An unresponsive process triggers a refusal under the outer watchdog. A slow unrelated lease consumes the shared budget, after which the next lease keeps its recorded-source refusal. See aida-cli-lib/src/session_start.rs:177 and :1232.
+
+    The adversarial pass checked exact ref comparisons, tag ambiguity, invalid ref syntax, missing and replaced checkout paths, more than one lease, and timeout fallback. Queue admission remains read-only with respect to ownership. Setup acts through the existing retention, cleanup, and source-coexistence rules and refuses a retained recorded-destination lease before fetch. The observed branch is a point-in-time reading. F6 remains deferred, so setup's diagnostic can still name the recorded branch after a switch. This comment records implementer evidence only.
+
+    Validation on the restored tree includes `test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 15917 filtered out; finished in 4.49s` Formatting, all 48 fast checks, seven structural checks, and the 56-test and 80-test guard runs passed. Each of the five isolated source mutations failed with exit 101.
+    The launcher flagged its build-cache seed as stale during the final run and recorded exit 0 for frozen tree e9c27691401ef7d774ad535e066f0ce7f9495d54.
+  created_at: 2026-12-09T23:05:03.858738369Z
+  modified_at: 2026-12-09T23:05:03.858738369Z
+  session_id: 01a25cd7967b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
