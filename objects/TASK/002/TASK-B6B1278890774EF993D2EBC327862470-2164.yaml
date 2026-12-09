@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-09T18:27:50.928122980Z
+modified_at: 2026-12-09T18:34:38.379423780Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1350,6 +1350,13 @@ comments:
   created_at: 2026-12-09T18:27:50.928119067Z
   modified_at: 2026-12-09T18:27:50.928119067Z
   session_id: 01a25c0b55fc
+- id: 01a25c16-0afe-75d3-ae29-3c3a3e26f56a
+  author: joe
+  content: 'Advisor ruling: brief c1f65fa4a494: SHRINK round on #5603 at 2d95d90282a - drop the store-root probe from land run''s row; success control test; +30. NOT S1b.'
+  created_at: 2026-12-09T18:34:38.206705608Z
+  modified_at: 2026-12-09T18:34:38.206705608Z
+  session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
+  harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
