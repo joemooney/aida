@@ -8,7 +8,11 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
-use crate::review_prepare::PinnedDir;
+use crate::review_prepare::{
+    open_confined_output_dir as open_dir, open_confined_output_dir_creating as open_dir_c,
+    PinnedDir,
+};
+use rustix::fs::{self as rfs, AtFlags, FileType, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,41 +26,108 @@ use std::time::{Duration, Instant};
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
 const RESERVED_REL: &str = ".aida/reviews/.synced-scopes";
+const SCOPE_MARKER: &str = ".aida-team-scopes";
 const MAX_FILENAME_BYTES: usize = 255;
 
 #[derive(Clone)]
 pub(crate) struct LocalCommentPublicationGrant(
     Arc<PinnedDir>,
+    PathBuf,
     Option<(String, (u64, u64))>,
+    String,
     String,
 );
 
+fn no_entry(dir: &PinnedDir, name: &str) -> bool {
+    matches!(
+        rfs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW),
+        Err(rustix::io::Errno::NOENT)
+    )
+}
+
+fn dir_is_empty(dir: &PinnedDir) -> bool {
+    let fl = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+    let Ok(fd) = rfs::openat(dir, ".", fl, Mode::empty()) else {
+        return false;
+    };
+    let mut buf = [std::mem::MaybeUninit::uninit(); 1024];
+    let mut rd = rfs::RawDir::new(&fd, &mut buf);
+    while let Some(e) = rd.next() {
+        if !e.is_ok_and(|x| matches!(x.file_name().to_bytes(), b"." | b"..")) {
+            return false;
+        }
+    }
+    true
+}
+
+fn is_owned_scope_dir(dir: &PinnedDir, sarif_name: &str) -> bool {
+    rfs::statat(dir, SCOPE_MARKER, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|m| {
+        FileType::from_raw_mode(m.st_mode) == FileType::RegularFile && m.st_nlink <= 1
+    }) && no_entry(dir, sarif_name)
+}
+
 impl LocalCommentPublicationGrant {
-    fn new(dir: PinnedDir, sarif_id: Option<(String, (u64, u64))>, p: &Path) -> Option<Self> {
+    fn new(
+        root: &Path,
+        dir: PinnedDir,
+        disk: Option<(String, (u64, u64))>,
+        scope_sarif: String,
+        p: &Path,
+    ) -> Option<Self> {
         dir.verify_confined().ok()?;
-        let s = sidecar_names_for_sarif(p).ok()?.sidecar_name;
-        Some(Self(Arc::new(dir), sarif_id, s))
+        let sidecar = sidecar_names_for_sarif(p).ok()?.sidecar_name;
+        Some(Self(Arc::new(dir), root.into(), disk, scope_sarif, sidecar))
     }
 
     pub(crate) fn for_scope(root: &Path, scope: &str) -> (PathBuf, Option<Self>) {
-        let p = root.join(RESERVED_REL).join(format!("{scope}.sarif"));
-        let d = crate::review_prepare::open_confined_output_dir_creating(root, &p).ok();
-        (p.clone(), d.and_then(|d| Self::new(d, None, &p)))
+        let name = format!("{scope}.sarif");
+        let p = root.join(RESERVED_REL).join(&name);
+        let Ok(d) = open_dir_c(root, &p) else {
+            return (p, None);
+        };
+        if no_entry(&d, SCOPE_MARKER) && dir_is_empty(&d) {
+            let fl =
+                OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+            let _ = rfs::openat(&d, SCOPE_MARKER, fl, Mode::from_raw_mode(0o600));
+        }
+        let g = is_owned_scope_dir(&d, &name)
+            .then(|| Self::new(root, d, None, name, &p))
+            .flatten();
+        (p, g)
     }
 
-    #[allow(dead_code, clippy::unnecessary_cast)] // used by STORY-HOME-924 PR 2b-2b
-    pub(crate) fn read_verified_sidecar(&self) -> anyhow::Result<LineCommentsLoadResult> {
-        use rustix::fs::{AtFlags, FileType};
-        self.0
-            .verify_confined()
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
-        if let Some((ref name, want)) = self.1 {
-            let st = rustix::fs::statat(&*self.0, name, AtFlags::SYMLINK_NOFOLLOW)?;
-            let reg = FileType::from_raw_mode(st.st_mode) == FileType::RegularFile;
-            let same = (st.st_dev as u64, st.st_ino as u64) == want;
-            anyhow::ensure!(reg && st.st_nlink <= 1 && same, "SARIF identity changed");
+    #[allow(clippy::unnecessary_cast)]
+    pub(crate) fn verify_scope(&self) -> anyhow::Result<()> {
+        self.0.verify_confined()?;
+        let live = open_dir(&self.1, &self.1.join(RESERVED_REL).join("_")).ok();
+        if let Some((ref name, want)) = self.2 {
+            if let Some(ref l) = live {
+                l.verify_confined()?;
+                anyhow::ensure!(
+                    self.0.has_ancestor(l.dir_id()?) == Some(false),
+                    "disk grant in reserved namespace"
+                );
+            }
+            let st = rfs::statat(&*self.0, name, AtFlags::SYMLINK_NOFOLLOW)?;
+            let ok = FileType::from_raw_mode(st.st_mode) == FileType::RegularFile
+                && st.st_nlink <= 1
+                && (st.st_dev as u64, st.st_ino as u64) == want;
+            anyhow::ensure!(ok, "SARIF identity changed");
+        } else {
+            let l = live.ok_or_else(|| anyhow::anyhow!("reserved dir missing"))?;
+            l.verify_confined()?;
+            anyhow::ensure!(
+                self.0.dir_id()? == l.dir_id()? && is_owned_scope_dir(&self.0, &self.3),
+                "reserved scope dir invalid"
+            );
         }
-        Ok(load_line_comments_from_dir(&self.0, &self.2))
+        Ok(())
+    }
+
+    #[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2b
+    pub(crate) fn read_verified_sidecar(&self) -> anyhow::Result<LineCommentsLoadResult> {
+        self.verify_scope()?;
+        Ok(load_line_comments_from_dir(&self.0, &self.4))
     }
 }
 
@@ -68,36 +139,54 @@ pub(crate) fn is_reserved_scope_path(root: &Path, path: &Path) -> bool {
         .map_or_else(|_| r1.clone(), |c| c.join(RESERVED_REL));
     let hit = |p: &Path| p.starts_with(&r1) || p.starts_with(&r2);
     let ch = |p: &Path| p.canonicalize().is_ok_and(|x| hit(&x));
-    hit(&norm(&abs)) || ch(&abs) || abs.parent().is_some_and(ch)
+    hit(&norm(&abs)) || abs.ancestors().any(ch)
 }
 
 pub(crate) fn read_disk_sarif_with_grant(
     root: &Path,
+    cwd: &Path,
     raw: &Path,
     res: &Path,
     max: u64,
 ) -> anyhow::Result<(String, Option<LocalCommentPublicationGrant>)> {
-    use rustix::fs::{Mode, OFlags};
-    anyhow::ensure!(
-        !is_reserved_scope_path(root, raw) && !is_reserved_scope_path(root, res),
-        "reserved namespace"
-    );
-    let d = crate::review_prepare::open_confined_output_dir(root, res).ok();
+    let abs = cwd.join(raw);
+    anyhow::ensure!(!is_reserved_scope_path(root, &abs), "reserved namespace");
+    let fl = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    let fb = || -> anyhow::Result<std::fs::File> {
+        anyhow::ensure!(!is_reserved_scope_path(root, &abs), "reserved namespace");
+        Ok(std::fs::File::from(rfs::open(&abs, fl, Mode::empty())?))
+    };
+    let cp = |p: &Path| p.parent().and_then(|x| x.canonicalize().ok());
+    let same = res.is_absolute()
+        && abs.file_name() == res.file_name()
+        && !is_reserved_scope_path(root, res)
+        && cp(&abs).is_some_and(|a| cp(res).as_ref() == Some(&a));
+    let d = same
+        .then(|| open_dir(root, res).ok())
+        .flatten()
+        .filter(|d| d.verify_confined().is_ok());
     let n = res.file_name().and_then(|x| x.to_str()).map(str::to_owned);
-    let fl = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-    let (file, pinned) = match d.filter(|d| d.verify_confined().is_ok()).zip(n) {
-        Some((d, n)) => match rustix::fs::openat(&d, &n, fl, Mode::empty()) {
+    let (file, pinned) = match d.zip(n) {
+        Some((d, n)) => match rfs::openat(&d, &n, fl | OFlags::NOFOLLOW, Mode::empty()) {
             Ok(fd) => (std::fs::File::from(fd), Some((d, n))),
-            Err(rustix::io::Errno::LOOP) => (std::fs::File::open(raw)?, None),
+            Err(rustix::io::Errno::LOOP) => (fb()?, None),
             Err(e) => anyhow::bail!("read SARIF {}: {e}", raw.display()),
         },
-        None => (std::fs::File::open(raw)?, None),
+        None => (fb()?, None),
     };
-    let (m, mut buf) = (file.metadata()?, Vec::new());
+    let m = file.metadata()?;
+    anyhow::ensure!(m.is_file() && m.len() <= max, "invalid or oversized SARIF");
+    let mut buf = Vec::new();
     file.take(max + 1).read_to_end(&mut buf)?;
-    anyhow::ensure!(m.is_file() && (buf.len() as u64) <= max, "invalid SARIF");
+    anyhow::ensure!((buf.len() as u64) <= max, "SARIF exceeds limit");
     let g = pinned.filter(|_| m.nlink() <= 1).and_then(|(d, n)| {
-        LocalCommentPublicationGrant::new(d, Some((n, (m.dev(), m.ino()))), res)
+        LocalCommentPublicationGrant::new(
+            root,
+            d,
+            Some((n, (m.dev(), m.ino()))),
+            String::new(),
+            res,
+        )
     });
     Ok((String::from_utf8(buf)?, g))
 }
@@ -113,17 +202,36 @@ pub(crate) fn load_line_comments_for_ui(
     sarif: &Path,
     scope: Option<&str>,
 ) -> LineCommentsLoadResult {
-    if scope.is_none() && is_reserved_scope_path(root, sarif) {
-        return warn_res("reserved namespace");
-    }
-    let mut r = load_line_comments(root, sarif);
-    if let Some(sc) = scope {
-        let leg = load_line_comments(root, &root.join(format!(".aida/reviews/synced-{sc}.sarif")));
-        if !leg.comments.is_empty() || leg.warning.is_some() {
-            r = merge_line_comments(&leg, r);
+    let Some(sc) = scope else {
+        return if is_reserved_scope_path(root, sarif) {
+            warn_res("reserved namespace")
+        } else {
+            load_line_comments(root, sarif)
+        };
+    };
+    let leg_p = root.join(format!(".aida/reviews/synced-{sc}.sarif"));
+    let leg = match (open_dir(root, &leg_p), sidecar_names_for_sarif(&leg_p)) {
+        (Ok(d), Ok(n)) if no_entry(&d, &format!("synced-{sc}.sarif")) => {
+            load_line_comments_from_dir(&d, &n.sidecar_name)
         }
+        _ => LineCommentsLoadResult::default(),
+    };
+    let cur = match (open_dir(root, sarif), sidecar_names_for_sarif(sarif)) {
+        (Ok(d), Ok(n)) if is_owned_scope_dir(&d, &format!("{sc}.sarif")) => {
+            load_line_comments_from_dir(&d, &n.sidecar_name)
+        }
+        (Ok(_), _) => warn_res("reserved scope blocked by existing files"),
+        _ => LineCommentsLoadResult::default(),
+    };
+    let mut comments = leg.comments;
+    comments.extend(cur.comments);
+    let w: Vec<_> = [leg.warning, cur.warning].into_iter().flatten().collect();
+    LineCommentsLoadResult {
+        comments,
+        omitted: leg.omitted + cur.omitted,
+        warning: (!w.is_empty()).then(|| w.join("; ")),
+        incomplete: leg.incomplete || cur.incomplete,
     }
-    r
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -386,6 +494,7 @@ pub(crate) fn fold_synced_comment(
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[allow(dead_code)] // used by STORY-HOME-924 PR 2b-2
 pub(crate) fn merge_line_comments(
     synced: &LineCommentsLoadResult,
     local: LineCommentsLoadResult,

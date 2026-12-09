@@ -939,10 +939,19 @@ impl WorkbenchState {
         sarif_path: &Path,
         excludes: &[(&str, CompiledGlob)],
     ) -> Result<DiskSarif> {
-        let cwd = std::env::current_dir().unwrap_or_else(|_| project_root.to_path_buf());
+        let cwd = if sarif_path.is_absolute() {
+            project_root.to_path_buf()
+        } else {
+            std::env::current_dir()?
+        };
         let res = compute_line_comments_sarif_path(project_root, sarif_path, Some(&cwd));
-        let (raw, g) =
-            lc::read_disk_sarif_with_grant(project_root, sarif_path, &res, MAX_SARIF_INPUT_BYTES)?;
+        let (raw, g) = lc::read_disk_sarif_with_grant(
+            project_root,
+            &cwd,
+            sarif_path,
+            &res,
+            MAX_SARIF_INPUT_BYTES,
+        )?;
         let (d, f) = Self::load_sarif_from_text(
             project_root,
             git_ref,
@@ -1914,8 +1923,13 @@ impl WorkbenchState {
                 .is_some()
                 .then(|| comp.head_sha.clone()),
         };
-        if self.active_scope.is_none()
-            && lc::is_reserved_scope_path(&self.project_root, &self.line_comments_sarif_path)
+        if (self.active_scope.is_none()
+            && lc::is_reserved_scope_path(&self.project_root, &self.line_comments_sarif_path))
+            || (self.active_scope.is_some()
+                && self
+                    .publication_grant
+                    .as_ref()
+                    .is_none_or(|g| g.verify_scope().is_err()))
         {
             return Err(("422 Unprocessable Entity", "reserved namespace".into()));
         }
@@ -8529,7 +8543,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
     #[test]
     fn story_home924_pr2b2a_grant_namespace_hardlink_and_sync_unchanged() {
         use crate::review_hub::{list_ref_blobs, read_scope_line_comments_from_blobs};
-        use std::{fs, os::unix::fs::MetadataExt};
+        use std::{
+            fs,
+            os::unix::fs::{symlink, MetadataExt},
+        };
         let tmp = tempfile::tempdir().unwrap();
         let (repo, bare) = (tmp.path().join("repo"), tmp.path().join("remote.git"));
         fs::create_dir_all(&repo).unwrap();
@@ -8557,37 +8574,100 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 .unwrap()
                 .read_verified_sidecar()
         }
+        // 1. FIFO (confined + fallback) & oversized metadata rejected before reading
+        let (fifo, sfifo, big) = (
+            repo.join("f.sarif"),
+            repo.join("sf.sarif"),
+            repo.join("big.sarif"),
+        );
+        assert!(Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success());
+        symlink(&fifo, &sfifo).unwrap();
+        fs::File::create(&big)
+            .unwrap()
+            .set_len(MAX_SARIF_INPUT_BYTES + 1)
+            .unwrap();
+        for p in [&fifo, &sfifo, &big] {
+            assert!(ld(p).is_err());
+        }
+        // 2 & 3. CWD-relative symlink+.. reads real input (not repo root), both reserved cwd routes refuse
+        let (sub, real) = (repo.join("sub"), repo.join("sub/real"));
+        fs::create_dir_all(real.join("n")).unwrap();
+        let js_b = js.replace(&commits["change"], &commits["plain"]);
+        fs::write(repo.join("run.sarif"), &js).unwrap();
+        fs::write(real.join("run.sarif"), &js_b).unwrap();
+        symlink(real.join("n"), sub.join("dl")).unwrap();
+        let res_dir = repo.join(".aida/reviews/.synced-scopes");
+        let res = res_dir.join("pr-1.sarif");
+        fs::create_dir_all(repo.join(".aida/reviews/d")).unwrap();
+        fs::create_dir_all(&res_dir).unwrap();
+        fs::write(&res, &js).unwrap();
+        symlink(repo.join(".aida/reviews/d"), sub.join("rl")).unwrap();
+        std::env::set_current_dir(&sub).unwrap();
+        let sr = ld(Path::new("dl/../run.sarif")).unwrap();
+        assert!(
+            sr.publication_grant.is_none()
+                && sr.recorded_reviewed_head() == Some(commits["plain"].as_str())
+        );
+        assert!(ld(Path::new("rl/../.synced-scopes/pr-1.sarif")).is_err());
+        std::env::set_current_dir(&res_dir).unwrap();
+        assert!(ld(Path::new("pr-1.sarif")).is_err());
+        std::env::set_current_dir(&repo).unwrap();
+        // 4. Disk grant: swap SARIF, move dir into reserved, external/hardlink/symlink no grant
         add(&st).unwrap();
         assert_eq!(rg(&st).unwrap().comments.len(), 1);
         fs::write(repo.join("sw"), &js).unwrap();
         fs::rename(repo.join("sw"), &sarif).unwrap();
         assert!(rg(&st).is_err());
+        let subd = repo.join("subd");
+        fs::create_dir_all(&subd).unwrap();
+        fs::write(subd.join("d.sarif"), &js).unwrap();
+        let st_d = ld(&subd.join("d.sarif")).unwrap();
+        fs::rename(&subd, res_dir.join("subd")).unwrap();
+        assert!(rg(&st_d).is_err());
         let (ext, hl, sl) = (tmp.path().join("e"), repo.join("hl"), repo.join("sl"));
         fs::write(&ext, &js).unwrap();
         fs::hard_link(&ext, &hl).unwrap();
-        std::os::unix::fs::symlink(&ext, &sl).unwrap();
+        symlink(&ext, &sl).unwrap();
         for p in [&ext, &hl, &sl] {
             assert!(ld(p).unwrap().publication_grant.is_none());
         }
-        let head = &commits["change"];
-        let row = format!(
-            r#"{{"id":"lc-1","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"2026-12-09T00:00:00Z","body":"LEG","head_sha":"{head}"}}"#
+        // Hard-linked sidecar refused on read & append
+        let mk = |id: &str, ts: &str, body: &str| {
+            let s = format!(
+                r#"{{"id":"{id}","path":"shown.rs","side":"new","line":2,"author":"joe","timestamp":"{ts}","body":"{body}","head_sha":"{}"}}"#,
+                commits["change"]
+            );
+            serde_json::from_str::<lc::LineComment>(&s).unwrap()
+        };
+        let (c1, c2) = (
+            mk("dup", "2026-12-09T02:00:00Z", "FIRST"),
+            mk("dup", "2026-12-09T01:00:00Z", "SECOND"),
         );
-        let (out, hs) = (tmp.path().join("o"), repo.join("h.sarif"));
-        let hsc = repo.join("h.sarif.line-comments.jsonl");
-        fs::write(&out, format!("{row}\n")).unwrap();
+        let (out, hs, hsc) = (
+            tmp.path().join("o"),
+            repo.join("h.sarif"),
+            repo.join("h.sarif.line-comments.jsonl"),
+        );
+        fs::write(&out, format!("{}\n", serde_json::to_string(&c1).unwrap())).unwrap();
         fs::hard_link(&out, &hsc).unwrap();
-        let hr = lc::load_line_comments(&repo, &hs);
-        let c: lc::LineComment = serde_json::from_str(&row).unwrap();
-        let he = lc::append_line_comment(&repo, &hs, &c, t).unwrap_err();
-        assert!(hr.comments.is_empty() && hr.warning.unwrap().contains("hard links"));
+        assert!(lc::load_line_comments(&repo, &hs)
+            .warning
+            .unwrap()
+            .contains("hard links"));
+        let he = lc::append_line_comment(&repo, &hs, &c1, t).unwrap_err();
         assert!(he.to_string().contains("hard links") && fs::metadata(&hsc).unwrap().nlink() == 2);
-        let res = repo.join(".aida/reviews/.synced-scopes/pr-1.sarif");
-        fs::create_dir_all(res.parent().unwrap()).unwrap();
-        fs::write(&res, &js).unwrap();
+        let ls = repo.join("lk.sarif");
+        let lkp = repo.join(lc::sidecar_names_for_sarif(&ls).unwrap().lock_name);
+        fs::hard_link(&out, &lkp).unwrap();
+        assert!(lc::append_line_comment(&repo, &ls, &c1, t).is_err());
+        // Reserved namespace refused on discover, load, symlink alias, select, GET, POST
         let alias = repo.join(".aida/reviews/alias.sarif");
-        std::os::unix::fs::symlink(&res, &alias).unwrap();
-        let disc = discover_sarif_files(&repo, Some(&res), res.parent(), &[]);
+        symlink(&res, &alias).unwrap();
+        let disc = discover_sarif_files(&repo, Some(&res), Some(&res_dir), &[]);
         assert!(disc
             .iter()
             .all(|d| !lc::is_reserved_scope_path(&repo, &d.path) && d.path != alias));
@@ -8596,18 +8676,57 @@ pub fn discount(price: u64, off: u64) -> u64 {
         fake.path = res.clone();
         st.discovered_sarifs.push(fake);
         assert!(st.select_sarif(st.discovered_sarifs.len() - 1).is_err());
-        st.line_comments_sarif_path = res;
-        assert!(st.project_line_comments().warning.is_some());
-        assert_eq!(add(&st).unwrap_err().0, "422 Unprocessable Entity");
+        st.line_comments_sarif_path = res.clone();
+        assert!(
+            st.project_line_comments().warning.is_some()
+                && add(&st).unwrap_err().0 == "422 Unprocessable Entity"
+        );
+        // 5. Upgrade collision: pre-existing ordinary report/sidecar at reserved or legacy spelling
+        let upg_s = res_dir.join("pr-1.sarif.line-comments.jsonl");
+        fs::write(
+            &upg_s,
+            format!(
+                "{}\n",
+                serde_json::to_string(&mk("u", "2026-12-09T00:00:00Z", "ORD")).unwrap()
+            ),
+        )
+        .unwrap();
         let leg = repo.join(".aida/reviews/synced-pr-1.sarif");
-        lc::append_line_comment(&repo, &leg, &c, t).unwrap();
+        fs::write(&leg, &js).unwrap();
+        lc::append_line_comment(&repo, &leg, &c1, t).unwrap();
         let mut st2 = ld(&sarif).unwrap();
         st2.hub_sync("push", Some("pr-1")).unwrap();
         st2.hub_open_scope("pr-1").unwrap();
+        assert!(
+            st2.publication_grant.is_none()
+                && st2.project_line_comments().comments.is_empty()
+                && st2.project_line_comments().warning.is_some()
+        );
+        assert_eq!(add(&st2).unwrap_err().0, "422 Unprocessable Entity");
+        fs::remove_file(&res).unwrap();
+        st2.hub_open_scope("pr-1").unwrap();
+        assert!(st2.publication_grant.is_none() && st2.project_line_comments().comments.is_empty());
+        // 6. Clean synced scope: legacy dup-ID order preserved, active-scope sync unchanged, renamed/replaced reserved dir refused
+        fs::remove_dir_all(&res_dir).unwrap();
+        fs::remove_file(&leg).unwrap();
+        lc::append_line_comment(&repo, &leg, &c2, t).unwrap();
+        st2.hub_open_scope("pr-1").unwrap();
+        let plc = st2.project_line_comments();
+        let bodies: Vec<_> = plc.comments.into_iter().map(|x| x.body).collect();
+        assert!(
+            bodies == ["FIRST", "SECOND"]
+                && plc.warning.is_none()
+                && rg(&st2).unwrap().comments.is_empty()
+        );
+        add(&st2).unwrap();
+        st2.hub_sync("push", Some("pr-1")).unwrap();
         let blobs = list_ref_blobs(&repo, DEFAULT_REVIEW_SYNC_REF).unwrap();
-        let sy = read_scope_line_comments_from_blobs(&repo, "pr-1", &blobs);
-        let vis = st2.project_line_comments().comments;
-        assert!(sy.comments.is_empty() && vis.iter().any(|x| x.body == "LEG"));
-        assert!(rg(&st2).unwrap().comments.is_empty());
+        assert!(read_scope_line_comments_from_blobs(&repo, "pr-1", &blobs)
+            .comments
+            .is_empty());
+        fs::rename(&res_dir, repo.join(".aida/reviews/.moved")).unwrap();
+        assert!(rg(&st2).is_err());
+        fs::create_dir_all(&res_dir).unwrap();
+        assert!(rg(&st2).is_err());
     }
 }

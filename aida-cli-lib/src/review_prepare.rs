@@ -6874,6 +6874,27 @@ impl PinnedDir {
         false
     }
 
+    pub(crate) fn dir_id(&self) -> std::io::Result<(u64, u64)> {
+        dev_ino(&self.dir)
+    }
+    pub(crate) fn has_ancestor(&self, target: (u64, u64)) -> Option<bool> {
+        let (mut cur, mut cursor) = (dev_ino(&self.dir).ok()?, None::<std::fs::File>);
+        for _ in 0..MAX_ANCESTRY_DEPTH {
+            if cur == target || cur == self.root {
+                return Some(cur == target);
+            }
+            let from = cursor.as_ref().unwrap_or(&self.dir);
+            let p =
+                std::fs::File::from(fd_fs::openat(from, "..", ANCESTRY_FLAGS, Mode::empty()).ok()?);
+            let pid = dev_ino(&p).ok()?;
+            if pid == cur {
+                return None;
+            }
+            (cur, cursor) = (pid, Some(p));
+        }
+        None
+    }
+
     /// Refuse an operation beneath a directory no longer inside the
     /// repository. Called immediately before each read/write/create/rename.
     pub(crate) fn verify_confined(&self) -> std::io::Result<()> {
