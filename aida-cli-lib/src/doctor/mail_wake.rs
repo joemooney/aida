@@ -23,16 +23,18 @@ fn append_warnings_with(
     notes: &mut dyn std::io::Write,
 ) {
     let live = crate::home_dir().and_then(|home| home.join(".local/bin/aida").canonicalize().ok());
-    report.findings.extend(replaced_programs_with(
+    let findings = replaced_programs_with(
         live.as_deref(),
         |args| run(args, Some(&mut || Instant::now() < deadline)),
         |pid| std::fs::read_link(format!("/proc/{pid}/exe")).ok(),
         deadline,
-    ));
-    report.total = report.findings.len();
+    );
     if Instant::now() >= deadline {
         let _ = writeln!(notes, "Mail-wake check was incomplete (time limit).");
+        return;
     }
+    report.findings.extend(findings);
+    report.total = report.findings.len();
 }
 
 fn replaced_programs_with(
@@ -76,7 +78,7 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
-    fn bug_2909_s2a_r2_scheduled_doctor_bounds_hanging_systemctl() {
+    fn bug_2909_s2a_r2_probe_bounds_hanging_systemctl() {
         for listing_hangs in [true, false] {
             let mut report = super::super::DoctorReport::default();
             let base = serde_json::to_value(&report).unwrap();
