@@ -147,6 +147,27 @@ pub(crate) fn review_pickup_conflict_decision(
     decide(backing)
 }
 
+// Missing or inconclusive branch evidence leaves the recorded branch in force.
+// trace:BUG-2912 | ai:codex
+fn review_lease_branch(lease: &SessionLease) -> Option<String> {
+    let mut git = aida_core::git_ops::host_fetch_git_command(&lease.worktree_path);
+    // Anchor discovery to this checkout. Use the full ref because a tag of
+    // the same name can make Git abbreviate a branch as "heads/<name>".
+    git.env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .args(["--git-dir=.git", "symbolic-ref", "--quiet", "HEAD"]);
+    let out = crate::command_output_with_timeout(git, std::time::Duration::from_secs(2))?;
+    if !out.status.success() {
+        return None;
+    }
+    let branch = std::str::from_utf8(&out.stdout)
+        .ok()?
+        .strip_suffix('\n')?
+        .strip_prefix("refs/heads/")?;
+    (!branch.is_empty() && !branch.bytes().any(|b| b.is_ascii_control() || b == b' '))
+        .then(|| branch.to_owned())
+}
+
 /// Read-only queue admission uses the same source-branch resolver and
 /// coexistence rules as setup. Do not use review_branch_conflicts here: it can
 /// release dead leases. Setup retains its full conflict and cleanup recheck.
@@ -162,10 +183,12 @@ pub(crate) fn preflight_review_source_leases(
     let Some(source) = query_pr_source_branch(forge, number, root) else {
         return Ok(());
     };
-    for lease in list_leases(root)
-        .into_iter()
-        .filter(|l| l.branch == source || l.branch == branch)
-    {
+    for lease in list_leases(root) {
+        let observed = review_lease_branch(&lease);
+        let lease_branch = observed.as_deref().unwrap_or(&lease.branch);
+        if lease_branch != source && lease_branch != branch {
+            continue;
+        }
         let decision = review_pickup_conflict_decision(
             // Admission cannot prompt or end ownership before refreshed gates.
             // Setup still uses its ordinary terminal-aware conflict decision.
@@ -185,7 +208,7 @@ pub(crate) fn preflight_review_source_leases(
             decision != LeaseConflictDecision::Refuse,
             "review is blocked by LIVE or unprovably-dead lease {} on `{}` ({}, worktree {}) before store pull; end that session or wait for it, then retry",
             lease.id,
-            lease.branch,
+            lease_branch,
             lease.role.as_deref().unwrap_or("(unset)"),
             lease.worktree_path.display()
         );
@@ -986,7 +1009,7 @@ pub(crate) fn review_branch_conflicts(
         project_root,
         list_leases(project_root)
             .into_iter()
-            .filter(|l| l.branch == source_branch)
+            .filter(|l| review_lease_branch(l).as_deref().unwrap_or(&l.branch) == source_branch)
             .collect(),
     );
     for l in &released {
@@ -999,6 +1022,88 @@ pub(crate) fn review_branch_conflicts(
         );
     }
     conflicting
+}
+
+#[cfg(test)]
+mod bug_2912_review_lease_tests {
+    use super::*;
+
+    // trace:BUG-2912 | ai:codex
+    #[test]
+    fn live_lease_uses_worktree_head_and_falls_back_on_doubt() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let worktree = root.join("linked");
+        crate::test_git::commit_fixture(root);
+        let git = |cwd: &std::path::Path, args: &[&str]| {
+            let out = crate::test_git::git_command()
+                .current_dir(cwd)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "git {args:?}: {out:?}");
+        };
+        git(root, &["worktree", "add", "-qb", "feature/x", "linked"]);
+        git(root, &["tag", "feature/x"]);
+        crate::test_exec::write_executable(&root.join("gh"), "#!/bin/sh\nprintf 'feature/x\\n'\n");
+        let _path = crate::test_env::EnvVarGuard::prepend_path(root);
+        let pid = std::process::id();
+        let lease: SessionLease = serde_json::from_value(serde_json::json!({
+            "id": "lease-test",
+            "scope": "harness-worktree",
+            "slug": "harness",
+            "owner": "test",
+            "worktree_path": worktree,
+            "branch": "feature/x",
+            "started_at": chrono::Utc::now(),
+            "hostname": hostname(),
+            "active_pid": pid,
+            "active_pid_ns": crate::gate::review_authority::recorded_pid_ns(Some(pid)),
+            "active_pid_start_time": process_probe::process_start_identity(pid),
+            "pid_namespace": crate::agent_registry::current_pid_namespace(),
+        }))
+        .unwrap();
+        let path = lease_path(root, &lease.id);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let record = toml::to_string(&lease).unwrap();
+        std::fs::write(&path, &record).unwrap();
+        assert!(crate::ownership::reader::lease_retained(root, &lease));
+        assert_eq!(
+            query_pr_source_branch(ReviewForge::GitHub, 42, root).as_deref(),
+            Some("feature/x")
+        );
+        let preflight = |branch: &str| {
+            preflight_review_source_leases(root, ReviewForge::GitHub, 42, branch, None, None)
+        };
+        let assert_blocked = |branch: &str| {
+            let err = preflight(branch).unwrap_err().to_string();
+            assert!(
+                err.contains(&format!(
+                    "review is blocked by LIVE or unprovably-dead lease lease-test on `{branch}`"
+                )),
+                "{err}"
+            );
+            let conflicts = review_branch_conflicts(root, branch);
+            assert_eq!(conflicts.len(), 1);
+            assert_eq!(conflicts[0].id, lease.id);
+        };
+
+        assert_blocked("feature/x");
+        git(&worktree, &["switch", "-qc", "feature/y"]);
+        preflight("pr-42").unwrap();
+        assert!(review_branch_conflicts(root, "feature/x").is_empty());
+        assert_blocked("feature/y");
+        git(&worktree, &["switch", "-q", "--detach"]);
+        assert_blocked("feature/x");
+        git(root, &["worktree", "remove", "linked"]);
+        assert_blocked("feature/x");
+        std::fs::create_dir(&worktree).unwrap();
+        assert_blocked("feature/x");
+        assert_eq!(std::fs::read_to_string(path).unwrap(), record);
+    }
 }
 
 /// BUG-1628: the branch + worktree an ordinary pickup (`aida queue work
