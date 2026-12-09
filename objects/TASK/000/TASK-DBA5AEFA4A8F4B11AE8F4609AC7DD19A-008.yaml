@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T14:04:10.215316065Z
-modified_at: 2026-12-09T03:00:06.488251641Z
+modified_at: 2026-12-09T03:08:50.598716815Z
 req_type: Task
 tags:
 - from-advisor:BUG-2859
@@ -23,6 +23,22 @@ comments:
   modified_at: 2026-12-09T01:03:46.704219038Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a258c6-7489-7151-a343-260d9cccaa63
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: af50852e8efc9a2e2b22de0fa1d4c2986d03479b. The merge-base diff is empty in this read-only Git lane. Reviewed the complete pending diff against HEAD, with no untracked additions. The pending test file hashes to 9947ce673cbc03552b3ca75369acb27e7d4c61d9. The patch has 12 additions and 1 deletion, all in tests/test_ci_test_shards.py.
+
+    Acceptance evidence: tests/test_ci_test_shards.py:451 captures both streams separately for each CI setting. Lines 460–461 preserve the exit-status and command assertions. Lines 462–468 require exactly the CI error on stderr and check the local note on stdout and absence of workflow errors on stderr. The targeted test passed before and after, with annotation-line counts of 1 and 0 respectively. Mutating the production diagnostic caused the CI subcase to fail at line 464 (rc=1). I restored the original script byte-for-byte. The full unittest module passed (30 tests, rc=0).
+
+    Probe findings: The CI assertion matches the consumer's text case-sensitively, including the final newline. Missing, extra, duplicate, or whitespace-altered diagnostics fail the equality check. The local check catches the workflow marker anywhere in stderr, and fresh buffers prevent cross-case contamination. The CI failure message does not re-emit the captured command. No parsing or authority paths changed. No actionable defects or follow-up fixes from self-review. Hosted CI and independent review follow publication.
+
+    The standalone ratchet source check passed (381 tests in the manifest).
+  created_at: 2026-12-09T03:08:50.598716815Z
+  modified_at: 2026-12-09T03:08:50.598716815Z
+  session_id: 01a258be02b2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24bb5-f919-7123-88da-e903eec22367
   author: joe
