@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:27:19.975092063Z
-modified_at: 2026-12-09T11:48:19.817470380Z
+modified_at: 2026-12-09T11:48:23.113538938Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03164ed1
@@ -406,6 +406,23 @@ comments:
   created_at: 2026-12-09T11:47:53.078927956Z
   modified_at: 2026-12-09T11:47:53.078927956Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
+  harness_version: 2.1.340 (Claude Code)
+- id: 01a25aa2-1ab8-72b1-b96f-8bdf4a7f7785
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5585):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c32dddcb9037
+    Recorded: 2026-12-09T11:38:23.201681639+00:00
+    Findings:
+    1. F1. An unreadable trusted config can now allow a Codex launch that main refuses. On a named project with trusted [contained.vendors] codex = 'aida', consider a supervised Codex resume requested without AIDA containment, in a shared checkout that Git accepts only via an environment-supplied safe.directory setting. The regular resume builder stamps none in aida-cli-lib/src/session/interactive.rs:1443–1465 because no containment was requested. At main 83976141e96e7c3f00edc2d866e34cdae28c272c, the finalizer resolves and reads the trusted config using the inherited Git setting, detects codex = 'aida', and refuses this unwired launch at aida-cli-lib/src/codex_tool_env.rs:178–196. The PR strips GIT_CONFIG_* during ref discovery at aida-cli-lib/src/trusted_config.rs:60–75, 292–316. Git's ownership refusal now collapses to an unresolved SHA, and codex_tool_env.rs:168–175 returns Ok for the none stamp before checking the policy. For a named repository, distinguish a failed read from proven absence and preserve the finalizer refusal on uncertainty. Cover the normal resume/finalizer path and include this caller in the brief's failed-read audit.
+    2. F2. AC2 says 'Whether a reference is absent is asked exactly.' With origin/HEAD and origin/main absent, origin/master readable, and both refs/heads/refs/remotes/origin/main and refs/tags/refs/remotes/origin/main present, nothing should interfere with the fallback to origin/master. Main 83976141e96e7c3f00edc2d866e34cdae28c272c uses for-each-ref under the exact remote namespace and symbolic-ref, so it proceeds to origin/master for this layout. The PR uses rev-parse --symbolic-full-name at aida-cli-lib/src/trusted_config.rs:236–254, which expands the name to both unrelated refs and writes an ambiguity diagnostic. The stderr filter causes merge_default_branch_sha to refuse before considering origin/master, affecting the merge policy and the new hub caller. Use a genuinely exact existence probe with a separate lookup-error state, and cover both aliases coexisting. Git 2.43 source evidence: https://github.com/git/git/blob/v2.43.0/refs.c#L581-L589 and https://github.com/git/git/blob/v2.43.0/builtin/rev-parse.c#L139-L162.
+    3. F3. The new admission gate branch for failure to resolve a trusted default commit has no watcher-level regression test. The fixture at aida-cli-lib/src/gate/review_publication/tests/admission_tests.rs:419–452 always resolves a valid commit and removes only its config blob. It stays green if the new resolver at admission.rs:70 maps Err to Ok(None) while still propagating blob read failures. Main 83976141e96e7c3f00edc2d866e34cdae28c272c treated unavailable evidence as no hub without a publisher, so this is a newly added fail-closed admission branch. Add a missing/corrupt default-ref case with no publisher and assert the specific hub-unknown error, the failed reservation and no dispatch.
+    4. F4. The new admission test calls Fixture::new and f.environment in the shared libtest process at aida-cli-lib/src/gate/review_publication/tests/admission_tests.rs:419–421. Both change process environment, including GIT_CONFIG_GLOBAL at lines 32–36 and 109–118. The signed brief requires a one-test child before changing environment. Git readers without the fixture's writer lock can inherit the temporary global config. Run the test through run_path_isolated_test before creating the fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T11:48:22.840603162Z
+  modified_at: 2026-12-09T11:48:22.840603162Z
+  session_id: 01a25a8f-2f45-7c83-a319-006eca95890a
   harness_version: 2.1.340 (Claude Code)
 history:
 - id: 01a257c6-bcaa-7eb1-800c-e3390ded4d33
