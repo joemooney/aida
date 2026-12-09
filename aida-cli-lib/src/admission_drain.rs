@@ -48,7 +48,7 @@ impl std::fmt::Display for Drained {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Receipt {
     actor: String,
@@ -57,7 +57,7 @@ struct Receipt {
     expires_at: DateTime<Utc>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 enum Event {
     Drain(Receipt),
@@ -239,8 +239,10 @@ thread_local! {
 fn active_at(root: &Path, now: DateTime<Utc>) -> Result<Option<Drained>> {
     let mut journal = load(root)?;
     // trace:TASK-3828 | ai:codex
-    let expired = journal.active().filter(|r| expiry_at(r, now).is_some());
-    if let Some(seen) = expired.cloned() {
+    if journal
+        .active()
+        .is_some_and(|r| expiry_at(r, now).is_some())
+    {
         #[cfg(test)]
         if let Some(replace) = BEFORE_EXPIRY_LOCK.take() {
             replace();
@@ -248,8 +250,9 @@ fn active_at(root: &Path, now: DateTime<Utc>) -> Result<Option<Drained>> {
         let observed = try_lock(root).and_then(|_lock| {
             let current = load(root)?;
             // `now` may be older than a drain issued since the first read: never end that one.
+            // The whole journal is compared, because a renewal can have the same values.
             // trace:TASK-3828 | ai:claude
-            if current.active() == Some(&seen) {
+            if current.events == journal.events {
                 observe_locked(root, current, now)
             } else {
                 Ok(current)
@@ -462,21 +465,23 @@ mod tests {
     // trace:TASK-3828 | ai:claude
     #[test]
     fn task_3828_old_clock_value_keeps_a_replaced_drain() {
-        let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().to_path_buf();
-        let now = Utc::now();
-        fixture_drain(&root, "operator", "first", MAX_SECONDS, now).unwrap();
-        let path = root.clone();
-        BEFORE_EXPIRY_LOCK.set(Some(Box::new(move || {
-            fixture_drain(&path, "operator", "renewed", MAX_SECONDS, now).unwrap();
-        })));
-        let renewed = active_at(&root, now - Duration::hours(2)).unwrap().unwrap();
-        assert_eq!(renewed.reason, "renewed");
-        assert_eq!(active_at(&root, now).unwrap(), Some(renewed));
-        assert!(matches!(
-            load(&root).unwrap().events.as_slice(),
-            [Event::Drain(_), Event::Drain(_)]
-        ));
+        for reason in ["renewed", "first"] {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path().to_path_buf();
+            let now = Utc::now();
+            fixture_drain(&root, "operator", "first", MAX_SECONDS, now).unwrap();
+            let path = root.clone();
+            BEFORE_EXPIRY_LOCK.set(Some(Box::new(move || {
+                fixture_drain(&path, "operator", reason, MAX_SECONDS, now).unwrap();
+            })));
+            let renewed = active_at(&root, now - Duration::hours(2)).unwrap();
+            assert_eq!(renewed.as_ref().unwrap().reason, reason);
+            assert_eq!(active_at(&root, now).unwrap(), renewed);
+            assert!(matches!(
+                load(&root).unwrap().events.as_slice(),
+                [Event::Drain(_), Event::Drain(_)]
+            ));
+        }
     }
 
     // An unreadable journal is never "not drained".
