@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3625",
+  "publishes": [
+    {
+      "at": "2026-12-10T09:02:35.187124708Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-10T07:01:55.939622607Z",
+      "spec": "STORY-3625",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5627,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "33604a4b4090c177ef92f8efbc527ecdb1d9e900"
+      }
+    },
+    {
+      "ts": "2026-12-10T07:02:07.050922011Z",
+      "spec": "STORY-3625",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES. Round 1 completing review for STORY-3625 (origin STORY-b6b1278890774ef993d2ebc327862470-925).\nSTORY-b6b1278890774ef993d2ebc327862470-925.AC1 unverified. The changed Rust fixture verifies the encoded # filename, coordinates, message, exclusions and traversal. Decoding followed by trimming can silently substitute a different repo-relative filename.\nSTORY-b6b1278890774ef993d2ebc327862470-925.AC2 unverified. The Node fixture verifies a delayed file response, scrolling and highlighting, and the editor routes for an out-of-hunk line and an unchanged file. The decoded filename alias from AC1 makes the related chip jump to the wrong file.\nSTORY-b6b1278890774ef993d2ebc327862470-925.AC3 unverified. The Rust fixture checks extraction, exclusion and traversal and asserts that the URI appears in the exported array. Its export assertion does not check coordinates or message preservation.\nAll three criteria listed as untraced were checked against the actual diff. Both fixture files contain story-traced evidence, with the uncovered scenarios above. The completing title and sole commit subject were checked at the reviewed head. AIDA reports Done, so an incomplete Refs-only revision also needs the advisor to return the spec to In Progress before landing.\nReviewed the complete landed diff from pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 to tree 5e43c0acd9286e7bb989fe0a15bd02761f926353 and attributed findings to the PR commit via the merge base. The one-commit base advance changes containment files outside all three PR files. No finding depends on that base change.\nExact-head CI was pending at review time and showed no failed jobs. The PR reports passing focused runs and also records a targeted host job exit 101 without its logs. The findings are based on source and fixture inspection. No local test/build commands were run.\nBlocking findings are Full PR Diff losing its selected path, unittest failing when Node is absent, and premature completion. Additional findings cover filename identity, export assertion coverage and the Done status of a partial publication.",
+        "recovery_hint": "address the review findings, move STORY-3625 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-10T07:07:29.609653218Z",
+      "spec": "STORY-3625",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T08:01:13.409240444Z",
+      "spec": "STORY-3625",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5627,
+        "verdict": "APPROVED",
+        "reviewed_sha": "34dd52306f4884b2c31af7784e79502189dd23c5"
+      }
+    },
+    {
+      "ts": "2026-12-10T09:02:34.879165087Z",
+      "spec": "STORY-3625",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e",
+        "pr": 5627,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
