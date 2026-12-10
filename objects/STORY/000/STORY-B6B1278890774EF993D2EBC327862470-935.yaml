@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T12:20:27.134418501Z
+modified_at: 2026-12-10T12:38:12.701897256Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -313,6 +313,25 @@ comments:
     A reference merge (commit 7e7d37c4aa42, `(Refs STORY-3673)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T12:01:18.367728193Z
   modified_at: 2026-12-10T12:01:18.367728193Z
+- id: 01a25ff6-15dd-7632-8251-7b4c73152d08
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e51ab4c2465 (branch story-3673-closeout2, base integration). Close-out 2 covers deferred findings 71456da4, 8b76e7c1, e9786c85 and fa4a2d87.
+
+    Acceptance evidence:
+    - AC1 [evidence: behavioral-test]: test_failed_save_keeps_pending_read_and_malformed_reply_is_unknown covers a GET overlapping a failed POST, a forced GET overlapping a failed POST (shows loading, no stale badges), a successful POST superseding an older GET, and a malformed reply (shows unavailable, no zero badges). It fails against the integration-head HTML. story_3673_unreadable_report_parent_is_unavailable_but_missing_parent_is_zero covers the Rust side: a missing directory gives zero with no warning, a 0o000 parent over an existing sidecar gives a warning, and a symlink-escape refusal gives a warning.
+    - AC2 [evidence: behavioral-test]: the existing sort tests, now carrying AC2 markers.
+    - AC3 [evidence: behavioral-test]: a search of ' SRC/ ' matches findings and clean rows. With Findings hides the clean rows, and the header and footer totals are asserted separately (+50/-15, then +52/-46 with the filter off).
+    - AC4 [evidence: behavioral-test]: the row-click and escaping test, now carrying AC1, AC3 and AC4 markers.
+
+    Probe findings and fixes: the first design deferred to a replacement read on a successful save. It broke the home924 contract that a post-write list supersedes an older GET. I moved the sequence bump from POST start to POST success, so only a failed save leaves a pending GET alone. Both suites pass.
+
+    Residual risks: when the Rust test runs as root, its permission assertion is skipped (detected via read_dir). A SARIF path outside the repository now shows 'unavailable' instead of silent zeros, which is intended, because its comments cannot be read.
+  created_at: 2026-12-10T12:38:12.701897256Z
+  modified_at: 2026-12-10T12:38:12.701897256Z
+  session_id: 01a25fe59576
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
