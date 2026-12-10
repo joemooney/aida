@@ -633,6 +633,14 @@ comments:
   modified_at: 2026-12-10T02:28:55.027802533Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25dda-7122-70a1-9156-2483ba1f5933
+  author: joe
+  content: |
+    ADVISOR RULING 2026-12-09 19:50 MST (advisor, recorded by product seat): temporary dell1 lane cap 4 for ONE security lane, BUG-2911 s1p final round (PR 5618). Preconditions checked at 19:49: disk 255G free (>=60G), swap 3G free; load 3, mem 50G free. Launched 19:49 as the 4th lane; its pickup leads with the 8dbaed5481db ruling. The cap returns to 3 when ANY lane ends.
+  created_at: 2026-12-10T02:48:46.429360358Z
+  modified_at: 2026-12-10T02:48:46.429360358Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
