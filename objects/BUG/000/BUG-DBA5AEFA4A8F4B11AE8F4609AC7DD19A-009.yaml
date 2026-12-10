@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T16:47:30.114634005Z
+modified_at: 2026-12-10T16:47:33.304224327Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2356,6 +2356,26 @@ comments:
     Vendor: claude-opus-5-5 (Claude-authored deletion/GC code). After the push: codex clean re-review.
   created_at: 2026-12-10T16:47:22.486646624Z
   modified_at: 2026-12-10T16:47:22.486646624Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260da-5ce7-73f3-87c6-6a0278fc4e79
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5660):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4aad7c171e2d
+    Recorded: 2026-12-10T16:46:14.228132899+00:00
+    Findings:
+    1. A clean merge-only seat with an empty .git/worktrees directory, e.g. metadata left after linked-worktree cleanup, can end on pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3. The old MERGE_ONLY_PROOF ignores that directory; the s7c path reaches the keep-clone / release-lease and grant flow. The new unconditional directory check at seat_clone.rs:1664 is reached from session_end.rs:2798 at all three proof points. On the initial check it prevents merge-only recognition and guard_remote_commits refuses the one unpublished merge, retaining the lease and grant. Apply the directory requirement to GC only, or obtain an explicit scope change for session end and verify that lifecycle.
+    2. The claim that the session-end note is only an advisory hint fails for a note path that is a FIFO without a writer, or a symlink to one. On pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 the one-missing-commit branch returns a retained row without opening the note. The new note_disagrees at worktree_lifecycle_gc.rs:628-637 uses read_to_string on that path synchronously, so neither the per-item work nor the scheduled scan completes. An oversized note likewise has no input bound. Use the repository's bounded, no-follow, nonblocking regular-file reader and preserve the ordinary report when a note is unreadable.
+    3. The signed criterion 'coverage ONLY from a fresh ls-remote' is missed for a side commit present only under refs/remotes/origin/side in the seat and a stale host refs/remotes/origin/side after origin deletes it. The preliminary origin_missing_commits at worktree_lifecycle_gc.rs:515 counts side as a positive but subtracts host-corroborated tracking tips (seat_clone.rs:2017-2048, 2854-2895), leaving M. The fresh proof called at line 612 uses a positive set that drops refs/remotes entirely (seat_clone.rs:1669), so it returns missing=[M] even though fresh origin lacks side too. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 retains the seat with the generic missing-commits reason. The PR reports that only the merge is unpushed. Include protected tracking-ref roots in the GC-specific fresh proof and test the stale ref in both repositories. The current stale-side fixture has no stale host ref.
+    4. The signed candidate criterion says forge::origin_url(main) must be https://github.com/. The new raw config prefix check at worktree_lifecycle_gc.rs:607-611 accepts https://github.com/o/r even if host Git rewrites it via insteadOf to a different forge, and the reused terminal probe chooses its provider independently. With a rewritten GitLab origin advertising the parents, a closed GitLab MR at the first parent and M absent in main, this produces the merge-only row for a non-GitHub origin. On pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 the merge remains a generic missing-commits row. Qualify the same resolved HTTPS GitHub repository used for the origin evidence and terminal lookup. Exercise production qualification separately from the local fixture's injected transport.
+    5. The signed criterion requires terminal forge evidence at P_source. worktree_lifecycle_gc.rs:614 unconditionally labels the first parent as source. A clean merge computed with main checked out and the published feature merged into it, then placed on the feature ref, has the PR source as parent two. With both parents freshly advertised and the PR closed at that second parent, inspection queries the main parent and rejects it as a mismatched PR. Conversely an older closed PR at parent one can satisfy the check when parent two is the actual source. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 always kept this unpublished merge generically. Bind the source to actual branch/forge evidence or explicitly narrow the supported merge orientation, and cover reversed parents.
+    6. The PR claims the JSON merge field is left out of every other row. worktree_lifecycle_gc.rs:517 sets it before the terminal PR, holder and mount checks at lines 538-561. An open PR at the source parent returns the open-PR reason with merge=[M,P_source] still serialized; the new 'PR closed only at the merge' fixture explicitly expects the field to survive this refusal. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 has no merge field. Keep the local proof in temporary state and publish the field only on the fully qualified kept-report path. The signed brief also specifies an optional string M; the array is an unapproved schema departure from that brief.
+    7. ADR-76 evidence gap in the new GC-only proof path. In the new fixture at worktree_lifecycle_gc.rs:3240, every positive candidate has a readable origin and a clear mount inventory, and none has .git/worktrees metadata. Deleting the fresh-coverage comparison in merge_candidate, the new mount check at line 562, or the new worktrees exclusion in seat_clone.rs:1664 leaves the listed rows unchanged. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 rejects at the missing-count gate and has no merge-specific release/report branch to exercise. Add negative rows and must-fail evidence with only each new check deciding the result, including failed/changed origin coverage after the pre-filter, a mounted candidate, and a candidate with linked-worktree metadata.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T16:47:33.095463120Z
+  modified_at: 2026-12-10T16:47:33.095463120Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
