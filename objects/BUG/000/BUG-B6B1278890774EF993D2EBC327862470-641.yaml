@@ -8,11 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T11:04:19.178856816Z
+modified_at: 2026-12-10T11:05:49.296668515Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
+- deferred-comment:finding-hash:4fa46226
 - deferred-comment:finding-hash:7000c73d
+- deferred-comment:finding-hash:be9f0efa
+- deferred-comment:finding-hash:d2fb52f8
 - lease
 - review
 - track:integration
@@ -397,6 +400,42 @@ comments:
   modified_at: 2026-12-10T11:04:19.178856816Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fa1-7ff0-7d72-8b00-31f80e80a293
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2fb52f8
+
+    from-review:PR-5637
+    Reviewed sha: 1fee705b7303c210e45fde051a560bc19b77c9df
+
+    F2 — Make the advertised sync work on a real harness-worktree lease. The claimed criterion is “the harness lease refreshes its branch on checkout,” scoped here to explicit holder sync after checkout. The registration hook runs as a Claude child and aida-cli-lib/src/leases.rs:457–460 calls HolderRecord::capture for its Claude ancestor. aida-core/src/proc_identity.rs:501–508 always refuses capture for a PID other than self. After a registered harness worktree switches X to Y, the actual holder’s tool call reaches gate/lease_holder.rs:21–31 and refuses, leaving X recorded. The positive test hand-builds valid holder evidence using the test process PID and never exercises registration. Use supported cooperative holder evidence from the real registration/launch path without accepting an unverified creator PID, and test registration through descendant sync. This misses new claimed behavior; main had no sync command.
+  created_at: 2026-12-10T11:05:49.296607683Z
+  modified_at: 2026-12-10T11:05:49.296607683Z
+  session_id: 01a25f9d3366
+- id: 01a25fa1-7ff0-7d72-8b00-32038a1a4998
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4fa46226
+
+    from-review:PR-5637
+    Reviewed sha: 1fee705b7303c210e45fde051a560bc19b77c9df
+
+    F7 — Make the required audit recoverable. The criterion says “with an audit line.” aida-cli-lib/src/session/lease_lock.rs:454–457 commits the branch before append_session_activity, so an activity destination that cannot be replaced returns an error with Y already recorded. After the destination is repaired, a retry takes the no-op at :449–450 and never records the transition. The same helper is a load/replace operation and role.rs:494 can call it outside the lease lock, so an overlapping role update can erase the new event too. Coordinate both activity writers and make the state/audit transition recoverable on a failed append. Assert the exact action and retry behavior.
+  created_at: 2026-12-10T11:05:49.296643057Z
+  modified_at: 2026-12-10T11:05:49.296643057Z
+  session_id: 01a25f9d3366
+- id: 01a25fa1-7ff0-7d72-8b00-3213cb4f2b0e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be9f0efa
+
+    from-review:PR-5637
+    Reviewed sha: 1fee705b7303c210e45fde051a560bc19b77c9df
+
+    F9 — Deferred follow-up on the round size. The 00:58 MST advisor ruling allowed one classification entry and set a +10-line round cap. The exact last-commit diff has the one allowed entry at aida-cli-lib/src/gate/orchestrator_leaves.rs:61–73 and adds 13 physical lines. The author disclosed the overage. Ask the advisor to reconcile the physical cap with the rustfmt layout. The entry lists the seven actual references and adds no runtime path.
+  created_at: 2026-12-10T11:05:49.296667661Z
+  modified_at: 2026-12-10T11:05:49.296667661Z
+  session_id: 01a25f9d3366
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
