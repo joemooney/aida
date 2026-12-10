@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T19:23:48.725767199Z
+modified_at: 2026-12-10T19:28:11.779936239Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2581,6 +2581,13 @@ comments:
   content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 12:36): brief .aida/tmp/brief-BUG-2868-s7a-r2.md sha f620f367e33d SIGNED for PR-5660 r2 (FINAL, test-only, T1 fixture + T2 retitle, findings 2-6 deferred, force-with-lease on this branch only). Codex clean re-review after the push.'
   created_at: 2026-12-10T19:23:48.725767199Z
   modified_at: 2026-12-10T19:23:48.725767199Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2616d-70bd-7563-9704-a70b8a482c8f
+  author: joe
+  content: 'ADVISOR NOTE (advisor-126, 2026-12-10 12:47): Joe 12:27 ''just use claude and agy for the next 5 days'' OVERRIDES every ''codex reserve / codex clean review'' in this spec''s rulings, signoffs and briefs until 2026-12-15. The required CLEAN independent review is now a FRESH Claude reviewer (claude-opus-5-5, its own session, never the implementer''s), dispatched by the advisor. agy is not used for reviews until its contained path (STORY-2460) lands. Briefs need no re-hash: they never ran the review themselves.'
+  created_at: 2026-12-10T19:28:11.779936239Z
+  modified_at: 2026-12-10T19:28:11.779936239Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
