@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:a4f2b542
 - deferred-comment:finding-hash:aaa7befb
 - deferred-comment:finding-hash:bf46c292
+- deferred-comment:finding-hash:d038d031
 - deferred-comment:finding-hash:de9f7eb4
 - deferred-comment:finding-hash:e1a28024
 - deferred-comment:finding-hash:e402715c
@@ -743,6 +744,18 @@ comments:
   modified_at: 2026-12-10T14:43:48.407570798Z
   session_id: 01a2602e2841
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2606e-c7ef-78e0-ae5f-940b8f1fced2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d038d031
+
+    from-review:PR-5652
+    Reviewed sha: 3543b98e5400c551a2c3af5112279f3b7f4a9a55
+
+    Follow-up: hook_command_script substitutes the write root for an unquoted $CLAUDE_PROJECT_DIR as one word. The host shell word-splits an unquoted expansion, though. With a root containing a space or tab (root_rule_path accepts these; RULE_METACHARS excludes them), the 16 template hooks of the form $CLAUDE_PROJECT_DIR/.claude/hooks/x.sh run the program '/r/my' with the argument 'proj/...', while the deny targets '/r/my proj/.claude/hooks/x.sh'. Refuse IFS characters in an unquoted substituted root, or require the quoted form. This is fail-safe in practice, because the split program lies outside the worktree root and rooted paths with spaces are rare.
+  created_at: 2026-12-10T14:50:02.607966438Z
+  modified_at: 2026-12-10T14:50:02.607966438Z
+  session_id: 01a2606c48ba
 - id: 01a2606f-a59a-77e3-b9f4-cf35e2eb8f5d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-s2-hook-grammar` at head `3543b98e5400c551a2c3af5112279f3b7f4a9a55`.'
