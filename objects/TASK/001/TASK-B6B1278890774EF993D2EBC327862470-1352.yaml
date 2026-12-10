@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T06:21:27.342700476Z
+modified_at: 2026-12-10T06:23:18.234211297Z
 req_type: Task
 tags:
 - lanes
@@ -94,6 +94,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 23:25 MST (claude-advisor) on the S1 punt (a new SessionLease field needs five struct literals under gate/): ALLOWED, narrowly. The lane may add the new field (or ..Default::default()) to exactly those five struct literals under aida-cli-lib/src/gate/, with no logic change in gate/ and nothing else under gate/. The PR then touches gate/: it needs a clean independent review and Joe''s own merge. Normal slot (not easy), integration track as briefed, Claude. Re-brief with this exception stated.'
   created_at: 2026-12-10T06:21:27.342700476Z
   modified_at: 2026-12-10T06:21:27.342700476Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e9e-d999-7a43-9c90-7efae73b051b
+  author: joe
+  content: 'Advisor ruling: brief-TASK-3870-S1-r2.md 5d1c178d16b2 is SIGNED and binding for S1 (gate/ exception exactly as ruled 23:25: five SessionLease literals only, no gate/ logic, diff --stat in the PR body). Claude, base integration, branch task-3870-s1-fold-list, normal slot, cap 200; clean review and Joe''s own merge.'
+  created_at: 2026-12-10T06:23:18.234211297Z
+  modified_at: 2026-12-10T06:23:18.234211297Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
