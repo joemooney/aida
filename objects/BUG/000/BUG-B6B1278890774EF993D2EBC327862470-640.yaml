@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T21:19:10.424758248Z
+modified_at: 2026-12-10T21:22:30.272261089Z
 req_type: Bug
 tags:
 - containment
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:32977e01
 - deferred-comment:finding-hash:3beab985
 - deferred-comment:finding-hash:40b4b095
+- deferred-comment:finding-hash:424f1870
 - deferred-comment:finding-hash:43c4660d
 - deferred-comment:finding-hash:4ec91480
 - deferred-comment:finding-hash:5e48cf5a
@@ -1127,6 +1128,20 @@ comments:
   created_at: 2026-12-10T21:19:10.424753903Z
   modified_at: 2026-12-10T21:19:10.424753903Z
   session_id: 01a2619871a9
+- id: 01a261d6-1700-7e51-9f9c-7075acaa28f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:424f1870
+
+    from-review:PR-5680
+    Reviewed sha: 5a86e775cacd64e2009ca9a55211d98602460358
+
+    The launch check ignores a hook entry's `args` field, so a command outside the closed grammar is accepted. HookEntry (aida-cli-lib/src/contained_boundary.rs, struct after claude_config_deny_paths) deserializes only `command`; unknown fields are dropped, although its doc says 'any other shape refuses the launch'. The installed Claude Code (2.1.341) has an exec form: its hook schema text reads 'Argument list for exec form. When present, `command` is resolved as an executable and spawned directly with these arguments, no shell.' Claimed criterion: 'a contained launch accepts only a closed hook-command grammar', where every argument is a literal without `/` and a program outside every root may not take arguments.
+    Input: {"type":"command","command":"/usr/bin/timeout","args":["5","tools/x.sh"]} in .claude/settings.json. Expected: refused, as the shell spelling `/usr/bin/timeout 5 tools/x.sh` is. By source reading: accepted as a program without arguments, and tools/x.sh is not denied.
+    Not worse than main cb3da0fa79e, which reads no hook commands; it needs a project settings file already using that form (no AIDA Claude template does), and the seat cannot edit the settings. Fix: refuse a command hook carrying `args` (and any `shell` other than bash), with a test row. It is small enough to go in the same round as the test fix.
+  created_at: 2026-12-10T21:22:30.272257034Z
+  modified_at: 2026-12-10T21:22:30.272257034Z
+  session_id: 01a261d24d69
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
