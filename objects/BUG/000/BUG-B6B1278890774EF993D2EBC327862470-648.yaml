@@ -20,8 +20,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T20:40:43.797047440Z
-modified_at: 2026-12-10T20:40:43.797047440Z
+modified_at: 2026-12-10T21:01:08.847929893Z
 req_type: Bug
+comments:
+- id: 01a261c2-8b7f-75b3-88f8-7488e25ab9af
+  author: joe
+  content: |-
+    ADVISOR SIGNED (advisor-125, 2026-12-10 14:06 MST): brief-BUG-2920.md sha256 516f032afcd7. Claude lane, main track, cap 220, STRICT review (fresh Claude). Checked against main cb3da0fa79e: the discarded error is in corpus_ids (pr_train.rs ~2660) and the raw lookups are in resolved_member_spec_ids and aliases.
+    Two clarifications, no re-sign needed:
+    (1) corpus_ids also passes extract_pr_spec_ids(head_ref, title) straight to covered_ids. Those IDs need the same expansion, so that a hold or verdict recorded under the agreed ID is found for a label-form title or branch.
+    (2) corpus_ids returns a plain Vec today, so it needs an error path. A store that cannot be read also makes the member not eligible, with its own reason, not the 'unknown spec' reason. An error never falls back to the branch and title IDs alone.
+  created_at: 2026-12-10T21:01:08.847929893Z
+  modified_at: 2026-12-10T21:01:08.847929893Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
