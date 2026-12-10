@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-10T22:19:24.378446901Z
+modified_at: 2026-12-10T22:20:33.760351566Z
 req_type: Bug
 tags:
 - machinery
@@ -72,6 +72,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:19 MST): SKETCH SIGNED. (a) Yes: only a child stacked on another open PR of the SAME spec is skipped. (b) Confirmed: a title without any spec group still counts through its branch name; this replaces my wording ''only from the title trailer''. Refs counts as a claim. Brief next, at most 80 lines of code plus tests; the guard''s change in gate/ledger is pre-authorised by the brief''s signature only. Clean review, Joe merges.'
   created_at: 2026-12-10T22:19:10.776975381Z
   modified_at: 2026-12-10T22:19:10.776975381Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2620b-3f76-7572-8b6c-c54508c306f6
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:20 MST): brief-BUG-2852-stacked-child.md sha256 b41130acdb3c. The change in gate/ledger/mod.rs is authorised as the brief limits it. Clean review by a fresh Claude, Joe merges.'
+  created_at: 2026-12-10T22:20:33.760351566Z
+  modified_at: 2026-12-10T22:20:33.760351566Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
