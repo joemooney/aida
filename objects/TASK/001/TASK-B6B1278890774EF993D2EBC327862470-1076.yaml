@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T09:54:21.204850767Z
+modified_at: 2026-12-10T10:30:44.886445028Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -838,6 +838,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-10T09:26:35.728732499Z
   modified_at: 2026-12-10T09:26:35.728732499Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f81-6495-7f40-9dc1-bcdd6e1f7b8a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 03:42 (principle for #5631 r1; the lane is still running, so its brief is NOT patched): the review at mid-lane head cbc1725c75e (by review-watch) found a data-loss-class gap. The round retains a backslash-bearing additive spelling only when the lookup hits ELOOP. A link replaced by a REAL disjoint directory after mount succeeds on strict lookup without ELOOP, so retains() returns false. Main 29198a71807 and integration 3e54b52be55 retain BEFORE lookup on any decoded backslash. RULE: retain on ANY backslash-bearing additive or legacy spelling, regardless of the lookup outcome, as main does; this follows from the signed brief''s ''doubt retains''. At the lane''s FINAL head: if the gap is closed, a fresh clean review (codex reserve, cross-vendor) decides. If it is still open, this was the one fix round, so #5631 does NOT merge (data-loss class in deletion-safety code). Then I choose between a shrink and closing with the branch kept.'
+  created_at: 2026-12-10T10:30:44.886445028Z
+  modified_at: 2026-12-10T10:30:44.886445028Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
