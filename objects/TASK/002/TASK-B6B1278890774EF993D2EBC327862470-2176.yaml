@@ -26,11 +26,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-10T22:55:38.790963272Z
+modified_at: 2026-12-10T22:58:37.331449060Z
 req_type: Task
 tags:
 - ci
 - gitlab
+comments:
+- id: 01a2622e-176d-7751-9a0f-1c6a5468d3fd
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 16:03 MST): SKETCH SIGNED, approved. Conditions: (1) the step runs in its own session (start_new_session), and the adapter signals only that process group, checked against its own child that it has not reaped yet; the guard gets its own group, and is killed on its 20-second limit. (2) The repository check of GDMA_STEP_GUARD is made on the fully resolved path, so a symbolic link to the outside is refused. (3) An empty value counts as not set; an invalid value is refused by name before the first step. (4) A step that ended by itself while the guard ran keeps its own result, unless the guard refused. (5) At most 200 changed lines with tests. (6) INTEGRATION track, after PR 5689, because both edit run-upstream.py. (7) Write the acceptance as numbered points, not as open boxes, or the landing does not complete the spec. Normal review. Last of the seven.'
+  created_at: 2026-12-10T22:58:37.331449060Z
+  modified_at: 2026-12-10T22:58:37.331449060Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2622d-0f28-7b43-bb11-38b92463dd8c
   author: joe
