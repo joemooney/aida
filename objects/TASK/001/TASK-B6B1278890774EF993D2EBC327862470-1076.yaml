@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-09T21:00:47.066675455Z
+modified_at: 2026-12-10T03:04:38.821785223Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -601,6 +601,13 @@ comments:
   created_at: 2026-12-09T21:02:10.603800970Z
   modified_at: 2026-12-09T21:02:10.603800970Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25de8-f97a-7aa2-9204-3175e48f15d7
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 20:22 MST on the S1b-1 brief .aida/tmp/brief-TASK-3793-S1b1.md (c366784994f7): SIGNED. Items 1-4 match the 11:50/13:25/13:28 rulings, DOUBT RETAINS, still dead code, with a must-fail per item that checks which test panicked. One clarification: the lane sandbox may not be able to create a bind mount. If it cannot, the real-bind test is marked ignored-with-reason in the lane and the PR says so. The integration seat (or the advisor via the deputy) then runs it ONCE on the dell1 HOST against the PR head, and pastes the output on the PR BEFORE the merge into integration. That one recorded real run is still required. Claude opus, base integration, cap 200, clean independent review, one fix round.'
+  created_at: 2026-12-10T03:04:38.821785223Z
+  modified_at: 2026-12-10T03:04:38.821785223Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
