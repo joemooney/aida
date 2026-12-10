@@ -13,12 +13,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-11-30T17:49:19.439131819Z
+modified_at: 2026-12-10T22:05:56.145869238Z
 req_type: Task
 tags:
 - from-implementer:TASK-3702
 - kind:deviation
 - severity:minor
+comments:
+- id: 01a261fd-daf1-7352-9266-173937959006
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL. A lane on the integration track without --base starts from main but opens its PR against integration. About 15 lines where queue_cmd/work.rs resolves the base.'
+  created_at: 2026-12-10T22:05:56.145869238Z
+  modified_at: 2026-12-10T22:05:56.145869238Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
