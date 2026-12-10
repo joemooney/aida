@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T09:06:47.954932449Z
+modified_at: 2026-12-10T09:09:00.284609003Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1191,6 +1191,13 @@ comments:
   created_at: 2026-12-10T09:06:47.954928108Z
   modified_at: 2026-12-10T09:06:47.954928108Z
   session_id: 01a25f31366e
+- id: 01a25f36-8cfc-7b21-b677-25c072ab66bb
+  author: dirtlab
+  content: 'Round 2 published: PR 5620 head fa9c9bbca80 (amended a0f7c872186 to add the store-writer inventory rows check-ci-fast named). make check-ci-fast rc=0 (48 gates). The mutant (intent_writer_defers -> false) re-run on the final code fails the fixture with 3 early attempts against 2. Deferred per ruling: findings 3, 4 (now observed: one ID-allocation push per create precedes the receipt), 6, 7.'
+  created_at: 2026-12-10T09:09:00.284609003Z
+  modified_at: 2026-12-10T09:09:00.284609003Z
+  session_id: 01a25efbe5c9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
