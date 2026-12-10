@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T16:05:25.163545888Z
+modified_at: 2026-12-10T16:05:43.460102840Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -321,6 +321,13 @@ comments:
   created_at: 2026-12-10T16:05:25.163545888Z
   modified_at: 2026-12-10T16:05:25.163545888Z
   session_id: 01a2602e-b0fd-76f1-a35e-09d6a08d9c8a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260b4-1271-73d2-9522-ea80207fb51b
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 09:12 MST on the integration seat''s RE-SLICE SKETCH: SIGNED as posted. S1a record-only: lease-only fold list, binding untouched; an old-binary drop loses fold authority and fails closed; spec-key entries; max 8 with the 16384-byte test at 8/9; the same grant ID revalidated right before the lease rename (closes finding 1); persist-or-refuse on every early-return path; output says it reserves nothing; real pickup-to-lease tests with 4 named mutants; starts from 7adacdc3b00 minus the binding change. S1b sits behind the project knob [lanes] fold_ownership (default false, the old behaviour; flipped only after promotion and a runner restart): S1b-1 same-clone lock plus review and direct-launch routes by key; S1b-2 cross-clone claims bound to the lease generation; S1b-3 open change via the forge adapter plus body refs, refusing on unknown. FORK ruled: S2 (publication) WAITS for all of S1b, because publishing a folded completion without proven ownership would credit work that another lane could also hold. Each slice: integration track, Claude lane, 200 real lines, CLEAN review with a CODEX reserve reviewer, Joe merges any gate/ change. The brief for S1a comes to the advisor for its hash signature.'
+  created_at: 2026-12-10T16:05:43.460102840Z
+  modified_at: 2026-12-10T16:05:43.460102840Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
