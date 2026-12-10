@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T15:50:48.271270886Z
+modified_at: 2026-12-10T15:51:13.711663706Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1245,6 +1245,13 @@ comments:
   created_at: 2026-12-10T15:50:48.271270886Z
   modified_at: 2026-12-10T15:50:48.271270886Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a260a6-ccf5-7021-b385-108cbf6ca87e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 08:55 MST, close-out under the JOE DECISION (option 1, 03:05): (a) #5620 stays CLOSED and its branch may be deleted after 7 days; no rework. (b) RETIRED, no lanes: A1 automatic publication, A2, slice 2''s publication, and both local setup-command slices (aida msg setup covers machine setup). (c) KEPT on main unchanged: #5385 (marked inbox) and #5364 (per-message lock). (d) STORY-3586 closes as COMPLETED with its scope narrowed to what landed plus the documented manual route (work sends aida msg; a home seat files the spec in its own words; nothing from work writes the store). The product seat sets the status with an evidence comment naming #5385, #5364 and the route doc. Any open draft or child spec for the retired slices is rejected with a pointer to this ruling.'
+  created_at: 2026-12-10T15:51:13.711663706Z
+  modified_at: 2026-12-10T15:51:13.711663706Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
