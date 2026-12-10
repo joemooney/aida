@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T21:09:20.621334019Z
+modified_at: 2026-12-10T21:13:27.049424544Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -43,6 +43,7 @@ tags:
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b7d3b603
 - deferred-comment:finding-hash:b9f99412
+- deferred-comment:finding-hash:ba89a953
 - deferred-comment:finding-hash:cc8827d4
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:d1e44560
@@ -1369,6 +1370,18 @@ comments:
   modified_at: 2026-12-10T21:09:20.621334019Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261cd-cd09-7e01-9964-242640ef157c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba89a953
+
+    from-review:PR-5678
+    Reviewed sha: 5ae1dda0e51cb046d3251df841dc71dbce500364
+
+    comm_of (aida-core/src/worktree_holders.rs) escapes control and non-ASCII bytes but not parentheses or commas, so a comm such as `x), pid 1 (init` (15 bytes) makes uninspectable_reason read as two list entries on one line. It only affects the displayed reason: the overlay is retained either way and no line can be forged. Quote the comm or also escape '(' , ')' and ',' when S1b-2b-2 touches this reason.
+  created_at: 2026-12-10T21:13:27.049419922Z
+  modified_at: 2026-12-10T21:13:27.049419922Z
+  session_id: 01a261cb82f2
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
