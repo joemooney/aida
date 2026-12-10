@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 10f00ce595148ce224e2a1b43936637ac0590c95
 
   Update the comments at aida-cli-lib/src/gate/unset_mode.rs:216–219 and :572–573. Loading protected paths and withdrawing drain now also apply to explicit modes, including when the project drain default is off.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T05:10:05.243637650Z
-modified_at: 2026-12-10T22:00:44.062379709Z
+modified_at: 2026-12-10T22:01:01.409168397Z
 req_type: Task
 tags:
 - carried-from:TASK-3976
@@ -37,6 +37,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a261f9-5ae1-71e1-a4ad-af042876b18a
+  author: joe
+  timestamp: 2026-12-10T22:01:01.409154740Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 10f00ce595148ce224e2a1b43936637ac0590c95
   branch: pr-4906
