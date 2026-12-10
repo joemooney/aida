@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-10T19:50:43.642073381Z
+modified_at: 2026-12-10T21:42:27.695081443Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -353,6 +353,17 @@ comments:
   created_at: 2026-12-10T19:50:43.642073381Z
   modified_at: 2026-12-10T19:50:43.642073381Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e8-5d3f-7c80-9202-68cb6a5baa47
+  author: joe
+  content: |-
+    EVIDENCE INSTEAD OF A SKETCH, BUG-2803 (product, 2026-12-10 14:45 MST; not a lane instruction).
+    Counted on dell1 in all lane logs changed since 2026-12-06 12:00: 557 logs, 316 in which the host committed a lane's pending work (the situation of this bug), 365 with fast_gate=pass. "cannot bind fast gate", "could not inspect clean lane" and "did not finish within" appear in one of them only, the log of this spec's own lane, and there not as an error of that lane. The last real failure I found is TASK-4277 on 2026-12-05 19:57. Before that they came several times a day.
+    LIMIT: I do not know which change stopped it. The code path is still on main (lane_fast_gate.rs: `snapshot` gives this error whenever the clone probe is not Known), so it can come back. Nothing is lost when it does: `aida ship --from-seat` published the intact commit every time.
+    PROPOSED RULING: the same as BUG-2724. No sketch and no lane until the failure is seen again; the branch bug-2803-fast-gate-bind stays. If it returns, the first step is one line that reports WHY the probe failed (today `_ => bail!` drops the reason), before any receipt or rebind design. Four rounds on #5239 grew to +545 lines around a cause that was never recorded.
+  created_at: 2026-12-10T21:42:27.695081443Z
+  modified_at: 2026-12-10T21:42:27.695081443Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
