@@ -1182,6 +1182,29 @@ comments:
   modified_at: 2026-12-10T22:38:05.153240694Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2621c-035a-79e3-acdc-e97b6a2a1f09
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 74ef0505acb9ce05b971b95a39fe37f9da5ca22d (PR 5680, fix round r1; 105 changed lines in the round's commit)
+
+    Acceptance evidence
+    - Finding 1: three launch tests with assert_exact_denies (missing in-root script; in-root alias of an outside program; outside path resolving in-root). All pass on the unmutated code, so no bug was found. Each named source mutant was run alone and fails its own test; outputs are in the PR body. Mutant (b) also fails test (a), as expected.
+    - Finding 2: an entry with `args` present (empty and null too) or a `shell` other than "bash" refuses the launch. No hook in aida-core/templates/settings.json uses either field (22 hooks checked).
+
+    Probe findings
+    - Cross-reference: the field names and "bash" compare exactly, case-sensitively.
+    - Format: JSON null counts as present. A non-string `shell` refuses.
+    - Multiplicity: the check runs on every hook entry in both settings files, before the `command` filter, so an entry without `command` refuses too.
+    - Authority: the change only adds refusals; no grant changed and no existing test was edited.
+
+    Gates: targeted run 188 passed rc=0 with bug_2381_unpinned_contained_cwd skipped (known lane-sandbox failure, red without the skip); ci-guards 56 passed; fmt, ratchets and structural guards OK; make check-ci-fast rc=0.
+
+    Residual risks, not in this round: (i) the in-root middle link of a symlink chain is not denied; (ii) no test on renaming a parent directory of a denied script; (iii) env.PATH in project settings can change which `aida` a bare hook runs. Host hooks are not claimed to be fully protected. BUG-2911 stays open.
+  created_at: 2026-12-10T22:38:52.762730092Z
+  modified_at: 2026-12-10T22:38:52.762730092Z
+  session_id: 01a261e72294
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
