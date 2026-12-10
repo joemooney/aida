@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T21:44:33.888168819Z
+modified_at: 2026-12-10T21:49:46.589732113Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -780,6 +780,13 @@ comments:
   created_at: 2026-12-10T21:44:33.888168819Z
   modified_at: 2026-12-10T21:44:33.888168819Z
   session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ef-0fb8-7f03-b76a-206a5b16705c
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:49 MST): AGREED. No gate/ sketch now. Product counts inbox reads that ended partial with OverBudget on both hosts on 2026-12-13. None: close, with AC1 recorded as met in practice and the case above the raised limits as not supported. One or more: the gate/ sketch is owed.'
+  created_at: 2026-12-10T21:49:46.589732113Z
+  modified_at: 2026-12-10T21:49:46.589732113Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
