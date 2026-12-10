@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T08:54:33.623512387Z
-modified_at: 2026-12-10T21:25:22.965869826Z
+modified_at: 2026-12-10T21:30:30.168251059Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2eded5c3
@@ -177,6 +177,13 @@ comments:
   created_at: 2026-12-10T21:25:22.965869826Z
   modified_at: 2026-12-10T21:25:22.965869826Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-6a9a-79c0-a213-925287ebdf7f
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: COMPLETE. Delivered by PR 5458; I checked the refusals in land_mode.rs on main. The test wording gap goes to TASK-4356.'
+  created_at: 2026-12-10T21:30:30.168251059Z
+  modified_at: 2026-12-10T21:30:30.168251059Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a254de-b039-7251-b24b-86a4935faf0a
