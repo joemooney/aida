@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T07:41:23.550327816Z
+last_run: 2026-12-10T07:48:16.710647490Z
 last_by:
   seat: advisor
   session: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   vendor: claude
 result: done
-note: '[STUCK-REWORK] #5620 has changes requested at b50c3dcc (round 1) and no lane or session on it for 203 min -> route rework of #5620 to a lane; [STUCK-REWORK] #5627 has changes requested at 33604a4b (round 1) and no lane or session on it for 39 min -> route rework of #5627 to a lane'
-due_since: 2026-12-10T07:41:13.222359942Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-10T07:41:13Z
-  job: throughput-guard
-  error: '[STUCK-REWORK] #5620 has changes requested at b50c3dcc (round 1) and no lane or session on it for 203 min -> route rework of #5620 to a lane; [STUCK-REWORK] #5627 has changes requested at 33604a4b (round 1) and no lane or session on it for 39 min -> route rework of #5627 to a lane'
