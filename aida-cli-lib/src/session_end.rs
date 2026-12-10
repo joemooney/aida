@@ -1225,9 +1225,11 @@ pub(crate) fn session_end_with_discard_unpushed(
     };
     let merge_only = clone_facts
         .as_ref()
-        .filter(|facts| !discard_unpushed && facts.unpushed == 1 && facts.dirty.is_empty())
+        .filter(|facts| !discard_unpushed && facts.dirty.is_empty())
         .and_then(|_| crate::seat_clone::merge_only_proof(&project_root, &target))
-        .filter(|proof| Some(&proof[0]) == recovery_head.as_ref());
+        .filter(|proof| Some(&proof[0]) == recovery_head.as_ref())
+        // All local history is reachable from the merge, so one missing commit must be the merge.
+        .filter(|_| matches!(merge_only_remote_missing(&project_root, &target), Ok(1)));
 
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
@@ -1721,7 +1723,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-2325 | ai:codex
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
-    if merge_only.is_none() && has_worktree && !tree_missing {
+    if let Some(proof) = &merge_only {
+        recheck_merge_only_end(&project_root, &target, proof)?;
+    } else if has_worktree && !tree_missing {
         guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
@@ -2092,6 +2096,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // A retirement no branch consumed (the tree was left in place) reopens.
     // trace:STORY-1843 | ai:claude
     crate::mail_retention::reopen_quietly(retirement);
+    if let Some(proof) = &merge_only {
+        recheck_merge_only_end(&project_root, &target, proof)?;
+    }
     // R3-F1: the final quiet check refused after the retirement committed:
     // mail landed in the tree since (a late writer, a hook, a clone writer).
     // The tree is kept, its mail reopened, and the session does NOT end: the
@@ -2518,11 +2525,11 @@ pub(crate) fn finish_session_end_store_and_shell_cleanup(
 
 /// Test-only pause inside `session end`, so an integration test can start a
 /// process in the worktree between two steps and prove the in-flow holder
-/// rechecks catch it. Active only in debug builds, and only when
+/// rechecks catch it. Active only in debug builds or unit tests, and only when
 /// `AIDA_TEST_SESSION_END_PAUSE_AT` names `stage`: it then creates `paused`
 /// in `AIDA_TEST_SESSION_END_PAUSE_DIR` and waits (up to 60s) for `resume`.
 // trace:BUG-1986 | ai:claude
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 fn session_end_test_pause(stage: &str) {
     if std::env::var("AIDA_TEST_SESSION_END_PAUSE_AT")
         .ok()
@@ -2544,7 +2551,7 @@ fn session_end_test_pause(stage: &str) {
 }
 
 // trace:BUG-1986 | ai:claude
-#[cfg(not(debug_assertions))]
+#[cfg(not(any(debug_assertions, test)))]
 fn session_end_test_pause(_stage: &str) {}
 
 /// Drop the session's own runtime symlinks (`.aida-store` and the links
@@ -2774,9 +2781,30 @@ pub(crate) fn leaked_to_terminate_targets(
 #[path = "tests/bug_1986_teardown_recheck_tests.rs"]
 mod bug_1986_teardown_recheck_tests;
 
-fn report_merge_only_end(main: &std::path::Path, lease: &SessionLease, proof: &[String; 4]) {
+// trace:BUG-2868 | ai:codex
+fn merge_only_remote_missing(main: &std::path::Path, lease: &SessionLease) -> Result<u64> {
+    crate::seat_clone::remote_missing_commits(main, &lease.worktree_path, true, &lease.branch)
+}
+
+fn recheck_merge_only_end(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    proof: &[String; 5],
+) -> Result<()> {
+    let clean = matches!(crate::seat_clone::probe(main, &lease.worktree_path),
+        crate::seat_clone::Probe::Known(facts) if facts.dirty.is_empty());
+    anyhow::ensure!(
+        clean
+            && matches!(merge_only_remote_missing(main, lease), Ok(0 | 1))
+            && crate::seat_clone::merge_only_proof(main, lease).as_ref() == Some(proof),
+        "The session was NOT ended: the merge-only snapshot changed or could not be verified."
+    );
+    Ok(())
+}
+
+fn report_merge_only_end(main: &std::path::Path, lease: &SessionLease, proof: &[String; 5]) {
     use aida_core::toml_quote::toml_string as quote;
-    let [merge, tree, first, second] = proof;
+    let [merge, tree, first, second, _] = proof.each_ref().map(|id| quote(id));
     let clone = lease.worktree_path.display();
     let Some(name) = lease.worktree_path.file_name() else {
         return;
@@ -2784,8 +2812,8 @@ fn report_merge_only_end(main: &std::path::Path, lease: &SessionLease, proof: &[
     let dir = main.join(".aida/salvage").join(name);
     let note = dir.join("merge-only-note.toml");
     let body = format!(
-        "merge = {merge:?}\nparents = [{first:?}, {second:?}]\ntree = {tree:?}\nbranch = {}\nlease_id = {}\nrecorded_at = {:?}\n",
-        quote(&lease.branch), quote(&lease.id), chrono::Utc::now().to_rfc3339()
+        "merge = {merge}\nparents = [{first}, {second}]\ntree = {tree}\nbranch = {}\nlease_id = {}\nrecorded_at = {}\n",
+        quote(&lease.branch), quote(&lease.id), quote(&chrono::Utc::now().to_rfc3339())
     );
     let result = std::fs::create_dir_all(dir).and_then(|()| aida_core::write_atomic(&note, body));
     let detail = match result {

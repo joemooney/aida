@@ -21,9 +21,14 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
         return;
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
-    for case in "merge extra dirty stash single conflict tag".split_whitespace() {
+    for case in "merge extra dirty stash single conflict tag unpublished-parent modified-tree late-branch detached published".split_whitespace() {
         let (fx, id) = (fixture(), "c0ffee002868");
-        let trust = [("AIDA_TRUST_PID_NAMESPACE", Some("1"))];
+        let late = matches!(case, "late-branch" | "detached" | "published");
+        let trust = [
+            ("AIDA_TRUST_PID_NAMESPACE", Some("1")),
+            ("AIDA_TEST_SESSION_END_PAUSE_AT", late.then_some("before-teardown")),
+            ("AIDA_TEST_SESSION_END_PAUSE_DIR", fx.root.to_str()),
+        ];
         let _env = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &trust);
         let clone = seat(&fx, "s7c", id);
         let git = |args: &[&str]| seat_git(&clone, args);
@@ -33,12 +38,23 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
         std::fs::write(clone.join("README.md"), source).unwrap();
         git(&["commit", "-qam", "source"]);
         seat_git(&fx.main, &["push", "-q", "origin", "main"]);
-        git(&["push", "-q", "origin", "feat"]);
+        if case == "unpublished-parent" {
+            seat_git(&fx.main, &["fetch", "-q", clone.to_str().unwrap(), "feat:local-only"]);
+        } else {
+            git(&["push", "-q", "origin", "feat"]);
+        }
         git(&["fetch", "-q", "origin"]);
         let p1 = git(&["rev-parse", "HEAD"]);
         let p2 = git(&["rev-parse", "origin/main"]);
         let mt = "alias.mt=!f() { git merge-tree --write-tree \"$@\" | head -n1; }; f";
-        let tree = git(&["-c", mt, "mt", &p1, &p2]);
+        let mut tree = git(&["-c", mt, "mt", &p1, &p2]);
+        if case == "modified-tree" {
+            assert_eq!(git(&["merge-tree", "--write-tree", &p1, &p2]), tree);
+            seat_commit(&clone, "intentional-merge-edit");
+            let modified = git(&["rev-parse", "HEAD^{tree}"]);
+            assert_ne!(tree, modified);
+            tree = modified;
+        }
         let mut commit = vec!["commit-tree", &tree, "-p", &p1, "-m", "fixture merge"];
         if case != "single" {
             commit.extend(["-p", &p2]);
@@ -66,14 +82,41 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
         let name = clone.file_name().unwrap();
         let salvage = fx.main.join(".aida/salvage").join(name);
         let note = salvage.join("merge-only-note.toml");
-        let result = end_session(id, false);
+        let cargo_target = target_dir(&fx, &clone);
+        std::fs::create_dir_all(&cargo_target).unwrap();
+        let base = pinned_base(&fx.main, &clone).unwrap();
+        let result = std::thread::scope(|scope| {
+            if late {
+                scope.spawn(|| {
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                    while !fx.root.join("paused").exists() {
+                        assert!(std::time::Instant::now() < deadline, "{case}: end never paused");
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                    }
+                    match case {
+                        "late-branch" => {
+                            let side = git(&["commit-tree", &tree, "-p", &p1, "-m", "late work"]);
+                            git(&["branch", "late-work", &side]);
+                        }
+                        "detached" => drop(git(&["checkout", "-q", "--detach", &head])),
+                        "published" => drop(git(&["push", "-q", "origin", "feat"])),
+                        _ => unreachable!(),
+                    }
+                    std::fs::write(fx.root.join("resume"), "").unwrap();
+                });
+            }
+            end_session(id, false)
+        });
         assert!(!canary.exists() && clone.is_dir(), "{case}: {result:?}");
-        let ended = case == "merge";
+        assert_eq!(pinned_base(&fx.main, &clone).as_deref(), Some(base.as_str()), "{case}");
+        assert!(cargo_target.is_dir(), "{case}");
+        let ended = matches!(case, "merge" | "published");
         let revoked = read_grant(&grant).unwrap().revoked_at.is_some();
         let state = (lease.exists(), revoked, note.exists(), result.is_ok());
         assert_eq!(state, (!ended, ended, ended, ended), "{case}: {result:?}");
         if let Err(err) = result {
-            assert!(err.to_string().contains("commit(s) reachable from HEAD or local branches that no remote has. The session was NOT ended;"), "{case}: {err}");
+            let reason = if late { "the merge-only snapshot changed" } else { "commit(s) reachable from HEAD or local branches that no remote has" };
+            assert!(err.to_string().contains(reason), "{case}: {err}");
         } else {
             assert_eq!(git(&["rev-parse", "HEAD"]), head);
             let expected = format!("merge = {head:?}\nparents = [{p1:?}, {p2:?}]\n");

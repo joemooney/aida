@@ -1657,7 +1657,7 @@ fn probe_run(
 
 // trace:BUG-2868 | ai:codex
 const MERGE_ONLY_PROOF: &str = r#"set -eu
-branch=$(git symbolic-ref HEAD); test "$branch" = "$1"
+branch=$(git symbolic-ref --no-recurse HEAD); test "$branch" = "$1"
 for path in info/grafts shallow logs/refs/stash; do
     test ! -e "$GIT_DIR/$path" && test ! -L "$GIT_DIR/$path" || exit 1
 done
@@ -1665,23 +1665,26 @@ refs=$(git for-each-ref refs/stash refs/replace); test -z "$refs"
 commit=$(git log -1 --format='%H %T %P' HEAD --)
 set -- $commit; test "$#" -eq 4 && test "$3" != "$4" || exit 1
 extra=$(git rev-list --exclude='refs/remotes/*' --all --not "$3" "$4"); test "$extra" = "$1"
-contains=$(git for-each-ref --contains "$1" --format='%(refname)'); test "$contains" = "$branch"
+contains=$(git for-each-ref --contains "$1" --format='%(refname)')
+test "$(printf '%s\n' "$contains" | sed '/^refs\/remotes\//d')" = "$branch"
+refs=$(git for-each-ref --format='%(refname) %(objectname) %(symref)')
+snapshot=$(printf '%s\n' "$refs" | sed '/^refs\/remotes\//d' | git hash-object --stdin)
 format=$(git rev-parse --show-object-format); ln -s "$GIT_DIR/objects" /tmp/merge-proof-input
 unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE; git init -q --bare --template= --object-format="$format" /tmp/merge-proof
 GIT_ATTR_SOURCE=$(git -C /tmp/merge-proof hash-object -w -t tree /dev/null)
 export GIT_ATTR_SOURCE GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/merge-proof-input GIT_ATTR_NOSYSTEM=1
 if ! merged=$(git -C /tmp/merge-proof -c core.attributesFile=/dev/null merge-tree --write-tree "$3" "$4"); then exit 1; fi
 test "$(printf '%s\n' "$merged" | sed -n '1p')" = "$2"
-printf '%s\n' "$commit"
+printf '%s %s\n' "$commit" "$snapshot"
 "#;
-pub(crate) fn merge_only_proof(main: &Path, seat: &SessionLease) -> Option<[String; 4]> {
+pub(crate) fn merge_only_proof(main: &Path, seat: &SessionLease) -> Option<[String; 5]> {
     let clone = &seat.worktree_path;
     let branch = format!("refs/heads/{}", seat.branch);
     let args = ["-c", MERGE_ONLY_PROOF, "aida-merge-proof", &branch].map(std::ffi::OsStr::new);
-    let bytes = run_sandboxed_until(clone, main, "sh", &args, 260, ship_cleanup_cap(None)).ok()?;
+    let bytes = run_sandboxed_until(clone, main, "sh", &args, 325, ship_cleanup_cap(None)).ok()?;
     let output = std::str::from_utf8(&bytes).ok()?;
     let ids: Vec<_> = output.split_whitespace().collect();
-    let ids: [&str; 4] = ids.try_into().ok()?;
+    let ids: [&str; 5] = ids.try_into().ok()?;
     let valid = ids.into_iter().all(is_full_oid);
     valid.then(|| ids.map(String::from))
 }
