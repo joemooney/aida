@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T22:54:47.843206204Z
+modified_at: 2026-12-10T22:54:56.744883432Z
 req_type: Bug
 tags:
 - containment
@@ -1211,6 +1211,24 @@ comments:
   created_at: 2026-12-10T22:46:28.826292627Z
   modified_at: 2026-12-10T22:46:28.826292627Z
   session_id: 01a261e72294
+- id: 01a2622a-b7f3-7340-865b-bb6d6b66145e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5680):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 74ef0505acb9
+    Recorded: 2026-12-10T22:33:46.738542735+00:00
+    Findings:
+    1. Two fail-closed refusals of the new hook grammar have no test that fails when they are removed (containment code, ADR-76). The production code is correct in both; the fix is test rows only.
+    (a) Shell metacharacters. hook_command_script refuses any of "$`\;|&<>(){}*?[" (contained_boundary.rs, the `(_, c) if c.is_control() || ...` arm). In bug_2911_grammar_refuses_every_other_form, only `$`, `*` and the newline are the sole reason a row refuses. Deleting `;`, `|` or `&` from that string leaves every row refused for another reason: "cd sub && $CLAUDE_PROJECT_DIR/x.sh" still fails because `cd` is not rooted, and the `>` rows still fail because an argument contains `/`. Input: `$CLAUDE_PROJECT_DIR/x.sh && make` (also `; make`, `| make`, and `aida x && make`). Expected and current: refused. With that character deleted: accepted as a script with literal arguments, and the host runs `make` on a Makefile the seat can write. The same gap holds for backquote, backslash, `<`, `>`, `(`, `)`, `{`, `}`, `?` and `[`. Fix: one row per character on an otherwise accepted command, for example `$CLAUDE_PROJECT_DIR/x.sh && make`, `... ; make`, `... | make`, `... `make``, `... <f`, `... >f`, `... (a`, `... a)`, `... {a`, `... a}`, `... a?`, `... [a`, `... a\\b`, plus `aida x && make`; assert the error names the character.
+    (b) A missing hook script whose path no rule can express. In claude_config_deny_paths, `if target.is_none() || root_rule_path(&script).is_some()` pushes a missing `..` spelling so that the later check refuses the launch. Dropping `target.is_none() ||` makes `$CLAUDE_PROJECT_DIR/sub/../tools/later.sh` (file absent) launch with no deny, so the seat can create the script the host runs. The existing `..` case uses a script that exists, and the new missing-script test uses an expressible path, so neither covers it. Fix: one launch test expecting the 'cannot express a deny rule' refusal.
+    Evidence: (a) from a Python port of the grammar run over the test table with each character removed, (b) from reading the source. The Rust mutants were not run (reviewer policy). Main 66e3e07ab82 has no hook grammar, so this PR introduces both untested paths. Previous reviewed head 5a86e775cac: yes, both gaps were already there and round 1 did not name them.
+    2. The PR body was not updated for the fix commit 74ef0505acb. The round 1 ruling (advisor-125, 14:26) asked for the three must-fail mutants and the check that aida-core/templates/settings.json uses neither `args` nor `shell` to be pasted there. The body has none of them, and its gates section still names 5a86e775cac. By source reading each of the three new tests fails under its named mutant, and the template uses neither field, so only the record is missing. Add both, and the gate results at the new head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T22:54:56.499164616Z
+  modified_at: 2026-12-10T22:54:56.499164616Z
+  session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
