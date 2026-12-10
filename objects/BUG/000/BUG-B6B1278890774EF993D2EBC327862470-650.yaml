@@ -1,0 +1,32 @@
+id: 01a2620e-43f7-7653-ae07-009334809e7d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-650
+agreed_id: BUG-2922
+title: GitLab adapter guard does not see package installs made through scripts/ci/apt-install.sh
+description: |
+  Deferred review finding 2f7236fd on BUG-2916 (PR 5676), given its own spec by the advisor on 2026-12-10.
+
+  Since PR 5676 the CI install steps call scripts/ci/apt-install.sh instead of apt-get. The GitLab adapter guard (ci/gdma/run-upstream.py, `validate_job`) refuses an install step whose name is not in INSTALL_STEPS by matching only the words `sudo` and `apt-get`. The test test_every_current_package_install_is_mapped (tests/test_gdma_ci.py) picks its steps by the text `apt-get`. Neither sees an install made through the helper. If a later build step calls the helper under an unmapped name, the adapter runs it on the provisioned GitLab image instead of refusing first. Every current install step is mapped, so nothing is broken today.
+
+  ## Acceptance criteria
+  - [ ] The adapter refuses an unmapped step that runs scripts/ci/apt-install.sh, with the same "Unmapped upstream image installation step" error.
+  - [ ] test_every_current_package_install_is_mapped also checks the steps that call the helper, and fails if it finds no such step.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T22:23:51.799586113Z
+modified_at: 2026-12-10T22:23:51.799586113Z
+req_type: Bug
+tags:
+- ci
+- small
+- track:integration
+filed_at:
+  code_sha: d6b65513654c234ce07d8fdacf4578c2904b08b7
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cb3da0fa79e
+  vendor: claude
+  session: 01a26203-8b0a-7360-8fb2-c9b3fb594452
+  harness_version: 2.1.345 (Claude Code)
