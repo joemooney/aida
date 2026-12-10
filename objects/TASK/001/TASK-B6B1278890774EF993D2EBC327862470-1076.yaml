@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T04:37:24.993015112Z
+modified_at: 2026-12-10T05:51:11.910732079Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -616,6 +616,19 @@ comments:
   modified_at: 2026-12-10T03:04:52.852015598Z
   session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e81-7426-7752-8858-1401d9932e45
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d5a37ff6c77 (PR 5626, base integration). S1b-1 items 1 (decode-first grammar), 2 (symlinks resolved under a proven same-uid root with RESOLVE_BENEATH|NO_MAGICLINKS, EXDEV ascends one ancestor for podman l/<ID>) and 4 (Chain { this, ancestors }) are in; it is still dead code. Item 3 (bind roots via STATX_MNT_ID) is DEFERRED: all four items came to ~410 changed lines against the 200 cap. Item 3 is fully coded, with an always-run fake-mountinfo unit test and an unshare-gated real bind fixture, and passed here (34 passed, the real fixture SKIPPED because this lane gets EPERM from unshare -Urm). The patch is at .aida/tmp/TASK-3793-S1b1-full-with-bind-roots.patch in this seat. The dell1 real-bind run belongs to that slice.
+    Acceptance evidence: targeted worktree_lifecycle_gc 32 passed; fmt; ratchets --only-set; structural guards; make check-ci-fast (48 gates); aida-ci-guards 56; story_1888/1728 80 passed.
+    Must-fail: decode-first mutant fails at the GRAMMAR legacy-escapes assertion; dangling-backslash mutant fails with 'GRAMMAR: lowerdir=/x\134 accepted'; no-BENEATH mutant fails on the /esc row; an empty Chain is unrepresentable.
+    Probe findings: (1) a first mutant run was a stale cargo build (same mtime); re-run after touch. (2) A root-run gc treats every ancestor as same-uid, so only BENEATH and the candidate check bound the symlink root; absolute links always retain. (3) '..' components in a layer path are left to RESOLVE_BENEATH and the overlap check.
+    Residual risks: as listed in the PR body; the 229-line diff is 29 over the cap.
+  created_at: 2026-12-10T05:51:11.910732079Z
+  modified_at: 2026-12-10T05:51:11.910732079Z
+  session_id: 01a25e3d93c5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
