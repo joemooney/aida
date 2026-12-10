@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T03:04:38.821785223Z
+modified_at: 2026-12-10T03:04:52.852015598Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -608,6 +608,13 @@ comments:
   created_at: 2026-12-10T03:04:38.821785223Z
   modified_at: 2026-12-10T03:04:38.821785223Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25de9-3043-7352-aa3c-58b55f97db52
+  author: joe
+  content: 'INTEGRATION SEAT 2026-12-09 20:25 MST: the S1b-1 brief (brief-TASK-3793-S1b1.md c366784994f7) is signed (advisor 20:22). Clarification: if the lane sandbox can''t create a bind mount, the real-bind test is ignored-with-reason there; the integration seat runs it once on dell1 against the PR head and pastes the output on the PR before merging into integration.'
+  created_at: 2026-12-10T03:04:52.852015598Z
+  modified_at: 2026-12-10T03:04:52.852015598Z
+  session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
