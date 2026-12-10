@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-05T21:10:44.680942433Z
+modified_at: 2026-12-10T22:09:15.991685478Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -163,6 +163,13 @@ comments:
   modified_at: 2026-12-05T21:10:22.836893264Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26200-e792-7413-a45b-5a422f5aaf2b
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:09 MST): brief-TASK-3972-last.md sha256 6e079d5b058b (replaces 9d36fbeb93f8). My one change: when an unreadable login makes the runner use the exported key, it prints that too, because the key is billed. Which one wins stays Joe''s decision. Clean independent review.'
+  created_at: 2026-12-10T22:09:15.991685478Z
+  modified_at: 2026-12-10T22:09:15.991685478Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
