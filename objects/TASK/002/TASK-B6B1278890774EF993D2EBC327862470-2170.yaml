@@ -12,6 +12,17 @@ req_type: Task
 tags:
 - STORY-3502
 - throughput
+relationships:
+- rel_type: Child
+  target_id: 01a24783-a398-7760-ae6f-f91ef701ebdb
+  created_at: 2026-12-10T20:06:12.303750687Z
+history:
+- id: 01a26190-5f86-7082-805c-2376d28eaf04
+  author: joe
+  timestamp: 2026-12-10T20:06:21.318917142Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
