@@ -2021,6 +2021,7 @@ let app = {
   fileDiffSeq: 0,
   lineComments: [],
   lineCommentsLoaded: false,
+  lineCommentsLoadingSeq: null,
   lineCommentsWarning: null,
   lineCommentComposer: null,
   lineCommentDraft: "",
@@ -3321,22 +3322,24 @@ function renderPageVisibility() {
   if (isFiles) renderFilesView();
 }
 
+// trace:STORY-3673 | ai:codex
 async function loadLineComments(forceReload) {
   if (app.lineCommentsLoaded && !forceReload) return;
   const seq = ++app.lineCommentsSeq;
+  app.lineCommentsLoadingSeq = seq;
+  if (app.page === "files" && !app.selectedFilePath) renderFilesView();
   try {
     const res = await explorerApi("GET", "/api/line-comments");
     if (seq !== app.lineCommentsSeq) return;
     app.lineComments = Array.isArray(res.comments) ? res.comments : [];
     app.lineCommentsWarning = res.warning || null;
-    app.lineCommentsLoaded = true;
-    if (app.page === "files") renderFilesView();
   } catch (err) {
     if (seq !== app.lineCommentsSeq) return;
     app.lineCommentsWarning = `Could not load line comments: ${err.message}`;
-    app.lineCommentsLoaded = true;
-    if (app.page === "files") renderFilesView();
   }
+  app.lineCommentsLoadingSeq = null;
+  app.lineCommentsLoaded = true;
+  if (app.page === "files") renderFilesView();
 }
 
 async function submitLineComment(composer, body) {
@@ -3609,7 +3612,7 @@ function sortPrFileSummaryRows(rows, sortKey, sortDir) {
     if (sortKey === "path") return dir * cmpPath(a, b);
     if (sortKey === "additions") return (dir * (a.additions - b.additions)) || (b.churn - a.churn) || cmpPath(a, b);
     if (sortKey === "deletions") return (dir * (a.deletions - b.deletions)) || (b.churn - a.churn) || cmpPath(a, b);
-    if (sortKey === "churn") return (dir * (a.churn - b.churn)) || (b.confirmed - a.confirmed) || cmpPath(a, b);
+    if (sortKey === "churn") return (dir * (a.churn - b.churn)) || cmpPath(a, b);
     return (dir * (a.confirmed - b.confirmed)) || (b.highTotal - a.highTotal) || (b.churn - a.churn) || cmpPath(a, b);
   });
 }
@@ -3629,7 +3632,8 @@ function renderDiffstatBarHtml(additions, deletions, isBinary) {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-935 | ai:antigravity
-function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir) {
+// trace:STORY-3673 | ai:codex
+function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir, commentStatus) {
   const statusLetter = s => s === "added" ? "A" : s === "deleted" ? "D" : s === "renamed" ? "R" : "M";
   const stCounts = { added: 0, modified: 0, deleted: 0, renamed: 0 };
   let totAdd = 0, totDel = 0, totFindings = 0, totHigh = 0, totLc = 0;
@@ -3656,7 +3660,7 @@ function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir) {
     const sevPills = r.confirmed > 0
       ? `${r.highTotal ? `<span class="files-sev-tag files-sev-high" title="Critical/High">${r.highTotal}H</span>` : ""}${r.medium ? `<span class="files-sev-tag files-sev-med" title="Medium">${r.medium}M</span>` : ""}${r.low ? `<span class="files-sev-tag files-sev-low" title="Low">${r.low}L</span>` : ""}`
       : "";
-    const lcBadge = r.lineComments > 0 ? `<span class="meta-tag" style="margin-left:4px;" title="${r.lineComments} line comment(s)">💬 ${r.lineComments}</span>` : "";
+    const lcBadge = commentStatus ? "" : `<span class="meta-tag" style="margin-left:4px;" title="${r.lineComments} line comment(s)">💬 ${r.lineComments}</span>`;
     const fCell = r.confirmed > 0
       ? `<strong>${r.confirmed}</strong>${sevPills}${lcBadge}`
       : `<span style="color:var(--ok);opacity:0.8;">✓ 0</span>${lcBadge}`;
@@ -3676,6 +3680,7 @@ function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir) {
         <span class="meta-tag">${escapeHtml(countLabel)}</span>
         <span class="diff-stats"><span class="stat-add">+${totAdd}</span><span class="stat-del">-${totDel}</span></span>
         ${stSummary ? `<span style="color:var(--text-muted);font-size:12px;">${escapeHtml(stSummary)}</span>` : ""}
+        ${commentStatus ? `<span class="meta-tag" role="status">${escapeHtml(commentStatus)}</span>` : ""}
       </div>
       <span style="font-size:11.5px;color:var(--text-muted);">Click any file row to inspect its diff</span>
     </div>
@@ -3694,7 +3699,7 @@ function renderFilesSummaryTableHtml(diff, rows, sortKey, sortDir) {
         <tfoot>
           <tr>
             <td>Total (${rows.length})</td>
-            <td class="num">${totFindings}${totHigh ? `<span class="files-sev-tag files-sev-high">${totHigh}H</span>` : ""}${totLc ? `<span class="meta-tag" style="margin-left:4px;">💬 ${totLc}</span>` : ""}</td>
+            <td class="num">${totFindings}${totHigh ? `<span class="files-sev-tag files-sev-high">${totHigh}H</span>` : ""}${commentStatus ? "" : `<span class="meta-tag" style="margin-left:4px;" title="${totLc} line comment(s)">💬 ${totLc}</span>`}</td>
             <td class="num mono"><span class="stat-add">+${totAdd}</span></td>
             <td class="num mono"><span class="stat-del">-${totDel}</span></td>
             <td class="num mono">${totAdd + totDel}${renderDiffstatBarHtml(totAdd, totDel, false)}</td>
@@ -3798,9 +3803,15 @@ function renderFilesView() {
 
   const selPath = app.selectedFilePath;
   if (!selPath) {
+    // trace:STORY-3673 | ai:codex
+    const focusedSort = document.activeElement?.dataset?.filesSort;
+    const commentsLoading = !app.lineCommentsLoaded || app.lineCommentsLoadingSeq === app.lineCommentsSeq;
+    const commentStatus = commentsLoading ? "Loading line comments…" :
+      app.lineCommentsWarning ? `Line comments unavailable: ${app.lineCommentsWarning}` : "";
     const summaryRows = sortPrFileSummaryRows(computePrFileSummaryRows(visible, app.findings, app.lineComments), app.filesSortKey, app.filesSortDir);
-    mount.innerHTML = renderFilesSummaryTableHtml(diff, summaryRows, app.filesSortKey, app.filesSortDir);
+    mount.innerHTML = renderFilesSummaryTableHtml(diff, summaryRows, app.filesSortKey, app.filesSortDir, commentStatus);
     mount.querySelectorAll("[data-files-sort]").forEach(btn => {
+      if (btn.dataset.filesSort === focusedSort) btn.focus();
       btn.addEventListener("click", () => {
         const k = btn.dataset.filesSort;
         if (app.filesSortKey === k) app.filesSortDir = app.filesSortDir === "asc" ? "desc" : "asc";
