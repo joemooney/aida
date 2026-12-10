@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T10:19:19.380786494Z
+modified_at: 2026-12-10T10:21:19.869608128Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -481,6 +481,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 03:24 on #5635 @2d67169d1e4 (slice C, CR): ONE fix round (the only one), Claude (codex is near its weekly limit), cap 100, same branch. BLOCKING (breaks working behaviour): scripts/ci_resource_watch.py:130-139 now treats any nonzero exit that coincides with a VM-wide oom_kill increase, and a bare SIGKILL with an explicitly unknown cause, as a resource breach. An ordinary test failure in a FULL shard then stops the shard''s continuation, which works on main. Count a breach only when the oom_kill increase is corroborated for THIS command''s process or cgroup within its run window; a bare SIGKILL stays ''killed, cause unknown'' and keeps FULL continuation. Must-fail: an ordinary failure in the first of two FULL selections with an unrelated oom_kill bump still runs the second. ALSO (cheap, same file): (p1-1) a confirmed third below-floor sample must be kept even when the child exits 0 and done is set before the guard consumes it. TITLE: PR title and the single commit subject end (Refs BUG-2871) (amend + force-with-lease). DEFERRED: the CI clock starting after ''Set up job'' (ci.yml:179-182; measure from the job''s started_at via the API, or document the ~90 s margin). The spec is already In Progress.'
   created_at: 2026-12-10T10:19:19.380786494Z
   modified_at: 2026-12-10T10:19:19.380786494Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f78-c535-7ce2-80b1-6c09671d7fb8
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 03:27: brief-BUG-2871-sliceC-r1.md cfab2c0bfff9 SIGNED (the one fix round for #5635; Claude, same branch, one new Refs commit, cap 100). Accepted deviation from the 03:24 ruling: the seat cannot amend, so the product seat rewrites the old 2d67169d1e4 subject and the PR title to Refs from the host after publishing. The squash merge also carries the Refs title.'
+  created_at: 2026-12-10T10:21:19.869608128Z
+  modified_at: 2026-12-10T10:21:19.869608128Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
