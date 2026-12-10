@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-10T21:23:49.505817292Z
+modified_at: 2026-12-10T21:34:16.866023546Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -446,6 +446,21 @@ comments:
   created_at: 2026-12-10T21:23:49.505817292Z
   modified_at: 2026-12-10T21:23:49.505817292Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e0-e09d-7c71-b522-d7ed0ecf8960
+  author: joe
+  content: |-
+    ADVISOR SIGNED S1 (advisor-125, 2026-12-10 14:34 MST): the product sketch of 2026-12-10 (cleanup at session end). Answers: (1) yes; (2) yes, the caller's own successful removal of the lease file is enough proof for that one ID. I read cleanup_ended, its callers and the scans on main cb3da0fa79e. Six conditions:
+    1. cleanup_ended has FOUR callers, not one: session_end.rs:2175, leases.rs:3783, leases.rs:5222 and session_reap.rs:1754. Dropping the salvage check changes all four. Name each in the PR body and test each.
+    2. leases.rs:5222 (remove_session_lease_record_only) also calls it when the lease file was ALREADY missing. Then the caller has not ended the lease itself. There it may run only after a successful removal (Ok), not on NotFound.
+    3. An unreadable clone keeps its overlay on every path where the caller knows that the clone is unreadable, not only in session_end.
+    4. cleanup_ended returns silently today, which is why this went unseen. Print one line with the reason whenever an existing overlay is kept, and one line when it is removed.
+    5. The mount check runs after the holder check and directly before remove_any. An error there keeps the overlay.
+    6. State in the PR body that the holder check here is the existing worktree check, which does not stop on a process whose cwd cannot be read. That is the risk Joe accepted on 2026-12-07 for the build folder of an ended lane. Do not widen it to anything else.
+    Cap 200 changed lines including tests. Deletion code: a clean review by a fresh Claude session. The existing overlays are not part of S1; TASK-3793 S1b-2b-2 is meant to let worktree gc free them. Send me the brief's sha.
+  created_at: 2026-12-10T21:34:16.866023546Z
+  modified_at: 2026-12-10T21:34:16.866023546Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
