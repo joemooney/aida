@@ -51,9 +51,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T08:55:14.561158431Z
+modified_at: 2026-12-10T09:06:47.954932449Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:034b253d
 - deferred-comment:finding-hash:03ca01dc
 - deferred-comment:finding-hash:07409908
 - deferred-comment:finding-hash:136b1f87
@@ -63,15 +64,19 @@ tags:
 - deferred-comment:finding-hash:378e28bd
 - deferred-comment:finding-hash:47c8c42a
 - deferred-comment:finding-hash:56cbad16
+- deferred-comment:finding-hash:61fbb3da
 - deferred-comment:finding-hash:6d85befb
 - deferred-comment:finding-hash:6df1a714
 - deferred-comment:finding-hash:74f09138
+- deferred-comment:finding-hash:79024fe0
 - deferred-comment:finding-hash:7d6538ab
 - deferred-comment:finding-hash:7fffc0ba
 - deferred-comment:finding-hash:80773ebb
+- deferred-comment:finding-hash:81507920
 - deferred-comment:finding-hash:8c97f8ee
 - deferred-comment:finding-hash:8d8f0b09
 - deferred-comment:finding-hash:9e5c61d8
+- deferred-comment:finding-hash:a2b40b1e
 - deferred-comment:finding-hash:aade9033
 - deferred-comment:finding-hash:ae9087f0
 - deferred-comment:finding-hash:b4ee4eb6
@@ -79,6 +84,7 @@ tags:
 - deferred-comment:finding-hash:bfccd3f4
 - deferred-comment:finding-hash:c8b84011
 - deferred-comment:finding-hash:ccf962e2
+- deferred-comment:finding-hash:d67114fa
 - deferred-comment:finding-hash:d8f1e39e
 - deferred-comment:finding-hash:e07b9177
 - deferred-comment:finding-hash:e36c87fe
@@ -1113,6 +1119,78 @@ comments:
   created_at: 2026-12-10T08:55:43.275672702Z
   modified_at: 2026-12-10T08:55:43.275672702Z
   session_id: 01a25f26c07f
+- id: 01a25f34-8596-7760-9a60-1aa49500c120
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:81507920
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up (6df1a714, 7d6538ab). The acceptance criterion says “The push goes to the checked URL, not to a remote name.” A route changed between the normal parent's check at intent_intake.rs:1321 and the by-name push at store_push_pull.rs:733–765 can send the store to a destination the check did not approve. Pinned main 8013c3cb10fc already had the by-name resolution window. Bind the actual push to the checked URL. This differs from the new direct child skipping admission altogether.
+  created_at: 2026-12-10T09:06:47.318752562Z
+  modified_at: 2026-12-10T09:06:47.318752562Z
+  session_id: 01a25f31366e
+- id: 01a25f34-8615-7031-bf43-95b17de9643b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d67114fa
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up (e36c87fe, f280786c). The create-time ID-allocation push can still precede the receipt, including the allocation/block path through requirements_cli.rs:3292 and db_block.rs:1160. Pinned main 8013c3cb10fc has this path, and this head's help, docs and test now explicitly limit the ordering claim to the per-write tail.
+  created_at: 2026-12-10T09:06:47.445897855Z
+  modified_at: 2026-12-10T09:06:47.445897855Z
+  session_id: 01a25f31366e
+- id: 01a25f34-8695-7522-9b6d-f82ef91bc391
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:034b253d
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up (7fffc0ba, 21e449c3). F3 says the flag is stripped for grandchildren. build_host_git_command returns the contained-seat builder at aida-core/src/git_ops.rs:169 before reaching the removal at 194, and the builder at 306 inherits the flag. The intake-specific Git builder at intent_intake.rs:317–348 also preserves this AIDA variable. Strip it at the remaining child boundaries. The advisor already deferred the contained-Git portion.
+  created_at: 2026-12-10T09:06:47.573181254Z
+  modified_at: 2026-12-10T09:06:47.573181254Z
+  session_id: 01a25f31366e
+- id: 01a25f34-8714-75b2-88af-cab2e3d4e9cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a2b40b1e
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up (be513d50, aade9033). After a failed per-write publication, switching to manual mode before retry makes intake_owes_push return false (store_push_pull.rs:1013–1017), so intent_intake.rs:1318 and 1582–1585 report success and remove the recovery journal without publishing. Persist whether the original operation owed publication. The advisor previously deferred this policy-change case.
+  created_at: 2026-12-10T09:06:47.700429716Z
+  modified_at: 2026-12-10T09:06:47.700429716Z
+  session_id: 01a25f31366e
+- id: 01a25f34-8793-73f1-8e08-5c5e144c5fc6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61fbb3da
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up to the documented diverged-store case (8c97f8ee). The docs at docs/cli/02-specs.md:755–758 say to pull manually before rerunning. If the pull rebases the prepared commit onto the hub's new history, the old SHA is no longer an ancestor and intent_intake.rs:1376 still refuses. Document the manual reconciliation this case actually needs or support revalidating the rebased commit. The approved slice deferred changing diverged store recovery.
+  created_at: 2026-12-10T09:06:47.827599011Z
+  modified_at: 2026-12-10T09:06:47.827599011Z
+  session_id: 01a25f31366e
+- id: 01a25f34-8812-7482-8730-3fcf053a6b13
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79024fe0
+
+    from-review:PR-5620
+    Reviewed sha: fa9c9bbca806b94cad637b5682292a7ff76585a3
+
+    Deferred follow-up (03ca01dc). Refresh the PR body for the reviewed head. The landed diff has 392 changed lines, 142 above the original 250-line budget and beyond the allowed +120 fix round. The body still reports 250 and identifies b50c3dcc104 as the tested head. The later self-review reports tests at a0f7c872186, whose only diff from this head is scripts/store-writers.toml.
+  created_at: 2026-12-10T09:06:47.954928108Z
+  modified_at: 2026-12-10T09:06:47.954928108Z
+  session_id: 01a25f31366e
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
