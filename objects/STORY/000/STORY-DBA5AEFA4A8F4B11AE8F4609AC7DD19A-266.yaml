@@ -1,5 +1,6 @@
 id: 01a26226-5dda-7072-927c-63995da10779
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-266
+agreed_id: STORY-3927
 title: 'Review PR-5689: [AI:claude] fix(ci): the GitLab adapter refuses an unmapped install made through the apt helper (BUG-2922)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26217`) for branch `bug-2922-apt-helper-guard`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T22:50:28.104360313Z
   session_id: 01a2621715b4
+  changes: []
+- id: 01a26227-a039-7272-a25f-6ea1f1425bea
+  author: joe
+  timestamp: 2026-12-10T22:51:33.817487423Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c

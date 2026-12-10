@@ -1,5 +1,6 @@
 id: 01a26225-d612-7161-94d6-eb2f2aa14a1e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2174
+agreed_id: TASK-4379
 title: Bubblewrap test scratch may use a small private /var/tmp tmpfs
 description: |
   The test kit refuses every tmpfs as the parent of a bubblewrap fixture scratch directory, because a fixture there can fill memory and because /tmp is replaced inside the sandbox. On a CI runner whose /var/tmp is a small private tmpfs, all such tests fail although neither reason applies.
@@ -22,6 +23,13 @@ req_type: Task
 tags:
 - ci
 - test-fixtures
+history:
+- id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
+  author: joe
+  timestamp: 2026-12-10T22:51:34.818549916Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main

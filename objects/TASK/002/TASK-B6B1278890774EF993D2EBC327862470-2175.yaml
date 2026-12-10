@@ -1,5 +1,6 @@
 id: 01a26226-9b2b-7750-9797-6b1ff16dfb6b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2175
+agreed_id: TASK-4378
 title: 'Container builds: npm registry as a build argument, and cargo settings copied into the build'
 description: |
   Two build problems in the container files.
@@ -22,6 +23,13 @@ req_type: Task
 tags:
 - ci
 - docker
+history:
+- id: 01a26227-a398-70b3-a1df-e3b5ca70e1e8
+  author: joe
+  timestamp: 2026-12-10T22:51:34.680126370Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main

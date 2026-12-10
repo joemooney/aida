@@ -1,5 +1,6 @@
 id: 01a26224-e4af-71d1-848d-f0737914778b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2173
+agreed_id: TASK-4377
 title: Update hyper to 1.9.0, which drops the pin-utils crate
 description: |
   hyper 1.8.1 depends on pin-utils, a crate without maintenance that some package mirrors do not carry, so a locked build there fails. hyper 1.9.0 no longer depends on it. Update the lock file entry only.
@@ -17,6 +18,13 @@ req_type: Task
 tags:
 - ci
 - dependencies
+history:
+- id: 01a26227-a2dc-7e32-8141-be59df09f96d
+  author: joe
+  timestamp: 2026-12-10T22:51:34.492888666Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
