@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-10T19:52:39.421044665Z
+modified_at: 2026-12-10T22:00:11.075694567Z
 req_type: Story
 relationships:
 - rel_type:
@@ -170,6 +170,33 @@ comments:
   created_at: 2026-12-10T19:52:39.421044665Z
   modified_at: 2026-12-10T19:52:39.421044665Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f8-9718-7e80-b0a9-239e114eca98
+  author: joe
+  content: |
+    SKETCH STORY-3321 re-slice with TASK-4017 (product, 2026-12-10 15:10 MST; awaits advisor signoff, not a lane instruction). Checked on main cac1b2778fa by reading code.
+
+    WHY A NEW DIRECTION: #5042 and #5055 kept a second delivery record (a pending-mail list or trip markers beside the event cursor) and had to keep it in step with the cursor, the mail and the ledger merge. Most findings of the seven rounds came from that. It isn't needed: a routed failure already ends up in the ledger as a DUE seat job (`due_since`, `due_reason`, `due_failure`), survives restarts and event-log rotation there, and stays until `aida schedule done`.
+
+    RULE: the mail is a copy of a due seat job. No new ledger field, no cursor change, no marker.
+    After the tick has written the ledgers (and only if that write succeeded), for every enabled seat job that is due and has a `due_failure`, and for EVERY seat it names: the message ID is a hash of job name, `due_since` and seat. If a message file with that ID exists, do nothing; otherwise write it. A failed write is one warning, and the next tick tries again because the job is still due.
+    What follows from this:
+    - exactly one mail per seat and due episode; a crash, two schedulers or a synced ledger on two hosts give the same ID, so never two.
+    - event-log rotation cannot lose a mail, because the events are not read for it.
+    - one job whose mail fails holds back nothing else (the finding kept from TASK-4185). The detail of a recovered trip cannot get lost (TASK-4190), because there is no recovery path.
+    - a job that is already due gets no second mail for a newer trip. That is on purpose: one mail per episode, not one every 10 minutes.
+
+    SLICE A = TASK-4017, completes it (at most 180 lines with tests). Body: job, trip ID, the `exit N: ...` line, the job's prompt, and `aida schedule done <job>`. Seat "*" goes to broadcast as the mailbox does today. Sends as the scheduler, like the red-main mail in main_watch.rs. Hook ticks do not send, only the full tick.
+    TESTS: two seats each get one mail; a second tick sends nothing; a blocked mailbox, then an empty events.jsonl, then a tick that works: one mail; job A's mail fails, job B's arrives and B's cursor advances; the ledger write fails: no mail; done and due again: a new mail.
+    SLICE B = STORY-3321, completes it (at most 150 lines with tests). The failed run's stdout, cut to 8 KiB at a character boundary, goes to a LOCAL file .aida/schedule-reports/<trip>.txt (newest 50 kept, mode 600). The mail, `aida schedule due` and .aida/schedule.log name that file and the machine. The report itself goes neither into the ledger nor into the mail: both are pushed to the store (13,000 mail files are tracked there), the store is public, and a check's report can name hosts and paths.
+
+    ACCEPTANCE CHANGES: STORY-3321 AC1 "once per trip" becomes "once per due episode and seat"; AC2 "in the trip record" becomes "in a local file that the mail names"; AC3 went to STORY-3502. TASK-4018 is then covered (the cap is in B, there is nothing to prune) and I would reject it after B; its MailReceived event is left out, because the seat's next inbox check finds the mail without it.
+    From the folded findings: the writer inventory (TASK-4239) gets its real new edge in slice A.
+    ACCEPTANCE 4 changes with it: the mail has a non-empty body that names the job, the error line and the report file.
+    QUESTION: agreed that the report stays out of the mail? It costs the reader one more step, on the machine that ran the check.
+  created_at: 2026-12-10T22:00:11.075694567Z
+  modified_at: 2026-12-10T22:00:11.075694567Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
