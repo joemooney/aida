@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T03:10:19.814362451Z
+modified_at: 2026-12-10T03:10:21.450616074Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -93,6 +93,13 @@ comments:
   created_at: 2026-12-10T03:00:52.773028117Z
   modified_at: 2026-12-10T03:00:52.773028117Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25dee-33bc-77f0-9e91-15c848e2f3ca
+  author: joe
+  content: 'Advisor 2026-12-09 20:16 MST: mode drain (small standard review-workbench UI, off landing machinery, no deletion/permission/credential code; slot-4 easy work, brief 83cf331449ff).'
+  created_at: 2026-12-10T03:10:21.450616074Z
+  modified_at: 2026-12-10T03:10:21.450616074Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
