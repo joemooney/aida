@@ -13,13 +13,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T09:52:02.062945020Z
+modified_at: 2026-12-10T10:01:03.652527583Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:01597e9b
+- deferred-comment:finding-hash:3636c150
 - deferred-comment:finding-hash:578278b8
 - deferred-comment:finding-hash:76f18d2f
 - deferred-comment:finding-hash:85825a04
+- deferred-comment:finding-hash:9ec3ca7e
 - deferred-comment:finding-hash:d5026bf5
+- deferred-comment:finding-hash:d9c1567a
 - deferred-comment:finding-hash:f6b8d834
 - doctor
 - review
@@ -468,6 +472,54 @@ comments:
   created_at: 2026-12-10T09:52:02.062940171Z
   modified_at: 2026-12-10T09:52:02.062940171Z
   session_id: 01a25f41f88b
+- id: 01a25f66-35a4-7f63-a06f-9752b6ba5c78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3636c150
+
+    from-review:PR-5630
+    Reviewed sha: 724728be56ab7d97e2f7fa3fbecb1a830de53994
+
+    Deferred follow-up for AC1. In stalled_reviews.rs:45–49, the raw rollup can attribute a stall to an informational Cross-platform failure with all required checks green. It can also say 'blocker unknown' when a CI-gated PR has a green merge-hold-gate but no required Build (ubuntu-latest) result. Use the applicable landing policy or label the raw result as an observation.
+  created_at: 2026-12-10T10:01:03.652446009Z
+  modified_at: 2026-12-10T10:01:03.652446009Z
+  session_id: 01a25f6409d3
+- id: 01a25f66-35a4-7f63-a06f-9761a211233c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:01597e9b
+
+    from-review:PR-5630
+    Reviewed sha: 724728be56ab7d97e2f7fa3fbecb1a830de53994
+
+    Deferred follow-up for AC2. In stalled_reviews.rs:284–302, an approved draft that stays off train can age past the threshold while CI is pending and then disappear from the report when CI turns green. The green timestamp resets the timer even though the draft blocker persists. Preserve the stall age for a persistent blocker and cover the transition.
+  created_at: 2026-12-10T10:01:03.652480873Z
+  modified_at: 2026-12-10T10:01:03.652480873Z
+  session_id: 01a25f6409d3
+- id: 01a25f66-35a4-7f63-a06f-977348d53746
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ec3ca7e
+
+    from-review:PR-5630
+    Reviewed sha: 724728be56ab7d97e2f7fa3fbecb1a830de53994
+
+    Deferred follow-up for AC1. The mixed fixture traces the malformed-train case and stall classification receives a train Boolean. Add criterion-traced scan fixtures for a real train member and for draft, merge hold and conflict precedence.
+  created_at: 2026-12-10T10:01:03.652505352Z
+  modified_at: 2026-12-10T10:01:03.652505352Z
+  session_id: 01a25f6409d3
+- id: 01a25f66-35a4-7f63-a06f-9786403e3bb1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9c1567a
+
+    from-review:PR-5630
+    Reviewed sha: 724728be56ab7d97e2f7fa3fbecb1a830de53994
+
+    Deferred follow-up for AC2. The 59/60/61-minute scan fixture passes its duration directly to scan_open. Add criterion-traced coverage that sets the configured override through the doctor entry point and verifies a qualifying finding makes the job-specific advisor route due.
+  created_at: 2026-12-10T10:01:03.652526766Z
+  modified_at: 2026-12-10T10:01:03.652526766Z
+  session_id: 01a25f6409d3
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
