@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:27:02.872993473Z
+modified_at: 2026-12-10T13:27:35.056732151Z
 req_type: Doc
 tags:
 - benchmark
@@ -630,6 +630,12 @@ comments:
   content: Implementer push 27c8e1017bbe declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-10T13:27:02.872993Z
   modified_at: 2026-12-10T13:27:02.872993Z
+  session_id: 01a26012c181
+- id: 01a26023-4990-7d82-a9d2-857c14b92591
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `doc-208-reviewbench-guide` at head `27c8e1017bbeaf86a69c3baa35d086880d64b5fc`.'
+  created_at: 2026-12-10T13:27:35.056728858Z
+  modified_at: 2026-12-10T13:27:35.056728858Z
   session_id: 01a26012c181
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
