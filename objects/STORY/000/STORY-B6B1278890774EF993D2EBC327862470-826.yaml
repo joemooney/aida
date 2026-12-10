@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:40:40.687500705Z
+modified_at: 2026-12-10T08:40:42.040791016Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -408,6 +408,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5630 at 7d26bd2cb24301ae344a5810d86ff54d5afab0ee. The completing spec is STORY-3095 (origin STORY-b6b1278890774ef993d2ebc327862470-826). Both changed files were inspected against integration merge base 2282aa411f06b5d1dbf1365bb05498195498c66a and pinned trusted main 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e. Integration tip 9da289ee5505797452c925c4006a8e07be970b05 is one commit ahead of the merge base and changes only docs/internal/testing/task-3872-review-engine-audit.md. No finding depends on that intervening commit.. No triage reason was given.'
   created_at: 2026-12-10T08:40:40.687493788Z
   modified_at: 2026-12-10T08:40:40.687493788Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f1c-a3f3-7813-bd57-9d144dc5bdb1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 01:48 on #5630 @7d26bd2cb24 (CR): ONE fix round (the only one), cap 80, codex, branch story-3095-closeout. BLOCKING (breaks working behaviour): stalled_reviews.rs:289-290 calls pr_head_pins with ? for an overdue approved PR whose CI is pending/failing/missing. One malformed .aida/train/*.json receipt (pr_train_journal.rs:1009) then aborts the whole scan, so the detector stops listing current-head request-changes PRs that it lists today. Degrade per PR: on a pin/journal error, report that PR''s blocker as unknown with the error, and keep scanning. Add a must-fail test: one malformed receipt plus a second overdue CR PR; the CR PR is still listed. TITLE: the PR title and the round''s single commit subject end in (Refs STORY-3095). The lane rewrites the old completing subject (amend or recreate the one commit and force-push the branch), because a corrective commit leaves the completing trailer in history. DEFERRED, not blocking (follow-up slice): (a) the CI-red reason read from raw statusCheckRollup instead of landing policy (required checks only); (b) an approved draft''s stall age resets when CI turns green, so a persisting draft blocker can miss the 60-min alert; (c) scan-level test fixtures for train members, blocker precedence, and the threshold through the entry point. Spec set back to In Progress for the Refs landing.'
+  created_at: 2026-12-10T08:40:42.040791016Z
+  modified_at: 2026-12-10T08:40:42.040791016Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
