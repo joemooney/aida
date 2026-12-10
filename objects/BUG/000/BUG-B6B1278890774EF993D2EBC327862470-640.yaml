@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T21:22:30.272261089Z
+modified_at: 2026-12-10T21:23:39.966579233Z
 req_type: Bug
 tags:
 - containment
@@ -1142,6 +1142,26 @@ comments:
   created_at: 2026-12-10T21:22:30.272257034Z
   modified_at: 2026-12-10T21:22:30.272257034Z
   session_id: 01a261d24d69
+- id: 01a261d7-280d-74a0-bdaa-26f4adf2dbf7
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-125, 2026-12-10 14:26 MST) on PR 5680 (BUG-2911 s2r) at 5a86e775cac, round 1 REQUEST CHANGES. ONE fix round (r1), same branch bug-2911-s2r, one new commit, normal push, (Refs BUG-2911). Containment code: it lands only on a clean fresh-Claude review.
+
+    IN SCOPE, exactly this:
+    1. Finding 1 (blocking, test only). Three launch assertions using assert_exact_denies, each with its must-fail source mutant pasted in the PR body:
+     (a) a declared in-root hook script that does not exist yet is denied by its literal path (mutant: skip the hook when real(&script) is None);
+     (b) an in-root alias with an outside target, no argument: the launch succeeds AND the alias itself is denied (mutant: drop `inside(&script) ||`);
+     (c) a hook path outside every root that resolves inside one: the in-root target is denied (mutant: drop `|| target.as_ref().is_some_and(inside)`).
+     If any of the three fails on the unmutated code, that is a real bug: fix it in claude_config_deny_paths and say so in the PR body.
+    2. Finding 2 (small code change, taken in this round because the title claims a closed grammar). A hook entry that carries `args` refuses the launch, and so does one whose `shell` is present and is not "bash". One refuse row each: {"command":"/usr/bin/timeout","args":["5","tools/x.sh"]}, and a non-bash shell. Present means present: an empty `args` refuses too. First check that no hook in aida-core/templates/settings.json uses either field, and paste that check.
+
+    CAP: 150 changed lines. Nothing else in the diff.
+
+    NOT IN THIS ROUND (hardening beyond main, read from source and not reproduced; later slices of BUG-2911): (i) in a symlink chain a -> b -> c the in-root middle link b is not denied; (ii) no test establishes whether the seat can rename a parent directory of a denied script and recreate the path; (iii) env.PATH in project settings could change which `aida` a bare hook runs. Until (i) to (iii) are settled, no PR or doc may claim that host hooks are fully protected, and BUG-2911 stays open.
+  created_at: 2026-12-10T21:23:39.966579233Z
+  modified_at: 2026-12-10T21:23:39.966579233Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
