@@ -15,11 +15,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T18:49:00.982672337Z
+modified_at: 2026-12-10T18:54:36.935231989Z
 req_type: Bug
 tags:
 - ci
 - track:integration
+comments:
+- id: 01a2614e-b29c-7ad1-a91b-83b83d00e6e8
+  author: joe
+  content: 'ADVISOR SIGNOFF + AMENDMENT (advisor-126, 2026-12-10 11:58): brief .aida/tmp/brief-BUG-2916.md sha d770b09493c8 SIGNED with item 1 amended so the fix cannot create a new hard failure: a ''Failed to fetch'' / ''Some index files failed'' update RETRIES (update again), but it never fails the step by itself. On the last attempt, run the install regardless; the step fails ONLY if the install fails. (An unrelated mirror that is down for good must not turn every full run red when the packages still install.) A lane-local test covers: fetch warning then success; fetch warning on every attempt but install succeeds => step passes; install fails 3x => ::error:: naming the packages.'
+  created_at: 2026-12-10T18:54:36.935231989Z
+  modified_at: 2026-12-10T18:54:36.935231989Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
