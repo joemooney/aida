@@ -1,0 +1,42 @@
+id: 01a26186-5c8e-7533-ba9c-dbcf21f34e2c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-646
+agreed_id: BUG-2918
+title: A lane's signed brief is printed as superseded under a stale queue-item ruling or a later unrelated advisor comment, so the lane works old direction
+description: |
+  ## Problem
+  When a lane starts, `aida queue work` builds the implementer prompt from the queue item and the spec's advisor comments (aida-cli-lib/src/rework_direction.rs). The signed brief file the launcher passes with `--brief` can then be printed as "EARLIER DIRECTION, superseded" under an older or unrelated direction:
+  - a `--ruling` left on the queue item from an earlier fix round when a later `queue rework` ran without `--ruling`;
+  - any later advisor spec comment, including a deferred-finding note;
+  - a voided signoff from a closed slice.
+  The lane then works the stale direction instead of the brief.
+
+  ## Evidence (on BUG-2807, comments 43, 44, 48 and 49)
+  - 12-02: TASK-4030 r2 used a superseded ≤30-line cap from the queue item over a later ≤50 ruling.
+  - 12-02: TASK-3978 S1 worked an earlier round's finding instead of the brief.
+  - 12-09: BUG-2909 s2b ran the signed brief as "EARLIER DIRECTION, superseded" and redid the previous round's item. One full lane round was lost.
+  - 12-09: BUG-2860 and the TASK-4367 sketch lane led with stale directions. The product seat caught both in time.
+
+  The last change to rework_direction.rs on main (#5376, 12-07) predates the 12-09 cases.
+
+  ## Workaround in use
+  Every `queue rework` carries an explicit `--ruling` naming the binding brief.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T19:55:25.198096502Z
+modified_at: 2026-12-10T19:55:25.198096502Z
+req_type: Bug
+tags:
+- lanes
+- queue
+- rework
+filed_at:
+  code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
