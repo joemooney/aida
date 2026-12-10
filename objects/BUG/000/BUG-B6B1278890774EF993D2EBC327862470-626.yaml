@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T06:21:32.927654395Z
+modified_at: 2026-12-10T19:45:43.653150215Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -755,6 +755,13 @@ comments:
   created_at: 2026-12-10T06:21:32.927654395Z
   modified_at: 2026-12-10T06:21:32.927654395Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2617d-7dbe-7120-993b-5bc504ff7a9d
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: signed sketch naming the gate/ function, why no non-gate path works, and the proving test (advisor 12-09 23:25); then a Claude lane, clean review, Joe merges. mailbox_cmd.rs:788-824. Unblocks: sketch + advisor.'
+  created_at: 2026-12-10T19:45:43.653150215Z
+  modified_at: 2026-12-10T19:45:43.653150215Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
