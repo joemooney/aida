@@ -3162,20 +3162,17 @@ impl WorkbenchState {
     /// AIDA's fixed allowlist of confinement-verified review agents.
     /// Unverified vendors run only when named explicitly via `--agent`.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    // trace:BUG-2901 | ai:codex
     fn recorded_review_agent(
         &self,
     ) -> Option<&'static crate::vendors::review_runner::ReviewVendor> {
-        let raw = self
-            .sarif_doc
-            .pointer("/runs/0/properties/aidaTelemetry/agent")
-            .or_else(|| {
-                self.sarif_doc
-                    .pointer("/runs/0/properties/aidaTelemetry/finder_agent")
-            })
-            .and_then(|v| v.as_str())?;
-        review_vendor_ext(raw)
-            .ok()
-            .filter(|v| v.confinement_verified)
+        let telemetry = self.sarif_doc.pointer("/runs/0/properties/aidaTelemetry")?;
+        ["agent", "finder_agent"].into_iter().find_map(|key| {
+            let raw = telemetry.get(key)?.as_str()?;
+            review_vendor_ext(raw)
+                .ok()
+                .filter(|v| v.confinement_verified)
+        })
     }
 
     /// Resolve the runner vendor for UI Propose Fix and Explain:
@@ -8032,24 +8029,36 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 .map(|v| v.program),
             Some("codex")
         );
-        let tel: aida_core::review_engine::ReviewTelemetryRecord = serde_json::from_value(serde_json::json!({
-            "review_id": "r1", "timestamp": "2026-12-08T00:00:00Z", "ab_arm": "a", "mode": "range",
-            "inventory_sha256": "01234567", "finder_agent": "codex", "reviewable_files": 0, "excluded_files": 0,
-            "batch_count": 0, "total_added_lines": 0, "total_removed_lines": 0, "prepare_elapsed_ms": 0,
-            "finder_elapsed_ms": 0, "challenger_elapsed_ms": 0, "verify_elapsed_ms": 0, "total_elapsed_ms": 0,
-            "finder_prompt_bytes": 0, "finder_response_bytes": 0, "challenger_prompt_bytes": 0, "challenger_response_bytes": 0,
-            "estimated_input_tokens": 0, "estimated_output_tokens": 0, "estimated_cost_usd": 0.0,
-            "pass1_candidate_findings": 0, "confirmed_findings": 0, "dismissed_findings": 0,
-            "false_positive_suppression_pct": 0, "critical_count": 0, "high_count": 0, "medium_count": 0, "low_count": 0,
-            "exact_anchor_count": 0, "shifted_anchor_count": 0, "unanchored_count": 0, "exact_anchor_rate_pct": 0, "gate_failed": false
-        })).unwrap();
-        st.sarif_doc =
-            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], Some(&tel));
+        let archive = crate::review_prepare::write_test_review_telemetry_archive(&repo, "codex");
+        st = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(archive),
+            ..Default::default()
+        })
+        .unwrap();
         assert_eq!(
             st.resolve_ui_runner_agent(&empty_env)
                 .unwrap()
                 .map(|v| v.program),
             Some("codex")
+        );
+
+        let cases = [
+            (serde_json::json!(null), "codex", Some("codex")),
+            (serde_json::json!("unknown"), "codex", Some("codex")),
+            (serde_json::json!(42), "codex", Some("codex")),
+            (serde_json::json!("agy"), "codex", Some("codex")),
+            (serde_json::json!("claude"), "codex", Some("claude")),
+            (serde_json::json!("unknown"), "agy", None),
+        ];
+        let actual = cases.each_ref().map(|(agent, finder, _)| {
+            st.sarif_doc["runs"][0]["properties"]["aidaTelemetry"] =
+                serde_json::json!({"agent": agent, "finder_agent": finder});
+            st.recorded_review_agent().map(|v| v.program)
+        });
+        assert_eq!(
+            actual,
+            cases.each_ref().map(|(_, _, expected)| *expected),
+            "{cases:?}"
         );
     }
 
