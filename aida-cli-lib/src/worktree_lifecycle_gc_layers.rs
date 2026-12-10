@@ -1,13 +1,14 @@
 //! Overlay layer membership by (dev, ino): a layer inside the candidate, or the
 //! candidate inside a layer, keeps it. Layers resolve in our root and in the
-//! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains.
+//! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains:
+//! a malformed option, or a symlink not under a proven root.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
-use std::ffi::CString;
+use std::ffi::{CString, OsString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-use std::os::unix::ffi::OsStrExt;
-use std::path::{Path, PathBuf};
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::path::{Component, Path, PathBuf};
 
 /// Longest `..` walk before the proof gives up (and retains).
 const WALK_BOUND: usize = 4096;
@@ -15,46 +16,90 @@ const WALK_BOUND: usize = 4096;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) struct Ident(u64, u64);
 
-/// The layer paths of an overlay's super options; `None` when any value
-/// cannot be decoded to an absolute path.
+/// An identity and its ancestors up to the root; never empty.
+#[derive(Debug)]
+pub(super) struct Chain {
+    this: Ident,
+    ancestors: Vec<Ident>,
+}
+
+impl Chain {
+    fn contains(&self, id: &Ident) -> bool {
+        self.this == *id || self.ancestors.contains(id)
+    }
+}
+
+/// The layer paths of an overlay's super options; `None` when there are none
+/// or any value is malformed. Each value is mountinfo-decoded first.
 pub(super) fn layers(options: &[u8]) -> Option<Vec<PathBuf>> {
     let mut out = Vec::new();
     for option in options.split(|&b| b == b',') {
+        let legacy = option.strip_prefix(b"lowerdir=");
         let single = ["upperdir=", "workdir=", "lowerdir+=", "datadir+="]
             .iter()
             .find_map(|key| option.strip_prefix(key.as_bytes()));
-        let pieces: Vec<&[u8]> = if let Some(value) = single {
-            vec![value]
-        } else if let Some(value) = option.strip_prefix(b"lowerdir=") {
-            // The kernel octal-escapes a colon inside a name, so a raw colon
-            // separates layers and an empty piece is the `::` data separator.
-            value
-                .split(|&b| b == b':')
-                .filter(|p| !p.is_empty())
-                .collect()
-        } else {
+        let Some(raw) = legacy.or(single) else {
             continue;
         };
+        let value = super::decode_mount_path(raw).into_os_string().into_vec();
+        let pieces = if legacy.is_some() {
+            lowerdirs(&value)?
+        } else {
+            vec![value]
+        };
         for piece in pieces {
-            let path = super::decode_mount_path(piece);
-            if !path.is_absolute() || path.as_os_str().as_bytes().contains(&b'\\') {
+            let path = PathBuf::from(OsString::from_vec(piece));
+            if !path.is_absolute() {
                 return None;
             }
             out.push(path);
         }
     }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Legacy `lowerdir=`: `\` escapes the next byte, `:` separates, and one `::`
+/// starts the data-only layers, after which every separator must be `::`.
+fn lowerdirs(value: &[u8]) -> Option<Vec<Vec<u8>>> {
+    let (mut out, mut piece, mut data) = (Vec::new(), Vec::new(), false);
+    let mut bytes = value.iter();
+    while let Some(&b) = bytes.next() {
+        match b {
+            b'\\' => piece.push(*bytes.next()?),
+            b':' if piece.is_empty() => return None,
+            b':' => {
+                out.push(std::mem::take(&mut piece));
+                let double = bytes.as_slice().first() == Some(&b':');
+                if double {
+                    bytes.next();
+                } else if data {
+                    return None;
+                }
+                data |= double;
+            }
+            _ => piece.push(b),
+        }
+    }
+    if piece.is_empty() {
+        return None;
+    }
+    out.push(piece);
     Some(out)
 }
 
-fn ident(fd: &OwnedFd) -> io::Result<Ident> {
+/// `(identity, owner)` of an open file.
+fn ident(fd: &OwnedFd) -> io::Result<(Ident, u32)> {
     let mut st: libc::stat = unsafe { std::mem::zeroed() };
     if unsafe { libc::fstat(fd.as_raw_fd(), &mut st) } != 0 {
         return Err(io::Error::last_os_error());
     }
-    Ok(Ident(st.st_dev, st.st_ino))
+    Ok((Ident(st.st_dev, st.st_ino), st.st_uid))
 }
 
-/// `openat2(O_PATH)`, following symlinks as the kernel did at mount time.
+#[cfg(test)]
+thread_local!(static FAIL_BENEATH: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) });
+
+/// `openat2(O_PATH)` with the given resolve flags.
 fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd> {
     let name = CString::new(path.as_os_str().as_bytes()).map_err(io::Error::other)?;
     // open_how is non-exhaustive: zero it, then set the fields we use.
@@ -69,14 +114,18 @@ fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd>
     Ok(unsafe { OwnedFd::from_raw_fd(fd as libc::c_int) })
 }
 
-/// The identities from `fd` up to its root, `fd` first.
-fn ancestry(mut fd: OwnedFd) -> io::Result<Vec<Ident>> {
-    let mut chain = vec![ident(&fd)?];
+/// The identities from `fd` up to its root.
+fn ancestry(mut fd: OwnedFd) -> io::Result<Chain> {
+    let mut chain = vec![ident(&fd)?.0];
     while chain.len() <= WALK_BOUND {
         fd = open_path(fd.as_raw_fd(), Path::new(".."), 0)?;
-        let parent = ident(&fd)?;
+        let parent = ident(&fd)?.0;
         if Some(&parent) == chain.last() {
-            return Ok(chain);
+            let ancestors = chain.split_off(1);
+            return Ok(Chain {
+                this: chain[0],
+                ancestors,
+            });
         }
         chain.push(parent);
     }
@@ -84,17 +133,54 @@ fn ancestry(mut fd: OwnedFd) -> io::Result<Vec<Ident>> {
 }
 
 /// The candidate's identity chain, resolved in our root.
-pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Vec<Ident>> {
+pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Chain> {
     ancestry(open_path(libc::AT_FDCWD, candidate, 0)?)
+}
+
+/// Opens `layer` with no symlink on its path; else opens the parent of its
+/// first symlink without following any, and follows the rest beneath that
+/// parent, or the nearest ancestor of it the link stays beneath. Each such
+/// root must be ours and outside the candidate.
+fn open_layer(dir: libc::c_int, base: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
+    let strict = base | libc::RESOLVE_NO_SYMLINKS;
+    match open_path(dir, layer, strict) {
+        Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {}
+        other => return other,
+    }
+    let parts: Vec<Component> = layer.components().skip(1).collect();
+    let prefix = |n: usize| Path::new("/").join(parts[..n].iter().collect::<PathBuf>());
+    let mut depth = parts.len() - 1;
+    let mut root = loop {
+        match open_path(dir, &prefix(depth), strict) {
+            Err(e) if e.raw_os_error() == Some(libc::ELOOP) && depth > 0 => depth -= 1,
+            other => break other?,
+        }
+    };
+    loop {
+        if ident(&root)?.1 != unsafe { libc::geteuid() }
+            || ancestry(root.try_clone()?)?.contains(&cand.this)
+        {
+            return Err(io::Error::other("link root not ours or inside"));
+        }
+        let rest: PathBuf = parts[depth..].iter().collect();
+        let beneath = libc::RESOLVE_BENEATH | libc::RESOLVE_NO_MAGICLINKS;
+        #[cfg(test)] // the seam that stands in for openat2 refusing `beneath`
+        if let Some(errno) = FAIL_BENEATH.get() {
+            return Err(io::Error::from_raw_os_error(errno));
+        }
+        match open_path(root.as_raw_fd(), &rest, beneath) {
+            Err(e) if e.raw_os_error() == Some(libc::EXDEV) && depth > 0 => {
+                depth -= 1;
+                root = open_path(dir, &prefix(depth), strict)?;
+            }
+            other => return other,
+        }
+    }
 }
 
 /// Whether `mount` must keep the candidate. `process_root` is the mounting
 /// process's `/proc/<pid>/root` when its namespace is not ours.
-pub(super) fn retains(
-    mount: &MountEntry,
-    candidate: &[Ident],
-    process_root: Option<&Path>,
-) -> bool {
+pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Option<&Path>) -> bool {
     if mount.fs != b"overlay" {
         return false;
     }
@@ -116,8 +202,8 @@ pub(super) fn retains(
                 .map(|r| (r.as_raw_fd(), libc::RESOLVE_IN_ROOT)),
         ];
         for (dir, resolve) in roots.into_iter().flatten() {
-            match open_path(dir, layer, resolve).and_then(ancestry) {
-                Ok(chain) if chain.contains(&candidate[0]) || candidate.contains(&chain[0]) => {
+            match open_layer(dir, resolve, layer, candidate).and_then(ancestry) {
+                Ok(chain) if chain.contains(&candidate.this) || candidate.contains(&chain.this) => {
                     return true;
                 }
                 Ok(_) => resolved = true,
@@ -140,27 +226,59 @@ mod tests {
             .remove(0)
     }
 
+    /// A path as mountinfo shows a legacy `lowerdir=` entry: overlay escapes,
+    /// then mountinfo's octal escape of the backslash.
+    fn kernel(path: &Path) -> String {
+        let s = path.display().to_string().replace('\\', "\\\\");
+        s.replace(':', "\\:").replace('\\', "\\134")
+    }
+
     #[test]
-    fn layers_decode_every_layer_option() {
-        let opts = b"rw,lowerdir=/a\\072b:/c::/d,upperdir=/u,workdir=/w,lowerdir+=/e,datadir+=/f";
-        let want = ["/a:b", "/c", "/d", "/u", "/w", "/e", "/f"].map(PathBuf::from);
-        assert_eq!(layers(opts).unwrap(), want);
-        assert!(layers(b"lowerdir=rel").is_none());
-        assert!(layers(b"upperdir=/a\\:b").is_none());
+    fn layers_decode_mountinfo_escapes_before_the_overlay_grammar() {
+        let legacy = b"rw,lowerdir=/a\\134:b:/c\\134\\134d::/e::/f";
+        let want = ["/a:b", "/c\\d", "/e", "/f"].map(PathBuf::from);
+        assert_eq!(layers(legacy).unwrap(), want, "GRAMMAR: legacy escapes");
+        let additive = b"lowerdir+=/a\\134:b,upperdir=/u:v,workdir=/w,datadir+=/d\\040e";
+        let want = ["/a\\:b", "/u:v", "/w", "/d e"].map(PathBuf::from);
+        assert_eq!(layers(additive).unwrap(), want, "GRAMMAR: additive literal");
+        let bad = "lowerdir= lowerdir=:/x lowerdir=/x: lowerdir=/x:::/y lowerdir=/x::/d:/r \
+            lowerdir=/x\\134 lowerdir=/a\\072b lowerdir=rel upperdir= upperdir=rel rw,xino=off";
+        for bad in bad.split_whitespace() {
+            assert!(layers(bad.as_bytes()).is_none(), "GRAMMAR: {bad} accepted");
+        }
     }
 
     #[test]
     fn retains_layers_that_overlap_the_candidate_by_identity() {
         let tmp = tempfile::tempdir().unwrap();
         let (p, ns) = (tmp.path().display(), tmp.path().join("ns"));
-        let cand = ns.join("lane-overlay/id");
-        std::fs::create_dir_all(cand.join("lower")).unwrap();
-        std::fs::create_dir(tmp.path().join("other")).unwrap();
-        std::fs::create_dir(ns.join("elsewhere")).unwrap();
-        std::os::unix::fs::symlink(cand.join("lower"), tmp.path().join("live")).unwrap();
+        let (t, cand) = (tmp.path(), ns.join("lane-overlay/id"));
+        for dir in
+            "ns/lane-overlay/id/lower/x:y\\z other a:b\\c ns/elsewhere st/9/diff st/l".split(' ')
+        {
+            std::fs::create_dir_all(t.join(dir)).unwrap();
+        }
+        use std::os::unix::fs::symlink as link;
+        link(cand.join("lower"), t.join("live")).unwrap(); // absolute, into it
+        link(t.join("other"), t.join("esc")).unwrap(); // absolute, disjoint
+        link("lane-overlay/id/lower", ns.join("in")).unwrap(); // relative, into it
+        link("../9/diff", t.join("st/l/ID")).unwrap(); // rootless podman's short link
         let chain = candidate_chain(&cand).unwrap();
+        let inside = kernel(&cand.join("lower/x:y\\z"));
+        let apart = kernel(&t.join("a:b\\c"));
         for (opts, root, keep) in [
-            (format!("lowerdir={p}/live"), None, true), // a symlink into it
+            (format!("lowerdir={p}/live"), None, true),
+            (format!("lowerdir={p}/esc"), None, true), // SYMLINK: escaping link followed
+            (format!("lowerdir={p}/ns/in"), None, true),
+            (format!("lowerdir={p}/st/l/ID"), None, false), // SYMLINK: podman link
+            (format!("lowerdir={inside}"), None, true),     // escaped colon and backslash
+            (format!("lowerdir={apart}"), None, false),     // disjoint control
+            (format!("lowerdir+={p}/a:b\\134c"), None, false),
+            (
+                format!("upperdir={p}/ns/lane-overlay/id/lower/x:y\\134z"),
+                None,
+                true,
+            ),
             (
                 format!("lowerdir={p}/ns/lane-overlay//id/lower"),
                 None,
@@ -175,18 +293,17 @@ mod tests {
             (format!("workdir={p}/ns/lane-overlay/id"), Some(&ns), true),
             (format!("workdir={p}/other"), Some(&ns), false),
             ("workdir=/elsewhere".into(), Some(&ns), false), // only in the process root
-            (
-                format!("workdir={p}/other"),
-                Some(&tmp.path().join("no-root")),
-                true,
-            ),
+            (format!("workdir={p}/other"), Some(&t.join("no-root")), true),
         ] {
             let root = root.map(PathBuf::as_path);
-            assert_eq!(
-                retains(&overlay(&opts), &chain, root),
-                keep,
-                "{opts} in {root:?}"
-            );
+            let got = retains(&overlay(&opts), &chain, root);
+            assert_eq!(got, keep, "{opts} in {root:?}");
+        }
+        for errno in [libc::ENOSYS, libc::EPERM] {
+            FAIL_BENEATH.set(Some(errno));
+            let got = retains(&overlay(&format!("lowerdir={p}/st/l/ID")), &chain, None);
+            FAIL_BENEATH.set(None);
+            assert!(got, "SYMLINK: forced openat2 errno {errno} judged eligible");
         }
     }
 }
