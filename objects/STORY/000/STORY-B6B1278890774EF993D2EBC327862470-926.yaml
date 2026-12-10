@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T04:27:36.891100949Z
+modified_at: 2026-12-10T04:27:52.116877388Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -1013,6 +1013,26 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 21:30 MST (claude-advisor) on the first review of #5620 at b50c3dcc104 (A1 v5, lane ended): ONE fix round, the only one; a p1 after it pauses A1 for a design session with Joe. Blocking: (1) the publish child is admitted from env presence + an objects/ dir, ahead of the push gate and stakeholder checks: a violation of signed F3; admit only with the v3 journal + matching receipt and keep main''s publication policy; (2) receipt recovery stages all dirt and the current HEAD, so unrelated work rides a retry; bind it to the journal''s prepared branch and commit. In-round: the mutation proof for intent_writer_defers. Deferred as follow-ups: checked-URL push (pre-existing), ID-block auto-claim push (pre-existing), contained Git builder flag, the per-write-to-manual journal clear. Claude opus, same branch, +120, brief-STORY-3586-A1v5-r2.md e64a9991a48f.'
   created_at: 2026-12-10T04:27:22.374416559Z
   modified_at: 2026-12-10T04:27:22.374416559Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e35-28de-7c71-a51d-03fbedb07267
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5620):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b50c3dcc104c
+    Recorded: 2026-12-10T04:17:36.962192354+00:00
+    Findings:
+    1. Publish-child admission grants new authority. aida-cli-lib/src/cli_entry.rs:159 dispatches from environment presence and a canonical directory with objects/ (aida-core/src/store_locate.rs:527). The child checks no inherited intake lock, marked profile, v3 journal, matching receipt, or URL. It runs before store push-gate registration and stakeholder checks. The same guest session on pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a had no argument-free publisher and the pinned add/comment routes reached the read-only stakeholder gate. The new route can commit pending files and publish the store when the process has Git access. This violates the advisor’s F3 requirement that the publish child still require the marked inbox, v3 journal and fresh check. Bind child admission to the authenticated operation, preserve ordinary publication policies there, and cover direct invocation with a syntactically valid pin but no admitted operation.
+    2. Receipt recovery can commit and publish later unrelated work. After a durable receipt and a failed store push, aida-cli-lib/src/intent_intake.rs:1515 starts a general auto-push again. aida-cli-lib/src/store_push_pull.rs:681 stages all dirt and captures current branch HEAD. A later unrelated draft, pending file, or deferred intake operation without a receipt can therefore ride an earlier receipt’s retry. On pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a, the same receipt-present retry only validated evidence, removed the journal and printed the receipt. Bind recovery to the originally prepared branch and commit or an explicitly revalidated replacement, and refuse any unpublished intake ancestry that lacks receipts. Cover an unrelated dirty file and a different outstanding operation in the retry fixture.
+    3. The new third check leaves the actual destination mutable. The criterion says “The push goes to the checked URL, not to a remote name.” aida-cli-lib/src/intent_intake.rs:1315 checks the routes in the parent and discards the resolved URLs. The publish child then runs aida-cli-lib/src/store_push_pull.rs:719–748, which resolves origin or named hubs again. A route change after the parent check can send the post-receipt publication to a URL the check never approved. Bind the actual push to the verified destination and its route policy. Pinned main already had a by-name resolution window, so this is the remaining claimed acceptance gap in the new publication path.
+    4. The store’s write child can still push before the receipt. The PR says the writer keeps its store commit local and publishes the store only after the receipt. Deferral at aida-cli-lib/src/store_push_pull.rs:708 covers the per-write tail only. A marked inbox create that hits ID-block auto-claim takes requirements_cli.rs:3292 to db_block.rs:1160, which pushes the store ref directly before the receipt exists. This path also existed on pinned main. Define and enforce the claimed ordering for that internal create path without dispensing globally allocated IDs before the required remote claim is confirmed. Cover the block-refill topology.
+    5. Ordering coverage does not kill removal of the writer’s deferral. The pre-receive hook at aida-cli/tests/task_3096_intake_transport.rs:2021 itself rejects early store pushes. The original writer ignores a failed best-effort push, then the new publisher can still succeed after the receipt. With the deferral removed, the current fresh and retry assertions can still pass. Reported M1 moves the second child and exercises a different change. Add an observation of every store-push attempt, or a receiver that accepts the early push and exposes the ordering violation. Use a direct mutation of intent_writer_defers at the changed publication authority boundary.
+    6. The flag is retained by the contained Git builder. aida-core/src/git_ops.rs:169 returns contained_seat_git_command before the new env removal at line 194. The separate builder at line 306 starts from inherited environment, contrary to F3’s claim that grandchildren have the flag stripped. The added test in launch_policy.rs covers normal host Git and the background helper only. Strip the flag in every Git builder that can execute and verify the contained route.
+    7. A per-write publication can be silently cleared after a mode change. The PR promises a failed push leaves a retryable v3 journal. If the first push fails and auto_push is then changed to manual, aida-cli-lib/src/store_push_pull.rs:1003 returns success without publishing. intent_intake.rs:1517 removes the journal and reports success, and restoring per-write gives later retries no publication record. Record whether the original operation owed a push, and retain it on a policy change unless the operator explicitly acknowledges abandoning it. Fresh writes made in manual mode can still complete with a receipt alone.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T04:27:51.902691477Z
+  modified_at: 2026-12-10T04:27:51.902691477Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
