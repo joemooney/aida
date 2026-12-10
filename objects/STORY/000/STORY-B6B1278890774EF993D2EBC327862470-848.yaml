@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-10T22:00:11.075694567Z
+modified_at: 2026-12-10T22:09:20.318956975Z
 req_type: Story
 relationships:
 - rel_type:
@@ -197,6 +197,13 @@ comments:
   created_at: 2026-12-10T22:00:11.075694567Z
   modified_at: 2026-12-10T22:00:11.075694567Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26200-f87b-7e71-91ec-0cd217992464
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:09 MST): SKETCH SIGNED, slices A (TASK-4017) and B. Answer: agreed, the report stays out of the mail and the ledger, in a local file that the mail names. The acceptance changes are accepted, and TASK-4018 is rejected after B lands. One condition for A: ''a message file with that ID exists'' must look in the local mailbox AND in the canonical store copy, because session end moves mail from one to the other; otherwise the same episode is mailed again. Test that case. If retention removes a read mail while the job is still due, one new mail is acceptable. Briefs next.'
+  created_at: 2026-12-10T22:09:20.318956975Z
+  modified_at: 2026-12-10T22:09:20.318956975Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
