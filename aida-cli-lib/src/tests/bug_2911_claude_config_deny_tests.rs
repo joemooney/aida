@@ -280,6 +280,9 @@ fn bug_2911_grammar_refuses_every_other_form() {
         "/usr/local/bin/tool x",
         "$CLAUDE_PROJECT_DIR/../tool x",
         "bash /usr/local/bin/tool x",
+        // r2: each half alone; trace:BUG-2911 | ai:claude
+        "/bin/bash",
+        "/opt/tool x.sh",
     ] {
         let result = hook_command_script(command, root);
         assert!(result.is_err(), "{command:?} accepted: {result:?}");
@@ -322,17 +325,23 @@ fn bug_2911_hook_running_a_directory_or_malformed_settings_refuses_launch() {
 #[cfg(unix)]
 #[test]
 fn bug_2911_hook_resolving_to_an_interpreter_refuses_launch() {
-    let (_tmp, main) = fixture(|main| {
-        let link = main.join(".claude/hooks/run.sh");
-        std::os::unix::fs::symlink("/usr/bin/env", link).unwrap();
-        write_hooks(
-            main,
-            &["$CLAUDE_PROJECT_DIR/.claude/hooks/run.sh bash x.sh"],
+    // r2: each row has one reason: an interpreter without arguments, or a
+    // non-interpreter outside every root with them. trace:BUG-2911 | ai:claude
+    for (target, args) in [
+        ("/usr/bin/env", " bash x.sh"),
+        ("/bin/bash", ""),
+        ("/usr/bin/true", " x"),
+    ] {
+        let (_tmp, main) = fixture(|main| {
+            let link = main.join(".claude/hooks/run.sh");
+            std::os::unix::fs::symlink(target, link).unwrap();
+            let command = format!("$CLAUDE_PROJECT_DIR/.claude/hooks/run.sh{args}");
+            write_hooks(main, &[&command]);
+        });
+        let error = format!("{:#}", launch(&main).0.expect_err(target));
+        assert!(
+            error.contains("as an interpreter or with arguments"),
+            "{error}"
         );
-    });
-    let error = format!("{:#}", launch(&main).0.unwrap_err());
-    assert!(
-        error.contains("as an interpreter or with arguments"),
-        "{error}"
-    );
+    }
 }
