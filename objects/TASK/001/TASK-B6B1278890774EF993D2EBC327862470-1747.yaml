@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-06T23:23:09.375017719Z
+modified_at: 2026-12-10T19:49:35.363010903Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -547,6 +547,13 @@ comments:
   modified_at: 2026-12-06T23:23:20.343689743Z
   session_id: 01a24da14b3b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26181-06ec-7373-b420-026068ad5576
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: advisor ruling: core defect fixed by 769454e53f7 (#4897; pr_train_journal.rs:150-184 interrupt holds PULL and killpg''s the group). Residual: stop_pull waits only for the leader, not the whole group (~30 lines, strict). Close as delivered, or one small round.'
+  created_at: 2026-12-10T19:49:35.363010903Z
+  modified_at: 2026-12-10T19:49:35.363010903Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
