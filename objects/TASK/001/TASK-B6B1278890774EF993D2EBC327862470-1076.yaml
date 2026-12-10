@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T20:45:13.012216411Z
+modified_at: 2026-12-10T20:57:52.728032804Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1286,6 +1286,18 @@ comments:
     A reference merge (commit cb3da0fa79ea, `(Refs TASK-3793)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T20:45:13.012199276Z
   modified_at: 2026-12-10T20:45:13.012199276Z
+- id: 01a261bf-8b58-7600-9240-b6c2add443d8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5ae1dda0e51 (S1b-2b-1, branch task-3793-s1b2b1, base integration; 184+/16- in 4 files).
+    Acceptance evidence (behavioral-test): real forked non-dumpable child RAN in the lane sandbox: check_cache_removal_in lists it, the wrapper returns WorktreeInUse, target_verdict keeps the overlay naming pid and escaped comm. Unit tests: all_uids_are, refused (EACCES yes, EPERM no), comm escaping, cwd and status both refused stays unknown, by_id agree. Must-fails (a)-(d) each fail the named test (PR body).
+    Probe findings and fixes: the kept branch would newly retain on a process caught mid-exit, which main ignores; added !exited. A first draft's kill-on-drop guard could have called kill(-1) after a failed fork; removed before commit. Refusal path: every caller of the scan (the wrapper, target_verdict) retains on a non-empty list; worktree removal never skips. No existing test weakened.
+    Residual risks: the skip path is covered only where the kernel gives EACCES (the test prints SKIPPED otherwise, e.g. as root). A holder's cmdline (not comm) is still unescaped in the holder list, as on main. 7 seat_target_overlay bwrap tests cannot set up their fixture in the lane sandbox (read-only filesystem); left to CI.
+  created_at: 2026-12-10T20:57:52.728032804Z
+  modified_at: 2026-12-10T20:57:52.728032804Z
+  session_id: 01a26192979a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
