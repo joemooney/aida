@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T03:29:54.428103756Z
+modified_at: 2026-12-10T03:37:16.155126574Z
 req_type: Bug
 tags:
 - containment
@@ -680,6 +680,13 @@ comments:
   modified_at: 2026-12-10T03:29:54.428103756Z
   session_id: 01a25dda3a73
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25e06-d731-7a01-9762-2d132762cb47
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 20:40 MST (claude-advisor), PROVISIONAL, not a lane instruction: the review of #5618 at 7608f8870a7 asks for changes with 2 p1 + 1 mutation finding (shared .claude/hooks dir denies ordinary src edits in its subtree, a regression vs main; the settings inventory is collected unbounded before the 64-entry/64 KiB check; mutants for root iteration and settings*.json discovery, plus the byte limit not exercised). The r1 lane (dell1 pid 4038711) is still running, so this may be a mid-lane commit. Final ruling once the lane ends: if the final commit is still 7608f8870a7 or these findings stand at the new one, #5618 closes with its branch kept under the 19:32 ruling (r1 was final; containment code needs a clean review). It then gets re-sliced: canonical hook protection only for a dedicated subtree or a named refusal, and budgets checked while collecting.'
+  created_at: 2026-12-10T03:37:16.155126574Z
+  modified_at: 2026-12-10T03:37:16.155126574Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
