@@ -1,5 +1,6 @@
 id: 01a26187-9dc5-7cd1-a3c8-4b75f1122e4e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2167
+agreed_id: TASK-4371
 title: Throughput guard routes the stuck PRs it already read when it hits its time limit
 description: 'STORY-3502 slice (advisor 12-07 named it as the next slice; filed 12-10 per the advisor''s triage ruling). Today, when the throughput guard hits its time limit, the PRs it already examined are lost. It should still route those findings, each with its prescribed action and owner seat, and say that the scan was cut short and where. Size: small. Track: main.'
 status: Draft
@@ -21,6 +22,12 @@ history:
   author: joe
   timestamp: 2026-12-10T19:59:17.768614808Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
+- id: 01a2619a-c107-7cf1-a76d-0f6dfb26790a
+  author: joe
+  timestamp: 2026-12-10T20:17:41.639132359Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
