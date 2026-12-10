@@ -607,6 +607,12 @@ fn merge_candidate(
         url.starts_with("https://github.com/"),
         "origin is not an https://github.com/ repository"
     );
+    // GC only: linked-worktree metadata, even an empty directory, refuses;
+    // session end's shared proof stays as on main. trace:BUG-2868 | ai:claude
+    anyhow::ensure!(
+        std::fs::symlink_metadata(path.join(".git/worktrees")).is_err(),
+        "the seat has linked-worktree metadata"
+    );
     let heads = crate::seat_clone::fresh_origin_heads(main)?;
     let (ids, missing) = crate::seat_clone::merge_only_proof(main, path, branch, &heads)
         .context("the one unpushed commit is not a proven clean automatic merge")?;
@@ -624,6 +630,8 @@ fn merge_candidate(
 }
 
 /// The session-end note is only a hint: a different recorded merge is reported.
+/// Read bounded, never through a symlink and never blocking on a FIFO; an
+/// unreadable note keeps the ordinary report.
 // trace:BUG-2868 | ai:claude
 fn note_disagrees(main: &Path, path: &Path, merge: &str) -> &'static str {
     let note = path.file_name().map(|name| {
@@ -632,7 +640,7 @@ fn note_disagrees(main: &Path, path: &Path, merge: &str) -> &'static str {
             .join("merge-only-note.toml")
     });
     let recorded = note
-        .and_then(|note| std::fs::read_to_string(note).ok())
+        .and_then(|note| aida_core::seat_clone_detect::read_regular_file(&note))
         .and_then(|body| toml::from_str::<toml::Table>(&body).ok())
         .and_then(|note| note.get("merge")?.as_str().map(str::to_owned));
     match recorded {
@@ -861,6 +869,20 @@ pub(crate) mod test_proc {
             std::os::unix::fs::symlink(PathBuf::from("/proc").join(&name), dir.path().join(&name))
                 .unwrap();
         }
+        VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
+        View {
+            _dir: dir,
+            hidden: false,
+        }
+    }
+
+    /// A proc view holding only `self/mountinfo` with `mounts`.
+    // trace:BUG-2868 | ai:claude
+    #[cfg(test)]
+    pub(super) fn mountinfo(mounts: &str) -> View {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("self")).unwrap();
+        std::fs::write(dir.path().join("self/mountinfo"), mounts).unwrap();
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
         View {
             _dir: dir,
@@ -3241,6 +3263,7 @@ mod tests {
         // trace:BUG-2868 | ai:claude
         let _writers = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
         let not_github = "not an https://github.com/";
+        let mut flipped = Vec::new();
         for (case, proven, expect) in [
             (
                 "positive",
@@ -3271,10 +3294,50 @@ mod tests {
             ("detached at the merge", false, "detached"),
             (".git/modules", false, "seat inspection refused"),
             ("merge in main's objects", false, "in main's object store"),
+            ("FIFO note", true, "); salvage none"),
+            ("symlink to a FIFO note", true, "); salvage none"),
+            // Negative rows decided only by each new check.
+            (
+                "origin dropped the source",
+                false,
+                "not the one commit origin lacks",
+            ),
+            ("live mount on the seat", true, "overlay is mounted"),
+            (".git/worktrees metadata", false, "linked-worktree metadata"),
         ] {
             let (_tmp, main, clone, ids) = merge_seat();
             let c = clone.as_path();
+            let mut _view = None;
             match case {
+                "FIFO note" | "symlink to a FIFO note" => {
+                    let dir = main.join(".aida/salvage").join(c.file_name().unwrap());
+                    std::fs::create_dir_all(&dir).unwrap();
+                    let (note, fifo) = (dir.join("merge-only-note.toml"), dir.join("fifo"));
+                    let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+                    assert!(made.unwrap().success());
+                    match case {
+                        "FIFO note" => std::fs::rename(&fifo, &note).unwrap(),
+                        _ => std::os::unix::fs::symlink(&fifo, &note).unwrap(),
+                    }
+                }
+                // The host's tracking ref still covers the source; a fresh
+                // read of origin no longer does.
+                "origin dropped the source" => {
+                    git_ok(&main, &["fetch", "-q", "origin"]);
+                    let origin = main.parent().unwrap().join("origin.git");
+                    let origin = origin.to_str().unwrap();
+                    git_ok(&main, &["push", "-q", origin, ":refs/heads/feature"]);
+                }
+                "live mount on the seat" => {
+                    let seat = c.canonicalize().unwrap();
+                    let root = "23 1 0:1 / / rw - tmpfs tmpfs rw";
+                    let mounts = format!(
+                        "{root}\n25 23 0:3 / {}/t rw - tmpfs tmpfs rw\n",
+                        seat.display()
+                    );
+                    _view = Some(test_proc::mountinfo(&mounts));
+                }
+                ".git/worktrees metadata" => std::fs::create_dir(c.join(".git/worktrees")).unwrap(),
                 "seat-local origin ref at the merge" => {
                     git_ok(c, &["update-ref", "refs/remotes/origin/feature", &ids[0]]);
                 }
@@ -3317,18 +3380,15 @@ mod tests {
             let pr = &ids[usize::from(case != "PR closed only at the merge")];
             let mut at = |_: &Path, _: &str, head: &str| Observed::Known(head == pr);
             let row = inspect_with(&main, c, true, "origin/main", &mut at);
-            assert!(
-                !row.eligible && row.reason.contains(expect),
-                "{case}: {}",
-                row.reason
-            );
-            assert_eq!(
-                row.merge.as_ref() == Some(&ids),
-                proven,
-                "{case}: {}",
-                row.reason
-            );
-            if case == "positive" {
+            // Every row is checked, so a mutant names each row it flips.
+            if row.eligible
+                || !row.reason.contains(expect)
+                || (row.merge.as_ref() == Some(&ids)) != proven
+            {
+                flipped.push(format!("{case}: {}", row.reason));
+                continue;
+            }
+            if matches!(case, "positive" | "FIFO note" | "symlink to a FIFO note") {
                 let named = format!("kept: merge-only GC not enabled; only the clean automatic merge is unpushed (merge {}, source {}); salvage none", ids[0], ids[1]);
                 assert_eq!(row.reason, named);
                 assert_eq!(
@@ -3347,6 +3407,7 @@ mod tests {
                 "{case}"
             );
         }
+        assert!(flipped.is_empty(), "{flipped:#?}");
     }
 }
 

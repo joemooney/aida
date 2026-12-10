@@ -1661,7 +1661,7 @@ const MERGE_ONLY_PROOF: &str = r#"set -eu
 branch=$(git symbolic-ref --no-recurse HEAD); test "$branch" = "$1"
 status=$(git status -z --untracked-files=all --ignore-submodules=none -- . ":(exclude)$2")
 test -z "$status"; shift 2
-for path in info/grafts shallow logs/refs/stash worktrees; do
+for path in info/grafts shallow logs/refs/stash; do
     test ! -e "$GIT_DIR/$path" && test ! -L "$GIT_DIR/$path" || exit 1
 done
 refs=$(git for-each-ref refs/stash refs/replace); test -z "$refs"

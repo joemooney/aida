@@ -23,7 +23,7 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let cases = "merge extra dirty stash single conflict tag stale-parent unpublished-parent \
         modified-tree late-branch forced-during-end edit-during-read ref-during-read detached \
-        no-origin published";
+        no-origin published empty-worktrees";
     for case in cases.split_whitespace() {
         let (fx, id) = (fixture(), "c0ffee002868");
         let pause = match case {
@@ -89,6 +89,9 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
                 }
             }
             "tag" => drop(git(&["tag", "copy"])),
+            // Session end's proof ignores an empty linked-worktree metadata
+            // directory, as on main. trace:BUG-2868 | ai:claude
+            "empty-worktrees" => std::fs::create_dir(clone.join(".git/worktrees")).unwrap(),
             "no-origin" => drop(seat_git(
                 &fx.main,
                 &["remote", "set-url", "origin", "/nonexistent"],
@@ -143,7 +146,7 @@ fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
             "{case}"
         );
         assert!(cargo_target.is_dir(), "{case}");
-        let ended = matches!(case, "merge" | "published");
+        let ended = matches!(case, "merge" | "published" | "empty-worktrees");
         let revoked = read_grant(&grant).unwrap().revoked_at.is_some();
         let state = (lease.exists(), revoked, note.exists(), result.is_ok());
         assert_eq!(state, (!ended, ended, ended, ended), "{case}: {result:?}");
