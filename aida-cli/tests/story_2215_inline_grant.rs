@@ -130,13 +130,18 @@ fn fixture() -> Fixture {
 /// answer the offer with `answer`, then have the SAME shell print its own
 /// `AIDA_SESSION_GRANT`. Returns (agent-new exit code, full terminal output).
 fn run_agent_new(fx: &Fixture, answer: &str) -> (i32, String) {
-    run_agent_new_with(fx, "--role implementer", Some(answer))
+    run_agent_new_with(
+        fx,
+        "--role implementer",
+        &[(PROMPT, &format!("{answer}\r"))],
+    )
 }
 
-/// [`run_agent_new`] with `args` in place of `--role implementer`. With no
-/// `answer` the offer must not appear: the run is awaited to its end and the
-/// caller asserts the prompt is absent from the terminal output.
-fn run_agent_new_with(fx: &Fixture, args: &str, answer: Option<&str>) -> (i32, String) {
+/// [`run_agent_new`] with `args` in place of `--role implementer`, typing each
+/// step's answer once its prompt appears. With no step the offer must not
+/// appear: the run is awaited to its end and the caller asserts the prompt is
+/// absent from the terminal output.
+fn run_agent_new_with(fx: &Fixture, args: &str, steps: &[(&str, &str)]) -> (i32, String) {
     let pair = native_pty_system()
         .openpty(PtySize {
             rows: 40,
@@ -182,19 +187,24 @@ fn run_agent_new_with(fx: &Fixture, args: &str, answer: Option<&str>) -> (i32, S
         }
     });
     let mut writer = pair.master.take_writer().unwrap();
-    if let Some(answer) = answer {
+    let mut replies = 0;
+    for (prompt, answer) in steps {
         let deadline = Instant::now() + Duration::from_secs(60);
-        while !output.lock().unwrap().contains(PROMPT) {
+        while !output.lock().unwrap().contains(prompt) {
+            // A picker may ask the terminal for its cursor position first.
+            if output.lock().unwrap().matches("\x1b[6n").count() > replies {
+                writer.write_all(b"\x1b[1;1R").unwrap();
+                replies += 1;
+            }
             assert!(
                 Instant::now() < deadline,
-                "the one-time grant offer never appeared:\n{}",
+                "`{prompt}` never appeared:\n{}",
                 output.lock().unwrap()
             );
             std::thread::sleep(Duration::from_millis(100));
         }
         std::thread::sleep(Duration::from_millis(200));
         writer.write_all(answer.as_bytes()).unwrap();
-        writer.write_all(b"\r").unwrap();
         writer.flush().unwrap();
     }
 
@@ -292,7 +302,7 @@ fn answering_no_refuses_with_todays_text() {
 /// today's text without asking and without launching a child.
 fn assert_refused_without_prompting(args: &str) {
     let fx = fixture();
-    let (code, text) = run_agent_new_with(&fx, args, None);
+    let (code, text) = run_agent_new_with(&fx, args, &[]);
     assert_ne!(code, 0, "{args}:\n{text}");
     assert!(!text.contains(PROMPT), "{args} must not prompt:\n{text}");
     assert!(
@@ -319,4 +329,72 @@ fn bg_launch_refuses_without_prompting() {
 #[test]
 fn seat_outside_the_roster_refuses_without_prompting() {
     assert_refused_without_prompting("--role reviewer");
+}
+
+/// Run `aida` without a terminal, under the fixture's advisor grant.
+fn run_without_terminal(fx: &Fixture, args: &[&str]) -> String {
+    let grant =
+        support::ensure_seat_for(&fx.home, &fx.repo, TEST_USER, "advisor", &["implementer"]);
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_aida"))
+        .env_clear()
+        .current_dir(&fx.repo)
+        .env("HOME", &fx.home)
+        .env("AIDA_HOME", &fx.home)
+        .env("AIDA_USER", TEST_USER)
+        .env("AIDA_TELEMETRY", "0")
+        .env("AIDA_SESSION_GRANT", grant.unwrap())
+        .env("PATH", path_env(&fx.bin))
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args:?}: {out:?}");
+    format!("{out:?}")
+}
+
+/// STORY-3801: with no `--role` the launch is still open, so after the role
+/// and the grant the reasoning level is asked, and the repeat line names all.
+// trace:STORY-3801 | ai:claude
+#[test]
+fn story_3801_open_interactive_launch_asks_for_the_reasoning_level() {
+    let fx = fixture();
+    run_without_terminal(&fx, &["role", "scaffold"]);
+    let steps = [
+        ("Select a role for the new claude agent:", "implementer\r"),
+        (PROMPT, "y\r"),
+        ("Which reasoning level?", "high\r"),
+    ];
+    let (code, text) = run_agent_new_with(&fx, "--verbose", &steps);
+    assert_eq!(code, 0, "{text}");
+    assert!(fx.calls.exists(), "the child never launched:\n{text}");
+    assert!(
+        text.contains("aida agent new claude --effort high --verbose"),
+        "{text}"
+    );
+    assert!(text.contains("--role implementer"), "{text}");
+    let passed = |line: &str| line.starts_with("command:") && line.contains("--effort high");
+    assert!(text.lines().any(passed), "the child got no level:\n{text}");
+}
+
+/// STORY-3801: without a terminal the same open launch starts the child with
+/// the defaults and asks nothing.
+// trace:STORY-3801 | ai:claude
+#[test]
+fn story_3801_launch_without_a_terminal_does_not_ask_for_the_reasoning_level() {
+    let fx = fixture();
+    let text = run_without_terminal(
+        &fx,
+        &[
+            "agent",
+            "new",
+            "claude",
+            "--verbose",
+            "--no-prompt",
+            "--no-context",
+            "--no-default-flags",
+        ],
+    );
+    assert!(fx.calls.exists(), "the child never launched: {text}");
+    assert!(!text.contains("reasoning level"), "{text}");
+    assert!(!text.contains("--effort"), "{text}");
 }
