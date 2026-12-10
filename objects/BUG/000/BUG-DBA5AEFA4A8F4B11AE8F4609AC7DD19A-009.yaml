@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T06:51:13.027653274Z
+modified_at: 2026-12-10T07:13:39.130833800Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2053,6 +2053,12 @@ comments:
   modified_at: 2026-12-10T06:51:13.027653274Z
   session_id: 01a25e95fee7
   harness_version: codex-cli 0.167.0
+- id: 01a25ecc-f13a-7930-ad00-212bf90ec607
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-s7c-merge-kept` at head `58b177b851330ded32f0de9c6b1e53c2fae78198`.'
+  created_at: 2026-12-10T07:13:39.130829625Z
+  modified_at: 2026-12-10T07:13:39.130829625Z
+  session_id: 01a25e95fee7
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
