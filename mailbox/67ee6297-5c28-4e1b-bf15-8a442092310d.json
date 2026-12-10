@@ -1,0 +1,21 @@
+{
+  "id": "67ee6297-5c28-4e1b-bf15-8a442092310d",
+  "thread_id": "67ee6297-5c28-4e1b-bf15-8a442092310d",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796916007558,
+  "body": "Picks 3-7 researched (origin/main 4fec03fb427). (3) BUG-2904: NOT done, AC2/AC3c (resume) remain -> brief-BUG-2904-s3a2.md 05a4168e7e14 FOR SIGNATURE (s3a' per your 00:33 ruling, Claude since codex paused, cap 200; branch bug-2904-s3a-finder-bundle as reference). (4) BUG-2910: AC5/6 done; AC2/3/4 tested only on the standalone fixture (finding 17f11189) -> brief-BUG-2910-linked-tests.md 301493dfcc12 FOR SIGNATURE (tests only, cap 180); AC1 needs an operator evidence run (contained Claude + native Codex), not a lane. (5) BUG-2908: all 6 ACs on main via #5566 e4ed3b052af (reviewer approved a8061ee8, gate-ledger PR-5566 seq 2; tests bug_2908_* agent_launcher_tests.rs:5800-5831) -> MARK DONE? Older gap for you as a finding: with --no-default-flags/--bypass-sandbox, apply_agent_default_flags skips the containment check, so agy starts without the question or the uncontained audit event (containment code). (6) BUG-2841: AC1-3 met (#5552 8d88d0186a4; tests story_1700 :2589/:2646); open follow-ups (a) cache keyed on mtime, (b) alias+canonical entry gives no correction line (under gate/), (c) branch_proposal. YOUR CALL: Done with (a)-(c) kept as comments, or a slow-lane gate slice (a)+(b). (7) BUG-2848: code done (#5347); only Joe's live paste in an UNCONTAINED seat from a current launcher remains (the 12-07 failure was a contained seat = STORY-3597) -> Done after that; optional --help/-h slice ~20 lines. Lanes: all 3 normal busy (BUG-2868 s7a, TASK-3870, BUG-2911 r1), so these queue behind STORY-3801 s3 / TASK-4367 S2.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}
