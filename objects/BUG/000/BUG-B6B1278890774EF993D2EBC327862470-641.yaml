@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-641
 agreed_id: BUG-2912
 title: A harness-worktree lease keeps the branch its worktree had at registration, so a reviewer is refused for a PR branch nobody is on
 description: '2026-12-09 12:35: the harness registered lease a189c7bd6e1bc4f61-6c66dfb6efad790c for node-communication''s subagent while its worktree pointed at inbox-child-local-write (the #5604 PR branch). The worktree then moved to another branch, but the lease''s branch field stayed. Its holder pid is the live seat process, so every reviewer for #5604 refuses (''review is blocked by LIVE or unprovably-dead lease ... on inbox-child-local-write''), including review-watch''s. Result: no review for about 15 minutes on a final-round PR. Acceptance: (1) the review-start branch conflict check uses the worktree''s actual HEAD branch (git symbolic-ref) when the worktree exists, not only the lease''s recorded branch; (2) or the harness lease refreshes its branch on checkout. Test: a lease registered on branch X whose worktree is now on Y does not block a reviewer for X; a worktree really on X still blocks.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T07:41:59.839710375Z
+modified_at: 2026-12-10T07:43:26.969379665Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -350,6 +350,13 @@ comments:
   modified_at: 2026-12-10T07:41:59.839710375Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ee8-38f9-76d3-9dbd-a046beb46455
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Brief 9f5903a3d679 allows only the new gate/lease_holder.rs and its mod line under gate/, but CI guard story_1888 every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator fails (''gate/lease_holder.rs: in 0 classes''). Classifying it needs a further gate/ edit: an ORCHESTRATOR_OUTSIDE_PATHS entry in gate/orchestrator_leaves.rs, or a GATE_KERNELS entry plus gate/dispatch_deps.rs FACADE_EXTERNAL_LEAVES. Either way the change also passes +40. The move is committed and pushed at e34a183aa1c on bug-2912-sync-branch, and no PR is open.. No triage reason was given.'
+  created_at: 2026-12-10T07:43:26.969375001Z
+  modified_at: 2026-12-10T07:43:26.969375001Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
@@ -430,6 +437,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25ee8-38f9-76d3-9dbd-a03ef9cf7c86
+  author: joe
+  timestamp: 2026-12-10T07:43:26.969351405Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main
@@ -439,9 +455,3 @@ filed_at:
   vendor: claude
   session: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Brief 9f5903a3d679 allows only the new gate/lease_holder.rs and its mod line under gate/, but CI guard story_1888 every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator fails (''gate/lease_holder.rs: in 0 classes''). Classifying it needs a further gate/ edit: an ORCHESTRATOR_OUTSIDE_PATHS entry in gate/orchestrator_leaves.rs, or a GATE_KERNELS entry plus gate/dispatch_deps.rs FACADE_EXTERNAL_LEAVES. Either way the change also passes +40. The move is committed and pushed at e34a183aa1c on bug-2912-sync-branch, and no PR is open.'
-  lean: 'Allow one orchestrator_leaves.rs entry: ("lease_holder.rs", "decides which process may change a session lease: reads the lease holder record, the caller''s ancestry and the holder''s liveness", [aida_core::pid_observer::PidObserver::current, aida_core::proc_identity::HolderRecord, aida_core::proc_identity::ProcIdentity::capture, aida_core::proc_identity::Verdict::Alive, crate::SessionLease, crate::agent_registry::ancestor_depth, crate::leases::lease_holder_record]), with the exact list confirmed by the drift test. That is about +12 lines, so the cap goes to about +52.'
-  raised_by: implementer
-  raised_at: 2026-12-10T07:34:04.423863860Z
