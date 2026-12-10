@@ -1050,6 +1050,32 @@ comments:
   modified_at: 2026-12-10T19:28:17.238019018Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2616e-71b0-71d3-9142-e29b2f81ae5d
+  author: joe
+  content: |-
+    SKETCH FOR SIGNOFF (product seat, 2026-12-10 12:5x MST): BUG-2911 re-slice "s2r": hook-program membership against the full root set. This follows ADVISOR RULING 12:41 (#5652 closed, branch bug-2911-s2-hook-grammar kept at f63f8b9cbca) and the 12:47 note (Claude review, no codex until 12-15).
+
+    WHY #5652 FAILED: contained_write_roots(worktree) yields BOTH spellings of a symlinked write root (/tmp/link and its target /tmp/proj). The hook scan runs per root (contained_boundary.rs ~154 on the kept branch) and calls hook_command_script(command, root) with that ONE root. hook_command_script refuses "arguments to a program outside $CLAUDE_PROJECT_DIR" when !script.starts_with(root) (~345-358). So `/tmp/proj/tools/report.sh claude` is refused while scanning under /tmp/link, and the /tmp/link spelling is refused while scanning under /tmp/proj. Main accepts both, so this is a P1 launch regression.
+
+    DESIGN (one PR, fresh branch from origin/main):
+    1. MEMBERSHIP ONCE, OVER ALL ROOTS. hook_command_script takes the full effective root set (&[PathBuf]) instead of one root. A rooted program given arguments is accepted when its LITERAL path, after $CLAUDE_PROJECT_DIR substitution and with no `..` component, starts with ANY write root. The substitution root stays the one the settings file was found under (that is the value Claude Code exports).
+    2. KEEP THE CANONICAL-TARGET CHECK. In the caller, the resolved target (`real(&script)`) must also be inside ANY root when arguments follow (today's `inside(resolved)` already uses all roots; keep it). Interpreter-named targets still refuse. Both checks must pass: the literal spelling AND the canonical target.
+    3. DENIES UNCHANGED IN KIND: each accepted hook script is denied by its canonical target, and by its alias when expressible (r3 unexpressible-parent case kept).
+    4. CARRY FROM THE KEPT BRANCH (settled by r1-r3 reviews): the closed hook-command grammar (3543b98e540, 4e4d02f7d2c), the absolute-interpreter refusal rows and must-fails (19d295d7586), the bounded no-follow settings reader + oversized refusal, local-only hooks and alias-outside-.claude/hooks tests (0a966d1aa80), the parent-directory case (f63f8b9cbca), and the structural-exclusion entry. Carry them as ONE squashed commit's worth of code; do not reintroduce the per-root membership.
+
+    TESTS (new):
+    T1 two-spelling launch fixture: write root reached through a symlink (link -> proj), settings declare `/abs/proj/tools/report.sh claude` AND `/abs/link/tools/report.sh claude` (literal absolute paths, one argument each). The launch is ACCEPTED, and both canonical denies plus the expressible alias denies are present in both layers. MUST-FAIL: restoring the per-root `starts_with(root)` membership turns T1 red.
+    T2 negative: the same command with a program whose literal path is under a root but whose canonical target is OUTSIDE every root (a symlink out) refuses. MUST-FAIL: dropping the canonical-target check turns T2 red.
+    All carried tests stay green unchanged.
+
+    DEFERRED (follow-ups on BUG-2911, not this slice): IFS whitespace in an unquoted expanded root; unquoted '#' at a token boundary; the stale "no size bound" note in comments/PR text.
+
+    SIZE: about +200 production / +300 tests (mostly carried), over the 300-line small-PR rule. The advisor's ruling asks for ONE PR; most of it was already reviewed in r1-r3. If you prefer, split: s2r-a = the carry (already reviewed) + T1/T2 + membership fix (production ~190), and drop nothing.
+    LANE: Claude opus (claude-opus-5-5), fresh branch bug-2911-s2r from origin/main, start from `git diff origin/main...f63f8b9cbca` (kept branch; merge commits excluded). Containment code: needs a CLEAN review by a fresh Claude reviewer (12:47 note) before landing. Light gate: targeted `cargo test -p aida-cli-lib --lib -- bug_2911 contained_boundary`, fmt, check-ci-fast; plus the CI guard runs from the brief tail.
+  created_at: 2026-12-10T19:29:17.558198368Z
+  modified_at: 2026-12-10T19:29:17.558198368Z
+  session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a2616f-7ff6-7dd0-a72d-deb486b6fed1
   author: lane-recovery
   content: Reference merge `7c13c71378ac76f297a371e1f10aa63053caacd4` left unfinished work with no lease or open PR; returned to Approved.
