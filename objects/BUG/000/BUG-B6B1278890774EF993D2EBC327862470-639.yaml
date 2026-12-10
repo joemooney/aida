@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T07:34:31.175321051Z
+modified_at: 2026-12-10T07:36:30.151049924Z
 req_type: Bug
 tags:
 - codex
@@ -295,6 +295,12 @@ comments:
   modified_at: 2026-12-10T07:34:20.948651373Z
   session_id: 01a25ec03995
   harness_version: codex-cli 0.167.0
+- id: 01a25ee1-dcc7-70b2-8451-83990927d4aa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2910-closeout` at head `90738ecb4a6fb5af5d3573fb9d805c5a7e009f97`.'
+  created_at: 2026-12-10T07:36:30.151044515Z
+  modified_at: 2026-12-10T07:36:30.151044515Z
+  session_id: 01a25ec03995
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
