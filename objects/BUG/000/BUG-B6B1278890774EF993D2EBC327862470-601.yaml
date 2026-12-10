@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-09T19:35:11.768710347Z
+modified_at: 2026-12-10T02:33:45.778502645Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -982,6 +982,19 @@ comments:
   content: Reference merge `0357dbee7a4f17597156bbe85f01980b7aa78602` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T19:38:16.788895500Z
   modified_at: 2026-12-09T19:38:16.788895500Z
+- id: 01a25dcc-b2fb-7710-97cd-4f36e260a392
+  author: joe
+  content: |
+    EVIDENCE (product seat claude-product-20 #51, 2026-12-09 19:35 MST): a seat clone was misclassified as the primary checkout at lane end. It failed closed (kept, nothing deleted).
+    - Host dell1, aida 0.17.0 sha 21811bf5a9b (main). Lane BUG-2911 s1' (PR 5618), seat ended by the lane's own `aida session end` around 19:21.
+    - Seat path: /home/dirtlab/ai/aida-worktrees/aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-640 (primary checkout is /home/dirtlab/ai/aida).
+    - Exact message: "Warning: seat clone /home/dirtlab/ai/aida-worktrees/aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-640 left in place: /home/dirtlab/ai/aida-worktrees/aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-640 is the primary checkout; never delete it; run `aida worktree dismiss ...` once it is readable". The lease was deleted.
+    - Kind: a contained seat's PRIVATE CLONE (own .git directory, not a linked worktree; `git worktree remove` from the primary said "is not a working tree"). Earlier today, on the r3 seat at the same path, `aida session end` run inside it said: "is a contained seat's private clone, but its marker, alternates and lease do not agree on a main checkout, so it is not used as one. Run this from the main checkout."
+    - NOT captured: `git rev-parse --git-common-dir` / `--show-toplevel`. The seat was clean with head 32e2063972a on origin, and I removed it by hand under the free-disk standing approval before this evidence was requested. Next occurrence: capture both before removal.
+  created_at: 2026-12-10T02:33:45.778502645Z
+  modified_at: 2026-12-10T02:33:45.778502645Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
