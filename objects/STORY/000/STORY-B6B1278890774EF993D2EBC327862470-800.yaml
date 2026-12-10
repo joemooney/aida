@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-10T19:49:12.867745353Z
+modified_at: 2026-12-10T20:26:57.335041267Z
 req_type: Story
 tags:
 - architecture
@@ -218,6 +218,19 @@ comments:
   created_at: 2026-12-10T19:49:12.867745353Z
   modified_at: 2026-12-10T19:49:12.867745353Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261a3-3c83-7403-b050-204be2bf3677
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-10 13:35 MST (claude-advisor-125) on the 12-06 sketch (branch story-2902-sketch): SIGNED as the architecture. The three decisions:
+    1. Reconciler home: the review-watch pass, with land run as the backstop, as proposed. It reads only the snapshot the pass already fetched and makes no extra forge calls.
+    2. Second host: ACCEPT. A move made on another host looks raw to the primary and voids the approval. That is the safe direction, and dell1 lanes must stay able to push.
+    3. A live review blocks a head move: REFUSE, naming the reviewer. Never wait in-process.
+    CONDITION before any slice that refuses on a live review (c, d, e, g): review-watch must not start a review while an implementer lane is live on that branch, on any host (BUG-2706). Otherwise a mid-lane review would refuse the lane's own next push. BUG-2706 lands first, or the slice leaves refusal (1) off.
+    ORDER: a, then b, each with its own brief for my signature, each from main after its predecessor has landed. Stop after c and report what it caught before d-j are filed. Slices a, b, g, h and i touch gate/ and Joe merges them. Approval and hold rules are not weakened by any slice.
+  created_at: 2026-12-10T20:26:57.335041267Z
+  modified_at: 2026-12-10T20:26:57.335041267Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
