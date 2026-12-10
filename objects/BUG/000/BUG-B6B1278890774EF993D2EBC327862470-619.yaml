@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T10:21:35.441312382Z
+modified_at: 2026-12-10T10:21:38.520518320Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -495,6 +495,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of PR #5635. Request changes at original head 2d67169d1e4881b2bff36cd5701362815daf30de. Reviewed all three files in landed tree 170532e1e2ae992de2b8cac26a28015e173babc1 against pinned main 29198a71807c731ec233a2136b23bfae2d5ffbe3 and matched the supplied binary diff byte for byte. The one upstream commit since merge base 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e changes doc-add and allocation-authority code. No finding depends on code changed by that commit.. No triage reason was given.'
   created_at: 2026-12-10T10:21:35.441300190Z
   modified_at: 2026-12-10T10:21:35.441300190Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f79-0c8e-7421-b43f-aef10bb79d5e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2871):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2d67169d1e48
+    Recorded: 2026-12-10T10:15:12.762691416+00:00
+    Findings:
+    1. Preserve a confirmed memory-floor breach when the child finishes during sampling. AC2 requires that “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” At scripts/ci_resource_watch.py:94–99, let the guard enter its third below-floor sample before the deadline, then let the child exit 0 and the main thread set done before the guard consumes that sample. The new done check discards the memory cause, and lines 130–140 yield no cause because the child finished on time and exited 0. The ratchet can succeed. Pinned main 29198a71807c731ec233a2136b23bfae2d5ffbe3 records the breach after the sample and the caller exits 1. Keep the confirmed cause even if signaling is no longer needed, and cover the interleaving with a synchronized fixture.
+    2. Preserve FULL shard continuation after ordinary command failures. scripts/ci_resource_watch.py:130–139 now treats any nonzero exit with a VM-wide oom_kill increase as a resource breach, even if a background process was the victim or the counter advanced after command completion. It also turns bare SIGKILL with an explicitly unknown cause into a resource breach. In a FULL shard with time remaining and two selections, an ordinary failure in the first selection plus an unrelated OOM, or an externally SIGKILLed first command without any OOM, now makes scripts/ci-test-shards.py:441–446 return before running later selections or keeping the first invocation's JUnit. Pinned main 29198a71807c731ec233a2136b23bfae2d5ffbe3 records the command failure and continues, retaining the overall failure. Separate advisory diagnostics from the resource-abort result, or scope the new behavior to the ratchet caller and require command-attributable evidence before claiming memory exhaustion. Add coverage for continuation and retain coverage for a genuinely OOM-killed descendant.
+    3. Deferred follow-up if this lands as a Refs slice. AC2 requires that “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” The new clock at .github/workflows/ci.yml:179–182 starts after GitHub's Set up job and action preparation. A 90-second setup followed by 19 minutes between the clock and Ratchet set leaves 19m30s under the 40-minute job limit, but lines 219–227 give the watchdog 20 minutes, so a stalled command can still be cancelled first. Pinned main's fixed 22-minute limit also misses this case. Use the actual job start or bound the earlier setup against the watchdog budget, and test a case with time consumed before the clock step. GitHub runner preparation: https://github.com/actions/runner/blob/main/src/Runner.Worker/JobExtension.cs#L2674.
+    4. Keep BUG-2871 open if AC2 remains unmet. Both the PR title and the sole commit subject at 2d67169d1e4881b2bff36cd5701362815daf30de end in the completing trailer `(BUG-2871)`. Finish AC2 before completing, or change both trailers to `(Refs BUG-2871)` for a partial landing.
+    5. Deferred follow-up for the advisor. BUG-2871 is currently Done, as confirmed by aida show BUG-2871. If the next head remains partial and uses `(Refs BUG-2871)`, move the spec to In Progress before landing. The BUG-2696 rule in aida-cli-lib/src/db_reconcile.rs can complete a Done spec on a Refs landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T10:21:38.318972678Z
+  modified_at: 2026-12-10T10:21:38.318972678Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
