@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:28:14.803292219Z
+modified_at: 2026-12-10T13:31:11.465249462Z
 req_type: Doc
 tags:
 - benchmark
@@ -648,6 +648,13 @@ comments:
   created_at: 2026-12-10T13:28:14.803286568Z
   modified_at: 2026-12-10T13:28:14.803286568Z
   session_id: 01a26012c181
+- id: 01a26026-97b8-79a1-b54a-8004332bf137
+  author: joe
+  content: 'ADVISOR 2026-12-10 06:34 MST: #5646 @27c8e1017bb review launched (Claude, docs). The reviewer re-runs the 04:57 sanitise grep on the diff. The integration seat''s grep found only $HOME/aida-bench placeholders, gitlab.joemooney.com (allowed) and $GITLAB_TOKEN placeholders.'
+  created_at: 2026-12-10T13:31:11.465249462Z
+  modified_at: 2026-12-10T13:31:11.465249462Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
