@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T17:13:46.096107995Z
+modified_at: 2026-12-10T17:18:19.803955172Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1014,6 +1014,13 @@ comments:
     Gates: 179 targeted tests ok, aida-ci-guards 56 ok, check-ci-fast 48 gates passed, fmt clean.
   created_at: 2026-12-10T17:13:46.096107995Z
   modified_at: 2026-12-10T17:13:46.096107995Z
+  session_id: 01a260af0df2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a260f6-8a9b-7ab0-9e43-fd788b48298d
+  author: dirtlab
+  content: s3a' published as PR 5664 at b56c732a665 (Refs BUG-2904), base main. Mutants M1-M3 each fail their test (outputs in the PR body). 245 changed lines, over the 200 cap; the batch-plan binding moved to s3b. CLEAN review required (CODEX reserve reviewer).
+  created_at: 2026-12-10T17:18:19.803955172Z
+  modified_at: 2026-12-10T17:18:19.803955172Z
   session_id: 01a260af0df2
   harness_version: 2.1.337 (Claude Code)
 history:
