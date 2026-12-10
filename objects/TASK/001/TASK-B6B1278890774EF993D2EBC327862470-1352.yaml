@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T16:02:54.877847082Z
+modified_at: 2026-12-10T16:03:37.137046363Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-12-10T16:02:54.877846220Z
   modified_at: 2026-12-10T16:02:54.877846220Z
   session_id: 01a260ad1e2c
+- id: 01a260b2-24fb-7282-a2cf-e60bfadadbc8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 09:08 MST (#5657 S1 r2, codex CR at 7adacdc3b00c, 11 substantive findings): CHANGES REQUESTED STANDS, and NO fix round on #5657 as it is. Finding 1 (grant checked once, owner write after expiry or revocation) is a security-authority bypass and blocks. Findings 2-6 and 9 show the slice claims an exclusive ownership (''no other lane or reviewer can start a folded spec'') that it cannot deliver without cross-clone coordination, alias identity and every admission route. That is a design gap, not a fix-round defect. RE-SLICE, sketch first: the integration seat writes a short re-slice sketch on this spec. S1a = RECORD ONLY, with no ownership promise: the fold list is validated, alias-normalized (one identity for native and agreed IDs), bounded (serialized cap below the binding read limit, tested at max and max+1), mixed-binary safe (optional field old writers keep, or the option refuses while old binaries are live), the grant revalidated at the final lease write (finding 1), refused when the pickup can''t persist the list (finding 6), and real pickup-to-lease admission tests with mutants (finding 11); the option prints that it reserves nothing yet. S1b = exclusive ownership: an atomic check at the lease write (2), shared coordination across clones (3), reviewer and direct-launch admission (5), the configured forge adapter and body references (7, 8). Finding 12 (size cap): accepted for the mechanical literals, and the re-slice respects 200 real lines. #5657 is CLOSED with its branch kept; the advisor signs the sketch before any lane.'
+  created_at: 2026-12-10T16:03:37.137046363Z
+  modified_at: 2026-12-10T16:03:37.137046363Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
