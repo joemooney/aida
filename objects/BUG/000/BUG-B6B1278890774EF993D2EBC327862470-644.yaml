@@ -18,8 +18,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T18:32:08.261889453Z
-modified_at: 2026-12-10T18:32:08.261889453Z
+modified_at: 2026-12-10T18:35:50.569005570Z
 req_type: Bug
+comments:
+- id: 01a2613d-82c7-7562-929f-186727b381c3
+  author: joe
+  content: 'Rejected: Joe 2026-12-10 11:34 says the sender is already fixed in aida msg (private extensions repo). Filed in error by the product seat.'
+  created_at: 2026-12-10T18:35:50.569005570Z
+  modified_at: 2026-12-10T18:35:50.569005570Z
+  session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 0c0369891f85330f877585afe99dbf54699eb122
   branch: main
