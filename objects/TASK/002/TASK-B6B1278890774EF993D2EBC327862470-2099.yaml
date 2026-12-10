@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-06T03:49:38.052587054Z
+modified_at: 2026-12-10T21:25:05.709052422Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:693d5f7e
@@ -126,6 +126,13 @@ comments:
   created_at: 2026-12-06T03:49:20.361197102Z
   modified_at: 2026-12-06T03:49:20.361197102Z
   session_id: 01a249721dde
+- id: 01a261d8-7722-7251-a7e7-a964e7c9c653
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL: no patch-series code on main; #5203 closed, branch kept. BLOCKER: scope. PROPOSED RULING: AC1 is met by a declared patch manifest only, and the lane''s own commits are not accepted. That removes the reviewed bypass of the tested-tree check. 250-300 lines, host publication code.'
+  created_at: 2026-12-10T21:25:05.709052422Z
+  modified_at: 2026-12-10T21:25:05.709052422Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
   author: joe
