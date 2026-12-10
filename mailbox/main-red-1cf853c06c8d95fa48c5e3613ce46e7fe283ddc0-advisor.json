@@ -1,0 +1,18 @@
+{
+  "id": "main-red-1cf853c06c8d95fa48c5e3613ce46e7fe283ddc0-advisor",
+  "thread_id": "main-red-1cf853c06c8d95fa48c5e3613ce46e7fe283ddc0",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796913779756,
+  "body": "Main is red at 1cf853c06c8d95fa48c5e3613ce46e7fe283ddc0 ([AI:claude] fix(review): the first Challenger call keeps its full budget and a repair cannot outlive the chunk's cutoff (Refs BUG-2904) (#5648)).\nPR: #5648\nSpecs: BUG-2904\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48565445941/job/149238626451)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149238626451/logs` failed (exit status: 1))\n- CI (rest) (https://github.com/joemooney/aida/actions/runs/48565445941/job/149218914590)\n  failed steps: Install Linux dependencies\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149218914590/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, e0c4acccb49e.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 1cf853c06c8d: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

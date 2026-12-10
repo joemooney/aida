@@ -1,0 +1,21 @@
+{
+  "id": "e717f6cb-f680-4bbd-b159-0a32f09c281b",
+  "thread_id": "e717f6cb-f680-4bbd-b159-0a32f09c281b",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796914426197,
+  "body": "pushed: #5652 @3543b98e540 (BUG-2911 s2 lane ENDED; main, fast pass, Refs BUG-2911, +232 -6, containment). BUG-2868 s7a STARTED 07:53 + ADMITTED (clone -009-2 @4fec03fb427). Queuing BUG-2911 s2b (efcc10e2f6c9) next normal.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}
