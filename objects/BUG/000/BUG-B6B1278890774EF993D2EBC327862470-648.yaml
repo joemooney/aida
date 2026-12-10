@@ -15,12 +15,12 @@ description: |-
   - AC3: one member's unresolved spec does not stop the train for the remaining members, where the train design allows it.
   - AC4: tests cover a HOME alias in the title, in the commit subject and in the branch name, and an unknown alias that still refuses (must-fail by removing the expansion).
   Holds, verdicts and supervised-spec gates must apply to the resolved spec exactly as to its agreed ID.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:40:43.797047440Z
-modified_at: 2026-12-10T22:35:04.761808360Z
+modified_at: 2026-12-10T22:42:32.332819770Z
 req_type: Bug
 comments:
 - id: 01a261c2-8b7f-75b3-88f8-7488e25ab9af
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-10T22:35:04.761808360Z
   session_id: 01a261da6331
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2621f-5d0c-7c00-9deb-55f8fa120739
+  author: aida-publication-done
+  content: Implementer push 7802e40fe0dd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T22:42:32.332818895Z
+  modified_at: 2026-12-10T22:42:32.332818895Z
+  session_id: 01a261da6331
 history:
 - id: 01a261da-9fec-7743-94f6-7398cbcd231a
   author: aida-session-start
@@ -59,6 +65,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2621f-5d0c-7c00-9deb-55e6cdd5ab64
+  author: aida-publication-done
+  timestamp: 2026-12-10T22:42:32.332814415Z
+  session_id: 01a261da6331
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
