@@ -8,9 +8,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T17:38:19.158851463Z
+modified_at: 2026-12-10T18:24:11.285074268Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:158bebb6
 - deferred-comment:finding-hash:17632e62
 - deferred-comment:finding-hash:224ec4ee
 - deferred-comment:finding-hash:28784b5a
@@ -21,6 +22,7 @@ tags:
 - deferred-comment:finding-hash:52bd8e4c
 - deferred-comment:finding-hash:537ed401
 - deferred-comment:finding-hash:5fb516f7
+- deferred-comment:finding-hash:601683e9
 - deferred-comment:finding-hash:61eb59ee
 - deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:7dfe3751
@@ -34,8 +36,10 @@ tags:
 - deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b9f99412
+- deferred-comment:finding-hash:cc8827d4
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:d1e44560
+- deferred-comment:finding-hash:d3eeab6f
 - deferred-comment:finding-hash:d45c30d2
 - deferred-comment:finding-hash:d6116b0f
 - deferred-comment:finding-hash:ddcae4eb
@@ -1008,6 +1012,54 @@ comments:
   created_at: 2026-12-10T17:38:19.158846983Z
   modified_at: 2026-12-10T17:38:19.158846983Z
   session_id: 01a260d10628
+- id: 01a26132-d614-7380-ab0e-2d157764994b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3eeab6f
+
+    from-review:PR-5665
+    Reviewed sha: f5174a1bc1b785c5c9ece0efb5bd8554ccc683a0
+
+    Lines 185–195 — The signed brief requires prove to refuse 'any step out of a mount whose mountinfo root is not `/`, or whose ID is unlisted'. Bind `candidate/src` onto its child `candidate/src/m` and resolve the layer as `candidate/src/m/x`. At the bind root, `..` lands on the source directory `candidate/src` with the same device/inode and a different mount ID. The identity-only stop drops that transition before prove can inspect it. The truncated layer chain omits `candidate`, so retains can return false where the slice promises retention. Compare the complete (identity, mount ID) step before stopping and extend the real-bind fixture with this topology. Main 0c0369891f85330f877585afe99dbf54699eb122 and integration 90f4a711b5e51b1a20497d13940cda12564110ba already stopped on identity alone. The PR adds the mount-crossing guarantee, while the helper remains unwired.
+  created_at: 2026-12-10T18:24:11.284971103Z
+  modified_at: 2026-12-10T18:24:11.284971103Z
+  session_id: 01a2612f9efc
+- id: 01a26132-d615-72a1-b5d2-e7bb325dc9fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:158bebb6
+
+    from-review:PR-5665
+    Reviewed sha: f5174a1bc1b785c5c9ece0efb5bd8554ccc683a0
+
+    Lines 171–195, 286–315 — The approved sketch says 'Bind roots: retain unless ancestry is proven' and 'A mount ID missing from the set also means retain.' A process namespace can use a subdirectory bind of `candidate/sub` as its root. For a layer below that root, `..` at the root repeats the same complete step, so prove never queries the terminal mount ID. If the host spelling resolves disjointly, the foreign-root walk can also appear disjoint even though the actual layer lies under the candidate. A root ID absent from the table passes for the same reason. Validate the terminal mount root and its presence before accepting either walk, and cover both terminal cases with a full-filesystem-root control. Main 0c0369891f85330f877585afe99dbf54699eb122 and integration 90f4a711b5e51b1a20497d13940cda12564110ba already accepted truncated terminal chains. Kernel VFS evidence: https://kernel.googlesource.com/pub/scm/linux/kernel/git/stable/linux/+/157d3d6efd5a58466d90be3a134f9667486fe6f9/fs/namei.c#2146
+  created_at: 2026-12-10T18:24:11.285010992Z
+  modified_at: 2026-12-10T18:24:11.285010992Z
+  session_id: 01a2612f9efc
+- id: 01a26132-d615-72a1-b5d2-e7cf54e8f014
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:601683e9
+
+    from-review:PR-5665
+    Reviewed sha: f5174a1bc1b785c5c9ece0efb5bd8554ccc683a0
+
+    Lines 35–42, 138–150, 174–195 — Follow up before wiring the helper into deletion. STATX_MNT_ID uses recyclable mount IDs. If the saved mountinfo row for a full-root mount survives an unmount and that number is reused by a different subdirectory bind before the open, by_id returns Some(true) for the replacement bind. Combining separately read namespace snapshots can also leave an older row ahead of a conflicting row. Establish that a lookup row still describes the opened mount and fail closed on stale or conflicting evidence. The main and integration baselines have no mount-ID ancestry check, and this helper is still unwired. Linux documents reuse at https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html
+  created_at: 2026-12-10T18:24:11.285040840Z
+  modified_at: 2026-12-10T18:24:11.285040840Z
+  session_id: 01a2612f9efc
+- id: 01a26132-d615-72a1-b5d2-e7dfe059adbc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc8827d4
+
+    from-review:PR-5665
+    Reviewed sha: f5174a1bc1b785c5c9ece0efb5bd8554ccc683a0
+
+    Lines 139–150, 486–550 — The new fail-closed branch for a successful statx call without STATX_MNT_ID has no discriminating fixture. The pure test supplies populated IDs and the reported real fixture runs on a kernel that supplies the bit. Removing the response-mask check would let a kernel without mount-ID support supply a zero ID on every step, hiding every crossing, while those tests could still pass. Add a statx result seam or a targeted fixture that fails when the mask check is removed.
+  created_at: 2026-12-10T18:24:11.285073402Z
+  modified_at: 2026-12-10T18:24:11.285073402Z
+  session_id: 01a2612f9efc
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
