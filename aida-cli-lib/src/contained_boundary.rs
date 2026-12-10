@@ -123,7 +123,8 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// path only (hook commands are not read): `.claude/settings.json`,
 /// `.claude/settings.local.json`, every existing `.claude/settings*.json`,
 /// `.claude/hooks` and `.mcp.json`, plus the canonical target of each that
-/// exists. A path that cannot be expressed as a rule or resolved refuses the
+/// exists. A path that cannot be expressed as a rule or resolved, a fixed
+/// name of the wrong kind, or more than 64 discovered files refuses the
 /// launch; no grant is ever changed instead.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
@@ -141,22 +142,43 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
             .map(Some)
             .map_err(|e| refused(p, e)),
     };
-    let mut denied: Vec<PathBuf> = Vec::new();
+    let (mut denied, mut discovered): (Vec<PathBuf>, usize) = (Vec::new(), 0);
     for root in write_roots {
         let dir = root.join(".claude");
-        let mut paths = vec![dir.join("settings.json"), dir.join("settings.local.json")];
+        // (path, the only kind it may be, fixed name) trace:BUG-2911 | ai:claude
+        let (file, fixed) = ("regular file", true);
+        let mut paths = vec![(dir.join("settings.json"), file, fixed)];
+        paths.push((dir.join("settings.local.json"), file, fixed));
+        paths.push((dir.join("hooks"), "directory", fixed));
+        paths.push((root.join(".mcp.json"), file, fixed));
         if real(&dir)?.is_some() {
             for entry in std::fs::read_dir(&dir).map_err(|e| refused(&dir, e))? {
                 let path = entry.map_err(|e| refused(&dir, e))?.path();
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                if name.starts_with("settings") && name.ends_with(".json") {
-                    paths.push(path);
+                let fixed = name == "settings.json" || name == "settings.local.json";
+                if !fixed && name.starts_with("settings") && name.ends_with(".json") {
+                    paths.push((path, file, false));
                 }
             }
         }
-        paths.extend([dir.join("hooks"), root.join(".mcp.json")]);
-        for path in paths {
+        for (path, want, fixed) in paths {
             let target = real(&path)?;
+            if let Some(t) = &target {
+                let meta = std::fs::metadata(t).map_err(|e| refused(&path, e))?;
+                let found = match (meta.is_dir(), meta.is_file()) {
+                    (true, _) => "directory",
+                    (_, true) => file,
+                    _ => "special file",
+                };
+                if found != want {
+                    // A discovered name of another kind is not a settings file.
+                    let shown = path.display();
+                    let why = format!("{shown} is a {found}, expected a {want}");
+                    anyhow::ensure!(!fixed, "contained launch refused: {why}");
+                    continue;
+                }
+                discovered += usize::from(!fixed);
+            }
             for p in std::iter::once(path).chain(target) {
                 if !denied.contains(&p) {
                     denied.push(p);
@@ -171,6 +193,13 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
             p.display()
         );
     }
+    // One argv element carries the settings (E2BIG at 128 KiB); 3 rules a path.
+    let bytes: usize = denied.iter().map(|p| 3 * p.as_os_str().len() + 20).sum();
+    anyhow::ensure!(
+        discovered <= 64 && bytes <= 64 * 1024,
+        "contained launch refused: too many Claude settings files to deny \
+         ({discovered}, limit 64; {bytes} bytes of rules, limit 65536)"
+    );
     Ok(denied)
 }
 

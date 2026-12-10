@@ -127,3 +127,75 @@ fn bug_2911_unexpressible_or_dangling_target_refuses_launch() {
         assert!(error.contains(&named), "{error}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_every_write_root_spelling_denied_in_both_layers() {
+    let team = ".claude/settings.team.json";
+    let (tmp, main) = fixture(|main| std::fs::write(main.join(team), "{}").unwrap());
+    let link = std::fs::canonicalize(tmp.path()).unwrap().join("link");
+    std::os::unix::fs::symlink(&main, &link).unwrap();
+    let roots = contained_write_roots(&link);
+    assert_eq!(roots, [link.clone(), main.clone()]);
+    let settings = launch(&link).0.unwrap();
+    let names = [".claude/settings.json", ".claude/settings.local.json", team];
+    for root in &roots {
+        for name in names.into_iter().chain([".claude/hooks", ".mcp.json"]) {
+            assert_denied(&settings, &main, &root.join(name), &root.join(name));
+        }
+    }
+}
+
+#[test]
+fn bug_2911_settings_named_directory_stays_writable_in_both_layers() {
+    let fixtures = ".claude/settings.fixtures.json";
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join(fixtures)).unwrap();
+        std::fs::write(main.join(fixtures).join("a.json"), "{}").unwrap();
+    });
+    let (settings, file) = (launch(&main).0.unwrap(), main.join(fixtures).join("a.json"));
+    assert!(writable(&settings, &main, &file), "{settings:#}");
+    let entry = sandbox_allow_write_entries(&[file]).remove(0);
+    let deny = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
+    let covers = |e: &Json| entry.starts_with(e.as_str().unwrap());
+    assert!(!deny.unwrap().iter().any(covers), "{settings:#}");
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_fixed_name_of_wrong_kind_refuses_launch() {
+    for (name, found, want) in [
+        (".claude/settings.json", "directory", "regular file"),
+        (".mcp.json", "directory", "regular file"),
+        (".claude/hooks", "regular file", "directory"),
+    ] {
+        let (_tmp, main) = fixture(|main| {
+            let path = main.join(name);
+            match (name, found) {
+                (".mcp.json", _) => std::os::unix::fs::symlink(".claude", &path),
+                (_, "directory") => std::fs::create_dir(&path),
+                _ => std::fs::remove_dir(&path).and_then(|()| std::fs::write(&path, "")),
+            }
+            .unwrap()
+        });
+        let error = format!("{:#}", launch(&main).0.expect_err(name));
+        let path = main.join(name);
+        let why = format!("{} is a {found}, expected a {want}", path.display());
+        assert!(error.contains(&format!("launch refused: {why}")), "{error}");
+    }
+}
+
+#[test]
+fn bug_2911_discovered_settings_inventory_capped_at_64() {
+    for n in [64, 65] {
+        let (_tmp, main) = fixture(|main| {
+            for i in 0..n {
+                std::fs::write(main.join(format!(".claude/settings.n{i}.json")), "{}").unwrap();
+            }
+        });
+        let error = launch(&main).0.err().map(|e| format!("{e:#}"));
+        let refusal = "too many Claude settings files to deny (65, limit 64";
+        let refused = error.as_deref().map(|e| e.contains(refusal));
+        assert_eq!(refused, (n == 65).then_some(true), "{error:?}");
+    }
+}
