@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-10T22:49:36.630141898Z
+modified_at: 2026-12-10T22:50:00.501877098Z
 req_type: Bug
 tags:
 - ci
@@ -51,6 +51,12 @@ comments:
   content: Implementer push d4e985355bbd declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-10T22:49:36.630141271Z
   modified_at: 2026-12-10T22:49:36.630141271Z
+  session_id: 01a2621715b4
+- id: 01a26226-33b5-72f3-af68-8478ce1de2c6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2922-apt-helper-guard` at head `d4e985355bbdd5b9a206d9a5ae7f2f8bc62f35d4`.'
+  created_at: 2026-12-10T22:50:00.501873188Z
+  modified_at: 2026-12-10T22:50:00.501873188Z
   session_id: 01a2621715b4
 history:
 - id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
