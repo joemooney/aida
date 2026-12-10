@@ -554,6 +554,12 @@ mod tests {
         ] {
             assert!(prove(&steps, &roots).is_err(), "{why}");
         }
+        for row in ["8:2 /", "8:1 /sub"] {
+            let row = format!("\n10 1 {row} / rw - ext4 /dev/sda1 rw");
+            let twice = [&info[..], row.as_bytes()].concat();
+            let twice = super::super::parse_mountinfo(&twice).unwrap();
+            assert_eq!(by_id(&twice)(10, sda), None, "AGREE: second row {row}");
+        }
     }
 
     // trace:TASK-3793 | ai:claude
@@ -605,8 +611,10 @@ mod tests {
     #[test]
     fn bind_roots_retain_through_a_real_bind() {
         use std::process::Command;
-        let unshare = |a: &[&str]| Command::new("unshare").arg("-Urm").args(a).output();
-        let probe = unshare(&["true"]);
+        let tmp = tempfile::tempdir().unwrap(); // outlives the fixture's chroot
+        let env = format!("TMPDIR={}", tmp.path().display());
+        let unshare = |a: &[&str]| Command::new("unshare").args(a).output();
+        let probe = unshare(&["-Urm", "true"]);
         if !probe.as_ref().is_ok_and(|o| o.status.success()) {
             println!("SKIPPED bind fixture: no user+mount namespace here: {probe:?}");
             return;
@@ -614,7 +622,7 @@ mod tests {
         let exe = crate::test_exec::current_test_runner();
         let exe = exe.to_string_lossy();
         let test = "worktree_lifecycle_gc::layers::tests::bind_fixture";
-        let out = unshare(&["--", &exe, "--exact", test, "--ignored"]).unwrap();
+        let out = unshare(&["-Urm", "env", &env, &exe, "--exact", test, "--ignored"]).unwrap();
         let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
         let ok = out.status.success() && text.contains("1 passed");
         assert!(ok, "BIND: {text}");

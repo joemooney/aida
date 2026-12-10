@@ -305,17 +305,44 @@ pub fn check_worktree_removal(worktree: &Path) -> Result<(), WorktreeInUse> {
 // trace:BUG-2684 | ai:codex
 /// An open-file list it could not read in full is "holder unknown".
 pub fn check_cache_removal(path: &Path) -> Result<(), WorktreeInUse> {
-    check_cache_removal_in(Path::new("/proc"), path, std::process::id())
+    check_cache_unheld_in(Path::new("/proc"), path, std::process::id())
 }
 
-/// [`check_cache_removal`] over an explicit proc root and caller pid.
+/// [`check_cache_removal`] over an explicit proc root and caller pid: any
+/// process [`check_cache_removal_in`] skipped is "holder unknown" too.
+// trace:TASK-3793 | ai:claude
+pub fn check_cache_unheld_in(proc: &Path, path: &Path, self_pid: u32) -> Result<(), WorktreeInUse> {
+    match check_cache_removal_in(proc, path, self_pid)? {
+        skipped if skipped.is_empty() => Ok(()),
+        skipped => Err(WorktreeInUse {
+            worktree: path.to_path_buf(),
+            holders: Vec::new(),
+            unverified: Some(uninspectable_reason(&skipped)),
+            pid_namespace: false,
+        }),
+    }
+}
+
+/// The cache-removal scan. `Ok` does NOT mean unheld: it lists this user's
+/// uninspectable processes as `(pid, escaped comm)`, and any of them may hold it.
 // trace:BUG-2684 | ai:claude
+// trace:TASK-3793 | ai:claude
 pub fn check_cache_removal_in(
     proc_root: &Path,
     path: &Path,
     self_pid: u32,
-) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false)
+) -> Result<Vec<(u32, String)>, WorktreeInUse> {
+    let mut skipped = Vec::new();
+    check_removal_in_impl(proc_root, path, self_pid, false, &mut skipped)?;
+    Ok(skipped)
+}
+
+/// Why a cache is kept when [`check_cache_removal_in`] skipped processes.
+// trace:TASK-3793 | ai:claude
+pub fn uninspectable_reason(skipped: &[(u32, String)]) -> String {
+    let name = |(pid, comm): &(u32, String)| format!("pid {pid} ({comm})");
+    let named: Vec<_> = skipped.iter().map(name).collect();
+    format!("holder uninspectable: {}; retained", named.join(", "))
 }
 
 /// [`check_worktree_removal`] over an explicit proc root and caller pid, so
@@ -326,7 +353,7 @@ pub fn check_removal_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, worktree, self_pid, true)
+    check_removal_in_impl(proc_root, worktree, self_pid, true, &mut Vec::new())
 }
 
 fn check_removal_in_impl(
@@ -334,8 +361,9 @@ fn check_removal_in_impl(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    skipped: &mut Vec<(u32, String)>,
 ) -> Result<(), WorktreeInUse> {
-    match scan_holders(proc_root, worktree, self_pid, exempt_caller) {
+    match scan_holders(proc_root, worktree, self_pid, exempt_caller, skipped) {
         Ok(holders) if holders.is_empty() => Ok(()),
         Ok(holders) => Err(WorktreeInUse {
             worktree: worktree.to_path_buf(),
@@ -437,7 +465,7 @@ pub fn scan_holders_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
-    scan_holders(proc_root, worktree, self_pid, true)
+    scan_holders(proc_root, worktree, self_pid, true, &mut Vec::new())
 }
 
 fn scan_holders(
@@ -445,6 +473,7 @@ fn scan_holders(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    skipped: &mut Vec<(u32, String)>,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
     // An empty base would match every path under `starts_with`.
     if worktree.as_os_str().is_empty() {
@@ -533,6 +562,13 @@ fn scan_holders(
             if exempt_caller && same_session && ancestry(&ppid, pid).contains(&root) {
                 continue;
             }
+        }
+        // Non-dumpable or more capable (sshd, ssh-agent): the caller judges it.
+        // trace:TASK-3793 | ai:claude
+        if !exempt_caller && uninspectable_own(proc_root, pid) {
+            let comm = comm_of(proc_root, pid);
+            skipped.push((pid, comm.unwrap_or_else(|| "comm unreadable".into())));
+            continue;
         }
         // Cache removal does not exempt the caller, and a process whose open
         // files could not all be checked is a possible holder.
@@ -661,6 +697,38 @@ fn holds(
     Ok(mapped_hold(&dir, inside))
 }
 
+/// Reading the cwd of `pid` is refused, it has not exited, and its readable
+/// status shows all four uids (real, effective, saved, filesystem) equal to ours.
+// trace:TASK-3793 | ai:claude
+#[cfg(unix)]
+fn uninspectable_own(proc_root: &Path, pid: u32) -> bool {
+    let dir = proc_root.join(pid.to_string());
+    let status = || std::fs::read_to_string(dir.join("status"));
+    // SAFETY: geteuid has no preconditions.
+    let uid = unsafe { libc::geteuid() };
+    std::fs::read_link(dir.join("cwd")).is_err_and(|e| refused(&e))
+        && status().is_ok_and(|status| all_uids_are(&status, uid))
+        && !exited(&dir)
+}
+
+#[cfg(not(unix))]
+fn uninspectable_own(_: &Path, _: u32) -> bool {
+    false
+}
+
+/// EACCES only (the ptrace-access refusal); any other error is "holder unknown".
+#[cfg(unix)]
+fn refused(e: &std::io::Error) -> bool {
+    e.raw_os_error() == Some(libc::EACCES)
+}
+
+#[cfg(unix)]
+fn all_uids_are(status: &str, uid: u32) -> bool {
+    let ids = status.lines().find_map(|line| line.strip_prefix("Uid:"));
+    let ids = ids.unwrap_or("").split_whitespace().map(str::parse);
+    ids.collect::<Result<Vec<_>, _>>() == Ok(vec![uid; 4])
+}
+
 /// Strict mode's verdict on a `/proc/<pid>` read that failed: `Ok` when the
 /// process exited (or the link does not exist, as for a kernel thread's
 /// `exe`) or belongs to another user (skipped, as in the worktree scan);
@@ -770,6 +838,19 @@ fn read_ppid_sid(proc_root: &Path, pid: u32) -> Option<(u32, u32)> {
     Some((ppid, session))
 }
 
+/// The process name, which the process itself chooses: every byte but printable
+/// ASCII, and the backslash, becomes `\xNN`, so it cannot forge report lines.
+// trace:TASK-3793 | ai:claude
+fn comm_of(proc_root: &Path, pid: u32) -> Option<String> {
+    let raw = std::fs::read(proc_root.join(format!("{pid}/comm"))).ok()?;
+    let raw = raw.strip_suffix(b"\n").unwrap_or(&raw);
+    let escaped = raw.iter().map(|&b| match b {
+        b' '..=b'~' if b != b'\\' => char::from(b).to_string(),
+        _ => format!("\\x{b:02x}"),
+    });
+    Some(escaped.collect::<String>()).filter(|comm| !comm.trim().is_empty())
+}
+
 /// Display command: the NUL-separated cmdline joined with spaces, falling back
 /// to `comm`, truncated to keep refusal messages readable.
 fn command_of(proc_root: &Path, pid: u32) -> String {
@@ -783,11 +864,7 @@ fn command_of(proc_root: &Path, pid: u32) -> String {
     });
     let cmd = from_cmdline
         .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            std::fs::read_to_string(dir.join("comm"))
-                .ok()
-                .map(|s| s.trim().to_string())
-        })
+        .or_else(|| comm_of(proc_root, pid))
         .unwrap_or_else(|| "?".to_string());
     const MAX: usize = 120;
     if cmd.chars().count() > MAX {
@@ -844,6 +921,31 @@ mod tests {
         std::fs::create_dir_all(&outside).unwrap();
         let fake = FakeProc::new(&base);
         (tmp, fake, wt, outside)
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn task_3793_only_eacces_with_all_four_uids_ours_is_uninspectable() {
+        assert!(all_uids_are("Name:\tx\nUid:\t7\t7\t7\t7\n", 7));
+        for status in ["Uid:\t7\t7\t7\t0\n", "Uid:\t7\t7\t7\n", "Name:\tx\n"] {
+            assert!(!all_uids_are(status, 7), "{status}");
+        }
+        let refuses = |errno| refused(&std::io::Error::from_raw_os_error(errno));
+        assert!(refuses(libc::EACCES), "EACCES not a refusal");
+        assert!(!refuses(libc::EPERM), "EPERM taken for a refusal");
+        let (_t, fake, wt, outside) = fixture();
+        let dir = fake.add(200, 1, "aida worktree gc", &outside);
+        std::fs::write(dir.join("comm"), b"a\nb\\\xff\x1b c\n").unwrap();
+        assert_eq!(comm_of(&fake.root, 200).unwrap(), r"a\x0ab\x5c\xff\x1b c");
+        // cwd and status both refused: an unknown holder, never skipped.
+        use std::os::unix::fs::PermissionsExt;
+        let hidden = fake.add(300, 1, "hidden", &outside);
+        let mode = |m| std::fs::set_permissions(&hidden, PermissionsExt::from_mode(m)).unwrap();
+        mode(0);
+        let verdict = check_cache_removal_in(&fake.root, &wt, 200);
+        let root = std::fs::read_dir(&hidden).is_ok(); // root reads mode 000
+        mode(0o755);
+        assert!(root || verdict.unwrap_err().summary().contains("pid 300"));
     }
 
     fn pids(h: &[WorktreeHolder]) -> Vec<u32> {
