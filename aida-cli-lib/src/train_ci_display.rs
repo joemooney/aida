@@ -46,7 +46,7 @@ pub(super) fn read(
     root: PathBuf,
     (branch, (tip, car)): (String, super::StackProof),
     (pr, head): (u64, Option<String>),
-    budget: Duration,
+    deadline: Option<Instant>,
     mut api: impl FnMut(&Path, &str) -> Result<Output> + Send + 'static,
 ) -> Display {
     let mut latest = Display {
@@ -55,7 +55,11 @@ pub(super) fn read(
         tested_base: None,
         answers: [(); 2].map(|()| ("unknown", "read deadline expired".into())),
     };
-    let deadline = Instant::now() + budget.min(Duration::from_secs(20));
+    let cap = Instant::now() + Duration::from_secs(20);
+    let deadline = deadline.map_or(cap, |end| end.min(cap));
+    if Instant::now() >= deadline {
+        return latest;
+    }
     let (tx, rx) = mpsc::channel();
     let mut display = latest.clone();
     if let Err(error) = std::thread::Builder::new().spawn(move || {

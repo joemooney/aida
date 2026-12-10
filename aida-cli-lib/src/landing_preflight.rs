@@ -1,5 +1,5 @@
 // trace:TASK-4367 | ai:codex
-use crate::forge_lookup::{deadline_output, with_forge_lookup_deadline};
+use crate::forge_lookup::{deadline_output, with_forge_lookup_deadline_at};
 use aida_core::{exec_context::Environment, store_locate};
 use anyhow::{ensure, Context, Result};
 use std::cell::RefCell;
@@ -26,6 +26,7 @@ struct Verified {
     project: PathBuf,
     main: PathBuf,
     roots: Vec<PathBuf>,
+    check_deadline: Option<Instant>,
 }
 
 thread_local! {
@@ -33,27 +34,49 @@ thread_local! {
     static VERIFIED: RefCell<Option<Verified>> = const { RefCell::new(None) };
 }
 
-pub(crate) fn run(command: &crate::Command) {
-    let crate::Command::Registered(invocation) = command;
-    let Some((sub, args)) = invocation.matches.subcommand() else {
-        return;
-    };
-    let train = match (invocation.reg.name, sub) {
+#[derive(PartialEq, Eq)]
+enum Route {
+    Land,
+    Train,
+    TrainPreview,
+    Check(Duration),
+}
+
+fn route(name: &str, sub: &str, args: &clap::ArgMatches) -> Option<Route> {
+    let train = match (name, sub) {
         ("land", "run") => false,
         ("pr", "train") => true,
-        _ => return,
+        _ => return None,
     };
     if train
-        && (args.get_flag("check")
-            || args.get_flag("status")
+        && (args.get_flag("status")
             || args.get_flag("sweep")
             || args.get_one::<String>("abandon").is_some()
             || args.get_many::<String>("prs").is_some_and(|mut prs| {
                 prs.len() == 2 && matches!(prs.next().map(String::as_str), Some("hold" | "release"))
             }))
     {
-        return;
+        return None;
     }
+    Some(if !train {
+        Route::Land
+    } else if args.get_flag("check") {
+        Route::Check(Duration::from_secs(*args.get_one::<u64>("timeout")?))
+    } else if args.get_flag("dry_run") {
+        Route::TrainPreview
+    } else {
+        Route::Train
+    })
+}
+
+pub(crate) fn run(command: &crate::Command) {
+    let crate::Command::Registered(invocation) = command;
+    let Some((sub, args)) = invocation.matches.subcommand() else {
+        return;
+    };
+    let Some(route) = route(invocation.reg.name, sub, args) else {
+        return;
+    };
 
     let env = Environment::capture();
     let keys = env.to_pairs();
@@ -73,8 +96,12 @@ pub(crate) fn run(command: &crate::Command) {
         return;
     };
 
-    let start = Instant::now();
-    let result = with_forge_lookup_deadline(BUDGET, || {
+    let budget = match route {
+        Route::Check(timeout) => BUDGET.min(timeout),
+        _ => BUDGET,
+    };
+    let deadline = Instant::now() + budget;
+    let result = with_forge_lookup_deadline_at(Some(deadline), || {
         ensure!(overlay.is_none(), "{trigger} is set");
         let project = crate::find_project_root()?.canonicalize()?;
         let probe = Probe(&env);
@@ -83,10 +110,10 @@ pub(crate) fn run(command: &crate::Command) {
             probe.check_config(&main)?;
         }
         let mut roots = vec![main.clone()];
-        if train && project != main {
+        if route != Route::Land && project != main {
             roots.push(project.clone());
         }
-        if train && selector.is_some() {
+        if route == Route::Train && selector.is_some() {
             let attached = main.join(".aida-store");
             for store in store_locate::detect_distributed_store_from(&main)
                 .into_iter()
@@ -110,12 +137,13 @@ pub(crate) fn run(command: &crate::Command) {
             project,
             main,
             roots,
+            check_deadline: matches!(route, Route::Check(_)).then_some(deadline),
         })
     });
     let reason = match result {
-        _ if start.elapsed() >= BUDGET => format!(
+        _ if Instant::now() >= deadline => format!(
             "Git did not answer within {} seconds while checking which repository {trigger} selects.",
-            BUDGET.as_secs()
+            budget.as_secs()
         ),
         Ok(verified) => return VERIFIED.set(Some(verified)),
         Err(error) => format!("Cannot verify the landing repository with {trigger}: {error:#}."),
@@ -143,6 +171,10 @@ pub(crate) fn verified_main(start: &Path) -> Option<PathBuf> {
         let v = verified.as_ref()?;
         (start.canonicalize().ok()? == v.project).then(|| v.main.clone())
     })
+}
+
+pub(crate) fn check_deadline() -> Option<Instant> {
+    VERIFIED.with_borrow(|verified| verified.as_ref()?.check_deadline)
 }
 
 struct Probe<'a>(&'a Environment);
@@ -262,6 +294,63 @@ fn require_refuses_a_root_outside_the_verified_set() {
         project: main.clone(),
         main: main.clone(),
         roots: vec![main.clone()],
+        check_deadline: None,
     }));
     assert!(require(main.parent().unwrap()).is_err());
+}
+
+#[test]
+fn task_4367_every_landing_command_has_a_row() {
+    use crate::cmdkit::Handler;
+    use crate::command_registry::REGISTRY;
+
+    let covered = ["land run", "pr train 1", "pr train --check 1"];
+    for shape in covered {
+        let args = std::iter::once("aida").chain(shape.split_whitespace());
+        let crate::Command::Registered(invocation) =
+            crate::TEST_CLI.try_parse_from(args).unwrap().command;
+        let (sub, args) = invocation.matches.subcommand().unwrap();
+        assert!(route(invocation.reg.name, sub, args).is_some(), "{shape}");
+    }
+
+    // S1b-2: burndown wave admission. S1b-3: train post-landing and reconcile roots.
+    let pending_wave = ["burndown run"];
+    // S2: release (including --check and --after-pr) and the two dev forms.
+    let s2 = ["release", "dev release", "dev release patch", "dev patch"];
+    // S3: other landing routes from the audit, including the train worker.
+    let s3 = "advisor loops train-worker | dispatch run | dispatch serve | dispatch tick |
+do | drain resume | drain start | integrate --run | integrate --watch | land mode reconcile |
+land mode set | pr emergency-land | pr review | pr ship | pr ship-batch | queue integrate |
+queue work | ship | solo run | solo --watch";
+
+    // The registry's golden help test pins nested shapes, including new subcommands.
+    let paths = include_str!("tests/golden/cli_help_snapshot.txt")
+        .lines()
+        .filter_map(|line| line.strip_prefix("===== aida "));
+    let landing = covered
+        .into_iter()
+        .chain(pending_wave)
+        .chain(s2)
+        .chain(s3.split('|').map(str::trim));
+    let families: Vec<_> = landing
+        .map(|shape| shape.split_whitespace().next().unwrap())
+        .collect();
+    for reg in REGISTRY {
+        assert!(
+            paths.clone().any(|name| name == reg.name),
+            "unclassified command {}",
+            reg.name
+        );
+        for other in REGISTRY
+            .iter()
+            .filter(|other| other.name != reg.name && families.contains(&other.name))
+        {
+            let same = match (reg.run, other.run) {
+                (Handler::Early(a), Handler::Early(b)) => std::ptr::fn_addr_eq(a, b),
+                (Handler::Store(a), Handler::Store(b)) => std::ptr::fn_addr_eq(a, b),
+                _ => false,
+            };
+            assert!(!same, "{} reuses landing handler {}", reg.name, other.name);
+        }
+    }
 }

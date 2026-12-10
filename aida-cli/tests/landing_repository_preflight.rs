@@ -7,13 +7,32 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_aida");
 const LAND: &[&str] = &["land", "run", "--once"];
 const TRAIN: &[&str] = &["pr", "train", "1"];
+const CHECK: &[&str] = &["pr", "train", "--check", "1", "--timeout", "3"];
+
+fn shim(home: &Path, name: &str, body: &str) -> String {
+    let source = home.join("shim.rs");
+    fs::write(&source, format!("fn main() {{ {body} }}")).unwrap();
+    let out = Command::new("rustc")
+        .arg(source)
+        .arg("-o")
+        .arg(home.join(name))
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let env = aida_core::exec_context::Environment::capture();
+    format!(
+        "{}:{}",
+        home.display(),
+        env.get("PATH").unwrap_or_default().to_string_lossy()
+    )
+}
 
 fn clean(cmd: &mut Command, cwd: &Path, home: &Path) -> Output {
     cmd.env("HOME", home).current_dir(cwd).output().unwrap()
@@ -74,6 +93,9 @@ fn landing_preflight_foreign_selector_writes_nothing() {
     repo(&other);
     let away = clean(aida().arg("away"), &project, home);
     assert!(away.status.success(), "{away:?}");
+    let trace2 = home.join("trace2");
+    let config = format!("[trace2]\n eventTarget = {}\n", trace2.display());
+    fs::write(home.join(".gitconfig"), config).unwrap();
     let before = snapshot(home);
     let run = |cmd: &mut Command| {
         cmd.current_dir(&project)
@@ -94,7 +116,10 @@ fn landing_preflight_foreign_selector_writes_nothing() {
         Err(e) => panic!("{e}"),
     }
     refuses(run(aida().args(TRAIN)).unwrap(), "GIT_DIR");
+    refuses(run(aida().args(CHECK)).unwrap(), "GIT_DIR");
     assert_eq!(snapshot(home), before);
+    git(home, &["-C", "project", "rev-parse", "HEAD"]);
+    assert!(trace2.is_file(), "configured Trace2 target did not write");
 }
 
 #[test]
@@ -125,28 +150,55 @@ fn landing_preflight_relative_selector_checks_main_and_store() {
 }
 
 #[test]
-fn landing_preflight_land_preview_ignores_unrelated_store_override() {
+fn task_4367_stray_store_ignored_by_modes_that_never_refresh() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     let project = home.join("project");
-    let store = home.join("store");
     repo(&project);
-    repo(&store);
-    fs::create_dir(store.join("objects")).unwrap();
+    repo(&project.join(".aida-store"));
     let origin = format!("file://github.com{}", project.display()); // Local Git transport.
     git(&project, &["remote", "add", "origin", &origin]);
-    fs::write(home.join("gh"), "#!/bin/sh\nprintf '%s\\n' '[]'\n").unwrap();
-    fs::set_permissions(home.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
-    let mut cmd = aida();
-    let env = aida_core::exec_context::Environment::capture();
-    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
-    cmd.env("PATH", format!("{}:{path}", home.display()))
-        .env("GIT_DIR", project.join(".git"))
-        .env("AIDA_STORE", store)
-        .args(["land", "run", "--dry-run"]);
-    let out = clean(&mut cmd, &project, home);
+    let path = shim(home, "gh", r#"println!("[]");"#);
+    let preview = |args: &[&str]| {
+        clean(
+            aida()
+                .env("PATH", &path)
+                .env("GIT_DIR", project.join(".git"))
+                .args(args),
+            &project,
+            home,
+        )
+    };
+    let out = preview(&["land", "run", "--dry-run"]);
     assert!(out.status.success(), "{out:?}");
     assert!(String::from_utf8_lossy(&out.stdout).contains("0 open change(s): none"));
+    assert_ne!(
+        preview(&["pr", "train", "--dry-run", "1"]).status.code(),
+        Some(78)
+    );
+}
+
+#[test]
+fn task_4367_pr_train_check_stalled_git_refuses_within_budget() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    repo(home);
+    let path = shim(
+        home,
+        "git",
+        "std::thread::sleep(std::time::Duration::from_secs(8));",
+    );
+    let start = Instant::now();
+    let out = clean(
+        aida()
+            .env("PATH", path)
+            .env("GIT_DIR", home.join(".git"))
+            .args(CHECK),
+        home,
+        home,
+    );
+    assert!(start.elapsed() < Duration::from_secs(5), "{out:?}");
+    refuses(out, "Git did not answer within 3 seconds");
 }
 
 #[test]
