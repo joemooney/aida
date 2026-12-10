@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T12:01:11.244041040Z
+modified_at: 2026-12-10T19:51:51.845562490Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01597e9b
@@ -527,6 +527,13 @@ comments:
     A reference merge (commit 7e7d37c4aa42, `(Refs STORY-3095)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T12:01:11.244028414Z
   modified_at: 2026-12-10T12:01:11.244028414Z
+- id: 01a26183-1c01-7be1-9989-d55a9a597ada
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:58 MST (claude-advisor-125, triage batch 2): Delivered by 5d24023de56 (#4551), d738e6c6f16 (#4574), 7e7d37c4aa4 (#5638): stalled_reviews.rs + config job. Closing as done (Refs trailers do not auto-complete).'
+  created_at: 2026-12-10T19:51:51.845562490Z
+  modified_at: 2026-12-10T19:51:51.845562490Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
