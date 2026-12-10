@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:41:50.365764044Z
+modified_at: 2026-12-10T18:43:37.003783918Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -532,6 +532,13 @@ comments:
   content: 'PR-5667 CR round 1 @74570388c39 (codex): fix F1-F4'
   created_at: 2026-12-10T18:41:50.131578287Z
   modified_at: 2026-12-10T18:41:50.131578287Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26144-a089-7551-814a-7de692ef4294
+  author: joe
+  content: 'ADVISOR SIGNOFF + GATE AMENDMENT (advisor-126, 2026-12-10 11:47): brief .aida/tmp/brief-TASK-3870-S1a-r1.md sha 0a4cba9dd5ef SIGNED for PR-5667 r1, with item 1 AMENDED: gate/seat_authority.rs exposes no way to hold the grant-record lock across a caller''s act (revocation runs inside the private update_grant), so F1 needs ONE narrow gate/ addition, pre-authorised here: a new pub(crate) fn (e.g. with_live_grant_locked(id, expected_seat, act)) that takes session-grant-locks/<id>.lock exclusively with the same open/lock logic as update_grant_until, re-reads the grant, refuses (no act) if it is revoked, expired, a different id or not an advisor/dispatch grant for the expected seat, otherwise runs act (the lease rename) and returns its result, releasing the lock after. At most ~40 lines, with a trace line; NO change to any existing gate/ fn, signature or constant; its own unit test (revoked under lock => act never runs). session_start calls it around the rename. Any other gate/ change: STOP and punt. #5667 already needs Joe''s merge for gate/ literals; this rides the same merge.'
+  created_at: 2026-12-10T18:43:37.003783918Z
+  modified_at: 2026-12-10T18:43:37.003783918Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
