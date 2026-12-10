@@ -52,6 +52,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Instant;
 
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
@@ -3739,10 +3740,13 @@ fn is_transient_runner_error(err: &anyhow::Error) -> bool {
 /// non-zero runner exits, returning `(stdout, executed_program_path)`.
 // trace:STORY-3120 TASK-3972 | ai:antigravity
 fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(String, PathBuf)> {
-    retry_transient_runner(|| call.run_with_program(prompt))
+    retry_transient_runner(None, || call.run_with_program(prompt))
 }
 
-fn retry_transient_runner<T>(mut run: impl FnMut() -> Result<T>) -> Result<T> {
+fn retry_transient_runner<T>(
+    deadline: Option<Instant>,
+    mut run: impl FnMut() -> Result<T>,
+) -> Result<T> {
     match run() {
         Ok(res) => Ok(res),
         Err(err) if is_transient_runner_error(&err) => {
@@ -3751,7 +3755,9 @@ fn retry_transient_runner<T>(mut run: impl FnMut() -> Result<T>) -> Result<T> {
             } else {
                 std::time::Duration::from_millis(1500)
             };
-            std::thread::sleep(delay);
+            std::thread::sleep(deadline.map_or(delay, |end| {
+                delay.min(end.saturating_duration_since(Instant::now()))
+            }));
             run()
         }
         Err(err) => Err(err),
@@ -5166,6 +5172,17 @@ fn merge_dual_finder_findings(
 #[cfg(test)]
 thread_local! {
     static INLINE_CHALLENGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static CHALLENGER_CLOCK: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+    static CHALLENGER_ALLOWANCES: std::cell::RefCell<Vec<std::time::Duration>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn challenger_now() -> Instant {
+    #[cfg(test)]
+    if let Some(now) = CHALLENGER_CLOCK.get() {
+        CHALLENGER_CLOCK.set(Some(now + std::time::Duration::from_millis(450)));
+        return now;
+    }
+    Instant::now()
 }
 
 fn review_batches(
@@ -5534,6 +5551,7 @@ fn review_batches(
                     INLINE_CHALLENGES.set(INLINE_CHALLENGES.get() + 1);
                     let fail =
                         |err| runner_failure(pass, &format!("challenge batch {}", i + 1), err);
+                    let deadline = challenger_now() + pass.deadline;
                     let mut results = Vec::new();
                     let mut pending = vec![(chunk, false)];
                     while let Some((rows, repair)) = pending.pop() {
@@ -5544,9 +5562,26 @@ fn review_batches(
                                         "\nReturn only strict JSON with one verdict per finding.\n",
                                     );
                                 }
-                                let (out, prog) = retry_transient_runner(|| {
+                                let (out, prog) = retry_transient_runner(Some(deadline), || {
+                                    let remaining =
+                                        deadline.saturating_duration_since(challenger_now());
+                                    if remaining.is_zero() {
+                                        return Err(
+                                            DeadlineExceeded(pass.deadline.as_secs()).into()
+                                        );
+                                    }
+                                    #[cfg(test)]
+                                    if CHALLENGER_CLOCK.get().is_some() {
+                                        CHALLENGER_ALLOWANCES
+                                            .with_borrow_mut(|v| v.push(remaining));
+                                    }
                                     prompt_bytes.fetch_add(prompt.len(), Relaxed);
-                                    pass.run_with_program(&prompt)
+                                    RunnerCall {
+                                        deadline: remaining,
+                                        tuning: pass.tuning.clone(),
+                                        ..*pass
+                                    }
+                                    .run_with_program(&prompt)
                                 })?;
                                 response_bytes.fetch_add(out.len(), Relaxed);
                                 Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
@@ -8173,6 +8208,7 @@ fn build_review_telemetry_record(
         finder_response_bytes: metrics.finder_response_bytes,
         challenger_prompt_bytes: metrics.challenger_prompt_bytes,
         challenger_response_bytes: metrics.challenger_response_bytes,
+        challenger_byte_counts_are_estimates: true,
         estimated_input_tokens,
         estimated_output_tokens,
         estimated_cost_usd,
@@ -10319,7 +10355,7 @@ printf ']}}'
     }
 
     #[test]
-    fn bug2904_bisect_half_timeout_keeps_other_half() {
+    fn bug2904_bisect_timeout_leaves_pending_half_unchallenged() {
         let (out, calls) = bug2904_fixture(
             8,
             r#"
@@ -10328,8 +10364,37 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
 "#,
         );
         assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
-        bug2904_assert_rows(out, 8, 0..4);
+        bug2904_assert_rows(out, 8, 0..8);
+        assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0"]);
+    }
+
+    #[test]
+    fn bug2904_repair_and_split_use_remaining_chunk_deadline() {
+        CHALLENGER_CLOCK.set(Some(Instant::now()));
+        let (out, calls) =
+            bug2904_fixture(8, r#"if [ "$count" = 8 ]; then echo malformed; exit 0; fi"#);
+        CHALLENGER_CLOCK.set(None);
+        bug2904_assert_rows(out, 8, 0..0);
         assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0", "4:4:0"]);
+        let allowances = CHALLENGER_ALLOWANCES.take();
+        let millis: Vec<_> = allowances
+            .iter()
+            .map(|allowance| allowance.as_millis())
+            .collect();
+        assert_eq!(millis[1], 1100, "repair allowance");
+        assert_eq!(millis[2..], [650, 200], "split allowances");
+    }
+
+    #[test]
+    fn bug2904_malformed_probe_preserves_queued_rows_without_dispatch() {
+        let (out, calls) =
+            bug2904_fixture(24, r#"[ "$first" -ge 8 ] || { echo malformed; exit 0; }"#);
+        // Make both halves of the probe malformed; later chunks would return verdicts.
+        bug2904_assert_rows(out, 24, 0..24);
+        assert_eq!(
+            calls,
+            ["0:8:0", "0:8:1", "0:4:0", "0:2:0", "2:2:0", "4:4:0", "4:2:0", "6:2:0"]
+        );
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
