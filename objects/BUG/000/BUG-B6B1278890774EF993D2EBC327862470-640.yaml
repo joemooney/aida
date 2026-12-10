@@ -596,6 +596,13 @@ comments:
   created_at: 2026-12-10T02:27:22.811678107Z
   modified_at: 2026-12-10T02:27:22.811678107Z
   session_id: 01a25d8042e7
+- id: 01a25dc7-4df7-7350-9b39-40497d09825a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 19:32 MST (advisor): #5618 (s1'') CR at 32e2063972a -> ONE fix round (final), Claude opus, in place, +100 changed, PR cap 320. Required: (1) only REGULAR FILES qualify as settings*.json / .mcp.json and their canonical targets, and only a directory qualifies as .claude/hooks/. A wrong kind is skipped for discovered settings*.json names, and is a named refusal for the fixed names .claude/settings.json, .claude/settings.local.json and .mcp.json. Add a behavioural test that an unrelated file inside a directory named settings.fixtures.json stays writable. (2) E2BIG: cap the discovered-settings inventory (64 entries or 64 KiB of rules, whichever comes first) and refuse launch by name above it. Do not build a file transport in this slice: the realistic count is under 5. (3) A multi-root fixture: two root spellings, both layers asserted for each, plus independent mutants for root iteration and settings*.json discovery. NOT required, a follow-up note: version-pinned real-binary Bash evidence for absent paths. The PR body must say plainly that Bash denyWrite on a NOT-YET-EXISTING path is unverified against the shipped Claude Code binary; the claim for existing paths stands on the model test. Any p1 after this round closes #5618 with the branch kept.'
+  created_at: 2026-12-10T02:27:52.251684680Z
+  modified_at: 2026-12-10T02:27:52.251684680Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a25dc7-bc5f-7381-ae71-dcb86505ca78
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `unavailable`.'
