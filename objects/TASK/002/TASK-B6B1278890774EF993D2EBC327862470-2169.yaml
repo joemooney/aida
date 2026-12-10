@@ -1,0 +1,23 @@
+id: 01a2618d-b1e5-7112-8900-b06a9ab9f162
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2169
+title: Throughput audit routes to the product seat, falling back to the advisor; landing drought routes to both
+description: 'STORY-3502 AC2, part 2. Route the seeded throughput-audit job to the product seat when one is configured, otherwise to the advisor. Route landing-drought to both advisor and product. Use the existing due-job routing; no new transport. Track: main.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T20:03:25.797314577Z
+modified_at: 2026-12-10T20:03:25.797314577Z
+req_type: Task
+tags:
+- STORY-3502
+- throughput
+filed_at:
+  code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
