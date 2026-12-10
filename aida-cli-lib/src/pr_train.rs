@@ -1973,12 +1973,12 @@ pub(crate) trait MemberChecks {
         title: &str,
         _subject: &str,
         _body: &str,
-    ) -> Vec<String> {
-        self.covered_ids(
+    ) -> std::result::Result<Vec<String>, MemberGateError> {
+        Ok(self.covered_ids(
             pr,
             head_ref,
             crate::pr_ship::extract_pr_spec_ids(head_ref, title),
-        )
+        ))
     }
     /// The local merge-hold marker's reason, if any.
     fn hold_marker(&mut self, pr: u64) -> Option<String>;
@@ -2495,7 +2495,7 @@ fn typed_gate_member_with(
         .message(pr, &meta, &head)
         .map_err(MemberGateError::Unavailable)?;
     at_gate(Gate::Corpus);
-    let hints = checks.corpus_ids(pr, &head_ref, &meta.title, &subject, &body);
+    let hints = checks.corpus_ids(pr, &head_ref, &meta.title, &subject, &body)?;
     checks.checked_corpus(pr, &hints, &head)?;
     at_gate(Gate::SpecPolicy);
     // STORY-529, BUG-727, STORY-1698: the spec-policy gates ship applies
@@ -2619,6 +2619,12 @@ pub(crate) struct LiveChecks<'a> {
 
 impl MemberChecks for LiveChecks<'_> {
     fn metadata(&mut self, pr: u64) -> std::result::Result<crate::forge::ChangeMetadata, String> {
+        // Load the node labels before any check looks a spec up: `aida advisor
+        // loops` (the auto-train) returns before any dispatcher loads them.
+        // trace:BUG-2920 | ai:claude
+        if let Some(s) = aida_core::store_locate::detect_distributed_store_from(self.project_root) {
+            aida_core::node_alias::install_from_store(&s);
+        }
         match self
             .forge
             .observe_change_metadata(pr, &mut crate::network_retry::NoopSink)
@@ -2637,12 +2643,14 @@ impl MemberChecks for LiveChecks<'_> {
         }
     }
     fn covered_ids(&mut self, pr: u64, head_ref: &str, ids: Vec<String>) -> Vec<String> {
+        // trace:BUG-2920 | ai:claude
+        let ids = verified::agreed_source_ids(self.project_root, ids);
         crate::gate::trailer_coverage::covered_gate_ids(self.project_root, head_ref, Some(pr), ids)
     }
     // The branch and title ids as before, plus everything the merge step
-    // will ask about. A member whose ids the merge step cannot derive keeps
-    // the branch and title ids here and is refused where it always was.
-    // trace:BUG-2569 | ai:claude
+    // will ask about. A member whose ids the merge step cannot derive is
+    // refused here: it would board and stop the train at the merge step.
+    // trace:BUG-2569 trace:BUG-2920 | ai:claude
     fn corpus_ids(
         &mut self,
         pr: u64,
@@ -2650,22 +2658,27 @@ impl MemberChecks for LiveChecks<'_> {
         title: &str,
         subject: &str,
         body: &str,
-    ) -> Vec<String> {
+    ) -> std::result::Result<Vec<String>, MemberGateError> {
+        let merge_step =
+            verified::merge_step_spec_ids(self.project_root, pr, head_ref, title, subject, body)
+                .map_err(|e| {
+                    let why = format!("its source specs could not be resolved ({e:#})");
+                    match crate::load_store_for_lookup(self.project_root) {
+                        None => MemberGateError::Unavailable(why),
+                        Some(_) => MemberGateError::Refused(why),
+                    }
+                })?;
         let mut ids = self.covered_ids(
             pr,
             head_ref,
             crate::pr_ship::extract_pr_spec_ids(head_ref, title),
         );
-        if let Ok(merge_step) =
-            verified::merge_step_spec_ids(self.project_root, pr, head_ref, title, subject, body)
-        {
-            for id in merge_step {
-                if !ids.iter().any(|have| have.eq_ignore_ascii_case(&id)) {
-                    ids.push(id);
-                }
+        for id in merge_step {
+            if !ids.iter().any(|have| have.eq_ignore_ascii_case(&id)) {
+                ids.push(id);
             }
         }
-        ids
+        Ok(ids)
     }
     fn hold_marker(&mut self, pr: u64) -> Option<String> {
         crate::gate::merge_hold_core::read_hold(self.main_worktree, pr)
