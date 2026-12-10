@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T11:52:51.689867403Z
+modified_at: 2026-12-10T12:17:11.501655399Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -312,6 +312,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 05:00 MST on #5639 @008cbd8583a, codex request-changes (ledger PR-5639 #3). BLOCKING, one fix round: the new single-handle probe opens the directory with O_DIRECTORY|O_CLOEXEC and read access, so a searchable directory without read permission (mode 0111) can no longer be observed. Path-based statvfs on main reads it, so this breaks something that works on main. Fix: add libc::O_PATH to custom_flags (on Linux, fstat and fstatfs work on an O_PATH fd, and O_PATH needs only search permission), plus one test with a 0o111 directory that skips when run as root. Cap +25 lines. Everything else is VERIFIED by the reviewer (AC1-AC4, deletion boundary intact, cap). DEFERRED as a note, no round: the regression-demonstration test gap against the prior trailing device check. Completing title (TASK-4331) stays. After the fix: delta review (codex reserve), then the integration seat merges on clean.'
   created_at: 2026-12-10T11:52:51.689867403Z
   modified_at: 2026-12-10T11:52:51.689867403Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25fe2-d810-78d3-ac2a-a904546061b4
+  author: joe
+  content: 'ADVISOR 2026-12-10 05:20 MST: the delta review of #5639 @29760433fda runs on CLAUDE (review-watch dispatched it first; my codex deputy launch was refused, not-under-grant). Accepted without a duplicate codex review: the delta is one open flag (O_PATH) plus a 0o111 test, and round 1''s codex review already confirmed the deletion boundary at 008cbd8583a.'
+  created_at: 2026-12-10T12:17:11.501655399Z
+  modified_at: 2026-12-10T12:17:11.501655399Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
