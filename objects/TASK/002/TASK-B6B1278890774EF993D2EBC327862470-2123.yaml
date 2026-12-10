@@ -15,12 +15,12 @@ description: |-
   - Finding fires/silent cases through the injected-halves report builder used by bug_1675_disk_headroom_light_tests.rs.
 
   Size estimate: ~250 lines. Depends on: none. Vendor: codex.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-10T21:30:19.797248736Z
+modified_at: 2026-12-10T21:36:10.604128197Z
 req_type: Task
 tags:
 - decomposed
@@ -229,6 +229,13 @@ comments:
   modified_at: 2026-12-10T21:30:19.797248736Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261e2-9b6c-7292-8415-fbd54d6d1a19
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 review of PR #5278 at 95f93525b134ffe1b553ffeea087befbcc39a614. I read and independently matched all ten files in the supplied landing diff, tree 0724d32a71703862af7a9864141ccaa90bb333c7 against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The merge base is b0403408691dcd5515cb391d76f39333efc9891f. The PR is one commit behind and the intervening commit changes review plumbing. Both blocking scenarios are in the guard code introduced by this PR and neither depends on that base change. Pinned main has no growth writer or growth alert.. No triage reason was given.'
+  created_at: 2026-12-10T21:36:10.604121101Z
+  modified_at: 2026-12-10T21:36:10.604121101Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
@@ -316,6 +323,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261e2-9b6c-7292-8415-fbc6f57811c7
+  author: joe
+  timestamp: 2026-12-10T21:36:10.604106520Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -325,16 +341,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 review of PR #5278 at 95f93525b134ffe1b553ffeea087befbcc39a614. I read and independently matched all ten files in the supplied landing diff, tree 0724d32a71703862af7a9864141ccaa90bb333c7 against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The merge base is b0403408691dcd5515cb391d76f39333efc9891f. The PR is one commit behind and the intervening commit changes review plumbing. Both blocking scenarios are in the guard code introduced by this PR and neither depends on that base change. Pinned main has no growth writer or growth alert.
-
-    TASK-4310 .ac55d681 FAIL. Source shows successful appends, retention trimming and the human status line, with contention coverage for a short lock hold. A lock hold beyond the bounded retry still lets a healthy guard report success without recording its sample. TASK-4310 .ac9761cc FAIL. The serial fixtures cover the default, higher and disabled thresholds, third-device deletion and sparse deletion. Overlapping guard runs can both count one reclaim, so the below-threshold case can still warn. STORY-2711 is a reference. The five previously deferred findings remain follow-ups: filesystem topology, unreadable history recovery, criterion-qualified traces and human rendering coverage, configuration documentation, and growth context when the floor is STUCK.
-
-    Exact-head FAST gates passed. FAST compile and merge-hold clearance were pending at review time. The blocking scenarios follow from source, and no independent CI result is needed for the verdict. No local Cargo, build or test commands were run.
-  recovery_hint: address the review findings, move TASK-4310 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T22:21:35.985686080Z
