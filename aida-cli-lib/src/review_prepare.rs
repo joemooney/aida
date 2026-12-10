@@ -53,6 +53,9 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[path = "review_finder_bundle.rs"]
+pub(crate) mod finder_bundle;
+
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
 pub(crate) use pre_pr::pre_pr_review;
@@ -1479,6 +1482,13 @@ fn review_prepare(
             .with_context(|| format!("write patch {}", patch_path.display()))?;
     }
 
+    let outputs = runner_metrics.finder_outputs;
+    if let Some((sarif, _)) = auto_save_sarif_target.filter(|_| !outputs.is_empty()) {
+        let path = Path::new(&sarif).with_extension("finder.json");
+        finder_bundle::save(&project_root, &path, &bundle, &excludes, outputs)?;
+        eprintln!("Finder bundle saved: {path:?}");
+    }
+
     // Outward-facing, so opt-in only and before the gates below: a failing
     // review is still published. trace:STORY-3120 | ai:claude
     if args.post_comment {
@@ -2144,6 +2154,9 @@ fn replace_output_mode(dir: &PinnedDir, name: &OsStr, bytes: &[u8], overwrite: b
         dir.verify_write()?;
         confined_step("replace:created");
         dir.verify_confined()?;
+        if !overwrite {
+            fd_fs::fchmod(&file, Mode::RUSR | Mode::WUSR)?;
+        }
         confined_write_all(dir, &mut file, bytes, "replace:write")?;
         confined_step("replace:written");
         dir.verify_confined()?;
@@ -3691,6 +3704,7 @@ pub(crate) fn run_review_agent(
 /// Timing and byte-size metrics collected across Pass 1 (Finder) and Pass 2 (Challenger).
 #[derive(Debug, Clone, Default)]
 struct RunnerExecutionMetrics {
+    finder_outputs: Vec<finder_bundle::BatchOutput>,
     finder_elapsed_ms: u64,
     challenger_elapsed_ms: u64,
     finder_prompt_bytes: usize,
@@ -5290,6 +5304,7 @@ fn review_batches(
         }
     }
 
+    let mut capture_bytes = 0;
     let indexed: Vec<(usize, &ReviewBatch, &str)> = batches
         .iter()
         .zip(contexts.iter())
@@ -5370,6 +5385,17 @@ fn review_batches(
                 runner_failure(pass, &format!("{what} {}", i + 1), e)
             };
             let (out, prog, prompt_bytes) = finder_res?;
+            if challenge.is_some() && capture_bytes <= finder_bundle::CAP {
+                let secondary = second_res.as_ref().and_then(|r| r.as_ref().ok());
+                capture_bytes += out.len() + secondary.map_or(0, |r| r.0.len());
+                if capture_bytes <= finder_bundle::CAP {
+                    metrics.finder_outputs.push(finder_bundle::BatchOutput {
+                        batch_index: batch.batch_index,
+                        primary: out.clone(),
+                        secondary: secondary.map(|r| r.0.clone()),
+                    });
+                }
+            }
             metrics
                 .finder_program
                 .get_or_insert_with(|| prog.display().to_string());
