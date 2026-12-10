@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T10:31:26.583028287Z
+modified_at: 2026-12-10T11:55:46.530708054Z
 req_type: Bug
 tags:
 - codex
@@ -399,6 +399,20 @@ comments:
     A reference merge (commit 29198a71807c, `(Refs BUG-2910)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T10:31:26.583019011Z
   modified_at: 2026-12-10T10:31:26.583019011Z
+- id: 01a25fcf-3be2-79a3-8c77-d4a8aef06219
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b51b1b3b481 (PR 5640, Refs slice s4).
+    - AC5 [evidence: behavioral-test]: the lazy legacy bootstrap now maps EACCES/EROFS to the host retry (allocation_authority.rs, CloneDispenser::inner). Covered by bug_053_contained_add_tests::bug_2910_legacy_bootstrap_lock_refusal_names_host_retry. The mutant without the mapping fails at :314.
+    - Typed EROFS [evidence: behavioral-test]: allocation_authority::tests::bug_2910_read_only_filesystem_names_host_retry. The mutant without the ReadOnlyFilesystem arm fails.
+    - p3 [evidence: behavioral-test]: open_existing maps a refused counter read as a read. counter_access_recovery is idempotent, so the outer wrapper does not relabel it as a write. Covered by bug_2910_authoritative_counter_read_refusal_names_a_read. The mutant with the old wording fails.
+    Probes: the idempotency check matches the host-retry text anywhere in the error chain. Only this mapping produces that text, so an unrelated error cannot suppress the mapping. Errors other than permission or read-only stay unwrapped, as the unit test asserts. No authority path changed: the change only adds error context, and no gate, grant or lease code is touched.
+    Residual: AC1 vendor-seat evidence and linked-layout coverage of AC2–AC4 remain open. That is why this is Refs.
+  created_at: 2026-12-10T11:55:46.530708054Z
+  modified_at: 2026-12-10T11:55:46.530708054Z
+  session_id: 01a25f77fb3d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
