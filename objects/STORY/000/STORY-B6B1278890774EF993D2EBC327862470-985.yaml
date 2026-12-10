@@ -23,12 +23,12 @@ description: |
 
   ## Notes
   The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T18:52:44.872529989Z
+modified_at: 2026-12-10T19:10:43.953356256Z
 req_type: Story
 tags:
 - agent-new
@@ -327,6 +327,21 @@ comments:
   created_at: 2026-12-10T18:52:44.872526254Z
   modified_at: 2026-12-10T18:52:44.872526254Z
   session_id: 01a26101b13a
+- id: 01a2615d-616c-7891-8c3b-388fdff83857
+  author: joe
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ef758e1c95b (launcher merge), with the same slice diff as published head 692ce8a309f02cb5092a9d66cc601f69161737f9. The working tree was clean.
+
+    AC2: [evidence: behavioral-test] Published unit tests cover the picker decision. Full CI run 48622824802 reproduces a launch regression: the reasoning prompt runs before the seat picker and before refusals previously reached without prompting. See agent_launch.rs:461, noexec_verbose_prints_stakeholder_and_explicit_git_downgrades in story_1486_launch_profile.rs, and bg_launch_refuses_without_prompting, grant_inline_no_refuses_without_prompting, and seat_outside_the_roster_refuses_without_prompting in story_2215_inline_grant.rs. The terminal output shows the new reasoning picker at each timeout. Options for a repair must preserve the gate/refusal order and resolve the target seat and project before looking up its default.
+
+    AC6: [evidence: behavioral-test] The published string test covers explicit inputs. The existing deferred finding ff043156 identifies the missing implicit-vendor case: agent_launch.rs forwards the vendor only when the vendor picker ran, so the repeat command can lack a required vendor subcommand. AC7 and AC8 remain assigned to slice 4.
+
+    No edits or local tests in this Codex seat. The signed brief specifies Claude Opus and the original publication is already open as PR 5670.
+  created_at: 2026-12-10T19:10:39.335934927Z
+  modified_at: 2026-12-10T19:10:39.335934927Z
+  session_id: 01a2615b89df
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
@@ -398,6 +413,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2615d-73ae-7e52-8fc4-708e0021a125
+  author: joe
+  timestamp: 2026-12-10T19:10:44.142605331Z
+  session_id: 01a2615b89df
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
@@ -408,3 +431,8 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Signed slice 3 already published as PR 5670 from Claude. Full CI confirms the new effort question runs before the role picker and prevents background and roster refusals from returning without prompting. A repair needs advisor direction for the Claude Opus fix round on ordering the seat and effort questions around the existing refusal checks under the signed exclusions. See the implementer self-review and CI run 48622824802.
+  raised_by: implementer
+  raised_at: 2026-12-10T19:10:43.953356256Z
