@@ -450,23 +450,140 @@ fixture_case!(
         "unresolved train source spec TASK-999999"
     )
 );
+// trace:BUG-2920 | ai:claude
+fixture_case!(
+    bug2920_unknown_label_refuses_at_the_member_gate,
+    bug2441_unresolved_member_refuses,
+    (
+        "feature/rework",
+        "fix: rework (BUG-2400 BUG-NOPE-173)",
+        "unresolved train source spec BUG-NOPE-173"
+    )
+);
 // trace:TASK-3111 trace:TASK-2845 | ai:codex
 fn bug2441_unresolved_member_refuses((branch, title, cause): (&str, &str, &str)) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
     let f = Fixture::with_member_metadata(true, Some(branch), Some(title));
+    bind_home_label(&f);
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
-    // trace:BUG-2538 | ai:codex — evidence preflight now refuses before open.
-    let members: Vec<_> = [11, 12]
-        .into_iter()
-        .map(|n| live.gate(n).unwrap())
-        .collect();
-    let base = live.fetch_main().unwrap();
-    let error = live.build(&base, &members).unwrap_err();
-    assert!(format!("{error:#}").contains(cause), "{error:#}");
+    let error = format!("{:#}", live.gate(11).unwrap_err());
+    assert!(error.contains(cause), "{error}");
     assert!(calls(f.root()).is_empty());
+}
+
+/// Bind HOME to the node of PR 11's spec, in the store only: the gate itself
+/// must load the map, as in the auto-train process.
+// trace:BUG-2920 | ai:claude
+fn bind_home_label(f: &Fixture) {
+    let dir = f.root().join(".aida-store/registry");
+    fs::create_dir_all(&dir).unwrap();
+    let map = "[[binding]]\nlabel = \"HOME\"\nnode = \"b6b1278890774ef993d2ebc327862470\"\n";
+    fs::write(dir.join("node_aliases.toml"), map).unwrap();
+}
+
+/// PR 11 naming its spec (BUG-2400) only as BUG-HOME-173, in one `place`.
+// trace:BUG-2920 | ai:claude
+fn bug2920_labelled(place: &str) -> Fixture {
+    let pick = |at: &str, label, plain| if place == at { label } else { plain };
+    let branch = pick("branch", "bug-home-173-fix", "feature/rework");
+    let subject = pick("commit", "fix: rework (BUG-HOME-173)", "fix: rework");
+    let f = Fixture::with_member_metadata(true, Some(branch), Some(subject));
+    bind_home_label(&f);
+    let mut state: Value =
+        serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
+    state["prs"]["11"]["title"] = json!(pick("title", "fix: rework (BUG-HOME-173)", "fix: rework"));
+    save(f.root(), &state);
+    f
+}
+
+fixture_case!(bug2920_title_label_trains, bug2920_label_trains, "title");
+fixture_case!(bug2920_commit_label_trains, bug2920_label_trains, "commit");
+fixture_case!(bug2920_branch_label_trains, bug2920_label_trains, "branch");
+fn bug2920_label_trains(place: &str) {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = bug2920_labelled(place);
+    let forge = GitHubForge::new(f.root());
+    let mut live = f.live(&forge);
+    let (train, change) = f.opened(&mut live);
+    let ids = aliases(f.root(), &["BUG-HOME-173".into()]).unwrap();
+    assert!(ids.contains(&"BUG-2400".to_string()), "{ids:?}");
+    let lease = live.lease(change.id).unwrap();
+    live.merge_verified(&change, &train, lease.as_ref())
+        .unwrap_or_else(|e| panic!("a {place} label must train: {e:#}"));
+    assert_eq!(calls(f.root()).len(), 1);
+}
+
+/// What is recorded under the agreed id stops a PR that names the label.
+// trace:BUG-2920 | ai:claude
+#[test]
+fn bug2920_agreed_id_refusal_and_supervision_block_a_label_member() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for place in ["title", "commit", "branch"] {
+        let f = bug2920_labelled(place);
+        let forge = GitHubForge::new(f.root());
+        let refusal = || format!("{:#}", f.live(&forge).gate(11).unwrap_err());
+        let backend = aida_core::GitBackend::new(&f.root().join(".aida-store"))
+            .unwrap()
+            .with_auto_commit(false);
+        let mut store = aida_core::DatabaseBackend::load(&backend).unwrap();
+        let spec = store.get_requirement_by_spec_id_mut("BUG-2400").unwrap();
+        spec.execution_mode = Some(aida_core::ExecutionMode::Operator);
+        aida_core::DatabaseBackend::save(&backend, &store).unwrap();
+        let why = refusal();
+        assert!(why.contains("BUG-2400 is marked"), "{place}: {why}");
+        let mut record = f.records[0].clone();
+        record["recorded_at"] = json!(chrono::Utc::now().to_rfc3339());
+        record["verdict"] = json!("request-changes");
+        let path = rv::verdict_path(f.root(), "BUG-2400");
+        ledger::record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
+        let why = refusal();
+        let want = "outstanding request-changes verdict for BUG-2400";
+        assert!(why.contains(want), "{place}: {why}");
+        let head = f.records[0]["reviewed_sha"].as_str().unwrap();
+        crate::gate::merge_hold_core::place_hold(f.root(), &hold_on(11, head)).unwrap();
+        let why = refusal();
+        assert!(why.contains("under a merge hold"), "{place}: {why}");
+    }
+}
+
+/// An unresolvable member stays out of the plan and the other one is planned;
+/// an unreadable store is its own reason, never the branch and title ids.
+// trace:BUG-2920 | ai:claude
+#[test]
+fn bug2920_unresolved_member_leaves_the_good_one_planned() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let out = String::from_utf8_lossy(&out.stdout).into_owned();
+        for want in [
+            "#11 not eligible: its source specs could not be resolved",
+            "unresolved train source spec TASK-999999",
+            "plan: 1 car(s)",
+            "\n  #12 ",
+        ] {
+            assert!(out.contains(want), "{want}: {out}");
+        }
+        return;
+    }
+    let f = Fixture::with_member_metadata(true, None, Some("fix: x (BUG-2400 TASK-999999)"));
+    std::env::set_current_dir(f.root()).unwrap();
+    pr_train_handler(&TrainOptions {
+        prs: &[11, 12],
+        all_ready: false,
+        dry_run: true,
+        local_ci: None,
+        max: 10,
+        no_pull: true,
+    })
+    .unwrap();
+    fs::remove_dir_all(f.root().join(".aida-store")).unwrap();
+    let error = merge_step_spec_ids(f.root(), 11, "x", "fix (BUG-2400)", "", "").unwrap_err();
+    assert!(format!("{error:#}").contains("store could not be read"));
 }
 
 // The lease claims STORY-2220, while only the title resolves to BUG-2400:
@@ -492,15 +609,8 @@ fn bug2441_resolved_but_uncovered_member_names_coverage_refusal() {
     );
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
-    let (train, change) = f.opened(&mut live);
-    let lease = live.lease(change.id).unwrap();
-    let error = live
-        .merge_verified(&change, &train, lease.as_ref())
-        .unwrap_err();
-    assert!(
-        format!("{error:#}").contains("coverage filter"),
-        "{error:#}"
-    );
+    let error = format!("{:#}", live.gate(11).unwrap_err());
+    assert!(error.contains("coverage filter"), "{error}");
     assert!(calls(f.root()).is_empty());
 }
 

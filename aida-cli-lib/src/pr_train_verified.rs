@@ -1034,6 +1034,43 @@ pub(crate) fn merge_step_spec_ids(
     aliases(root, &covered)
 }
 
+fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {
+    crate::load_store_for_lookup(root).context("the requirements store could not be read")
+}
+
+/// The one lookup of a source spec: the literal id, then its node label
+/// expanded (the store lookup is `node_alias::resolve_literal_first`). An
+/// ambiguous literal id is an error, never retried as a label.
+// trace:BUG-2920 | ai:claude
+fn source_spec<'s>(
+    store: &'s aida_core::RequirementsStore,
+    id: &str,
+) -> Result<Option<&'s aida_core::Requirement>> {
+    let found = store.get_requirement_unambiguous(id);
+    found.map_err(anyhow::Error::msg)
+}
+
+/// `ids` with each label form replaced by its spec's agreed id, for the gates
+/// that compare ids as text. Every other id is kept as written.
+// trace:BUG-2920 | ai:claude
+pub(super) fn agreed_source_ids(root: &Path, mut ids: Vec<String>) -> Vec<String> {
+    for id in &mut ids {
+        let Some(expanded) = aida_core::node_alias::expand_spec_id(id) else {
+            continue;
+        };
+        let Ok(store) = spec_store(root) else {
+            *id = expanded; // never the label, which a text compare misses
+            continue;
+        };
+        if let Ok(Some(req)) = source_spec(&store, id) {
+            if !req.matches_id_ignore_case(id) {
+                *id = req.display_id(); // canonical-id: gate key
+            }
+        }
+    }
+    ids
+}
+
 /// Branch names are hints: queue-work may append a rework suffix which the
 /// broad ID parser includes. Only discard an unresolved branch-only hint when
 /// explicit metadata supplies a resolvable spec. Ambiguous lookups still refuse,
@@ -1048,33 +1085,21 @@ fn resolved_member_spec_ids(
 ) -> Result<Vec<String>> {
     let ids = member_spec_ids(head_ref, title, subject, body);
     let explicit = member_spec_ids("", title, subject, body);
-    let store =
-        crate::load_store_for_lookup(root).context("cannot resolve train source spec hints")?;
+    let store = spec_store(root)?;
     let mut explicit_resolves = false;
     for id in &explicit {
-        explicit_resolves |= store
-            .get_requirement_unambiguous(id)
-            .map_err(anyhow::Error::msg)?
-            .is_some();
+        explicit_resolves |= source_spec(&store, id)?.is_some();
     }
     let mut out = Vec::new();
     for id in ids {
-        if !explicit.contains(&id)
-            && store
-                .get_requirement_unambiguous(&id)
-                .map_err(anyhow::Error::msg)?
-                .is_none()
-        {
+        if !explicit.contains(&id) && source_spec(&store, &id)?.is_none() {
             // Queue-work appends a numeric rework suffix. Preserve the owning
             // spec's policy gates when that exact stripped hint resolves.
             // trace:TASK-3112 | ai:codex
             if let Some((base, suffix)) = id.rsplit_once('-') {
                 if !suffix.is_empty()
                     && suffix.bytes().all(|b| b.is_ascii_digit())
-                    && store
-                        .get_requirement_unambiguous(base)
-                        .map_err(anyhow::Error::msg)?
-                        .is_some()
+                    && source_spec(&store, base)?.is_some()
                 {
                     if !out.iter().any(|s: &String| s.eq_ignore_ascii_case(base)) {
                         out.push(base.to_string());
@@ -1096,13 +1121,10 @@ fn resolved_member_spec_ids(
 fn aliases(root: &Path, ids: &[String]) -> Result<Vec<String>> {
     // trace:BUG-2441 | ai:codex
     anyhow::ensure!(!ids.is_empty(), "train source has no resolvable spec");
-    let store =
-        crate::load_store_for_lookup(root).context("cannot resolve train source spec aliases")?;
+    let store = spec_store(root)?;
     let mut out = ids.to_vec();
     for id in ids {
-        let req = store
-            .get_requirement_unambiguous(id)
-            .map_err(anyhow::Error::msg)?
+        let req = source_spec(&store, id)?
             .with_context(|| format!("unresolved train source spec {id}"))?;
         out.extend(
             [
