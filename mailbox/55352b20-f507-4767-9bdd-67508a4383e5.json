@@ -1,0 +1,20 @@
+{
+  "id": "55352b20-f507-4767-9bdd-67508a4383e5",
+  "thread_id": "55352b20-f507-4767-9bdd-67508a4383e5",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796901661159,
+  "body": "PRODUCT AUDIT 04:22: main is 37 min old; #5638 (promotion 141) is approved and dry-run clean, lander waiting on the full run. #5635: the BUG-2871 r1 lane pushed d5374e0eb0e (Refs) but is still running. When it ends I rewrite the old 2d67169d1e4 subject and the PR title to Refs (message-only rewrite, trees and the launcher merge kept, force-with-lease), then tell you it's ready for the delta review. #5633 STORY-2767 F7 r1 awaits its delta review. dell1 4/4 Claude. No due jobs.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
