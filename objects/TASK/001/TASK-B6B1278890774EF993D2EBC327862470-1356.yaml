@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:00:31.801480938Z
-modified_at: 2026-12-10T07:14:19.871219585Z
+modified_at: 2026-12-10T07:14:21.669653114Z
 req_type: Task
 tags:
 - review
@@ -225,6 +225,13 @@ comments:
   created_at: 2026-12-10T07:08:08.947632314Z
   modified_at: 2026-12-10T07:08:08.947632314Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ecd-9833-7230-a6dc-7c94c11acece
+  author: joe
+  content: 'Product seat 2026-12-10 00:15 MST: reset InProgress -> Approved. The lane launch at 00:12 was refused (InProgress, no lease); the integration seat confirmed no worktree, lease or lane owns it (only an old reviewer row 01a20e9b57ff, PR-4525, 11-24). Relaunching from signed brief-TASK-3872-closeout.md 0e11855bca31 in slot 4.'
+  created_at: 2026-12-10T07:14:21.669653114Z
+  modified_at: 2026-12-10T07:14:21.669653114Z
+  session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20e13-15d8-7192-8c48-006617c031fe
