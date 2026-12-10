@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T16:45:17.113299919Z
+modified_at: 2026-12-10T17:49:45.260274233Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -336,6 +336,25 @@ comments:
   modified_at: 2026-12-10T16:06:43.816416191Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26113-4fac-7c70-9a04-59c0599ee5e9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9be254c9636 (task-3870-s1a, base origin/integration 90f4a711b5e). S1a only: record-only fold list on the lease.
+
+    Acceptance evidence (all behavioral, aida-cli-lib seat_clone::task_3870_fold_list_tests, 5/5 ok):
+    - Round-trip by key: real `queue work TASK-938700 --no-launch --fold <8 specs>` writes a lease whose `folded` equals the 8 store keys; one spec is folded by its agreed spelling TASK-77. Bound: 8 accepted, 9 refused before any lease work.
+    - Refusals by name before any lease: epic, Draft status, 9 specs, duplicate by key (native + agreed spelling of one spec), the lead itself, unknown spec, `--resume`, an implementer grant, and the grant revoked between the check and the write (hook right before the rename). A second pickup onto the existing lease refuses and leaves its list intact. A pending fold refuses a lease for another scope.
+    - Old reader: SessionLease ignores unknown keys; an empty list serializes no `folded`. Size: an 8-key lease and the worst-case S2 binding/declaration JSON are each under 16384 bytes.
+    - Mutants a-d each fail the named test (revoked-grant, round-trip, resume, round-trip plus other-scope).
+
+    Probes: identity is the store UUID on both sides (admit resolves the lead and each entry through resolve_unambiguous_index; session_start resolves owns the same way). Fail-closed: a missing grant, a rejected grant, a different grant ID, a non-advisor/dispatch seat, an unresolvable store or an unadmitted Pending all refuse. No existing test was weakened. gate/: only the five SessionLease literals.
+
+    Residual risks: (1) the session_start existing-lease return refusal is not reached through queue work in the fixture (queue work's ownership-reclaim check refuses first), so that call site is not directly tested; the shared refuse_unconsumed is (mutant c). (2) Pending is thread-local: a session_start on another thread would write no list, and the queue-work exit check would refuse only after setup. (3) The diff is 348 real lines (implementation about 185, tests about 164), over the 200 cap. (4) An older binary's rewrite drops `folded` (fail-closed by design; deputy runners need a restart after promotion).
+  created_at: 2026-12-10T17:49:45.260274233Z
+  modified_at: 2026-12-10T17:49:45.260274233Z
+  session_id: 01a260d783f1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
