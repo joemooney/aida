@@ -404,6 +404,40 @@ fn bug_2911_grammar_refuses_every_other_form() {
     );
 }
 
+/// Each refused shell character on a command accepted without it, so that
+/// character is the row's only reason. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_grammar_refuses_each_shell_character_alone() {
+    let root = Path::new("/r/proj");
+    for (tail, refused) in [
+        (" && make", '&'),
+        (" ; make", ';'),
+        (" | make", '|'),
+        (" `make`", '`'),
+        (" <f", '<'),
+        (" >f", '>'),
+        (" (a", '('),
+        (" a)", ')'),
+        (" {a", '{'),
+        (" a}", '}'),
+        (" a?", '?'),
+        (" [a", '['),
+        (" a\\b", '\\'),
+        (" a*", '*'),
+        (" $a", '$'),
+        ("\nmake", '\n'),
+    ] {
+        for program in ["$CLAUDE_PROJECT_DIR/x.sh", "aida x"] {
+            let command = format!("{program}{tail}");
+            let without = format!("{program}{}", tail.replace(refused, ""));
+            let accepted = hook_command_script(&without, root);
+            assert!(accepted.is_ok(), "{command:?} has a second reason");
+            let why = format!("`{}` is not accepted", refused.escape_default());
+            assert_eq!(hook_command_script(&command, root), Err(why), "{command:?}");
+        }
+    }
+}
+
 #[test]
 fn bug_2911_hook_running_a_directory_or_malformed_settings_refuses_launch() {
     for (settings, why) in [
@@ -509,6 +543,23 @@ fn bug_2911_missing_hook_script_denied_by_its_literal_path() {
     let script = main.join("tools/later.sh");
     assert!(!script.exists());
     assert_exact_denies(&launch(&main).0.unwrap(), &main, &script);
+}
+
+/// A missing script has no canonical target to deny, so one whose path no rule
+/// can express refuses the launch. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_missing_hook_script_with_an_inexpressible_path_refuses_launch() {
+    let (_tmp, main) = fixture(|main| {
+        for dir in ["sub", "tools"] {
+            std::fs::create_dir(main.join(dir)).unwrap();
+        }
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/sub/../tools/later.sh"]);
+    });
+    assert!(!main.join("tools/later.sh").exists());
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let script = main.join("sub/../tools/later.sh").display().to_string();
+    let why = format!("launch refused: cannot express a deny rule for {script} ");
+    assert!(error.contains(&why), "{error}");
 }
 
 /// An in-root alias of an outside program launches without arguments, and the
