@@ -3,12 +3,12 @@ spec_id: TASK-73022632d35647cca3858b18ac0723e3-100
 agreed_id: TASK-4259
 title: Preserve pending scheduled route mail across diverged store clones
 description: TASK-4017 preserves pending and sent entries during scheduler batch reapplication. The generic schedule ledger Git conflict resolver in aida-core/src/git_ops.rs still takes the whole newer YAML file. If independently ticking store clones diverge while a delivery is pending, a generic merge can discard that entry, leaving no retry after the event log rotates. This is a source-inspection finding outside the single-scheduler restart regression. Add a merge regression with distinct pending IDs plus a shared ID whose sent marker must win.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-10T21:31:25.047516562Z
+modified_at: 2026-12-10T21:31:29.594977491Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -61,6 +61,13 @@ comments:
   modified_at: 2026-12-10T21:31:25.047516562Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-51ba-7e50-8353-e4983553a9a5
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The brief''s premise does not hold on origin/main. (1) TASK-4017 is NOT landed: PR #5055 is still OPEN (branch task-b6b1278890774ef993d2ebc327862470-1983, commit 9fcc58f4ad is not an ancestor of origin/main), so main''s JobLedger (aida-cli-lib/src/schedule_ledger.rs) has no pending/sent mail field at all - there is nothing for a merge to drop yet and no schema to merge. (2) On the unlanded branch the model is a SINGLE slot, pending_mail: Option<(trip_id, body, ts)>, with no sent marker (sent = slot cleared + deterministic mailbox message id). A single slot cannot hold the brief''s required union of distinct pending IDs from both sides, and there is no SENT marker to win. Implementing ''union entries by ID, sent beats pending'' therefore means inventing a persisted ledger schema (multi-entry pending list + sent markers) that contradicts the open TASK-4017 PR - a data-model decision, not resolvable from the code, and beyond the 250-line bound. No code was changed; branch has no commits.. No triage reason was given.'
+  created_at: 2026-12-10T21:31:29.594972634Z
+  modified_at: 2026-12-10T21:31:29.594972634Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
   author: joe
@@ -97,15 +104,18 @@ history:
   session_id: 01a24abbc9e8
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a261de-51ba-7e50-8353-e48a1b45f708
+  author: joe
+  timestamp: 2026-12-10T21:31:29.594945338Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: dbe14599f8
   vendor: codex
   session: 01a232b564ab
   harness_version: codex-cli 0.167.0
-attention_reason:
-  category: blocked-dependency
-  detail: 'The brief''s premise does not hold on origin/main. (1) TASK-4017 is NOT landed: PR #5055 is still OPEN (branch task-b6b1278890774ef993d2ebc327862470-1983, commit 9fcc58f4ad is not an ancestor of origin/main), so main''s JobLedger (aida-cli-lib/src/schedule_ledger.rs) has no pending/sent mail field at all - there is nothing for a merge to drop yet and no schema to merge. (2) On the unlanded branch the model is a SINGLE slot, pending_mail: Option<(trip_id, body, ts)>, with no sent marker (sent = slot cleared + deterministic mailbox message id). A single slot cannot hold the brief''s required union of distinct pending IDs from both sides, and there is no SENT marker to win. Implementing ''union entries by ID, sent beats pending'' therefore means inventing a persisted ledger schema (multi-entry pending list + sent markers) that contradicts the open TASK-4017 PR - a data-model decision, not resolvable from the code, and beyond the 250-line bound. No code was changed; branch has no commits.'
-  lean: 'Sequence after #5055 lands, then decide the schema: either (A) keep the single pending_mail slot and do a 3-way field merge in resolve_schedule_ledger_conflict (base/ours/theirs: a side that cleared base''s pending = sent, wins; one-sided new pending is kept; two DISTINCT new pending IDs or malformed YAML fail closed and surface the conflict) - small, fits the bound, but a two-pending divergence parks the store pull; or (B) change pending_mail to a per-trip-id map with explicit sent markers so both pendings union - matches the brief but is a schema change to TASK-4017''s code and needs its own sketch. I lean A stacked on #5055, with B as a follow-up only if two-pending divergence is observed.'
-  raised_by: implementer
-  raised_at: 2026-12-06T09:44:56.836787195Z
