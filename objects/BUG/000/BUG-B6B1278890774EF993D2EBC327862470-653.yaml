@@ -1,0 +1,36 @@
+id: 01a26224-bc21-7b30-a64f-42b08d4f5fd9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-653
+agreed_id: BUG-2926
+title: Test fixtures take signals, disk space and concurrency from the host and fail on another CI runner
+description: |
+  Six test fixtures depend on process or disk state of the host and fail on some CI runners. Only test code changes.
+
+  1. launch_sequence: the Python driver inherits signals 32 and 33 as ignored or blocked when the test runner started it through posix_spawn, so its children do not die from the signal they send themselves. Restore the default action and unblock both signals in the driver, in a test-only helper.
+  2. bug_044 headless tests: four tests use the fresh-start fixture, which measures the free disk space of the real host. Use the rework fixture, as the neighbouring tests do, and a low fixture floor in the one test that writes its own config.
+  3. worktree_lifecycle_gc: the check that an unverifiable scan keeps the overlay runs only when the host happens to have an unreadable process. Give the scan an empty process directory, so that the refusal is tested every time.
+  4. landing_repository_preflight: the burndown run takes its concurrency from the host. Pass --concurrency 1.
+  5. task_1335 quick-exit test: it counts forge calls but shows nothing when the count is wrong. Record the calls and compare them exactly.
+
+  Acceptance:
+  - [ ] The worktree GC test asserts the refusal on every host, with no condition around it.
+  - [ ] The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
+  - [ ] No non-test code changes.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T22:48:24.353159915Z
+modified_at: 2026-12-10T22:48:24.353159915Z
+req_type: Bug
+tags:
+- ci
+- test-fixtures
+filed_at:
+  code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cac1b2778fa
+  vendor: claude
+  session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
