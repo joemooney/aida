@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-05T00:01:44.628798528Z
+modified_at: 2026-12-10T11:26:36.713409768Z
 req_type: Bug
 tags:
 - operator-held
@@ -244,6 +244,13 @@ comments:
   modified_at: 2026-12-05T00:01:44.628798528Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a25fb4-8967-7822-bd4a-00eb621cb766
+  author: joe
+  content: 'Evidence 2026-12-10 04:05-04:25 MST (advisor), reviewer variant: PR-5633''s r0 reviewer lease 01a25f4a5bcd (ended, verdict recorded) kept worktree aida-pr-5633 on branch pr-5633 at the r0 head 16f1873. After the rework force-pushed a rewritten head 73bdd0b, every fresh reviewer pickup refused with ''recorded review head is not covered'', then ''ownership reclaim could not end lease''. Manual heal: back up the head as a ref, restore the checkout, then ''aida session end <id> --yes --discard-unpushed''. Removing the worktree first made it worse: session end then refused with ''retained worktree registration''. Auto-reclaim should treat a reviewer lease as finished when a verdict is recorded at its head and that head is no longer the PR head.'
+  created_at: 2026-12-10T11:26:36.713409768Z
+  modified_at: 2026-12-10T11:26:36.713409768Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
