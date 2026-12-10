@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T01:39:17.718471714Z
+modified_at: 2026-12-10T01:40:12.193812725Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -37,6 +37,7 @@ tags:
 - deferred-comment:finding-hash:80d21d49
 - deferred-comment:finding-hash:812940c5
 - deferred-comment:finding-hash:c984c9f5
+- deferred-comment:finding-hash:cb166754
 comments:
 - id: 01a25707-0e99-7612-911f-60a16d543307
   author: joe
@@ -625,6 +626,18 @@ comments:
   modified_at: 2026-12-10T01:39:09.979773249Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d9b-a921-7923-8c78-a08cc3843b3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb166754
+
+    from-review:PR-5615
+    Reviewed sha: 2df0e4010926cfb3269525bd7e62e79c0a0234bc
+
+    Deferred AC1(a) follow-up already tracked under BUG-2904 finding 283fd4ec. The criterion calls for a repair “bounded within the existing per-chunk timeout/attempt budget.” aida-cli-lib/src/review_prepare.rs:5564–5590 passes the repair a duration measured before runner preparation, and aida-cli-lib/src/launch/review_runner.rs:676–689 and 778–835 starts that relative timer after preparation, spawn and pipe setup. With 50 ms left and 200 ms spent staging credentials, a repair can still spawn past the cutoff. Carry the absolute deadline into dispatch and completion and cover preparation exhausting the allowance. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a gives every attempt a full timeout. The advisor and PR explicitly defer the end-to-end cutoff.
+  created_at: 2026-12-10T01:40:12.193808941Z
+  modified_at: 2026-12-10T01:40:12.193808941Z
+  session_id: 01a25d996e90
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
