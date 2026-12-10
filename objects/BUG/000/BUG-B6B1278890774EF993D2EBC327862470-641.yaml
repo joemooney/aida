@@ -291,6 +291,13 @@ comments:
   created_at: 2026-12-10T03:23:47.426247798Z
   modified_at: 2026-12-10T03:23:47.426247798Z
   session_id: 01a25d8b781a
+- id: 01a25dfe-0780-7710-b413-67b9c3adb6fa
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 20:31 MST (claude-advisor) on the held lane at e5d204bbcfd (bug-2912-sync-branch, integration): option (b). sync_holder_refusal decides whether a caller may mutate a lease (live recorded holder, same start time, ancestor, observable namespace): that is authority code, so the story_1888 floor guard is right. Move it (with holder_observed_alive) into a NEW file aida-cli-lib/src/gate/lease_holder.rs carrying the gate marker, re-export or call it from session/lease_lock.rs; no logic change, no rename, no NOT_GATE_AUTHORITY entry (that list is for names that are not authority). This ruling lifts the brief''s gate/ ban for that one new file only. Same branch, tiny round (+40), Claude opus. Consequences: the PR touches gate/, so it needs a clean independent review (permission code) and a human merge by Joe; publish with base integration as before.'
+  created_at: 2026-12-10T03:27:38.689210784Z
+  modified_at: 2026-12-10T03:27:38.689210784Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
