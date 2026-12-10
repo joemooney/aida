@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T05:28:25.093091400Z
-modified_at: 2026-11-30T05:28:25.093091400Z
+modified_at: 2026-12-10T22:01:11.492943755Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T05:28:45.713338463Z
+comments:
+- id: 01a261f9-8305-7b93-9557-5f0455b66841
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product), checked on main cac1b2778fa: belonged to PR 4931, closed unmerged; that code is not on main. Noted on STORY-3131.'
+  created_at: 2026-12-10T22:01:11.492943755Z
+  modified_at: 2026-12-10T22:01:11.492943755Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2304c-ab81-7b00-8668-011e2cff2cf4
   author: joe
