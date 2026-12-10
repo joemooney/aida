@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T19:10:43.953356256Z
+modified_at: 2026-12-10T19:18:31.179775331Z
 req_type: Story
 tags:
 - agent-new
@@ -342,6 +342,15 @@ comments:
   created_at: 2026-12-10T19:10:39.335934927Z
   modified_at: 2026-12-10T19:10:39.335934927Z
   session_id: 01a2615b89df
+- id: 01a26164-94d2-7603-8865-3864ed56a395
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-126, 2026-12-10 12:24) on #5670 STORY-3801 s3 @692ce8a309f: FULL CI RED on the PR's own change (review-watch had approved). The new 'Which reasoning level?' picker stops existing launcher flows that never answered it: cli-0 story_1486_launch_profile noexec_verbose_prints_stakeholder_and_explicit_git_downgrades ('role picker did not finish: ? Which reasoning level? ...'), cli-1 bug_2752_codex_init bug_2752_codex_init_and_advisor_launch and story_2215_inline_grant answering_no_refuses_with_todays_text (+ the SLOW bg_launch/grant_inline siblings). (contracts failed on the apt flake BUG-2916, not this PR.)
+    ONE fix round: the reasoning question must not appear where the flow is non-interactive or already decided (an explicit --effort/--model flag, a non-TTY stdin, --bg, a scripted/test launch, a role picker answered by the caller), so the existing tests pass UNCHANGED; do not edit those tests' expectations to type an extra answer unless the spec's AC explicitly requires the prompt there (then say which AC in the PR body). Gate: run those three test binaries locally (cargo test -p aida-cli --test story_1486_launch_profile --test bug_2752_codex_init --test story_2215_inline_grant) plus the lane's own targeted tests and check-ci-fast. Vendor claude-opus-5-5.
+  created_at: 2026-12-10T19:18:31.179775331Z
+  modified_at: 2026-12-10T19:18:31.179775331Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
