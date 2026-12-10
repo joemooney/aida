@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
+  position: -2216000
+  added_by: role:implementer
+  note: 'advisor 05:40 ruling: one fix round on #5642 (brief 20f0286a4f5a)'
+  added_at: 2026-12-10T12:38:19.906001446Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
   position: -2215000
   added_by: role:implementer
@@ -15,12 +22,6 @@
   position: -2213000
   added_by: role:implementer
   added_at: 2026-12-10T11:47:59.376883263Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
-  position: -2212000
-  added_by: role:implementer
-  added_at: 2026-12-10T11:06:47.601634167Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a25701-8590-7d51-8fec-422ff9addee6
