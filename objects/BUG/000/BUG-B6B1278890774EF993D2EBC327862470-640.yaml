@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T15:02:43.626756389Z
+modified_at: 2026-12-10T15:07:08.546557508Z
 req_type: Bug
 tags:
 - containment
@@ -788,6 +788,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 08:05 MST (#5652 CR at 3543b98e5400): finding 1 is BLOCKING (signed sketch F3 is not met, and it''s a containment bypass: an absolute interpreter such as /bin/bash x.sh, /usr/bin/env bash x.sh or /usr/bin/python3 x.py is accepted and its relative script is never denied). ONE fix round on Claude opus, same branch bug-2911-s2-hook-grammar: interpreters are exactly bare bash, sh and python3; a first word starting with ''/'' is a rooted SCRIPT only if no interpreter-shaped basename (bash, sh, python3, env, node, …) is present, else refuse; a relative script under any interpreter refuses; add must-fail rows for the three inputs. d038d031 (unquoted root with IFS chars) is DEFERRED: fail-safe, the split program lies outside the root. The delta review goes to a CODEX reserve reviewer. s2b stays held until #5652 lands.'
   created_at: 2026-12-10T15:01:29.543333714Z
   modified_at: 2026-12-10T15:01:29.543333714Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2607e-704c-7422-8b81-30b6cec33064
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 08:10 MST: s2 r1 brief .aida/tmp/brief-BUG-2911-s2-r1.md sha256 2e3bef2d5b3b SIGNED. Item 1 is AMENDED by the advisor (it replaces 4c6deb14c94d, whose ''refuse any absolute program followed by an argument'' contradicted the G1 rooted-script-with-arguments rows). Rule: a rooted program INSIDE the write root is accepted with arguments (it is denied itself); OUTSIDE the root it is accepted only with NO arguments; an interpreter-named rooted program (bash, sh, dash, zsh, python, python3, env, node, perl, ruby) always refuses; bare bash/sh/python3 stay the only first-word interpreters; a relative script refuses. Cap 80, one round, codex-reserve delta review.'
+  created_at: 2026-12-10T15:07:08.546557508Z
+  modified_at: 2026-12-10T15:07:08.546557508Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
