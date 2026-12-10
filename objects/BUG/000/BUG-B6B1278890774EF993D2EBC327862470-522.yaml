@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T22:36:33.652691315Z
+modified_at: 2026-12-10T22:19:20.789960274Z
 req_type: Bug
 tags:
 - lanes
@@ -977,6 +977,31 @@ comments:
   modified_at: 2026-12-06T22:33:48.181078174Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2620a-2235-77d0-80c2-c7549bade7f0
+  author: joe
+  content: |
+    SKETCH BUG-2761 slice 1, cut smaller (product, 2026-12-10 15:25 MST; awaits advisor signoff, not a lane instruction). Base: the plan of 2026-12-06 22:11Z and the signoff of 15:25 that day. Checked on main cac1b2778fa by reading code.
+
+    CUT: slice 1 is only the `ended` record. The launcher's identity (node, boot, PID, start time) and 'both proven gone' move to a later slice, built only if a killed launcher is seen again. Reason: in the recorded case (#5180) the launcher lived, and refused publication itself. Without `ended` the answer stays 'unknown' and needs `--attest`, as today.
+
+    1. RECORD. RepairEntry gets one optional field `ended` {time, result: published | refused | skipped}. Old journals read as None.
+    2. WRITE. `publish_queue_exit_recorded` (ship_from_seat.rs) is the one function behind both native exits (queue_cmd/work.rs and session/headless.rs, contained seats whose work the host publishes). After its inner step returned, Ok or Err, it takes the journal lock and sets `ended` on the entries whose lane ID, tree and branch are this lane's and which are not ProvenDead. A failed write is one warning and leaves 'unknown'. Self-publishing and uncontained runs do not pass here, so they never get the field.
+    3. CLEAR. A resume of the same lane clears `ended` under the lock before it starts the worker, in the same place for a staged and an already committed merge. If another round has taken the entry meanwhile, the resume refuses before anything starts.
+       The fast-gate repair run inside one exit is no problem: it happens before the record is written.
+    4. USE. `reserve` accepts a previous entry that is ProvenDead (as today) OR `ended`. In that one locked step it writes the release record with its merge (branch, head, base, PR) and the reason 'lane ended: <result>', and replaces the entry. So a later publication of the old merge is refused by `require_validated_merges`, like after an attested release.
+    5. A LATE PUBLICATION that read the journal BEFORE the release: the check runs about 25 lines before the push. I move a second read of it directly before the push, after `require_publication_branch`. What is left is the time between that read and the push. There the remote decides: both rounds start from the same head and the host pushes without force (`<tip>:refs/heads/<branch>`), so only one of the two can land, and the other gets a non-fast-forward refusal. Is that enough for your condition 'a late publication is refused, also when it read the journal before the release'? The alternative is the journal lock held across the push, against the module's own rule (no lock across child processes).
+
+    NOT IN SLICE 1: the old lease and folder. The next dispatch still meets 'retained lease and private clone' when the lease is there; slice 2 salvages, then releases it. Slice 1 alone removes the refusal of 14:19 in #5180 (lease gone, `reserve` still refused).
+
+    YOUR CONDITION ON FORGERY: the seat's sandbox gets `.aida/mailbox` and, for reviews, `.aida/gate-ledger`, never `.aida` itself (contained_boundary.rs). The first test proves it with a real sandbox: a write to .aida/repair-journal.json and to its lock file fails. If it succeeds, the lane stops and reports.
+
+    TESTS: a. the sandbox proof. b. Exit with publication refused, then a new reservation for the same PR and head: accepted without a terminal, one release record with the merge. c. No `ended`: refused as today; an old journal file without the field too. d. Ended, then resumed: a second reservation is refused while the resume runs. e. Ended and replaced: the old lane's resume is refused, and its merge is refused for publication. f. The order in point 5: read, release, then publish: refused at the second read. g. Another lane's entry is never marked.
+    MUST-FAIL: without the clear d is red; without the release record e is red; without the second read f is red; marking by branch only turns g red.
+    SIZE: about 110 lines of code and 130 of tests. `(Refs BUG-2761)`. It decides who may publish: clean review by a fresh Claude, Joe merges if you class it as strict.
+  created_at: 2026-12-10T22:19:20.789960274Z
+  modified_at: 2026-12-10T22:19:20.789960274Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
