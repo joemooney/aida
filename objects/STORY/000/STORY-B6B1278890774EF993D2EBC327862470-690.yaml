@@ -14,10 +14,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T09:24:36.780723398Z
+modified_at: 2026-12-10T09:34:30.894423561Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
+- deferred-comment:finding-hash:219a2964
+- deferred-comment:finding-hash:25bb5616
+- deferred-comment:finding-hash:9ab93813
+- deferred-comment:finding-hash:9f3dc075
+- deferred-comment:finding-hash:d4d40870
+- deferred-comment:finding-hash:d72833e0
 - mailbox
 - track:integration
 relationships:
@@ -256,6 +262,78 @@ comments:
   created_at: 2026-12-10T09:24:36.780719639Z
   modified_at: 2026-12-10T09:24:36.780719639Z
   session_id: 01a25f15cb5f
+- id: 01a25f4d-e7ee-75a2-a61a-148f74687fc2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f3dc075
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    F7 ace07e61 promises that thread and history show the vendor recorded at send time. For a Codex sender and a body file sized so the prior pretty-encoded envelope is 10 bytes below the 1 MiB read cap, adding the normal from_vendor field crosses the cap. The new branch at aida-core/src/mailbox.rs:1259–1262 drops the vendor, completes the send normally, and both views omit the vendor after the sender exits. Trusted main 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e reads this size of message but has no vendor feature, so this is a miss of this PR's acceptance. Preserve both vendor and existing session attribution within the bound where possible, for example by trying compact JSON before dropping metadata. Cover the accepted near-limit case.
+  created_at: 2026-12-10T09:34:30.894283028Z
+  modified_at: 2026-12-10T09:34:30.894283028Z
+  session_id: 01a25f4a5bcd
+- id: 01a25f4d-e7ee-75a2-a61a-1499049fd55c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ab93813
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    F7 ace07e61 promises durable send-time vendor in history after the sender exits. A new writer can sync a Codex message and retire, leaving canonical mail as the sole usable replica. An operator still running the merge-base binary can archive that message and sync. Its Message ignores from_vendor, and the higher archive state replaces canonical JSON (aida-cli-lib/src/mailbox_cmd.rs:1185 and mailbox_store.rs:279–287). The new merge logic at aida-core/src/mailbox_logical.rs:2948–2952 only fills from an extant rich replica, so a new reader of the archived inbox sees the seat but loses the Codex vendor. Use a durability mechanism that survives supported older state writers, or explicitly scope mixed-version state writes out of the claimed guarantee. Add a canonical-only archive round-trip fixture if supporting this case. The pinned main has the legacy rewrite but lacks the vendor field.
+  created_at: 2026-12-10T09:34:30.894328674Z
+  modified_at: 2026-12-10T09:34:30.894328674Z
+  session_id: 01a25f4a5bcd
+- id: 01a25f4d-e7ee-75a2-a61a-14afe98db46e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:219a2964
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    If resubmitting as Refs with F7 still open, the advisor should return STORY-2767 from Done to In Progress before landing. The current aida show result is Done, and the BUG-2696 Refs landing reconciliation can complete a Done spec (aida-cli-lib/src/db_reconcile.rs:2542).
+  created_at: 2026-12-10T09:34:30.894353166Z
+  modified_at: 2026-12-10T09:34:30.894353166Z
+  session_id: 01a25f4a5bcd
+- id: 01a25f4d-e7ee-75a2-a61a-14bcf87a2ebd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4d40870
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    The supplied untraced F4 criterion ac6f0744 has behavioral coverage in the landed retirement and missing-sidecar fixture, but this completing diff carries no criterion-level trace from that fixture. Connect the existing fixture at aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1557 to ac6f0744 so review discovery reports the existing coverage.
+  created_at: 2026-12-10T09:34:30.894378593Z
+  modified_at: 2026-12-10T09:34:30.894378593Z
+  session_id: 01a25f4a5bcd
+- id: 01a25f4d-e7ee-75a2-a61a-14c00fac3e92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25bb5616
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    The supplied untraced F6 criterion ac44353b has behavioral coverage in the landed MCP-to-CLI rotation fixture, but this completing diff adds no criterion-level trace. Link the existing fixture at aida-cli-lib/src/tests/mcp_tests.rs:2039 to ac44353b. The change to the neighboring MCP vendor writer also has no assertion for the vendor recorded from the served project.
+  created_at: 2026-12-10T09:34:30.894401032Z
+  modified_at: 2026-12-10T09:34:30.894401032Z
+  session_id: 01a25f4a5bcd
+- id: 01a25f4d-e7ee-75a2-a61a-14dd33fe02d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d72833e0
+
+    from-review:STORY-2767
+    Reviewed sha: 16f187302088c66a733e19e475899fda16ed3e83
+
+    For F7 ace07e61, the new fixture at aida-cli-lib/src/mailbox_cmd.rs:3176 calls core thread selection and the line formatter directly. It cannot detect the history or Thread CLI dispatch ceasing to include provenance, and the seatless case sets no vendor, so it cannot assert that role fallback and vendor are shown together. Link the fixture directly to ace07e61 and add CLI output evidence for thread and history, including a seatless sender with a known vendor.
+  created_at: 2026-12-10T09:34:30.894422748Z
+  modified_at: 2026-12-10T09:34:30.894422748Z
+  session_id: 01a25f4a5bcd
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
