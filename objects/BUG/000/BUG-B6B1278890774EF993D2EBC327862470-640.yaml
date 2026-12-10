@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T17:38:47.551601332Z
+modified_at: 2026-12-10T17:38:59.797738435Z
 req_type: Bug
 tags:
 - containment
@@ -922,6 +922,19 @@ comments:
     If r3 cannot get a clean codex review, the PR closes with its branch kept and the spec is re-sliced. Vendor claude-opus-5-5; codex clean re-review after the push.
   created_at: 2026-12-10T17:38:47.551601332Z
   modified_at: 2026-12-10T17:38:47.551601332Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26109-75c2-70f2-8b4e-bba79d788712
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-126, 2026-12-10 10:42) on #5652 CR @19d295d7586 (codex reserve review, round 3; Claude review-watch had approved). Containment code needs a CLEAN review, so it cannot land on the Claude approval. Under Joe's 12-06 'land, shrink or close' this is the FINAL narrow round (r3), scope exactly:
+    F1 (p1): contained_boundary.rs ~165-198 reads .claude/settings.json and settings.local.json with read_to_string after separate path checks. Use the repository's bounded, no-follow regular-file reader (find it with rg; do not write a new one); an oversized, non-regular or unreadable settings file fails closed with a clear launch refusal. Test the oversized case.
+    F2 (mutation-kill): add a launch test where hooks are declared ONLY in .claude/settings.local.json and assert both hook-script denies; must-fail: deleting the local-settings read flips it red.
+    F3 (mutation-kill): add an expressible alias OUTSIDE the already-denied .claude/hooks directory and assert both aliases' exact rules in both layers; must-fail: deleting denied.push(script) flips it red.
+    DEFERRED (already recorded or now recorded as follow-ups, not this round): IFS whitespace in an unquoted expanded root; unquoted '#' comment introducer at a token boundary.
+    If r3 cannot get a clean codex review, the PR closes with its branch kept and the spec is re-sliced. Vendor claude-opus-5-5; codex clean re-review after the push.
+  created_at: 2026-12-10T17:38:59.650729096Z
+  modified_at: 2026-12-10T17:38:59.650729096Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
