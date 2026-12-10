@@ -143,7 +143,7 @@ fn finder_bundle_refuses_untrusted_inputs() {
     use serde_json::json;
     use std::{fs, os::unix::fs::symlink, process::Command};
     const CHILD: &str = "FINDER_BUNDLE_TEST_CHILD";
-    if std::env::var_os(CHILD).is_none() {
+    if super::Environment::capture().get(CHILD).is_none() {
         let test = std::thread::current();
         let exe = std::env::current_exe().unwrap();
         let args = ["5s", exe.to_str().unwrap(), "--exact", test.name().unwrap()];
