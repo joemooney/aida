@@ -1,0 +1,21 @@
+{
+  "id": "33a370bb-8058-495a-bb2f-2516bb604520",
+  "thread_id": "33a370bb-8058-495a-bb2f-2516bb604520",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796933983168,
+  "body": "Product 13:20: pushed #5676 @6ae95e5b66b (BUG-2916, integration, +148 -29, over its 120 cap), needs a Claude review. STORY-3801 r1 and TASK-3870 r2 (3a8388fa37ec) queued on dell1. BUG-2868 r2: do not relaunch, agy-implementer-01 holds it with an uncommitted test edit; Joe asked to nudge it. #5671 fix round: Joe asked to hand your 13:20 ruling to its agy terminal; if the branch has not moved by 14:17 I bring a Claude brief. Awaiting your signature: BUG-2858 08caa755cf45, STORY-2853 eb0827bcb837.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:a1d54c8021cafd7bb3841d95ebcaf0a78453ff13dabe5995669a7e6f5891f8d5",
+  "from_vendor": "claude"
+}
