@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T15:56:37.119488395Z
+modified_at: 2026-12-10T16:07:16.025097728Z
 req_type: Bug
 tags:
 - containment
@@ -825,6 +825,13 @@ comments:
   created_at: 2026-12-10T15:56:37.119484995Z
   modified_at: 2026-12-10T15:56:37.119484995Z
   session_id: 01a260835889
+- id: 01a260b5-7c38-7652-9755-9e47cef0dd4c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 09:16 MST (#5652 delta CR at 1a17aece7cb9, review-watch''s Claude reviewer at 15:48Z): the CODE is sound and the PR denies strictly more than main. The one blocker is TEST-ONLY: the resolved-program refusal''s two halves (interpreter-named rooted program; out-of-root rooted program WITH args) share one test where both fail together, so neither is mutation-killed (ADR-76, containment code). This exceeds the one-fix-round rule by a narrow, TEST-ONLY micro round (justified: a security predicate must be proven per half): add exactly two refusal rows, (i) an interpreter-named rooted program with NO args, e.g. /bin/bash, and (ii) a NON-interpreter out-of-root program WITH an arg, e.g. /opt/tool x.sh, plus one source mutant per half showing its row goes red. No production code change; cap 40 lines; same branch. Deferred: IFS p3 (as before). After the push: CODEX reserve delta review (my 09:00 launch found review-watch''s verdict already recorded, so no codex review has run yet). It lands on that approval and green.'
+  created_at: 2026-12-10T16:07:16.025097728Z
+  modified_at: 2026-12-10T16:07:16.025097728Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
