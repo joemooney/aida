@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-10T23:10:20.841075169Z
+modified_at: 2026-12-10T23:45:53.362939718Z
 req_type: Story
 tags:
 - area:review-engine
@@ -30,6 +30,8 @@ tags:
 - deferred-comment:finding-hash:55384cbb
 - deferred-comment:finding-hash:56c5b264
 - deferred-comment:finding-hash:701dd711
+- deferred-comment:finding-hash:7094bdc0
+- deferred-comment:finding-hash:87f4ac11
 - deferred-comment:finding-hash:8e2bf738
 - deferred-comment:finding-hash:8f883147
 comments:
@@ -204,6 +206,30 @@ comments:
     A reference merge (commit d3fafb78acbf, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T23:10:20.841071315Z
   modified_at: 2026-12-10T23:10:20.841071315Z
+- id: 01a26259-5c52-7722-9168-8066ce339168
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:87f4ac11
+
+    from-review:PR-5692
+    Reviewed sha: 4ab32ccea9dd66a67433640fe489774c1d3cb572
+
+    review_lockfile.rs:154-163 sanitize_untrusted: the PR body says Unicode Cf characters map to space, but the hand-written list omits some, notably the invisible tag characters U+E0000-U+E007F (a known way to hide prompt text), plus U+180E and U+FFF9-U+FFFB. They reach the formatted section unchanged. Main at d3fafb78acb passes them too and the module still has no caller, so this is hardening, not a regression. Add these ranges and a test before slice 1a-2 wires the section into the Finder/Challenger prompts.
+  created_at: 2026-12-10T23:45:53.234125092Z
+  modified_at: 2026-12-10T23:45:53.234125092Z
+  session_id: 01a26257ffe5
+- id: 01a26259-5cd2-7090-905e-0a5186e82fa6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7094bdc0
+
+    from-review:PR-5692
+    Reviewed sha: 4ab32ccea9dd66a67433640fe489774c1d3cb572
+
+    review_lockfile.rs tests: no test covers the new Err on a truncated ls-tree row (:111-113), bracket runs longer than three such as `<<<<<` that need the repeat loop (:172-177), or the soft-hyphen, zero-width, U+2060-U+2069 and BOM mappings (:157-162). All are correct on inspection. This is prompt-formatting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-10T23:45:53.362936366Z
+  modified_at: 2026-12-10T23:45:53.362936366Z
+  session_id: 01a26257ffe5
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
