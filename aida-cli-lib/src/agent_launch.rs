@@ -405,7 +405,9 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
             delegate_seats,
             git_read_only,
         } => {
+            use crate::vendors::vendor_question as vq;
             let mut resolved;
+            let mut asked_vendor = None;
             let command = if let Some(command) = command {
                 anyhow::ensure!(
                     role.is_none() && spec.is_none() && delegate_seats.is_empty(),
@@ -416,7 +418,6 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 let root = find_main_worktree_root().unwrap_or(std::env::current_dir()?);
                 let configured = aida_core::agents_config::resolve_default_vendor(&root);
                 // trace:STORY-3801 | ai:codex
-                use crate::vendors::vendor_question as vq;
                 let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
                 let rows = tty
                     .then(|| vq::installed_vendor_rows(&root))
@@ -425,7 +426,10 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                     vq::VendorDecision::Use(vendor) => vendor,
                     vq::VendorDecision::Ask { options, default } => {
                         match pick_vendor_interactively(&options, default)? {
-                            Some(token) => Some(token.to_string()),
+                            Some(token) => {
+                                asked_vendor = Some(token);
+                                Some(token.to_string())
+                            }
                             None => return Ok(()),
                         }
                     }
@@ -451,11 +455,45 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 &resolved
             };
             crate::vendors::validate_agent_new_options(command)?;
+            // trace:STORY-3801 | ai:claude
+            let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+            let levels = tty
+                .then(|| find_main_worktree_root().ok())
+                .flatten()
+                .or_else(|| tty.then(std::env::current_dir).and_then(Result::ok))
+                .and_then(|root| vq::launch_effort_levels(command, &root));
+            let asked_effort = match vq::decide_effort(
+                command.options().effort.as_deref(),
+                tty,
+                levels.as_ref().map(|(levels, _)| *levels),
+                levels
+                    .as_ref()
+                    .and_then(|(_, configured)| configured.as_deref()),
+            ) {
+                vq::EffortDecision::Use(_) => None,
+                vq::EffortDecision::Ask { options, default } => {
+                    match pick_effort_interactively(&options, &default)? {
+                        Some(choice) => Some(vq::effort_for_choice(&choice)),
+                        None => return Ok(()),
+                    }
+                }
+            };
+            let mut with_effort = None;
+            let command = match &asked_effort {
+                Some(level) => &*with_effort.insert(vq::with_effort(command, level.clone())),
+                None => command,
+            };
             // Resolve this declaration independently of approval posture. It grants no authority.
             // trace:STORY-1486 | ai:codex
             let options = command.options();
             let root = child_role_project_root(options.cwd.as_deref())?;
             crate::launch_permission_profile::validate_recipe(&root)?;
+            if asked_vendor.is_some() || asked_effort.is_some() {
+                let args: Vec<String> = std::env::args().skip(1).collect();
+                let level = asked_effort.flatten();
+                let line = vq::repeat_command(&args, asked_vendor, level.as_deref());
+                eprintln!("To start this again without questions: {line}");
+            }
             dispatch_agent_new(command, *git_read_only)
         }
         AgentCommand::Register {
@@ -1193,6 +1231,21 @@ fn pick_vendor_interactively(
         Err(inquire::InquireError::OperationCanceled)
         | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
         Err(e) => Err(anyhow::anyhow!("vendor picker failed: {e}")),
+    }
+}
+
+/// STORY-3801: the reasoning-level question; the default is listed first, so
+/// Enter takes it.
+// trace:STORY-3801 | ai:claude
+fn pick_effort_interactively(options: &[String], default: &str) -> Result<Option<String>> {
+    let message = format!("Which reasoning level? Enter takes {default}:");
+    let select = crate::prompt_select::select(&message, options.to_vec())
+        .with_help_message("Use arrow keys to move, Enter to select, Esc to cancel");
+    match select.prompt() {
+        Ok(choice) => Ok(Some(choice)),
+        Err(inquire::InquireError::OperationCanceled)
+        | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
+        Err(e) => Err(anyhow::anyhow!("reasoning-level picker failed: {e}")),
     }
 }
 
