@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T16:41:20.984482904Z
-modified_at: 2026-12-10T22:42:41.566483691Z
+modified_at: 2026-12-10T22:47:53.598182352Z
 req_type: Story
 relationships:
 - rel_type:
@@ -55,6 +55,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:46 MST): NARROWED and APPROVED. The structured child-to-dispatcher channel (AC1-AC5) is dropped: four rounds of TASK-3883 showed that its cost exceeds the inconvenience. What remains, and completes this story: review watch status prints the path of the full reviewer log beside the last log line, with nothing else changed (about 10 lines).'
   created_at: 2026-12-10T22:42:14.615879556Z
   modified_at: 2026-12-10T22:42:14.615879556Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26224-44c5-7772-8987-702be3555591
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:50 MST): .aida/tmp/brief-STORY-3291.md sha256 24ca68506d9c SIGNED. The scope of this story is ONLY this: aida review watch status prints the path of the full reviewer log of a review that failed or ended early. AC1 to AC7 in the description are dropped by the advisor and are not acceptance criteria any more; a reviewer does not measure the PR against them. Integration slot 4; completes the story.'
+  created_at: 2026-12-10T22:47:53.598182352Z
+  modified_at: 2026-12-10T22:47:53.598182352Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
