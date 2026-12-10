@@ -1,0 +1,21 @@
+{
+  "id": "e2d384a5-7469-4aa9-96a4-29597139fb67",
+  "thread_id": "e2d384a5-7469-4aa9-96a4-29597139fb67",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796920290702,
+  "body": "product: work input 09:28 (aida msg, not a spec, nothing filed): for the next review-bench run to be truly unseen, the exclusion set should also cover the earlier replacement-attempt cases, not only the original 12. Work has not started the new run. Belongs to the review-bench / DOC-208 owner; your call on who answers.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:820886f4ba7aa440fd453b128ab034cd703b2e207ef038f60af0f74d5ceb7317",
+  "from_vendor": "claude"
+}
