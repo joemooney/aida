@@ -1817,6 +1817,7 @@ impl Ports for Live {
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         };
         match aida_core::mailbox::write_local_message(&self.root, &message) {

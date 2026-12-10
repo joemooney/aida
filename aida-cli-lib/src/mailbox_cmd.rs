@@ -626,6 +626,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 from_role,
                 from_seat,
                 from_session: crate::agent_handle::mail_sender_session(project_root),
+                from_vendor: crate::resolve_mail_sender_vendor_in(project_root), // trace:STORY-2767 | ai:claude
                 relayed_from,
             };
             mailbox_store::write_message_with_deliveries(project_root, &msg, deliveries.as_ref())?;
@@ -2105,6 +2106,7 @@ mod tests {
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         }
     }
@@ -3168,6 +3170,41 @@ mod tests {
             Some("advisor"),
             "role must be recorded alongside the agent id when both are known"
         );
+    }
+
+    // trace:STORY-2767 | ai:codex
+    #[test]
+    fn story_2767_thread_renders_send_time_provenance() {
+        let project = tempfile::tempdir().unwrap();
+        let store = project.path().join(".aida-store");
+        seed_send_recipients(&store);
+        for (body, seat, vendor) in [
+            ("seated", Some("integration"), Some("codex")),
+            ("seatless", None, Some("codex")),
+        ] {
+            let _sender = crate::test_env::AgentSessionIsolation::apply(&[
+                ("AIDA_AGENT_NAME", Some("original-sender")),
+                ("AIDA_SESSION_ROLE", Some("advisor")),
+                ("AIDA_ROTATION_SEAT", seat),
+                ("AIDA_AGENT_TYPE", vendor),
+            ]);
+            handle_mailbox_command(&send_command(body), &store).unwrap();
+        }
+        let _reader = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_USER", Some("bob")),
+            ("AIDA_ROTATION_SEAT", Some("successor")),
+            ("AIDA_AGENT_TYPE", Some("claude")),
+        ]);
+        let book = crate::mailbox_view::addressable(project.path(), &store);
+        for (body, expected) in [
+            ("seated", "[seat:integration] [vendor:codex]"),
+            ("seatless", "[role:advisor] [vendor:codex]"),
+        ] {
+            let sent = book.messages().iter().find(|m| m.body == body).unwrap();
+            let thread = aida_core::mailbox::thread(&sent.thread_id, book.messages());
+            let line = crate::mailbox_root::format_mailbox_line(thread[0], None);
+            assert!(line.contains(&format!("{expected} → ")), "{line}");
+        }
     }
 
     // AC2 (negative): no role set at send time → `from_role` stays `None`

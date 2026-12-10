@@ -674,6 +674,7 @@ fn story1843_older_writer_replica_merges_optional_metadata() {
     rich["subject"] = "Subject line".into();
     rich["from_source"] = "agent_name".into();
     rich["from_role"] = "implementer".into();
+    rich["from_vendor"] = "codex".into();
     rich["urgent"] = true.into();
     rich["from_session"] = format!("session:{}", "a".repeat(64)).into(); // trace:BUG-2839 | ai:codex
     put(&r.main, &rich);
@@ -695,6 +696,7 @@ fn story1843_older_writer_replica_merges_optional_metadata() {
     assert_eq!(m.from_role.as_deref(), Some("implementer"));
     assert_eq!(m.from_session.as_deref(), rich["from_session"].as_str());
     assert_eq!(m.from_source, crate::mailbox::SenderSource::AgentName);
+    assert_eq!(m.from_vendor.as_deref(), Some("codex"));
     assert!(m.urgent);
     assert_eq!(s.conflicts, vec!["two-subjects"]);
 }

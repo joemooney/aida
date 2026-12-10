@@ -611,6 +611,7 @@ pub(crate) fn notify_advisor(
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     // Keep an existing notice's archive/retraction state and timestamp.

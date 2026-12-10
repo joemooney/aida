@@ -2945,6 +2945,11 @@ fn merge_metadata(
     let [subject, urgent, intent, from_source, from_role, relayed_from, from_seat] =
         &mut into_recorded.0;
     let o = other_recorded.0;
+    // Vendor is display metadata. A disagreement must not hide the message.
+    // trace:STORY-2767 | ai:claude
+    if into.from_vendor.is_none() {
+        into.from_vendor.clone_from(&other.from_vendor);
+    }
     fill(&mut into.subject, subject, &other.subject, o[0])
         & fill(&mut into.urgent, urgent, &other.urgent, o[1])
         & fill(&mut into.intent, intent, &other.intent, o[2])
