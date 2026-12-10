@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-07T12:03:22.000344171Z
+modified_at: 2026-12-10T03:00:52.921731922Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -87,6 +87,13 @@ comments:
     A reference merge (commit 92e562f3d549, `(Refs STORY-b6b1278890774ef993d2ebc327862470-925)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T12:03:22.000337103Z
   modified_at: 2026-12-07T12:03:22.000337103Z
+- id: 01a25de5-85a5-7061-b5a8-69bcb43a3378
+  author: joe
+  content: 'Advisor ruling: brief-STORY-3625-chips.md 83cf331449ff is binding for the STORY-3625 follow-up (ADVISOR STANDING ORDER 2026-12-09 20:02: dell1 slot 4 is reserved for easy drain work; easy specs need no sketch). Codex, fresh branch story-3625-chip-jumps from main, one commit, cap 150, light gate. Scope: the four deferred PR 5340 findings c15d43e2, 55081406, 814ce3b0, 72247b22 only.'
+  created_at: 2026-12-10T03:00:52.773028117Z
+  modified_at: 2026-12-10T03:00:52.773028117Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
