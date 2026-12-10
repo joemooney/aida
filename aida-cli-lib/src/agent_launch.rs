@@ -407,7 +407,8 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
         } => {
             use crate::vendors::vendor_question as vq;
             let mut resolved;
-            let mut asked_vendor = None;
+            let mut vendor_asked = false;
+            let vendor_typed = command.is_some();
             let command = if let Some(command) = command {
                 anyhow::ensure!(
                     role.is_none() && spec.is_none() && delegate_seats.is_empty(),
@@ -427,7 +428,7 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                     vq::VendorDecision::Ask { options, default } => {
                         match pick_vendor_interactively(&options, default)? {
                             Some(token) => {
-                                asked_vendor = Some(token);
+                                vendor_asked = true;
                                 Some(token.to_string())
                             }
                             None => return Ok(()),
@@ -455,45 +456,18 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 &resolved
             };
             crate::vendors::validate_agent_new_options(command)?;
-            // trace:STORY-3801 | ai:claude
-            let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-            let levels = tty
-                .then(|| find_main_worktree_root().ok())
-                .flatten()
-                .or_else(|| tty.then(std::env::current_dir).and_then(Result::ok))
-                .and_then(|root| vq::launch_effort_levels(command, &root));
-            let asked_effort = match vq::decide_effort(
-                command.options().effort.as_deref(),
-                tty,
-                levels.as_ref().map(|(levels, _)| *levels),
-                levels
-                    .as_ref()
-                    .and_then(|(_, configured)| configured.as_deref()),
-            ) {
-                vq::EffortDecision::Use(_) => None,
-                vq::EffortDecision::Ask { options, default } => {
-                    match pick_effort_interactively(&options, &default)? {
-                        Some(choice) => Some(vq::effort_for_choice(&choice)),
-                        None => return Ok(()),
-                    }
-                }
-            };
-            let mut with_effort = None;
-            let command = match &asked_effort {
-                Some(level) => &*with_effort.insert(vq::with_effort(command, level.clone())),
-                None => command,
-            };
             // Resolve this declaration independently of approval posture. It grants no authority.
             // trace:STORY-1486 | ai:codex
             let options = command.options();
             let root = child_role_project_root(options.cwd.as_deref())?;
             crate::launch_permission_profile::validate_recipe(&root)?;
-            if asked_vendor.is_some() || asked_effort.is_some() {
-                let args: Vec<String> = std::env::args().skip(1).collect();
-                let level = asked_effort.flatten();
-                let line = vq::repeat_command(&args, asked_vendor, level.as_deref());
-                eprintln!("To start this again without questions: {line}");
-            }
+            // The launcher asks after its refusals. trace:STORY-3801 | ai:claude
+            vq::set_open_questions(vq::OpenQuestions {
+                vendor_typed,
+                vendor_asked,
+                role_typed: options.role.is_some(),
+                effort: vq::effort_open(options, interactive_agent_new()),
+            });
             dispatch_agent_new(command, *git_read_only)
         }
         AgentCommand::Register {
@@ -1247,6 +1221,60 @@ fn pick_effort_interactively(options: &[String], default: &str) -> Result<Option
         | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
         Err(e) => Err(anyhow::anyhow!("reasoning-level picker failed: {e}")),
     }
+}
+
+/// A person is at this terminal: both ends are a TTY and no headless run or
+/// agent harness drives it.
+// trace:STORY-3801 | ai:claude
+fn interactive_agent_new() -> bool {
+    std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+        && !aida_core::exec_context::Environment::capture()
+            .to_pairs()
+            .iter()
+            .any(|(name, value)| {
+                !value.is_empty() && inline_grant_blocking_env(&name.to_string_lossy())
+            })
+}
+
+/// Ask for the reasoning level `aida agent new` left open and print the
+/// command that repeats the answers. `false` when the question was cancelled.
+// trace:STORY-3801 | ai:claude
+fn ask_open_questions(
+    project_root: &std::path::Path,
+    config: &mut AgentLaunchConfig,
+    role: Option<&str>,
+    uncontained: bool,
+) -> Result<bool> {
+    use crate::vendors::vendor_question as vq;
+    let open = vq::take_open_questions();
+    let levels = (open.effort && !uncontained)
+        .then(|| vq::launch_effort_levels(config.agent_type, &config.default_args))
+        .flatten();
+    let configured = levels.and_then(|_| vq::configured_effort(project_root, config, role));
+    let decision = vq::decide_effort(None, open.effort, levels, configured.as_deref());
+    let mut level = None;
+    let asked = matches!(decision, vq::EffortDecision::Ask { .. });
+    if let vq::EffortDecision::Ask { options, default } = decision {
+        let Some(choice) = pick_effort_interactively(&options, &default)? else {
+            return Ok(false);
+        };
+        level = vq::effort_for_choice(&choice);
+        if let Some(level) = &level {
+            crate::vendors::review_runner::review_vendor(config.agent_type)?
+                .insert_effort_args(&mut config.default_args, level);
+        }
+    }
+    if open.vendor_asked || asked {
+        let mut args: Vec<String> = std::env::args().skip(1).collect();
+        if let (false, Some(role)) = (open.role_typed, role) {
+            args.extend(["--role".to_string(), role.to_string()]);
+        }
+        let vendor = (!open.vendor_typed).then_some(config.agent_type);
+        let line = vq::repeat_command(&args, vendor, level.as_deref());
+        eprintln!("To start this again without questions: {line}");
+    }
+    Ok(true)
 }
 
 /// TASK-837: dispatch a resolved `AgentNewCommand` to its launcher. Factored
@@ -3466,6 +3494,16 @@ pub(crate) fn agent_new_with_config_wake(
 
     // trace:STORY-2254 | ai:claude
     refuse_detached_scope_owner(&project_root, role.as_deref(), spec.as_deref())?;
+    // After every refusal and before the lease and worktree exist.
+    // trace:STORY-3801 | ai:claude
+    if !ask_open_questions(
+        &project_root,
+        &mut config,
+        role.as_deref(),
+        operator.is_some(),
+    )? {
+        return Ok(());
+    }
     // A launch that fails before its child spawns releases its handle.
     // trace:STORY-1843 | ai:claude
     let mut handle_guard = crate::agent_handle::LaunchReservationGuard::new(&project_root);

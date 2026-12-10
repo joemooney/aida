@@ -1,6 +1,7 @@
 //! Whether `aida agent new` asks which vendor to start, and with what default.
 // trace:STORY-3801 | ai:codex
-use crate::agent_launch::AgentNewCommand;
+use crate::agent_launch::AgentLaunchConfig;
+use crate::agent_launch_args::AgentNewOptions;
 use aida_core::vendors::{profile, LaunchVendor};
 
 /// One supported interactive vendor; `blocked` says why it cannot start here.
@@ -131,48 +132,73 @@ pub(crate) fn effort_for_choice(choice: &str) -> Option<String> {
     (choice != VENDOR_DEFAULT).then(|| choice.to_string())
 }
 
-/// The reasoning levels this launch can take, the vendor's levels with the
-/// configured one for the role's seat; `None` when it takes no level here.
+/// What `aida agent new` left open for its launcher to ask. Every other
+/// launcher sees the default, which asks nothing.
 // trace:STORY-3801 | ai:claude
-pub(crate) fn launch_effort_levels(
-    command: &AgentNewCommand,
-    project_root: &std::path::Path,
-) -> Option<(&'static [&'static str], Option<String>)> {
-    use aida_core::agents_config::{resolve_agent_tuning, AgentSeat::*};
-    let vendor = match command {
-        AgentNewCommand::Claude { .. } => LaunchVendor::Claude,
-        AgentNewCommand::Codex { .. } => LaunchVendor::Codex,
-        AgentNewCommand::Antigravity { uncontained, .. } if !uncontained => LaunchVendor::Agy,
-        AgentNewCommand::Antigravity { .. } => return None,
-    };
-    let review = super::review_runner::review_vendor(vendor.as_str()).ok()?;
-    let options = command.options();
-    let extra = &options.extra_flags;
-    let flags_end = extra.iter().position(|a| a == "--").unwrap_or(extra.len());
-    let in_extra = (0..flags_end).any(|i| review.effort_arg_count(&extra[i..flags_end]) > 0);
-    if in_extra || (!review.effort_as_config && review.effort_flag.is_none()) {
-        return None;
-    }
-    let seats = [Implementer, Reviewer, Advisor, Integrator, Product, Trivial];
-    let role = options.role.as_deref().map(str::trim);
-    let configured = seats
-        .into_iter()
-        .find(|seat| role == Some(seat.as_str()))
-        .and_then(|seat| {
-            resolve_agent_tuning(project_root, profile(vendor).session_name, seat).effort
-        });
-    Some((review.efforts, configured))
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct OpenQuestions {
+    pub vendor_typed: bool,
+    pub vendor_asked: bool,
+    pub role_typed: bool,
+    pub effort: bool,
 }
 
-/// A copy of the launch with the picked reasoning level.
+static OPEN_QUESTIONS: std::sync::Mutex<Option<OpenQuestions>> = std::sync::Mutex::new(None);
+
+fn open_questions() -> std::sync::MutexGuard<'static, Option<OpenQuestions>> {
+    OPEN_QUESTIONS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub(crate) fn set_open_questions(open: OpenQuestions) {
+    *open_questions() = Some(open);
+}
+
+pub(crate) fn take_open_questions() -> OpenQuestions {
+    open_questions().take().unwrap_or_default()
+}
+
+/// Whether the reasoning level is still open: a person is at the terminal and
+/// the command line named no level, model, role, resume target or `--bg`.
 // trace:STORY-3801 | ai:claude
-pub(crate) fn with_effort(command: &AgentNewCommand, effort: Option<String>) -> AgentNewCommand {
-    let mut command = command.clone();
-    let (AgentNewCommand::Claude { common }
-    | AgentNewCommand::Codex { common, .. }
-    | AgentNewCommand::Antigravity { common, .. }) = &mut command;
-    common.effort = effort;
-    command
+pub(crate) fn effort_open(options: &AgentNewOptions, interactive: bool) -> bool {
+    interactive
+        && !options.bg
+        && [
+            &options.effort,
+            &options.model,
+            &options.role,
+            &options.resume,
+        ]
+        .iter()
+        .all(|given| given.is_none())
+}
+
+/// The reasoning levels this launch can take; `None` when the vendor has no
+/// such option or the assembled flags already set one.
+// trace:STORY-3801 | ai:claude
+pub(crate) fn launch_effort_levels(
+    agent_type: &str,
+    args: &[String],
+) -> Option<&'static [&'static str]> {
+    let review = super::review_runner::review_vendor(agent_type).ok()?;
+    let flags = args.split(|a| a == "--").next().unwrap_or_default();
+    let set = (0..flags.len()).any(|i| review.effort_arg_count(&flags[i..]) > 0);
+    (!set && (review.effort_as_config || review.effort_flag.is_some())).then_some(review.efforts)
+}
+
+/// The level configured for this vendor and the role's seat.
+// trace:STORY-3801 | ai:claude
+pub(crate) fn configured_effort(
+    project_root: &std::path::Path,
+    config: &AgentLaunchConfig,
+    role: Option<&str>,
+) -> Option<String> {
+    use aida_core::agents_config::{resolve_agent_tuning, AgentSeat::*};
+    let vendor = profile(LaunchVendor::parse(config.agent_type).ok()?).session_name;
+    let seat = [Implementer, Reviewer, Advisor, Integrator, Product, Trivial]
+        .into_iter()
+        .find(|seat| role.map(str::trim) == Some(seat.as_str()))?;
+    resolve_agent_tuning(project_root, vendor, seat).effort
 }
 
 /// The one-line `aida agent new` command that repeats this choice without
@@ -298,6 +324,26 @@ mod story_3801_vendor_question_tests {
                 decide_effort(None, true, levels, Some("high")),
                 EffortDecision::Use(None)
             );
+        }
+    }
+
+    #[test]
+    fn story_3801_effort_is_open_only_for_an_undecided_interactive_launch() {
+        let given = |set: fn(&mut AgentNewOptions)| {
+            let mut options = AgentNewOptions::default();
+            set(&mut options);
+            options
+        };
+        assert!(effort_open(&AgentNewOptions::default(), true));
+        assert!(!effort_open(&AgentNewOptions::default(), false));
+        for decided in [
+            given(|o| o.effort = Some("low".into())),
+            given(|o| o.model = Some("m".into())),
+            given(|o| o.role = Some("implementer".into())),
+            given(|o| o.resume = Some("latest".into())),
+            given(|o| o.bg = true),
+        ] {
+            assert!(!effort_open(&decided, true), "{decided:?}");
         }
     }
 

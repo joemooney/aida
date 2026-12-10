@@ -1163,7 +1163,7 @@ pub enum AgentWakeCommand {
 }
 
 // trace:BUG-2838 | ai:codex
-#[derive(Args, Clone, Debug, Default)]
+#[derive(Args, Debug, Default)]
 pub struct AgentNewOptions {
     // trace:STORY-495 | ai:claude
     /// Claude permission mode. Other vendors warn and ignore it.
@@ -1363,7 +1363,7 @@ pub struct AgentNewOptions {
 
 /// Vendor launchers with the same named options and vendor-specific constraints.
 // trace:STORY-432 | ai:codex
-#[derive(Subcommand, Clone, Debug)]
+#[derive(Subcommand, Debug)]
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
     #[command(
