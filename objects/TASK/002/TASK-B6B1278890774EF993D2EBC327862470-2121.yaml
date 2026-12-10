@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-10T22:25:45.673824215Z
+modified_at: 2026-12-10T22:32:11.248937093Z
 req_type: Task
 tags:
 - decomposed
@@ -35,6 +35,13 @@ comments:
   created_at: 2026-12-10T22:25:45.673824215Z
   modified_at: 2026-12-10T22:25:45.673824215Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26215-e41d-78e3-a484-12df825ed8bb
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:34 MST): approved, and .aida/tmp/brief-TASK-4323-ps-hosts.md sha256 2f8d0623b549 SIGNED. Pruning the orphan list in handle_ps only is accepted; aida integrate and aida human keep their old orphan list, named in the PR body. Completes the spec.'
+  created_at: 2026-12-10T22:32:11.248937093Z
+  modified_at: 2026-12-10T22:32:11.248937093Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
