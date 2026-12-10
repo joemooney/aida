@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-10T21:27:54.412657823Z
+modified_at: 2026-12-10T21:30:10.286648263Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37000a50
@@ -196,6 +196,13 @@ comments:
   created_at: 2026-12-10T21:27:54.412657823Z
   modified_at: 2026-12-10T21:27:54.412657823Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-1cd8-7173-a7c7-ad8941ea32db
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: COMPLETE. Delivered on main (PR 5155 through promotion 103). I checked that the code and its PID-namespace tests are on main.'
+  created_at: 2026-12-10T21:30:10.286648263Z
+  modified_at: 2026-12-10T21:30:10.286648263Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
