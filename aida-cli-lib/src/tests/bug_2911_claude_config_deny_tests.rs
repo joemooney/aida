@@ -497,3 +497,73 @@ fn bug_2911_hook_with_argument_resolving_outside_every_root_refuses_launch() {
         }
     }
 }
+
+/// A declared hook script that does not exist yet is denied by its literal
+/// path, so the seat cannot create it. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_missing_hook_script_denied_by_its_literal_path() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/tools/later.sh"]);
+    });
+    let script = main.join("tools/later.sh");
+    assert!(!script.exists());
+    assert_exact_denies(&launch(&main).0.unwrap(), &main, &script);
+}
+
+/// An in-root alias of an outside program launches without arguments, and the
+/// seat cannot replace the alias. trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_in_root_hook_alias_of_an_outside_target_denied() {
+    let (_tmp, main) = fixture(|main| {
+        let outside = main.parent().unwrap().join("outside.sh");
+        std::fs::write(&outside, "").unwrap();
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::os::unix::fs::symlink(&outside, main.join("tools/out.sh")).unwrap();
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/tools/out.sh"]);
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/out.sh"));
+}
+
+/// A hook path outside every root that resolves inside one: the in-root target
+/// is denied. trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_outside_hook_path_resolving_in_root_denies_the_target() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::fs::write(main.join("tools/in.sh"), "").unwrap();
+        let outside = main.parent().unwrap().join("outside.sh");
+        std::os::unix::fs::symlink(main.join("tools/in.sh"), &outside).unwrap();
+        write_hooks(main, &[outside.to_str().unwrap()]);
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/in.sh"));
+}
+
+/// The grammar covers only `command` run by bash: `args` (even empty) and any
+/// other `shell` refuse. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_hook_entry_with_args_or_a_non_bash_shell_refuses_launch() {
+    for (entry, refuses) in [
+        (
+            r#"{"command":"/usr/bin/timeout","args":["5","tools/x.sh"]}"#,
+            true,
+        ),
+        (r#"{"command":"/usr/bin/true","args":[]}"#, true),
+        (r#"{"command":"/usr/bin/true","args":null}"#, true),
+        (r#"{"command":"/usr/bin/true","shell":"powershell"}"#, true),
+        (r#"{"command":"/usr/bin/true","shell":"bash"}"#, false),
+    ] {
+        let (_tmp, main) = fixture(|main| {
+            let settings = format!(r#"{{"hooks":{{"Stop":[{{"hooks":[{entry}]}}]}}}}"#);
+            std::fs::write(main.join(".claude/settings.json"), settings).unwrap();
+        });
+        let error = launch(&main).0.err().map(|e| format!("{e:#}"));
+        assert_eq!(error.is_some(), refuses, "{entry}: {error:?}");
+        let why = "launch refused: hook entry with `args` or a `shell` other than bash";
+        assert!(error.is_none_or(|e| e.contains(why)), "{entry}");
+    }
+}

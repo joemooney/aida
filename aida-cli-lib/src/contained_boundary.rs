@@ -131,9 +131,10 @@ pub(crate) const HOOK_SETTINGS_MAX_READ: u64 = 1024 * 1024;
 /// hook command in the two read settings files runs ([`hook_command_script`]),
 /// plus the canonical target of each that exists. A path that cannot be
 /// expressed as a rule or resolved, a fixed name of the wrong kind, a hook
-/// command outside the grammar, or more than 64 discovered files refuses the
-/// launch; no grant is ever changed instead. A settings file whose hooks are
-/// read must be a regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
+/// command outside the grammar, a hook entry with `args` or a `shell` other
+/// than `bash`, or more than 64 discovered files refuses the launch; no grant
+/// is ever changed instead. A settings file whose hooks are read must be a
+/// regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
     let refused = |p: &Path, e: std::io::Error| {
@@ -212,8 +213,18 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                 })?;
             let settings: HookSettings = serde_json::from_str(&text)
                 .map_err(|e| anyhow::anyhow!("contained launch refused: {shown}: {e}"))?;
-            let commands = settings.hooks.into_values().flatten().flat_map(|m| m.hooks);
-            for command in commands.filter_map(|h| h.command) {
+            for hook in settings.hooks.into_values().flatten().flat_map(|m| m.hooks) {
+                // The grammar reads `command` as a whole bash command line;
+                // either field changes what runs. trace:BUG-2911 | ai:claude
+                anyhow::ensure!(
+                    hook.args.is_none() && hook.shell.as_ref().is_none_or(|s| s == "bash"),
+                    "contained launch refused: hook entry with `args` or a `shell` other \
+                     than bash in {shown}: {}",
+                    hook.command.as_deref().unwrap_or_default()
+                );
+                let Some(command) = hook.command else {
+                    continue;
+                };
                 let script = hook_command_script(&command, root, write_roots).map_err(|why| {
                     anyhow::anyhow!(
                         "contained launch refused: hook command outside the accepted \
@@ -283,6 +294,16 @@ struct HookMatcher {
 #[derive(serde::Deserialize)]
 struct HookEntry {
     command: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    args: Option<serde_json::Value>,
+    #[serde(default, deserialize_with = "present")]
+    shell: Option<serde_json::Value>,
+}
+
+/// A key that is present is `Some`, whatever its value (`null` and `[]` too).
+/// trace:BUG-2911 | ai:claude
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<serde_json::Value>, D::Error> {
+    serde::Deserialize::deserialize(d).map(Some)
 }
 
 /// The script a hook command runs under the closed grammar, `Ok(None)` for the
