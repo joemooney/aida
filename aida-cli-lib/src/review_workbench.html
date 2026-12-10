@@ -2105,7 +2105,7 @@ async function apiText(url) {
 // Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
 function resetExplorer() {
   app.reportGen++;
-  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentsSeq: (app.lineCommentsSeq || 0) + 1 });
+  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, pendingDiffLine: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null, lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentsSeq: (app.lineCommentsSeq || 0) + 1 });
   for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
   renderFilesView();
 }
@@ -3263,9 +3263,8 @@ function renderDetail() {
     btnOpenFullDiff.addEventListener("click", () => openFileInPrDiff(f.path, f.start_line));
   }
   mount.querySelectorAll("[data-rel-path]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      openFileInPrDiff(btn.dataset.relPath, Number(btn.dataset.relLine) || null);
-    });
+    btn.addEventListener("click", () =>
+      openFileInPrDiff(btn.dataset.relPath, Number(btn.dataset.relLine) || null, true));
   });
 
   const editor = document.getElementById("fixEditor");
@@ -3416,7 +3415,7 @@ async function loadPrDiff(forceReload) {
     const cnt = document.getElementById("navFilesCount");
     if (cnt && app.prDiff) cnt.textContent = String(app.prDiff.total_files || 0);
     if (app.page === "files") {
-      if (app.selectedFilePath) loadPrFileDiff(app.selectedFilePath, forceReload);
+      if (app.selectedFilePath) await loadPrFileDiff(app.selectedFilePath, forceReload);
       else renderFilesView();
     }
   } catch (err) {
@@ -3431,19 +3430,23 @@ async function loadPrDiff(forceReload) {
   }
 }
 
-async function loadPrFileDiff(path, forceReload) {
+function loadPrFileDiff(path, forceReload) {
   if (!path) return;
   app.selectedFilePath = path;
   // A failed or pending diff is not requested again. trace:STORY-3559 | ai:claude
   const known = app.fileDiffCache.has(path) || app.fileDiffErrors.has(path) || app.fileDiffLoadingPath === path;
   if (known && !forceReload) {
     renderFilesView();
-    return;
+    return app.fileDiffLoadingPath === path ? app.fileDiffRequest : undefined;
   }
   const seq = ++app.fileDiffSeq;
   app.fileDiffErrors.delete(path);
   app.fileDiffLoadingPath = path;
   renderFilesView();
+  return app.fileDiffRequest = fetchPrFileDiff(path, seq);
+}
+
+async function fetchPrFileDiff(path, seq) {
   try {
     const res = await explorerApi("POST", "/api/pr-file-diff", { path });
     app.fileDiffCache.set(path, res);
@@ -3482,22 +3485,35 @@ function renderRelatedLocationsHtml(f) {
   </div>`;
 }
 
-function openFileInPrDiff(path, targetLine) {
-  app.selectedFilePath = path;
-  app.pendingDiffLine = targetLine || null;
+// trace:STORY-3625 | ai:codex
+async function openFileInPrDiff(path, targetLine, editorFallback = false) {
+  const jump = app.pendingDiffLine = { targetLine };
+  if (!editorFallback) {
+    app.selectedFilePath = path;
+    app.page = "files";
+    renderPageVisibility();
+  }
+  const fromPage = app.page;
+  const openEditor = () => {
+    if (editorFallback && app.projectRoot) window.location.href = editorUriFor({ path, start_line: targetLine });
+  };
+
+  await loadPrDiff(false);
+  if (app.pendingDiffLine !== jump || app.page !== fromPage) return;
+  if (!editorFallback && app.selectedFilePath !== path) return;
+  if (editorFallback && !app.prDiff?.files.some(file => file.path === path)) return openEditor();
+
   app.page = "files";
+  const fileDiff = loadPrFileDiff(path, false);
   renderPageVisibility();
-  loadPrDiff(false).then(() => loadPrFileDiff(path, false)).then(() => {
-    if (app.pendingDiffLine && app.selectedFilePath === path) {
-      const row = document.querySelector(`#filesDetailMount tr[data-new-line="${app.pendingDiffLine}"]`);
-      if (row && typeof row.scrollIntoView === "function") {
-        row.scrollIntoView({ behavior: "smooth", block: "center" });
-        row.style.outline = "2px solid var(--accent)";
-        setTimeout(() => { row.style.outline = ""; }, 2200);
-      }
-      app.pendingDiffLine = null;
-    }
-  });
+  await fileDiff;
+  if (app.pendingDiffLine !== jump || app.page !== "files" || app.selectedFilePath !== path) return;
+  const row = jump.targetLine && document.querySelector(`#filesDetailMount tr[data-new-line="${jump.targetLine}"]`);
+  if (!row) return openEditor();
+  app.pendingDiffLine = null;
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+  row.style.outline = "2px solid var(--accent)";
+  setTimeout(() => { row.style.outline = ""; }, 2200);
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-935 | ai:antigravity

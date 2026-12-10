@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import unittest
 import contextlib
+from functools import partial
 import io
 import sys
 import tempfile
@@ -31,12 +32,46 @@ def names(text):
     return set(selection.TEST.findall(selection._mask.mask_rust(text)))
 
 
+def load_runner():
+    spec = importlib.util.spec_from_file_location('ratchet_runner', ROOT / 'scripts/check-ratchets.py')
+    runner = importlib.util.module_from_spec(spec)
+    with patch.object(sys, 'path', [str(ROOT / 'scripts'), *sys.path]):
+        spec.loader.exec_module(runner)
+    return runner
+
+
 class RatchetSet(unittest.TestCase):
+    # trace:BUG-2871 | ai:codex
+    def test_runner_reports_resource_breach_with_command(self):
+        runner = load_runner()
+        command = [sys.executable, '-c', 'import time; time.sleep(2)']
+        for env, clock, meminfo, cause in (
+            ({'AIDA_CI_MEM_FLOOR_MIB': '768'}, lambda: 0,
+             lambda: {'MemAvailable': 500, 'MemTotal': 16384}, 'under the 768 MiB floor for 3 samples'),
+            ({'AIDA_CI_TEST_DEADLINE_SECS': '1320'}, iter([0, 1321]).__next__, dict, 'past its 1320s budget'),
+        ):
+            with self.subTest(cause=cause), contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()) as error, \
+                    patch.object(runner, 'run_watched', partial(runner.run_watched, period=0.02)):
+                watch = runner.ResourceWatch('Ratchet set', env, clock, meminfo)
+                with self.assertRaises(SystemExit) as failed:
+                    runner.run(command, watch=watch)
+                self.assertEqual(failed.exception.code, 1)
+                self.assertIn(f'::error::CI (Ratchet set: {" ".join(command)}):', error.getvalue())
+                self.assertIn(cause, error.getvalue())
+
+    def test_unarmed_runner_keeps_its_process_group(self):
+        runner = load_runner()
+        command = [sys.executable, '-c', 'import os, time; assert os.getpgrp() != os.getpid(); time.sleep(0.15)']
+        for env in ({}, {'AIDA_CI_MEM_FLOOR_MIB': '0', 'AIDA_CI_TEST_DEADLINE_SECS': '0'}):
+            with self.subTest(env=env), patch('os.killpg') as kill, contextlib.redirect_stdout(io.StringIO()), \
+                    patch.object(runner, 'run_watched', partial(runner.run_watched, period=0.02)):
+                runner.run(command, watch=runner.ResourceWatch('Ratchet set', env, meminfo=lambda: {'MemAvailable': 0}))
+                kill.assert_not_called()
+
     # trace:BUG-2664 | ai:codex
     def test_runner_distinguishes_cargo_diff_skip_from_zero_tests(self):
-        runner_spec = importlib.util.spec_from_file_location('ratchet_runner', ROOT / 'scripts/check-ratchets.py')
-        runner = importlib.util.module_from_spec(runner_spec)
-        runner_spec.loader.exec_module(runner)
+        runner = load_runner()
         skip = ('cargo: no compile inputs changed; CI covers it (no changes vs origin/main). '
                 'Skipped; pass --force-build to run anyway.')
         zero = 'test result: ok. 0 passed; 0 failed;'
@@ -63,9 +98,7 @@ class RatchetSet(unittest.TestCase):
                         self.assertNotIn('ratchets: skipped', output.getvalue())
 
     def test_runner_refuses_empty_filters_and_failed_children(self):
-        runner_spec = importlib.util.spec_from_file_location('ratchet_runner', ROOT / 'scripts/check-ratchets.py')
-        runner = importlib.util.module_from_spec(runner_spec)
-        runner_spec.loader.exec_module(runner)
+        runner = load_runner()
         with contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(SystemExit):
                 runner.run([sys.executable, '-c', 'print("test result: ok. 0 passed; 0 failed;")'], require_tests=True)
@@ -140,16 +173,14 @@ class RatchetSet(unittest.TestCase):
     def test_failing_credential_or_time_flag_ratchet_blocks_fast_and_integration_tip(self):
         manifest = json.loads((ROOT / 'scripts/ratchet-set.json').read_text())
         groups = {group['filter']: group for group in manifest['groups']}
-        runner_spec = importlib.util.spec_from_file_location('ratchet_runner', ROOT / 'scripts/check-ratchets.py')
-        runner = importlib.util.module_from_spec(runner_spec)
-        runner_spec.loader.exec_module(runner)
+        runner = load_runner()
         for test in GUARDS:
             group = groups[test]
             self.assertEqual((group['package'], group['target'], group['tests']),
                              ('aida-cli-lib', ['--lib'], [test]))
             seen = []
 
-            def fake(command, env=None, require_tests=False, expected_tests=None, why=None):
+            def fake(command, env=None, require_tests=False, expected_tests=None, why=None, *, watch=None):
                 seen.append(command)
                 if command[-1] == test:
                     # The guard's cargo test exits non-zero, as on an injected failure.
@@ -181,9 +212,7 @@ class RatchetSet(unittest.TestCase):
 
     # trace:TASK-3937 | ai:claude
     def test_only_set_names_an_unregistered_removed_or_colliding_test_without_building(self):
-        runner_spec = importlib.util.spec_from_file_location('ratchet_runner', ROOT / 'scripts/check-ratchets.py')
-        runner = importlib.util.module_from_spec(runner_spec)
-        runner_spec.loader.exec_module(runner)
+        runner = load_runner()
         module = ('#[cfg(test)]\nmod tests {\n    #[test]\n    fn guard_one() {}\n'
                   '    #[tokio::test(flavor = "current_thread")]\n    async fn guard_two() {}\n'
                   '    #[test]\n    #[ignore]\n    fn guard_slow() {}\n'
@@ -259,6 +288,15 @@ class RatchetSet(unittest.TestCase):
         makefile = (ROOT / 'Makefile').read_text()
         self.assertRegex(makefile, r'(?m)^check-ci-compile: check-ratchets ')
         self.assertIn('python3 scripts/check-ratchets.py', makefile)
+
+    def test_ratchet_step_arms_hosted_memory_floor_and_early_deadline(self):
+        import yaml
+        jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
+        ratchet = next(step for step in jobs['fast-compile']['steps'] if step.get('name') == 'Ratchet set')
+        shards = next(step for step in jobs['build']['steps'] if step.get('name') == 'Run tests')
+        self.assertEqual(ratchet.get('env', {}).get('AIDA_CI_MEM_FLOOR_MIB'), shards['env']['AIDA_CI_MEM_FLOOR_MIB'])
+        self.assertEqual(ratchet.get('env', {}).get('AIDA_CI_TEST_DEADLINE_SECS'), '1320')
+        self.assertLess(1320, ratchet['timeout-minutes'] * 60)
 
 
 if __name__ == '__main__':
