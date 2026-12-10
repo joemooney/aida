@@ -12,12 +12,12 @@ description: |
   1. Rejected runner executable/ancestor checks report the exact failing path, octal mode (`0o...`), and owner/effective UID accurately.
   2. When `aida review ui` is launched without an explicit `--agent`, Propose Fix and Explain default to the agent recorded in the active SARIF run (falling back to Claude only when absent/unknown); explicit `--agent` still overrides.
   3. Unit tests cover both permission-diagnostic formatting and SARIF-recorded agent retention.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-10T05:31:52.134013629Z
+modified_at: 2026-12-10T06:31:21.896387472Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -338,6 +338,19 @@ history:
   timestamp: 2026-12-10T05:29:31.243907259Z
   session_id: 01a25e3af9c1
   changes: []
+- id: 01a25ea6-3a16-7810-98ba-5a34d799fd51
+  author: aida-auto-bump
+  timestamp: 2026-12-10T06:31:21.878870509Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a25ea6-3a28-7191-97d9-c4738306962e
+  timestamp: 2026-12-10T06:31:21.896384964Z
+  agent: aida
+  commit_sha: bc2368a87c62b01f3ff1d4e1c145df61b2c85243
+  summary: Completed via merge bc2368a8
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
@@ -345,3 +358,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: edba0da2b39
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T06:31:21.878857602Z
+  completion_sha: bc2368a87c62b01f3ff1d4e1c145df61b2c85243
