@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T00:07:47.268290959Z
+modified_at: 2026-12-10T00:08:09.679950192Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -569,6 +569,22 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 17:11 MST (advisor): #5615 (s2) CR at 9022a99cf0e -> ONE fix round (final), codex, in place. Both p1s are regressions against main 21811bf5a9b and stay blocking. (1) After a malformed probe, a failed worker spawn or join drops the healthy chunk''s Finder rows from the partial report, losing findings: keep row ownership outside the worker, handle spawn and join failure, and test malformed probe + failed worker with all rows accounted for. (2) After a terminal runner error (quota), the wave loop still dispatches later waves: check challenger_blocked before each wave, leave unstarted rows unchallenged, and test malformed probe + terminal error + queued wave. Deferred (an improvement over main, not a regression): the absolute deadline through runner preparation; it goes as a follow-up note on AC1(a), and s2 stays Refs. Round +120 changed, PR cap 290. Light gate. Any p1 after this round closes #5615 with the branch kept.'
   created_at: 2026-12-10T00:07:47.268290959Z
   modified_at: 2026-12-10T00:07:47.268290959Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d47-5181-7810-aa80-c9474604ca11
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5615):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9022a99cf0e1
+    Recorded: 2026-12-10T00:02:12.214067636+00:00
+    Findings:
+    1. aida-cli-lib/src/review_prepare.rs:5609–5627, 5643–5649 — Preserve the queued rows when continuing after an output-only probe result. A malformed inline probe now sets challenger_verified, so the next healthy chunk runs in a scoped worker. With room for the runner child and its three pipe threads, adding that worker can exhaust the task limit. A pipe-thread spawn panic reaches the join fallback with Vec::new(), so the healthy chunk’s Finder rows disappear from the partial report. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a keeps every queued row unchallenged after the same malformed probe. Keep row ownership outside each worker, handle worker creation and join failures, and cover a malformed probe followed by a failed worker with all rows accounted for.
+    2. aida-cli-lib/src/review_prepare.rs:5602–5609, 5643–5657 — Stop later Challenger waves after a terminal runner error on the malformed-probe continuation path. For a Finder group with six chunks, let the first chunk return only malformed replies, then let the next wave return terminal quota errors. The first chunk marks challenger_verified true. Quota errors set challenger_blocked, but the wave loop only checks challenger_verified, so it invokes the Challenger for the sixth chunk despite known quota failure. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a leaves these later chunks unchallenged without calling the runner after the same malformed probe. Check the terminal block before dispatching another wave and retain all unstarted rows as unchallenged. Add a malformed-probe, terminal-error, queued-wave regression case.
+    3. aida-cli-lib/src/review_prepare.rs:5544–5574 and aida-cli-lib/src/launch/review_runner.rs:676–689, 778–835 — AC1(a) requires repair to be “bounded within the existing per-chunk timeout/attempt budget.” The changed dispatch samples the remaining duration before runner preparation. RunnerCall starts that duration again after program resolution, credential staging, child spawn and pipe setup. For example, with 50 ms left following malformed output, a confined credential lookup taking 200 ms causes a repair to spawn after the original cutoff and still receive a fresh 50 ms polling allowance. The completion check can also accept output seen after the original cutoff. Expected behavior is no new repair or split after expiry and unresolved rows remaining unchallenged. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a gives each repair the entire per-call timeout, so this improves the base without fully meeting the claimed bound. Propagate an absolute deadline through preparation, dispatch and completion checks. Cover preparation consuming the last of the allowance.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T00:08:04.737485870Z
+  modified_at: 2026-12-10T00:08:04.737485870Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
