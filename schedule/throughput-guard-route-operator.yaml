@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 3 stall(s): [STUCK-REWORK] #5610 has changes requested at 75545355 (round 4) and no lane or session on it for 48 min; [STUCK-REWORK] #5613 has changes requested at 132bcd0e (round 1) and no lane or session on it for 89 min; [STUCK-REWORK] #5615 has changes requested at 9022a99c (round 1) and no lane or session on it for 41 min'
+note: 'no landing for 120 min with 1 stall(s): [STUCK-REWORK] #5619 has changes requested at ca66f179 (round 1) and no lane or session on it for 47 min'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-10T00:43:18Z
+  trip_id: throughput-guard-route-operator@2026-12-10T03:48:21Z
   job: throughput-guard
-  error: 'no landing for 120 min with 3 stall(s): [STUCK-REWORK] #5610 has changes requested at 75545355 (round 4) and no lane or session on it for 48 min; [STUCK-REWORK] #5613 has changes requested at 132bcd0e (round 1) and no lane or session on it for 89 min; [STUCK-REWORK] #5615 has changes requested at 9022a99c (round 1) and no lane or session on it for 41 min'
+  error: 'no landing for 120 min with 1 stall(s): [STUCK-REWORK] #5619 has changes requested at ca66f179 (round 1) and no lane or session on it for 47 min'
