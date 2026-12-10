@@ -26,8 +26,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:17:34.862830030Z
+modified_at: 2026-12-10T08:22:05.408005253Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:377fe7fe
+- deferred-comment:finding-hash:37a27334
+- deferred-comment:finding-hash:4c43ac54
+- deferred-comment:finding-hash:8a1a039c
+- deferred-comment:finding-hash:ca34bba4
 relationships:
 - rel_type:
     custom: implemented-by
@@ -291,6 +297,66 @@ comments:
   created_at: 2026-12-10T08:17:34.862826340Z
   modified_at: 2026-12-10T08:17:34.862826340Z
   session_id: 01a25ee5cd3a
+- id: 01a25f0b-9758-74e2-95db-f71d7a180acb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c43ac54
+
+    from-review:BUG-2871
+    Reviewed sha: 594a715c2963d8d9f5672095ca3285fd4c8df862
+
+    AC2 requires “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” The 40-minute fast-compile job budget starts before checkout, installation and cargo check (.github/workflows/ci.yml:170, 177–205), but the new 22-minute watchdog starts inside the Ratchet set process (ci.yml:209–214 and scripts/check-ratchets.py:259–262). If the preceding steps take 19 minutes, which is allowed by the 15-minute dependency-install timeout and the cargo check with no separate timeout, a stalled ratchet command reaches the job cutoff after 21 minutes. It is cancelled before the watchdog can name the command and cause. Bound the earlier steps or derive an effective deadline from the remaining job time, with margin for polling and cleanup. Pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 already cancels this scenario at the job limit. The new watchdog fails to meet the claimed diagnostic in this scenario.
+  created_at: 2026-12-10T08:22:04.888815607Z
+  modified_at: 2026-12-10T08:22:04.888815607Z
+  session_id: 01a25f08ed75
+- id: 01a25f0b-97da-77f2-8284-61a035973cf7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a1a039c
+
+    from-review:BUG-2871
+    Reviewed sha: 594a715c2963d8d9f5672095ca3285fd4c8df862
+
+    AC2 requires “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” A child can cross the watchdog deadline and exit normally before the first poll for that child. For example, at set elapsed 1319s the final command can start, run three seconds, and return 0 at 1322s. The guard’s first wait is five seconds, and completion sets done before it samples (scripts/ci_resource_watch.py:65–69, 91–104). check-ratchets.py:232–247 then treats the late command as successful and the step can succeed with no deadline diagnostic. Schedule the first poll against the remaining budget and check expiry on command completion, with a boundary regression test. Pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 has no early deadline and also accepts this sequence.
+  created_at: 2026-12-10T08:22:05.018802698Z
+  modified_at: 2026-12-10T08:22:05.018802698Z
+  session_id: 01a25f08ed75
+- id: 01a25f0b-985b-7c40-a834-18110fd6b3fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37a27334
+
+    from-review:BUG-2871
+    Reviewed sha: 594a715c2963d8d9f5672095ca3285fd4c8df862
+
+    AC2 requires “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” If a hosted kernel OOM kill takes out the linker between polls and Cargo exits nonzero while the Python runner survives, the watch has fewer than three low-memory samples (scripts/ci_resource_watch.py:38–50, 65–69, 101–104). The new ratchet wrapper returns through its generic exit path (scripts/check-ratchets.py:232–243). The command is printed and Cargo may name SIGKILL, but neither identifies memory exhaustion. Detect corroborated OOM evidence for this fail-fast path and report the command with the cause. Plain SIGKILL alone is ambiguous. Pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 likewise reports only the generic exit for this case.
+  created_at: 2026-12-10T08:22:05.147597021Z
+  modified_at: 2026-12-10T08:22:05.147597021Z
+  session_id: 01a25f08ed75
+- id: 01a25f0b-98dd-7201-8401-fcf0bdf86238
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca34bba4
+
+    from-review:BUG-2871
+    Reviewed sha: 594a715c2963d8d9f5672095ca3285fd4c8df862
+
+    Deferred follow-up. The resource-breach test at tests/test_ratchet_set.py:45–61 checks only the diagnostic and SystemExit(1). If signal delivery is removed, the two-second child still exits on its own and the recorded cause still produces the expected exit code and diagnostic, so the test passes with no early termination. Add an elapsed bound or a child that records premature termination, with an independent timeout for the fixture.
+  created_at: 2026-12-10T08:22:05.277738878Z
+  modified_at: 2026-12-10T08:22:05.277738878Z
+  session_id: 01a25f08ed75
+- id: 01a25f0b-9960-76d0-8abc-6133000dc54d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:377fe7fe
+
+    from-review:BUG-2871
+    Reviewed sha: 594a715c2963d8d9f5672095ca3285fd4c8df862
+
+    Deferred follow-up for the advisor if a partial slice is retained. aida show BUG-2871 reports Done. Set the spec to in-progress before landing a Refs version, because the BUG-2696 reconciliation rule can complete an already-Done spec on a Refs landing.
+  created_at: 2026-12-10T08:22:05.408000819Z
+  modified_at: 2026-12-10T08:22:05.408000819Z
+  session_id: 01a25f08ed75
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
