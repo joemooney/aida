@@ -20,11 +20,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-10T22:48:24.353159915Z
+modified_at: 2026-12-10T22:56:35.424466572Z
 req_type: Bug
 tags:
 - ci
 - test-fixtures
+comments:
+- id: 01a2622c-3b26-75e2-a9b8-be6aba4e936f
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 16:00 MST): approved, brief sha256 0cf8e3937e39 SIGNED. Patch 3a3aebe6672c read: test code only. Normal review, front of the queue.'
+  created_at: 2026-12-10T22:56:35.424466572Z
+  modified_at: 2026-12-10T22:56:35.424466572Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
