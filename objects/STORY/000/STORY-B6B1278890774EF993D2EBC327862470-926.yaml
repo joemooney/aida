@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T00:17:59.185463029Z
+modified_at: 2026-12-10T00:21:26.622809784Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -836,6 +836,80 @@ comments:
   created_at: 2026-12-10T00:17:59.185463029Z
   modified_at: 2026-12-10T00:17:59.185463029Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a25d53-8ea0-7da2-961a-e09a9daa168c
+  author: joe
+  content: |
+    DESIGN SKETCH STORY-3586 A1 v5 (product seat claude-product-20, 2026-12-09 17:30 MST), per the ADVISOR guidance after #5616 (16:38 signoff, 17:22 comment): the writer child publishes AFTER the receipt. Main's writer-child publication is kept; only WHEN changes. No in-process publication. Recovery uses the clone-local journal. Unmarked legacy clones stay receipt-only. Anchored to origin/main 21811bf5a9b. Needs advisor signoff before any lane. A2 and later stay paused.
+
+    (1) BEFORE: MAIN TODAY (intent_intake.rs::process)
+    1. intake.sync() and files(); a marked inbox runs check_inbox_urls(remote, store_path) before the write (l.1556).
+    2. A v2 Journal is written to intake.private as operation-<checksum>.json.
+    3. The writer child is spawned (l.1578-1592): resolve_aida_exe(), GIT_DIRECTORY_SELECTORS removed, inherit_intake_lock, AIDA_STORE removed, INTENT_WRITER_STORE_ENV=journal.store, AIDA_HEADLESS. It runs add or comment add.
+    4. In the child: cli_entry calls pin_intent_writer_store; the write handler reaches git_backend_cmd.rs:1763 maybe_auto_push_store(PerWrite), then auto_push_store_best_effort, then push_store_confirmed (shared-remote probe; add_all and commit under the lock; redirected_store_hubs/push_hubs or origin). The STORE IS PUBLISHED HERE, BEFORE ANY RECEIPT.
+    5. Parent: evidence(), check_inbox_urls again (l.1656, gates the receipt), intake.append(receipts/<checksum>) publishes the receipt, private.remove(journal), print_receipt.
+    6. Recovery with an existing receipt (l.1425): journal plus matching evidence, then journal removed and receipt printed. No publication, marked or not.
+
+    (2) THE A1 CHANGE: ONLY WHEN THE CHILD PUBLISHES
+    a. Refactor with no behaviour change: move l.1578-1592 into fn writer_command(intake, store: &Path) -> Command. Both spawns use it, so the env strip, AIDA_STORE removal, lock inheritance and pin are identical.
+    b. Deferral in the write child (16:38(a)): in store_push_pull::push_store_confirmed, after the commit under the lock and before refuse_embedded_repos_for_push, one early return when store_locate::intent_writer_defers() is true (intent_writer_store().is_some() and no publish flag): Err("stored locally; publication follows the receipt"). The child's best-effort caller ignores it, as today.
+    c. Publish child, run only after the receipt: writer_command(..) plus INTENT_WRITER_PUBLISH_ENV=1 and no arguments.
+       - cli_entry.rs, right after pin_intent_writer_store: if the flag is set, a pin is required; then a new store_push_pull::publish_intent_writer_store() reads read_store_sync_config as maybe_auto_push_store does.
+       - auto_push != PerWrite returns Ok, exactly like main's child. Otherwise push_store_confirmed(pinned, "intent process") runs unchanged.
+       - Exit 0 when confirmed, 1 when deferred.
+       - git_ops.rs:193 and launch_policy.rs:329 also remove the new env, so grandchildren never inherit it.
+    d. process, fresh write: post-write check_inbox_urls (unchanged), then append the receipt (unchanged). Then ONLY if journal.version == 3: check_inbox_urls again (refusal only), then the publish child. Then private.remove(journal) and print_receipt.
+       - If publication fails: keep the journal and exit non-zero with "Receipt recorded; store publication pending; rerun the same process command once the store push can succeed". No success text and no print_receipt (16:38(b)).
+    e. BYTE-IDENTICAL: GIT_DIRECTORY_SELECTORS stripping, AIDA_STORE removal, the pin and its validation, the whole route inside push_store_confirmed (probe, lock, add_all, push_hubs/redirected_store_hubs, origin refspec, tags), check_inbox_urls, the mark gates (REQUIRES_INBOX) and the receipt append. The parent NEVER calls push_store_confirmed in-process.
+
+    (3) RECOVERY
+    - The record is the journal: new writes create Journal{version: 3}. Writes need a marked inbox, so v3 exists only in marked clones and means "this write deferred its publication".
+    - "Receipt done, publish pending" = a v3 journal still present and receipts/<checksum> existing.
+    - Reader: process, in the receipt-exists branch, on a retry with the same action and target. Order:
+      1. Existing evidence() and operation/action/destination match against the receipt.
+      2. The action/target checks at l.1464-1475.
+      3. If journal.version == 3 && profile.inbox: check_inbox_urls, then the publish child. On failure keep the journal and exit non-zero.
+      4. Remove the journal and print the receipt.
+    - No journal: no publication. A v1/v2 journal: receipt only and journal removal, as on main. An unmarked clone never publishes.
+    - pending --reconcile with a v3 journal refuses and keeps it (like main's l.1494).
+    - Every matches!(version, 1 | 2) becomes 1..=3. An older binary meeting a v3 journal fails closed ("Invalid processing journal").
+
+    (4) AUTHORITY INVARIANTS (each v4 bypass and the v1-v3 pattern)
+    - v4 bypass 1, inherited selectors in the parent: the parent never pushes; the publish child comes from the same writer_command main already uses for its push.
+    - v4 bypass 2, a remote receipt alone triggers a push: publication needs a CLONE-LOCAL v3 journal whose evidence matches the receipt; a hub receipt never starts a push.
+    - v4 bypass 3, an unmarked legacy clone pushes the whole store: the condition is version == 3 && profile.inbox; legacy journals and unmarked clones stay receipt-only.
+    - v1-v3 pattern (a literal URL, a pin helper, an early Allow skipping push_hubs, followTags, new staging): A1 adds NO push helper, URL, pin or staging. The route is main's push_store_confirmed; the only edit inside it is the deferral return.
+
+    (5) TESTS (aida-cli/tests/task_3096_intake_transport.rs plus store_push_pull unit tests; each with a must-fail mutant)
+    - T1 ordering: a pre-receive hook on the inbox bare repo refuses aida-store unless the receipts branch already holds receipts/<checksum>.json. Mutant: publish child before append.
+    - T2 crash then recovery: the hook refuses the store once, after the receipt. Expect non-zero, the v3 journal kept, no receipt print and the hub store unchanged. Without the hook, the same command leaves the hub store holding the marker exactly once, the comment count unchanged and the journal gone; a third run is a no-op. Mutants: remove the journal before publishing; skip publication on recovery.
+    - T3 legacy unmarked: a v2 journal, a receipt and an unpushed local commit. The hub aida-store ref is unchanged and the receipt is printed. Mutant: drop the version == 3 && inbox guard.
+    - T4 selector stripping: writer_command(..).get_envs() has every selector and AIDA_STORE removed and the pin set. Mutant: drop the strip loop.
+    - T5 bypass 1: inherited GIT_DIR/GIT_WORK_TREE point at a decoy with an origin; the decoy's refs are unchanged. Mutant: push in-process.
+    - T6 bypass 2: a hub receipt, no local journal and a dirty unrelated store file. The hub ref is unchanged and the file stays uncommitted. Mutant: publish without a journal.
+    - T7 bypass 3: T3 plus an unmarked clone with a v3 journal fixture.
+    - T8 (16:38(a)): an ordinary push_store_confirmed with no pin still pushes. Mutant: unconditional deferral.
+
+    (6) BUDGET (~241)
+    - intent_intake.rs ~55
+    - store_push_pull.rs ~22
+    - cli_entry.rs ~10
+    - store_locate.rs ~8
+    - git_ops.rs + launch_policy.rs ~2
+    - docs/cli/02-specs.md, --inbox help and golden ~8
+    - store-writers.toml ~1
+    - tests ~135
+    Over 250: split into A1a (writer_command extraction plus T4, no behaviour change, ~35) and A1b (the rest). Never split deferral from recovery: deferral alone strands writes.
+
+    (7) FORKS (product recommendation in brackets)
+    - F1: auto_push != PerWrite publishes nothing, as main's child does. [YES, keep main]
+    - F2: named-hub-only or origin-less inbox (deferred b4ee4eb6): push_store_confirmed returns Ok without pushing, as main's child does today. [Keep main's behaviour and state it in the PR body; refusing that topology is a separate follow-up]
+    - F3: publish entry point. [Env-flag early dispatch in cli_entry, no new CLI surface. The new env needs its story_2326 disposition and is stripped for grandchildren as in 2c.]
+    - F4: diverged store retry (8c97f8ee). [A docs note in A1; behaviour is a follow-up]
+    - Lane: Claude opus (authority code; four codex/claude attempts already failed review on authority), fresh branch from main, cap 250, clean independent review, one fix round.
+  created_at: 2026-12-10T00:21:26.622809784Z
+  modified_at: 2026-12-10T00:21:26.622809784Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
