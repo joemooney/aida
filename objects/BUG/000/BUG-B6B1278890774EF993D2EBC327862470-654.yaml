@@ -1,0 +1,33 @@
+id: 01a26224-cee5-76e0-997d-a082585ab013
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-654
+agreed_id: BUG-2927
+title: The retirement scan test must run alone, and the CI tier test must use its own Python
+description: |
+  Two CI tests are unstable on runners that are not GitHub's.
+
+  1. story_1843_c2_session_end_retention scans all writers on the machine. Temporary writers of other tests running at the same moment can invalidate its positive control. Let it reserve all test threads in the nextest ci profile, with the ordinary timeout, and pin that override in test_ci_test_shards beside the one that exists.
+  2. test_ci_tiers runs a workflow step with a fixed PATH, so the step may find an older system Python than the one running the test. Put the directory of the running interpreter first.
+
+  Acceptance:
+  - [ ] test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
+  - [ ] test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
+  - [ ] No timeout becomes longer.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T22:48:29.157770009Z
+modified_at: 2026-12-10T22:48:29.157770009Z
+req_type: Bug
+tags:
+- ci
+- test-fixtures
+filed_at:
+  code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cac1b2778fa
+  vendor: claude
+  session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
