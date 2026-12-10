@@ -54,3 +54,11 @@
   added_at: 2026-12-10T16:03:18.041040072Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: joe
+  requirement_id: 01a260b4-f924-7f43-98ea-18699da70a24
+  position: 476000
+  added_by: joe
+  note: auto-queued by `aida pr` ((no-sess); covers 0 specs
+  added_at: 2026-12-10T16:07:02.379349630Z
+  for_role: reviewer
+  added_by_machine: imac
