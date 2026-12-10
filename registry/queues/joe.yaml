@@ -62,3 +62,11 @@
   added_at: 2026-12-10T13:54:55.092772759Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: joe
+  requirement_id: 01a2606f-d1b1-7a52-9f99-973ae5072238
+  position: 471000
+  added_by: joe
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-10T14:58:12.066289993Z
+  for_role: reviewer
+  added_by_machine: imac
