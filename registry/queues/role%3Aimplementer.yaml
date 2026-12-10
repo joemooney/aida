@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
+  position: -2225000
+  added_by: role:implementer
+  note: 'PR-5667 CR round 1 @74570388c39 (codex): fix F1-F4'
+  added_at: 2026-12-10T18:41:51.199281103Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
   position: -2224000
   added_by: role:implementer
@@ -18,12 +25,6 @@
   added_by: role:implementer
   note: 'PR-5660 CR round 1 @4aad7c171e2 (codex clean review): fix F1-F3 only'
   added_at: 2026-12-10T16:47:35.289226870Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
-  position: -2220000
-  added_by: role:implementer
-  added_at: 2026-12-10T16:07:39.286829618Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
