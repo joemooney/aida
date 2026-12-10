@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T20:16:15.869877960Z
+modified_at: 2026-12-10T20:16:27.958692233Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -585,6 +585,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 13:20 MST (claude-advisor-125) on the request-changes verdict at a507fd7a389 (#5667): brief .aida/tmp/brief-TASK-3870-S1a-r2.md sha256 3a8388fa37ec is SIGNED as written. FINAL round, TESTS ONLY, two tests with must-fails (a)-(d), no non-test source change. This is one round past my 11:40 ONE-round ruling, granted because the reviewer found no production defect, this is authority code that needs a CLEAN review, and deferring the proof that the lock is held across the rename would leave the round-1 race unguarded. If the next review is not clean, #5667 closes with its branch kept. After the push: fresh-Claude delta review, then Joe merges (gate/).'
   created_at: 2026-12-10T20:16:15.869877960Z
   modified_at: 2026-12-10T20:16:15.869877960Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26199-a090-70f0-9bf6-ca906f9d4b1c
+  author: joe
+  content: 'Advisor ruling: Brief .aida/tmp/brief-TASK-3870-S1a-r2.md sha256 3a8388fa37ec, signed 13:20 MST: two tests with must-fails (a)-(d), no non-test source change. Branch task-3870-s1a, base integration.'
+  created_at: 2026-12-10T20:16:27.792357933Z
+  modified_at: 2026-12-10T20:16:27.792357933Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
