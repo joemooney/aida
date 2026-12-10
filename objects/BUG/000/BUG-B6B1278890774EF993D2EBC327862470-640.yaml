@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T17:39:15.817279471Z
+modified_at: 2026-12-10T17:42:55.254707633Z
 req_type: Bug
 tags:
 - containment
@@ -960,6 +960,13 @@ comments:
   content: 'PR-5652 CR round 3 @19d295d7586 (codex): final narrow round F1-F3'
   created_at: 2026-12-10T17:39:15.575148585Z
   modified_at: 2026-12-10T17:39:15.575148585Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2610d-0edf-78d0-a47d-d59905182f23
+  author: joe
+  content: 'ADVISOR SIGNOFF + AMENDMENT (advisor-126, 2026-12-10 10:46): brief .aida/tmp/brief-BUG-2911-s2-r3.md sha eb2fc27e04b2 SIGNED for PR-5652 r3 (final). AMENDMENT, binding on the lane: F3 ALSO covers review finding 3''s second part. Add one case using an existing UNEXPRESSIBLE parent-directory spelling of a hook script and assert the canonical-only result the PR description claims. If the code does not produce that result, do not change production code for it: remove the claim from the PR body and say so. Codex clean re-review after the push.'
+  created_at: 2026-12-10T17:42:55.254707633Z
+  modified_at: 2026-12-10T17:42:55.254707633Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
