@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T03:23:47.426251301Z
+modified_at: 2026-12-10T03:31:37.706965914Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -297,6 +297,13 @@ comments:
   created_at: 2026-12-10T03:27:38.689210784Z
   modified_at: 2026-12-10T03:27:38.689210784Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e01-abe2-7fe2-a921-faefb53e067d
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2912-s2-r1.md 9f5903a3d679 is binding for the BUG-2912 s2 tiny round (ADVISOR RULING 2026-12-09 ~20:30 MST, option (b)). Move sync_holder_refusal and holder_observed_alive VERBATIM into a NEW aida-cli-lib/src/gate/lease_holder.rs with the mandate-gate marker; session/lease_lock.rs calls them there. No logic change, no rename, no NOT_GATE_AUTHORITY entry; the gate/ ban is lifted for that new file and its mod line only. Same branch bug-2912-sync-branch, +40, Claude opus, publish with base integration. gate/ PR: clean independent review and Joe''s own merge.'
+  created_at: 2026-12-10T03:31:37.570709598Z
+  modified_at: 2026-12-10T03:31:37.570709598Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
