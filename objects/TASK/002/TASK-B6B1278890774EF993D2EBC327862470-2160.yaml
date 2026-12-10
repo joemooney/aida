@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-10T22:32:14.426846915Z
+modified_at: 2026-12-10T22:36:23.443862383Z
 req_type: Task
 tags:
 - machinery
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-10T22:32:14.426846915Z
   modified_at: 2026-12-10T22:32:14.426846915Z
   session_id: 01a26211-b0db-7d63-8239-d5e2816a8c75
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26219-bcfb-7213-8a01-56f1ca80a456
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:40 MST): SKETCH SIGNED at low order. The pseudo-terminal reproduction comes first; if it is green on main, the lane stops and reports and this spec is closed. Conditions: only a child that this launcher spawned and has not reaped is signalled; CLEAN review by a fresh Claude. It concerns foreground Codex sessions only, which nobody runs before 2026-12-15, so it goes behind everything else.'
+  created_at: 2026-12-10T22:36:23.443862383Z
+  modified_at: 2026-12-10T22:36:23.443862383Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
