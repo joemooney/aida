@@ -21,12 +21,12 @@ description: |
   - [ ] A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
   - [ ] An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
   - [ ] ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-10T22:58:37.331449060Z
+modified_at: 2026-12-10T22:58:41.357374569Z
 req_type: Task
 tags:
 - ci
@@ -46,6 +46,15 @@ history:
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a2622e-264d-7bf3-9fe2-ce3d598ef374
+  author: joe
+  timestamp: 2026-12-10T22:58:41.357365432Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
