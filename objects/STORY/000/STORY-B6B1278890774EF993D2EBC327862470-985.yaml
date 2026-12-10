@@ -23,12 +23,12 @@ description: |
 
   ## Notes
   The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T19:18:46.017780692Z
+modified_at: 2026-12-10T19:18:53.924094025Z
 req_type: Story
 tags:
 - agent-new
@@ -360,6 +360,13 @@ comments:
   modified_at: 2026-12-10T19:18:45.866230537Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26164-ece4-7663-bbdd-0451175b5b56
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Signed slice 3 already published as PR 5670 from Claude. Full CI confirms the new effort question runs before the role picker and prevents background and roster refusals from returning without prompting. A repair needs advisor direction for the Claude Opus fix round on ordering the seat and effort questions around the existing refusal checks under the signed exclusions. See the implementer self-review and CI run 48622824802.. Triage reason: PR-5670 full CI red on own change (reasoning picker blocks launcher tests)'
+  created_at: 2026-12-10T19:18:53.924092470Z
+  modified_at: 2026-12-10T19:18:53.924092470Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
@@ -439,6 +446,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a26164-ece4-7663-bbdd-044848a031e4
+  author: joe
+  timestamp: 2026-12-10T19:18:53.924078964Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
@@ -449,8 +465,3 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Signed slice 3 already published as PR 5670 from Claude. Full CI confirms the new effort question runs before the role picker and prevents background and roster refusals from returning without prompting. A repair needs advisor direction for the Claude Opus fix round on ordering the seat and effort questions around the existing refusal checks under the signed exclusions. See the implementer self-review and CI run 48622824802.
-  raised_by: implementer
-  raised_at: 2026-12-10T19:10:43.953356256Z
