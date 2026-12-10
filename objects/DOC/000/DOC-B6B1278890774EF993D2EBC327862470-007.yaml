@@ -72,12 +72,12 @@ description: |
   1. Turn recurring lessons into code before writing them down: BUG-2807's leading-ruling check belongs in the launcher, not in a checklist.
   2. Measure the ratchet: the share of review findings and incidents that end as a test, guard or schema rather than as prose.
   3. Measure the governor: time from a "changes requested" verdict to the next pushed head, and the longest gap between landings each day.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T17:56:20.687449128Z
-modified_at: 2026-12-10T12:04:42.119217895Z
+modified_at: 2026-12-10T12:14:16.044464586Z
 req_type: Doc
 relationships:
 - rel_type: References
@@ -100,6 +100,12 @@ comments:
   modified_at: 2026-12-10T12:04:42.119217895Z
   session_id: 01a25fcd38c0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25fe0-29ec-7df1-bc87-139a7ed2112a
+  author: aida-publication-done
+  content: Implementer push d027a538b2d1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T12:14:16.044463981Z
+  modified_at: 2026-12-10T12:14:16.044463981Z
+  session_id: 01a25fcd38c0
 history:
 - id: 01a25c16-9195-7681-9492-e27cfce0dcba
   author: joe
@@ -114,6 +120,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25fe0-29ec-7df1-bc87-138e7d6c7e43
+  author: aida-publication-done
+  timestamp: 2026-12-10T12:14:16.044462228Z
+  session_id: 01a25fcd38c0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9f73634ac12e5fb6d41358697a81fef67e988617
   branch: main
