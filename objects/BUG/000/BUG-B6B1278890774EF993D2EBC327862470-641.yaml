@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T10:17:28.406444314Z
+modified_at: 2026-12-10T10:47:49.552780416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -357,6 +357,20 @@ comments:
   modified_at: 2026-12-10T07:43:26.969375001Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f91-0630-7d61-a3f5-b0189415837f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1fee705b730 (bug-2912-sync-branch, base integration).
+    Round r2 diff: one ORCHESTRATOR_OUTSIDE_PATHS entry for lease_holder.rs in aida-cli-lib/src/gate/orchestrator_leaves.rs (+13/-0, rustfmt-shaped tuple: name, reason, 7 outside paths). Nothing else under gate/ changed.
+    Class choice: classifying it as a kernel would also need 5 new FACADE_EXTERNAL_LEAVES lines (crate::SessionLease, crate::leases::lease_holder_record, crate::agent_registry::ancestor_depth, aida_core::proc_identity::HolderRecord, aida_core::pid_observer::PidObserver::current). The orchestrator entry is the only single-entry fit, and the 00:58 ruling covers it.
+    Evidence: cargo test -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests bug_2912 -> 83 passed, 0 failed (every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator and gate_orchestrators_reach_outside_only_through_their_frozen_inventory ok, so there are no new or stale paths). aida-ci-guards --lib 56 passed. cargo fmt --check rc=0. make check-ci-fast: 48 gates passed, rc=0.
+    Probes: the const is #[cfg(test)] only; it has no runtime authority effect. The frozen list fails the ratchet on any new outside reach.
+    Residual: the entry is 13 lines, against a +10 round cap; the entry is the single classification the ruling allows.
+  created_at: 2026-12-10T10:47:49.552780416Z
+  modified_at: 2026-12-10T10:47:49.552780416Z
+  session_id: 01a25f74ebe4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
