@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-10T19:50:46.870698553Z
+modified_at: 2026-12-10T21:42:24.708600718Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -427,6 +427,25 @@ comments:
   created_at: 2026-12-10T19:50:46.870698553Z
   modified_at: 2026-12-10T19:50:46.870698553Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e8-5192-7082-82e8-56e3c3dc45e4
+  author: joe
+  content: |-
+    SKETCH BUG-2826 (product, 2026-12-10 14:45 MST; awaits advisor signoff, not a lane instruction). Checked on main cb3da0fa79e by reading code.
+
+    WHY A NEW DIRECTION: #5209 made the PR title decide which spec an approval counts for. Five reviewed versions each still accepted an approval that main refuses (title from another repository, several specs in a title, author scopes under another spelling). The title is text anyone who opens the PR writes, so every such rule needs a full identity and author check. The harm behind this bug is smaller: an approval could not be recorded, and it was found only after the review was done.
+
+    PROPOSAL: the branch name, its lease, recorded supersedes and the review story's Covers list keep deciding, exactly as on main. The mismatch is found when the PR is opened, when it is cheap to put right.
+    1. Before a PR is opened (pr_cmd/shipping.rs, ship_from_seat.rs; pr_service.rs:776 if it is a separate path), take the spec IDs of the title trailer, completing or Refs. If `pr_trailer_coverage` is known and `uncovered` returns a spec for one of them, print one warning that names the title's spec, the spec the branch claims, and the way out: publish the same commit on a branch whose name contains the title's spec ID. It warns and never blocks, so no lane is stranded. Unknown coverage or an unreadable store: no warning, as today.
+    2. `record_refusal` gets the same way out as its last sentence. This is text only; who is refused does not change.
+
+    ACCEPTANCE CHANGE: AC1 (the trailer wins) is dropped. New AC1: opening a PR whose title names a spec its branch does not cover prints the warning before the PR exists. AC2 becomes: the refusal names the requested spec, the claimed spec and the way out.
+    TESTS: mismatch warns; match, hand-named branch and superseded spec stay silent; Refs and completing trailers alike; the PR still opens; `review record` refuses and accepts exactly as before.
+    SIZE: at most 100 lines. Point 2 touches gate/trailer_coverage.rs (message only).
+    QUESTION FOR THE ADVISOR: agree to drop AC1? If not, the spec stays parked, because I see no small safe form of it.
+  created_at: 2026-12-10T21:42:24.708600718Z
+  modified_at: 2026-12-10T21:42:24.708600718Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
