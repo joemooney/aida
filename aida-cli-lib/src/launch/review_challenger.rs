@@ -30,6 +30,11 @@ corruption or security failure, treat that as change-relevant rather than dismis
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
 restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
+refute speculative malformed-input or schema-validation nits on internal or typed boundaries \
+unless untrusted external input actually reaches the unvalidated path; refute speculative \
+partial-failure cleanup-ordering nits, speculative ReDoS on bounded internal inputs, or \
+speculative host-environment/tooling assumptions unless a concrete data-loss, crash, or exploit \
+scenario holds; \
 for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
 syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
 'what-if' edge-case requests for additional prose rules). \

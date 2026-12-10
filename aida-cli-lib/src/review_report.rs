@@ -2095,6 +2095,7 @@ mod tests {
                 external_provider: None,
             }],
             codegraph_context: None,
+            manifest_lockfile_checks: Vec::new(),
             coverage_verification: Some(CoverageVerificationReport {
                 passed: true,
                 not_reviewable_by_batch: Vec::new(),

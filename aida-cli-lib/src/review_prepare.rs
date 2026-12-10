@@ -289,6 +289,12 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub second_finder_effort: Option<String>,
 
+    /// Review thoroughness profile (`fast`, `balanced`, or `thorough`).
+    // trace:STORY-HOME-1013 | ai:antigravity
+    #[clap(long, value_name = "PROFILE")]
+    #[clap(help_heading = "Advanced")]
+    pub profile: Option<String>,
+
     /// Emit machine-readable JSON output.
     #[clap(long)]
     #[clap(help_heading = "Advanced")]
@@ -393,6 +399,8 @@ pub struct ReviewPreparationBundle {
     pub linked_specs: Vec<LinkedSpecAcceptance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codegraph_context: Option<CodegraphReviewContext>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub manifest_lockfile_checks: Vec<crate::review_lockfile::ManifestLockfileCheck>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coverage_verification: Option<CoverageVerificationReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -662,9 +670,19 @@ fn review_prepare(
     }
 
     // 4. Bundle reviewable files into semantic, token-bounded batches.
-    let max_files = rules_cfg
-        .max_files_per_batch
-        .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
+    let active_profile = args
+        .profile
+        .as_deref()
+        .or(rules_cfg.review_profile.as_deref())
+        .unwrap_or("balanced")
+        .trim()
+        .to_ascii_lowercase();
+    let profile_max_files = match active_profile.as_str() {
+        "fast" => 8,
+        "thorough" => 4,
+        _ => 6,
+    };
+    let max_files = rules_cfg.max_files_per_batch.unwrap_or(profile_max_files);
     let windowed: BTreeSet<_> = chunks.keys().cloned().collect();
     let mut ordinary = inventory.reviewable_files.clone();
     ordinary.retain(|f| !chunks.contains_key(&f.path));
@@ -744,6 +762,28 @@ fn review_prepare(
             &excludes,
         )
     });
+    let manifest_lockfile_checks = if rules_cfg.lockfile_check.unwrap_or(true) {
+        target_rev
+            .filter(|_| mode != "scan")
+            .map(|rev| {
+                crate::review_lockfile::collect_for_inventory(
+                    &project_root,
+                    rev,
+                    &inventory,
+                    &excludes,
+                )
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(true) {
+        target_rev.filter(|_| mode != "scan").and_then(|rev| {
+            crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
+        })
+    } else {
+        None
+    };
     let prepare_elapsed_ms = prepare_start.elapsed().as_millis() as u64;
     let verify_start = std::time::Instant::now();
 
@@ -842,7 +882,7 @@ fn review_prepare(
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
         let prompt = |batch: &ReviewBatch| {
-            batch_prompt_enriched(
+            let mut p = batch_prompt_enriched(
                 &project_root,
                 &mode,
                 &range,
@@ -856,7 +896,24 @@ fn review_prepare(
                 &linked_specs,
                 &content_cache,
                 codegraph_context.as_ref(),
-            )
+            )?;
+            if let Some(md) = crate::review_lockfile::format_checks_markdown(
+                &manifest_lockfile_checks,
+                Some(&batch.files),
+            ) {
+                p.push_str(&md);
+            }
+            if let Some(ref idx) = repo_path_index {
+                if let Some(md) = crate::review_path_check::format_batch_repo_path_check_markdown(
+                    idx,
+                    &batch.files,
+                    &content_cache,
+                    &excludes,
+                ) {
+                    p.push_str(&md);
+                }
+            }
+            Ok(p)
         };
         // trace:STORY-3120 | ai:claude
         let challenge = if effective_adversarial {
@@ -979,7 +1036,17 @@ fn review_prepare(
             prompt,
             &inventory,
         )?;
-        let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
+        let (effective_follow_up, follow_up_high_only) = if args.follow_up {
+            (true, false)
+        } else if let Some(cfg) = rules_cfg.follow_up_pass {
+            (cfg, false)
+        } else {
+            match active_profile.as_str() {
+                "fast" => (false, true),
+                "thorough" => (true, false),
+                _ => (true, true),
+            }
+        };
         effective_follow_up_used = effective_follow_up;
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
             run_sibling_followup_pass(
@@ -989,11 +1056,21 @@ fn review_prepare(
                 &inventory,
                 &patches,
                 &content_cache,
+                follow_up_high_only,
                 &mut found,
                 &mut refuted,
                 &mut unchallenged,
                 &mut metrics,
             );
+        }
+        if let Some(min_rank) = rules_cfg
+            .min_severity
+            .as_deref()
+            .and_then(aida_core::review_engine::severity_rank)
+        {
+            found.retain(|f| {
+                aida_core::review_engine::severity_rank(&f.severity).unwrap_or(0) >= min_rank
+            });
         }
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
@@ -1235,6 +1312,7 @@ fn review_prepare(
         playbooks,
         linked_specs,
         codegraph_context,
+        manifest_lockfile_checks,
         coverage_verification,
         anchored_findings,
         adversarial,
@@ -2509,9 +2587,14 @@ files listed below (when a listed file calls a buggy helper or updates an unused
 symbol while leaving an active sibling untouched, anchor the finding on the listed file that \
 introduces or relies on it). Check for: data races across lock/unlock boundaries and helper \
 calls, edits to symbols with 0 external callers that miss the active sibling implementation, \
-and bugs in called helpers or duplicate helpers in the same package. Calibrate severity: defects \
+broken repo-relative paths or manifest/lockfile mismatches shown in the check sections, \
+and bugs in called helpers or duplicate helpers in the same package. When a confirmed defect \
+pattern (broken contract, compile error, missing guard, or unpropagated transform/field) affects \
+multiple sibling files or parallel handlers/primitives in this batch, report EACH affected \
+file/symbol rather than stopping after the first occurrence. Calibrate severity: defects \
 that break core change behavior, corrupt data, cause races/crashes, break clean builds, or fail \
-open on security/auth are `high` or `critical`. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
+open on security/auth are `high` or `critical`; omit speculative `low` nits that lack a concrete \
+failing trigger. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
 \"severity\":\"critical|high|medium|low\",\"category\":\"bug|security|race|perf|untested-path\",\
 \"message\":\"...\",\"existing_code\":\"verbatim lines from the new file\"}],\
 \"files\":[{\"path\":\"<listed file>\",\"status\":\"reviewed\"}]}\n\n";
@@ -5686,11 +5769,34 @@ struct SiblingFollowUpTask {
 /// findings. Targets modified non-test code files in the same directory or sharing a
 /// basename (e.g. `Program.cs` across sibling projects) with a confirmed finding's file.
 // trace:STORY-3120 | ai:antigravity
+fn is_test_infra_fixture_path(p: &str) -> bool {
+    let lower = Path::new(p)
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    lower.contains("factory")
+        || lower.contains("fixture")
+        || lower.contains("helper")
+        || lower.contains("harness")
+        || lower.contains("support")
+}
+
 fn build_sibling_followup_tasks(
     inventory: &ClassifiedInventory,
     patches: &BTreeMap<String, String>,
     content_cache: &BTreeMap<String, String>,
     confirmed: &[RawReviewFinding],
+) -> Vec<SiblingFollowUpTask> {
+    build_sibling_followup_tasks_filtered(inventory, patches, content_cache, confirmed, false)
+}
+
+fn build_sibling_followup_tasks_filtered(
+    inventory: &ClassifiedInventory,
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    confirmed: &[RawReviewFinding],
+    high_only: bool,
 ) -> Vec<SiblingFollowUpTask> {
     const MAX_TASKS: usize = 4;
     const MAX_TARGET_FILES_PER_TASK: usize = 3;
@@ -5702,7 +5808,7 @@ fn build_sibling_followup_tasks(
         .iter()
         .map(|f| f.path.as_str())
         .filter(|p| {
-            !is_test_like_path(p)
+            (!is_test_like_path(p) || is_test_infra_fixture_path(p))
                 && patches.contains_key(*p)
                 && batch_needs_pass0_lookup(&[(*p).to_owned()])
         })
@@ -5711,15 +5817,17 @@ fn build_sibling_followup_tasks(
         return Vec::new();
     }
 
-    // Group confirmed medium/high/critical findings by parent directory and by basename.
+    // Group confirmed findings by parent directory and by basename.
     let mut by_dir: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     let mut by_name: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     for f in confirmed {
-        if !matches!(
-            f.severity.to_ascii_lowercase().as_str(),
-            "critical" | "high" | "medium"
-        ) || is_test_like_path(&f.path)
-        {
+        let sev = f.severity.to_ascii_lowercase();
+        let sev_ok = if high_only {
+            matches!(sev.as_str(), "critical" | "high")
+        } else {
+            matches!(sev.as_str(), "critical" | "high" | "medium")
+        };
+        if !sev_ok || (is_test_like_path(&f.path) && !is_test_infra_fixture_path(&f.path)) {
             continue;
         }
         let dir = Path::new(&f.path)
@@ -5936,13 +6044,15 @@ fn run_sibling_followup_pass(
     inventory: &ClassifiedInventory,
     patches: &BTreeMap<String, String>,
     content_cache: &BTreeMap<String, String>,
+    high_only: bool,
     found: &mut Vec<RawReviewFinding>,
     refuted: &mut Vec<RefutedFinding>,
     unchallenged: &mut Unchallenged,
     metrics: &mut RunnerExecutionMetrics,
 ) {
     const MAX_CONCURRENT_FOLLOWUPS: usize = 4;
-    let tasks = build_sibling_followup_tasks(inventory, patches, content_cache, found);
+    let tasks =
+        build_sibling_followup_tasks_filtered(inventory, patches, content_cache, found, high_only);
     if tasks.is_empty() {
         return;
     }
@@ -6747,7 +6857,7 @@ const LOOKUP_GIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5
 /// with a hard stdout byte cap and wall-clock deadline (killing the whole
 /// process group if either limit is exceeded). Returns `(stdout_bytes, truncated)`.
 // trace:STORY-3120 | ai:antigravity
-fn git_bytes_bounded(
+pub(crate) fn git_bytes_bounded(
     root: &Path,
     args: &[&OsStr],
     max_bytes: usize,
@@ -7789,6 +7899,11 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         if !cg_md.is_empty() {
             push(cg_md, 0);
         }
+    }
+    if let Some(md) =
+        crate::review_lockfile::format_checks_markdown(&bundle.manifest_lockfile_checks, None)
+    {
+        push(md, 0);
     }
 
     if let Some(tel) = &bundle.telemetry {
@@ -12937,6 +13052,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 external_provider: None,
             }],
             codegraph_context: None,
+            manifest_lockfile_checks: Vec::new(),
             coverage_verification: None,
             anchored_findings: Some(vec![finding.clone()]),
             adversarial: Some(AdversarialSummary {
@@ -13052,6 +13168,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             playbooks: Vec::new(),
             linked_specs: Vec::new(),
             codegraph_context: None,
+            manifest_lockfile_checks: Vec::new(),
             coverage_verification: None,
             anchored_findings: Some((0..150).map(|i| finding(i, message(i))).collect()),
             adversarial: None,
