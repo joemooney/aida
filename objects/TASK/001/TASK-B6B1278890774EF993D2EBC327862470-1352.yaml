@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T22:18:52.488162778Z
+modified_at: 2026-12-10T22:20:40.170748911Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -657,6 +657,13 @@ comments:
   modified_at: 2026-12-10T22:18:52.488162778Z
   session_id: 01a26203-8b0a-7360-8fb2-c9b3fb594452
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2620b-5893-7ab3-8545-bfee78212c5f
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:20 MST): S1b-1 SKETCH SIGNED. (1) Yes: a review under B''s name is refused while A folds B; the reviewer uses A or the PR number. (2) Yes: --force-claim on B refuses, and the way out is to end A''s session. (3) Yes to the split above 200 lines, with one condition: until BOTH halves are on main the knob must not be usable (S1b-1a does not read it, or refuses the value true by name), because a user could switch it on between the two and read ''reserved'' while the review and direct-launch routes do not check it. One addition to point 6: an ordinary pickup that goes on with an unreadable lease prints one warning that folds could not be checked. Write the brief now; implementation waits for PR 5667.'
+  created_at: 2026-12-10T22:20:40.170748911Z
+  modified_at: 2026-12-10T22:20:40.170748911Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
