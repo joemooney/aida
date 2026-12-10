@@ -1286,6 +1286,24 @@ pub fn admit_file_dispenser(path: &Path, mode: &crate::dispenser::IdMode) -> Res
     Ok(())
 }
 
+// trace:BUG-2910 | ai:codex
+fn counter_write_recovery(error: anyhow::Error) -> anyhow::Error {
+    use std::io::{Error, ErrorKind};
+
+    if error.chain().any(|cause| {
+        cause.downcast_ref::<Error>().is_some_and(|io| {
+            matches!(
+                io.kind(),
+                ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem
+            )
+        })
+    }) {
+        error.context("Cannot write the ID allocator state here. To allocate an ID, retry from the host checkout")
+    } else {
+        error
+    }
+}
+
 /// Infallible legacy model APIs receive an erroring dispenser rather than an
 /// absent dispenser. They can never enter the internal-global-counter fallback.
 struct CloneDispenser {
@@ -1329,7 +1347,8 @@ impl CloneDispenser {
                     crate::dispenser::IdMode::Distributed {
                         node_id: binding.clone(),
                     },
-                )?
+                )
+                .map_err(counter_write_recovery)?
             } else {
                 crate::dispenser::FileDispenser::open(
                     self.root.join(".aida/dispenser.toml"),
@@ -1556,7 +1575,9 @@ impl crate::dispenser::Dispenser for CloneDispenser {
             return self.contained_next(&state, prefix);
         }
         let inner = self.inner()?;
-        inner.next_above(prefix, self.filed_high_water(prefix)?)
+        inner
+            .next_above(prefix, self.filed_high_water(prefix)?)
+            .map_err(counter_write_recovery)
     }
     fn peek(&self, prefix: &str) -> Result<u32> {
         if let Some(state) = self.contained_state()? {

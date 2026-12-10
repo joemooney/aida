@@ -9,7 +9,8 @@
 //!
 //! trace:BUG-B6B1278890774EF993D2EBC327862470-053 | ai:claude
 
-use aida_core::db::DatabaseBackend;
+use crate::doc_cmd::bug_2910_doc_add_tests::{added_id, run, stdout};
+use aida_core::{db::DatabaseBackend, git_ops, object_store, work_binding};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
@@ -36,12 +37,15 @@ struct DeniedGit(Vec<(PathBuf, std::fs::Permissions)>);
 impl DeniedGit {
     fn new(main: &Path) -> Self {
         let git = main.join(".git");
-        let dirs = [
+        Self::deny([
             git.clone(),
             git.join("objects"),
             git.join("refs"),
             git.join("worktrees/-aida-store"),
-        ];
+        ])
+    }
+
+    fn deny(dirs: impl IntoIterator<Item = PathBuf>) -> Self {
         DeniedGit(
             dirs.into_iter()
                 .map(|d| {
@@ -69,13 +73,7 @@ fn add_bug(store: &Path, title: &str) -> String {
     backend.add_requirement(req).unwrap().spec_id.unwrap()
 }
 
-#[test]
-fn contained_add_queues_a_final_id_that_doctor_reports_and_the_host_commits() {
-    if unsafe { libc::geteuid() } == 0 {
-        eprintln!("skipping: root ignores directory write bits");
-        return;
-    }
-    let tmp = tempfile::tempdir().unwrap();
+fn linked_store_fixture(tmp: &tempfile::TempDir) -> (PathBuf, PathBuf, String) {
     let main = std::fs::canonicalize(tmp.path()).unwrap().join("main");
     std::fs::create_dir_all(main.join(".aida")).unwrap();
     std::fs::write(
@@ -94,14 +92,21 @@ fn contained_add_queues_a_final_id_that_doctor_reports_and_the_host_commits() {
     std::fs::write(store.join("metadata.yaml"), "name: test\n").unwrap();
     git(&store, &["add", "."]);
     git(&store, &["commit", "-q", "-m", "seed store"]);
-    let node = aida_core::work_binding::bootstrap(&store)
-        .unwrap()
-        .unwrap()
-        .node_id;
+    let node = work_binding::bootstrap(&store).unwrap().unwrap().node_id;
     // The host installs the store hooks once; a contained session only
     // verifies them.
-    aida_core::git_ops::resolve_store_hooks_dir(&store).unwrap();
+    git_ops::resolve_store_hooks_dir(&store).unwrap();
+    (main, store, node)
+}
 
+#[test]
+fn contained_add_queues_a_final_id_that_doctor_reports_and_the_host_commits() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores directory write bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, store, node) = linked_store_fixture(&tmp);
     let host_first = add_bug(&store, "filed on the host");
     assert_eq!(host_first, format!("BUG-{node}-001"));
     let head_before = git(&store, &["rev-parse", "HEAD"]);
@@ -173,4 +178,94 @@ fn contained_add_queues_a_final_id_that_doctor_reports_and_the_host_commits() {
         .any(|r| r.spec_id.as_deref() == Some(queued_id.as_str())));
     // The host's counter (still at 1) jumps past the contained mint.
     assert_eq!(add_bug(&store, "host again"), format!("BUG-{node}-003"));
+}
+
+#[test]
+fn bug_2910_linked_doc_add_is_visible_before_and_after_host_sweep() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores directory write bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, store, _) = linked_store_fixture(&tmp);
+    let spec = add_bug(&store, "Reference target");
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    let counter = work_binding::counter_path(&store).unwrap();
+    let before = std::fs::read(&counter).unwrap();
+    let id = {
+        let _denied = DeniedGit::new(&main);
+        let added = stdout(run(
+            &store,
+            &["doc", "add", "--title", "Linked note", "--about", &spec],
+        ));
+        assert!(added.contains("Queued for the host to commit"), "{added}");
+        let id = added_id(&added);
+        let shown = stdout(run(&store, &["doc", "show", id]));
+        assert!(
+            shown.contains("Linked note") && shown.contains(&spec),
+            "{shown}"
+        );
+        assert_eq!(git(&store, &["rev-parse", "HEAD"]), head);
+        assert_eq!(std::fs::read(counter).unwrap(), before);
+        id.to_owned()
+    };
+    assert!(git_ops::commit_pending_store_changes_on_host(&store).unwrap());
+    let path = object_store::relative_object_path(&id).unwrap();
+    let committed = git(&store, &["show", &format!("HEAD:{path}")]);
+    let doc: aida_core::Requirement = serde_yaml::from_str(&committed).unwrap();
+    let target = aida_core::GitBackend::new(&store)
+        .unwrap()
+        .get_requirement_by_spec_id(&spec)
+        .unwrap()
+        .unwrap();
+    assert_eq!(doc.friendly_id(), id);
+    assert_eq!(doc.relationships.len(), 1);
+    assert_eq!(
+        doc.relationships[0].rel_type,
+        aida_core::RelationshipType::References
+    );
+    assert_eq!(doc.relationships[0].target_id, target.id);
+}
+
+#[test]
+fn bug_2910_read_only_common_git_directory_names_host_retry() {
+    use aida_core::allocation_authority::{write_mode, AllocationRole};
+
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores directory write bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, store, _) = linked_store_fixture(&tmp);
+    write_mode(&store, AllocationRole::Root, None).unwrap();
+    // Directory permissions only prevent lock creation when the sidecar is absent.
+    let counter = work_binding::counter_path(&store).unwrap();
+    std::fs::remove_file(counter.with_extension("lock")).unwrap();
+    let before = std::fs::read(&counter).unwrap();
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    for deferred in [false, true] {
+        let _denied = if deferred {
+            DeniedGit::new(&main)
+        } else {
+            DeniedGit::deny([main.join(".git")])
+        };
+        assert_eq!(git_ops::store_commit_deferred_to_host(&store), deferred);
+        for args in [
+            ["doc", "add", "--title", "Refused note"].as_slice(),
+            ["add", "--title", "Refused spec"].as_slice(),
+        ] {
+            let out = run(&store, args);
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                !out.status.success() && err.contains("ID allocation failed"),
+                "{args:?}: {out:?}"
+            );
+            assert!(
+                err.contains("Permission denied") && err.contains("retry from the host checkout"),
+                "{args:?}: {err}"
+            );
+        }
+    }
+    assert_eq!(std::fs::read(counter).unwrap(), before);
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), head);
 }

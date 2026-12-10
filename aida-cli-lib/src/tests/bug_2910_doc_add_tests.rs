@@ -11,7 +11,7 @@ fn git(root: &Path, args: &[&str]) -> String {
         .to_owned()
 }
 
-fn stdout(out: Output) -> String {
+pub(crate) fn stdout(out: Output) -> String {
     assert!(out.status.success(), "{out:?}");
     String::from_utf8(out.stdout).unwrap()
 }
@@ -67,7 +67,7 @@ fn bug_2910_doc_cli_child() {
         .unwrap_or_else(|err| panic!("{err:#}"));
 }
 
-fn run(root: &Path, args: &[&str]) -> Output {
+pub(crate) fn run(root: &Path, args: &[&str]) -> Output {
     std::process::Command::new(crate::test_exec::current_test_runner())
         .current_dir(root)
         .env("NO_COLOR", "1")
@@ -83,7 +83,7 @@ fn run(root: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn added_id(output: &str) -> &str {
+pub(crate) fn added_id(output: &str) -> &str {
     let (_, added) = output
         .split_once("Added: ")
         .unwrap_or_else(|| panic!("{output}"));
