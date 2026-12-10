@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T15:57:01.069777858Z
+modified_at: 2026-12-10T16:30:22.388626347Z
 req_type: Bug
 tags:
 - codex
@@ -463,6 +463,15 @@ comments:
   modified_at: 2026-12-10T15:20:34.981608437Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260ca-a2b4-7c01-81b9-be2e0dd6c956
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6eab6163dd3. Tests only, +114 lines in aida-cli-lib/src/tests/bug_053_contained_add_tests.rs. The new test bug_2910_linked_doc_adds_are_distinct_roll_back_and_edit_at_once runs on the BUG-2370 linked fixture under DeniedGit::new(&main) and covers acceptance 2, 3 and 4 on the linked layout (review finding 17f11189): two concurrent doc adds get distinct IDs; with objects/DOC/000 read-only the add fails with 'Failed to write', no DOC object is written and oplog.yaml is unchanged; a note without --about takes edit --description and shows it at once; the host sweep commits both under the printed IDs, and the host's next mint passes both IDs. Must-fails: making both adds share one output went red (assert_ne at :294); leaving the shard writable went red (:308, the add succeeded). Residual: during a contained mint the counter bytes stay the same (asserted), so 'changes only by the two allocations' is checked by the host's next ID, not by counter bytes. AC1 (contained Claude and native Codex runs) needs an operator run. No product defect found.
+  created_at: 2026-12-10T16:30:22.388626347Z
+  modified_at: 2026-12-10T16:30:22.388626347Z
+  session_id: 01a260abdd99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
