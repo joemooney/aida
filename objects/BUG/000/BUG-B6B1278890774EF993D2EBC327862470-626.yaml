@@ -19,12 +19,12 @@ description: |
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T04:27:52.083478904Z
+modified_at: 2026-12-10T04:28:47.552480937Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -892,6 +892,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25e36-02ac-7a91-901d-bc32f1f366bd
+  author: dirtlab
+  timestamp: 2026-12-10T04:28:47.660606151Z
+  session_id: 01a25e34eed9
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
@@ -901,3 +910,9 @@ filed_at:
   vendor: claude
   session: 01a2511a-a59d-7da2-8116-f012e58325c1
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Advisor STOP clause. AC1 requires revisiting the fail-closed receipt admission in aida-core/src/mailbox_lifecycle/ack.rs:255 and aida-core/src/mailbox_logical.rs:1016,1036,1294. An over-budget source can conceal a newer replica or delivery/disposition evidence for a displayed ID. Query::ExactId applies after full bounded source scans (mailbox_logical.rs:1123-1163), so it cannot certify the missing evidence. The existing CLI regression (aida-cli/tests/bug_2615_multinode_mail.rs:125-148) specifies exit 37 and no acknowledgement while the source exceeds its byte limit. AC2 separately traces to mailbox_view.rs:259-275 (three source names), :291 and :319 (recommends inbox --unread).
+  lean: Authorize a separate design slice for bounded per-ID evidence across all possible replicas and delivery/disposition sources while preserving the existing fail-closed action and receipt checks.
+  raised_by: implementer
+  raised_at: 2026-12-10T04:28:47.552480937Z
