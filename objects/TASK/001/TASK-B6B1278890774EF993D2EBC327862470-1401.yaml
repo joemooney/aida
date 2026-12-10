@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-06T20:53:47.754643575Z
+modified_at: 2026-12-10T21:27:58.444789834Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -555,6 +555,13 @@ comments:
   modified_at: 2026-12-06T20:53:47.754643575Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261db-19ab-76a2-8c38-cebc4b3f22e9
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL, parked. The 12-06 signoff closes it as superseded when BUG-2761 slices 1 and 2 land. BLOCKER: those slices. NEXT: product writes the BUG-2761 slice 1 brief, first step a test that a contained lane cannot write the main checkout''s repair journal.'
+  created_at: 2026-12-10T21:27:58.444789834Z
+  modified_at: 2026-12-10T21:27:58.444789834Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
