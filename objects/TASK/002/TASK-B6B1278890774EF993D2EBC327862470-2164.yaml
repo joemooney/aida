@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T03:00:38.597906912Z
+modified_at: 2026-12-10T03:08:47.973169113Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1796,6 +1796,13 @@ comments:
   created_at: 2026-12-10T03:00:38.597903245Z
   modified_at: 2026-12-10T03:00:38.597903245Z
   session_id: 01a25ddff21a
+- id: 01a25dec-c6ab-7003-bff8-936d84820877
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 20:15 MST (claude-advisor) on the first review of #5619 at ca66f179319 (S1b-1): ONE fix round, the only one (any p1 after it closes #5619, branch kept). Blocking: finding 1 (p1 authority regression vs main 21811bf5a9b): TrainPreview skips every store, yet a train dry-run builds LiveChecks read_only=false and can reach mandate coverage, which reads a Git-backed store snapshot; main verified the configured store and refused. Skip only an unused fallback .aida-store; always verify the effective configured store. In-round: finding 3, one dispatch-level deadline-handoff test with must-fail. Deferred (recorded as follow-ups): findings 2 (pre-existing on main), 4, 5. Codex, same branch, +80, brief-TASK-4367-s1b1-r2.md 1c5eb5f6e5f7.'
+  created_at: 2026-12-10T03:08:47.973169113Z
+  modified_at: 2026-12-10T03:08:47.973169113Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
