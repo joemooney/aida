@@ -14,6 +14,75 @@ use super::tests::{clone_invocations, fixture, git_ok, ref_exists, Fixture};
 use super::*;
 use std::path::{Path, PathBuf};
 
+#[test]
+fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
+    use crate::gate::seat_authority::{read_grant, test_support::mint_grant_for};
+    if !bwrap_live() || crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    for case in "merge extra dirty stash single conflict tag".split_whitespace() {
+        let (fx, id) = (fixture(), "c0ffee002868");
+        let trust = [("AIDA_TRUST_PID_NAMESPACE", Some("1"))];
+        let _env = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &trust);
+        let clone = seat(&fx, "s7c", id);
+        let git = |args: &[&str]| seat_git(&clone, args);
+        std::fs::write(fx.main.join("README.md"), "main change\nseed\n").unwrap();
+        seat_git(&fx.main, &["commit", "-qam", "main change"]);
+        let source = ["seed\nsource\n", "source\nseed\n"][usize::from(case == "conflict")];
+        std::fs::write(clone.join("README.md"), source).unwrap();
+        git(&["commit", "-qam", "source"]);
+        seat_git(&fx.main, &["push", "-q", "origin", "main"]);
+        git(&["push", "-q", "origin", "feat"]);
+        git(&["fetch", "-q", "origin"]);
+        let p1 = git(&["rev-parse", "HEAD"]);
+        let p2 = git(&["rev-parse", "origin/main"]);
+        let mt = "alias.mt=!f() { git merge-tree --write-tree \"$@\" | head -n1; }; f";
+        let tree = git(&["-c", mt, "mt", &p1, &p2]);
+        let mut commit = vec!["commit-tree", &tree, "-p", &p1, "-m", "fixture merge"];
+        if case != "single" {
+            commit.extend(["-p", &p2]);
+        }
+        let head = git(&commit);
+        git(&["reset", "-q", "--hard", &head]);
+        match case {
+            "extra" => seat_commit(&clone, "extra"),
+            "dirty" | "stash" => {
+                std::fs::write(clone.join("README.md"), "dirty").unwrap();
+                if case == "stash" {
+                    git(&["stash", "-q"]);
+                }
+            }
+            "tag" => drop(git(&["tag", "copy"])),
+            _ => {}
+        }
+        std::fs::write(fx.main.join(".git/info/attributes"), "* merge=canary\n").unwrap();
+        let canary = fx.root.join("driver-ran");
+        let driver = format!("touch '{}'; false", canary.display());
+        seat_git(&fx.main, &["config", "merge.canary.driver", &driver]);
+        let grant = mint_grant_for(&fx.root, "bug-2868-user", "implementer", &[]);
+        crate::session::stamp_lease_child_grant_at(&fx.main, id, &grant).unwrap();
+        let lease = crate::lease_path(&fx.main, id);
+        let name = clone.file_name().unwrap();
+        let salvage = fx.main.join(".aida/salvage").join(name);
+        let note = salvage.join("merge-only-note.toml");
+        let result = end_session(id, false);
+        assert!(!canary.exists() && clone.is_dir(), "{case}: {result:?}");
+        let ended = case == "merge";
+        let revoked = read_grant(&grant).unwrap().revoked_at.is_some();
+        let state = (lease.exists(), revoked, note.exists(), result.is_ok());
+        assert_eq!(state, (!ended, ended, ended, ended), "{case}: {result:?}");
+        if let Err(err) = result {
+            assert!(err.to_string().contains("commit(s) reachable from HEAD or local branches that no remote has. The session was NOT ended;"), "{case}: {err}");
+        } else {
+            assert_eq!(git(&["rev-parse", "HEAD"]), head);
+            let expected = format!("merge = {head:?}\nparents = [{p1:?}, {p2:?}]\n");
+            let content = std::fs::read_to_string(note).unwrap();
+            assert!(content.starts_with(&expected));
+        }
+    }
+}
+
 /// Whether the live tests can run here; fails instead of skipping under
 /// `AIDA_REQUIRE_BWRAP_LIVE`.
 fn bwrap_live() -> bool {

@@ -1223,11 +1223,16 @@ pub(crate) fn session_end_with_discard_unpushed(
     } else {
         crate::lane_recovery::exit_head(&project_root, &target.branch, &leases)?
     };
+    let merge_only = clone_facts
+        .as_ref()
+        .filter(|facts| !discard_unpushed && facts.unpushed == 1 && facts.dirty.is_empty())
+        .and_then(|_| crate::seat_clone::merge_only_proof(&project_root, &target))
+        .filter(|proof| Some(&proof[0]) == recovery_head.as_ref());
 
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
-    if !target.worktree_path.as_os_str().is_empty() && target.worktree_path.exists() {
+    if merge_only.is_none() && target.worktree_path.exists() {
         guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
@@ -1580,7 +1585,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     // only in the clone, so commits origin lacks are lost with it as surely
     // as uncommitted files: they need `--force` too (both are salvaged).
     // trace:TASK-2053 | ai:claude
-    let dirty_entries = if let Some(facts) = &clone_facts {
+    let clone_dirty = clone_facts.as_ref().filter(|_| merge_only.is_none());
+    let dirty_entries = if let Some(facts) = clone_dirty {
         // BUG-2224 / BUG-051: name every changed path and every ref holding
         // commits origin lacks, so a refusal is never an empty list.
         // trace:BUG-2224 trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
@@ -1715,7 +1721,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-2325 | ai:codex
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
-    if has_worktree && !tree_missing {
+    if merge_only.is_none() && has_worktree && !tree_missing {
         guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
@@ -1923,6 +1929,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             "→".dimmed()
         );
     } else if let Some(peer) = shared_peer {
+        clone_kept = merge_only.is_some();
         // Skip the removal; this lease/registry entry is removed below, so the
         // session ends — we just leave the shared worktree standing.
         eprintln!(
@@ -1960,7 +1967,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            None,
+            merge_only.as_ref().map(|proof| proof[0].as_str()),
             &[],
             retirement.take(),
         ) {
@@ -2153,6 +2160,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:BUG-56 | ai:claude
     match std::fs::remove_file(lease_target) {
         Ok(_) => {
+            if let Some(proof) = merge_only.as_ref().filter(|_| clone_kept) {
+                report_merge_only_end(&project_root, &target, proof);
+            }
             // trace:BUG-2651 | ai:codex
             if !clone_kept {
                 crate::seat_target_overlay::cleanup_ended(&project_root, &target.id);
@@ -2763,6 +2773,27 @@ pub(crate) fn leaked_to_terminate_targets(
 #[cfg(test)]
 #[path = "tests/bug_1986_teardown_recheck_tests.rs"]
 mod bug_1986_teardown_recheck_tests;
+
+fn report_merge_only_end(main: &std::path::Path, lease: &SessionLease, proof: &[String; 4]) {
+    use aida_core::toml_quote::toml_string as quote;
+    let [merge, tree, first, second] = proof;
+    let clone = lease.worktree_path.display();
+    let Some(name) = lease.worktree_path.file_name() else {
+        return;
+    };
+    let dir = main.join(".aida/salvage").join(name);
+    let note = dir.join("merge-only-note.toml");
+    let body = format!(
+        "merge = {merge:?}\nparents = [{first:?}, {second:?}]\ntree = {tree:?}\nbranch = {}\nlease_id = {}\nrecorded_at = {:?}\n",
+        quote(&lease.branch), quote(&lease.id), chrono::Utc::now().to_rfc3339()
+    );
+    let result = std::fs::create_dir_all(dir).and_then(|()| aida_core::write_atomic(&note, body));
+    let detail = match result {
+        Ok(()) => format!("note {}", note.display()),
+        Err(error) => format!("warning: could not write note {}: {error}", note.display()),
+    };
+    eprintln!("ended; seat clone {clone} kept (only the automatic merge is unpushed); {detail}");
+}
 
 /// Explicit discard is independent of --force and live-process overrides.
 // trace:BUG-2450 | ai:codex
