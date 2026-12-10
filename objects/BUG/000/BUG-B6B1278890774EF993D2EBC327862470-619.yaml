@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T10:58:15.933916824Z
+modified_at: 2026-12-10T11:07:37.116781536Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -515,6 +515,19 @@ comments:
   modified_at: 2026-12-10T10:21:38.318972678Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fa3-251c-7d00-ac9d-b4a186c6a775
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d5374e0eb0e (slice C, fix round 1; 97 changed lines).
+    Acceptance evidence: [behavioral-test] tests/test_ratchet_set.py test_between_poll_oom_requires_the_commands_cgroup (an oom_kill rise in the cgroup's memory.events is a breach; a VM-wide /proc/vmstat rise alone is not; a bare SIGKILL is a ::warning:: with no cause) and test_confirmed_third_low_sample_survives_a_clean_exit (synchronized: run_watched's done event is set while the third low sample is still being taken). tests/test_ci_test_shards.py test_ordinary_failure_with_a_vm_wide_oom_keeps_full_continuation (two selections both run; status 1 is kept).
+    Must-fails: the VM-wide-corroboration, SIGKILL-as-breach and drop-third-sample mutants each fail at least one of these tests.
+    Probes: check-ratchets still exits nonzero on a SIGKILL (SystemExit(code)). The cgroup path resolves on a real cgroup v2 host. On cgroup v1 or without /proc, there is no evidence, so there is no breach (fail-safe toward continuation).
+    Residual risks: the command's cgroup is shared with the runner step's other processes, so an OOM kill of a sibling in that cgroup still counts. The memory.events count is hierarchical. The CI clock that starts after Set up job is deferred (item 3).
+  created_at: 2026-12-10T11:07:37.116781536Z
+  modified_at: 2026-12-10T11:07:37.116781536Z
+  session_id: 01a25f9a5631
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
