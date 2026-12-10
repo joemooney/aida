@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
+  position: -2229000
+  added_by: role:implementer
+  added_at: 2026-12-10T22:54:57.563648661Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
   position: -2228000
   added_by: role:implementer
@@ -18,13 +24,6 @@
   added_by: role:implementer
   note: PR-5670 full CI red on own change (reasoning picker blocks launcher tests)
   added_at: 2026-12-10T19:18:57.445299276Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
-  position: -2224000
-  added_by: role:implementer
-  note: 'deferred: disk below floor at 2026-12-10T18:18:17Z · PR-5652 CR round 3 @19d295d7586 (codex): final narrow round F1-F3'
-  added_at: 2026-12-10T17:39:16.652082933Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a257c3-5b1e-75c0-9cb5-ff389c0cdedd
