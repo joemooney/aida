@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-10T20:27:04.057094051Z
+modified_at: 2026-12-10T20:37:04.149424226Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -338,6 +338,13 @@ comments:
     DECISION FOR JOE: his 12-01 wording asked for two-way proof. This replaces it with a smaller rule that only ever retains more. No lane until he agrees.
   created_at: 2026-12-10T20:27:04.057094051Z
   modified_at: 2026-12-10T20:27:04.057094051Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ac-7f36-74e0-97b0-9889c8976785
+  author: joe
+  content: 'JOE DECISION 2026-12-10 13:36 MST (in the advisor''s terminal: ''agreed'', to the advisor''s recommendation): the smaller rule in the 13:35 advisor sketch REPLACES the two-way-proof wording of 12-01. The sketch is released. Next: a brief for the advisor''s signature, Claude lane, fresh branch from main, about 80 lines, strict review.'
+  created_at: 2026-12-10T20:37:04.149424226Z
+  modified_at: 2026-12-10T20:37:04.149424226Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
