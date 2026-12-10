@@ -43,10 +43,16 @@ enum Route {
     TrainPreview,
     Check(Duration),
     Burndown,
+    // A release or dev release; true when it goes on to pull the store.
+    Release(bool),
 }
 
-fn route(name: &str, sub: &str, args: &clap::ArgMatches) -> Option<Route> {
+fn route(name: &str, top: &clap::ArgMatches) -> Option<Route> {
+    let (sub, args) = top.subcommand().unwrap_or(("", top));
     let train = match (name, sub) {
+        // trace:TASK-4367 | ai:claude
+        ("release", sub) => return Some(Route::Release(sub != "check")),
+        ("dev", "release" | "patch") => return Some(Route::Release(true)),
         ("land", "run") => false,
         ("pr", "train") => true,
         ("burndown", "run") => return Some(Route::Burndown),
@@ -75,10 +81,7 @@ fn route(name: &str, sub: &str, args: &clap::ArgMatches) -> Option<Route> {
 
 pub(crate) fn run(command: &crate::Command) {
     let crate::Command::Registered(invocation) = command;
-    let Some((sub, args)) = invocation.matches.subcommand() else {
-        return;
-    };
-    let Some(route) = route(invocation.reg.name, sub, args) else {
+    let Some(route) = route(invocation.reg.name, &invocation.matches) else {
         return;
     };
 
@@ -107,8 +110,18 @@ pub(crate) fn run(command: &crate::Command) {
     let deadline = Instant::now() + budget;
     let result = with_forge_lookup_deadline_at(Some(deadline), || {
         ensure!(overlay.is_none(), "{trigger} is set");
-        let project = crate::find_project_root()?.canonicalize()?;
+        // A release works in the checkout it chose (AIDA_DEV_REPO outside one),
+        // never the starting folder. trace:TASK-4367 | ai:claude
+        let project = match route {
+            Route::Release(_) => {
+                crate::upgrade_release::release_repo_from(&std::env::current_dir()?)
+                    .context("no release checkout")?
+            }
+            _ => crate::find_project_root()?,
+        };
+        let project = project.canonicalize()?;
         let probe = Probe(&env);
+        // Fallible: a main root Git cannot name refuses, never falls back to `project`.
         let main = crate::review_watch::forge::main_root(&project)?;
         if config.is_some() {
             probe.check_config(&main)?;
@@ -116,6 +129,12 @@ pub(crate) fn run(command: &crate::Command) {
         let mut roots = vec![main.clone()];
         if route != Route::Land && project != main {
             roots.push(project.clone());
+        }
+        if let Some(store) = (route == Route::Release(true))
+            .then(|| crate::detect_store_path(&project))
+            .flatten()
+        {
+            roots.push(store.canonicalize()?);
         }
         if matches!(route, Route::Train | Route::TrainPreview) && selector.is_some() {
             let attached = main.join(".aida-store");
@@ -392,23 +411,69 @@ fn task_4367_burndown_require_precedes_startup_pull() {
     assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
 }
 
+// trace:TASK-4367 | ai:claude
+#[cfg(test)]
+#[test]
+fn task_4367_dev_release_require_precedes_store_pull() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::test_git::submodule::git;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let (repo, store, origin) = (
+        root.join("repo"),
+        root.join("repo/store"),
+        root.join("origin"),
+    );
+    git(&root, &["init", "-q", "origin"]);
+    for message in ["one", "two"] {
+        crate::test_git::submodule::git(&origin, &["commit", "-qm", message, "--allow-empty"]);
+    }
+    git(&root, &["clone", "-q", "origin", "repo/store"]);
+    git(&store, &["reset", "-q", "--hard", "HEAD~1"]);
+    let before = git(&store, &["rev-parse", "HEAD"]);
+    git(&repo, &["init", "-q"]);
+    let manifest = "[workspace]\nrepository = \"https://github.com/joemooney/aida\"\n";
+    std::fs::write(repo.join("Cargo.toml"), manifest).unwrap();
+    std::fs::create_dir_all(repo.join(".aida")).unwrap();
+    std::fs::create_dir_all(repo.join("scripts")).unwrap();
+    std::fs::write(repo.join("scripts/release.sh"), "").unwrap();
+    std::fs::write(repo.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
+    std::env::set_current_dir(&repo).unwrap();
+    // Armed, but neither the checkout nor its store was verified.
+    let (project, main) = (root.clone(), root.clone());
+    VERIFIED.set(Some(Verified {
+        project,
+        main,
+        roots: Vec::new(),
+        check_deadline: None,
+        store: None,
+    }));
+    let refused = crate::upgrade_release::handle_dev_release("patch");
+    assert!(format!("{:#}", refused.unwrap_err()).contains("not verified"));
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
+}
+
 #[test]
 fn task_4367_every_landing_command_has_a_row() {
     use crate::cmdkit::Handler;
     use crate::command_registry::REGISTRY;
 
-    let covered = "land run|pr train 1|pr train --check 1|burndown run".split('|');
+    let covered = "land run|pr train 1|pr train --check 1|burndown run|release|release check|\
+release --after-pr 1|dev release|dev release patch|dev patch"
+        .split('|');
     for shape in covered.clone() {
         let args = std::iter::once("aida").chain(shape.split_whitespace());
         let crate::Command::Registered(invocation) =
             crate::TEST_CLI.try_parse_from(args).unwrap().command;
-        let (sub, args) = invocation.matches.subcommand().unwrap();
-        assert!(route(invocation.reg.name, sub, args).is_some(), "{shape}");
+        assert!(
+            route(invocation.reg.name, &invocation.matches).is_some(),
+            "{shape}"
+        );
     }
 
     // S1b-3: train and burndown post-landing and reconcile roots.
-    // S2: release (including --check and --after-pr) and the two dev forms.
-    let s2 = ["release", "dev release", "dev release patch", "dev patch"];
     // S3: other landing routes from the audit, including the train worker.
     let s3 = "advisor loops train-worker | dispatch run | dispatch serve | dispatch tick |
 do | drain resume | drain start | integrate --run | integrate --watch | land mode reconcile |
@@ -419,10 +484,7 @@ queue work | ship | solo run | solo --watch";
     let paths = include_str!("tests/golden/cli_help_snapshot.txt")
         .lines()
         .filter_map(|line| line.strip_prefix("===== aida "));
-    let landing = covered
-        .into_iter()
-        .chain(s2)
-        .chain(s3.split('|').map(str::trim));
+    let landing = covered.into_iter().chain(s3.split('|').map(str::trim));
     let families: Vec<_> = landing
         .map(|shape| shape.split_whitespace().next().unwrap())
         .collect();
