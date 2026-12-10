@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-10T23:07:09.917058990Z
+modified_at: 2026-12-10T23:09:25.254005754Z
 req_type: Bug
 tags:
 - docker
@@ -27,6 +27,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 16:09 MST): APPROVED, medium, after TASK-HOME-2175 (same files). Main track, normal review. Prefer a copy rule that cannot go stale over a hand-kept list, if .dockerignore keeps the build context small; the test of AC3 stays in either case. If no lane host has a container tool, the PR says Refs and the spec stays open until a person has run AC2.'
   created_at: 2026-12-10T23:07:04.519734075Z
   modified_at: 2026-12-10T23:07:04.519734075Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26237-fa7a-77b0-a10b-a727158d1903
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 16:12 MST): .aida/tmp/brief-BUG-2928.md sha256 5ff28553a1d7 SIGNED. Refs; the spec is completed after the image build on a host with podman. Starts after TASK-4378 (TASK-HOME-2175) is on main.'
+  created_at: 2026-12-10T23:09:25.254005754Z
+  modified_at: 2026-12-10T23:09:25.254005754Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
