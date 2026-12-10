@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:16:26.926491789Z
+modified_at: 2026-12-10T18:17:57.452896687Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -374,6 +374,13 @@ comments:
   created_at: 2026-12-10T18:16:26.926488355Z
   modified_at: 2026-12-10T18:16:26.926488355Z
   session_id: 01a260d783f1
+- id: 01a2612d-22a5-7471-a17a-09a25f25d467
+  author: joe
+  content: 'advisor-126 11:19: #5667 S1a @74570388c39: size +475 (~420 real, mostly tests) over the 200 cap is ACCEPTED (Joe 12-06: size alone does not block); production ~230 lines in fold.rs/session_start/work.rs is in scope for S1a record-only. Codex reserve CLEAN review queued. gate/ SessionLease literals => Joe merges after a clean review and green full CI.'
+  created_at: 2026-12-10T18:17:57.452896687Z
+  modified_at: 2026-12-10T18:17:57.452896687Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
