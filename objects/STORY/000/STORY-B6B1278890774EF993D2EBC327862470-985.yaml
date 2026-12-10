@@ -32,9 +32,12 @@ modified_at: 2026-12-10T18:52:44.872529989Z
 req_type: Story
 tags:
 - agent-new
+- deferred-comment:finding-hash:348836a1
 - deferred-comment:finding-hash:57d1e2fc
+- deferred-comment:finding-hash:82499bd9
 - deferred-comment:finding-hash:cd5beeee
 - deferred-comment:finding-hash:e42fddc8
+- deferred-comment:finding-hash:ff043156
 - ux
 comments:
 - id: 01a25886-3f42-7050-b38e-eea406c7c3df
@@ -276,6 +279,42 @@ comments:
   modified_at: 2026-12-10T18:43:47.715896552Z
   session_id: 01a26101b13a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2614a-d8fb-7cf2-9803-7163ffa50445
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff043156
+
+    from-review:PR-5670
+    Reviewed sha: 692ce8a309f02cb5092a9d66cc601f69161737f9
+
+    STORY-3801 AC6 ('Before the start, one line shows the full command for the same choice, so that it can be repeated without questions') fails when the vendor was resolved without the vendor question. In aida-cli-lib/src/agent_launch.rs handle_agent_command, asked_vendor is set only on the VendorDecision::Ask branch. When the vendor comes implicitly, repeat_command(args, None, Some(level)) gets no vendor. The implicit cases are: fewer than two startable vendors at a terminal (decide_vendor returns Use(configured or the only one)), the --role/--spec claude fallback, and the legacy pick_agent_type_interactively picker. With no vendor, repeat_command looks for the first non-flag word after `new`. Example: only claude installed, `aida agent new`, pick high. Expected: `aida agent new claude --effort high`. Observed: `aida agent new --effort high`, which clap rejects because the New level has no --effort. With `aida agent new --role implementer`, the role value is taken as the vendor slot, giving `aida agent new --role implementer --effort high`, which is also rejected. The bare `aida agent` alias (argv_rewrite::rewrite_agent_default_new) is also missed: std::env::args() is the pre-rewrite argv, so `aida agent --role x` becomes `aida agent --role x codex`, which hits the 'place --role ... after the explicit vendor subcommand' refusal. Fix: when no vendor subcommand was typed, always pass the resolved vendor token from the command's variant, and locate the insertion point after the argv rewrite. Add a test for the implicit-vendor and role-only cases.
+  created_at: 2026-12-10T18:50:24.891363251Z
+  modified_at: 2026-12-10T18:50:24.891363251Z
+  session_id: 01a261489226
+- id: 01a2614a-d97f-7971-acda-32dd337a50c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82499bd9
+
+    from-review:PR-5670
+    Reviewed sha: 692ce8a309f02cb5092a9d66cc601f69161737f9
+
+    STORY-3801 AC2 default source. vendor_question::launch_effort_levels resolves the configured seat effort from find_main_worktree_root() of the current directory (agent_launch.rs, new block after validate_agent_new_options). The launch itself uses child_role_project_root(options.cwd). Example: `aida agent new codex --cwd /other/project --role implementer` run from this checkout shows this project's [agents.codex.seats.implementer] effort as the default, not the target project's. Resolve the levels against the same root as the launch.
+  created_at: 2026-12-10T18:50:25.023081062Z
+  modified_at: 2026-12-10T18:50:25.023081062Z
+  session_id: 01a261489226
+- id: 01a2614a-da02-7200-af3d-18e17429ae06
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:348836a1
+
+    from-review:PR-5670
+    Reviewed sha: 692ce8a309f02cb5092a9d66cc601f69161737f9
+
+    Test gap (agent launch UX, not gate/authority code). Only the pure functions decide_effort, effort_for_choice and repeat_command are tested. vendor_question::launch_effort_levels has no test for its role-to-seat mapping, its --extra-flag effort detection up to the `--` delimiter, or its uncontained-Antigravity exclusion. The self-review attributes these cases to story_3801_given_effort_or_no_tty_or_no_levels_never_asks_effort, but that test passes levels=None directly and never calls launch_effort_levels. with_effort and the handle_agent_command wiring (applying the picked level, printing the repeat line only after a question) are also untested.
+  created_at: 2026-12-10T18:50:25.154057229Z
+  modified_at: 2026-12-10T18:50:25.154057229Z
+  session_id: 01a261489226
 - id: 01a2614c-7706-7753-ada1-89812f541a68
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3801-effort-question` at head `692ce8a309f02cb5092a9d66cc601f69161737f9`.'
