@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T13:36:14.453713860Z
+modified_at: 2026-12-10T14:05:58.414169898Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2223,6 +2223,13 @@ comments:
   created_at: 2026-12-10T13:36:14.453710105Z
   modified_at: 2026-12-10T13:36:14.453710105Z
   session_id: 01a25fa5d9ae
+- id: 01a26046-6fdf-7282-9cb4-d6e14a3a2895
+  author: joe
+  content: 'LANDED 2026-12-10 07:05 MST: #5647 (s7c v2, Refs) merged to main as e0c4acccb49 after an approving Claude review at ac7286684929 and a green full run 48558239375.'
+  created_at: 2026-12-10T14:05:58.414169898Z
+  modified_at: 2026-12-10T14:05:58.414169898Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
