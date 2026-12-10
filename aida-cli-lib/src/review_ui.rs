@@ -781,37 +781,36 @@ fn join_lines_preserving_meta(lines: &[String], uses_crlf: bool, trailing_nl: bo
 const MAX_RELATED_LOCATIONS: usize = 24;
 const MAX_RELATED_LOCATION_MSG_CHARS: usize = 240;
 
+// Validate the exact decoded spelling on both reads. trace:STORY-3625 | ai:codex
 fn sanitize_related_location_path(
     project_root: &Path,
-    raw: &str,
+    path: &str,
     excludes: &[(&str, CompiledGlob)],
 ) -> Option<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed.len() > 512
-        || trimmed.starts_with('/')
-        || trimmed.starts_with('~')
-        || trimmed.contains("://")
-        || trimmed.contains('\\')
-        || trimmed.chars().any(|c| c.is_control() || c == '\0')
-        || !is_safe_repo_rel_path(trimmed)
+    if path.is_empty()
+        || path.len() > 512
+        || path.starts_with('/')
+        || path.starts_with('~')
+        || path.contains("://")
+        || path.contains('\\')
+        || path.chars().any(char::is_control)
+        || !is_safe_repo_rel_path(path)
     {
         return None;
     }
     // Reject Windows drive-letter prefixes such as `C:foo`.
-    let bytes = trimmed.as_bytes();
+    let bytes = path.as_bytes();
     if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return None;
     }
-    for seg in trimmed.split('/') {
+    for seg in path.split('/') {
         if seg.is_empty() || seg == "." || seg == ".." || seg == ".git" {
             return None;
         }
     }
     // Enforce the shared review exclusion classifier (built-in credential/substrate rules +
     // custom globs), matching `read_review_source` and the Files Changed explorer.
-    if aida_core::review_engine::classify_raw_path_exclusion(trimmed.as_bytes(), excludes).is_some()
-    {
+    if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes).is_some() {
         return None;
     }
     // Fail closed for symlinks (escaping or in-root aliases), directories, and unresolved/unreadable
@@ -819,7 +818,7 @@ fn sanitize_related_location_path(
     let root_canon = std::fs::canonicalize(project_root).ok()?;
     let mut cur = project_root.to_path_buf();
     let mut final_meta = None;
-    for seg in trimmed.split('/') {
+    for seg in path.split('/') {
         cur.push(seg);
         let meta = std::fs::symlink_metadata(&cur).ok()?;
         if meta.file_type().is_symlink() {
@@ -840,7 +839,7 @@ fn sanitize_related_location_path(
     {
         return None;
     }
-    Some(trimmed.to_string())
+    Some(path.to_string())
 }
 
 /// Extract safe, non-excluded SARIF 2.1.0 `result.relatedLocations[]` entries for one finding.
@@ -874,7 +873,22 @@ fn extract_related_locations(
         else {
             continue;
         };
-        let Some(path) = sanitize_related_location_path(project_root, raw_uri, excludes) else {
+        // Match the primary SARIF reader's UTF-8 percent decoding. trace:STORY-3625 | ai:codex
+        let mut parts = raw_uri.split('%');
+        let mut bytes = parts.next().unwrap_or_default().as_bytes().to_vec();
+        for part in parts {
+            if let Some((hex, rest)) = part.split_at_checked(2) {
+                if hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    bytes.push(u8::from_str_radix(hex, 16).expect("two hex digits"));
+                    bytes.extend_from_slice(rest.as_bytes());
+                    continue;
+                }
+            }
+            bytes.push(b'%');
+            bytes.extend_from_slice(part.as_bytes());
+        }
+        let uri = std::str::from_utf8(&bytes).unwrap_or(raw_uri);
+        let Some(path) = sanitize_related_location_path(project_root, uri, excludes) else {
             continue;
         };
         let start_line = loc
@@ -3162,20 +3176,17 @@ impl WorkbenchState {
     /// AIDA's fixed allowlist of confinement-verified review agents.
     /// Unverified vendors run only when named explicitly via `--agent`.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-632 | ai:antigravity
+    // trace:BUG-2901 | ai:codex
     fn recorded_review_agent(
         &self,
     ) -> Option<&'static crate::vendors::review_runner::ReviewVendor> {
-        let raw = self
-            .sarif_doc
-            .pointer("/runs/0/properties/aidaTelemetry/agent")
-            .or_else(|| {
-                self.sarif_doc
-                    .pointer("/runs/0/properties/aidaTelemetry/finder_agent")
-            })
-            .and_then(|v| v.as_str())?;
-        review_vendor_ext(raw)
-            .ok()
-            .filter(|v| v.confinement_verified)
+        let telemetry = self.sarif_doc.pointer("/runs/0/properties/aidaTelemetry")?;
+        ["agent", "finder_agent"].into_iter().find_map(|key| {
+            let raw = telemetry.get(key)?.as_str()?;
+            review_vendor_ext(raw)
+                .ok()
+                .filter(|v| v.confinement_verified)
+        })
     }
 
     /// Resolve the runner vendor for UI Propose Fix and Explain:
@@ -7356,7 +7367,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         )
         .unwrap();
         std::fs::write(root.join("src/caller.rs"), "pub fn call() {}\n").unwrap();
-        std::fs::write(root.join("src/callee.rs"), "pub fn run() {}\n").unwrap();
+        std::fs::write(root.join("src/callee#1.rs"), "pub fn run() {}\n").unwrap();
+        for name in ["src/callee.rs", "src/callee.rs ", "src/callee.rs\n"] {
+            std::fs::write(root.join(name), "pub fn run() {}\n").unwrap();
+        }
         std::fs::write(root.join("src/secret.rs"), "pub const KEY: &str = \"x\";\n").unwrap();
         std::fs::write(
             root.join("src/base_excluded.rs"),
@@ -7382,7 +7396,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "add",
             ".aida/review-rules.toml",
             "src/caller.rs",
-            "src/callee.rs",
+            "src/callee#1.rs",
             "src/secret.rs",
             "src/base_excluded.rs",
             "src/secret_moved.rs",
@@ -7425,7 +7439,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 1,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "src/callee.rs" },
+                    "artifactLocation": { "uri": "src/callee%231.rs" },
                     "region": { "startLine": 1, "endLine": 1 }
                 },
                 "message": { "text": "Callee expects validated token" }
@@ -7433,7 +7447,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 2,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "src/secret.rs" },
+                    "artifactLocation": { "uri": "src/%73ecret.rs" },
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Excluded secret must not appear" }
@@ -7441,7 +7455,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 3,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "../outside-secret.txt" },
+                    "artifactLocation": { "uri": "%2e%2e/outside-secret.txt" },
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Traversal must be filtered" }
@@ -7506,7 +7520,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Unchanged move out of excluded path must stay hidden" }
-            }
+            },
+            { "id": 12, "physicalLocation": { "artifactLocation": { "uri": "src/callee.rs%20" } } },
+            { "id": 13, "physicalLocation": { "artifactLocation": { "uri": "src/callee.rs%0A" } } }
         ]);
 
         let sarif_path = root.join("review.sarif");
@@ -7520,12 +7536,20 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(state.findings.len(), 1);
         assert_eq!(
             state.findings[0].related_locations,
-            vec![UiRelatedLocation {
-                path: "src/callee.rs".into(),
-                start_line: 1,
-                end_line: Some(1),
-                message: Some("Callee expects validated token".into()),
-            }]
+            vec![
+                UiRelatedLocation {
+                    path: "src/callee#1.rs".into(),
+                    start_line: 1,
+                    end_line: Some(1),
+                    message: Some("Callee expects validated token".into()),
+                },
+                UiRelatedLocation {
+                    path: "src/callee.rs ".into(),
+                    start_line: 1,
+                    end_line: None,
+                    message: None,
+                },
+            ]
         );
         let snap_json = serde_json::to_string(&state.snapshot()).unwrap();
         assert!(!snap_json.contains("src/secret.rs"), "{snap_json}");
@@ -7541,52 +7565,44 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let diff_before = state
             .build_pr_file_diff("src/caller.rs")
             .expect("diff before dynamic exclusion");
-        assert_eq!(diff_before.findings[0].related_locations.len(), 1);
         assert_eq!(
-            diff_before.findings[0].related_locations[0].path,
-            "src/callee.rs"
+            diff_before.findings[0].related_locations,
+            state.findings[0].related_locations
         );
 
         // Round-trip SARIF export preserves relatedLocations cleanly.
         let exported: serde_json::Value =
             serde_json::from_str(&state.export_sarif_json().unwrap()).unwrap();
-        let exported_rel = exported["runs"][0]["results"][0]["relatedLocations"]
-            .as_array()
-            .expect("relatedLocations preserved on SARIF export");
-        assert!(
-            exported_rel
-                .iter()
-                .any(|r| r["physicalLocation"]["artifactLocation"]["uri"] == "src/callee.rs"),
-            "callee relatedLocation missing from exported SARIF: {exported_rel:#?}"
+        assert_eq!(
+            exported["runs"][0]["results"][0]["relatedLocations"],
+            sarif["runs"][0]["results"][0]["relatedLocations"]
         );
 
-        // Regression: after loading a report, if the comparison base later excludes `src/callee.rs`,
+        // Regression: after loading a report, if the comparison base later excludes the callee,
         // BOTH `/api/state` and `/api/pr-file-diff` must revalidate and drop it immediately!
         run_git(&["checkout", "-q", "main"]);
         std::fs::write(
             root.join(".aida/review-rules.toml"),
-            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\", \"src/callee.rs\"]\n",
+            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\", \"src/callee#1.rs\"]\n",
         )
         .unwrap();
         run_git(&["add", ".aida/review-rules.toml"]);
         crate::test_git::commit_fixture(&root);
-        // Move to a new feature branch off the updated main so the comparison base excludes src/callee.rs.
         run_git(&["checkout", "-q", "-b", "feat/rel-locs-v2"]);
         std::fs::write(root.join("src/caller.rs"), "pub fn call() { /* v3 */ }\n").unwrap();
         run_git(&["add", "src/caller.rs"]);
         crate::test_git::commit_fixture(&root);
         let snap_after = serde_json::to_string(&state.snapshot()).unwrap();
         assert!(
-            !snap_after.contains("src/callee.rs"),
+            !snap_after.contains("src/callee#1.rs"),
             "snapshot must drop newly comparison-base-excluded related location: {snap_after}"
         );
         let diff_after = state
             .build_pr_file_diff("src/caller.rs")
             .expect("diff after dynamic exclusion");
-        assert!(
-            diff_after.findings[0].related_locations.is_empty(),
-            "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
-            diff_after.findings[0].related_locations
+        assert_eq!(
+            diff_after.findings[0].related_locations,
+            state.findings[0].related_locations[1..]
         );
     }
 
@@ -8032,24 +8048,36 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 .map(|v| v.program),
             Some("codex")
         );
-        let tel: aida_core::review_engine::ReviewTelemetryRecord = serde_json::from_value(serde_json::json!({
-            "review_id": "r1", "timestamp": "2026-12-08T00:00:00Z", "ab_arm": "a", "mode": "range",
-            "inventory_sha256": "01234567", "finder_agent": "codex", "reviewable_files": 0, "excluded_files": 0,
-            "batch_count": 0, "total_added_lines": 0, "total_removed_lines": 0, "prepare_elapsed_ms": 0,
-            "finder_elapsed_ms": 0, "challenger_elapsed_ms": 0, "verify_elapsed_ms": 0, "total_elapsed_ms": 0,
-            "finder_prompt_bytes": 0, "finder_response_bytes": 0, "challenger_prompt_bytes": 0, "challenger_response_bytes": 0,
-            "estimated_input_tokens": 0, "estimated_output_tokens": 0, "estimated_cost_usd": 0.0,
-            "pass1_candidate_findings": 0, "confirmed_findings": 0, "dismissed_findings": 0,
-            "false_positive_suppression_pct": 0, "critical_count": 0, "high_count": 0, "medium_count": 0, "low_count": 0,
-            "exact_anchor_count": 0, "shifted_anchor_count": 0, "unanchored_count": 0, "exact_anchor_rate_pct": 0, "gate_failed": false
-        })).unwrap();
-        st.sarif_doc =
-            aida_core::review_engine::findings_to_sarif_json_with_telemetry(&[], &[], Some(&tel));
+        let archive = crate::review_prepare::write_test_review_telemetry_archive(&repo, "codex");
+        st = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(archive),
+            ..Default::default()
+        })
+        .unwrap();
         assert_eq!(
             st.resolve_ui_runner_agent(&empty_env)
                 .unwrap()
                 .map(|v| v.program),
             Some("codex")
+        );
+
+        let cases = [
+            (serde_json::json!(null), "codex", Some("codex")),
+            (serde_json::json!("unknown"), "codex", Some("codex")),
+            (serde_json::json!(42), "codex", Some("codex")),
+            (serde_json::json!("agy"), "codex", Some("codex")),
+            (serde_json::json!("claude"), "codex", Some("claude")),
+            (serde_json::json!("unknown"), "agy", None),
+        ];
+        let actual = cases.each_ref().map(|(agent, finder, _)| {
+            st.sarif_doc["runs"][0]["properties"]["aidaTelemetry"] =
+                serde_json::json!({"agent": agent, "finder_agent": finder});
+            st.recorded_review_agent().map(|v| v.program)
+        });
+        assert_eq!(
+            actual,
+            cases.each_ref().map(|(_, _, expected)| *expected),
+            "{cases:?}"
         );
     }
 

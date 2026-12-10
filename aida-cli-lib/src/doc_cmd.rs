@@ -119,13 +119,7 @@ pub(crate) fn handle_doc_command(
                 }));
             // The same backend entry point as aida add (without an origin prompt).
             let queued = aida_core::git_ops::store_commit_deferred_to_host(store_path);
-            let written = backend.add_requirement(doc).map_err(|err| {
-                if queued {
-                    err.context("Could not save the document in this session. If ID allocation was refused, retry `aida doc add` from the host checkout")
-                } else {
-                    err
-                }
-            })?;
+            let written = backend.add_requirement(doc)?;
 
             // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
             let id = written.friendly_id();
@@ -698,4 +692,4 @@ pub(crate) static DOC: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
 
 #[cfg(all(test, unix))]
 #[path = "tests/bug_2910_doc_add_tests.rs"]
-mod bug_2910_doc_add_tests;
+pub(crate) mod bug_2910_doc_add_tests;
