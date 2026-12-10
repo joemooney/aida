@@ -2662,7 +2662,11 @@ pub(crate) fn session_start_with_receipt(
                 // eval. trace:BUG-1624 | ai:claude
                 println!("export AIDA_SESSION_ID='{}'", sh_single_quote(&existing.id));
             }
-            crate::queue_cmd::fold::refuse_unconsumed()?; // trace:TASK-3870 | ai:claude
+            // trace:TASK-3870 | ai:claude
+            crate::queue_cmd::fold::refuse_unconsumed(&format!(
+                "; session {} already holds the scope and is re-entered",
+                &existing.id[..existing.id.len().min(8)]
+            ))?;
             return Ok(SessionStartReceipt::existing(Some(existing.id.clone())));
         }
     }
@@ -3810,11 +3814,9 @@ pub(crate) fn session_start_with_receipt(
                 .as_deref()
                 .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(owns)),
             owns,
-            || {
-                // The fold's grant, rechecked right before the rename.
-                crate::queue_cmd::fold::revalidate_at_write(&project_root)?; // trace:TASK-3870 | ai:claude
-                aida_core::write_atomic(&lease_file, &body).map_err(Into::into)
-            },
+            // A pending fold's grant is rechecked under its record lock at
+            // the rename of the staged lease. trace:TASK-3870 | ai:claude
+            || crate::queue_cmd::fold::publish(&project_root, &lease_file, &body),
         )?;
     }
     // trace:TASK-3870 | ai:claude

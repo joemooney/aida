@@ -5315,9 +5315,16 @@ pub(crate) fn handle_queue_work(
             )?)
         };
 
+        // The interactive picker's choice, stood in for by a test hook.
+        // trace:TASK-3870 | ai:claude
+        #[cfg(test)]
+        let launch = super::fold::PICKED_RESUME
+            .with(|p| p.borrow_mut().take())
+            .map(QueueWorkLaunch::Resume)
+            .or(launch);
         // A resumed session never writes a fresh lease. trace:TASK-3870 | ai:claude
         if resume.is_some() || matches!(launch, Some(QueueWorkLaunch::Resume(_))) {
-            super::fold::refuse_unconsumed()?;
+            super::fold::refuse_unconsumed("; a resumed session keeps its existing lease")?;
         }
         if matches!(launch, Some(QueueWorkLaunch::Resume(_))) {
             if let Some(provisional) = attempt.take_if(|attempt| attempt.has_report_destination()) {
@@ -11167,7 +11174,7 @@ pub(super) fn handle_queue_command(
                 brief.as_deref(),
                 report_to,
             )?;
-            super::fold::refuse_unconsumed()?; // trace:TASK-3870 | ai:claude
+            super::fold::refuse_unconsumed("")?; // trace:TASK-3870 | ai:claude
         }
         _ => unreachable!("dispatcher selected another queue subcommand"),
     }

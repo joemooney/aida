@@ -935,3 +935,42 @@ fn confirmation_child() {
     let answer = read_terminal_confirmation("uncontained", 1_000);
     std::process::exit(i32::from(answer.as_deref() == Some("uncontained")));
 }
+
+/// TASK-3870: the act runs only under a live advisor/dispatch grant of the
+/// expected seat; a grant revoked (or expired, or of another seat) under the
+/// record lock never runs it.
+// trace:TASK-3870 | ai:claude
+#[test]
+fn task_3870_with_live_grant_locked_refuses_a_revoked_grant_without_acting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = pinned_env();
+    env.set_key("AIDA_HOME", tmp.path().join("home"));
+    let advisor = test_support::mint_grant_for(tmp.path(), SUBJECT, "advisor", &["reviewer"]);
+    let ran = std::cell::Cell::new(0);
+    let act = || -> Result<u8> {
+        ran.set(ran.get() + 1);
+        Ok(7)
+    };
+    assert_eq!(with_live_grant_locked(&advisor, "advisor", act).unwrap(), 7);
+    // Wrong expected seat, or a seat that may not fold: refused, no act.
+    let other = with_live_grant_locked(&advisor, "dispatch", act).unwrap_err();
+    assert!(other
+        .to_string()
+        .contains("not an advisor or dispatch grant"));
+    let implementer = test_support::mint_grant_for(tmp.path(), SUBJECT, "implementer", &[]);
+    assert!(with_live_grant_locked(&implementer, "implementer", act).is_err());
+    // Expired: refused.
+    test_support::rewrite_grant(&advisor, |g| {
+        g.expires_at = Utc::now() - Duration::seconds(1)
+    });
+    let expired = with_live_grant_locked(&advisor, "advisor", act).unwrap_err();
+    assert!(expired.to_string().contains("expired"), "{expired}");
+    test_support::rewrite_grant(&advisor, |g| g.expires_at = Utc::now() + Duration::hours(1));
+    // Revoked: refused, the act never runs.
+    assert!(revoke_by_id(&advisor).unwrap());
+    let revoked = with_live_grant_locked(&advisor, "advisor", act).unwrap_err();
+    assert!(revoked.to_string().contains("revoked"), "{revoked}");
+    assert_eq!(ran.get(), 1);
+    // A handle that is not a grant id: refused.
+    assert!(with_live_grant_locked("not-a-uuid", "advisor", act).is_err());
+}
