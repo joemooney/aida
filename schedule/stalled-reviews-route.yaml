@@ -5,3 +5,9 @@ last_by:
   session: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   vendor: claude
 result: done
+due_since: 2026-12-10T20:41:45.764900227Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-10T20:30:07.922249530Z
+  job: stalled-reviews
+  error: 'exit 1: '
