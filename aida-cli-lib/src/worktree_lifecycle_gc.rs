@@ -850,6 +850,10 @@ mod layers;
 
 /// One decoded `/proc/<pid>/mountinfo` line.
 struct MountEntry {
+    /// The mount ID, matched against `statx(STATX_MNT_ID)`; `None` if unparsable.
+    // trace:TASK-3793 | ai:claude
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    id: Option<u64>,
     /// `major:minor` of the mounted filesystem.
     dev: Vec<u8>,
     /// The mount's root inside that filesystem (a bind mount's source).
@@ -887,7 +891,10 @@ fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
         .filter(|line| !line.is_empty())
     {
         let mut fields = line.split(|&b| b == b' ');
-        let dev = fields.nth(2).context("missing device in mountinfo")?;
+        let id = fields
+            .next()
+            .and_then(|f| std::str::from_utf8(f).ok()?.parse().ok());
+        let dev = fields.nth(1).context("missing device in mountinfo")?;
         let root = fields.next().context("missing mount root in mountinfo")?;
         let mountpoint = fields.next().context("missing mount point in mountinfo")?;
         let separator = fields.find(|field| *field == b"-");
@@ -899,6 +906,7 @@ fn parse_mountinfo(mounts: &[u8]) -> Result<Vec<MountEntry>> {
             .nth(1)
             .context("missing super options in mountinfo")?;
         entries.push(MountEntry {
+            id,
             dev: dev.to_vec(),
             root: decode_mount_path(root),
             mountpoint: decode_mount_path(mountpoint),
