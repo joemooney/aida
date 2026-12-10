@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T07:00:06.053291318Z
+modified_at: 2026-12-10T07:34:20.948651373Z
 req_type: Bug
 tags:
 - codex
@@ -272,6 +272,29 @@ comments:
   modified_at: 2026-12-10T05:47:44.619095811Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25edf-e469-7331-b403-2c4f7de75368
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 90738ecb4a6fb5af5d3573fb9d805c5a7e009f97, including the pending native-seat diff with SHA-256 `6eece12ded79cb607049bbe8cb523abe6bbf93c988fc095b50098c94616f57d2`. Reviewed the merge-base diff against `origin/main`, the pending diff against `HEAD` and the untracked-file inventory. This is the partial scope of advisor round 2.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_053_contained_add_tests.rs:184` verifies the final ID, queue notice and immediate show with an about reference under the linked fixture's permissions. Actual contained Claude and native Codex runs are deferred.
+    - AC2: [evidence: behavioral-test] The linked fixture at `aida-cli-lib/src/tests/bug_053_contained_add_tests.rs:210` verifies the same ID after the host sweep. Concurrent allocation is covered by the standalone fixture at `aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:116`. The linked concurrent case is deferred.
+    - AC3: [evidence: behavioral-test] `aida-cli-lib/src/doc_cmd.rs:110` stages about relationships before the shared add call. The linked test checks the persisted relation. The standalone fixture at `aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:173` covers rollback after an object-write refusal. The linked rollback case is deferred.
+    - AC4: [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_2910_doc_add_tests.rs:118` and line 132 verify an add without about and a subsequent edit. That sequence is deferred on the linked layout.
+    - AC5: [evidence: behavioral-test] `aida-core/src/allocation_authority.rs:1405` preserves the contained read cause and adds the retry guidance. Linked tests at `aida-cli-lib/src/tests/bug_053_contained_add_tests.rs:236` and line 278 prove staging and read refusal respectively. The staging case keeps the lock sidecar and runs both add commands. Both failure fixtures compare persisted state before and after. Removing only the `next_above` error mapping at `aida-core/src/allocation_authority.rs:1580` produced one failing staging test and exit 101, with `Permission denied` still present and retry guidance absent. Restoring the mapping reproduced the passing diff byte for byte.
+    - AC6: [evidence: behavioral-test] The linked fixture at `aida-cli-lib/src/tests/bug_053_contained_add_tests.rs:76` reuses BUG-2370's linked-store setup, and its five tests passed with the Git common directory read-only for the contained operations.
+
+    Deep pass found no code blocker in the scoped change. Checked identifier round trips from printed ID through show and the host sweep, cause matching by I/O error kind through the error chain, and the existing zero, one and multiple-about paths. Checked missing sidecar versus present sidecar and unreadable state. Missing, malformed and unsafe counter handling keeps its existing refusal path. The added mapping only annotates errors. It changes no provider selection, fallback, write permission, or store admission. Existing test coverage was retained.
+
+    Validation passed with the lane runner. Linked fixture 5, standalone document fixture 2, allocator authority 55, CI guard library 56, registry and gate-path guards 80. The structural unit checks passed 7 tests, the ratchet manifest matched 387, formatting passed, and the fast gate passed 48 gates. The first document filter matched only the standalone module. The linked module was run separately as `contained_add_tests`.
+
+    Publication remains a host action for finding 3. The prior commit 939e1ecd4a59 still carries the completing trailer. The host must reword it, make this round's new Refs commit on the same branch, and retitle PR 5624 with the Refs trailer and update its body. The native publication dry run accepts `[AI:codex] fix(doc): name the host retry when allocator access is denied (Refs BUG-2910)` as partial. No independent verdict was recorded.
+  created_at: 2026-12-10T07:34:20.948651373Z
+  modified_at: 2026-12-10T07:34:20.948651373Z
+  session_id: 01a25ec03995
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
