@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-10T08:35:03.481765411Z
+modified_at: 2026-12-10T08:35:41.299161229Z
 req_type: Task
 tags:
 - agents
@@ -269,6 +269,13 @@ comments:
   created_at: 2026-12-10T08:35:03.481765411Z
   modified_at: 2026-12-10T08:35:03.481765411Z
   session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f18-0d3b-7082-8504-06dd60680d3e
+  author: joe
+  content: 'ADVISOR 2026-12-10 01:40: CLOSED. AC1 is on main: 503bc8cdaab, a8557bf1bc82 (promotion 123, carrying #5462 41fbf4997f4), and 9abd37fdc30. AC2 moved to STORY-2748 (advisor signoff 2026-12-09 17:13). The six deferred-comment tags are recorded deferrals, not open criteria.'
+  created_at: 2026-12-10T08:35:41.299161229Z
+  modified_at: 2026-12-10T08:35:41.299161229Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
