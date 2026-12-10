@@ -346,13 +346,9 @@ fn assert_burndown_refuses_without_parking(project: &Path, store: &Path, home: &
     refuses(refused, ".aida-store");
     assert_eq!(snapshot(home), before);
 
-    let changed = clean(
-        wave()
-            .env("GIT_CONFIG_COUNT", "0")
-            .env("WAVE_CHANGE_STORE", "1"),
-        project,
-        home,
-    );
+    let change_store = home.join("change-store");
+    fs::write(&change_store, []).unwrap();
+    let changed = clean(wave().env("GIT_CONFIG_COUNT", "0"), project, home);
     assert!(home.join("coordinator").is_file(), "{changed:?}");
     assert!(!changed.status.success(), "{changed:?}");
     let diagnostic = [changed.stdout, changed.stderr].concat();
@@ -362,6 +358,7 @@ fn assert_burndown_refuses_without_parking(project: &Path, store: &Path, home: &
     );
     assert!(!home.join("listed").exists());
     git(project, &["restore", ".aida/config.toml"]);
+    fs::remove_file(change_store).unwrap();
     fs::remove_file(home.join("coordinator")).unwrap();
 
     let control = clean(&mut wave(), project, home);
