@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T16:37:37.991817170Z
+modified_at: 2026-12-10T17:19:58.797572298Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -982,6 +982,20 @@ comments:
   modified_at: 2026-12-10T15:44:39.717529086Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260f8-0d4d-7d63-9405-3cad24f72428
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f5174a1bc1b (S1b-1b, bind roots, against integration; 161+/36- in 2 files, under the 200 cap).
+    Acceptance evidence: item 3 only, rebased onto the file as #5642 left it. MountEntry.id comes from the mountinfo mount ID and parse_mountinfo stays lenient (an unparsable ID gives None, and an unlisted mount refuses). ancestry takes statx(STATX_INO|STATX_UID|STATX_MNT_ID) at each step; when the kernel cannot report a mount ID, the call fails, which retains. prove() refuses any step out of a mount whose mountinfo root is not / or whose ID is unlisted. by_id() is threaded through candidate_chain, retains, open_layer and follow_link. Kept #5642's escaped-layer early retain and open_layer without its escaped parameter. Still dead code: rg finds no caller outside tests.
+    Tests: bind_roots_leaving_a_subdirectory_bind_or_unknown_mount_is_unproven always runs (fake mountinfo: subdirectory bind, unknown ID, empty chain). bind_roots_retain_through_a_real_bind re-execs under unshare -Urm and skips with a printed reason. The lane CAN unshare, and the fixture RAN and passed in-lane.
+    Must-fail: treating an unknown ID as proven panics with 'BIND: left an unknown mount'. Ignoring mount IDs entirely panics with 'BIND: left a subdirectory bind', and the real fixture fails with 'BIND: candidate chain Ok(..)'.
+    Fixes during self-review: the local roots array in retains shadowed the new parameter (renamed it bases). The test re-exec now uses test_exec::current_test_runner() (the resolver ratchet). The bind fixture is cfg(linux) so the portability scan accepts its /proc literals.
+    Residual risk: btrfs subvolume mounts have a mountinfo root like /@home, so a walk out of one is refused and the layer is retained. That fails safe, but reclaim there may be nil once S1b-2 wires this in.
+  created_at: 2026-12-10T17:19:58.797572298Z
+  modified_at: 2026-12-10T17:19:58.797572298Z
+  session_id: 01a260d10628
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
