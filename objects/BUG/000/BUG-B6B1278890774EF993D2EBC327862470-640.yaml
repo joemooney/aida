@@ -15,11 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T23:02:00.460654778Z
+modified_at: 2026-12-10T23:36:42.756102923Z
 req_type: Bug
 tags:
 - containment
 - deferred-comment:finding-hash:00c499de
+- deferred-comment:finding-hash:114cae7c
 - deferred-comment:finding-hash:2a454255
 - deferred-comment:finding-hash:32977e01
 - deferred-comment:finding-hash:3beab985
@@ -1229,6 +1230,18 @@ comments:
   modified_at: 2026-12-10T22:54:56.499164616Z
   session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26250-f604-73e3-bbeb-1192c58fe4ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:114cae7c
+
+    from-review:PR-5680
+    Reviewed sha: d8f6fa27805a380fb7b9c1f995a5375ce27fc221
+
+    The PR body was not updated for the round 2 commit d8f6fa27805. The signed r2 brief asked for the must-fail output of four source mutants (delete each of `;`, `|` and `&` from the refused set; drop `target.is_none() ||` in claude_config_deny_paths) and the gate results at the new head. The body and its fast-gate marker still stop at 74ef0505acb. By source reading, and for the characters by a Python port of the grammar, each new test fails under its mutant, so only the record is missing. Add the output, or cite the FULL CI run that executes the bug_2911 tests.
+  created_at: 2026-12-10T23:36:42.756098980Z
+  modified_at: 2026-12-10T23:36:42.756098980Z
+  session_id: 01a2624f5bb7
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
