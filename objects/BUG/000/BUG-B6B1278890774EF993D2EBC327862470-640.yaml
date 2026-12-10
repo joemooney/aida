@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T01:10:40.103443166Z
+modified_at: 2026-12-10T02:19:38.135160036Z
 req_type: Bug
 tags:
 - containment
@@ -578,6 +578,18 @@ comments:
   modified_at: 2026-12-10T00:46:09.525975800Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25dbf-c317-7561-b607-8bed8fafe23f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 32e2063972a (PR 5618, slice 1' fixed paths, Refs BUG-2911).
+    Acceptance evidence: [evidence: behavioral-test] six bug_2911 tests: one per fixed path (settings.json and settings.local.json even when missing, plus existing settings*.json; .claude/hooks recursive; .mcp.json), each denied in both layers with src/a.rs writable and permissions.allow equal to main's code path; alias .claude->cfg denies both spellings; an unexpressible target (.mcp.json -> c[1].json) and a dangling .mcp.json refuse the launch with a named error, and no settings are produced. Six must-fail mutants (4 fixed paths, the canonical target, refusal->skip) each failed the expected test, and the source was restored exactly. Gates: bug_2911 6/6, neighbouring contained modules 34/34, fmt, ratchets --only-set, structural guards, make check-ci-fast rc=0 (48 gates), aida-ci-guards 56/56, story_1888/story_1728 86/86.
+    Probes: Probe 5 found no fail-open path: missing -> lexical deny only; any metadata, listing or canonicalize error -> refusal; a non-UTF-8 settings* name -> unexpressible -> refusal; the dedup relies on with_boundary and sandbox_allow_write_entries, both of which dedup. No hook-command parsing. No grant, gate or lease code touched.
+    Residual risks: a write root that itself has a rule metacharacter now refuses the launch instead of the old empty-allow fail-closed launch (intended by the ruling). Files linked inside .claude/hooks/ pointing elsewhere are denied only by the hooks directory spelling; their targets are slice 2. Nothing pins identity between resolve and use (slice 3). Status-line and MCP command dependencies: STORY-HOME-1010.
+  created_at: 2026-12-10T02:19:38.135160036Z
+  modified_at: 2026-12-10T02:19:38.135160036Z
+  session_id: 01a25d8042e7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
