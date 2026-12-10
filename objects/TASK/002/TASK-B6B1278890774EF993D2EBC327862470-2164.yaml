@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T13:42:11.818278177Z
+modified_at: 2026-12-10T14:50:16.703223241Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1904,6 +1904,22 @@ comments:
   modified_at: 2026-12-10T06:28:21.803617670Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2606e-feff-7bf1-bdd8-a94103bce3e6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 98c3daffa31d21fbd3abfe8b8265b87dca86e8d6 (task-4367-s1b2, S1b-2; one commit, 250 changed lines).
+
+    - Row [evidence: behavioral-test]: burndown run (live and --dry-run) is a preflight route verifying main, source and the configured store discovered from each (config walk only; an unconfigured .aida-store is never added). aida-cli/tests/landing_repository_preflight.rs task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store: GIT_DIR=route/.git (agrees at code checkout, foreign at the store) exits 78 for live and dry-run; byte snapshot of the whole fixture unchanged (no park, no finding, no pull).
+    - Order [evidence: behavioral-test]: armed handler requires main, source and startup store before maybe_sync_pull (so before queue read, launch gate, drain lock). Lib test task_4367_burndown_require_precedes_startup_pull: store remote one commit ahead, main unverified -> 'not verified', store HEAD unmoved.
+    - One store per residual pass [evidence: behavioral-test]: residual_store refuses a store changed since launch before refreshing (message names both paths); otherwise the pass refreshes and reads ready set + suppression facts from that same store. Fixture: config symlinked to a tracked store file so the remote-only commit both adds a review:draft-only hold and reroutes config to a non-store; armed control exits 0 with the hold applied; changed-store run refuses and the hold never arrives.
+    - Must-fails (all FAILED, restored byte-exact): remove row; move require after pull; defer refusal into the wave; drop changed-store check; read residual sets from current config. Job ids in the PR body.
+    - Probes: canonicalized paths on both sides (symlinked stores), None-vs-Some store transitions refuse when armed, unarmed path keeps no-op require and unchanged discovery. Deliberate unarmed difference: residual ready set now comes from the refreshed main-checkout store rather than rediscovery from the invocation checkout.
+    - Residual risks / deferred: integrate_wave_prs' supervision label, park and finding writes and the post-landing pull still discover the store from current config (S1b-3; mutants 4/5 show the supervision read failing closed). Queue reads stay at <invocation>/.aida-store (pre-existing). S2, S3 untouched.
+  created_at: 2026-12-10T14:50:16.703223241Z
+  modified_at: 2026-12-10T14:50:16.703223241Z
+  session_id: 01a260307353
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
