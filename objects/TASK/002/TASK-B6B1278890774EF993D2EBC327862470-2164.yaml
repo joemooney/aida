@@ -18,13 +18,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T04:36:59.800843486Z
+modified_at: 2026-12-10T04:43:36.968195395Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
 - deferred-comment:finding-hash:0637ea09
 - deferred-comment:finding-hash:073798e4
 - deferred-comment:finding-hash:0a0b22f0
+- deferred-comment:finding-hash:0bfae28c
 - deferred-comment:finding-hash:0ff66700
 - deferred-comment:finding-hash:1042ca4e
 - deferred-comment:finding-hash:115fa115
@@ -61,6 +62,7 @@ tags:
 - deferred-comment:finding-hash:ceeb776f
 - deferred-comment:finding-hash:d34d5bf8
 - deferred-comment:finding-hash:d541d688
+- deferred-comment:finding-hash:d95e47aa
 - deferred-comment:finding-hash:dc38072a
 - deferred-comment:finding-hash:e834485a
 - deferred-comment:finding-hash:ea1ba5ef
@@ -1845,6 +1847,30 @@ comments:
   created_at: 2026-12-10T04:36:59.800839421Z
   modified_at: 2026-12-10T04:36:59.800839421Z
   session_id: 01a25e0db8d2
+- id: 01a25e43-9406-7f80-875d-0fa028985093
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d95e47aa
+
+    from-review:PR-5619
+    Reviewed sha: 07b4662cfd559ee51075032a9f253cfcf716a766
+
+    Deferred follow-up for train eligibility reporting. With promotion holds enabled, a separately configured Git store, and GIT_DIR set to the matching code checkout, the armed check verifies the two code roots but omits the store (aida-cli-lib/src/landing_preflight.rs:112). The existing promotion read resolves the store, then calls Git with the inherited selector (aida-cli-lib/src/pr_train_check.rs:598 and aida-cli-lib/src/pr_train_promotion.rs:20,34). A committed hold in the store can be reported as absent because ls-tree reads code HEAD. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has the same reporting behavior and the signed check row covers the two code roots. Extend admission to the promotion reader's effective store or pin the Git read to it, and cover a committed hold in a separate checkout.
+  created_at: 2026-12-10T04:43:36.838144595Z
+  modified_at: 2026-12-10T04:43:36.838144595Z
+  session_id: 01a25e40abef
+- id: 01a25e43-9488-7a41-87fd-6e1b227e3a54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bfae28c
+
+    from-review:PR-5619
+    Reviewed sha: 07b4662cfd559ee51075032a9f253cfcf716a766
+
+    Deferred publication evidence follow-up. The round-two brief asks for the two mutation outputs in the PR body. The PR body still lists the previous round's runs and only its first commit subject. TASK-4367's round-two self-review reports both requested mutation failures in lane j20261210T041359047-2-0 and the restored-source runs. Update the PR body with that evidence and the second commit subject for head 07b4662cfd559ee51075032a9f253cfcf716a766.
+  created_at: 2026-12-10T04:43:36.968190885Z
+  modified_at: 2026-12-10T04:43:36.968190885Z
+  session_id: 01a25e40abef
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
