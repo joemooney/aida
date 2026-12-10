@@ -752,8 +752,8 @@ aida intent publish
 
 New create and comment writes require a fresh clone enrolled with `--role processor --inbox` and a canonical store in the same Git repository. An unmarked clone can still recover a receipt for a journaled write when local evidence confirms it.
 Every project and store remote, mirror and push hub must resolve to the enrolled URL.
-The second check only gates the receipt. The writer can push before it runs and miss
-a route change. Plain `aida push`, `aida db sync` and other writes remain unchecked.
+The writer's store push waits for the receipt and a third check. If it fails, rerun the same
+process command (a store diverged from the hub needs a manual pull first). Plain `aida push`, `aida db sync` and other writes remain unchecked.
 
 Enrollment copies the reviewed regex policy, including an intentionally empty
 list, into owner-only clone-local state. Re-enrollment is idempotent only for the

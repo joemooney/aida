@@ -539,6 +539,13 @@ pub fn intent_writer_store() -> Option<PathBuf> {
     INTENT_WRITER_STORE.get().cloned()
 }
 
+// trace:STORY-3586 | ai:claude
+pub const INTENT_WRITER_PUBLISH_ENV: &str = "AIDA_INTENT_WRITER_PUBLISH";
+pub static INTENT_WRITER_PUBLISHES: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+pub fn intent_writer_defers() -> bool {
+    intent_writer_store().is_some() && INTENT_WRITER_PUBLISHES.get().is_none()
+}
+
 /// `AIDA_STORE`, classified and unwrapped to `Some(path)` only when usable —
 /// the env-override half of [`detect_distributed_store`], factored out so a
 /// `start`-parameterized caller (like [`resolve_project_root_from`]) can

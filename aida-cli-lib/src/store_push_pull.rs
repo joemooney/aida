@@ -704,6 +704,10 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     };
+    // An intake write child publishes only after its receipt. trace:STORY-3586 | ai:claude
+    if aida_core::store_locate::intent_writer_defers() {
+        return Err("stored locally; publication follows the receipt".into());
+    }
     // The same refusal `git_ops::push_exact` makes: never publish a store
     // holding an embedded repository. trace:BUG-1929 | ai:claude
     if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, &sha) {
@@ -990,6 +994,16 @@ pub(crate) fn maybe_auto_push_store(
             "  {} store auto-push config ignored: {e}",
             "Warning:".yellow().bold()
         ),
+    }
+}
+
+/// The intake publish child's per-write push. trace:STORY-3586 | ai:claude
+pub(crate) fn publish_intent_writer_store(store: &std::path::Path) -> Result<(), String> {
+    let _ = aida_core::store_locate::INTENT_WRITER_PUBLISHES.set(());
+    match read_store_sync_config(store.parent().unwrap_or(store)) {
+        Ok(cfg) if cfg.auto_push != StoreAutoPushMode::PerWrite => Ok(()),
+        Ok(_) => push_store_confirmed(store, "intent process"),
+        Err(e) => Err(format!("{e:#}")),
     }
 }
 
@@ -2161,6 +2175,19 @@ mod bug_1626_push_fresh_state_tests {
 
     fn bare_head(bare: &Path, branch: &str) -> String {
         git(bare, &["rev-parse", &format!("refs/heads/{branch}")])
+    }
+
+    #[test]
+    fn unpinned_store_push_is_not_deferred() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (proj, _, store_bare) = project(tmp.path());
+        let store = proj.join(".aida-store");
+        commit(&store, "story-3586.txt");
+        assert_eq!(super::push_store_confirmed(&store, "t"), Ok(()));
+        assert_eq!(
+            bare_head(&store_bare, "aida-store"),
+            git(&store, &["rev-parse", "HEAD"])
+        );
     }
 
     #[test]

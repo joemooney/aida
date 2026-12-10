@@ -1199,7 +1199,7 @@ fn writer_spawn_failure_allows_normal_retry() {
 
 #[test]
 fn signalled_writer_with_evidence_publishes_receipt() {
-    let script = "#!/bin/sh\nunset AIDA_BIN\n\"$REAL_AIDA\" \"$@\" && kill -KILL $$\n";
+    let script = "#!/bin/sh\nunset AIDA_BIN\n\"$REAL_AIDA\" \"$@\"||exit; [ $# = 0 ]||kill -9 $$\n";
     writer_recovery(script, false);
 }
 
@@ -2010,6 +2010,87 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
         "intent", "process", &comment, "--action", "comment", "--target", target,
     ]));
     assert_ne!(written, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+}
+
+// trace:STORY-3586 | ai:claude
+#[test]
+fn marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal() {
+    let temp = tempfile::tempdir().unwrap();
+    let (hub, sender, home) = (remote(&temp), Fixture::new(), Fixture::new());
+    let (expect, sink) = (temp.path().join("expect"), temp.path().join("sink.git"));
+    let hook = format!("#!/bin/sh\nc=$(cat {expect:?})\nwhile read o n r; do [ $r = refs/heads/aida-store ] || continue\nfor b in $(git for-each-ref --format='%(refname)' 'refs/heads/aida-feedback-receipts-*'); do git cat-file -e $b:receipts/$c.json 2>/dev/null && continue 2; done; exit 1; done\n");
+    let hook_path = hub.join("hooks/pre-receive");
+    fs::write(&hook_path, hook).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(hook_path, fs::Permissions::from_mode(0o700)).unwrap();
+    good(&enroll_writer(&sender, &hub, false));
+    init_fixture_store(&home);
+    let store = home.root.join(".aida-store");
+    home.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    let config = home.root.join(".aida/config.toml");
+    let manual = fs::read_to_string(&config).unwrap();
+    fs::write(&config, manual.replace("\"manual\"", "\"per-write\"")).unwrap();
+    good(&enroll_with_inbox(&home, &hub, true, true));
+    let private = aida_core::transport_policy::Private::open(&home.root.join(".git/aida-intake"));
+    let (private, checksum) = (private.unwrap(), sender.note("Synthetic deferred write"));
+    good(&sender.publish());
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let name = format!("operation-{checksum}.json");
+    let hub_store = || git(&hub, &["for-each-ref", "refs/heads/aida-store"]);
+    // The hub refuses the store push once; then v2, unmarked, then v3 recovery.
+    fs::write(&expect, "refused").unwrap();
+    let failed = home.run(&args);
+    bad(&failed, "store publication pending");
+    assert!(failed.stdout.is_empty() && hub_store().is_empty());
+    let v3 = String::from_utf8(private.read(&name).unwrap().unwrap()).unwrap();
+    let pending = [
+        "intent",
+        "process",
+        &checksum,
+        "--action",
+        "pending",
+        "--reconcile",
+    ];
+    bad(&home.run(&pending), "Publication pending");
+    let profile = private.read("profile.json").unwrap().unwrap();
+    let mut unmarked: Value = serde_json::from_slice(&profile).unwrap();
+    unmarked.as_object_mut().unwrap().remove("inbox").unwrap();
+    fs::write(&expect, &checksum).unwrap();
+    for (journal, marks) in [
+        (v3.clone(), serde_json::to_vec(&unmarked).unwrap()),
+        (v3.replace(":3,", ":2,"), profile),
+    ] {
+        private.write(&name, journal.as_bytes()).unwrap();
+        private.write("profile.json", &marks).unwrap();
+        good(&home.run(&args));
+        assert!(hub_store().is_empty() && private.read(&name).unwrap().is_none());
+    }
+    private.write(&name, v3.as_bytes()).unwrap();
+    let sink_url = sink.to_str().unwrap();
+    git(temp.path(), &["init", "--bare", "-q", sink_url]);
+    git(&sink, &["remote", "add", "origin", sink_url]);
+    let mut recover = home.cmd(&args);
+    recover.env("GIT_DIR", &sink).env("GIT_WORK_TREE", &store);
+    good(&recover.output().unwrap());
+    let tip = git(&store, &["rev-parse", "HEAD"]);
+    assert_eq!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    assert!(git(&sink, &["for-each-ref"]).is_empty() && private.read(&name).unwrap().is_none());
+    let marked = git(&hub, &["grep", "-l", "intake-op:", "aida-store"]);
+    assert_eq!(marked.lines().count(), 1);
+    // A hub receipt alone, or a hand-set flag without the pinned writer, never publishes.
+    fs::write(store.join("unrelated.txt"), "x").unwrap();
+    good(&home.run(&args));
+    let mut flagged = home.cmd(&args);
+    flagged.env("AIDA_INTENT_WRITER_PUBLISH", "1");
+    bad(&flagged.output().unwrap(), "checked store");
+    assert_eq!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    assert!(git(&store, &["status", "--short"]).contains("unrelated.txt"));
+    // A fresh write reaches the hub only once its receipt is there (pre-receive hook).
+    let second = sender.note("Synthetic ordered write");
+    good(&sender.publish());
+    fs::write(&expect, &second).unwrap();
+    good(&home.run(&["intent", "process", &second, "--action", "create"]));
+    assert_ne!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
 }
 
 fn init_fixture_store(home: &Fixture) {

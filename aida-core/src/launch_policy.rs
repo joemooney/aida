@@ -327,6 +327,7 @@ pub(crate) fn discard_intake_lock(command: &mut std::process::Command) {
         .and_then(|s| s.parse::<i32>().ok());
     command.env_remove("AIDA_INTENT_WRITER_FD");
     command.env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV);
+    command.env_remove(crate::store_locate::INTENT_WRITER_PUBLISH_ENV); // trace:STORY-3586 | ai:claude
     if let Some(fd) = fd.filter(|fd| *fd >= 3) {
         // SAFETY: only fcntl runs in the child before exec.
         unsafe {
@@ -376,6 +377,16 @@ pub(crate) fn configure_store_gc_child(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn publish_flag_is_stripped_for_grandchildren() {
+        let flag = std::ffi::OsStr::new(crate::store_locate::INTENT_WRITER_PUBLISH_ENV);
+        let stripped = |c: &std::process::Command| c.get_envs().any(|e| e == (flag, None));
+        let mut background = std::process::Command::new("true");
+        discard_intake_lock(&mut background);
+        let git = crate::git_ops::host_git_command(tempfile::tempdir().unwrap().path());
+        assert!(stripped(&background) && stripped(&git));
+    }
 
     // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
     #[cfg(feature = "native")]

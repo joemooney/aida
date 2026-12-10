@@ -51,9 +51,9 @@ pub(crate) enum IntakeCommand {
         /// Opt into per-writer histories (omitting this preserves legacy enrollment).
         #[clap(long, value_enum)]
         role: Option<IntakeRole>,
-        /// Mark a fresh processor clone for create/comment. The post-write check
-        /// only gates the receipt: a child push can precede it and miss a URL
-        /// change. Plain aida push, aida db sync and other writes are unchecked.
+        /// Mark a fresh processor clone for create/comment. The store push waits for the receipt
+        /// and then a recheck that each push URL is still the enrolled one. Plain aida push, aida
+        /// db sync and other writes are unchecked.
         #[clap(long, requires = "role")]
         inbox: bool,
         /// Stable opaque writer ID; defaults to WORK binding or a clone-local UUID.
@@ -1295,6 +1295,34 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
     ))
 }
 
+/// The writer and the publish child. trace:STORY-3586 | ai:claude
+fn writer_command(lock: &fs::File, store: &Path) -> Command {
+    let mut cmd = Command::new(crate::resolve_aida_exe());
+    for key in GIT_DIRECTORY_SELECTORS {
+        cmd.env_remove(key);
+    }
+    aida_core::launch_policy::inherit_intake_lock(&mut cmd, lock);
+    let (ceiling_key, ceiling_value) = crate::bg_wait_ceiling_env(None);
+    cmd.env_remove("AIDA_STORE")
+        .env(aida_core::store_locate::INTENT_WRITER_STORE_ENV, store)
+        .env("AIDA_HEADLESS", "1")
+        .envs(crate::headless_wait_envs(ceiling_key, &ceiling_value));
+    cmd
+}
+
+fn publish_after_receipt(intake: &Intake, journal: &Journal) -> Result<()> {
+    const PENDING: &str = "Receipt recorded; store publication pending; rerun the same process command once the store push can succeed";
+    check_inbox_urls(&intake.profile.remote, &journal.store).context(PENDING)?;
+    let mut cmd = writer_command(intake.message_lock.as_ref().unwrap(), &journal.store);
+    cmd.env(aida_core::store_locate::INTENT_WRITER_PUBLISH_ENV, "1");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let (status, _, stderr) =
+        transport_process::bounded_with_stderr(cmd, &[], CAP, deadline).context(PENDING)?;
+    eprint!("{}", String::from_utf8_lossy(&stderr));
+    anyhow::ensure!(status.success(), "{PENDING}");
+    Ok(())
+}
+
 fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
     let path = canonical_store_path()?;
     let backend = aida_core::GitBackend::new(&path)?;
@@ -1427,9 +1455,10 @@ fn process(
         // A receipt may have won a concurrent publication, or cleanup may
         // have crashed after our own push. Never hide a confirmed local write.
         // trace:TASK-3096 | ai:codex
+        let mut held = None;
         if let Some(bytes) = intake.private.read(&journal_name)? {
             let journal: Journal = serde_json::from_slice(&bytes)?;
-            if !matches!(journal.version, 1 | 2)
+            if !(1..=3).contains(&journal.version)
                 || journal.checksum != checksum
                 || !matches!(journal.action, Action::Create | Action::Comment)
                 || (journal.action == Action::Comment) != journal.target.is_some()
@@ -1438,8 +1467,8 @@ fn process(
                 bail!("Invalid processing journal; inspect manually");
             }
             legacy_reconcile_notice(&journal, reconcile);
-            match evidence(&journal)? {
-                None if reconcile => {}
+            let confirmed = match evidence(&journal)? {
+                None if reconcile => false,
                 None => bail!("Receipt exists but local operation evidence is missing; journal retained for manual reconciliation; rerun with --reconcile after confirming the old writer stopped"),
                 Some(destination) => {
                     if receipt.operation != journal.operation
@@ -1453,11 +1482,21 @@ fn process(
                             .friendly_id();
                         bail!("Orphaned duplicate spec write {spec} ({destination}): published receipt belongs to another operation; journal retained for operator reconciliation");
                     }
+                    true
                 }
+            };
+            // A deferred write keeps its journal until published. trace:STORY-3586 | ai:claude
+            if confirmed && journal.version == 3 && intake.profile.inbox {
+                held = Some(journal);
+            } else {
+                intake.private.remove(&journal_name)?;
             }
-            intake.private.remove(&journal_name)?;
         }
         if reconcile && action == Action::Pending {
+            anyhow::ensure!(
+                held.is_none(),
+                "Publication pending; rerun the original action"
+            );
             print_receipt(&receipt, json)?;
             return Ok(());
         }
@@ -1473,13 +1512,17 @@ fn process(
                 bail!("Observation already processed for another destination");
             }
         }
+        if let Some(journal) = held {
+            publish_after_receipt(intake, &journal)?;
+            intake.private.remove(&journal_name)?;
+        }
         print_receipt(&receipt, json)?;
         return Ok(());
     }
     if reconcile && !unmarked {
         if let Some(bytes) = intake.private.read(&journal_name)? {
             let journal: Journal = serde_json::from_slice(&bytes)?;
-            if !matches!(journal.version, 1 | 2)
+            if !(1..=3).contains(&journal.version)
                 || journal.checksum != checksum
                 || !matches!(journal.action, Action::Create | Action::Comment)
                 || (journal.action == Action::Comment) != journal.target.is_some()
@@ -1510,6 +1553,7 @@ fn process(
         return Ok(());
     }
     let mut destination = None;
+    let mut written = None;
     let mut operation = uuid::Uuid::new_v4().to_string();
     if matches!(action, Action::Create | Action::Comment) {
         let store_path = canonical_store_path()?;
@@ -1530,7 +1574,7 @@ fn process(
         let existing = intake.private.read(&journal_name)?;
         let journal = if let Some(bytes) = &existing {
             let journal: Journal = serde_json::from_slice(bytes)?;
-            if !matches!(journal.version, 1 | 2)
+            if !(1..=3).contains(&journal.version)
                 || journal.checksum != checksum
                 || journal.action != action
                 || journal.target != target
@@ -1547,7 +1591,7 @@ fn process(
                 "Spec writer cannot accept a NUL in the title; retry is available"
             );
             let journal = Journal {
-                version: 2,
+                version: 3,
                 checksum: checksum.into(),
                 action,
                 target,
@@ -1575,22 +1619,7 @@ fn process(
                 .unwrap_or_else(|| marker.clone());
             // Reuse normal CLI authorization and canonical writers, never bypass
             // role, transport, hypothesis or store mutation policy here.
-            let mut cmd = Command::new(crate::resolve_aida_exe());
-            for key in GIT_DIRECTORY_SELECTORS {
-                cmd.env_remove(key);
-            }
-            aida_core::launch_policy::inherit_intake_lock(
-                &mut cmd,
-                intake.message_lock.as_ref().unwrap(),
-            );
-            let (ceiling_key, ceiling_value) = crate::bg_wait_ceiling_env(None);
-            cmd.env_remove("AIDA_STORE")
-                .env(
-                    aida_core::store_locate::INTENT_WRITER_STORE_ENV,
-                    &journal.store,
-                )
-                .env("AIDA_HEADLESS", "1")
-                .envs(crate::headless_wait_envs(ceiling_key, &ceiling_value));
+            let mut cmd = writer_command(intake.message_lock.as_ref().unwrap(), &journal.store);
             let body;
             if action == Action::Create {
                 cmd.arg("add").arg(format!("--title={}", title)).args([
@@ -1655,6 +1684,7 @@ fn process(
         if intake.profile.inbox {
             check_inbox_urls(&intake.profile.remote, &journal.store)?;
         }
+        written = Some(journal);
     } else if intake.private.read(&journal_name)?.is_some() {
         bail!("Unresolved spec write; cannot dismiss before reconciliation");
     }
@@ -1680,6 +1710,10 @@ fn process(
             anyhow::anyhow!("{recovery}: {error:#}")
         })?;
     // Receipt is durable before journal cleanup; retry after either crash is safe.
+    // A deferred write publishes only now. trace:STORY-3586 | ai:claude
+    if let Some(journal) = written.filter(|j| j.version == 3 && intake.profile.inbox) {
+        publish_after_receipt(intake, &journal)?;
+    }
     intake.private.remove(&journal_name)?;
     print_receipt(&receipt, json)?;
     Ok(())
@@ -1894,4 +1928,18 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
         } => process(&intake, checksum, *action, target, *reconcile, json)?,
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod story_3586_tests {
+    #[test]
+    fn writer_command_strips_selectors_and_pins_the_store() {
+        let cmd = super::writer_command(&tempfile::tempfile().unwrap(), "/s".as_ref());
+        let env: std::collections::HashMap<_, _> = cmd.get_envs().collect();
+        for key in super::GIT_DIRECTORY_SELECTORS.iter().chain(&["AIDA_STORE"]) {
+            assert_eq!(env[std::ffi::OsStr::new(key)], None, "{key}");
+        }
+        let pinned = env[std::ffi::OsStr::new("AIDA_INTENT_WRITER_STORE")];
+        assert_eq!(pinned, Some(std::ffi::OsStr::new("/s")));
+    }
 }

@@ -156,6 +156,16 @@ pub fn main_entry() {
         eprintln!("Error: {error:#}");
         std::process::exit(1);
     }
+    // The publish child needs the pin and no arguments. trace:STORY-3586 | ai:claude
+    if environment.get("AIDA_INTENT_WRITER_PUBLISH").is_some() {
+        let pin = aida_core::store_locate::intent_writer_store().filter(|_| argv.len() == 1);
+        let pin = pin.ok_or_else(|| "Intake publication requires the checked store".into());
+        if let Err(e) = pin.and_then(|s| crate::store_push_pull::publish_intent_writer_store(&s)) {
+            eprintln!("Error: {e}");
+            std::process::exit(1);
+        }
+        std::process::exit(0);
+    }
     // Local observation data must never enter identity/store/telemetry setup.
     // trace:STORY-2479 | ai:codex
     if let Some(result) = crate::observation_envelope::local_entry() {

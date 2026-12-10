@@ -191,6 +191,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(cwd)
         .env_remove(crate::store_locate::INTENT_WRITER_STORE_ENV)
+        .env_remove(crate::store_locate::INTENT_WRITER_PUBLISH_ENV) // trace:STORY-3586 | ai:claude
         .args(host_git_hardening_with(cwd, store_hooks.as_ref()))
         .args(transaction_git_config());
     // Every commit an aida build makes in a store tree carries the store
