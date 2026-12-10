@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T11:35:06.799585445Z
+modified_at: 2026-12-10T12:17:50.909127514Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -881,6 +881,20 @@ comments:
   modified_at: 2026-12-10T11:06:22.624605995Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fe3-713d-7740-946e-5d0712ec47c7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 973d00d88ea (PR 5642, S1b-1'', supersedes the closed PR 5631).
+    Acceptance evidence: [behavioral-test] retains() returns true for any decoded backslash in an additive or legacy layer value. It does so before the lookup, regardless of its outcome, as main does. Table rows: lowerdir+=<p>/a:b\134c (direct) RETAIN. The legacy a\134:b\134\134c row RETAIN. Replaced-link rows lowerdir+=/datadir+=<p>/r\134ep (a symlink into the candidate at setup, then a real disjoint dir) RETAIN. Backslash-free control lowerdir+=<p>/other stays false. The malformed-escape rejection is unchanged.
+    Must-fail: (a) cbc1725c75e's lookup-dependent code under the new table fails on the r\134ep rows (and the a:b rows). (b) Without the pre-lookup check, the a:b\134c row fails, along with every backslash row. The file was restored byte for byte. Pastes are in the PR body.
+    Probes: fail-open: the new check only adds a 'true' path. open_layer loses its escaped parameter, and escaped values never reach it now. Multiplicity: one flagged layer retains the whole mount, as main's None does. Upper/work with a backslash were already None. Still dead code (#[allow(dead_code)], no caller).
+    Gates: layers::tests 2 ok; fmt; ratchets --only-set; make check-ci-fast 48 gates ok; aida-ci-guards 56 ok; story_1888/1728 80 ok; structural guards OK.
+    Residual: more overlays are kept (any backslash-spelled layer), which is deliberate (doubt retains).
+  created_at: 2026-12-10T12:17:50.909127514Z
+  modified_at: 2026-12-10T12:17:50.909127514Z
+  session_id: 01a25fbc198b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
