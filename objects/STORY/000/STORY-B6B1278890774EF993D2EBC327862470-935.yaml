@@ -14,12 +14,12 @@ description: |
   - AC2: Default sort places hotspots first (Confirmed findings desc -> High findings desc -> Total churn desc -> Path asc); clicking column headers toggles sorting by File, Findings, Added, Deleted, or Churn.
   - AC3: Includes a summary header (`N files · +X / -Y · A added · M modified · D deleted · R renamed`) and a Totals footer row, respecting the active search and "With Findings" filters.
   - AC4: Clicking any row opens that file's diff in the right pane; all file paths and rename labels are safely HTML-escaped.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T13:05:59.855258929Z
+modified_at: 2026-12-10T13:15:03.876146574Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -35,7 +35,6 @@ tags:
 - deferred-comment:finding-hash:e9786c85
 - deferred-comment:finding-hash:f1b4a989
 - deferred-comment:finding-hash:fa4a2d87
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -481,6 +480,19 @@ history:
   timestamp: 2026-12-10T13:05:50.646155212Z
   session_id: 01a25fe59576
   changes: []
+- id: 01a26017-d33d-72c3-b31f-7b416ab34c60
+  author: aida-auto-bump
+  timestamp: 2026-12-10T13:15:03.869007851Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26017-d344-72e0-8962-4188896e66cb
+  timestamp: 2026-12-10T13:15:03.876145038Z
+  agent: aida
+  commit_sha: 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7
+  summary: Completed via merge 7e7d37c4
 execution_mode: drain
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
@@ -489,3 +501,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4ad3c778831
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T13:15:03.869001349Z
+  completion_sha: 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7
