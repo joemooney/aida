@@ -14,12 +14,12 @@ description: |
   - AC2: Default sort places hotspots first (Confirmed findings desc -> High findings desc -> Total churn desc -> Path asc); clicking column headers toggles sorting by File, Findings, Added, Deleted, or Churn.
   - AC3: Includes a summary header (`N files · +X / -Y · A added · M modified · D deleted · R renamed`) and a Totals footer row, respecting the active search and "With Findings" filters.
   - AC4: Clicking any row opens that file's diff in the right pane; all file paths and rename labels are safely HTML-escaped.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T08:38:34.141242393Z
+modified_at: 2026-12-10T09:33:05.051895301Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -154,6 +154,13 @@ history:
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a25f4c-989b-71b0-b687-fd7f3a3d5365
+  author: aida-session-start
+  timestamp: 2026-12-10T09:33:05.051893139Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
