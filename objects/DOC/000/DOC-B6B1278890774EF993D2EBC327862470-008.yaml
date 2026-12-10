@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:36:52.711271792Z
+modified_at: 2026-12-10T13:39:22.348011774Z
 req_type: Doc
 tags:
 - benchmark
@@ -718,6 +718,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 06:50 MST (PR #5646 CR at 27c8e1017bb, 12-06 fast-landing rules): ONE fix round, integration seat. Blocking: 807f1108 (judge model id gpt-6.1-terra-aws is a wrong fact and a work-environment residue; use gpt-6.2-sol and state the judge must match the baseline) and 5eac6e05 (contradictory PR counts; reconcile to one set). In the same round, cheap and doc-only: c36faa88 (list the exact provenance.json keys) and 9bbbd525 (say where run_exp_v2.py and the roster json come from, or mark them as reference-machine-only). After that round it lands on an approving delta review; no second round.'
   created_at: 2026-12-10T13:36:52.711271792Z
   modified_at: 2026-12-10T13:36:52.711271792Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2602e-1530-7701-8f45-13cd7b021d55
+  author: joe
+  content: 'ADVISOR CORRECTION 06:52 MST: my 06:50 ruling omitted the review''s only P1 (Step 8c published 46 unsalted SHA-256 fingerprints of nwo#pr; hashing the public manifest reverses them, revealing the sealed baseline-14 holdout and the blind-four set). The integration seat''s fix (drop the list, keep the formula, list travels privately) is ADOPTED. Land by squash so 27c8e1017bb stays out of integration and main history. The commit remains reachable at refs/pull/5646/head; a GitHub purge and whether to re-seal the holdout are on Joe''s morning list (operator decision).'
+  created_at: 2026-12-10T13:39:22.348011774Z
+  modified_at: 2026-12-10T13:39:22.348011774Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
