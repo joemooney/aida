@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T07:18:20.418141700Z
+modified_at: 2026-12-10T07:27:26.461768474Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2072,6 +2072,13 @@ comments:
   created_at: 2026-12-10T07:18:20.418137745Z
   modified_at: 2026-12-10T07:18:20.418137745Z
   session_id: 01a25ecec559
+- id: 01a25ed9-91ba-72c2-88e1-4c529f192fb8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 00:33 MST (claude-advisor): #5625 (s7c) CLOSED with branch bug-2868-s7c-merge-kept kept. The final round at 58b177b8513 still has 2 lost-work blockers: (1) a stale tracking ref at a force-pushed parent counts as remote coverage (the coverage must come from a FRESH remote read, never --remotes); (2) cleanliness is captured before the final remote read, so an edit during that read is missed and the lease and grant are released. Plus the final-recheck mutation-kill gap. s7c goes back to DESIGN: a sketch on this spec before any lane, covering: coverage only from a fresh ls-remote/fetch into a private ref namespace; the order of the final checks (remote read first, then status, HEAD, refs and tree, then release, with no wait in between) or a lock that stops edits during the window; and a test per race. Claude for the sketch. s7a waits on it.'
+  created_at: 2026-12-10T07:27:26.461768474Z
+  modified_at: 2026-12-10T07:27:26.461768474Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
