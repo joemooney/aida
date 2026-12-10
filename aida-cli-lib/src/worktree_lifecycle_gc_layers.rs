@@ -33,10 +33,18 @@ impl Chain {
 /// `lowerdir=` escape spelled it; `None` when there are none or any value is
 /// malformed. Values are mountinfo-decoded first. `lowerdir+=`/`datadir+=` are
 /// literal; the kernel unescapes `upperdir=`/`workdir=` (mountinfo shows the
-/// escaped spelling), so a backslash there is doubt and retains.
+/// escaped spelling), so a backslash there is doubt and retains. A layer key
+/// with no `=` is malformed, whatever the other options say.
 pub(super) fn layers(options: &[u8]) -> Option<Vec<(PathBuf, bool)>> {
     let mut out = Vec::new();
     for option in options.split(|&b| b == b',') {
+        // trace:TASK-3793 | ai:claude
+        if matches!(
+            option,
+            b"lowerdir" | b"lowerdir+" | b"datadir+" | b"upperdir" | b"workdir"
+        ) {
+            return None;
+        }
         let legacy = option.strip_prefix(b"lowerdir=");
         let single = ["upperdir=", "workdir=", "lowerdir+=", "datadir+="]
             .iter()
@@ -267,7 +275,8 @@ mod tests {
         assert_eq!(layers(additive).unwrap(), want, "GRAMMAR: additive literal");
         let bad = "lowerdir= lowerdir=:/x lowerdir=/x: lowerdir=/x:::/y lowerdir=/x::/d:/r \
             lowerdir=/x\\134 lowerdir=/a\\072b lowerdir=rel upperdir= upperdir=rel rw,xino=off \
-            upperdir=/u\\134v workdir=/w\\134";
+            upperdir=/u\\134v workdir=/w\\134 lowerdir,upperdir=/tmp/other,workdir=/tmp/work \
+            upperdir,lowerdir=/x workdir,lowerdir=/x lowerdir+,lowerdir=/x datadir+,lowerdir=/x";
         for bad in bad.split_whitespace() {
             assert!(layers(bad.as_bytes()).is_none(), "GRAMMAR: {bad} accepted");
         }
@@ -283,13 +292,15 @@ mod tests {
         {
             std::fs::create_dir_all(t.join(dir)).unwrap();
         }
-        let pr = t.join("pr"); // a process root holding a disjoint `dang` dir
+        let pr = t.join("pr"); // a process root holding disjoint `dang` and `id/lower`
+        let cpr = cand.join("pr"); // a process root inside the candidate holding `other`
+        let rel = t.strip_prefix("/").unwrap();
         let lit = ["ns/lane-overlay/i\\d/lower", "ns/lane-overlay/id/sub"];
-        for dir in lit
-            .map(|d| t.join(d))
-            .into_iter()
-            .chain([pr.join(t.strip_prefix("/").unwrap()).join("dang")])
-        {
+        for dir in lit.map(|d| t.join(d)).into_iter().chain([
+            pr.join(rel).join("dang"),
+            pr.join(rel).join("ns/lane-overlay/id/lower"),
+            cpr.join(rel).join("other"),
+        ]) {
             std::fs::create_dir_all(dir).unwrap();
         }
         use std::os::unix::fs::symlink as link;
@@ -335,6 +346,9 @@ mod tests {
             (format!("workdir={p}/other"), Some(&ns), false),
             ("workdir=/elsewhere".into(), Some(&ns), false), // only in the process root
             (format!("workdir={p}/other"), Some(&t.join("no-root")), true),
+            // DUAL: both roots resolve; one copy overlaps, the other is disjoint.
+            (format!("workdir={p}/other"), Some(&cpr), true), // host disjoint first
+            (format!("workdir={lo}/id/lower"), Some(&pr), true), // process root disjoint
         ] {
             let root = root.map(PathBuf::as_path);
             let got = retains(&overlay(&opts), &chain, root);
