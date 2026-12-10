@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-10T22:42:00.079372947Z
+modified_at: 2026-12-10T22:45:36.318003252Z
 req_type: Bug
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
@@ -87,6 +87,13 @@ comments:
   created_at: 2026-12-10T22:42:00.079372947Z
   modified_at: 2026-12-10T22:42:00.079372947Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26222-2c76-7371-b228-410d1b45e5b6
+  author: joe
+  content: 'Note from the integration seat (advisor agreed, no separate spec): the legacy storage path ''aida edit --interactive'' (edit_requirement_interactive, requirements_cli.rs ~2100) sets Completed without the acceptance-criteria check. Not part of this spec''s brief.'
+  created_at: 2026-12-10T22:45:36.318003252Z
+  modified_at: 2026-12-10T22:45:36.318003252Z
+  session_id: 01a2621b-71b8-76f2-9580-418c686bc6f0
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
