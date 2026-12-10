@@ -1,0 +1,21 @@
+{
+  "id": "30cdc97a-992d-4cf5-9dcc-4b5d579f6722",
+  "thread_id": "30cdc97a-992d-4cf5-9dcc-4b5d579f6722",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796863476983,
+  "body": "pushed: #5610 @755453556a3 (BUG-2911 r3 FINAL lane ENDED 17:44). Round 71 lines (cap 90), PR +465 -4 (cap 520), fast gate pass, ci-guards + gate_paths/registry + 9 bug_2911 tests rc=0. Ready for review. Slice 2 waits for #5610 to land or close.\n",
+  "subject": "pushed: #5610 @755453556a3",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:92245df728b7757bd92838c728b7aa548e6d27d930c0be3bc8eaf0796ea60d0f"
+}
