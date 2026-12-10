@@ -12,12 +12,12 @@ description: |-
      - If the retry also returns malformed JSON and `N > 1`, bisect the chunk in half (bounded recursion depth, e.g. down to a minimum chunk size of 1–2 findings) so one malformed item never abandons 79 sibling findings.
   2. Add an explicit `--resume-challenger <finder-json>` (or equivalent) mode on `aida review prepare` that runs Pass-2 Challenger against a previously saved Finder JSON bundle without re-running Pass-1 Finder (preserving exact base/head/exclusion/confinement checks).
   3. Unit tests cover: (a) malformed JSON chunk recovered on single retry, (b) persistently malformed chunk bisected so valid half is confirmed/refuted while only the failing sub-chunk stays unchallenged, and (c) Challenger-only resume preserving all confinement and exclusion guarantees.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T14:14:57.713710587Z
+modified_at: 2026-12-10T14:16:14.725287992Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -973,6 +973,13 @@ comments:
   modified_at: 2026-12-10T14:14:57.713710587Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2604f-d685-7261-b5cf-cf13d4c8b573
+  author: lane-recovery
+  content: Reference merge `0b784fd36b978f443e1bbfd05233e76d1351aeae` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T14:16:14.725273772Z
+  modified_at: 2026-12-10T14:16:14.725273772Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
@@ -1111,6 +1118,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2604f-d685-7261-b5cf-cf2d466b096a
+  author: lane-recovery
+  timestamp: 2026-12-10T14:16:14.725287929Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main
