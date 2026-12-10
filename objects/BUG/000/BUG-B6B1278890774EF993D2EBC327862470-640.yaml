@@ -867,6 +867,18 @@ comments:
   created_at: 2026-12-10T17:00:02.553498683Z
   modified_at: 2026-12-10T17:00:02.553498683Z
   session_id: 01a260e439e3
+- id: 01a260eb-f925-7832-8334-d3d075939b81
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 19d295d7586 (PR 5652, s2 micro r2, test-only).
+    Acceptance evidence: launch-table rows run.sh->/bin/bash (no args) and run.sh->/usr/bin/true (args, outside roots) are each the sole killer of one half of the resolved-program refusal in claude_config_deny_paths. Must-fails: (a) drop !interpreter_name -> /bin/bash row red; (b) drop (!args || inside) -> /usr/bin/true row red; source restored. Grammar table gains /bin/bash and /opt/tool x.sh. Note: the parse-level checks were already killed by the earlier /usr/bin/env and /usr/local/bin/tool x rows.
+    Gates: check-ci-fast rc=0 (48 gates); aida-ci-guards 56 ok; story_1888/1728 80 ok; fmt clean. Targeted bug_2911+contained_boundary filter: two runs, rc=101 both; every BUG-2911 test passed in run 1; run 1 failed only bug_2381 (lane sandbox); run 2 also failed bug_2911_settings_json_denied_even_when_missing (untouched; host cargo-slots grant differed between its two launches).
+    Residual: review finding 2 (unquoted placeholder with IFS whitespace in root) not addressed in this test-only round; follow-up per reviewer.
+  created_at: 2026-12-10T17:06:47.205200078Z
+  modified_at: 2026-12-10T17:06:47.205200078Z
+  session_id: 01a260c4821e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
