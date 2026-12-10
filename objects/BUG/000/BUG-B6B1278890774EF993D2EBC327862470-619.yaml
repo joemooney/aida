@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:16:07.513613452Z
+modified_at: 2026-12-10T08:17:14.412866874Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -278,6 +278,12 @@ comments:
   content: Implementer push 594a715c2963 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-10T08:15:35.834663939Z
   modified_at: 2026-12-10T08:15:35.834663939Z
+  session_id: 01a25ee5cd3a
+- id: 01a25f07-28ac-7cf1-abe6-5167923dbc53
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2871-ratchet-watch` at head `594a715c2963d8d9f5672095ca3285fd4c8df862`.'
+  created_at: 2026-12-10T08:17:14.412862305Z
+  modified_at: 2026-12-10T08:17:14.412862305Z
   session_id: 01a25ee5cd3a
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
