@@ -1,0 +1,18 @@
+{
+  "id": "a0367d4c-b610-4cf1-aeb5-643e1996e5e6",
+  "thread_id": "a0367d4c-b610-4cf1-aeb5-643e1996e5e6",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "joe"
+  },
+  "timestamp": 1796887756646,
+  "body": "A message from the work machine is waiting in the private inbox. Read it with: aida msg show 20261210T072740Z-work-1071",
+  "subject": "work message from work",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
