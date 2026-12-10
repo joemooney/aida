@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T10:10:42.169522693Z
+modified_at: 2026-12-10T10:14:19.876751878Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -26,12 +26,16 @@ tags:
 - deferred-comment:finding-hash:20ee8928
 - deferred-comment:finding-hash:283fd4ec
 - deferred-comment:finding-hash:29d5c0a8
+- deferred-comment:finding-hash:3029e3c5
 - deferred-comment:finding-hash:31ccef8f
+- deferred-comment:finding-hash:393e288d
 - deferred-comment:finding-hash:3f4e3bde
 - deferred-comment:finding-hash:45507fcb
 - deferred-comment:finding-hash:46b7106b
 - deferred-comment:finding-hash:569d3682
 - deferred-comment:finding-hash:587e12c7
+- deferred-comment:finding-hash:5e054a9e
+- deferred-comment:finding-hash:6e01c0b3
 - deferred-comment:finding-hash:6f91c341
 - deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
@@ -832,6 +836,54 @@ comments:
   created_at: 2026-12-10T10:10:42.169519097Z
   modified_at: 2026-12-10T10:10:42.169519097Z
   session_id: 01a25f3f4231
+- id: 01a25f72-5a63-7de2-b242-a1ea4b8d3588
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e01c0b3
+
+    from-review:PR-5636
+    Reviewed sha: 3f7041379f42e20e96c549cd39cf57cc22c99556
+
+    BUG-2904 — Deferred absolute cutoff follow-up, already tracked as 283fd4ec. AC1(a) says the repair is bounded within the existing per-chunk timeout/attempt budget. At review_prepare.rs:5565–5584, a malformed initial response with 50 ms remaining can admit a repair whose runner preparation takes 200 ms. launch/review_runner.rs:676–689, 778–819 starts the relative countdown after preparation, spawn and pipe setup. The repair can therefore launch and finish after the original cutoff. Carry the absolute deadline into runner preparation, spawn admission and result acceptance, and exercise a fixture that exhausts the allowance during preparation.
+  created_at: 2026-12-10T10:14:19.491323931Z
+  modified_at: 2026-12-10T10:14:19.491323931Z
+  session_id: 01a25f6f8049
+- id: 01a25f72-5ae3-7563-8662-63edd0c375eb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3029e3c5
+
+    from-review:PR-5636
+    Reviewed sha: 3f7041379f42e20e96c549cd39cf57cc22c99556
+
+    BUG-2904 — Cover the bounded transient retry at aida-cli-lib/src/review_prepare.rs:3746–3764 and 5565–5584. The new allowance test drives successful runner exits with malformed stdout, so it never enters the transient nonzero-exit branch. The existing transient fixture calls the unbounded wrapper. Add a Challenger fixture with a retryable nonzero exit and insufficient time for its backoff, then assert that it launches once and retains the unresolved rows. Also assert that a retry with time left receives the reduced allowance.
+  created_at: 2026-12-10T10:14:19.619623839Z
+  modified_at: 2026-12-10T10:14:19.619623839Z
+  session_id: 01a25f6f8049
+- id: 01a25f72-5b64-7772-a41e-590314642006
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e054a9e
+
+    from-review:PR-5636
+    Reviewed sha: 3f7041379f42e20e96c549cd39cf57cc22c99556
+
+    BUG-2904 — Remove scheduler sensitivity from the new allowance fixture at aida-cli-lib/src/review_prepare.rs:10372–10385. Its fake clock fixes the last split's allowance at 200 ms, but that duration is passed to the real subprocess polling loop for a shell fixture that pipes through several programs. If the final child takes over 200 ms under CI load, the row assertion fails before the fake-clock assertions despite correct allowance arithmetic. Assert the exact durations with a fake runner or use larger real subprocess margins while preserving the equivalent fake-clock checks.
+  created_at: 2026-12-10T10:14:19.748046659Z
+  modified_at: 2026-12-10T10:14:19.748046659Z
+  session_id: 01a25f6f8049
+- id: 01a25f72-5be4-7e83-bd0c-df8d0725344a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:393e288d
+
+    from-review:PR-5636
+    Reviewed sha: 3f7041379f42e20e96c549cd39cf57cc22c99556
+
+    BUG-2904 — Report fractional timeout allowances accurately. The new Challenger path at aida-cli-lib/src/review_prepare.rs:5579–5584 can legitimately pass a remaining duration below one second. A runner that times out on a 200 ms split is then reported as exceeding a 0s deadline because launch/review_runner.rs:886 truncates the duration. Preserve a fractional unit in the timeout diagnostic so the partial report explains what happened.
+  created_at: 2026-12-10T10:14:19.876748467Z
+  modified_at: 2026-12-10T10:14:19.876748467Z
+  session_id: 01a25f6f8049
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
