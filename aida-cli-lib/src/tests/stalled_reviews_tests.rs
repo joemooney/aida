@@ -4,18 +4,17 @@ use super::*;
 #[test]
 fn story_3095_stalled_review_cases() {
     use VerdictKind::{Approved, RequestChanges};
-    let classify = |kind, head, queued, green, train, late| {
-        stall(kind, Some("abc0123456"), head, queued, green, train, late)
+    let classify = |kind, head, queued, train, late| {
+        stall(kind, Some("abc0123456"), head, queued, train, late)
     };
-    assert!(classify(RequestChanges, "abc0123456", false, false, false, false).is_none());
-    assert!(classify(RequestChanges, "abc0123456", true, false, false, true).is_none());
-    assert!(classify(RequestChanges, "abc0123456ff", false, false, false, true).is_none());
-    assert!(classify(RequestChanges, "def0123456", false, false, false, true).is_none());
-    assert!(classify(Approved, "abc0123456", false, true, false, true).is_some());
-    assert!(classify(Approved, "abc0123456", false, true, true, true).is_none());
-    assert!(classify(Approved, "abc0123456", false, false, false, true).is_none());
-    assert!(classify(Approved, "abc0123456", false, true, false, false).is_none());
-    assert!(classify(RequestChanges, "abc0123456", false, false, false, true).is_some());
+    assert!(classify(RequestChanges, "abc0123456", false, false, false).is_none());
+    assert!(classify(RequestChanges, "abc0123456", true, false, true).is_none());
+    assert!(classify(RequestChanges, "abc0123456ff", false, false, true).is_none());
+    assert!(classify(RequestChanges, "def0123456", false, false, true).is_none());
+    assert!(classify(Approved, "abc0123456", false, false, true).is_some());
+    assert!(classify(Approved, "abc0123456", false, true, true).is_none());
+    assert!(classify(Approved, "abc0123456", false, false, false).is_none());
+    assert!(classify(RequestChanges, "abc0123456", false, false, true).is_some());
 }
 
 #[test]
@@ -69,19 +68,28 @@ fn read_only_scan(publication_ages: &[i64]) {
     crate::gate::ledger::bindings::bootstrap(root).unwrap();
     let state_entries = std::fs::read_dir(&state).unwrap().count();
     let ledger_entries = std::fs::read_dir(ledger_dir(root)).unwrap().count();
-    let scan_at = |at: DateTime<Utc>| {
+    let scan_pr = |at: DateTime<Utc>, observed_head: &str, ci: serde_json::Value| {
         clock.0.store(at.timestamp() as u64, Relaxed);
         scan_open(&exec, TimeDelta::minutes(60), |_| {
             Ok(vec![serde_json::json!({
-                "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review (STORY-1)",
+                "number":1, "headRefOid":observed_head, "headRefName":"fix",
+                "title":"Fix review (STORY-1)", "statusCheckRollup":ci,
                 "updatedAt": published - TimeDelta::minutes(30),
             })])
         })
         .unwrap()
     };
+    let scan_at = |at| scan_pr(at, &head, serde_json::Value::Null);
     let scan = || scan_at(now);
-    for (age, expected) in [(59, 0), (61, 1)] {
-        let record = serde_json::json!({"verdict":"request-changes", "reviewed_sha":head});
+    let write_verdict_for = |change, kind: &str, age| {
+        let findings = if kind == "approved" {
+            vec![]
+        } else {
+            vec!["one", "two"]
+        };
+        let record = serde_json::json!({
+            "verdict": kind, "reviewed_sha": head, "findings": findings
+        });
         let mut event = GateEvent::new(
             change,
             EventBody::Verdict {
@@ -91,7 +99,15 @@ fn read_only_scan(publication_ages: &[i64]) {
         event.at = (now - TimeDelta::minutes(age)).to_rfc3339();
         event.seq = 1;
         let contents = format!("{}\n", serde_json::to_string(&event).unwrap());
-        std::fs::write(&ledger, &contents).unwrap();
+        std::fs::write(ledger_file(root, change), &contents).unwrap();
+        contents
+    };
+    let write_verdict = |kind, age| write_verdict_for(change, kind, age);
+    let mut spec = aida_core::models::Requirement::new("Fix review".into(), String::new());
+    spec.spec_id = Some("STORY-1".into());
+    std::fs::write(&object, serde_yaml::to_string(&spec).unwrap()).unwrap();
+    for (age, expected) in [(59, 0), (60, 0), (61, 1)] {
+        let contents = write_verdict("request-changes", age);
         assert_eq!(scan().len(), expected);
         assert_eq!(std::fs::read_to_string(&ledger).unwrap(), contents);
     }
@@ -101,6 +117,33 @@ fn read_only_scan(publication_ages: &[i64]) {
         ledger_entries + 1
     );
     assert_eq!(std::fs::read_dir(store).unwrap().count(), 2);
+    assert_eq!(
+        scan()[0].summary,
+        "PR-1 STORY-1: request-changes without rework, verdict age 61m, 2 findings"
+    );
+    let repushed = if head == "a".repeat(40) { "b" } else { "a" }.repeat(40);
+    let findings = scan_pr(now, &repushed, serde_json::Value::Null);
+    assert!(findings
+        .iter()
+        .all(|f| !f.summary.contains("request-changes")));
+
+    let queue = root.join(".aida-store/registry/queues/tester.yaml");
+    std::fs::create_dir_all(queue.parent().unwrap()).unwrap();
+    std::fs::write(
+        &queue,
+        format!(
+            "- user_id: tester\n  requirement_id: {}\n  position: 1\n  added_by: tester\n  added_at: {}\n  for_role: implementer\n",
+            spec.id,
+            published.to_rfc3339()
+        ),
+    )
+    .unwrap();
+    assert!(
+        scan().is_empty(),
+        "queued rework suppresses request-changes"
+    );
+    std::fs::remove_file(queue).unwrap();
+
     let sessions = crate::leases_dir(root);
     std::fs::create_dir(&sessions).unwrap();
     let lease = format!(
@@ -121,8 +164,59 @@ active_pid = {}
     let path = sessions.join("running.toml");
     std::fs::write(&path, &lease).unwrap();
     assert!(scan().is_empty());
-    std::fs::remove_file(ledger).unwrap();
+    write_verdict("approved", 61);
+    for (ci, blocker) in [
+        (serde_json::json!([]), "CI missing"),
+        (
+            serde_json::json!([{"name":"build","status":"QUEUED"}]),
+            "CI pending",
+        ),
+        (
+            serde_json::json!([{"name":"build","conclusion":"FAILURE"}]),
+            "CI red: build",
+        ),
+    ] {
+        let findings = scan_pr(now, &head, ci);
+        assert_eq!(findings.len(), 1, "{blocker}");
+        assert_eq!(
+            findings[0].summary,
+            format!(
+                "PR-1 STORY-1: approved but not landing ({blocker}), verdict age 61m, 0 findings"
+            )
+        );
+    }
     std::fs::remove_file(&path).unwrap();
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-826.AC1 | ai:codex
+    let request_changes = ChangeKey::pr(2);
+    write_verdict_for(request_changes, "request-changes", 61);
+    let malformed = state.join("train/malformed.json");
+    std::fs::create_dir(malformed.parent().unwrap()).unwrap();
+    std::fs::write(&malformed, "{").unwrap();
+    let findings = scan_open(&exec, TimeDelta::minutes(60), |_| {
+        Ok(vec![
+            serde_json::json!({
+                "number": 1, "headRefOid": head, "headRefName": "fix",
+                "title": "Fix review (STORY-1)",
+                "statusCheckRollup": [{"name":"build","status":"QUEUED"}],
+            }),
+            serde_json::json!({
+                "number": 2, "headRefOid": head, "headRefName": "rework",
+                "title": "Fix review (STORY-1)",
+            }),
+        ])
+    })
+    .expect("a malformed train receipt must not discard the scan");
+    assert_eq!(findings.len(), 2);
+    assert!(findings[0]
+        .summary
+        .contains("approved but not landing (unknown: train pins: EOF"));
+    assert_eq!(
+        findings[1].summary,
+        "PR-2 STORY-1: request-changes without rework, verdict age 61m, 2 findings"
+    );
+    std::fs::remove_file(malformed).unwrap();
+    std::fs::remove_file(ledger_file(root, request_changes)).unwrap();
+    std::fs::remove_file(ledger).unwrap();
     assert!(scan()[0].summary.contains("age unknown"));
     let reviewer = lease
         .replace("STORY-1", "PR-1")
@@ -131,8 +225,6 @@ active_pid = {}
     assert!(scan().is_empty());
     std::fs::remove_file(path).unwrap();
 
-    let mut spec = aida_core::models::Requirement::new("Fix review".into(), String::new());
-    spec.spec_id = Some("STORY-1".into());
     let mut receipt = aida_core::models::Comment::new(
         "aida-publication-done".into(),
         format!(
