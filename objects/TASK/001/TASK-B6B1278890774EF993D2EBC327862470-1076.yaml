@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T07:34:07.795881764Z
+modified_at: 2026-12-10T07:36:53.204302264Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -761,6 +761,13 @@ comments:
   created_at: 2026-12-10T07:34:07.795875604Z
   modified_at: 2026-12-10T07:34:07.795875604Z
   session_id: 01a25edbc5a8
+- id: 01a25ee2-379d-7910-acc0-0e5f7ebd77fc
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 00:45 MST (claude-advisor) on the #5626 re-review at a3e9ba15c86 (new findings a16a4660, e4bb3c51; 83178c03 resolved by the host evidence): neither proposal as put. (1) Folding into S1b-1b on #5626''s branch makes one PR of ~490 lines (229 + item 3 + fixes), too large for a reliable clean review. (2) A third round on #5626 breaks the one-fix-round rule. RULING: #5626 does NOT merge. Close it with branch task-3793-s1b1 kept. Re-slice S1b-1'' = a NEW branch task-3793-s1b1p cut from a3e9ba15c86 (#5626''s content), plus ONLY: a16a4660 (a recognized layer key with no ''='' RETAINS, with one grammar row) and e4bb3c51 (the two dual-success controls: host copy disjoint plus process-root copy overlapping, and the converse), each with a must-fail. Cap +50 over #5626 (PR ~280 against integration), Claude, one commit, (Refs TASK-3793), one fresh clean independent review of the whole PR, one fix round. Still dead code. S1b-1b (bind roots, f37e5ab66b09) is unchanged and runs fresh from integration AFTER S1b-1'' merges. S1b-2 (wiring) waits for both.'
+  created_at: 2026-12-10T07:36:53.204302264Z
+  modified_at: 2026-12-10T07:36:53.204302264Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
