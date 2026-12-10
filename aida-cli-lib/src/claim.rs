@@ -230,6 +230,7 @@ pub(crate) fn handle_claim(spec: &str, worktree: Option<&str>) -> Result<()> {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     };
 
     std::fs::create_dir_all(leases_dir(&project_root))?;

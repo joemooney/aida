@@ -27355,6 +27355,10 @@ Options:
           Refuse auto-queuing Approved-but-not-queued specs. Under --strict, aida queue work refuses
           with the status-aware recovery hint
 
+      --fold <IDS>
+          Fold these specs into this one lane (comma-separated). Needs an advisor or dispatch grant;
+          the lane's session claims each of them until it ends
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida queue progress

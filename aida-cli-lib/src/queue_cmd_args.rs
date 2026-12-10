@@ -1212,6 +1212,13 @@ pub enum QueueCommand {
         // trace:TASK-547 | ai:antigravity
         #[clap(long)]
         strict: bool,
+        /// Fold these specs into this one lane (comma-separated). Needs an
+        /// advisor or dispatch grant; the lane's session claims each of them
+        /// until it ends.
+        // trace:TASK-3870 | ai:claude
+        #[clap(long, value_delimiter = ',', value_name = "IDS", requires = "id",
+            conflicts_with_all = ["auto_complete", "drain", "batch", "batches", "resume"])]
+        fold: Vec<String>,
     },
     /// Show what an active session has shipped so far alongside what
     /// remains. Bucketed view (Shipped / In flight / Working now /

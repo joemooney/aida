@@ -10013,6 +10013,7 @@ pub(super) fn handle_queue_command(
             effort,
             panes,
             strict,
+            fold,
         } => {
             if report_to.is_some() {
                 anyhow::ensure!(
@@ -10031,6 +10032,27 @@ pub(super) fn handle_queue_command(
             // Refuse before PR-to-review-story resolution or any launch setup.
             // trace:BUG-2656 | ai:codex
             refuse_nonreview_change_role(id.as_deref(), role.as_deref())?;
+            // Checked before any lease, queue or worktree mutation.
+            // trace:TASK-3870 | ai:claude
+            let _fold = if fold.is_empty() {
+                None
+            } else {
+                let root = main_worktree_root_from(&find_project_root()?);
+                super::fold::require_fold_grant(crate::gate::seat_authority::grant_check(&root))?;
+                let (names, folded) = super::fold::validate(
+                    &storage.load()?,
+                    id.as_deref().unwrap_or_default(),
+                    fold,
+                    &list_leases(&root),
+                    |l| crate::ownership::reader::lease_retained(&root, l),
+                    |s| {
+                        crate::all_open_prs_for_spec_via_forge(&root, s)
+                            .map(|prs| prs.into_iter().map(|(n, _)| n).collect())
+                            .map_err(|_| "the forge lookup failed".to_string())
+                    },
+                )?;
+                Some(super::fold::Pending::install(names, folded))
+            };
             let user_id = get_user(user);
             // TASK-1120: opt-in pane hosting. Export the requested host so every
             // implementer this drain spawns (single / --batch / nextN) reads it

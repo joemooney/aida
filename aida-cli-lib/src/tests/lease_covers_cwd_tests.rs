@@ -41,6 +41,7 @@ fn lease_with_worktree(path: PathBuf) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 

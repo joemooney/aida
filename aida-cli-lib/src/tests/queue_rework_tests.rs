@@ -1262,6 +1262,7 @@ fn lease_for(scope: &str, active_pid: Option<u32>) -> crate::SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 

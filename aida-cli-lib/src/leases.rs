@@ -301,6 +301,21 @@ pub(crate) struct SessionLease {
     // trace:BUG-2383 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) lane_jobs: Option<crate::lane_job::RunnerRecord>,
+    /// Specs an advisor folded into this lane (`queue work --fold`); the lease
+    /// claims each like its scope. Absent on older leases: an empty list.
+    // trace:TASK-3870 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) folded: Vec<String>,
+}
+
+impl SessionLease {
+    /// Does this lease claim `id`, as its scope or a folded spec?
+    // trace:TASK-3870 | ai:claude
+    pub(crate) fn claims_spec(&self, id: &str) -> bool {
+        !id.is_empty()
+            && (self.scope.eq_ignore_ascii_case(id)
+                || self.folded.iter().any(|f| f.eq_ignore_ascii_case(id)))
+    }
 }
 
 pub(crate) fn leases_dir(project_root: &std::path::Path) -> std::path::PathBuf {
@@ -515,6 +530,7 @@ pub(crate) fn session_harness_worktree_register(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     };
 
     std::fs::create_dir_all(leases_dir(&project_root))?;
@@ -2171,10 +2187,7 @@ pub(crate) fn live_spec_claim_by_other<'a>(
         }
         // Scope filtering must precede ownership I/O on this hot path.
         // trace:TASK-3420 | ai:codex
-        spec_ids
-            .iter()
-            .any(|id| !id.is_empty() && l.scope.eq_ignore_ascii_case(id))
-            && is_live(l)
+        spec_ids.iter().any(|id| l.claims_spec(id)) && is_live(l) // trace:TASK-3870 | ai:claude
     })
 }
 
@@ -2629,7 +2642,9 @@ pub(crate) fn lease_owning_spec(
         // trace:TASK-3420 | ai:codex
         let scope_lc = lease.scope.to_ascii_lowercase();
         let matches_scope = ancestor_ids.contains(&scope_lc)
-            || target_spec_id.is_some_and(|tid| tid.eq_ignore_ascii_case(&lease.scope));
+            || target_spec_id.is_some_and(|tid| lease.claims_spec(tid))
+            // trace:TASK-3870 | ai:claude — a folded spec is claimed like the scope.
+            || lease.folded.iter().any(|f| ancestor_ids.contains(&f.to_ascii_lowercase()));
         // BUG-637: a stale claim no longer owns its matching scope.
         if matches_scope && is_live(lease) {
             return Some(lease.clone());

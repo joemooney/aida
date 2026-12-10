@@ -11,6 +11,11 @@ struct Binding {
     lease: String,
     spec: String,
     token: String,
+    /// The lease's fold list. Version stays 1: today's readers deny unknown
+    /// fields, so an empty list is omitted and reads back as empty.
+    // trace:TASK-3870 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    folded: Vec<String>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -161,6 +166,7 @@ pub(crate) fn prepare(main: &Path, tree: &Path) -> Result<()> {
         lease: lease.id.clone(),
         spec: lease.scope,
         token: uuid::Uuid::new_v4().to_string(),
+        folded: lease.folded, // trace:TASK-3870 | ai:claude
     };
     let expected = expected_path(&main, &lease.id);
     std::fs::create_dir_all(expected.parent().unwrap())?;
@@ -416,3 +422,8 @@ mod tests {
         assert!(resolve_scope_in(&store, "TASK-2902").is_err());
     }
 }
+
+// trace:TASK-3870 | ai:claude
+#[cfg(test)]
+#[path = "tests/task_3870_fold_list_tests.rs"]
+mod task_3870_fold_list_tests;
