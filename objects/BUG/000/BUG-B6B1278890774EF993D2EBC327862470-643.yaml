@@ -13,13 +13,23 @@ description: |
   2. The refusal text names that exact command or steps.
   3. Agents and headless sessions still cannot override; the existing environment and TTY checks stay.
   4. A test drives the documented path end to end: the refusal, then the documented step, then completion with the `completion_override` change recorded.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-10T16:25:14.066552313Z
+modified_at: 2026-12-10T16:29:06.875060395Z
 req_type: Bug
+history:
+- id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
+  author: joe
+  timestamp: 2026-12-10T16:29:06.875054168Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
   branch: main
