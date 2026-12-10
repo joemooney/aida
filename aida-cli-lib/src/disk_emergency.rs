@@ -976,7 +976,9 @@ pub(crate) fn growth_fs_stats(path: &Path) -> Option<FsStats> {
         || {
             std::fs::OpenOptions::new()
                 .read(true)
-                .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+                // O_PATH needs only search permission, like the path-based
+                // reads it replaced, so an execute-only directory still reads.
+                .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC)
                 .open(path)
                 .ok()
         },

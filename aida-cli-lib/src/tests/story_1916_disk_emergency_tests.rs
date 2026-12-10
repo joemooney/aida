@@ -1793,3 +1793,21 @@ fn task_4331_growth_fs_stats_reads_a_real_directory_only() {
         (None, None)
     );
 }
+
+// trace:TASK-4331 | ai:claude
+#[test]
+fn task_4331_growth_fs_stats_reads_an_execute_only_directory() {
+    use std::os::unix::fs::DirBuilderExt;
+    // Root bypasses the read-permission check this test needs.
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("search-only");
+    // A search-only directory: a permission fixture, not an executable file.
+    std::fs::DirBuilder::new().mode(0o111).create(&dir).unwrap();
+    let stats = growth_fs_stats(&dir);
+    // Removing the empty directory needs only the parent's permissions.
+    std::fs::remove_dir(&dir).unwrap();
+    assert!(stats.is_some(), "an execute-only directory still samples");
+}
