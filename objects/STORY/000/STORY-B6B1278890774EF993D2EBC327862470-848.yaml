@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-08T20:46:40.337173546Z
+modified_at: 2026-12-10T19:49:16.265804792Z
 req_type: Story
 relationships:
 - rel_type:
@@ -157,6 +157,13 @@ comments:
   modified_at: 2026-12-08T20:46:40.337173546Z
   session_id: 01a2575e-5e7a-7732-b417-93854e14fdd5
   harness_version: 2.1.339 (Claude Code)
+- id: 01a26180-bc29-7af0-a386-4ebacd8da6ec
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: both slice PRs died (#5042, #5055); delivery design needs an advisor re-slice keeping the TASK-4185 cursor-isolation finding; escalation overlaps STORY-3502 AC2 and needs one owner. NOTE: TASK-4017 shows done but its PR #5055 closed unmerged.'
+  created_at: 2026-12-10T19:49:16.265804792Z
+  modified_at: 2026-12-10T19:49:16.265804792Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
