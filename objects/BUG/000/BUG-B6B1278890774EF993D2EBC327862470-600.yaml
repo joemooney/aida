@@ -8,11 +8,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T01:34:17.058902079Z
-modified_at: 2026-12-06T01:34:17.058902079Z
+modified_at: 2026-12-10T22:05:00.894247107Z
 req_type: Bug
 tags:
 - machinery
 - train
+comments:
+- id: 01a261fd-0321-7d13-84d0-15d1e801dcae
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: probably fixed by PRs 5210, 5297 and 5331, which limited the long waits after a landing. What is missing is one time limit over all work after the landing. Close if it is not seen again until 12-13.'
+  created_at: 2026-12-10T22:05:00.894247107Z
+  modified_at: 2026-12-10T22:05:00.894247107Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
