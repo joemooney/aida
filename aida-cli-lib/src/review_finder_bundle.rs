@@ -145,7 +145,7 @@ fn finder_bundle_refuses_untrusted_inputs() {
     const CHILD: &str = "FINDER_BUNDLE_TEST_CHILD";
     if super::Environment::capture().get(CHILD).is_none() {
         let test = std::thread::current();
-        let exe = std::env::current_exe().unwrap();
+        let exe = std::env::args_os().next().unwrap();
         let args = ["5s", exe.to_str().unwrap(), "--exact", test.name().unwrap()];
         let mut timeout = Command::new("timeout");
         let child = timeout.args(args).env(CHILD, "1").output().unwrap();
@@ -174,6 +174,10 @@ fn finder_bundle_refuses_untrusted_inputs() {
     let load = |p, want: &Binding| load_bound(&root, Path::new(p), want, 0);
     let refuse = |p, want: &Binding| load(p, want).unwrap_err().to_string();
     load("finder.json", &want).unwrap();
+    let hard_link = root.join("hard-link");
+    fs::hard_link(&leaf, &hard_link).unwrap();
+    assert!(refuse("finder.json", &want).contains("hard links"));
+    fs::remove_file(hard_link).unwrap();
     fs::write(temp.path().join(path), &original).unwrap();
     symlink(temp.path(), root.join("parent")).unwrap();
     symlink(&leaf, root.join("link")).unwrap();

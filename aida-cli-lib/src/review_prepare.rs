@@ -1482,11 +1482,20 @@ fn review_prepare(
             .with_context(|| format!("write patch {}", patch_path.display()))?;
     }
 
+    // trace:BUG-2904 | ai:codex
     let outputs = runner_metrics.finder_outputs;
-    if let Some((sarif, _)) = auto_save_sarif_target.filter(|_| !outputs.is_empty()) {
+    if let Some((sarif, rule)) = auto_save_sarif_target.filter(|_| !outputs.is_empty()) {
         let path = Path::new(&sarif).with_extension("finder.json");
-        finder_bundle::save(&project_root, &path, &bundle, &excludes, outputs)?;
-        eprintln!("Finder bundle saved: {path:?}");
+        let saved = (|| {
+            if rules_cfg.sarif_git_ignored.unwrap_or(true) {
+                ensure_review_telemetry_ignored(&project_root, &[&path.to_string_lossy()], &rule)?;
+            }
+            finder_bundle::save(&project_root, &path, &bundle, &excludes, outputs)
+        })();
+        match saved {
+            Ok(()) => eprintln!("Finder bundle saved: {path:?}"),
+            Err(err) => eprintln!("warning: could not save Finder bundle {path:?}: {err:#}"),
+        }
     }
 
     // Outward-facing, so opt-in only and before the gates below: a failing
@@ -13154,10 +13163,14 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
 
     impl CanaryFixture {
         fn new() -> Self {
+            Self::with_files(&[], &[])
+        }
+
+        fn with_files(base_files: &[(&str, &str)], changed_files: &[(&str, &str)]) -> Self {
             let temp = tempfile::tempdir().unwrap();
             let t = temp.path();
             let (root, bin, home) = (t.join("repo"), t.join("bin"), t.join("home"));
-            for dir in [&root, &bin, &home.join(".ssh")] {
+            for dir in [&root.join(".aida"), &bin, &home.join(".ssh")] {
                 std::fs::create_dir_all(dir).unwrap();
             }
             std::fs::write(home.join(".ssh/id_test"), CANARY_2783).unwrap();
@@ -13185,10 +13198,16 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             let _env = fixture.guard(None);
             git_text(root, &["init", "-q"]).unwrap();
             std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+            for (path, content) in base_files {
+                std::fs::write(root.join(path), content).unwrap();
+            }
             git_text(root, &["add", "-A"]).unwrap();
             let base = crate::test_git::commit_fixture(root);
             git_text(root, &["update-ref", "refs/remotes/origin/base", &base]).unwrap();
             std::fs::write(root.join("a.rs"), format!("fn a() {{}}\n{INJECTED_2783}")).unwrap();
+            for (path, content) in changed_files {
+                std::fs::write(root.join(path), content).unwrap();
+            }
             git_text(root, &["add", "-A"]).unwrap();
             let head = crate::test_git::commit_fixture(root);
             let origin = "https://gitlab.com/fixture/repo.git";
@@ -13340,6 +13359,61 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             store,
         )
         .unwrap();
+    }
+
+    // trace:BUG-2904 | ai:codex
+    #[test]
+    fn finder_bundle_auto_archive_preserves_comment_and_exit() {
+        if let Some(child) = crate::test_env::run_path_isolated_test_output() {
+            let stderr = String::from_utf8_lossy(&child.stderr);
+            assert_eq!(stderr.matches("could not save Finder bundle").count(), 2);
+            assert!(stderr.contains("File exists"), "{stderr}");
+            assert!(stderr.contains("16 MiB"), "{stderr}");
+            return;
+        }
+        for (case, expected) in [("collision", PARTIAL_REVIEW_EXIT_CODE), ("overflow", 0)] {
+            let rule = (".aida/review-rules.toml", "max_files_per_batch = 1\n");
+            let extra = [("b.rs", "fn b() {}\n"), ("c.rs", "fn c() {}\n")];
+            let f = CanaryFixture::with_files(&[(".gitignore", "*.sarif\n"), rule], &extra);
+            let _env = f.guard(None);
+            let mut args = f.args.clone();
+            args.agent = Some("claude".into());
+            args.challenger_agent = args.agent.clone();
+            args.adversarial = true;
+            args.sarif = None;
+            let dir = f.root.join(DEFAULT_REVIEW_SARIF_DIR);
+            // Create a competing leaf immediately before the bundle's linkat.
+            set_confined_step_hook(Some(Box::new(move |step| {
+                if step == "replace:synced" {
+                    for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                        let path = entry.path();
+                        if path.extension() == Some(OsStr::new("sarif")) {
+                            std::fs::write(path.with_extension("finder.json"), "occupied").unwrap();
+                        }
+                    }
+                }
+            })));
+            let script = r#"#!/bin/sh
+p=$(cat)
+[ "$AIDA_REVIEW_PASS" != challenger ] || exit 1
+case "$p" in *'File: `a.rs`'*) f=a.rs;; *'File: `b.rs`'*) f=b.rs;; *) f=c.rs;; esac
+printf '{"findings":['
+# Three valid sub-4 MiB outputs exceed 16 MiB only after escaping.
+case "$f:CASE" in
+  *:overflow) head -c 3145728 /dev/zero | tr '\000' '\011';;
+  a.rs:collision) echo '{"path":"a.rs","severity":"low","category":"bug","message":"finding"}';;
+esac
+printf '],"files":[{"path":"%s","status":"reviewed"}]}\n' "$f"
+"#;
+            f.install("claude", &script.replace("CASE", case));
+            let result = handle_review_prepare(&args, &f.store);
+            set_confined_step_hook(None);
+            let code = result.as_ref().err().map_or(0, crate::exit_code_for_error);
+            assert_eq!(code, expected, "{result:?}");
+            assert!(f.posted.is_file());
+            let status = git_text(&f.root, &["status", "--porcelain", "-uall"]).unwrap();
+            assert!(!status.contains(DEFAULT_REVIEW_SARIF_DIR), "{status}");
+        }
     }
 
     /// A signed-out codex finder fails the run with the `codex login` hint
