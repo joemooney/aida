@@ -199,3 +199,113 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
         assert_eq!(refused, (n == 65).then_some(true), "{error:?}");
     }
 }
+
+/// Slice 2: `.claude/settings.json` running `commands` as hooks.
+fn write_hooks(main: &Path, commands: &[&str]) {
+    let hooks: Vec<Json> = commands
+        .iter()
+        .map(|c| serde_json::json!({"command": c}))
+        .collect();
+    let settings = serde_json::json!({"hooks": {"PreToolUse": [{"hooks": hooks}]}});
+    std::fs::write(main.join(".claude/settings.json"), settings.to_string()).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_grammar_accepts_template_forms_and_denies_canonical_scripts() {
+    let names = ["g1.sh", "q.sh", "b.sh", "p.py"];
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tmpl")).unwrap();
+        for name in names.iter().chain(&["other.sh"]) {
+            std::fs::write(main.join("tmpl").join(name), "").unwrap();
+            let link = main.join(".claude/hooks").join(name);
+            std::os::unix::fs::symlink(Path::new("../../tmpl").join(name), link).unwrap();
+        }
+        write_hooks(
+            main,
+            &[
+                "$CLAUDE_PROJECT_DIR/.claude/hooks/g1.sh",
+                "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/q.sh claude",
+                "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/b.sh",
+                "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/p.py\" x",
+                "aida hook notice",
+                "/usr/bin/true",
+            ],
+        );
+    });
+    let (settings, main_allow) = launch(&main);
+    let settings = settings.unwrap();
+    for name in names {
+        let canonical = main.join("tmpl").join(name);
+        assert_denied(&settings, &main, &canonical, &canonical);
+    }
+    assert!(writable(&settings, &main, &main.join("tmpl/other.sh")));
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
+    assert_eq!(settings["permissions"]["allow"], main_allow);
+}
+
+#[test]
+fn bug_2911_grammar_refuses_every_other_form() {
+    let root = Path::new("/r/proj");
+    for command in [
+        "x.sh",
+        "./x.sh",
+        ".claude/hooks/x.sh",
+        "bash x.sh",
+        "bash -c 'echo'",
+        "python3 -m m",
+        "bash",
+        "A=1 $CLAUDE_PROJECT_DIR/x.sh",
+        "$CLAUDE_PROJECT_DIR/x.sh 2>/dev/null",
+        "$CLAUDE_PROJECT_DIR/*.sh",
+        "cd sub && $CLAUDE_PROJECT_DIR/x.sh",
+        "make",
+        "$CLAUDE_PROJECT_DIR/x.sh ../y",
+        "$CLAUDE_PROJECT_DIRX/x.sh",
+        "/a/$CLAUDE_PROJECT_DIR",
+        "$HOME/x.sh",
+        "~/x.sh",
+        "`x`",
+        "/a/x.sh \"open",
+        "/a/x\\ y.sh",
+        "/a/x.sh\n/b.sh",
+        "node /a/x.js",
+        "aida x > /a/y",
+    ] {
+        let result = hook_command_script(command, root);
+        assert!(result.is_err(), "{command:?} accepted: {result:?}");
+    }
+    let script = hook_command_script("'$CLAUDE_PROJECT_DIR'/x.sh", root);
+    assert_eq!(
+        script,
+        Err("`$` is not accepted".into()),
+        "single quotes keep `$` literal"
+    );
+    let (_tmp, main) = fixture(|main| write_hooks(main, &["bash x.sh"]));
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let file = main.join(".claude/settings.json").display().to_string();
+    let named = format!("outside the accepted grammar in {file}: bash x.sh: ");
+    assert!(
+        error.starts_with("contained launch refused: ") && error.contains(&named),
+        "{error}"
+    );
+}
+
+#[test]
+fn bug_2911_hook_running_a_directory_or_malformed_settings_refuses_launch() {
+    for (settings, why) in [
+        (
+            r#"{"hooks": {"Stop": [{"hooks": [{"command": "$CLAUDE_PROJECT_DIR"}]}]}}"#,
+            "runs a directory",
+        ),
+        (r#"{"hooks": {"Stop": {"hooks": []}}}"#, "invalid type"),
+    ] {
+        let (_tmp, main) =
+            fixture(|main| std::fs::write(main.join(".claude/settings.json"), settings).unwrap());
+        let error = format!("{:#}", launch(&main).0.unwrap_err());
+        assert!(
+            error.starts_with("contained launch refused: ") && error.contains(why),
+            "{error}"
+        );
+    }
+}
