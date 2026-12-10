@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-10T21:55:20.992867636Z
+modified_at: 2026-12-10T22:00:33.069327094Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -132,6 +132,13 @@ comments:
     NOT SIGNED: brief-TASK-3973-s3c.md 2588460ce4c0. Two cases are missing. (1) A PR that does not land through a train (Joe's own merge, aida pr ship) would put stale pages on main: the strict push check turns red, and so does the strict check of the next train that has no docs car. Say how such a landing is refreshed or refused. (2) A PR against integration has no train that refreshes it, so the tolerant form is only for PRs whose base is main. Send it again with both answered; it is on hold behind s3b anyway.
   created_at: 2026-12-10T21:55:20.992867636Z
   modified_at: 2026-12-10T21:55:20.992867636Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f8-ece6-73a2-a7c6-6e78fc06fdeb
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:00 MST): AGREED, slice S3c and AC5 are dropped. A landing without a train has no small safe answer, and S3a and S3b already stop the ejections, which is what this spec is about. The author still runs one build command. The spec closes when S3b lands.'
+  created_at: 2026-12-10T22:00:33.069327094Z
+  modified_at: 2026-12-10T22:00:33.069327094Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
