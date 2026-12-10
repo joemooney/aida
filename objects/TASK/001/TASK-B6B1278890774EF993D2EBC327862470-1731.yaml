@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
 
   Message nit: QuotaExceeded's Display already names --challenger-agent for a challenger pass, and runner_failure (review_prepare.rs:1235) then appends '; or pick another with --challenger-agent', so the hint repeats. When no other confinement-verified vendor exists, Display renders 'pick another agent with , or retry'. Drop the duplicate suffix for QuotaExceeded and handle the empty list.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-12-10T19:51:45.625875379Z
+modified_at: 2026-12-10T19:51:48.175177107Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -171,6 +171,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a26183-0ccf-7c73-99e3-523c0f193f7a
+  author: joe
+  timestamp: 2026-12-10T19:51:48.175173128Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
