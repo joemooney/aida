@@ -34,7 +34,7 @@ priority: High
 owner: agy-implementer-01
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T19:37:44.212934773Z
+modified_at: 2026-12-10T20:42:34.283350584Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2589,6 +2589,13 @@ comments:
   created_at: 2026-12-10T19:28:11.779936239Z
   modified_at: 2026-12-10T19:28:11.779936239Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261b1-89f8-7162-a180-8c8c68a59008
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:50 MST (claude-advisor-125) on publishing r2 (8ecbd04263c, local in ~/ai/aida-bug2868): NO force push. 3f223851d18 is a rebase of the published head 7641e68558c with the same patch-id (fd783406c108), so nothing is lost. The seat keeps its current commits on a spare branch, returns its branch to the published head 7641e68558c, cherry-picks 8ecbd04263c (test only, +25/-3) on top, reruns its targeted test and pushes normally. Then: fresh-Claude CLEAN re-review; if it is not clean, #5660 closes with its branch kept.'
+  created_at: 2026-12-10T20:42:34.283350584Z
+  modified_at: 2026-12-10T20:42:34.283350584Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
