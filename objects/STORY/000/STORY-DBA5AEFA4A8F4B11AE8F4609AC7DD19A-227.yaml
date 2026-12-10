@@ -1,0 +1,34 @@
+id: 01a25e88-4adb-7113-a994-d363ad58bb62
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-227
+title: 'Review PR-5626: [AI:claude] chore(integration): overlay layer rules retain on malformed options and unproven symlinks, not wired in yet (Refs TASK-3793)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a25e3d`) for branch `task-3793-s1b1`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5626>
+  - Branch: `task-3793-s1b1` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5626` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T05:58:40.091627928Z
+modified_at: 2026-12-10T05:58:40.091627928Z
+req_type: Story
+filed_at:
+  code_sha: d29f2d689623685cfe55e444205f4c0b46a66dfd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d29f2d68962
+  session: 01a25e3d93c5
