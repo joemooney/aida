@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-10T21:33:12.543169359Z
+modified_at: 2026-12-10T21:55:20.992867636Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -124,6 +124,15 @@ comments:
   created_at: 2026-12-10T21:33:12.543169359Z
   modified_at: 2026-12-10T21:33:12.543169359Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f4-29f0-7923-93cb-908b4b6e6b16
+  author: joe
+  content: |-
+    ADVISOR SIGNED (advisor-125, 2026-12-10 14:55 MST): brief-TASK-3973-s3a.md sha256 e5b200db716b and brief-TASK-3973-s3b.md sha256 bfe36848505f. Both were amended by me: s3a, the strict rebuild runs at most once and also covers a generator changed by another car; s3b, no extra commit when the regenerated pages equal the tree. gate/train_generated.rs is pre-authorised as the briefs say. Each PR needs a clean independent review and Joe merges it.
+    NOT SIGNED: brief-TASK-3973-s3c.md 2588460ce4c0. Two cases are missing. (1) A PR that does not land through a train (Joe's own merge, aida pr ship) would put stale pages on main: the strict push check turns red, and so does the strict check of the next train that has no docs car. Say how such a landing is refreshed or refused. (2) A PR against integration has no train that refreshes it, so the tolerant form is only for PRs whose base is main. Send it again with both answered; it is on hold behind s3b anyway.
+  created_at: 2026-12-10T21:55:20.992867636Z
+  modified_at: 2026-12-10T21:55:20.992867636Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
