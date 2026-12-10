@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3673",
+  "publishes": [
+    {
+      "at": "2026-12-10T13:15:20.526946316Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-10T13:15:20.368775559Z",
+      "spec": "STORY-3673",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7",
+        "pr": 5638,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
