@@ -1,5 +1,6 @@
 id: 01a2623f-f4dc-71d1-b73b-ee46983ecba5
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1026
+agreed_id: STORY-3928
 title: 'Review PR-5691: [AI:claude] chore(integration): the overlay GC holder scan names uninspectable processes of this user and still retains, not wired in yet [promotion 147] (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-147`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-10T23:18:34.058681756Z
   session_id: 01a2621b-71b8-76f2-9580-418c686bc6f0
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26246-8f0c-7083-a0dc-d391b540d28a
+  author: joe
+  timestamp: 2026-12-10T23:25:21.036776190Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
