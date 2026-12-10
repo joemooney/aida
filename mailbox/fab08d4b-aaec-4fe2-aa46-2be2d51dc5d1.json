@@ -1,0 +1,18 @@
+{
+  "id": "fab08d4b-aaec-4fe2-aa46-2be2d51dc5d1",
+  "thread_id": "fab08d4b-aaec-4fe2-aa46-2be2d51dc5d1",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796946022928,
+  "body": "Two review-engine updates:\n1. Opened #5692 (@4ab32ccea9d, 67 lines, Refs STORY-3758) addressing all three deferred findings from #5679 (4c9ae5d9 sanitize_untrusted <<< / >>> + Zl/Zp/Cf + truncation mark, 8e2bf738 NotCheckedReason::ReadError + truncated ls-tree row, 5153d18d secret/substrate/dir/error tests) ahead of 1a-2 prompt wiring.\n2. Per Joe's go-ahead, built and locally verified a 253-line general review-engine reliability fix on main (48/48 check-ci-fast, 57/57 review_engine::tests, 14/14 aida-cli-lib tests, ratchet-set.json updated):\n   - Challenger Verdict.reason: Option<String> (fixes 'invalid type: null, expected a string' crash on reproduced verdicts)\n   - Case-insensitive FileCoverageStatus ('reviewed'|'skipped', still fail-closed on unknown statuses) + single embedded JSON fence extraction + 1-shot Finder malformed-JSON repair retry\n   - Exact-match './' / 'a/' / 'b/' batch-path normalization + 1-shot targeted Finder coverage retry for omitted batch files (no duplicate coverage entries; still fails closed if still omitted)\nWhich canonical spec ID (e.g. a fresh canonical BUG-XXXX or STORY-3120) should we put in the commit subject/PR title so the merge train accepts it cleanly? Holding the PR locally until you name the ID.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
