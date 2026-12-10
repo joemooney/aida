@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-10T22:33:53.407906288Z
+modified_at: 2026-12-10T22:41:55.346715921Z
 req_type: Bug
 tags:
 - ci
@@ -29,6 +29,23 @@ comments:
   modified_at: 2026-12-10T22:28:02.545967471Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2621e-cc92-7f70-986c-1a0b99d847da
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d4e985355bbdd5b9a206d9a5ae7f2f8bc62f35d4
+
+    - AC1 [evidence: behavioral-test] the guard refuses an unmapped step that calls the apt helper, in all four path spellings, with the existing error text; the same command under a name in INSTALL_STEPS is accepted: `test_unmapped_install_through_the_apt_helper_is_refused`.
+    - AC2 [evidence: behavioral-test] the mapping test selects `apt-get` or `apt-install.sh` steps and asserts that at least one calls the helper.
+    - Mutation (a), old guard pattern: the new test fails. Mutation (b), "Install awk engines" unmapped: the mapping test fails, while its old version passed.
+    - Gates: tests/test_gdma_ci.py 38 OK; tests/test_ci_structural_guards.py 11 OK; `make check-ci-fast` exit 0. No cargo tests run (Python-only, per the brief).
+
+    Probe findings: none actionable. The change only adds refusals; no test was weakened.
+    Residual risk: the guard matches text, so a helper path built from shell variables (or another wrapper script that calls it) is not seen. The old apt-get match had the same limit.
+  created_at: 2026-12-10T22:41:55.346715921Z
+  modified_at: 2026-12-10T22:41:55.346715921Z
+  session_id: 01a2621715b4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
   author: joe
