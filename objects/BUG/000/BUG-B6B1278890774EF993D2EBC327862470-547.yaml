@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-10T22:24:00.579332297Z
+modified_at: 2026-12-10T22:34:58.418908052Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -244,6 +244,27 @@ comments:
   created_at: 2026-12-10T22:24:00.579332297Z
   modified_at: 2026-12-10T22:24:00.579332297Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26218-712c-7622-bfe0-efd3e72c5911
+  author: joe
+  content: |-
+    CORRECTION to the triage of 2026-12-10 (product; read on main 66e3e07ab82): I now propose to CLOSE this spec instead of sketching one more slice.
+
+    What has been fixed by other work since November:
+    - AC1, the stall itself. review_watch.rs leaves pending records out of its history (`History::add`, trace BUG-2534), so `conclusive(head)` is false for a head whose only record is pending. After the reviewer has ended, the watcher waits 60 s times the number of attempts and dispatches a new review (about line 2125). After three reviews without a verdict it stops and says so. The new verdict replaces the pending one.
+    - The #4678 case. reviewer_completion.rs, review_launch.rs, rework_hold_release.rs and land_metrics.rs all skip pending records, so they are not counted as a refusal.
+    - AC2. The watcher reclaims the ended reviewer's checkout, or names why it keeps it (TASK-3921, BUG-2776).
+
+    What is still true: `disposition_verdict` reads a pending record as request-changes, so the merge gate refuses. That is the safe direction, and only a new review clears it, which the watcher starts by itself.
+
+    Evidence today: of the 10 open PRs none has a pending record in .aida/review-verdicts. The roughly 36 pending ones found in the triage are the last record of PRs that are no longer open. I did not check the same thing on the lane host.
+
+    Not delivered: AC3, a doctor line for stuck sweeps. `aida doctor stalled-reviews` already lists an open PR without a verdict at its head; nobody has missed a separate line since.
+
+    PROPOSAL: the advisor closes BUG-2786 as delivered by BUG-2534, BUG-2521, BUG-2776 and TASK-3921. File a new bug with the PR number if an open PR ever stays on a pending record for more than one hour. The observation about `[train]` PRs in stalled-reviews (2026-12-10 08:28) is a separate small fix; I file it as its own Draft.
+  created_at: 2026-12-10T22:34:58.418908052Z
+  modified_at: 2026-12-10T22:34:58.418908052Z
+  session_id: 01a26211-b0db-7d63-8239-d5e2816a8c75
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
