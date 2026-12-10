@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T12:36:42.371116169Z
+modified_at: 2026-12-10T12:37:33.503624353Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -920,6 +920,13 @@ comments:
   created_at: 2026-12-10T12:36:42.371112336Z
   modified_at: 2026-12-10T12:36:42.371112336Z
   session_id: 01a25ff0fb2b
+- id: 01a25ff5-7d87-78c3-86b4-aaa8cb63f0c3
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 05:40 MST on #5642 @973d00d88ea, codex request-changes (round 1). BLOCKING, one fix round: the legacy lowerdir= parser decodes \072 before splitting, so one real layer a:/b reads as two disjoint paths, and the helper says not-overlapping where main 523faed32f8 retains. This is deletion-safety code (even though it is unwired), so it needs a clean review. Fix by this slice''s own rule: any backslash spelling, an octal colon included, retains. Add a must-fail fixture. DEFERRED as a note, no round: 28784b5a (behavioral row for a successful open followed by a failed ancestry walk). Brief .aida/tmp/brief-TASK-3793-S1b1pp-r1.md 20f0286a4f5a, on both hosts. Claude opus, same branch, cap +40. Delta review from the codex reserve. The merge hold stays until a clean verdict.'
+  created_at: 2026-12-10T12:37:33.503624353Z
+  modified_at: 2026-12-10T12:37:33.503624353Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
