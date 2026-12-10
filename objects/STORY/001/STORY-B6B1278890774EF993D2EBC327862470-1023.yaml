@@ -1,5 +1,6 @@
 id: 01a26141-1909-7d90-8276-bf667308bda4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1023
+agreed_id: STORY-3916
 title: 'Review PR-5669: [AI:claude] chore(integration): overlay layer rules retain a layer reached through a bind of a subdirectory, not wired in yet [promotion 144] (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-144`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-10T18:40:12.353676255Z
   session_id: 01a2602e-b0fd-76f1-a35e-09d6a08d9c8a
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
+- id: 01a26142-36c6-76c3-85bc-85620a1d0b9b
+  author: joe
+  timestamp: 2026-12-10T18:40:59.078762458Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
