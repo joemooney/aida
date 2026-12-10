@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T19:50:40.349192152Z
+modified_at: 2026-12-10T21:30:09.466846033Z
 req_type: Bug
 tags:
 - admission
@@ -126,6 +126,34 @@ comments:
   created_at: 2026-12-10T19:50:40.349192152Z
   modified_at: 2026-12-10T19:50:40.349192152Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-19c9-7393-af6d-0d1c00e2ffd6
+  author: joe
+  content: |-
+    SKETCH 2026-12-10 (product #57), for advisor signoff. Not a lane instruction. Read on main cb3da0fa79e.
+
+    STILL COSTS LANES: dell1's kept lane logs since 12-05 show at least four specs refused this way. TASK-4301 was refused 11 times from 07:45 to 09:28 for one dead seat ("its seat has 2 commit(s) that no remote has"), TASK-4030 9 times, TASK-4027 4 times, TASK-4292 once.
+
+    WHAT EXISTS NOW. With --force-claim, `check_exited_branch_clone` (aida-cli-lib/src/queue_cmd/work.rs:4645) already proves that the owner is dead through `check_force_claim_clone` (pr_lease_takeover.rs). A dead owner with a clean, pushed seat is retired. A dead owner with pending work gives `PrLeaseCheck::Refuse`, and the lane stops. `seat_clone::salvage_complete` (seat_clone.rs:3323) already writes a patch of the pending files plus a bundle of every commit origin lacks, and returns an error when it cannot save all of it.
+
+    IDEA: nothing has to be moved or deleted. The old clone blocks the branch only because its LEASE names that branch. Save the work, release the lease, and leave the clone exactly where it is. The new lane gets its own new clone name, as today. This replaces step (b), "move aside", and step (d), the pin, of the 11-22 ruling: the pin stays with the clone it belongs to.
+
+    S1 (one PR, main, at most 200 changed lines with tests):
+    1. `PrLeaseCheck::Refuse` gets a typed cause. Only "owner proved dead, readable seat has uncommitted changes or unpushed commits" is the new case. Every other refusal, Live, NotProvable, an unreadable seat, no lease and several leases refuse exactly as today.
+    2. For that cause, and only with --force-claim on an implementer clone lease: call `salvage_complete`. An error or a truncated patch refuses as today.
+    3. After the salvage, read the lease again and repeat the whole check. Go on only if the lease file has the same bytes and the cause is the same. Otherwise refuse. This closes the race with a seat that resumes and with orphan reaping.
+    4. Release the lease with the existing `release_lease_files_with_reason`. Keep the clone, its pin and its files. Print one line for the lane log and add one comment on the spec: clone path, patch and bundle path, number of files and commits saved. The new lane starts from origin/<branch> and does not take the old work in by itself.
+    5. No change to --steal, `session end`, reaping or `worktree gc`. `KeepUnshipped` still keeps the now unleased clone because it holds unpushed work.
+
+    TESTS (real clone fixtures): a dead owner with a merge in progress and unmerged paths (the -433/-473 shape), and one with two unpushed commits: the lane proceeds, the clone is unchanged byte for byte, the bundle restores the commits, the lease is gone. A live process in the seat, an unreadable seat, a truncated salvage, and a lease changed between salvage and release each refuse, with the lease still there. Without --force-claim nothing changes.
+    MUST-FAIL: skipping step 3's second check turns the "lease changed" test red; accepting a truncated salvage turns its test red.
+
+    AC3 (a pin whose clone is already gone) becomes S2, only if it is seen again: I found no "reference already exists" line in the kept lane logs since 12-05.
+    COST: kept clones use disk. dell1 already has 443 without a lease. Cleaning those up belongs to worktree gc, not here.
+    QUESTIONS: (1) sign S1? (2) Is "keep in place" accepted instead of "move aside"? I recommend yes, because it deletes and moves nothing. Lease release is strict tier, so it needs a clean Claude review from another session.
+  created_at: 2026-12-10T21:30:09.466846033Z
+  modified_at: 2026-12-10T21:30:09.466846033Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
