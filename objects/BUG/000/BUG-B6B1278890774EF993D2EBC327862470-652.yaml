@@ -11,15 +11,15 @@ description: |
   4. The interactive-refusal fixture also waits for the production-length hold lock several times. Use the existing 200 ms test override and restore the previous value also when the assertion fails.
 
   Acceptance:
-  - [ ] Each changed test passes with USER and AIDA_USER set to different values.
-  - [ ] The two forge fixtures assert that no ssh call went anywhere except the local clone.
-  - [ ] No non-test code changes.
+  AC1. Each changed test passes with USER and AIDA_USER set to different values.
+  AC2. The two forge fixtures assert that no ssh call went anywhere except the local clone.
+  AC3. No non-test code changes.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-10T22:57:02.180696153Z
+modified_at: 2026-12-10T22:58:12.798213176Z
 req_type: Bug
 tags:
 - ci
@@ -42,6 +42,37 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2622d-b6be-7203-bd5b-f34c41c92eab
+  author: joe
+  timestamp: 2026-12-10T22:58:12.798212148Z
+  session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Four test fixtures get their result from the host they run on, so they fail on a CI runner whose user or network differs from ours. Product code is correct; only the fixtures change.
+
+      1. agent_launch, the two launch-mandate tests: they record the mandate under the application user, but the renderer reads the operator principal. Where the two differ, the mandate line is missing. Set USER and AIDA_USER to two different fixture values and record the mandate for the operator principal.
+      2. mandate, the TTL-cap diagnostics test: it looks up the real operator although it tests the cap message. Use a fixed fixture principal.
+      3. review_draft, the standalone-verdict fixture, and the interactive-refusal fixture (bug_013): both have a made-up forge URL as origin, so a default-branch lookup can go out to that host. Give the fixture its own origin/main and origin/HEAD refs and an ssh stub that answers only from a local bare clone and records any other call.
+      4. The interactive-refusal fixture also waits for the production-length hold lock several times. Use the existing 200 ms test override and restore the previous value also when the assertion fails.
+
+      Acceptance:
+      - [ ] Each changed test passes with USER and AIDA_USER set to different values.
+      - [ ] The two forge fixtures assert that no ssh call went anywhere except the local clone.
+      - [ ] No non-test code changes.
+    new_value: |
+      Four test fixtures get their result from the host they run on, so they fail on a CI runner whose user or network differs from ours. Product code is correct; only the fixtures change.
+
+      1. agent_launch, the two launch-mandate tests: they record the mandate under the application user, but the renderer reads the operator principal. Where the two differ, the mandate line is missing. Set USER and AIDA_USER to two different fixture values and record the mandate for the operator principal.
+      2. mandate, the TTL-cap diagnostics test: it looks up the real operator although it tests the cap message. Use a fixed fixture principal.
+      3. review_draft, the standalone-verdict fixture, and the interactive-refusal fixture (bug_013): both have a made-up forge URL as origin, so a default-branch lookup can go out to that host. Give the fixture its own origin/main and origin/HEAD refs and an ssh stub that answers only from a local bare clone and records any other call.
+      4. The interactive-refusal fixture also waits for the production-length hold lock several times. Use the existing 200 ms test override and restore the previous value also when the assertion fails.
+
+      Acceptance:
+      AC1. Each changed test passes with USER and AIDA_USER set to different values.
+      AC2. The two forge fixtures assert that no ssh call went anywhere except the local clone.
+      AC3. No non-test code changes.
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
