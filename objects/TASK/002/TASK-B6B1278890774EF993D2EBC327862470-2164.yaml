@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T19:04:46.358610895Z
+modified_at: 2026-12-10T20:05:37.242708525Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1988,6 +1988,22 @@ comments:
     A reference merge (commit 4b30a45ef6e4, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T17:30:30.635862378Z
   modified_at: 2026-12-10T17:30:30.635862378Z
+- id: 01a2618f-b35a-7963-991c-3d6aee770147
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5653d6d96f89636f96ebb35d5a9669770d0bcd90 (task-4367-s2-release, S2; one commit, 237 changed lines, PR 5674).
+
+    - Rows [evidence: behavioral-test]: release (bare, check, --after-pr, bumps), dev release, dev release patch, dev patch route to Route::Release. The row test now covers all six shapes; S1b-3/S3 deferrals kept. Must-fails 1 and 2 (drop the release row; drop the nested dev release match) FAILED as required.
+    - Root [evidence: behavioral-test]: release_repo_from(cwd) (honours AIDA_DEV_REPO) plus the fallible forge::main_root; no start fallback; armed with no checkout refuses. task_4367_release_check_explicit_checkout_passes (F1, plus the unarmed control) and _foreign_selector_refused (foreign selector, no checkout, a checkout Git cannot resolve under injected config only). Must-fails 4 (start fallback) and 5 (starting folder) FAILED.
+    - Order [evidence: behavioral-test]: require before git status (check), before Entry::capture (--after-pr: no gh call, fixture byte-identical), and before the store pull in handle_dev_release (repo + store). Lib test task_4367_dev_release_require_precedes_store_pull; must-fail 3 (require after the pull) FAILED with a moved store HEAD.
+    - Probes: the live forms also verify the configured store, so a selector naming the code checkout that would route the store pull into it is refused (a deliberate addition beyond the sketch's single root). A config-only trigger with no release checkout refuses where main would print 'not in an aida repo' (fail closed). The unarmed path is unchanged (require is a no-op).
+    - Gate notes: release_pr_flow_fixture_passes fails only in the lane sandbox (needs AIDA_TEST_BIN). The first check-ci-fast run caught a git-maintenance ratchet hit in the new lib test; it is fixed and the gate now exits 0.
+    - Deferred: S1b-3 (post-landing/reconcile roots; needs a sketch), S3 (other landing routes).
+  created_at: 2026-12-10T20:05:37.242708525Z
+  modified_at: 2026-12-10T20:05:37.242708525Z
+  session_id: 01a2615743c0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
