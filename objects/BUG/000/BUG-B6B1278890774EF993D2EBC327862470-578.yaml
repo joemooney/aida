@@ -14,8 +14,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T02:27:16.597538311Z
-modified_at: 2026-12-04T02:27:16.597538311Z
+modified_at: 2026-12-10T22:04:41.560762091Z
 req_type: Bug
+comments:
+- id: 01a261fc-b795-7bb0-b03a-797fd9486a61
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: probably fixed by PR 5331 (BUG-2889): every expired claim read all of .aida/sessions again; now once per clone. Close after one timed pull on the iMac.'
+  created_at: 2026-12-10T22:04:41.560762091Z
+  modified_at: 2026-12-10T22:04:41.560762091Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: f313a2d76717e7a6e50793e23ed81bae61d52959
   branch: main
