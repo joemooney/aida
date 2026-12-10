@@ -10,18 +10,17 @@ description: |-
   2. After the last attempt it fails with a clear ::error:: naming the packages it could not locate.
   3. The same retry covers the other apt-get blocks in ci.yml (lines ~132 and ~207) or they share one helper.
   4. No change to the package list, cache keys or the userns/bwrap setup.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T21:26:16.046411280Z
+modified_at: 2026-12-10T22:22:22.440711084Z
 req_type: Bug
 tags:
 - ci
 - deferred-comment:finding-hash:2f7236fd
 - deferred-comment:finding-hash:988bf512
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -165,6 +164,20 @@ history:
   session_id: 01a2618f-24c2-7ba2-ad5c-c0362271059f
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a2620c-e6cc-7db1-8243-fb510ad8a691
+  author: aida-auto-bump
+  timestamp: 2026-12-10T22:22:22.412354790Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2620c-e6e8-7be2-b274-64332da7b227
+  timestamp: 2026-12-10T22:22:22.440707278Z
+  agent: aida
+  commit_sha: 5c8c1cd3f0a8529246f98b1f59658f0ad4e29ac8
+  summary: 'Approve promotion 146 (BUG-2916), round 1, at de8aa36321f on main cb3da0fa79e; landed tree equals the head tree and the patch-id matches approved #5676. AC1 (retry update+install, fetch warnings retried): verified by AptInstallRetry.test_fetch_warning_updates_again_then_installs, test_install_failing_three_times_names_the_missing_packages and the updated autoclean test; the last attempt installs regardless, per the advisor amendment, verified by test_fetch_warning_on_every_attempt_still_passes_when_install_succeeds. AC2 (::error:: naming packages): verified by test_install_failing_three_times_names_the_missing_packages. AC3 (shared helper): verified by test_every_apt_get_install_in_ci_goes_through_the_retry_helper; all six ci.yml sites converted, each after checkout. AC4 (no package list, cache key or userns/bwrap change): verified by diff inspection. A failed install exits 1 and fails each calling step. All criteria are met, so the completing title and commit subject are correct. CI pending at review time: fast gates passed; the Linux dependency and zsh installs succeeded in all seven full shards and the fast-compile install succeeded at this head. Two nonblocking findings deferred: GitLab adapter guard (already recorded from #5676) and untested helper timeout options.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 0c0369891f85330f877585afe99dbf54699eb122
@@ -175,3 +188,7 @@ filed_at:
   vendor: claude
   session: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T22:22:22.412348140Z
+  completion_sha: 5c8c1cd3f0a8529246f98b1f59658f0ad4e29ac8
