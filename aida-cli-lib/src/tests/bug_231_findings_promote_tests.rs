@@ -286,6 +286,7 @@ fn message_to_agent_type_reaches_inbox() {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     let watermarks = std::collections::HashMap::new();
@@ -420,6 +421,7 @@ fn mailbox_mutation_allowed_for_sender_or_operator_only() {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     assert!(mailbox_mutation_allowed(&msg, "codex", "joe"));
@@ -1247,6 +1249,7 @@ fn urgent_broadcast(id: &str, from: &str, ts: i64) -> aida_core::mailbox::Messag
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     }
 }

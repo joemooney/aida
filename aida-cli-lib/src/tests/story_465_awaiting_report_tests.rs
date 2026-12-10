@@ -106,6 +106,7 @@ fn awaiting_report_folds_in_unread_mail_without_a_network_call() {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(dir.path(), &msg).unwrap();
@@ -162,6 +163,7 @@ fn role_addressed_mail_does_not_inflate_the_operator_mail_count() {
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         };
         crate::mailbox_store::write_message(dir.path(), &msg).unwrap();
@@ -209,6 +211,7 @@ fn ctx_role_includes_shared_role_mail_when_env_role_is_absent() {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(dir.path(), &msg).unwrap();
@@ -255,6 +258,7 @@ fn write_mail_to(project_root: &std::path::Path, id: &str, to: &str) {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(project_root, &msg).unwrap();
@@ -619,6 +623,7 @@ fn full_mail(
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     }
 }

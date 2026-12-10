@@ -2113,6 +2113,7 @@ fn notify_finished_live_sessions(project_root: &std::path::Path, rows: &mut [Not
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         };
         if let Err(e) = mailbox_store::write_message(project_root, &msg) {

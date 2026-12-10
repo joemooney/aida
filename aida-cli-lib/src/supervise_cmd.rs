@@ -402,6 +402,7 @@ fn send_advisor_request(
         from_role,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     persist_advisor_request(

@@ -1189,6 +1189,7 @@ fn send_assignment_notification(
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     if let Err(e) = aida_core::mailbox::write_local_message(project_dir, &msg) {

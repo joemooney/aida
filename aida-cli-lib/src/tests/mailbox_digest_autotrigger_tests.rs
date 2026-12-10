@@ -25,6 +25,7 @@ fn msg(id: &str) -> Message {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     }
 }

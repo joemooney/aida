@@ -1447,6 +1447,7 @@ fn send_report(project_root: &Path, recipient: &str, count: usize, body: &str) -
         from_role: crate::resolve_mail_sender_role(),
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(project_root, &msg)

@@ -3113,6 +3113,7 @@ impl<'a> McpServer<'a> {
             from_role,
             from_seat: aida_cli_lib::resolve_mail_sender_seat_in(&mailbox_root), // trace:STORY-2767 | ai:codex
             from_session: None,
+            from_vendor: aida_cli_lib::resolve_mail_sender_vendor_in(&mailbox_root), // trace:STORY-2767 | ai:claude
             relayed_from,
         };
         // A role send records its send-time cohort, as on the CLI.
