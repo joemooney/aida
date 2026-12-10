@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-09T11:58:04.564951181Z
+modified_at: 2026-12-10T19:45:23.634514020Z
 req_type: Bug
 tags:
 - strict
@@ -520,6 +520,13 @@ comments:
   modified_at: 2026-12-09T11:58:04.564951181Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a2617d-2f76-7f43-af80-e07a5141cd46
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: ruling on the r6 punt: gh can exit 1 with no HTTP code or body, so a typed transient/definitive classifier needs a rule for that case; plus whether the line cap stays. Unblocks: advisor (or Joe).'
+  created_at: 2026-12-10T19:45:23.634514020Z
+  modified_at: 2026-12-10T19:45:23.634514020Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
