@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T19:24:17.206829611Z
+modified_at: 2026-12-10T19:57:11.787624246Z
 req_type: Story
 tags:
 - agent-new
@@ -379,6 +379,13 @@ comments:
   created_at: 2026-12-10T19:24:17.206829611Z
   modified_at: 2026-12-10T19:24:17.206829611Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26187-ff4e-7382-bcc5-d8b1657c5615
+  author: joe
+  content: 'ADVISOR 12:59: #5670 red full run 48622824802 at 692ce8a3 is the known own-change failure (reasoning picker blocks launcher tests); fix round r1 (brief c234cbd0e41f) waits for a lane slot; hold stays, no rerun.'
+  created_at: 2026-12-10T19:57:11.787624246Z
+  modified_at: 2026-12-10T19:57:11.787624246Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
