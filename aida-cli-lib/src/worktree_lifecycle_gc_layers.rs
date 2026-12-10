@@ -4,6 +4,7 @@
 //! a malformed option, any backslash-spelled layer, or a failed link or bind proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
+use std::collections::BTreeSet;
 use std::ffi::{CString, OsString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -29,17 +30,45 @@ impl Chain {
     }
 }
 
-/// Whether a mount ID's mountinfo root is `/`; `None` for an unlisted ID.
-pub(super) type Roots<'a> = &'a dyn Fn(u64) -> Option<bool>;
+/// Whether the row of mount ID `.0` has root `/`, given the statx device `.1`;
+/// `None` for an unlisted ID, a row on another device or conflicting rows (a
+/// recycled ID).
+pub(super) type Roots<'a> = &'a dyn Fn(u64, u64) -> Option<bool>;
 
-/// [`Roots`] over mountinfo entries (both namespaces'; mount IDs are global).
-pub(super) fn by_id(mounts: &[MountEntry]) -> impl Fn(u64) -> Option<bool> + '_ {
-    move |id| {
-        mounts
-            .iter()
-            .find(|m| m.id == Some(id))
-            .map(|m| m.root == Path::new("/"))
+/// A mountinfo `major:minor` as a device number; `None` when malformed.
+fn row_dev(dev: &[u8]) -> Option<u64> {
+    let (major, minor) = std::str::from_utf8(dev).ok()?.split_once(':')?;
+    Some(libc::makedev(major.parse().ok()?, minor.parse().ok()?))
+}
+
+/// [`Roots`] over full mountinfo rows (both namespaces'; mount IDs are global).
+// trace:TASK-3793 | ai:claude
+pub(super) fn by_id(mounts: &[MountEntry]) -> impl Fn(u64, u64) -> Option<bool> + '_ {
+    move |id, dev| {
+        let mut rows = mounts.iter().filter(|m| m.id == Some(id));
+        let first = rows.next()?;
+        let agree = rows.all(|m| m.dev == first.dev && m.root == first.root);
+        (agree && row_dev(&first.dev) == Some(dev)).then(|| first.root == Path::new("/"))
     }
+}
+
+/// After a proof: re-reads every mountinfo in `sources`; each mount ID the
+/// proof's [`Roots`] looked up (`used`) must map to the same rows as in `before`.
+/// A missing ID, a changed row or an unreadable re-read is `false` (retain).
+// trace:TASK-3793 | ai:claude
+pub(super) fn unchanged(used: &BTreeSet<u64>, before: &[MountEntry], sources: &[&Path]) -> bool {
+    let mut after = Vec::new();
+    for source in sources {
+        match std::fs::read(source).map(|b| super::parse_mountinfo(&b)) {
+            Ok(Ok(rows)) => after.extend(rows),
+            _ => return false,
+        }
+    }
+    fn rows(set: &[MountEntry], id: u64) -> Vec<&MountEntry> {
+        set.iter().filter(|m| m.id == Some(id)).collect()
+    }
+    used.iter()
+        .all(|&id| !rows(before, id).is_empty() && rows(before, id) == rows(&after, id))
 }
 
 /// The layer paths of an overlay's super options, each flagged when its decoded
@@ -143,6 +172,11 @@ fn stat(fd: &OwnedFd) -> io::Result<(Ident, u64, u32)> {
     if unsafe { libc::statx(fd.as_raw_fd(), c"".as_ptr(), flags, mask, &mut st) } != 0 {
         return Err(io::Error::last_os_error());
     }
+    #[cfg(test)]
+    if NO_MNT_ID.get() {
+        st.stx_mask &= !libc::STATX_MNT_ID;
+    }
+    // trace:TASK-3793 | ai:claude
     if st.stx_mask & mask != mask {
         return Err(io::Error::other("statx lacks the inode, owner or mount ID"));
     }
@@ -152,6 +186,8 @@ fn stat(fd: &OwnedFd) -> io::Result<(Ident, u64, u32)> {
 
 #[cfg(test)]
 thread_local!(static FAIL_BENEATH: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) });
+#[cfg(test)] // the seam that stands in for a kernel without STATX_MNT_ID
+thread_local!(static NO_MNT_ID: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
 
 /// `openat2(O_PATH)` with the given resolve flags.
 fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd> {
@@ -168,13 +204,20 @@ fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd>
     Ok(unsafe { OwnedFd::from_raw_fd(fd as libc::c_int) })
 }
 
-/// The `(identity, mount ID)` steps up to the root; each step out of a mount must
-/// leave one whose root is `/` (a subdirectory bind hides real ancestors).
+/// The `(identity, mount ID)` steps up to the root. Every step's mount must be
+/// listed on the step's device; each step out of a mount, and the last step,
+/// must be on a mount whose root is `/` (a subdirectory bind hides real ancestors).
 // trace:TASK-3793 | ai:claude
 fn prove(steps: &[(Ident, u64)], roots: Roots) -> io::Result<Chain> {
-    let unproven = |w: &[(Ident, u64)]| w[0].1 != w[1].1 && roots(w[0].1) != Some(true);
-    let (Some((first, rest)), false) = (steps.split_first(), steps.windows(2).any(unproven)) else {
-        return Err(io::Error::other("empty, or leaves a bind or unknown mount"));
+    let root = |s: &(Ident, u64)| roots(s.1, s.0 .0);
+    let crossed = |w: &[(Ident, u64)]| w[0].1 == w[1].1 || root(&w[0]) == Some(true);
+    let proven = steps.iter().all(|s| root(s).is_some())
+        && steps.windows(2).all(crossed)
+        && steps.last().is_some_and(|s| root(s) == Some(true));
+    let (Some((first, rest)), true) = (steps.split_first(), proven) else {
+        return Err(io::Error::other(
+            "a step on a bind, unknown or recycled mount",
+        ));
     };
     Ok(Chain {
         this: first.0,
@@ -189,7 +232,9 @@ fn ancestry(mut fd: OwnedFd, roots: Roots) -> io::Result<Chain> {
     while steps.len() <= WALK_BOUND {
         fd = open_path(fd.as_raw_fd(), Path::new(".."), 0)?;
         let (parent, mnt, _) = stat(&fd)?;
-        if Some(parent) == steps.last().map(|s| s.0) {
+        // The same inode on another mount is a bind's root, not the top.
+        // trace:TASK-3793 | ai:claude
+        if steps.last() == Some(&(parent, mnt)) {
             return prove(&steps, roots);
         }
         steps.push((parent, mnt));
@@ -325,8 +370,9 @@ pub(super) fn retains(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
 
-    const ANY: Roots = &|_| Some(true);
+    const ANY: Roots = &|_, _| Some(true);
 
     fn overlay(options: &str) -> MountEntry {
         let line = format!("1 2 0:1 / /m rw - overlay none {options}");
@@ -492,16 +538,68 @@ mod tests {
             20 10 8:1 /home/sub /m rw - ext4 /dev/sda1 rw\n30 10 0:5 / /t rw - tmpfs t rw";
         let mounts = super::super::parse_mountinfo(info).unwrap();
         let roots = by_id(&mounts);
-        let (a, b, c) = (Ident(1, 3), Ident(1, 2), Ident(1, 1));
+        let (sda, tmp) = (libc::makedev(8, 1), libc::makedev(0, 5));
+        let (a, b, c) = (Ident(tmp, 3), Ident(sda, 2), Ident(sda, 1));
         let chain = prove(&[(a, 30), (b, 10), (c, 10)], &roots).unwrap();
         assert_eq!((chain.this, chain.ancestors), (a, vec![b, c]));
+        let (x, wrong) = (Ident(sda, 3), Ident(libc::makedev(8, 2), 2));
         for (steps, why) in [
-            (vec![(a, 20), (b, 10)], "BIND: left a subdirectory bind"),
+            (vec![(x, 20), (b, 10)], "BIND: left a subdirectory bind"),
             (vec![(a, 40), (b, 10)], "BIND: left an unknown mount"),
             (vec![], "CHAIN: empty chain"),
+            (vec![(x, 20), (b, 20)], "TERMINAL: last root /home/sub"),
+            (vec![(x, 10), (b, 40)], "TERMINAL: last ID unlisted"),
+            (vec![(a, 30), (wrong, 10), (c, 10)], "DEVICE: 8:2 on 8:1"),
+            (vec![(b, 30), (c, 10)], "DEVICE: 8:1 on row 0:5"),
         ] {
             assert!(prove(&steps, &roots).is_err(), "{why}");
         }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn bind_roots_reread_snapshot_must_keep_every_used_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let rows = "10 1 8:1 / / rw - ext4 /dev/sda1 rw\n30 10 0:5 / /t rw - tmpfs t rw\n";
+        let write = |name: &str, text: &str| {
+            std::fs::write(tmp.path().join(name), text).unwrap();
+            tmp.path().join(name)
+        };
+        let before = super::super::parse_mountinfo(rows.as_bytes()).unwrap();
+        let same = write("same", rows);
+        let used = BTreeSet::from([10, 30]);
+        assert!(unchanged(&used, &before, &[&same]), "RECYCLE: same rows");
+        let dev = write("dev", &rows.replace("0:5", "0:6"));
+        let (gone, absent) = (
+            write("gone", &rows[..rows.find("30 ").unwrap()]),
+            same.join("x"),
+        );
+        for (source, used, why) in [
+            (&dev, &used, "row 30 changed device"),
+            (&gone, &used, "ID 30 missing"),
+            (&absent, &used, "unreadable re-read"),
+            (&same, &BTreeSet::from([10, 40]), "ID 40 never listed"),
+        ] {
+            let kept = unchanged(used, &before, &[&same, source]);
+            assert!(!kept, "RECYCLE: {why}");
+        }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn bind_roots_statx_without_a_mount_id_retains() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (cand, x) = (tmp.path().join("c"), tmp.path().join("x"));
+        [&cand, &x].map(|d| std::fs::create_dir(d).unwrap());
+        let chain = candidate_chain(&cand, ANY).unwrap();
+        let opts = overlay(&format!("upperdir={}", x.display()));
+        assert!(!retains(&opts, &chain, None, ANY), "STATX: control kept");
+        NO_MNT_ID.set(true);
+        let refused = candidate_chain(&cand, ANY);
+        let kept = retains(&opts, &chain, None, ANY);
+        NO_MNT_ID.set(false);
+        assert!(refused.is_err(), "STATX: chain {refused:?}");
+        assert!(kept, "STATX: layer judged without a mount ID");
     }
 
     #[test]
@@ -531,22 +629,54 @@ mod tests {
         assert!(!uid_map.contains("4294967295"), "not in a user namespace");
         let tmp = tempfile::tempdir().unwrap();
         let t = tmp.path();
-        std::fs::create_dir_all(t.join("src/sub/x")).unwrap();
-        std::fs::create_dir(t.join("m")).unwrap();
+        for dir in ["src/sub/x", "src/x", "src/m", "m", "fs"] {
+            std::fs::create_dir_all(t.join(dir)).unwrap();
+        }
         let c = |p: &str| CString::new(t.join(p).into_os_string().into_vec()).unwrap();
-        let (src, dst, none) = (c("src/sub"), c("m"), std::ptr::null());
-        let rc =
-            unsafe { libc::mount(src.as_ptr(), dst.as_ptr(), none, libc::MS_BIND, none.cast()) };
-        assert_eq!(rc, 0, "bind mount: {}", io::Error::last_os_error());
+        let mount = |src: &str, dst: &str, fs: Option<&std::ffi::CStr>, flags| {
+            let (src, dst, none) = (c(src), c(dst), std::ptr::null());
+            let fs = fs.map_or(none, |f| f.as_ptr());
+            let rc = unsafe { libc::mount(src.as_ptr(), dst.as_ptr(), fs, flags, none.cast()) };
+            assert_eq!(rc, 0, "mount {dst:?}: {}", io::Error::last_os_error());
+        };
+        mount("src/sub", "m", None, libc::MS_BIND);
+        // trace:TASK-3793 | ai:claude
+        // SELF-BIND: `src` onto its own child `src/m`, and a whole tmpfs `fs`
+        // onto `fs/m`; `..` out of either bind root lands on the same inode.
+        mount("src", "src/m", None, libc::MS_BIND);
+        mount("fs", "fs", Some(c"tmpfs"), 0);
+        ["fs/x", "fs/m"].map(|d| std::fs::create_dir(t.join(d)).unwrap());
+        mount("fs", "fs/m", None, libc::MS_BIND);
         let mounts = std::fs::read("/proc/self/mountinfo").unwrap();
         let mounts = super::super::parse_mountinfo(&mounts).unwrap();
-        let roots = by_id(&mounts);
+        let (by, used) = (by_id(&mounts), RefCell::new(BTreeSet::new()));
+        let roots = |id, dev| {
+            used.borrow_mut().insert(id); // what `unchanged` re-checks
+            by(id, dev)
+        };
         // Through the bind the `..` walk skips src, so m/x would look disjoint.
         let through = candidate_chain(&t.join("m/x"), &roots);
         assert!(through.is_err(), "BIND: candidate chain {through:?}");
         let chain = candidate_chain(&t.join("src"), &roots).expect("CHAIN: src unproven");
-        let opts = format!("upperdir={}/m/x", t.display());
-        let kept = retains(&overlay(&opts), &chain, None, &roots);
-        assert!(kept, "BIND: layer judged disjoint");
+        let kept = |layer: &str, chain: &Chain| {
+            let opts = format!("upperdir={}", t.join(layer).display());
+            retains(&overlay(&opts), chain, None, &roots)
+        };
+        assert!(kept("m/x", &chain), "BIND: layer judged disjoint");
+        let self_bind = candidate_chain(&t.join("src/m/x"), &roots);
+        assert!(self_bind.is_err(), "SELF-BIND: chain {self_bind:?}");
+        assert!(kept("src/m/x", &chain), "SELF-BIND: layer judged disjoint");
+        // The tmpfs bind has root `/`, so only the full step keeps `t` in its chain.
+        let top = candidate_chain(t, &roots).expect("CHAIN: t unproven");
+        assert!(kept("fs/m/x", &top), "SELF-BIND: whole-fs layer disjoint");
+        let info = Path::new("/proc/self/mountinfo");
+        let same = unchanged(&used.borrow(), &mounts, &[info]);
+        assert!(same, "RECYCLE: rows moved");
+        // TERMINAL: a root that is the bind of `src/sub`; `..` stops inside it.
+        let (root, slash) = (c("m"), c"/");
+        let rc = unsafe { (libc::chroot(root.as_ptr()), libc::chdir(slash.as_ptr())) };
+        assert_eq!(rc, (0, 0), "chroot: {}", io::Error::last_os_error());
+        let kept = retains(&overlay("upperdir=/x"), &chain, None, &roots);
+        assert!(kept, "TERMINAL: layer judged disjoint");
     }
 }
