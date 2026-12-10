@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T21:06:39.793409229Z
+modified_at: 2026-12-10T21:07:32.524828082Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -16,6 +16,7 @@ tags:
 - deferred-comment:finding-hash:224ec4ee
 - deferred-comment:finding-hash:28784b5a
 - deferred-comment:finding-hash:2e687cf3
+- deferred-comment:finding-hash:2e7e90a1
 - deferred-comment:finding-hash:386e144f
 - deferred-comment:finding-hash:47d32abe
 - deferred-comment:finding-hash:4a9f4d74
@@ -30,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:7dfe3751
 - deferred-comment:finding-hash:83178c03
 - deferred-comment:finding-hash:8a7a95c0
+- deferred-comment:finding-hash:8d12f95a
 - deferred-comment:finding-hash:920712a7
 - deferred-comment:finding-hash:953a990e
 - deferred-comment:finding-hash:98510d39
@@ -37,7 +39,9 @@ tags:
 - deferred-comment:finding-hash:a0ac663c
 - deferred-comment:finding-hash:a16a4660
 - deferred-comment:finding-hash:a6adf3bc
+- deferred-comment:finding-hash:ad6efb72
 - deferred-comment:finding-hash:adfb9528
+- deferred-comment:finding-hash:b7d3b603
 - deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:cc8827d4
 - deferred-comment:finding-hash:d1867304
@@ -1310,6 +1314,54 @@ comments:
   created_at: 2026-12-10T21:06:39.793406014Z
   modified_at: 2026-12-10T21:06:39.793406014Z
   session_id: 01a26192979a
+- id: 01a261c8-604d-7c11-b3b0-3a16c875a516
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e7e90a1
+
+    from-review:PR-5677
+    Reviewed sha: b5ab79f22d5f3da8bc5c8887eab81434930fbe8d
+
+    by_id() refuses rows that share a mount ID but differ in device or root (the `agree` check, aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:50), but no test in this head covers it: every fixture uses unique IDs, so removing the check leaves all tests green. Already recorded from #5673; the advisor made the test a precondition of the next slice.
+  created_at: 2026-12-10T21:07:31.533444299Z
+  modified_at: 2026-12-10T21:07:31.533444299Z
+  session_id: 01a261c58a75
+- id: 01a261c8-6227-7b33-9ed3-c0a222206a6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d12f95a
+
+    from-review:PR-5677
+    Reviewed sha: b5ab79f22d5f3da8bc5c8887eab81434930fbe8d
+
+    bind_fixture ends with chroot into the bind of src/sub (aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:677), so the TempDir path no longer resolves on drop and the temporary tree is left in TMPDIR on each run. Already recorded from #5673.
+  created_at: 2026-12-10T21:07:32.007251298Z
+  modified_at: 2026-12-10T21:07:32.007251298Z
+  session_id: 01a261c58a75
+- id: 01a261c8-62e0-70e0-9267-358c45e99d05
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7d3b603
+
+    from-review:PR-5677
+    Reviewed sha: b5ab79f22d5f3da8bc5c8887eab81434930fbe8d
+
+    bind_fixture's expect("CHAIN: src unproven") (aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:660) now also needs the terminal mount to have root '/' and every statx device to match its mountinfo row. On main cb3da0fa79e a walk that stays in one mount needed neither. So on a host whose `/` is a btrfs subvolume or a subdirectory bind, the test should now panic where it passed before. Inferred from source, not reproduced. This widens the follow-up already recorded from #5669 (finding-hash 6d2ba562); same fix: print SKIPPED when the src chain cannot be proven before the binds are made.
+  created_at: 2026-12-10T21:07:32.192844225Z
+  modified_at: 2026-12-10T21:07:32.192844225Z
+  session_id: 01a261c58a75
+- id: 01a261c8-642c-7130-9c29-1c16f754f1c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad6efb72
+
+    from-review:PR-5677
+    Reviewed sha: b5ab79f22d5f3da8bc5c8887eab81434930fbe8d
+
+    unchanged() (aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:59) returns true for an empty `used` set, so a caller that forgets to record the looked-up IDs gets a passing re-check. The PR names this as a residual risk, but the doc comment does not. Return false for an empty set, or document the requirement, before the delete path uses it.
+  created_at: 2026-12-10T21:07:32.524824005Z
+  modified_at: 2026-12-10T21:07:32.524824005Z
+  session_id: 01a261c58a75
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
