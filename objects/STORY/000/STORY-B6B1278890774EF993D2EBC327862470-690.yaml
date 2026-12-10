@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T08:33:33.169318420Z
+modified_at: 2026-12-10T09:14:34.252297896Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -215,6 +215,23 @@ comments:
   modified_at: 2026-12-10T07:20:33.607460078Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f3b-a5df-7190-a6fe-f64ba5bc61d4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9da289ee5505797452c925c4006a8e07be970b05 plus the native working-tree patch (SHA-256 4a3aa5a43c0aa244f130e5ab4aa0dd2f538a70f62283aa4850916f0940c84345). Reviewed the origin/main merge-base diff and the pending diff against HEAD. HEAD equals origin/integration. The pending patch is 128 insertions and 22 deletions with zero untracked additions.
+
+    AC3: [evidence: behavioral-test] aida-cli-lib/src/mailbox_cmd.rs:3176 sends seated and seatless messages, switches to a reader with another seat and vendor, and checks the shared thread and history line formatter at aida-cli-lib/src/mailbox_root.rs:243. Lane job j20261210T084645557-2-0 returned test result: ok. 1 passed, 0 failed. Removing the vendor from the formatter in frozen job j20261210T090916105-6-0 made the same assertion fail on a seated line missing the vendor (1 failed, exit 101). The fixture simulates the session change in the environment. F4 and F6 were already present in the integration base.
+
+    Cross-reference and format probes checked capture at the CLI and MCP store-handler send sites, record-only rendering, seat precedence, and unchanged spelling of the existing from_source JSON values. The new top-level from_vendor is optional. The line formatter drops blank labels and labels containing controls or brackets. Multiplicity checks covered messages with zero and one vendor and an older canonical replica missing the vendor. The replica test at aida-core/src/mailbox_logical_tests.rs:664 passed. The selected replica's vendor wins when present, and vendor disagreement carries no delivery significance. The writer discards the display field first when it would exceed the existing envelope size cap.
+
+    Authority probe found only a read of existing identity facts at send time. Recipient resolution and the verified-project seat rule remain at the existing call sites. The shared sender record now owns its vendor string. I corrected the resulting compile error by cloning it at notification sites that borrow or reuse it.
+
+    Validation: make check-ci-fast exit 0, 48 FAST gates. CI guard library 56 passed. Gate-path and command-registry guard filters 80 passed. Formatting, git diff --check, and the 387-test ratchet manifest passed. Python structural guards ran 7 tests, OK. The native branch has no subjects in git log --format=%s origin/integration..HEAD before the host's single commit.
+  created_at: 2026-12-10T09:14:34.252297896Z
+  modified_at: 2026-12-10T09:14:34.252297896Z
+  session_id: 01a25f15cb5f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
