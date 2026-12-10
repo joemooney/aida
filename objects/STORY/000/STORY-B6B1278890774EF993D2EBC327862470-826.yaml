@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T09:21:48.565700034Z
+modified_at: 2026-12-10T09:39:16.387269699Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -445,6 +445,21 @@ comments:
   modified_at: 2026-12-10T08:41:42.368746114Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f52-4381-7af0-b066-5ed89f865a21
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c037df34ae0b7bc923472f197641622ab0556480 and the pending working-tree delta. Compared the origin/main merge-base diff and the integration-relative PR diff. The pending delta changes 51 lines in two files.
+
+    AC1: [evidence: behavioral-test] The signed slice addresses finding 1. The mixed fixture at aida-cli-lib/src/tests/stalled_reviews_tests.rs:189 exercises the actual train-journal reader and pinned verdict ledgers. With the original question-mark propagation, the scan panicked on EOF while parsing the malformed receipt and returned no rows (job j20261210T092237990-2-0, rc=101). With the match at aida-cli-lib/src/stalled_reviews.rs:291, the fixture checks the approval's unknown train-pin diagnostic and the independent current-head request-changes row. All four STORY-3095 tests passed (job j20261210T093235833-2-0, rc=0).
+
+    The scanner keeps existing head normalization and verdict routing. Malformed JSON exercises the real parse error. No-pin approvals and mixed verdicts exercise independent PR classification. A train read failure reports unknown and grants no authority over landing. No existing test assertions were weakened. Formatting, structural test discovery and the 387-test ratchet manifest check passed.
+
+    The signed scope defers effective CI policy, draft stall age, scan-level train and blocker precedence cases, and AC2 threshold override and advisor-route delivery evidence. The canonical spec was In Progress before the publication handoff. Native publication appends a commit, so findings 4 and 5 require a host history rewrite and matching PR title. The host must retain the launcher integration merge and fold the pending delta into the replacement Refs commit for PR 5630.
+  created_at: 2026-12-10T09:39:16.387269699Z
+  modified_at: 2026-12-10T09:39:16.387269699Z
+  session_id: 01a25f41f88b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
