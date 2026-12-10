@@ -25,6 +25,7 @@
 //! mail; documented in docs/advanced/mailbox.md).
 // trace:STORY-1843 | ai:claude
 
+use crate::mailbox::{mail_dir_builder, MAIL_FILE_MODE};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::path::Path;
 
@@ -369,8 +370,9 @@ pub fn write_handover(project_root: &Path, record: &DeliveryRecord) -> std::io::
     crate::mailbox::mailbox_dir_guard(&mailbox)?;
     let coverage = crate::mailbox_lifecycle::cover_local_write(project_root)?;
     let dir = mailbox.join(DELIVERIES_DIR).join(HANDOVER_DIR);
-    std::fs::create_dir_all(&dir)?;
-    crate::write_atomic(&dir.join(name), &json)?;
+    // trace:BUG-2921 | ai:claude
+    mail_dir_builder().recursive(true).create(&dir)?;
+    crate::write_atomic_mode(&dir.join(name), &json, MAIL_FILE_MODE)?;
     if let crate::mailbox_lifecycle::AdmissionCoverage::Admitted(permit) = coverage {
         let _ = permit.complete();
     }
@@ -424,12 +426,14 @@ pub(crate) fn write_sidecar(project_root: &Path, sidecar: &DeliverySidecar) -> s
         ));
     }
     let mailbox = crate::mailbox::local_mailbox_dir(project_root);
-    std::fs::create_dir_all(&mailbox)?;
+    mail_dir_builder().recursive(true).create(&mailbox)?;
     let dir = mailbox.join(DELIVERIES_DIR);
     real_dir(&dir)?;
     let json = serde_json::to_vec_pretty(sidecar)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-    crate::write_atomic(&dir.join(format!("{}.json", sidecar.message_id)), &json)
+    // trace:BUG-2921 | ai:claude
+    let path = dir.join(format!("{}.json", sidecar.message_id));
+    crate::write_atomic_mode(&path, &json, MAIL_FILE_MODE)
 }
 
 /// Create `dir` if absent, then require a real directory: a symlink (or any
@@ -438,7 +442,7 @@ pub(crate) fn write_sidecar(project_root: &Path, sidecar: &DeliverySidecar) -> s
 /// mailbox (the `mailbox_dir_guard` rule, for its subdirectories).
 // trace:STORY-1843 | ai:claude
 pub(crate) fn real_dir(dir: &Path) -> std::io::Result<()> {
-    match std::fs::create_dir(dir) {
+    match mail_dir_builder().create(dir) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
         Err(e) => return Err(e),
@@ -540,7 +544,7 @@ pub fn bind_queued_delivery(
         None => {
             let mailbox = crate::mailbox::local_mailbox_dir(checkout);
             crate::mailbox::mailbox_dir_guard(&mailbox)?;
-            std::fs::create_dir_all(&mailbox)?;
+            mail_dir_builder().recursive(true).create(&mailbox)?;
             let deliveries = mailbox.join(DELIVERIES_DIR);
             real_dir(&deliveries)?;
             let dir = deliveries.join(BINDINGS_DIR);
