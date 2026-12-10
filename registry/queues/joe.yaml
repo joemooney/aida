@@ -23,14 +23,6 @@
   added_at: 2026-11-05T02:57:13.316633961Z
   for_role: advisor
 - user_id: joe
-  requirement_id: 01a2606f-d1b1-7a52-9f99-973ae5072238
-  position: 471000
-  added_by: joe
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-10T14:58:12.066289993Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: joe
   requirement_id: 01a26075-0f06-7d41-abb6-222e75abd1ea
   position: 472000
   added_by: joe
@@ -52,5 +44,13 @@
   added_by: joe
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-10T15:54:53.540951761Z
+  for_role: reviewer
+  added_by_machine: imac
+- user_id: joe
+  requirement_id: 01a2606f-d1b1-7a52-9f99-973ae5072238
+  position: 475000
+  added_by: joe
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-10T16:03:18.041040072Z
   for_role: reviewer
   added_by_machine: imac
