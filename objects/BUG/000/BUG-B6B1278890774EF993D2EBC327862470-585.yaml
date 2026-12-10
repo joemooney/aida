@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-10T18:30:10.164298113Z
+modified_at: 2026-12-10T19:45:29.454891987Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -410,6 +410,13 @@ comments:
   created_at: 2026-12-10T18:30:10.164298113Z
   modified_at: 2026-12-10T18:30:10.164298113Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2617d-4630-7623-b597-2f20dd493cb2
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: scheduled as the next hard main-track slot after the current queue; sketch first (launcher-written lease record outside the lane-writable dir; exempt only overlays whose record is ended). Meanwhile disk freed by hand. Unblocks: sketch + advisor signoff.'
+  created_at: 2026-12-10T19:45:29.454891987Z
+  modified_at: 2026-12-10T19:45:29.454891987Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
