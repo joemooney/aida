@@ -8,12 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T13:11:48.752875116Z
+modified_at: 2026-12-10T13:20:11.002059836Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
 - deferred-comment:finding-hash:4fa46226
 - deferred-comment:finding-hash:7000c73d
+- deferred-comment:finding-hash:b58d6353
 - deferred-comment:finding-hash:be9f0efa
 - deferred-comment:finding-hash:d2fb52f8
 - lease
@@ -481,6 +482,18 @@ comments:
   created_at: 2026-12-10T13:11:48.752869716Z
   modified_at: 2026-12-10T13:11:48.752869716Z
   session_id: 01a25fecd149
+- id: 01a2601c-82fa-7421-9b35-923452e15bf7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b58d6353
+
+    from-review:PR-5645
+    Reviewed sha: 8886aa4c683cb7147b55485c1e902e6d1e3c80fb
+
+    F7 — Deferred follow-up: report the branch that triggered a conflict. After the new filter finds a lease recorded on X but currently holding Y, queue preflight at session_start.rs:185–191 and setup at :3176–3186 and :3233–3253 still use the recorded branch or assume a source match even for a destination-only conflict. Carry the matched branch and source/destination reason into the existing messages so operators can identify the actual conflict.
+  created_at: 2026-12-10T13:20:11.002055743Z
+  modified_at: 2026-12-10T13:20:11.002055743Z
+  session_id: 01a26019aa1a
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
