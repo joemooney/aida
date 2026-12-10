@@ -1,0 +1,29 @@
+id: 01a26218-9657-7a02-a26d-c4a57a0e486f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-651
+agreed_id: BUG-2923
+title: aida doctor stalled-reviews lists a landing train's own PR as a review that never came
+description: |-
+  A landing train opens its own PR from a branch named train/... Nobody reviews that PR: its members were reviewed at their own heads. `aida doctor stalled-reviews` still reports it as 'no verdict at head ..., age unknown' (seen on 2026-12-10 for PR 5655). The false line hides real ones.
+
+  Cause: `scan_open` in aida-cli-lib/src/stalled_reviews.rs has no rule for train PRs. `pipeline_stall.rs` about line 871 and `land.rs` (TRAIN_PREFIX) already know the prefix.
+
+  Acceptance
+  1. An open PR from a train/ branch of this repository, without a verdict at its head, is not listed.
+  2. The same branch name from a fork is still listed, because anyone can choose a branch name.
+  3. A normal PR without a verdict is listed as today.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T22:35:08.247877313Z
+modified_at: 2026-12-10T22:35:08.247877313Z
+req_type: Bug
+filed_at:
+  code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cb3da0fa79e
+  vendor: claude
+  session: 01a26211-b0db-7d63-8239-d5e2816a8c75
+  harness_version: 2.1.345 (Claude Code)
