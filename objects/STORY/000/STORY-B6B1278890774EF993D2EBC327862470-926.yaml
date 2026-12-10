@@ -46,12 +46,12 @@ description: |
   - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
   - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
   - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T16:29:11.378487945Z
+modified_at: 2026-12-10T17:27:49.250621879Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1266,6 +1266,11 @@ comments:
   modified_at: 2026-12-10T16:29:11.378487945Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260ff-3b02-7101-86a8-87bf81447aaa
+  author: lane-recovery
+  content: Reference merge `f3fddde33b3bbf5c937053f7c05ccc5c66345ac4` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T17:27:49.250614169Z
+  modified_at: 2026-12-10T17:27:49.250614169Z
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
@@ -1563,6 +1568,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a260ff-3b02-7101-86a8-87c57e085ca0
+  author: lane-recovery
+  timestamp: 2026-12-10T17:27:49.250621755Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 2d8a56eae5dac5791c82df761c9bc2b6dc91493b
   branch: node-communication
