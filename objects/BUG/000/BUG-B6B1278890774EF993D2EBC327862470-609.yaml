@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-10T22:09:25.029964073Z
+modified_at: 2026-12-10T22:17:08.285646471Z
 req_type: Bug
 tags:
 - machinery
@@ -39,6 +39,34 @@ comments:
   modified_at: 2026-12-10T22:09:25.029964073Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26208-1c4c-7762-829c-100132ff87f4
+  author: joe
+  content: |
+    SKETCH BUG-2852 (product, 2026-12-10 15:30 MST; awaits advisor signoff, not a lane instruction). Checked on main cac1b2778fa by reading code.
+
+    THE GUARD: gate/ledger/mod.rs `open_change_bound_with_riders` asks `forge.open_changes_for_spec(spec)` and refuses when a change on another branch is left after the train's riders are taken out. `open_changes_for_spec` (pr_lookup.rs `collect_spec_prs`) matches any ID in the title, the branch name, or the commit headlines. It has three other callers (session_start, lane_recovery, queue integrate), and they keep today's matching. All new rules sit in the guard.
+
+    RULE 1, STACKED CHILD. A change C is skipped when its base is the head branch of another change in the list that `open_changes_for_spec` returned for this same spec (riders included, so before they are taken out). That is exactly the 2026-12-05 case: #5201's base was the branch of #5196, a rider.
+     - This is narrower than 'the base is any other open PR': a PR that claims spec X and is stacked on a PR of spec Y still counts as X's change. Otherwise two PRs for X could be open side by side.
+     - It needs no extra forge call. The listed changes are open by definition.
+     - Base empty or unreadable: C counts, as today. Parent merged or closed: the forge moves C's base to main, or the parent leaves the list; C counts again.
+     - A cycle or a change whose base is its own branch counts (only a DIFFERENT change can be the parent).
+    RULE 2, CLAIM. A change counts only if its own TITLE claims the spec: the trailing group `(SPEC-ID ...)` or a `(Refs SPEC-ID)` group. An ID in the middle of a title or only in commit headlines is no claim.
+     - Refs counts as a claim on purpose: our slices are Refs PRs, and one open PR per spec is today's rule for them too.
+     - One exception: a title with no spec group at all still counts through its branch name, as today. Otherwise a PR opened by hand without a trailer becomes invisible and a second PR could open. This goes one step beyond your wording 'only from the title trailer'; please confirm it.
+     - A change on the branch being published is never dropped by either rule (it is the change to reuse).
+     - The spec's other IDs (agreed, node-scoped, retired) come from `pr_spec_association_ids`. If that read fails, the change counts.
+
+    CHANGES: the GitHub list reads `baseRefName` and fills ChangeRef.base (today always empty there; GitLab: fill it from target_branch if it is empty). One pure function in the guard's module takes the list, the spec IDs and the riders, and returns the changes that count, each with the field that matched (title or branch). The refusal names the PR and that field (AC2).
+    NOT INCLUDED: opening a stacked child through aida while its parent is open is still refused, as today. AC3 (orphan train branches) is dropped by your ruling. The BUG-2850 warning in ship (a stacked title repeats its base's spec) would be a separate small PR.
+
+    TESTS (the scripted forge in gate/ledger/tests.rs): a. rider 1 with child 2 on its branch, child has the spec in title, branch and commits: the train opens. b. The same child with base main: refused, naming PR 2 and 'title'. c. Base empty: refused. d. Child of another spec's PR that claims this spec: refused. e. ID only in commits or mid-title: opens. f. No title group, but a branch name: refused, naming 'branch'. g. Two real changes: still 'multiple open changes'. h. The branch being published is reused, also when its title claims nothing. One test on the GitHub list for the base column.
+    MUST-FAIL: without rule 1 a is red; without the base check in rule 1 b is red; without rule 2 e is red; without the branch exception f is red.
+    SIZE: about 80 lines of code and 110 of tests. gate/: clean review by a fresh Claude, Joe merges.
+  created_at: 2026-12-10T22:17:08.285646471Z
+  modified_at: 2026-12-10T22:17:08.285646471Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
