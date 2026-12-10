@@ -84,25 +84,52 @@ class RatchetSet(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('deadline: command finished after 3s', cause or '')
 
-    def test_between_poll_oom_requires_counter_increase(self):
+    # trace:BUG-2871 | ai:claude
+    def test_between_poll_oom_requires_the_commands_cgroup(self):
         runner = load_runner()
         resource_watch = sys.modules[runner.run_watched.__module__]
         with tempfile.TemporaryDirectory() as directory:
-            vmstat = Path(directory) / 'vmstat'
-            for delta, exit_code in ((0, -signal.SIGKILL), (1, -signal.SIGKILL), (1, 101)):
-                with self.subTest(delta=delta, exit_code=exit_code):
+            vmstat, events = Path(directory) / 'vmstat', Path(directory) / 'memory.events'
+            for bumped, exit_code in ((vmstat, 101), (vmstat, -signal.SIGKILL), (events, 101), (events, -signal.SIGKILL)):
+                with self.subTest(bumped=bumped.name, exit_code=exit_code):
                     vmstat.write_text('oom_kill 8\n')
-                    update = f'open({str(vmstat)!r}, "w").write("oom_kill {8 + delta}\\n")\n'
+                    events.write_text('oom_kill 8\n')
+                    update = f'open({str(bumped)!r}, "w").write("oom_kill 9\\n")\n'
                     terminate = 'os.kill(os.getpid(), signal.SIGKILL)' if exit_code < 0 else 'raise SystemExit(101)'
                     command = [sys.executable, '-c', 'import os, signal\n' + update + terminate]
                     watch = runner.ResourceWatch('Ratchet set', {'AIDA_CI_MEM_FLOOR_MIB': '768'})
-                    with patch.object(resource_watch, 'oom_kills', partial(resource_watch.oom_kills, vmstat)), \
+                    with patch.object(resource_watch, 'oom_kills', lambda path=vmstat, real=resource_watch.oom_kills: real(path)), \
+                            patch.object(resource_watch, 'cgroup_memory_events', lambda pid: events), \
                             contextlib.redirect_stderr(io.StringIO()) as error:
                         code, _, cause = runner.run_watched(command, ROOT, watch, label='Ratchet set: test child')
                     self.assertEqual(code, exit_code)
-                    expected = 'memory exhausted: kernel OOM kill counter increased' if delta else 'killed by SIGKILL, cause unknown'
-                    self.assertIn(expected, cause or '')
-                    self.assertIn(f'::error::CI (Ratchet set: test child): {expected}', error.getvalue())
+                    breach = bumped == events  # A VM-wide rise or a bare SIGKILL keeps a FULL shard going.
+                    self.assertEqual(cause is not None, breach)
+                    expected = ('::error::CI (Ratchet set: test child): memory exhausted' if breach else
+                                '::warning::CI (Ratchet set: test child): killed by SIGKILL, cause unknown')
+                    self.assertIn(expected, error.getvalue()) if breach or exit_code < 0 else None
+
+    def test_confirmed_third_low_sample_survives_a_clean_exit(self):
+        runner = load_runner()
+        resource_watch = sys.modules[runner.run_watched.__module__]
+        threading = resource_watch.threading
+        third, done_set, calls = threading.Event(), threading.Event(), []
+        # run_watched's own `done` event reports when the main thread sets it.
+        Done = type('Done', (threading.Event,), {'set': lambda self: (threading.Event.set(self), done_set.set())})
+
+        def meminfo():
+            calls.append(1)
+            if len(calls) == 3:  # The third low sample is taken; the child exits 0 meanwhile.
+                third.set(), done_set.wait(5)
+            return {'MemAvailable': 1, 'MemTotal': 16384}
+
+        watch = runner.ResourceWatch('Ratchet set', {'AIDA_CI_MEM_FLOOR_MIB': '768'}, meminfo=meminfo)
+        with patch.object(resource_watch, 'threading', type('T', (), {'Event': Done, 'Thread': threading.Thread})), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code, _, cause = runner.run_watched([sys.executable, '-c', 'print(1)'], ROOT, watch, period=0.01,
+                                                stream=lambda output: (third.wait(5), output.read()),
+                                                stdout=subprocess.PIPE, text=True)
+        self.assertEqual((code, 'under the 768 MiB floor for 3 samples' in (cause or '')), (0, True))
 
     def test_unarmed_runner_keeps_its_process_group(self):
         runner = load_runner()

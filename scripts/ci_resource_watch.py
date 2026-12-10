@@ -18,13 +18,25 @@ def meminfo_mib(path='/proc/meminfo'):
 
 # trace:BUG-2871 | ai:codex
 def oom_kills(path='/proc/vmstat'):
-    """Kernel-wide count, used on dedicated runners with a memory floor."""
+    """The oom_kill count in /proc/vmstat (VM-wide) or a cgroup's memory.events."""
     try:
         for line in Path(path).read_text().splitlines():
             key, _, value = line.partition(' ')
             if key == 'oom_kill':
                 return int(value)
     except (OSError, ValueError):
+        pass
+    return None
+
+
+# trace:BUG-2871 | ai:claude
+def cgroup_memory_events(pid):
+    """memory.events of pid's cgroup v2: OOM kills in the command's cgroup, not the VM's."""
+    try:
+        for line in Path(f'/proc/{pid}/cgroup').read_text().splitlines():
+            if line.startswith('0::'):
+                return Path('/sys/fs/cgroup') / line[3:].lstrip('/') / 'memory.events'
+    except OSError:
         pass
     return None
 
@@ -81,8 +93,10 @@ def run_watched(command, root, watch, period=5.0, *, stream=None, label=None, **
     """(exit code, (stdout, stderr), failure cause) of command, killed in its own process group on a breach."""
     # Its own process group only when a check can kill it: unarmed (local)
     # runs stay in the terminal's group, so Ctrl+C still reaches cargo.
-    before_oom = oom_kills() if watch.floor else None
     proc = subprocess.Popen(command, cwd=root, start_new_session=watch.armed, **popen)
+    # A VM-wide oom_kill rise may be a bystander; only the command's cgroup counts. trace:BUG-2871 | ai:claude
+    events = cgroup_memory_events(proc.pid) if watch.floor else None
+    before_oom = oom_kills(events) if events else None
     cause, done = [], threading.Event()
 
     def report(found, ending):
@@ -95,7 +109,11 @@ def run_watched(command, root, watch, period=5.0, *, stream=None, label=None, **
             found, ticks = watch.sample(), ticks + 1
             if ticks % 12 == 0:  # A reclaimed VM prints no summary; leave a trail.
                 print(watch.summary(), flush=True)
-            if found and not done.is_set():
+            # A confirmed memory breach stands even if the child exits meanwhile. trace:BUG-2871 | ai:claude
+            finished = done.is_set()
+            if found and finished and watch.low >= watch.STRIKES:
+                return report(found, '')
+            if found and not finished:
                 report(found, '; stopping the lane')
                 # SIGTERM lets nextest stop its tests; SIGKILL whatever ignores it.
                 for sig in (signal.SIGTERM, signal.SIGKILL):
@@ -117,6 +135,7 @@ def run_watched(command, root, watch, period=5.0, *, stream=None, label=None, **
             proc.wait()
             out = (None, None)
         finished_at = watch.clock()
+        after_oom = oom_kills(events) if before_oom is not None else None
     except BaseException:  # A cancelled job must not leave the group running.
         if watch.armed:
             try:
@@ -130,11 +149,12 @@ def run_watched(command, root, watch, period=5.0, *, stream=None, label=None, **
     if not cause:
         found = watch.deadline_cause(finished_at, 'command finished')
         if not found and proc.returncode:
-            after_oom = oom_kills() if before_oom is not None else None
             if after_oom is not None and after_oom > before_oom:
-                found = 'memory exhausted: kernel OOM kill counter increased during the command'
+                found = "memory exhausted: the OOM killer struck in the command's cgroup during the command"
             elif watch.armed and proc.returncode == -signal.SIGKILL:
-                found = 'killed by SIGKILL, cause unknown'
+                # Advisory only: no cause, so a FULL shard keeps going. trace:BUG-2871 | ai:claude
+                print(f'::warning::CI ({label or watch.shard}): killed by SIGKILL, cause unknown',
+                      file=sys.stderr, flush=True)
         if found:
             report(found, '')
     return proc.returncode, out, cause[0] if cause else None

@@ -280,6 +280,26 @@ class ShardsTest(unittest.TestCase):
         clean = shards.ResourceWatch('rest', {})
         self.assertEqual(shards.run_watched(['true'], ROOT, clean, period=0.2), (0, (None, None), None))
 
+    # trace:BUG-2871 | ai:claude
+    def test_ordinary_failure_with_a_vm_wide_oom_keeps_full_continuation(self):
+        watcher, real_run, ran = sys.modules[shards.run_watched.__module__], shards.run_watched, []
+        with tempfile.TemporaryDirectory() as directory:
+            vmstat = pathlib.Path(directory) / 'vmstat'
+            vmstat.write_text('oom_kill 8\n')
+            children = iter([f'open({str(vmstat)!r}, "w").write("oom_kill 9\\n"); raise SystemExit(101)', 'pass'])
+            selections = [['cargo', 'test', '--no-fail-fast', '--test', name] for name in ('a', 'b')]
+            with patch.dict('os.environ', {'AIDA_CI_MEM_FLOOR_MIB': '1'}), \
+                    patch.object(shards, 'run_watched', lambda command, root, watch: ran.append(command) or real_run(
+                        [sys.executable, '-c', next(children)], root, watch, period=0.05)), \
+                    patch.object(shards.subprocess, 'check_output', return_value='{"packages": [], "workspace_members": []}'), \
+                    patch.object(shards, 'union_problems', return_value=([], [])), \
+                    patch.object(shards, 'commands', return_value=selections), \
+                    patch.object(watcher, 'oom_kills', lambda path=vmstat, real=watcher.oom_kills: real(path)), \
+                    patch.object(watcher, 'cgroup_memory_events', lambda pid: None), \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(shards.main(['--shard', 'rest']), 1)
+        self.assertEqual(ran, selections)
+
     def test_compile_mode_runs_no_tests_and_preserves_failure(self):
         with patch.object(shards.subprocess, 'call', return_value=19) as call:
             self.assertEqual(shards.main(['--compile', '--profile', 'agent']), 19)
