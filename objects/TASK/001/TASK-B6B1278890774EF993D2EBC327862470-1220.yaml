@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-10T21:27:52.415848193Z
+modified_at: 2026-12-10T21:30:34.226764820Z
 req_type: Task
 tags:
 - containment
@@ -520,6 +520,13 @@ comments:
   created_at: 2026-12-10T21:27:52.415848193Z
   modified_at: 2026-12-10T21:27:52.415848193Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-7a2a-73f2-9f13-47e6ae5b2030
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: COMPLETE. Delivered by PR 5015: shared helper, refusal under CI, teardown check, used by the bwrap fixtures. The alias, nested-leftover and /tmp edge cases are dropped as test-only hardening.'
+  created_at: 2026-12-10T21:30:34.226764820Z
+  modified_at: 2026-12-10T21:30:34.226764820Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
