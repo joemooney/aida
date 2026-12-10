@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-10T22:15:56.211236542Z
+modified_at: 2026-12-10T23:57:14.750752138Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -27,6 +27,31 @@ comments:
   modified_at: 2026-12-10T21:49:37.849981268Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26263-c27e-7960-be9e-e6cfae22e960
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60 (PR 5695)
+
+    AC1: [evidence: behavioral-test] met by this slice. bug_2921_mail_is_readable_whatever_the_sender_umask (aida-core) and bug_2921_canonical_mail_is_readable_whatever_the_umask (aida-cli-lib), each in child processes with umask 000 and 077. Must-fail shown for the message and for the delivery record.
+    AC2: not in this slice; the spec stays open.
+    AC3: [evidence: manual-inspection] mailbox_logical.rs is not in the diff.
+
+    Probe findings and fixes:
+    - The handover record, read markers and read receipts had the same flaw; corrected the same way.
+    - .aida itself is checked by the reader, so it is also created 0755 at most.
+    - A CI guard refused current_exe() in the new CLI test; now current_test_runner().
+    - store-writers.toml updated for the changed writers, with the reviewed text kept.
+
+    Residual risks:
+    - restore_tree (mailbox_lifecycle/retire.rs) still creates directories with the umask.
+    - Canonical files written by git checkout or pull follow the umask of that process.
+    - The store-writer inventory does not see DirBuilder, so eight directory rows are gone from it.
+    - mailbox_wake_run::tests::task_4346_linked_thread_lock_works_while_its_file_is_free is intermittent: 5 of 8 runs failed on this branch, 1 of 5 on plain origin/main. A probe on main found the lock busy right after it was dropped. It needs its own bug and can turn CI red.
+  created_at: 2026-12-10T23:57:14.750752138Z
+  modified_at: 2026-12-10T23:57:14.750752138Z
+  session_id: 01a26206c690
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
