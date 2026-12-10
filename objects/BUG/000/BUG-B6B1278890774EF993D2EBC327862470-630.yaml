@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-10T06:21:30.053149280Z
+modified_at: 2026-12-10T19:45:46.398750177Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -380,6 +380,13 @@ comments:
   created_at: 2026-12-10T06:21:30.053149280Z
   modified_at: 2026-12-10T06:21:30.053149280Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2617d-885b-7d93-aaa4-05c87199615f
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: same as BUG-2892: signed sketch naming the gate/ function (review_authority.rs:1401 prints before restore) and test; remaining routes session resume, queue launches, questions clarify. Unblocks: sketch + advisor; Joe merges.'
+  created_at: 2026-12-10T19:45:46.398750177Z
+  modified_at: 2026-12-10T19:45:46.398750177Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
