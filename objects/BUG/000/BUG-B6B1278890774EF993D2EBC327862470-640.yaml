@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T13:39:41.967069810Z
+modified_at: 2026-12-10T14:43:48.407570798Z
 req_type: Bug
 tags:
 - containment
@@ -734,6 +734,15 @@ comments:
     A reference merge (commit 7c13c71378ac, `(Refs BUG-2911)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T07:32:35.156135864Z
   modified_at: 2026-12-10T07:32:35.156135864Z
+- id: 01a26069-1237-7db2-804b-f2d883827eb5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3543b98e540 (PR 5652, slice 2a). Acceptance evidence: T1 grammar-accepts (G1 bare/quoted+arg, bash, python3, aida, out-of-root) with canonical scripts denied in both layers and allow list unchanged; T2 refuses 23 forms incl. the sketch table plus single-quoted placeholder; directory-script and malformed-hooks refusals. Six must-fail mutations each fail one named test; source restored after each. Gates: bug_2911 13/13, check-ci-fast 48 gates, aida-ci-guards 56, story_1888/1728 80, fmt, ratchets --only-set, structural guards. F2 probe: Claude Code 2.1.337 sandbox /dev/null-masks a missing denied leaf (create/rm/mkdir all fail), so missing-path denies hold. Fixes during review: refuse a hook whose script resolves to a directory (would deny the whole worktree); lexical alias denied only when expressible. Residual risks: full slice was 329 lines > 250 cap, so resolve_effective/first-missing-component (T3-T6) and check-template-hooks.py labels (P1-P2) are the listed remainder; python3 sys.path[0] sibling imports and sourced files (STORY-HOME-1010); intermediate-symlink repointing (slice 3); skill/agent frontmatter hooks not inventoried; settings read unbounded before byte budget (s2b).
+  created_at: 2026-12-10T14:43:48.407570798Z
+  modified_at: 2026-12-10T14:43:48.407570798Z
+  session_id: 01a2602e2841
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
