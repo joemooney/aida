@@ -1,5 +1,6 @@
 id: 01a261e2-8c3b-7972-a8e8-d8e7d2abcf2c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-264
+agreed_id: STORY-3925
 title: 'Review PR-5683: [AI:claude] test(keyring): keyring tests on a host without keyctl say they skipped, fail in required-live mode and keep their keyring-free checks (Refs BUG-2858)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a261a6`) for branch `bug-2858-visible-skip`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T21:36:24.069907227Z
   session_id: 01a261a65d37
+  changes: []
+- id: 01a261e3-c585-7322-b991-d8db63641055
+  author: joe
+  timestamp: 2026-12-10T21:37:26.917176337Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
