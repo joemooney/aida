@@ -15,10 +15,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-10T21:49:35.201351042Z
+modified_at: 2026-12-10T21:49:37.849981268Z
 req_type: Bug
 tags:
 - area:mailbox
+comments:
+- id: 01a261ee-ed7d-7531-9013-5191e140780e
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:49 MST): brief-BUG-2921-s1.md sha256 082df6b65c03 (replaces 6dc1c515e2af). My one change: files are 0600, not 0644, because 0644 would make mail readable to other users for a sender with umask 077. New directories are 0755 at most and the umask can tighten that. Approved, main track, runs first.'
+  created_at: 2026-12-10T21:49:37.849981268Z
+  modified_at: 2026-12-10T21:49:37.849981268Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
