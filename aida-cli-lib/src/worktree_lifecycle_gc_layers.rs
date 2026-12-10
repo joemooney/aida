@@ -1,7 +1,7 @@
 //! Overlay layer membership by (dev, ino): a layer inside the candidate, or the
 //! candidate inside a layer, keeps it. Layers resolve in our root and in the
 //! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains:
-//! a malformed option, any backslash-spelled layer, or a failed symlink proof.
+//! a malformed option, any backslash-spelled layer, or a failed link or bind proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
 use std::ffi::{CString, OsString};
@@ -26,6 +26,19 @@ pub(super) struct Chain {
 impl Chain {
     fn contains(&self, id: &Ident) -> bool {
         self.this == *id || self.ancestors.contains(id)
+    }
+}
+
+/// Whether a mount ID's mountinfo root is `/`; `None` for an unlisted ID.
+pub(super) type Roots<'a> = &'a dyn Fn(u64) -> Option<bool>;
+
+/// [`Roots`] over mountinfo entries (both namespaces'; mount IDs are global).
+pub(super) fn by_id(mounts: &[MountEntry]) -> impl Fn(u64) -> Option<bool> + '_ {
+    move |id| {
+        mounts
+            .iter()
+            .find(|m| m.id == Some(id))
+            .map(|m| m.root == Path::new("/"))
     }
 }
 
@@ -122,13 +135,19 @@ fn lowerdirs(value: &[u8]) -> Option<Vec<Vec<u8>>> {
     Some(out)
 }
 
-/// `(identity, owner)` of an open file.
-fn ident(fd: &OwnedFd) -> io::Result<(Ident, u32)> {
-    let mut st: libc::stat = unsafe { std::mem::zeroed() };
-    if unsafe { libc::fstat(fd.as_raw_fd(), &mut st) } != 0 {
+/// `(identity, mount ID, owner)` of an open file; no mount ID fails (retains).
+fn stat(fd: &OwnedFd) -> io::Result<(Ident, u64, u32)> {
+    let mut st: libc::statx = unsafe { std::mem::zeroed() };
+    let mask = libc::STATX_INO | libc::STATX_UID | libc::STATX_MNT_ID;
+    let flags = libc::AT_EMPTY_PATH;
+    if unsafe { libc::statx(fd.as_raw_fd(), c"".as_ptr(), flags, mask, &mut st) } != 0 {
         return Err(io::Error::last_os_error());
     }
-    Ok((Ident(st.st_dev, st.st_ino), st.st_uid))
+    if st.stx_mask & mask != mask {
+        return Err(io::Error::other("statx lacks the inode, owner or mount ID"));
+    }
+    let dev = libc::makedev(st.stx_dev_major, st.stx_dev_minor);
+    Ok((Ident(dev, st.stx_ino), st.stx_mnt_id, st.stx_uid))
 }
 
 #[cfg(test)]
@@ -149,45 +168,69 @@ fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd>
     Ok(unsafe { OwnedFd::from_raw_fd(fd as libc::c_int) })
 }
 
-/// The identities from `fd` up to its root.
-fn ancestry(mut fd: OwnedFd) -> io::Result<Chain> {
-    let mut chain = vec![ident(&fd)?.0];
-    while chain.len() <= WALK_BOUND {
+/// The `(identity, mount ID)` steps up to the root; each step out of a mount must
+/// leave one whose root is `/` (a subdirectory bind hides real ancestors).
+// trace:TASK-3793 | ai:claude
+fn prove(steps: &[(Ident, u64)], roots: Roots) -> io::Result<Chain> {
+    let unproven = |w: &[(Ident, u64)]| w[0].1 != w[1].1 && roots(w[0].1) != Some(true);
+    let (Some((first, rest)), false) = (steps.split_first(), steps.windows(2).any(unproven)) else {
+        return Err(io::Error::other("empty, or leaves a bind or unknown mount"));
+    };
+    Ok(Chain {
+        this: first.0,
+        ancestors: rest.iter().map(|s| s.0).collect(),
+    })
+}
+
+/// The identities from `fd` up to its root, proven against `roots`.
+fn ancestry(mut fd: OwnedFd, roots: Roots) -> io::Result<Chain> {
+    let (id, mnt, _) = stat(&fd)?;
+    let mut steps = vec![(id, mnt)];
+    while steps.len() <= WALK_BOUND {
         fd = open_path(fd.as_raw_fd(), Path::new(".."), 0)?;
-        let parent = ident(&fd)?.0;
-        if Some(&parent) == chain.last() {
-            let ancestors = chain.split_off(1);
-            return Ok(Chain {
-                this: chain[0],
-                ancestors,
-            });
+        let (parent, mnt, _) = stat(&fd)?;
+        if Some(parent) == steps.last().map(|s| s.0) {
+            return prove(&steps, roots);
         }
-        chain.push(parent);
+        steps.push((parent, mnt));
     }
     Err(io::Error::other("ancestor walk exceeded its bound"))
 }
 
 /// The candidate's identity chain, resolved in our root.
-pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Chain> {
-    ancestry(open_path(libc::AT_FDCWD, candidate, 0)?)
+pub(super) fn candidate_chain(candidate: &Path, roots: Roots) -> io::Result<Chain> {
+    ancestry(open_path(libc::AT_FDCWD, candidate, 0)?, roots)
 }
 
 /// Opens `layer` with no symlink on its path, else follows the link
 /// (`follow_link`); any failure there is doubt, never ENOENT, so only a plain
 /// absence is absent.
-fn open_layer(dir: libc::c_int, base: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
+fn open_layer(
+    dir: libc::c_int,
+    base: u64,
+    layer: &Path,
+    cand: &Chain,
+    roots: Roots,
+) -> io::Result<OwnedFd> {
     let strict = base | libc::RESOLVE_NO_SYMLINKS;
     match open_path(dir, layer, strict) {
         Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {}
         other => return other,
     }
-    follow_link(dir, strict, layer, cand).map_err(|e| io::Error::other(format!("link proof: {e}")))
+    follow_link(dir, strict, layer, cand, roots)
+        .map_err(|e| io::Error::other(format!("link proof: {e}")))
 }
 
 /// Opens the parent of `layer`'s first symlink without following any, and
 /// follows the rest beneath that parent, or the nearest ancestor of it the
 /// link stays beneath. Each such root must be ours and outside the candidate.
-fn follow_link(dir: libc::c_int, strict: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
+fn follow_link(
+    dir: libc::c_int,
+    strict: u64,
+    layer: &Path,
+    cand: &Chain,
+    roots: Roots,
+) -> io::Result<OwnedFd> {
     let parts: Vec<Component> = layer.components().skip(1).collect();
     let prefix = |n: usize| Path::new("/").join(parts[..n].iter().collect::<PathBuf>());
     let mut depth = parts.len() - 1;
@@ -198,8 +241,8 @@ fn follow_link(dir: libc::c_int, strict: u64, layer: &Path, cand: &Chain) -> io:
         }
     };
     loop {
-        if ident(&root)?.1 != unsafe { libc::geteuid() }
-            || ancestry(root.try_clone()?)?.contains(&cand.this)
+        if stat(&root)?.2 != unsafe { libc::geteuid() }
+            || ancestry(root.try_clone()?, roots)?.contains(&cand.this)
         {
             return Err(io::Error::other("link root not ours or inside"));
         }
@@ -220,8 +263,14 @@ fn follow_link(dir: libc::c_int, strict: u64, layer: &Path, cand: &Chain) -> io:
 }
 
 /// Whether `mount` must keep the candidate. `process_root` is the mounting
-/// process's `/proc/<pid>/root` when its namespace is not ours.
-pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Option<&Path>) -> bool {
+/// process's `/proc/<pid>/root` when its namespace is not ours; `roots` covers
+/// the mount IDs of both namespaces.
+pub(super) fn retains(
+    mount: &MountEntry,
+    candidate: &Chain,
+    process_root: Option<&Path>,
+    roots: Roots,
+) -> bool {
     if mount.fs != b"overlay" {
         return false;
     }
@@ -243,20 +292,20 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
     };
     layers.iter().any(|(layer, _)| {
         let (mut resolved, mut host_gone) = (false, false);
-        let roots = [
+        let bases = [
             Some((libc::AT_FDCWD, 0)),
             root.as_ref()
                 .map(|r| (r.as_raw_fd(), libc::RESOLVE_IN_ROOT)),
         ];
-        for (dir, resolve) in roots.into_iter().flatten() {
+        for (dir, resolve) in bases.into_iter().flatten() {
             // Only the initial strict lookup's ENOENT is absent; a failed
             // link proof or ancestry walk retains.
-            let chain = match open_layer(dir, resolve, layer, candidate) {
+            let chain = match open_layer(dir, resolve, layer, candidate, roots) {
                 Err(e) if e.raw_os_error() == Some(libc::ENOENT) => {
                     host_gone |= dir == libc::AT_FDCWD;
                     continue;
                 }
-                opened => opened.and_then(ancestry),
+                opened => opened.and_then(|fd| ancestry(fd, roots)),
             };
             match chain {
                 Ok(chain) if chain.contains(&candidate.this) || candidate.contains(&chain.this) => {
@@ -276,6 +325,8 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ANY: Roots = &|_| Some(true);
 
     fn overlay(options: &str) -> MountEntry {
         let line = format!("1 2 0:1 / /m rw - overlay none {options}");
@@ -352,7 +403,7 @@ mod tests {
             std::fs::create_dir_all(dir).unwrap();
         }
         link(cand.join("lower"), t.join("c:").join(rel).join("k")).unwrap();
-        let chain = candidate_chain(&cand).unwrap();
+        let chain = candidate_chain(&cand, ANY).unwrap();
         let inside = kernel(&cand.join("lower/x:y\\z"));
         let apart = kernel(&t.join("a:b\\c"));
         let lo = format!("{p}/ns/lane-overlay");
@@ -406,14 +457,15 @@ mod tests {
         .into_iter()
         .filter_map(|(opts, root, keep)| {
             let root = root.map(PathBuf::as_path);
-            let got = retains(&overlay(&opts), &chain, root);
+            let got = retains(&overlay(&opts), &chain, root, ANY);
             (got != keep).then(|| format!("{opts} in {root:?}: got {got}"))
         })
         .collect::<Vec<_>>();
         assert!(wrong.is_empty(), "WRONG ROWS: {wrong:#?}");
         for errno in [libc::ENOSYS, libc::EPERM] {
             FAIL_BENEATH.set(Some(errno));
-            let got = retains(&overlay(&format!("lowerdir={p}/st/l/ID")), &chain, None);
+            let opts = overlay(&format!("lowerdir={p}/st/l/ID"));
+            let got = retains(&opts, &chain, None, ANY);
             FAIL_BENEATH.set(None);
             assert!(got, "SYMLINK: forced openat2 errno {errno} judged eligible");
         }
@@ -426,10 +478,75 @@ mod tests {
         });
         match foreign.filter(|_| std::fs::metadata("/").is_ok_and(|m| m.uid() != me)) {
             Some(l) => assert!(
-                retains(&overlay(&format!("lowerdir={l}")), &chain, None),
+                retains(&overlay(&format!("lowerdir={l}")), &chain, None, ANY),
                 "GUARD: {l}"
             ),
             None => eprintln!("GUARD: no foreign-owned `/` with a relative link; row skipped"),
         }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn bind_roots_leaving_a_subdirectory_bind_or_unknown_mount_is_unproven() {
+        let info = b"10 1 8:1 / / rw - ext4 /dev/sda1 rw\n\
+            20 10 8:1 /home/sub /m rw - ext4 /dev/sda1 rw\n30 10 0:5 / /t rw - tmpfs t rw";
+        let mounts = super::super::parse_mountinfo(info).unwrap();
+        let roots = by_id(&mounts);
+        let (a, b, c) = (Ident(1, 3), Ident(1, 2), Ident(1, 1));
+        let chain = prove(&[(a, 30), (b, 10), (c, 10)], &roots).unwrap();
+        assert_eq!((chain.this, chain.ancestors), (a, vec![b, c]));
+        for (steps, why) in [
+            (vec![(a, 20), (b, 10)], "BIND: left a subdirectory bind"),
+            (vec![(a, 40), (b, 10)], "BIND: left an unknown mount"),
+            (vec![], "CHAIN: empty chain"),
+        ] {
+            assert!(prove(&steps, &roots).is_err(), "{why}");
+        }
+    }
+
+    #[test]
+    fn bind_roots_retain_through_a_real_bind() {
+        use std::process::Command;
+        let unshare = |a: &[&str]| Command::new("unshare").arg("-Urm").args(a).output();
+        let probe = unshare(&["true"]);
+        if !probe.as_ref().is_ok_and(|o| o.status.success()) {
+            println!("SKIPPED bind fixture: no user+mount namespace here: {probe:?}");
+            return;
+        }
+        let exe = crate::test_exec::current_test_runner();
+        let exe = exe.to_string_lossy();
+        let test = "worktree_lifecycle_gc::layers::tests::bind_fixture";
+        let out = unshare(&["--", &exe, "--exact", test, "--ignored"]).unwrap();
+        let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
+        let ok = out.status.success() && text.contains("1 passed");
+        assert!(ok, "BIND: {text}");
+        println!("RAN bind fixture in a user+mount namespace: passed");
+    }
+
+    #[cfg(target_os = "linux")] // the module is Linux-only; the portability scan reads this
+    #[test]
+    #[ignore = "run by bind_roots_retain_through_a_real_bind inside unshare -Urm"]
+    fn bind_fixture() {
+        let uid_map = std::fs::read_to_string("/proc/self/uid_map").unwrap();
+        assert!(!uid_map.contains("4294967295"), "not in a user namespace");
+        let tmp = tempfile::tempdir().unwrap();
+        let t = tmp.path();
+        std::fs::create_dir_all(t.join("src/sub/x")).unwrap();
+        std::fs::create_dir(t.join("m")).unwrap();
+        let c = |p: &str| CString::new(t.join(p).into_os_string().into_vec()).unwrap();
+        let (src, dst, none) = (c("src/sub"), c("m"), std::ptr::null());
+        let rc =
+            unsafe { libc::mount(src.as_ptr(), dst.as_ptr(), none, libc::MS_BIND, none.cast()) };
+        assert_eq!(rc, 0, "bind mount: {}", io::Error::last_os_error());
+        let mounts = std::fs::read("/proc/self/mountinfo").unwrap();
+        let mounts = super::super::parse_mountinfo(&mounts).unwrap();
+        let roots = by_id(&mounts);
+        // Through the bind the `..` walk skips src, so m/x would look disjoint.
+        let through = candidate_chain(&t.join("m/x"), &roots);
+        assert!(through.is_err(), "BIND: candidate chain {through:?}");
+        let chain = candidate_chain(&t.join("src"), &roots).expect("CHAIN: src unproven");
+        let opts = format!("upperdir={}/m/x", t.display());
+        let kept = retains(&overlay(&opts), &chain, None, &roots);
+        assert!(kept, "BIND: layer judged disjoint");
     }
 }
