@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-10T19:42:03.563608035Z
+modified_at: 2026-12-10T19:46:49.213423662Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -2207,6 +2207,13 @@ comments:
   created_at: 2026-12-10T19:42:03.563604246Z
   modified_at: 2026-12-10T19:42:03.563604246Z
   session_id: 01a26176fe4f
+- id: 01a2617e-7dd2-76b1-8d28-3dfe345df270
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 12:50 MST (claude-advisor-125), retroactive on the RE-SCOPE SKETCH of 2026-12-09 12:35 (comments[160], Slice 2b-2a-2, single-file atomic synced-scope sidecar). Signed as written: ownership carried in line 1 of ONE atomically renamed sidecar removes the #5602 sidecar+marker publish split that closed #5602; unowned/headerless files are never adopted (GET warns, POST 422, bytes untouched); reserved-prefix and legacy coexistence as in #5602 item 1. This clears the process finding finding-hash:900cde20 on PR-5671. The test-gap finding d961e6f8 (no-.synced-scopes first-save must-fail; scope B saves after scope-A collision) is ruled non-blocking under Joe''s 12-06 rules: deferred on this spec.'
+  created_at: 2026-12-10T19:46:49.213423662Z
+  modified_at: 2026-12-10T19:46:49.213423662Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
