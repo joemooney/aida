@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-10T19:49:32.540238832Z
+modified_at: 2026-12-10T20:27:04.057094051Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -325,6 +325,20 @@ comments:
   created_at: 2026-12-10T19:49:32.540238832Z
   modified_at: 2026-12-10T19:49:32.540238832Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261a3-56be-7681-aa27-c3690784a64f
+  author: joe
+  content: |-
+    ADVISOR SKETCH 2026-12-10 13:35 MST (claude-advisor-125), as asked by Joe's 12-01 decision. NOT released to a lane yet: see the last paragraph.
+    WHY THE OLD INVARIANT FAILED: a pruned marker's admin dir is gone, so a two-way proof (checkout -> admin -> checkout) can never be completed for it. #5013 therefore had to infer from other checkouts, and each round found another nesting case.
+    ONE INVARIANT: for an owner known only by admin name, any live or unknown holder whose path COULD have produced that name keeps the marker. LeftoverOwners::judge (agent_registry_root.rs ~658) gets one changed closure: named(path) is true when the path's last component equals the admin name, OR the admin name is that component followed only by decimal digits. git builds a collision name by appending a counter to the basename, so lane covers lane1 and lane12. It compares the component after the same refname sanitising git applies, if a sanitiser already exists; otherwise that case is listed as a known limit. held_by already walks ancestors through named, so nested processes are covered. No pointer is read and nothing is resolved across levels.
+    EFFECT: main's matches are all kept and more markers are retained, never fewer. So gc can only delete less than today. A standalone checkout (the folded TASK-4050 and TASK-4126 findings) does not block cleanup unless its name matches.
+    KNOWN LIMIT, unchanged from main: a worktree renamed with git worktree move keeps its old admin name and is not matched.
+    TESTS: lane1 with a live lease on lane -> kept (must-fail: restore equality); a process nested below lane -> kept; lane1 with an unrelated live checkout -> Dead; lane2x and 1lane do not match lane; a Dormant or Unknown lease is never Dead. The leftovers-scanner path is covered by one reap-mode test. About 80 lines.
+    DECISION FOR JOE: his 12-01 wording asked for two-way proof. This replaces it with a smaller rule that only ever retains more. No lane until he agrees.
+  created_at: 2026-12-10T20:27:04.057094051Z
+  modified_at: 2026-12-10T20:27:04.057094051Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
