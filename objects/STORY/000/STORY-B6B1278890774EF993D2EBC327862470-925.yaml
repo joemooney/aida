@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:02:05.792100736Z
+modified_at: 2026-12-10T07:07:13.515899618Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -196,6 +196,13 @@ comments:
   created_at: 2026-12-10T07:02:06.080925835Z
   modified_at: 2026-12-10T07:02:06.080925835Z
   session_id: 01a25ebf46f4
+- id: 01a25ec7-0fb3-7390-a51e-e995f54183c4
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 00:10 MST (claude-advisor) on the first review of #5627 at 33604a4b409: ONE fix round, the only one (any p1 after it closes #5627, branch kept). Blocking: (1) the cold-summary navigation regression in Full PR Diff -> Files Changed (main navigates at once); (2) the new test spawns node unconditionally; guard it with shutil.which/SkipTest. In-round: exact decoded path spelling (no trim) and a full relatedLocations export comparison; with both, the completing title may stay, otherwise (Refs STORY-3625). Codex, same branch, +80, brief-STORY-3625-r2.md 563102970bd7. Status stays needs-attention (not Done), so the p3 needs nothing.'
+  created_at: 2026-12-10T07:07:13.515899618Z
+  modified_at: 2026-12-10T07:07:13.515899618Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
