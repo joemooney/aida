@@ -18,11 +18,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-10T22:49:36.530041308Z
+modified_at: 2026-12-10T22:56:56.178375168Z
 req_type: Task
 tags:
 - ci
 - test-fixtures
+comments:
+- id: 01a2622c-8c2f-7521-af6e-7b982b88bf08
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 16:00 MST): approved, brief sha256 4b4df349589e SIGNED, base main. It loosens a test-kit guard, so it gets a CLEAN review by a fresh Claude, which also checks that the new case applies only at or under /var/tmp.'
+  created_at: 2026-12-10T22:56:56.178375168Z
+  modified_at: 2026-12-10T22:56:56.178375168Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
   author: joe
