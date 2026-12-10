@@ -1,0 +1,41 @@
+id: 01a25ff9-d223-7bb2-8db8-a44357d83ce6
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1019
+title: 'Review PR-5643: [AI:claude] chore(integration): mailbox sender seat and vendor, growth samples through one handle, flywheel doc [promotion 142] (TASK-4331 DOC-207 Refs STORY-2767)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-142`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5643>
+  - Branch: `promote/integration-142` → `main`
+
+  ## Covers
+
+  - TASK-4331
+  - DOC-207
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2767
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5643` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T12:42:17.507846437Z
+modified_at: 2026-12-10T12:42:17.507846437Z
+req_type: Story
+filed_at:
+  code_sha: 0f5233768cd6996b7aa8b37f4a3ba712d959c951
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7e7d37c4aa4
+  vendor: claude
+  session: 01a25fb8-a966-7262-9d0b-f5939df353ec
+  harness_version: 2.1.341 (Claude Code)
