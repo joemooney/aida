@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T17:30:29.491898925Z
+modified_at: 2026-12-10T18:43:47.715896552Z
 req_type: Story
 tags:
 - agent-new
@@ -257,6 +257,25 @@ comments:
     A reference merge (commit b65a0d72e5c2, `(Refs STORY-3801)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T17:30:29.491891811Z
   modified_at: 2026-12-10T17:30:29.491891811Z
+- id: 01a26144-c983-7a50-84dd-2251c35767d8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 692ce8a309f02cb5092a9d66cc601f69161737f9 (slice 3: AC2 + AC6; Refs only).
+
+    Acceptance evidence:
+    - AC2 [evidence: behavioral-test]: vendor_question.rs decide_effort/effort_for_choice; tests story_3801_effort_asked_at_tty_with_configured_or_vendor_default_first, story_3801_vendor_default_choice_passes_no_effort_argument. Levels come from review_runner's per-vendor efforts list (no second list); the default is the [agents.<vendor>.seats.<role>] effort from resolve_agent_tuning.
+    - AC4/AC5 for this question [evidence: behavioral-test]: story_3801_given_effort_or_no_tty_or_no_levels_never_asks_effort (given --effort, no terminal, vendor without a reasoning option or an --extra-flag effort setting, uncontained Antigravity -> no question).
+    - AC6 [evidence: behavioral-test]: repeat_command + story_3801_repeat_command_reproduces_vendor_and_level; printed once on stderr only when a question was asked.
+    - Must-fails (one source mutation each, restored): ask without tty, ignore a given --effort, vendor default passes an effort -> each turned one story_3801 test red.
+
+    Probe findings fixed before publishing: (1) the new block called current_dir()? eagerly on the explicit-vendor path even without a terminal (a new error path; now only looked up at a terminal); (2) the vendor-literal ratchet flagged a typed vendor match in handle_agent_command, moved to vendor_question::with_effort.
+
+    Residual risks: when no --role is given the role picker runs later inside the launcher, so the default is 'vendor default' (no seat-specific config) and the repeat line carries no --role; the seat question moving first is left for a later slice. The repeat line rebuilds from the typed argv, so it reproduces flags as given. AC7 and AC8 remain (slice 4).
+  created_at: 2026-12-10T18:43:47.715896552Z
+  modified_at: 2026-12-10T18:43:47.715896552Z
+  session_id: 01a26101b13a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
