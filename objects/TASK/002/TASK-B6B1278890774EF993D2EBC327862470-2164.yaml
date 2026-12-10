@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:073798e4
 - deferred-comment:finding-hash:0a0b22f0
 - deferred-comment:finding-hash:0bfae28c
+- deferred-comment:finding-hash:0e9f1806
 - deferred-comment:finding-hash:0ff66700
 - deferred-comment:finding-hash:1042ca4e
 - deferred-comment:finding-hash:115fa115
@@ -44,10 +45,12 @@ tags:
 - deferred-comment:finding-hash:5b9f551e
 - deferred-comment:finding-hash:78d2542c
 - deferred-comment:finding-hash:790fec33
+- deferred-comment:finding-hash:7d621454
 - deferred-comment:finding-hash:82b7db30
 - deferred-comment:finding-hash:887c9fec
 - deferred-comment:finding-hash:89d14224
 - deferred-comment:finding-hash:9a359911
+- deferred-comment:finding-hash:a198e7bd
 - deferred-comment:finding-hash:a35b463d
 - deferred-comment:finding-hash:b0976d5c
 - deferred-comment:finding-hash:b250992a
@@ -62,6 +65,7 @@ tags:
 - deferred-comment:finding-hash:ceeb776f
 - deferred-comment:finding-hash:d34d5bf8
 - deferred-comment:finding-hash:d541d688
+- deferred-comment:finding-hash:d64c09b3
 - deferred-comment:finding-hash:d95e47aa
 - deferred-comment:finding-hash:dc38072a
 - deferred-comment:finding-hash:e834485a
@@ -69,6 +73,7 @@ tags:
 - deferred-comment:finding-hash:efd27e71
 - deferred-comment:finding-hash:f4dd8da2
 - deferred-comment:finding-hash:f6cf9644
+- deferred-comment:finding-hash:f81e06fd
 relationships:
 - rel_type: Child
   target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
@@ -2004,6 +2009,66 @@ comments:
   modified_at: 2026-12-10T20:05:37.242708525Z
   session_id: 01a2615743c0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26195-4b3b-79c2-81f5-128f900af6ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a198e7bd
+
+    from-review:PR-5674
+    Reviewed sha: 5653d6d96f89636f96ebb35d5a9669770d0bcd90
+
+    AC1 ('before anything is written') and the sketch's single deadline: the new store lookup for live release forms runs Git outside the preflight's probe helper. landing_preflight.rs:133-138 calls detect_store_path, which calls aida_core::git_ops::is_git_repo (git_ops.rs:1115). That runs `git rev-parse --git-dir` with the inherited environment, with no trace suppression and no timeout. Input: a checkout with a configured store, GIT_DIR=other/.git and GIT_TRACE=<file in the project>, `aida dev patch`. Expected: exit 78 and nothing written. From source: Git appends to the trace file before check_identity refuses, and the message still says nothing was written. A Git call that stalls only at the store also escapes the 10 s budget. Main 251614e16d48 makes the same lookup in handle_dev_release, so this is not a regression. Probe the store candidates through Probe::git, and set GIT_TRACE plus a configured Trace2 target in the dev patch no-write test.
+  created_at: 2026-12-10T20:11:43.803459810Z
+  modified_at: 2026-12-10T20:11:43.803459810Z
+  session_id: 01a26192d1d5
+- id: 01a26195-4bbe-7901-913f-fe09c58262c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d64c09b3
+
+    from-review:PR-5674
+    Reviewed sha: 5653d6d96f89636f96ebb35d5a9669770d0bcd90
+
+    AC2 ('If Git can't say which repository is selected, the landing refuses'): a relative selector that does not resolve at the store drops the store instead of refusing. Input: from /x/project with store_path='.aida-store', GIT_DIR=../project/.git, `aida dev patch`. The selector is valid at the project. At the store it points to a missing path, so is_git_repo returns false and detect_store_path (usage_mcp_helpers.rs:10) returns None. The preflight at landing_preflight.rs:133-138 then adds no store root, handle_dev_release skips its store require (upgrade_release.rs:1799), and the release continues without the store pull or push and without saying so. Main 251614e16d48 skips the store the same way, so this is not worse than before. Resolve the configured store directory without the ambient selector and refuse when its identity cannot be read, as the burndown route does with detect_distributed_store_from.
+  created_at: 2026-12-10T20:11:43.934594485Z
+  modified_at: 2026-12-10T20:11:43.934594485Z
+  session_id: 01a26192d1d5
+- id: 01a26195-4c42-7330-9efc-da6240422b15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d621454
+
+    from-review:PR-5674
+    Reviewed sha: 5653d6d96f89636f96ebb35d5a9669770d0bcd90
+
+    The store half of the release wiring has no test that fails without it. Deleting both the store push at landing_preflight.rs:133-138 and the store require at upgrade_release.rs:1799-1801 leaves every new test passing: the dev patch test uses a GIT_DIR that is already foreign at the project, the release check tests take the route without a store, and the lib test has an empty verified set, so the checkout require fails first. The PR body claims that a selector naming the code checkout is refused when it would route the store pull there. Add a case with GIT_DIR=project/.git and a separate configured store, expecting exit 78 naming the store and an unchanged store HEAD. Also add a positive case where harmless injected config lets a live form get past the preflight and the store require. check_identity on a store is already covered through the train and burndown routes.
+  created_at: 2026-12-10T20:11:44.066057235Z
+  modified_at: 2026-12-10T20:11:44.066057235Z
+  session_id: 01a26192d1d5
+- id: 01a26195-4cc6-7082-bb41-550f44403aea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e9f1806
+
+    from-review:PR-5674
+    Reviewed sha: 5653d6d96f89636f96ebb35d5a9669770d0bcd90
+
+    `aida release check` outside any checkout, with only harmless injected config (GIT_CONFIG_COUNT with gc.auto or safe.directory, as contained seats set), now exits 78 with 'Cannot verify the landing repository with GIT_CONFIG_COUNT: no release checkout ... Unset GIT_CONFIG_COUNT'. Main 251614e16d48 exits 0 and prints 'not in an aida repo (cd into the checkout or set AIDA_DEV_REPO)'. Refusing is the advisor's accepted rule (a listed command is refused when one of the variables is set and the folder is in no checkout) and the implementer disclosed it. No release could run from there on main either. The advice is misleading, though: unsetting the variable does not supply a checkout. Include the cd / AIDA_DEV_REPO hint in the 'no release checkout' context.
+  created_at: 2026-12-10T20:11:44.198876288Z
+  modified_at: 2026-12-10T20:11:44.198876288Z
+  session_id: 01a26192d1d5
+- id: 01a26195-4d4a-7de2-a1f8-270c94ebbe37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f81e06fd
+
+    from-review:PR-5674
+    Reviewed sha: 5653d6d96f89636f96ebb35d5a9669770d0bcd90
+
+    upgrade_release.rs:1575-1577: the trailing trace comment on the require(&merge_root) line made rustfmt pull the next, unrelated comment ('The landing policy and floor authority ...') far to the right as its continuation. Put the trace comment on its own line above the call so the STORY-2903 comment returns to the statement it describes.
+  created_at: 2026-12-10T20:11:44.330077647Z
+  modified_at: 2026-12-10T20:11:44.330077647Z
+  session_id: 01a26192d1d5
 - id: 01a26196-62d8-7561-8833-c81974aacb88
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4367-s2-release` at head `5653d6d96f89636f96ebb35d5a9669770d0bcd90`.'
