@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-08T21:02:04.010058452Z
+modified_at: 2026-12-10T06:22:57.067370307Z
 req_type: Bug
 tags:
 - ci
@@ -223,6 +223,13 @@ comments:
     A reference merge (commit 9e15aa8b27e2, `(Refs BUG-2903)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-08T21:02:04.010052223Z
   modified_at: 2026-12-08T21:02:04.010052223Z
+- id: 01a25e9e-86ec-7d10-a9b7-6375042a8789
+  author: joe
+  content: 'INTEGRATION SEAT 2026-12-09 23:40 MST, AC3 evidence (manual inspection): main CI run 48478832781 at aff3fbc4c07, job CI (lib-1) 148921048176. actions/cache/restore: ''Cache restored from key: apt-v2-X64-ubuntu26-20261129.15.1-01054c7f…-20261210'' (today''s daily key, so AC1 holds in practice), then the package step: ''34 upgraded, 103 newly installed … Need to get 0 B/41.3 MB of archives.'' All packages of the step came from the cache. The only download is the separate zsh step (4988 kB). AC1 and AC2 are covered by the tests of #5481 and #5496 (tests/test_gdma_ci.py). Recommendation: every AC is met; the advisor may close BUG-2903 as Completed without another lane.'
+  created_at: 2026-12-10T06:22:57.067370307Z
+  modified_at: 2026-12-10T06:22:57.067370307Z
+  session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
   author: joe
