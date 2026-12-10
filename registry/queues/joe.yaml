@@ -31,18 +31,18 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: joe
-  requirement_id: 01a25f43-2796-7680-b323-002a1b0cdebb
-  position: 454000
-  added_by: joe
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-10T09:27:32.711186349Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: joe
   requirement_id: 01a25f99-c5cd-78b1-b6e1-c42a9a324f94
   position: 457000
   added_by: joe
   note: auto-queued by `aida pr` ((no-sess); covers 0 specs
   added_at: 2026-12-10T10:57:51.458637124Z
+  for_role: reviewer
+  added_by_machine: imac
+- user_id: joe
+  requirement_id: 01a25f43-2796-7680-b323-002a1b0cdebb
+  position: 458000
+  added_by: joe
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-10T11:06:08.443273877Z
   for_role: reviewer
   added_by_machine: imac
