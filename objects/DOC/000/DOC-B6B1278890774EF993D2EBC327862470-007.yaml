@@ -72,12 +72,12 @@ description: |
   1. Turn recurring lessons into code before writing them down: BUG-2807's leading-ruling check belongs in the launcher, not in a checklist.
   2. Measure the ratchet: the share of review findings and incidents that end as a test, guard or schema rather than as prose.
   3. Measure the governor: time from a "changes requested" verdict to the next pushed head, and the longest gap between landings each day.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T17:56:20.687449128Z
-modified_at: 2026-12-10T12:42:55.254994809Z
+modified_at: 2026-12-10T13:14:01.180157914Z
 req_type: Doc
 tags:
 - deferred-comment:finding-hash:82f4bf7f
@@ -175,6 +175,15 @@ history:
   session_id: 01a25fb8-a966-7262-9d0b-f5939df353ec
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a26016-de5c-74a3-b70e-da087ec04c26
+  author: joe
+  timestamp: 2026-12-10T13:14:01.180154112Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 9f73634ac12e5fb6d41358697a81fef67e988617
   branch: main
@@ -187,3 +196,6 @@ filed_at:
 custom_fields:
   audience: developer,agent
   scenario: delivery flywheel
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T13:14:01.049248507Z
