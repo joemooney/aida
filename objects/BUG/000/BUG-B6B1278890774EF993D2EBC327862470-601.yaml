@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-10T02:33:45.778502645Z
+modified_at: 2026-12-10T15:54:50.489243015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -994,6 +994,13 @@ comments:
   created_at: 2026-12-10T02:33:45.778502645Z
   modified_at: 2026-12-10T02:33:45.778502645Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260aa-1bbb-7f83-8841-076568b3f6d3
+  author: joe
+  content: 'OBSERVED 2026-12-10 08:58 MST (integration seat, TASK-3870 S1 r2 teardown): the seat-clone wrapper refused to remove dell1 seat clone aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-1352 as ''the primary checkout; never delete it'' after its lease was deleted. The guard failed closed (good), but this looks like a false positive: a seat clone classified as primary. The clone is left in place; nobody removes it by hand from the refusal text. Diagnose the classification before any cleanup.'
+  created_at: 2026-12-10T15:54:50.489243015Z
+  modified_at: 2026-12-10T15:54:50.489243015Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
