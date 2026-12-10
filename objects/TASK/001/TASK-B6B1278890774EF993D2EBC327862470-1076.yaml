@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T21:07:32.524828082Z
+modified_at: 2026-12-10T21:09:20.621334019Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1362,6 +1362,13 @@ comments:
   created_at: 2026-12-10T21:07:32.524824005Z
   modified_at: 2026-12-10T21:07:32.524824005Z
   session_id: 01a261c58a75
+- id: 01a261ca-0be7-76b0-8686-485e83474810
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:11 MST): brief-TASK-3793-S1b2b2.md sha256 eeb82b68a247 replaces 30afe3280fd6. Checked: removing the one added sentence gives 30afe3280fd6 again, and the dell1 copy matches. The sentence adds root-owned /proc entries whose four uids are ours to the report-only dell1 measurement. Launch condition unchanged: only after S1b-2b-1 (PR 5678) is merged into integration on a clean review and the advisor''s word.'
+  created_at: 2026-12-10T21:09:20.621334019Z
+  modified_at: 2026-12-10T21:09:20.621334019Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
