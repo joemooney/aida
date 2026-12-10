@@ -487,12 +487,34 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a26019-15bf-73c1-a41a-97fb79d53339
+  author: aida-auto-bump
+  timestamp: 2026-12-10T13:16:26.431199639Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+- id: 01a26019-c34b-7932-bfec-d6f1f7f2b725
+  author: aida-pull-merge
+  timestamp: 2026-12-10T13:17:10.859400841Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-10T13:16:26.431192106Z","completion_sha":"7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-10T13:15:03.869001349Z","completion_sha":"7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7"}'
 processing_record:
 - id: 01a26017-d344-72e0-8962-4188896e66cb
   timestamp: 2026-12-10T13:15:03.876145038Z
   agent: aida
   commit_sha: 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7
   summary: Completed via merge 7e7d37c4
+- id: 01a26019-15dc-7d30-8eee-fc47533516f4
+  timestamp: 2026-12-10T13:16:26.460014825Z
+  agent: aida
+  commit_sha: 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7
+  summary: 'PR-5644 @ e51ab4c2465 (base integration, 4 commits behind; merge-base diff touches only review_line_comments.rs, review_workbench.html, tests/test_story_home935_pr_files_table.py; no finding depends on newer base code). Close-out 2 of STORY-3673 covering deferred findings 71456da4, 8b76e7c1, e9786c85, fa4a2d87; all four are addressed. AC1 verified: submitLineComment no longer bumps lineCommentsSeq at POST start; only a successful POST with a comments array bumps it and supersedes an older GET, a failed POST leaves the pending GET valid, and a POST with seq drift or a malformed reply falls back to loadLineComments(true). loadLineComments treats a reply without a comments array as unavailable. Covered by test_failed_save_keeps_pending_read_and_malformed_reply_is_unknown (GET+failed POST, forced GET+failed POST, successful POST superseding GET, malformed reply). Rust: load_line_comments maps only io NotFound from open_confined_output_dir (confined_dir returns std::io::Result, so the downcast is sound) to an empty result; EACCES and confinement/outside-repo refusals now warn. Zero-SARIF home path (.aida/reviews/home.sarif) still yields zero when the directory is missing. Covered by story_3673_unreadable_report_parent_is_unavailable_but_missing_parent_is_zero (missing parent, 0o000 parent, symlink escape). AC2 verified by existing sort tests now carrying AC2 markers. AC3 verified: '' SRC/ '' search matches findings and clean rows, With Findings toggled, header and tfoot asserted separately. AC4 verified by the real-handler row click test with a CR path (AC1/AC3/AC4 markers). Completing trailer (STORY-3673) is appropriate: advisor signoff allowed it if the four findings are met, and they are. Spec status done is consistent. CI: fast compile, fast gates, build and merge-hold-gate pass at this head. No findings.'
+  punted:
+  - 'punted: Round 1 full sweep of PR #5634 at c15683521cff1a99f36a97a171c977feadc56fd3. The worksheet names STORY-b6b1278890774ef993d2ebc327862470-935, which resolves to STORY-3673. The PR title and sole PR commit both claim completion. Reviewed the entire two-file diff from merge base c065057285516e05a1939efa3cc65829a29744e2. GitHub''s pinned integration tip 7afe2921e1f3c20e70f969c26dc43d511a8c31c7 is two commits ahead of the merge base. Those commits touch doc-add and allocation code. No finding depends on the updated base, and the two reviewed files at the merge base also match pinned default main 29198a71807c731ec233a2136b23bfae2d5ffbe3. Acceptance worksheet STORY-b6b1278890774ef993d2ebc327862470-935.AC1 — unverified. The fixture in tests/test_story_home935_pr_files_table.py:78 and :132 covers row rendering, status labels, severity, churn, successful zero, a rejected GET, a warning-bearing partial response and GET/GET supersession. The unavailable-count cases in findings 1 and 2 fail the human line-comment portion. STORY-b6b1278890774ef993d2ebc327862470-935.AC2 — verified by source inspection of the default comparator and the five column handlers and the focused assertions in tests/test_story_home935_pr_files_table.py:178 and :199. The assertions check default order, all five columns, the churn direction toggle, path ordering across churn ties, and keyboard focus on the replacement button. STORY-b6b1278890774ef993d2ebc327862470-935.AC3 — verified by source inspection of getVisiblePrFiles and the header/footer calculations from the same filtered rows. The focused fixture covers the full summary and a padded mixed-case search plus With Findings. Its independent filtering and footer assertions have the gap described below. STORY-b6b1278890774ef993d2ebc327862470-935.AC4 — verified by source inspection of escapeHtml, the numeric row-to-original-path handoff and the /api/pr-file-diff call, plus the fixture''s escaped rename origin and carriage-return path assertions and the all-row click selections in the sort fixture. Previous deferred findings. bb4f043a is still open because a failed save can strand the counts and an unreadable response can become a confirmed zero. f1b4a989 is covered by the replacement-header focus handler and its Enter fixture. 26996058 is covered by actual sort click handlers and descending/ascending churn assertions. The launch''s untraced AC1 through AC4 list still applies to criterion-level trace markers. The fixture contains behavioral checks for all four criteria. The spec is Done. If this ships as a partial slice, use Refs for both the PR title and commit subject and return the spec to In Progress before landing. Git diff --check passed. At review time the FAST source gates and merge-hold check passed, FAST compilation was pending, and the FULL test matrix was skipped. Reviewed the focused test source and the implementer''s reported pass of python3 -m unittest tests/test_story_home935_pr_files_table.py. Reviewer policy precluded a local rerun.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
