@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: AIDA ships a "stalled review" detector (an `aida doctor` check, plus an advisor-loop or night-shift job) that lists open PRs whose latest verdict is request-changes AT THEIR CURRENT HEAD with no rework lane running or queued for the spec, with the PR, spec, verdict age and finding counts; and an "approved but not landing" list (approved at head, not on a train, with the blocking reason).
   - AC2: When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role, not silently. Tests: a stalled CR is reported; one with a queued rework is not; a re-pushed head clears it.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:17:47.736002734Z
+modified_at: 2026-12-10T08:25:47.604264483Z
 req_type: Story
 tags:
 - doctor
@@ -303,6 +303,12 @@ comments:
   modified_at: 2026-12-10T08:17:47.736002734Z
   session_id: 01a25ee40e84
   harness_version: codex-cli 0.167.0
+- id: 01a25f0e-fd54-77e3-9c95-d3ef0e7adba6
+  author: aida-publication-done
+  content: Implementer push 7d26bd2cb243 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T08:25:47.604263882Z
+  modified_at: 2026-12-10T08:25:47.604263882Z
+  session_id: 01a25ee40e84
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
@@ -419,6 +425,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25f0e-fd54-77e3-9c95-d3de34643771
+  author: aida-publication-done
+  timestamp: 2026-12-10T08:25:47.604261433Z
+  session_id: 01a25ee40e84
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
