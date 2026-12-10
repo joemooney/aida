@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-10T19:51:09.991374813Z
+modified_at: 2026-12-10T20:20:54.143973278Z
 req_type: Story
 tags:
 - area:deputy
@@ -218,6 +218,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The implementer queue entry holds starts while open PRs exceed wip_max (10). GitHub returned 22 open PRs at pickup. Resume the salvaged implementation when the WIP gate clears.. No triage reason was given.'
   created_at: 2026-12-10T19:51:09.991370782Z
   modified_at: 2026-12-10T19:51:09.991370782Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2619d-b1c4-7c12-bea0-9f97bc267fd2
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 13:25 MST (claude-advisor-125): brief .aida/tmp/brief-STORY-2853.md sha256 eb0827bcb837 SIGNED as written. Review condition: the salvage edits runner.rs, socket.rs and supervisor.rs, the code that runs operator scripts under a grant. So #PR needs a fresh-Claude CLEAN review that compares every grant, TTY, seat and lease check with main and confirms none moved or weakened. A normal review-watch approval alone does not land it. The live deputies keep the old program until they are restarted after the landing.'
+  created_at: 2026-12-10T20:20:54.143973278Z
+  modified_at: 2026-12-10T20:20:54.143973278Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
