@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-10T19:45:40.578140608Z
+modified_at: 2026-12-10T19:50:16.478218145Z
 req_type: Bug
 tags:
 - area:sync
@@ -678,6 +678,13 @@ comments:
   created_at: 2026-12-10T19:45:40.578140608Z
   modified_at: 2026-12-10T19:45:40.578140608Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26181-a788-79a0-96f5-d871fbefaf98
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:55 MST (claude-advisor-125, triage batch 1): Close as Completed: #5372 landed the bulk; implementation_info upstream-wins is the deliberate 12-07 11:20 ruling and is out of scope.'
+  created_at: 2026-12-10T19:50:16.478218145Z
+  modified_at: 2026-12-10T19:50:16.478218145Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
