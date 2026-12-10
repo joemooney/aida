@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T09:26:32.553649246Z
+modified_at: 2026-12-10T09:26:35.912205405Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -823,6 +823,21 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-10 02:32: brief-TASK-3793-S1b1p-r1.md 2b61c78043f8 SIGNED (the one fix round for #5631; Claude, normal slot, integration track, cap +80, still dead code, doubt retains; ahead of S1b-1b).'
   created_at: 2026-12-10T09:26:17.406742490Z
   modified_at: 2026-12-10T09:26:17.406742490Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f46-a7d0-7250-ae67-6158e870e3d6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5631):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eae83166f392
+    Recorded: 2026-12-10T09:24:38.103945123+00:00
+    Findings:
+    1. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:55–70, 155–170, 186–203 — The signed “DOUBT RETAINS” symlink proof still accepts an ambiguous additive layer with an escaped backslash. For a valid lowerdir+=/tmp/store/l\134ink or datadir+= with the same value, a symlink named l\ink outside Podman storage can originally target a layer inside the candidate, then point to a disjoint sibling under the same UID-owned proof root. Linux keeps the original resolved layer and prints the stored option spelling. This PR flags only legacy lowerdir= as escaped. For the additive value, the strict lookup sees ELOOP, the BENEATH retry follows the current link, and a nonoverlapping result lets retains return false. Pinned main 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e and integration c065057285516e05a1939efa3cc65829a29744e2 both retain before lookup on the decoded backslash. The Podman short-link residual does not cover this case. Keep additive parsing literal but retain when a backslash-bearing additive spelling requires following a symlink. Add a kernel-format symlink row and keep the direct disjoint additive path as a control. The helper is currently unwired. Kernel evidence: https://github.com/torvalds/linux/blob/v6.18/fs/overlayfs/params.c#L361-L421 and https://github.com/torvalds/linux/blob/v6.18/include/linux/seq_file.h#L238-L252.
+    2. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:55–59, 78–95 — “Malformed values retain” fails when an invalid mountinfo escape survives the outer decoder and is then consumed as a valid inner escape. For raw mountinfo bytes lowerdir=/tmp/other\777 and an existing disjoint /tmp/other777, decode_mount_path leaves \777 untouched because it is outside the byte-octal range. lowerdirs then consumes the raw backslash, opens /tmp/other777 and lets retains return false. Pinned main 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e and integration c065057285516e05a1939efa3cc65829a29744e2 both retain because their decoded value still contains a backslash. Reject malformed outer layer-value escapes before invoking the legacy parser, and add a retention row with a real disjoint directory at the would-be decoded path. Keep \134-encoded legacy escapes as positive controls. Linux's mount-option encoder emits escaped backslashes as octal, so a raw bad escape must not enter the inner grammar. https://github.com/torvalds/linux/blob/v6.18/include/linux/seq_file.h#L238-L252
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T09:26:35.728732499Z
+  modified_at: 2026-12-10T09:26:35.728732499Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
