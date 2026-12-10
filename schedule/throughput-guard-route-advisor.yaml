@@ -5,3 +5,24 @@ last_by:
   session: 01a261c0-b0e5-7043-9167-7033187f9449
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  land #5677 (the reconciler shows STALE-CI-BASE: wait) (#5677 is approved at b5ab79f2 and has not landed for 57 min (approved at b5ab79f22d5f))
+  land #5679 (the reconciler shows STALE-CI-BASE: update branch from base) (#5679 is approved at 3f313a26 and has not landed for 51 min (approved at 3f313a26cb0c))
+  land #5682 (the reconciler shows STALE-CI-BASE: wait) (#5682 is approved at de8aa363 and has not landed for 38 min (approved at de8aa36321ff))
+  land #5683 (the reconciler shows STALE-CI-BASE: update branch from base) (#5683 is approved at 8e02ec43 and has not landed for 29 min (approved at 8e02ec43d440))
+  land #5684 (the reconciler shows STALE-CI-BASE: update branch from base) (#5684 is approved at bbcd0b16 and has not landed for 21 min (approved at bbcd0b1602c4))
+due_since: 2026-12-10T22:05:25.686022022Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-10T22:05:25Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    land #5677 (the reconciler shows STALE-CI-BASE: wait) (#5677 is approved at b5ab79f2 and has not landed for 57 min (approved at b5ab79f22d5f))
+    land #5679 (the reconciler shows STALE-CI-BASE: update branch from base) (#5679 is approved at 3f313a26 and has not landed for 51 min (approved at 3f313a26cb0c))
+    land #5682 (the reconciler shows STALE-CI-BASE: wait) (#5682 is approved at de8aa363 and has not landed for 38 min (approved at de8aa36321ff))
+    land #5683 (the reconciler shows STALE-CI-BASE: update branch from base) (#5683 is approved at 8e02ec43 and has not landed for 29 min (approved at 8e02ec43d440))
+    land #5684 (the reconciler shows STALE-CI-BASE: update branch from base) (#5684 is approved at bbcd0b16 and has not landed for 21 min (approved at bbcd0b1602c4))
