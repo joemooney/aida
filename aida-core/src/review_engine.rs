@@ -1394,11 +1394,25 @@ pub fn bundle_review_batches(
 }
 
 /// Disposition recorded by a reviewer for one file in the coverage ledger.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FileCoverageStatus {
     Reviewed,
     Skipped,
+}
+
+impl<'de> Deserialize<'de> for FileCoverageStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(d)?;
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "reviewed" => Ok(Self::Reviewed),
+            "skipped" => Ok(Self::Skipped),
+            _ => Err(serde::de::Error::unknown_variant(
+                &raw,
+                &["reviewed", "skipped"],
+            )),
+        }
+    }
 }
 
 /// Entry in a reviewer's submitted coverage ledger.
@@ -7752,5 +7766,16 @@ pub fn real_code() {}
             match_finding_waiver(&inline_multiline, src, Some(src)).is_none(),
             "single-line inline waiver must not bind a multi-line finding"
         );
+    }
+
+    #[test]
+    fn coverage_status_case_insensitive_and_embedded_json_fence_parsed() {
+        let ok = "Here is the review:\n```json\n{\"findings\":[],\"files\":[{\"path\":\"a.rs\",\"status\":\"Reviewed\"},{\"path\":\"b.rs\",\"status\":\"SKIPPED\",\"reason\":\"test\"}]}\n```\n";
+        let (rows, ledger) = parse_runner_findings_json(ok).unwrap();
+        assert!(rows.is_empty());
+        assert_eq!(ledger.files[0].status, FileCoverageStatus::Reviewed);
+        assert_eq!(ledger.files[1].status, FileCoverageStatus::Skipped);
+        let bad = r#"{"findings":[],"files":[{"path":"a.rs","status":"clean"}]}"#;
+        assert!(parse_runner_findings_json(bad).is_err());
     }
 }

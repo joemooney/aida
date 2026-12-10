@@ -227,7 +227,7 @@ struct Verdict {
     index: usize,
     verdict: String,
     #[serde(default)]
-    reason: String,
+    reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -290,7 +290,7 @@ pub(crate) fn apply_verdicts(
             "reproduced" => kept.push(finding),
             "refuted" => refuted.push(RefutedFinding {
                 finding,
-                reason: verdict.reason,
+                reason: verdict.reason.unwrap_or_default(),
             }),
             other => {
                 bail!("challenger verdict {other:?} for finding {i} is not reproduced|refuted")
@@ -833,5 +833,29 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cross_explicit.tuning.effort(), Some("low"));
+    }
+
+    #[test]
+    fn challenger_verdict_accepts_null_reason_and_rejects_null_verdict() {
+        let mk = |msg: &str| RawReviewFinding {
+            path: "a.rs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: msg.into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: Some(1),
+            end_line: Some(1),
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let raw = r#"{"verdicts":[{"index":0,"verdict":"reproduced","reason":null},{"index":1,"verdict":"refuted","reason":"guarded"}]}"#;
+        let (kept, refuted) = apply_verdicts(vec![mk("f0"), mk("f1")], raw).unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].message, "f0");
+        assert_eq!(refuted.len(), 1);
+        assert_eq!(refuted[0].reason, "guarded");
+        let bad = r#"{"verdicts":[{"index":0,"verdict":null,"reason":"x"}]}"#;
+        assert!(apply_verdicts(vec![mk("f0")], bad).is_err());
     }
 }

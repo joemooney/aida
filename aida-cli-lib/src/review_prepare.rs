@@ -5496,10 +5496,48 @@ fn review_batches(
                 .get_or_insert_with(|| prog.display().to_string());
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
-                .map_err(anyhow::Error::msg)
-                .context("runner output rejected")
-                .map_err(|e| fail(call, "review batch", e))?;
+            let (mut rows, mut files) = match aida_core::review_engine::parse_runner_findings_json(
+                &out,
+            ) {
+                Ok(parsed) => parsed,
+                Err(_) => {
+                    let repair_prompt = format!(
+                        "{PROMPT_HEAD}{context}\nReturn only strict JSON matching {{\"findings\":[...],\"files\":[...]}} where every file status is strictly \"reviewed\" or \"skipped\".\n"
+                    );
+                    metrics.finder_prompt_bytes += repair_prompt.len();
+                    let (retry_out, _) = run_with_transient_retry(call, &repair_prompt)
+                        .map_err(|e| fail(call, "review batch", e))?;
+                    metrics.finder_response_bytes += retry_out.len();
+                    aida_core::review_engine::parse_runner_findings_json(&retry_out)
+                        .map_err(anyhow::Error::msg)
+                        .context("runner output rejected")
+                        .map_err(|e| fail(call, "review batch", e))?
+                }
+            };
+            let normalize_batch_paths =
+                |rows: &mut [RawReviewFinding], ledger_files: Option<&mut CoverageLedger>| {
+                    let fix = |p: &mut String| {
+                        if batch.files.contains(p) {
+                            return;
+                        }
+                        for prefix in ["./", "b/", "a/"] {
+                            if let Some(stripped) = p.strip_prefix(prefix) {
+                                if batch.files.iter().any(|bf| bf == stripped) {
+                                    *p = stripped.to_owned();
+                                    return;
+                                }
+                            }
+                        }
+                    };
+                    for row in rows.iter_mut() {
+                        fix(&mut row.path);
+                    }
+                    if let Some(lf) = ledger_files {
+                        for entry in &mut lf.files {
+                            fix(&mut entry.path);
+                        }
+                    }
+                };
             let normalize_window =
                 |part: &PatchWindow,
                  rows: &mut [RawReviewFinding],
@@ -5531,6 +5569,7 @@ fn review_batches(
             if let Some(part) = &batch.chunk {
                 normalize_window(part, &mut rows, Some(&mut files));
             }
+            normalize_batch_paths(&mut rows, Some(&mut files));
             ensure_in_inventory(inventory, &rows)?;
             // A batch's runner saw only its own files. trace:STORY-3120 | ai:claude
             for row in &rows {
@@ -5548,6 +5587,48 @@ fn review_batches(
                     i + 1,
                     entry.path
                 );
+            }
+            if batch.chunk.is_none() {
+                let mut covered: BTreeSet<String> =
+                    files.files.iter().map(|e| e.path.clone()).collect();
+                let omitted: Vec<&String> = batch
+                    .files
+                    .iter()
+                    .filter(|p| !covered.contains(p.as_str()))
+                    .collect();
+                if !omitted.is_empty() {
+                    let mut list = String::new();
+                    for p in &omitted {
+                        list.push_str("- ");
+                        list.push_str(p);
+                        list.push('\n');
+                    }
+                    let cov_prompt = format!(
+                        "{PROMPT_HEAD}{context}\nCoverage check: the following batch file(s) were omitted from your \"files\" ledger and MUST be reviewed and listed with status \"reviewed\" or \"skipped\":\n{list}Return only strict JSON {{\"findings\":[...],\"files\":[...]}} covering those omitted file(s).\n"
+                    );
+                    metrics.finder_prompt_bytes += cov_prompt.len();
+                    if let Ok((cov_out, _)) = run_with_transient_retry(call, &cov_prompt) {
+                        metrics.finder_response_bytes += cov_out.len();
+                        if let Ok((mut cov_rows, mut cov_files)) =
+                            aida_core::review_engine::parse_runner_findings_json(&cov_out)
+                        {
+                            normalize_batch_paths(&mut cov_rows, Some(&mut cov_files));
+                            let omitted_set: BTreeSet<&str> =
+                                omitted.iter().map(|s| s.as_str()).collect();
+                            cov_rows.retain(|r| omitted_set.contains(r.path.as_str()));
+                            if ensure_in_inventory(inventory, &cov_rows).is_ok() {
+                                rows.extend(cov_rows);
+                                for entry in cov_files.files {
+                                    if omitted_set.contains(entry.path.as_str())
+                                        && covered.insert(entry.path.clone())
+                                    {
+                                        files.files.push(entry);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             if let (Some(sf), Some(sec_res)) = (second_finder, second_res) {
                 match sec_res {
@@ -10483,6 +10564,76 @@ printf ']}}'
         );
         bug2904_assert_rows(out, 8, 0..0);
         assert_eq!(calls, ["0:8:0", "0:8:1"]);
+    }
+
+    #[test]
+    fn finder_malformed_json_and_omitted_file_coverage_recover_on_single_retry() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let checkout = root.join("checkout");
+        std::fs::create_dir_all(&checkout).unwrap();
+        let make_runner = |name: &str, body: &str| {
+            let p = root.join(name);
+            crate::test_exec::write_executable(&p, body);
+            p
+        };
+        let inv: ClassifiedInventory = serde_json::from_str(concat!(
+            r#"{"reviewable_files":["#,
+            r#"{"path":"a.rs","kind":"modified","additions":1,"deletions":0,"estimated_tokens":1,"playbook_id":"p","has_trace_comment":false},"#,
+            r#"{"path":"b.rs","kind":"modified","additions":1,"deletions":0,"estimated_tokens":1,"playbook_id":"p","has_trace_comment":false}"#,
+            r#"],"unreviewed_files":[],"excluded_files":[],"inventory_sha256":"fixture"}"#,
+        ))
+        .unwrap();
+        let batch = ReviewBatch {
+            chunk: None,
+            batch_index: 1,
+            label: "b".into(),
+            playbook_ids: Vec::new(),
+            files: vec!["a.rs".into(), "b.rs".into()],
+            estimated_tokens: 2,
+        };
+        let run = |runner: std::path::PathBuf| {
+            let env = [("AIDA_REVIEW_RUNNER_CMD".into(), runner.into_os_string())];
+            let call = RunnerCall {
+                agent: None,
+                checkout: &checkout,
+                parent_env: &env,
+                pass: "finder",
+                deadline: std::time::Duration::from_secs(10),
+                stdout_cap: STDOUT_CAP,
+                stderr_cap: STDERR_CAP,
+                tuning: Default::default(),
+            };
+            review_batches(
+                &call,
+                None,
+                None,
+                None,
+                &[batch.clone()],
+                |_| Ok("ctx".into()),
+                &inv,
+            )
+        };
+        // 1) Malformed enum variant on first call -> recovers on 1 repair retry; then omits b.rs ->
+        //    normalizes ./a.rs and recovers b.rs finding + coverage on 1 targeted coverage retry.
+        let count_file = root.join("count");
+        let r1 = make_runner(
+            "finder1.sh",
+            &format!(
+                "#!/bin/sh\nprompt=$(cat)\nn=$(cat '{}' 2>/dev/null || echo 0)\nn=$((n+1))\necho \"$n\" > '{}'\nif [ \"$n\" = 1 ]; then\n  printf '{{\"findings\":[],\"files\":[{{\"path\":\"a.rs\",\"status\":\"clean\"}}]}}'\nelif [ \"$n\" = 2 ]; then\n  printf '{{\"findings\":[],\"files\":[{{\"path\":\"./a.rs\",\"status\":\"Reviewed\"}}]}}'\nelse\n  printf '{{\"findings\":[{{\"path\":\"./b.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"missed-b\",\"start_line\":1}}],\"files\":[{{\"path\":\"a.rs\",\"status\":\"reviewed\"}},{{\"path\":\"./b.rs\",\"status\":\"reviewed\"}}]}}'\nfi\n",
+                count_file.display(),
+                count_file.display()
+            ),
+        );
+        let (rows, ledger, _, _, _) = run(r1).unwrap();
+        assert_eq!(std::fs::read_to_string(&count_file).unwrap().trim(), "3");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].path, "b.rs");
+        let cov = verify_coverage_ledger(&inv, &ledger);
+        assert!(cov.unaccounted_files.is_empty() && cov.ambiguous_files.is_empty());
+        // 2) Persistent malformed output still fails closed after 1 retry.
+        let r2 = make_runner("finder2.sh", "#!/bin/sh\ncat >/dev/null\necho not-json\n");
+        assert!(run(r2).is_err());
     }
 
     #[test]
