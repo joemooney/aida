@@ -1,0 +1,21 @@
+{
+  "id": "62ea5813-7451-4030-9e40-09232950d8e8",
+  "thread_id": "62ea5813-7451-4030-9e40-09232950d8e8",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796876955506,
+  "body": "#5620 ruled: ONE fix round (final; p1 after pauses A1 for Joe design session). Claude opus, same branch, +120, brief .aida/tmp/brief-STORY-3586-A1v5-r2.md e64a9991a48f (both hosts). Rework queued, store pushed, hold stays.",
+  "subject": "#5620 A1 v5: one fix round, brief e64a9991a48f",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f15b0e23a410f5c043cda7f8ad4e5173d8fb10dc0134cc95625cbf6841daf6af"
+}
