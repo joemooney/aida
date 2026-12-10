@@ -1,5 +1,6 @@
 id: 01a25f05-f1bb-7dd0-8c27-841f43635d79
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-230
+agreed_id: STORY-3884
 title: 'Review PR-5629: [AI:codex] ci(ratchets): the ratchet set stops with the cause and command when memory or time runs out (BUG-2871)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25ee5`) for branch `bug-2871-ratchet-watch`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a25f52-c2d7-7371-8e91-47dbbefda9e8
+  author: joe
+  timestamp: 2026-12-10T09:39:49.079388305Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7c13c71378ac76f297a371e1f10aa63053caacd4
   branch: main

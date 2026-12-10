@@ -1,5 +1,6 @@
 id: 01a25f12-7db5-78c0-9f23-778f090a307c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1015
+agreed_id: STORY-3878
 title: 'Review PR-5630: [AI:codex] fix(doctor): report CI blockers on stalled approvals (STORY-3095)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-3095-closeout`.
@@ -33,6 +34,12 @@ history:
 - id: 01a25f13-02a7-7a43-a37d-c38efb82ef9c
   author: joe
   timestamp: 2026-12-10T08:30:11.111023308Z
+  changes: []
+- id: 01a25f52-be3f-7260-9b32-4813d46fdf70
+  author: joe
+  timestamp: 2026-12-10T09:39:47.903718244Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7c13c71378ac76f297a371e1f10aa63053caacd4

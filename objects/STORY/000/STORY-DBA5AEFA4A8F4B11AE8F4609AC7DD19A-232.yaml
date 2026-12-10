@@ -1,5 +1,6 @@
 id: 01a25f39-c1c5-70d2-a877-321d05d347e9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-232
+agreed_id: STORY-3882
 title: 'Review PR-5632: [AI:codex] fix(doc): doc add names the host retry when the ID lock is read-only, tested on the contained linked store (Refs BUG-2910)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25f12`) for branch `bug-2910-r3`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T09:12:40.775425147Z
   session_id: 01a25f1261ee
+  changes: []
+- id: 01a25f52-c1b2-7740-a5b4-2f2530b71198
+  author: joe
+  timestamp: 2026-12-10T09:39:48.786391611Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e
