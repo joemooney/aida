@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T13:31:05.858635633Z
+modified_at: 2026-12-10T15:20:34.981608437Z
 req_type: Bug
 tags:
 - codex
@@ -456,6 +456,13 @@ comments:
     A reference merge (commit 283e3a140c35, `(Refs BUG-2910)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T13:31:05.858624933Z
   modified_at: 2026-12-10T13:31:05.858624933Z
+- id: 01a2608a-be6b-72e1-a375-975d7ea0207a
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 08:22 MST: linked-layout test brief .aida/tmp/brief-BUG-2910-linked-tests.md sha256 301493dfcc12 SIGNED as written (tests only, cap 180, must-fails on helpers/fixture). AC1 needs operator evidence (contained Claude plus native Codex run) and goes on Joe''s list; it is not a lane.'
+  created_at: 2026-12-10T15:20:34.981608437Z
+  modified_at: 2026-12-10T15:20:34.981608437Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
