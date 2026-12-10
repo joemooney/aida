@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-10T22:21:05.493959510Z
+modified_at: 2026-12-10T22:21:41.549730197Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -122,6 +122,13 @@ comments:
   modified_at: 2026-12-10T22:21:05.493959510Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2620c-47f3-77d3-a4c4-138bea3dd30a
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:21 MST): SKETCH A SIGNED. Reason: the fault is real and seen live, no new process is needed, and A only keeps a key as long as its record already allows. Conditions: (1) the hook never blocks, delays noticeably or fails a tool call: any error means no extension and no message to the model; (2) ''handled'' is stored only after the extension succeeded, so a failed attempt is tried again; (3) the timeout is never set past the record''s expires_at as read in that same verdict; (4) the state file beside notice.json is a cache and never evidence. At most 60 lines of code plus 100 of tests. gate/: clean review by a fresh Claude, Joe merges. Low order: it runs after the other signed briefs. Brief next.'
+  created_at: 2026-12-10T22:21:41.549730197Z
+  modified_at: 2026-12-10T22:21:41.549730197Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
