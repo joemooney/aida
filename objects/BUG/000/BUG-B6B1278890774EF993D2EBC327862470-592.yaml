@@ -16,7 +16,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-06T04:52:06.746211252Z
+modified_at: 2026-12-10T22:04:44.452953415Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -26,6 +26,13 @@ comments:
   modified_at: 2026-12-06T04:52:06.746211252Z
   session_id: 01a247c3-a365-7321-907d-724e0050483b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261fc-c308-76e2-af48-8a55cc75234b
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL outside this repository. seat_clone.rs stages with add -A, so tracked .claude/ files that are missing become deletions, and nothing checks for that; what removed them is not known. Second half: standalone_implementer.rs LANE_JOB_CONTRACT always orders --profile agent and make check-ci-fast, also in projects without them. Slice 1: refuse the host commit when it would delete tracked .claude/, .codex/ or .aida/ files the lane did not name (about 40 lines). Slice 2: prompt text by project (about 25).'
+  created_at: 2026-12-10T22:04:44.452953415Z
+  modified_at: 2026-12-10T22:04:44.452953415Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   branch: main
