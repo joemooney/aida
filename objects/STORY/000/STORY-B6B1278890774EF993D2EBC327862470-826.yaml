@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T07:39:15.870146340Z
+modified_at: 2026-12-10T08:17:47.736002734Z
 req_type: Story
 tags:
 - doctor
@@ -286,6 +286,23 @@ comments:
   modified_at: 2026-12-10T07:20:30.204951146Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f07-ab2a-7c41-bc9f-4d1764cc4ff3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2282aa411f06b5d1dbf1365bb05498195498c66a and the two-file native working diff. I reviewed the origin/main merge-base diff, git diff HEAD, and the untracked-file listing. HEAD equals origin/integration and the integration-range subject log is empty pending the host commit.
+
+    AC1: [evidence: behavioral-test] PASS. The detector selects current-head ledger verdicts at aida-cli-lib/src/stalled_reviews.rs:242 and includes PR, spec, verdict age and finding count at :306. The scan fixture at aida-cli-lib/src/tests/stalled_reviews_tests.rs:108 checks an overdue request-changes row, a re-push, queued rework and a retained implementer lane. At :166 it checks approved rows with missing, pending and red CI. Approved rows use the verdict timestamp while CI is non-green, and the later of approval and green completion once CI is green. Existing train pins suppress approvals. The fixture also checks ledger contents and directory counts.
+
+    AC2: [evidence: behavioral-test] PASS. The 59/60/61-minute cases passed. The existing ExecContext threshold at aida-cli-lib/src/stalled_reviews.rs:54 defaults to 60 minutes and accepts positive overrides. The TOML check confirmed the enabled 20-minute job and its job-specific CronJobFailed route to advisor at .aida/config.toml:253. The allowlist registers the failing-findings command at aida-cli-lib/src/maintenance_schedule.rs:3774. The CLI turns findings into job failure at aida-cli-lib/src/doctor_cmd.rs:151. Routing evidence is configuration and code inspection.
+
+    Deep pass: exact case-insensitive SHA comparison rejects a changed or truncated head. The shared CI parser handles absent and multiple checks and normalizes check conclusions. Queue matching uses requirement identity and filters reviewer-only work. Train read errors propagate. The diff adds reporting only. A re-pushed head can still have a separate unreviewed-head diagnostic, and live advisor delivery remains unverified.
+
+    Validation: the initial test fixture paired approval with unresolved findings and correctly resolved to request-changes. The corrected fixture uses a clean approval. Restoring the old green-only condition caused story_3095_read_only_scan to fail on CI missing (j20261210T080800887-6-0, rc 101). After byte-for-byte restoration, the story filter passed 4 tests (j20261210T081241599-2-0). CI guards passed 56 tests, gate-path and registry guards passed 80, and check-ci-fast passed 48 gates. Formatting, diff whitespace, the 387-test ratchet set and all 7 structural checks passed. The patch totals 144 changed lines.
+  created_at: 2026-12-10T08:17:47.736002734Z
+  modified_at: 2026-12-10T08:17:47.736002734Z
+  session_id: 01a25ee40e84
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
