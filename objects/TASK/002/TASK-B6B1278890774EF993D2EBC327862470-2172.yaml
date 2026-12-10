@@ -1,5 +1,6 @@
 id: 01a261e6-2de1-7040-8f6d-e60590495838
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2172
+agreed_id: TASK-4376
 title: A live train recheck treats an unreadable human-gate config as transient, not as a reason to eject the member
 description: |-
   Split out of TASK-4030 (advisor ruling 2026-12-10 14:40 MST). When the live train rechecks a member and the human-gate config cannot be read at that moment, the member is ejected, although nothing about the member changed. Earlier work on this was PR 5101 (closed, branch kept); read its round 4 first.
@@ -15,6 +16,13 @@ feature: Uncategorized
 created_at: 2026-12-10T21:40:04.705788988Z
 modified_at: 2026-12-10T21:40:04.705788988Z
 req_type: Task
+history:
+- id: 01a261ea-5f8d-7ca3-a4cc-47d4b5445cce
+  author: joe
+  timestamp: 2026-12-10T21:44:39.565647660Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
