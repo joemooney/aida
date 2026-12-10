@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:50:56.460008950Z
+modified_at: 2026-12-10T19:28:07.299094004Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -539,6 +539,13 @@ comments:
   content: 'ADVISOR SIGNOFF + GATE AMENDMENT (advisor-126, 2026-12-10 11:47): brief .aida/tmp/brief-TASK-3870-S1a-r1.md sha 0a4cba9dd5ef SIGNED for PR-5667 r1, with item 1 AMENDED: gate/seat_authority.rs exposes no way to hold the grant-record lock across a caller''s act (revocation runs inside the private update_grant), so F1 needs ONE narrow gate/ addition, pre-authorised here: a new pub(crate) fn (e.g. with_live_grant_locked(id, expected_seat, act)) that takes session-grant-locks/<id>.lock exclusively with the same open/lock logic as update_grant_until, re-reads the grant, refuses (no act) if it is revoked, expired, a different id or not an advisor/dispatch grant for the expected seat, otherwise runs act (the lease rename) and returns its result, releasing the lock after. At most ~40 lines, with a trace line; NO change to any existing gate/ fn, signature or constant; its own unit test (revoked under lock => act never runs). session_start calls it around the rename. Any other gate/ change: STOP and punt. #5667 already needs Joe''s merge for gate/ literals; this rides the same merge.'
   created_at: 2026-12-10T18:43:37.003783918Z
   modified_at: 2026-12-10T18:43:37.003783918Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2616d-5f41-7380-96bb-7f7d2a1a0b6a
+  author: joe
+  content: 'ADVISOR NOTE (advisor-126, 2026-12-10 12:47): Joe 12:27 ''just use claude and agy for the next 5 days'' OVERRIDES every ''codex reserve / codex clean review'' in this spec''s rulings, signoffs and briefs until 2026-12-15. The required CLEAN independent review is now a FRESH Claude reviewer (claude-opus-5-5, its own session, never the implementer''s), dispatched by the advisor. agy is not used for reviews until its contained path (STORY-2460) lands. Briefs need no re-hash: they never ran the review themselves.'
+  created_at: 2026-12-10T19:28:07.299094004Z
+  modified_at: 2026-12-10T19:28:07.299094004Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
