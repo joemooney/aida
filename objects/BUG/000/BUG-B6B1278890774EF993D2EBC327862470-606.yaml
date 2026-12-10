@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T23:18:43.707886986Z
+modified_at: 2026-12-10T19:45:34.988796405Z
 req_type: Bug
 tags:
 - allocation
@@ -576,6 +576,13 @@ comments:
   modified_at: 2026-12-06T23:16:04.063636421Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2617d-5bc6-7b42-b94d-e1cfd7572a79
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: the <30-open-PR pause condition is met; what remains is a new signed sketch (where the dispenser mirror lives, read-only launch prep, reserved path safe from store updates). Workaround: aida node acquire. Unblocks: sketch + advisor signoff.'
+  created_at: 2026-12-10T19:45:34.988796405Z
+  modified_at: 2026-12-10T19:45:34.988796405Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
