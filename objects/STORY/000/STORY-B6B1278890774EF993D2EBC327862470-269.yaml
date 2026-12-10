@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T00:54:49.371776631Z
-modified_at: 2026-11-25T21:00:18.495658356Z
+modified_at: 2026-12-10T15:20:39.144702403Z
 req_type: Story
 tags:
 - architecture
@@ -539,6 +539,13 @@ comments:
   content: 'STALE CLAIM RELEASED (product-15, 2026-11-25 14:05, under Joe''s full authorization; advisor-122 pre-read 14:02): InProgress with an idle driver for 2 or more days, and no open PR or live lease on the imac or dell1, so reset to Approved so it no longer blocks dispatch or counts as in flight. Epics stay Approved; only their children run.'
   created_at: 2026-11-25T21:00:15.729877919Z
   modified_at: 2026-11-25T21:00:15.729877919Z
+- id: 01a2608a-cea9-7251-87fd-81e46b1cc742
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-10 08:22 MST (found by the product seat while verifying BUG-2908): aida agent new with --no-default-flags skips the containment check. That''s a containment gap to cover in the vendor-neutral containment slices: --no-default-flags must not drop the containment requirement, or it must refuse when containment is required.'
+  created_at: 2026-12-10T15:20:39.144702403Z
+  modified_at: 2026-12-10T15:20:39.144702403Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1949a-3f43-7b12-bc6b-0d5bf40ee2f2
   author: joe
