@@ -3321,12 +3321,34 @@ mod tests {
                     }
                 }
                 // The host's tracking ref still covers the source; a fresh
-                // read of origin no longer does.
+                // read of origin no longer does. trace:BUG-2868 | ai:antigravity
                 "origin dropped the source" => {
                     git_ok(&main, &["fetch", "-q", "origin"]);
                     let origin = main.parent().unwrap().join("origin.git");
-                    let origin = origin.to_str().unwrap();
-                    git_ok(&main, &["push", "-q", origin, ":refs/heads/feature"]);
+                    git_ok(&origin, &["update-ref", "-d", "refs/heads/feature"]);
+                    assert_eq!(
+                        git_ok(
+                            &main,
+                            &["rev-parse", "--verify", "refs/remotes/origin/feature"]
+                        ),
+                        ids[1],
+                        "host tracking ref must remain stale at the source parent"
+                    );
+                    assert!(
+                        git(&origin, &["show-ref", "--verify", "refs/heads/feature"]).is_err(),
+                        "bare origin must no longer advertise feature"
+                    );
+                    assert!(
+                        !crate::seat_clone::fresh_origin_heads(&main)
+                            .unwrap()
+                            .contains(&ids[1]),
+                        "fresh origin ls-remote must not cover the source parent"
+                    );
+                    assert_eq!(
+                        crate::seat_clone::origin_missing_commits(&main, c, "feature").unwrap(),
+                        1,
+                        "pre-filter must still count only the merge as missing"
+                    );
                 }
                 "live mount on the seat" => {
                     let seat = c.canonicalize().unwrap();
