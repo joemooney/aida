@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T19:16:34.564245577Z
+modified_at: 2026-12-10T19:19:15.314535558Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2527,6 +2527,17 @@ comments:
   created_at: 2026-12-10T19:16:34.564244730Z
   modified_at: 2026-12-10T19:16:34.564244730Z
   session_id: 01a2615fc96d
+- id: 01a26165-4130-7a71-9f61-f6a26cec1a8f
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-126, 2026-12-10 12:27) on #5660 CR @7641e68558c (codex clean re-review, round 2). The ONLY blocking finding is that the round-1 F3(a) fixture is itself broken: it deletes the server branch by pushing from the same main checkout, which also drops host refs/remotes/origin/feature, so exact-head FULL CI fails at worktree_lifecycle_gc.rs:~3410 ('origin dropped the source ...'). Every code finding is deferred. Under Joe's 12-06 'land, shrink or close' this gets ONE FINAL TEST-ONLY round (r2), no production code change:
+    T1: make the F3(a) negative row delete the server branch WITHOUT touching the host tracking ref (delete it directly in the bare origin repo, e.g. git --git-dir=<origin> update-ref -d refs/heads/feature, or push from a separate scratch clone), and ASSERT that host refs/remotes/origin/feature still exists before the GC call, so only the fresh-coverage comparison decides the row. Re-run its must-fail (deleting the fresh-coverage comparison flips the row) and paste it.
+    T2: retitle the PR and reword its single commit subject (amend is fine, the branch is one commit plus the r1 commit; keep both subjects truthful) to describe INSPECTION AND RETENTION of merge-only seat clones, keeping (Refs BUG-2868). Advisor agrees to the title change.
+    Gate: the bug_2868/worktree_lifecycle_gc targeted run, fmt, check-ci-fast; then ci:full. If this round does not come back clean, the PR closes with the branch kept and the spec is re-sliced.
+  created_at: 2026-12-10T19:19:15.314535558Z
+  modified_at: 2026-12-10T19:19:15.314535558Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
