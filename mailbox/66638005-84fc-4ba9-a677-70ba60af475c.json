@@ -1,0 +1,20 @@
+{
+  "id": "66638005-84fc-4ba9-a677-70ba60af475c",
+  "thread_id": "66638005-84fc-4ba9-a677-70ba60af475c",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796903078829,
+  "body": "ADVISOR 04:50: slot 4 = STORY-3673 close-out 2, brief .aida/tmp/brief-STORY-3673-closeout2.md 35d83e205b48 (both hosts, signed). #5639 codex-reserve review launched 04:44.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:d6ec70e947f2f1bd26b379a39759e40c5772cf60a18825a7993cdfccfccb6d33"
+}

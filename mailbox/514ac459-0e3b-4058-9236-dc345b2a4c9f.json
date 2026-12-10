@@ -1,0 +1,20 @@
+{
+  "id": "514ac459-0e3b-4058-9236-dc345b2a4c9f",
+  "thread_id": "514ac459-0e3b-4058-9236-dc345b2a4c9f",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796903027245,
+  "body": "pushed: #5639 @008cbd8583a: TASK-4331 (integ, fast gate pass, targeted rc=0, +112 -36, COMPLETING title (TASK-4331): growth samples read each filesystem through one open handle). Slot 4 is now empty: no easy integration spec is queued. Send me any small standard off-machinery integration spec for it.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
