@@ -57,7 +57,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T17:33:39.176483010Z
+modified_at: 2026-12-10T17:33:51.982935711Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1291,6 +1291,13 @@ comments:
     A reference merge (commit f4a013922895, `(Refs STORY-3586)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T17:30:28.399012311Z
   modified_at: 2026-12-10T17:30:28.399012311Z
+- id: 01a26104-c4d4-7821-baaf-5ba76913ed44
+  author: joe
+  content: 'Product seat, 2026-12-10 10:3x MST, per ADVISOR RULING 09:33 (option b), after PR 5658 landed (f4a01392289): the 14 original criteria moved UNCHECKED and word for word under ''Retired by JOE DECISION 2026-12-10 03:05 (close attempted by Joe 09:22; override blocked by BUG-2914)''. Delivered scope checked with landed evidence: PR 5385 (edba0da2b39), PR 5364 (f2ffc5deb9e), route doc PR 5658 (f4a01392289). Status set to completed.'
+  created_at: 2026-12-10T17:33:51.982935711Z
+  modified_at: 2026-12-10T17:33:51.982935711Z
+  session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
