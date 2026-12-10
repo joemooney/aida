@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T17:54:51.353376Z
-modified_at: 2026-11-29T04:37:32.420055220Z
+modified_at: 2026-12-10T19:49:26.184338948Z
 req_type: Task
 tags:
 - area:containment
@@ -908,6 +908,13 @@ comments:
   modified_at: 2026-11-29T04:37:32.420055220Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a26180-e2fc-7551-bae1-64a83901fec5
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: C3 allowed network route, C4 integrated-adapter lifecycle checks, then a fresh live C0-C4 run with report.json and an advisor unlock ruling; agy.rs:14 still refuses. Minor: hooks.json writable in private runtime (comment 75).'
+  created_at: 2026-12-10T19:49:26.184338948Z
+  modified_at: 2026-12-10T19:49:26.184338948Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1a7b3-3699-7713-8ae7-69568c287956
   author: joe
