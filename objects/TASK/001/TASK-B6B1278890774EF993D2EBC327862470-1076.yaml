@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T20:09:01.844203356Z
+modified_at: 2026-12-10T20:16:17.818910331Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1256,6 +1256,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-10 13:05 MST (claude-advisor-125): S1b-2b SPLIT accepted. S1b-2b-1 brief .aida/tmp/brief-TASK-3793-S1b2b1.md sha256 65a511155836 is SIGNED as written: no behaviour change; the wrapper returns WorktreeInUse on any skip (the kept branch''s .map(drop) would free on a skip and is NOT carried); comm is escaped; target_verdict retains on a skip and names the processes; the agree precondition test and must-fails (a)-(d); the TempDir fix only if under 10 lines. Integration track, base integration, Claude lane, slot 4, fresh-Claude CLEAN review after publish. S1b-2b-2 (the layer proof in target_verdict on a skip; a must-fail that drops the re-check in remove_target; dell1 gc --json before/after) needs its own brief, which I sign.'
   created_at: 2026-12-10T20:04:08.763434966Z
   modified_at: 2026-12-10T20:04:08.763434966Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26199-7a5b-7a50-9f9f-ad234818e27d
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 13:20 MST (claude-advisor-125): S1b-2b-2 brief .aida/tmp/brief-TASK-3793-S1b2b2.md sha256 f2a2a01d0108 SIGNED, with an explicit YES to the clarification of the v2 sketch: an unopenable /proc/<pid>/root retains when that mount-ID set has at least one overlay row, whoever owns the process; a set with no overlay row names no layer, so there is nothing to prove. Reason: the process root is used only to resolve layer paths. Put this in the PR body''s residual risk: mountinfo shows only mounts reachable from that process''s root, so an overlay hidden by a chroot is not seen (the same limit applies when the root opens). TWO AMENDMENTS: (1) cap 300 changed lines, because the fixture table is mandatory; (2) the NEVER PUNT FOR SIZE line does not apply: this slice changes deletion decisions, so it is never published with a missing retained row, control or must-fail; if it does not fit, punt. Launch only after S1b-2b-1 is merged into integration, with a fresh-Claude CLEAN review before the merge and the dell1 report-only before/after measurement.'
+  created_at: 2026-12-10T20:16:17.818910331Z
+  modified_at: 2026-12-10T20:16:17.818910331Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
