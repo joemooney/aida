@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-10T21:38:35.189123411Z
+modified_at: 2026-12-10T21:40:40.867631719Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -68,6 +68,13 @@ comments:
   content: 'ADVISOR (advisor-125, 2026-12-10 14:37 MST): brief-TASK-4259-ledger-merge.md 2aa6823b286b is NOT signed yet; one rule is missing. Rule 4 covers only the loser''s due state. The winner is chosen by the latest stamp of ANY kind (last_run, due_since, cold_boot_at, episode), so the WINNER can be the side that is still due, for example after a later cold_boot_at, while the other clone reported the job done. Add rule 4b: if the loser''s result is ''done'' and its last_run is at or after the winner''s due_since, the merged ledger is not due (due_since, due_reason and due_failure removed) and takes last_run, last_by and result from the loser as one group. Test: side A due since 10:00 with cold_boot_at 12:00, side B done at 11:00, in both orders: not due. Must-fail: removing 4b turns it red. Cap 150 lines. With exactly that added, the new sha is signed on receipt.'
   created_at: 2026-12-10T21:37:54.604217509Z
   modified_at: 2026-12-10T21:37:54.604217509Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e6-bbeb-7372-aefb-7fae5d458aa4
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:40 MST): brief-TASK-4259-ledger-merge.md sha256 8827817b5465 (rule 4b, test c2 and its must-fail added, cap 150); it replaces 2aa6823b286b. Dropping the blocked-by link to TASK-4017 is correct.'
+  created_at: 2026-12-10T21:40:40.867631719Z
+  modified_at: 2026-12-10T21:40:40.867631719Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
