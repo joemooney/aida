@@ -849,6 +849,7 @@ pub(crate) mod test_proc {
 mod layers;
 
 /// One decoded `/proc/<pid>/mountinfo` line.
+#[derive(PartialEq)] // trace:TASK-3793 | ai:claude
 struct MountEntry {
     /// The mount ID, matched against `statx(STATX_MNT_ID)`; `None` if unparsable.
     // trace:TASK-3793 | ai:claude
