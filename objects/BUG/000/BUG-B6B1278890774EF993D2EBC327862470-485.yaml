@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-11-28T00:43:40.117313805Z
+modified_at: 2026-12-10T19:45:17.563410510Z
 req_type: Bug
 tags:
 - admission
@@ -113,6 +113,13 @@ comments:
   content: 'ESCALATE ruling (advisor aida-d3 2026-11-27 17:58; applied by product-15): DESIGN. Keep open as NEEDS SKETCH; no lane until a sketch is signed.'
   created_at: 2026-11-28T00:43:40.117313805Z
   modified_at: 2026-11-28T00:43:40.117313805Z
+- id: 01a2617d-17eb-7553-aa5a-12bafff760e4
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: signed sketch for automatic salvage of a dead predecessor''s DIRTY seat clone at admission, including the race with orphan reaping (seat_clone.rs:6348). work.rs:4689/4748 still refuse. Unblocks: sketch + advisor signoff.'
+  created_at: 2026-12-10T19:45:17.563410510Z
+  modified_at: 2026-12-10T19:45:17.563410510Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
   author: aida-session-start
