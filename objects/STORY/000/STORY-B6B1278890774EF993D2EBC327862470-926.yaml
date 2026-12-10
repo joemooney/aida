@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T09:28:36.043253191Z
+modified_at: 2026-12-10T09:29:29.362570096Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1218,6 +1218,27 @@ comments:
   modified_at: 2026-12-10T09:28:36.043253191Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f49-4e12-7ef2-9497-965a7493fd4f
+  author: joe
+  content: |-
+    DESIGN SESSION PREP: STORY-3586 A1 (implementer, 2026-12-10 03:00), for Joe and the advisor. A1 has been paused since 02:40.
+
+    WHAT FAILED (5 attempts, 2 authors): every way of having `process` or the writer child PUBLISH the inbox store after a work message added a push path with less authority checking than main's normal store push. The findings were selectors inherited from the environment, push_hubs skipped, a stale tracking-ref credit, an unrecorded receipt that still committed and pushed, recovery of legacy clones pushing the whole store, and, in v5, a publish child started without a fresh check_inbox_urls. The cause is the same each time: work input triggers a push of home's store.
+
+    WHAT WORKS NOW, outside the main repo, in Joe's private GitLab ai/aida-extensions:
+    - `aida msg`: one branch per machine; received text is only printed; addressed with --to seat:/person:/role; body-less mailbox notices to agents every 5 min; `aida msg show <id>` works read-only inside sandboxes.
+    - `aida chore`: home asks work to build, test or gate a named commit from an allowlist; work replies.
+    Specs from work input are filed by a home seat in its own words (the product seat for ideas). No work text and no work-triggered push reaches the public store.
+
+    OPTIONS FOR THE SESSION
+    (1) Make the human/agent route official. A work message never triggers a store write by itself; a home seat files the spec. Retire A1/A2 and slice 2's automatic publication. Keep #5385 (the marked inbox) and #5364 (the per-message lock) as they are. Lowest risk, and it already works.
+    (2) Keep automatic intake, with NO new publication path. `process` writes the spec locally and stops. Publication happens only through the normal `aida push` or sync that home already runs, with its usual authority checks. A1 shrinks to "write locally + a pending marker", with no push code at all.
+    (3) Redesign publication behind one shared guard, the slice 1b exact-route guard first, then A1 on top. Highest cost, and it repeats the same risk area.
+
+    RECOMMENDATION: (1) now, (2) only if Joe wants unattended spec creation. Either way, the two setup commands should move to aida-extensions or be dropped, since `aida msg setup` covers machine setup.
+  created_at: 2026-12-10T09:29:29.362570096Z
+  modified_at: 2026-12-10T09:29:29.362570096Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
