@@ -24,12 +24,12 @@ description: |
 
   ## Not part of this
   Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T07:41:57.303571120Z
+modified_at: 2026-12-10T07:43:24.164609804Z
 req_type: Bug
 tags:
 - codex
@@ -315,6 +315,13 @@ comments:
   modified_at: 2026-12-10T07:41:57.303571120Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ee8-2e04-7a02-8df5-8a525ae705f1
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Finding 3 requires a host-side history edit before publication. The existing commit 939e1ecd4a59 still has the completing trailer. The native seat has read-only Git metadata, and its publisher only adds the new commit and can align the PR title. On the host, reword the old subject to end in (Refs BUG-2910) while retaining the launcher merge, commit the validated pending edits once with a Refs subject, then update the title and body of PR 5624 and publish the same branch. PR body draft: /tmp/bug-2910-pr-5624-body.1EDQhB.md. The read and staging cases passed, and the staging test failed as required when only the next_above mapping was removed.. No triage reason was given.'
+  created_at: 2026-12-10T07:43:24.164603197Z
+  modified_at: 2026-12-10T07:43:24.164603197Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
@@ -392,6 +399,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25ee8-2e04-7a02-8df5-8a4273f05581
+  author: joe
+  timestamp: 2026-12-10T07:43:24.164576771Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
@@ -401,8 +417,3 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'Finding 3 requires a host-side history edit before publication. The existing commit 939e1ecd4a59 still has the completing trailer. The native seat has read-only Git metadata, and its publisher only adds the new commit and can align the PR title. On the host, reword the old subject to end in (Refs BUG-2910) while retaining the launcher merge, commit the validated pending edits once with a Refs subject, then update the title and body of PR 5624 and publish the same branch. PR body draft: /tmp/bug-2910-pr-5624-body.1EDQhB.md. The read and staging cases passed, and the staging test failed as required when only the next_above mapping was removed.'
-  raised_by: implementer
-  raised_at: 2026-12-10T07:34:31.175321051Z
