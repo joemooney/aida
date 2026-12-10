@@ -1,0 +1,21 @@
+{
+  "id": "70dc15a0-c45b-4ba4-8830-e111914883d2",
+  "thread_id": "70dc15a0-c45b-4ba4-8830-e111914883d2",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796886021164,
+  "body": "pushed: #5627 @33604a4b409 (STORY-3625 related-location chips, easy/drain, +115 -35, fast gate pass, completing title). FLAG: lane end says \"untested=true; last targeted test failed: job j20261210T063918442-5-0 rc=101\" although the PR body pastes passing targeted runs; reviewer should check the targeted run. CI fast tier running.\n",
+  "subject": "pushed: #5627 @33604a4b409",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:8b9bbc05e01f452bf717331a2f58178209e4bcb120132af7e01a426839148d82"
+}
