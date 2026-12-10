@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T21:30:43.136047989Z
+modified_at: 2026-12-10T21:34:26.711150868Z
 req_type: Bug
 tags:
 - admission
@@ -161,6 +161,20 @@ comments:
   created_at: 2026-12-10T21:30:43.136047989Z
   modified_at: 2026-12-10T21:30:43.136047989Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e1-06c7-7c33-b39d-c111f3f6bceb
+  author: joe
+  content: |-
+    ADVISOR SIGNED S1 (advisor-125, 2026-12-10 14:34 MST): the product sketch of 2026-12-10 (salvage, then release only the lease). Answers: (1) yes; (2) yes, 'keep in place' replaces steps (b) and (d) of the 11-22 ruling, because nothing is moved or deleted. I read check_exited_branch_clone, salvage_complete and pr_lease_takeover.rs on main cb3da0fa79e. Five conditions:
+    1. PrLeaseCheck::Refuse is built at five or more places in pr_lease_takeover.rs. The new typed cause is set only where the owner is proved dead AND the seat was read. Every other site keeps the plain refusal. List the sites in the PR body.
+    2. A seat that still holds mail (checkout_holds_mail) refuses as today. Releasing only the lease would skip the mail retirement that session end does.
+    3. The second check and the lease removal run under the same existing lease lock, so that a resume cannot slip in between them. If no existing lock covers both, STOP and punt with the reason.
+    4. release_lease_files_with_reason also calls cleanup_ended, which removes the dead lane's BUILD folder. That is accepted, but say so in the PR body. The clone itself stays byte for byte.
+    5. If the spec comment cannot be written, the lane goes on, and the lane log carries the same salvage path, patch and bundle.
+    Cap 200 changed lines including tests. Lease authority: a clean review by a fresh Claude session. Launch after BUG-2828 S1 is merged, because both change release paths. S2 (a pin without a clone) only if it is seen again. Send me the brief's sha.
+  created_at: 2026-12-10T21:34:26.711150868Z
+  modified_at: 2026-12-10T21:34:26.711150868Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
