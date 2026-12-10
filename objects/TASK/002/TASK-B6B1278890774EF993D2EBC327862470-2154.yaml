@@ -237,12 +237,24 @@ description: |
   ### finding-hash:2d24624f
 
   TASK-4296 / TASK-4333 — The safe test helper at aida-cli-lib/src/test_exec.rs:9-18 calls BorrowedFd::borrow_raw based on a /proc/self/fd lookup. The descriptor might close or be reused between read_link and duplication for a caller using a shared path. The existing two private fixtures keep their matching handle open. Pass a live borrowed descriptor through the fixture seam or make the lifetime and exclusive-use precondition explicit at an unsafe call boundary.
+
+
+  ## Unlinked findings from PR-5638
+  Reviewed sha: ec5fa9704d3106bc4fa40a404023dd2b28f692da
+
+  ### finding-hash:12641a3d
+
+  test-gap (STORY-3095): approval_blocker in aida-cli-lib/src/stalled_reviews.rs:127-147 has two branches no test reaches: mergeable==CONFLICTING -> '(merge conflict)', and a green rollup that is not pinned to a train -> '(blocker unknown)'. read_only_scan only exercises CI missing, pending, red and the train-pin error path. This is doctor reporting code, not gate or authority code. Follow-up: add the two rollup cases to read_only_scan.
+
+  ### finding-hash:7bea3409
+
+  test-gap (TASK-3872): the six H2b behaviors have tests in aida-core/src/review_engine.rs (h2b_compiled_globs_bound_expansion, h2b_crlf_padding, h2b_resolved_span_preserves_hints, h2b_linear_repeated_prefix, h2c_equal_stems_in_different_directories_stay_separate, h2c_rust_facets_follow_sample_paths), and the new closeout doc maps each item to its test. But no test carries a criterion trace (trace:TASK-b6b1278890774ef993d2ebc327862470-1356.AC1/.AC2), so `aida criteria` still lists AC1 and AC2 as untraced. Follow-up: add the criterion-level trace tags beside those tests.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-09T12:38:04.631387669Z
+modified_at: 2026-12-10T10:55:46.829139462Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -290,6 +302,8 @@ tags:
 - carried-finding:PR-5552:8f7c61ce
 - carried-finding:PR-5590:2d24624f
 - carried-finding:PR-5590:bff50fa7
+- carried-finding:PR-5638:12641a3d
+- carried-finding:PR-5638:7bea3409
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -303,7 +317,9 @@ tags:
 - carried-from:PR-5529
 - carried-from:PR-5552
 - carried-from:PR-5590
+- carried-from:PR-5638
 - finding-hash:056df529
+- finding-hash:12641a3d
 - finding-hash:143a945c
 - finding-hash:18a8e0e5
 - finding-hash:190a5fe7
@@ -325,6 +341,7 @@ tags:
 - finding-hash:5e4f7756
 - finding-hash:5ed8b819
 - finding-hash:661e57dc
+- finding-hash:7bea3409
 - finding-hash:7e2e21f0
 - finding-hash:821e508b
 - finding-hash:83a7a0fc
@@ -361,6 +378,7 @@ tags:
 - from-review:PR-5529
 - from-review:PR-5552
 - from-review:PR-5590
+- from-review:PR-5638
 - kind:finding-sweep
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
@@ -433,6 +451,11 @@ history:
   author: joe
   timestamp: 2026-12-09T12:38:06.541643881Z
   session_id: 01a25accb536
+  changes: []
+- id: 01a25f98-560f-7503-9202-0e1b504782ed
+  author: joe
+  timestamp: 2026-12-10T10:55:48.751346245Z
+  session_id: 01a25f967470
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
