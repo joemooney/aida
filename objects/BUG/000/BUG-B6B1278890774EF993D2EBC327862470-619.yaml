@@ -21,12 +21,12 @@ description: |
   - AC1: the fast-compile job builds with line tables only, and a CI guard fails if that setting is removed.
   - AC2: when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.
   One green run does not prove AC1 fixed the stall, because the failure is intermittent. Compare the cancellation rate over the following days.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:22:05.408005253Z
+modified_at: 2026-12-10T08:22:21.258113550Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -357,6 +357,12 @@ comments:
   created_at: 2026-12-10T08:22:05.408000819Z
   modified_at: 2026-12-10T08:22:05.408000819Z
   session_id: 01a25f08ed75
+- id: 01a25f0b-d85e-7ec1-a86d-f6e1e9684235
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-10T08:22:21.534140137Z
+  modified_at: 2026-12-10T08:22:21.534140137Z
+  session_id: 01a25f08ed75
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
@@ -450,6 +456,14 @@ history:
   timestamp: 2026-12-10T08:16:16.180674151Z
   session_id: 01a25ee5cd3a
   changes: []
+- id: 01a25f0b-d85e-7ec1-a86d-f6d07ff77b9f
+  author: aida-orchestrator
+  timestamp: 2026-12-10T08:22:21.534135273Z
+  session_id: 01a25f08ed75
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
@@ -460,3 +474,17 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full-sweep verdict for PR 5629 at 594a715c2963d8d9f5672095ca3285fd4c8df862. Request changes. Reviewed all seven files in the pinned landing diff against main 7c13c71378ac76f297a371e1f10aa63053caacd4. The supplied diff matches the Git diff and the head tree is 396fbe6ab0bcfb3f4e3203e88cfe9c04f38feb60.
+    BUG-b6b1278890774ef993d2ebc327862470-619.AC1 — verified by the pinned landing tree’s .github/workflows/ci.yml:175–176 and PR 5291’s retained CI guard at tests/test_ratchet_set.py:272–278 (python3 -m unittest tests.test_ratchet_set.RatchetSet.test_fast_compile_and_preflight_run_the_same_set). The guard checks the exact job value and rejects step-level overrides.
+    BUG-b6b1278890774ef993d2ebc327862470-619.AC2 — unverified. The new traced test (python3 -m unittest tests.test_ratchet_set.RatchetSet.test_runner_reports_resource_breach_with_command) and workflow guard show coverage for a sustained simulated low-memory condition and a child still active at a deadline poll. The findings below identify scenarios that evade that coverage.
+    BUG-2871 bug protocol, “the PR touches at least one test file” — met. The landed diff changes tests/test_ratchet_set.py, tests/test_ci_test_shards.py and tests/test_bug_2782_ccf_no_build.py.
+    AC2 gaps are the enclosing job deadline, deadline crossing between polls, and OOM exits between samples. The breach fixture also passes if signal delivery is removed. The completing title and commit trailers block under the partial-completion policy. BUG-2871 is Done, so a Refs landing still needs the advisor follow-up if the slice stays partial.
+    CI was pending at review time, including CI (fast compile), with no observed failure. The current judgment is based on source, the worksheet, and existing evidence. No local tests or builds were run.
+  recovery_hint: address the review findings, move BUG-2871 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-10T08:22:21.258113550Z
