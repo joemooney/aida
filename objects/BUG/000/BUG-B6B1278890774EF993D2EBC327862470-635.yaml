@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T00:45:56.130845442Z
+modified_at: 2026-12-10T01:11:33.083319614Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -594,6 +594,24 @@ comments:
   modified_at: 2026-12-10T00:11:16.298825120Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d81-6e28-7f21-b25e-6e1c77dbf2af
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9022a99cf0e1595529b49662fddef7df761c1841, its merge-base diff from 21811bf5a9b5c991eb70989bdbed74bb6770c72a, and the final pending native-seat changes. The host will create the round's single Refs commit.
+
+    - AC1: [evidence: behavioral-test] A malformed inline probe followed by worker creation failure or panic retains every Finder row. The next quota wave stops later dispatch. The implementation is in aida-cli-lib/src/review_prepare.rs:5627 and :5644. The regressions at :10370 and :10384 check exact row accounting and runner dispatch, respectively. A normal chunk timeout remains local once the runner has responded.
+    - AC3(a,b): [evidence: behavioral-test] The review-prepare suite covers the strict JSON repair reminder, malformed-leaf bisection and the two final-round regressions.
+    - AC1(a) follow-up and AC2/AC3(c): deferred by the advisor. The runner currently receives the remaining timeout as a duration. Preparation and completion still need the same absolute cutoff. Finder bundle and resume remain separate.
+
+    The review checked that the dispatch and result paths use the same verification and terminal states, the verdict format stays unchanged, and chunk accounting works for no rows, one inline probe and multiple waves. The mocked malformed response, worker spawn failure, worker panic, timeout and quota cases exercise the changed behavior. The CI guard initially flagged the test hook's multiline cfg usage. Moving it into a test-only helper preserved the unchanged config-reader inventory and all 56 guard tests then passed.
+
+    The baseline review-prepare run passed 96 tests. Both source mutations failed for the intended reasons (exit 101). The first lost rows 8 and 9. The second launched queued chunk 40. The source was restored byte for byte. The targeted suite is being rerun against the restored tree before publication.
+  created_at: 2026-12-10T01:11:33.083319614Z
+  modified_at: 2026-12-10T01:11:33.083319614Z
+  session_id: 01a25d69bcf7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
