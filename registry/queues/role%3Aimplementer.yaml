@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
+  position: -2222000
+  added_by: role:implementer
+  note: 'PR-5660 CR round 1 @4aad7c171e2 (codex clean review): fix F1-F3 only'
+  added_at: 2026-12-10T16:47:35.289226870Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
   position: -2221000
   added_by: role:implementer
@@ -9,12 +16,6 @@
   position: -2220000
   added_by: role:implementer
   added_at: 2026-12-10T16:07:39.286829618Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  position: -2217000
-  added_by: role:implementer
-  added_at: 2026-12-10T14:07:57.351587620Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
