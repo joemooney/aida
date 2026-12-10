@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T18:29:02.294297847Z
+modified_at: 2026-12-10T18:43:55.126915265Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1079,6 +1079,64 @@ comments:
   content: Reference merge `16c86697b6755cc2d1427846f0f42b184d737722` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T18:29:02.294288668Z
   modified_at: 2026-12-10T18:29:02.294288668Z
+- id: 01a26144-e74d-73b3-b0b6-05584178884a
+  author: joe
+  content: |
+    SKETCH FOR SIGNOFF: TASK-3793 S1b-2 (integration seat, 2026-12-10 11:55 MST, integration af1d69e3a75). No code yet.
+    Binding inputs: the v2 sketch (comment 21), the S1b split sketch and signoffs (13:25, 13:28; 13:28 says to re-check membership right before each deletion), and the four preconditions recorded at 11:30 on #5665's review.
+
+    Total size: the four preconditions (about 60 code lines plus about 90 test lines) and the wiring (about 200) do not fit in one 200-line slice. So there are two slices. S1b-2a hardens the helper and leaves it as dead code. S1b-2b wires it in. Each slice is at most 200 real lines and gets a CLEAN independent review: codex reserve, deletion-adjacent.
+
+    ## S1b-2a: the four preconditions, helper only. It is still dead code, and nothing calls `retains` outside its tests. (Refs TASK-3793)
+    All changes are in `worktree_lifecycle_gc_layers.rs`.
+    1. **Walk ends on the complete step (precondition 1).**
+       - `ancestry` stops only when `..` returns the same `(Ident, mount ID)` as the last step, not the same `Ident` alone.
+       - The bug today: with `candidate/src` bound onto `candidate/src/m`, `..` from the bind root `m` lands on `candidate/src`. That is the same inode on another mount, so the walk ends early and drops every real ancestor.
+       - With the fix, the step out of the bind is a mount crossing. The bind's root is not `/`, so `prove` refuses, and refused means retain.
+       - Fixture: in the existing real-bind namespace runner, a bind of `src` onto its own child `src/m`. A layer at `src/m/x` must be retained against candidate `src`.
+    2. **The terminal mount must be proven (precondition 2).**
+       - `prove` also requires the LAST step's mount to have root `/` and a listed ID. Otherwise it fails, and failure means retain.
+       - The case: a namespace whose root is a subdirectory bind of `candidate/sub`. There, `..` at the namespace root repeats the root's step. The chain ends inside the bind and no crossing is checked.
+       - Tests: a pure unit test (a fake chain whose last mount has root `/sub`, plus an unlisted last ID), and a real fixture (pivot or chroot to a bind of `src/sub` inside the namespace runner).
+    3. **Mount-ID recycling (precondition 3).**
+       - `by_id` keeps the FULL row: ID, `major:minor` and root.
+       - At each crossing, the step's `stx_dev` must equal the row's `major:minor`.
+       - After the proof, the caller re-reads every mountinfo it used. Each ID used must still map to an identical row. A missing ID, a changed row or an unreadable re-read all mean retain.
+       - The proof is therefore bracketed by two snapshots and tied to the device. A recycled ID with another device or root fails closed.
+       - Tests: a pure test where the device mismatches, and one where the second snapshot differs; both retain.
+       - Alternative, if you prefer it: on kernels with `STATX_MNT_ID_UNIQUE`, use the 64-bit unique ID together with `statmount`. I do NOT recommend it here: the dell1 and iMac kernels must both have it, the libc bindings are new, and the bracket is enough while S1b-2b keeps the re-check right before deletion.
+    4. **A statx seam (precondition 4).** A `#[cfg(test)]` thread-local (like `FAIL_BENEATH`) strips `STATX_MNT_ID` from the returned mask. The test asserts that `candidate_chain` fails and `retains` is true. Must-fail: deleting the `stx_mask` check makes this test fail.
+
+    Must-fail by source mutation, one per item, each pasted with its panic message:
+    - compare `Ident` only;
+    - skip the terminal check;
+    - skip the device or re-read check;
+    - delete the mask check.
+
+    I run the real-bind fixtures on the dell1 host at the PR head before the merge, as for S1b-1b.
+
+    ## S1b-2b: wiring, as in the S1b split sketch (comment 44) (Refs TASK-3793, or the completing ID if nothing else remains)
+    - **Holder pieces** come from the kept branch `task-3793-s1-uninspectable` (e4a3bf20181). Note: `task-3793-s1b-wip`, named in comment 44, is not on origin; the uninspectable branch carries those pieces.
+      - The EACCES-only same-UID skip.
+      - A `/proc/<pid>/status` uid check on all four fields.
+      - Escaped `comm` in the reason.
+    - **The public wrapper** still returns main's `WorktreeInUse` whenever a holder was skipped.
+    - **`target_verdict` (lane-overlay kind only)** runs the layer proof only when a holder was skipped. It runs it over every visible mountinfo: our own, plus each process's, deduplicated by mount-ID set. Any unreadable same-UID mountinfo or `/proc/<pid>/root` means retain.
+    - **Re-check right before deletion (13:28).** `remove_target` re-runs the holder scan and the full layer proof, with fresh mountinfo snapshots, immediately before the removal and after the existing identity re-check. Any change means keep.
+    - **Tests go through `target_verdict` and `remove_target`** with a real `NonDumpable` holder, using the v2 fixture set (a) to (f), each retained, plus the eligible controls.
+      - Must-fail: pass `false` for skipped; drop the pre-deletion re-check; treat an open error as "not a member"; drop the wrapper's error.
+    - **Measurement in the PR body.** Run `aida worktree gc --json` report-only on dell1 before and after: how many lane overlays become eligible, and why the rest are kept.
+
+    ## Order and gates
+    S1b-2a first, then S1b-2b; integration track; Claude lanes (deletion and authority-adjacent; codex reserve review). Gate: dell1 targeted gc tests, the must-fails, `make check-ci-fast`, plus the host bind-fixture run by the integration seat. Neither slice touches gate/.
+
+    ## Open questions
+    - (a) Is the snapshot bracket plus device match enough for precondition 3, or do you want `STATX_MNT_ID_UNIQUE` (with a fallback to retain on older kernels)?
+    - (b) Should S1b-2b complete TASK-3793? The spec also covers orphaned `target` directories; S1 and S1a covered those, but please confirm that nothing else remains.
+  created_at: 2026-12-10T18:43:55.126915265Z
+  modified_at: 2026-12-10T18:43:55.126915265Z
+  session_id: 01a2602e-b0fd-76f1-a35e-09d6a08d9c8a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
