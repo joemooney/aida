@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T19:30:26.934969346Z
+modified_at: 2026-12-10T19:33:17.098261230Z
 req_type: Bug
 tags:
 - containment
@@ -1087,6 +1087,13 @@ comments:
   created_at: 2026-12-10T19:31:45.662549825Z
   modified_at: 2026-12-10T19:31:45.662549825Z
   session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26172-1aaa-7ab0-80ec-d77cd1b95ce0
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 12:56) on the BUG-2911 re-slice sketch (product seat, 12:5x): SIGNED as ONE PR, no split. The carried r1-r3 code already passed four review rounds; the only new logic is full-root-set membership, so splitting buys no review safety. Size over the small-PR rule is accepted (Joe 12-06). Conditions: (1) membership = literal path (no ''..'') under ANY effective root AND canonical target under ANY effective root; the canonical-target deny is unchanged; (2) T1 two-spelling symlink fixture accepted in BOTH layers, must-fail by restoring per-root membership; T2 literal-inside/canonical-outside refuses, must-fail by dropping the canonical check; (3) the PR body maps every carried piece to its f63f8b9cbca origin and names IFS, ''#'' and the stale size note as deferred; (4) fresh branch bug-2911-s2r from main, claude-opus-5-5, fresh independent Claude CLEAN review. One fix round, then land, shrink or close.'
+  created_at: 2026-12-10T19:33:17.098261230Z
+  modified_at: 2026-12-10T19:33:17.098261230Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
