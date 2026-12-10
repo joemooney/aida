@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:40:42.040791016Z
+modified_at: 2026-12-10T08:41:24.093365207Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -415,6 +415,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 01:48 on #5630 @7d26bd2cb24 (CR): ONE fix round (the only one), cap 80, codex, branch story-3095-closeout. BLOCKING (breaks working behaviour): stalled_reviews.rs:289-290 calls pr_head_pins with ? for an overdue approved PR whose CI is pending/failing/missing. One malformed .aida/train/*.json receipt (pr_train_journal.rs:1009) then aborts the whole scan, so the detector stops listing current-head request-changes PRs that it lists today. Degrade per PR: on a pin/journal error, report that PR''s blocker as unknown with the error, and keep scanning. Add a must-fail test: one malformed receipt plus a second overdue CR PR; the CR PR is still listed. TITLE: the PR title and the round''s single commit subject end in (Refs STORY-3095). The lane rewrites the old completing subject (amend or recreate the one commit and force-push the branch), because a corrective commit leaves the completing trailer in history. DEFERRED, not blocking (follow-up slice): (a) the CI-red reason read from raw statusCheckRollup instead of landing policy (required checks only); (b) an approved draft''s stall age resets when CI turns green, so a persisting draft blocker can miss the 60-min alert; (c) scan-level test fixtures for train members, blocker precedence, and the threshold through the entry point. Spec set back to In Progress for the Refs landing.'
   created_at: 2026-12-10T08:40:42.040791016Z
   modified_at: 2026-12-10T08:40:42.040791016Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f1d-4874-72e1-b5e2-317e25c7a9e3
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 01:52: brief-STORY-3095-r1.md c7245514a178 SIGNED (the one fix round for #5630; slot 4 ahead of STORY-3673; codex, AIDA_TRACK=integration, cap 80).'
+  created_at: 2026-12-10T08:41:24.093365207Z
+  modified_at: 2026-12-10T08:41:24.093365207Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
