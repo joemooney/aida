@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-14T01:36:23.530993833Z
-modified_at: 2026-11-20T12:49:47.125974656Z
+modified_at: 2026-12-10T14:15:49.947095449Z
 req_type: Bug
 comments:
 - id: 01a1380f-10d5-79b1-b05f-5558c567aaaf
@@ -98,6 +98,13 @@ comments:
   modified_at: 2026-11-20T12:49:47.125974656Z
   session_id: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
   harness_version: 2.1.328 (Claude Code)
+- id: 01a2604f-7682-7da1-b9a3-dbdbf1ef3904
+  author: joe
+  content: 'OBSERVED 2026-12-10 07:20 MST (advisor): mail-poll-setup tripped on the advisor''s 10-minute sweep cron because its prompt said ''inbox on hook notice''; mentions_mailbox matches the word, not a poll. Remedied operationally (the cron was recreated without the word). No code change requested.'
+  created_at: 2026-12-10T14:15:49.947095449Z
+  modified_at: 2026-12-10T14:15:49.947095449Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1380e-c224-7633-aae2-ccc714ccde6a
   author: aida-session-start
