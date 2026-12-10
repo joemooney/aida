@@ -1642,3 +1642,84 @@ fn bug_2909_snapshot_keeps_queued_ids_out_of_json() {
     assert_eq!(serde_json::to_value(&snapshot).unwrap(), expected);
     assert!(snapshot.scan().role_ids.iter().eq(["queued"]));
 }
+
+// trace:BUG-2909 | ai:codex
+fn uncertain_role_attempt(dir: &Path, role_ids: &[&str]) -> FakeQueue {
+    let state = ThreadState::open(dir, THREAD).unwrap();
+    let queue = FakeQueue::answering(vec![Err(QueueError::Uncertain)]);
+    let mut attempt = roles(role_ids, false);
+    attempt.unread.insert("own".into());
+    assert!(run_tick(&mut ledger(), attempt, 1.0, &queue, &state).uncertain);
+    drop(state);
+    assert!(recover_thread(dir, THREAD, false).unwrap());
+    queue
+}
+
+fn acked(ids: &[&str]) -> Scan {
+    let mut scan = roles(ids, false);
+    scan.acknowledged.insert("own".into());
+    scan
+}
+
+#[test]
+fn bug_2909_followup_failed_release_save_survives_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let queue = uncertain_role_attempt(dir.path(), &["e"]);
+    let state = ThreadState::open(dir.path(), THREAD).unwrap();
+    let mut l = state.load().unwrap().unwrap();
+    state.fail_role_replacement.set(true);
+    assert!(!run_tick(&mut l, acked(&[]), 30.0, &queue, &state).queue_submitted);
+    assert!(state.load_roles().unwrap().is_empty());
+    drop(state);
+    for (now, due) in [(31.0, true), (32.0, false)] {
+        let state = ThreadState::open(dir.path(), THREAD).unwrap();
+        let mut l = state.load().unwrap().unwrap();
+        let report = run_tick(&mut l, acked(&["e"]), now, &queue, &state);
+        assert_eq!(report.queue_submitted, due, "at {now}");
+    }
+    assert_eq!(queue.sent.borrow().len(), 2);
+}
+
+#[test]
+fn bug_2909_followup_rotation_keeps_displaced_mark_on_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = ThreadState::open(dir.path(), THREAD).unwrap();
+    let marks = [("a", 0.0), ("b", 0.1), ("c", 0.2), ("d", 0.3)];
+    let full: RoleMemory = marks.iter().map(|(id, at)| ((*id).into(), *at)).collect();
+    state.write_roles(&full).unwrap();
+    drop(state);
+    let queue = uncertain_role_attempt(dir.path(), &["b", "c", "d", "e"]);
+    let state = ThreadState::open(dir.path(), THREAD).unwrap();
+    let mut l = state.load().unwrap().unwrap();
+    assert!(!run_tick(&mut l, acked(&["a", "b", "c", "d"]), 30.0, &queue, &state).queue_submitted);
+    assert_eq!(state.load_roles().unwrap(), full);
+    assert!(run_tick(&mut l, acked(&["b", "c", "d", "e"]), 31.0, &queue, &state).queue_submitted);
+}
+
+#[test]
+fn bug_2909_followup_retired_thread_drops_its_role_fallback() {
+    let r = mail_repo();
+    let state = tempfile::tempdir().unwrap();
+    register_self(&r.main, "codex-agent-02", Some("armed"));
+    let lock = WatchLock::acquire(state.path(), &r.main).unwrap();
+    let remembered = RoleMemory::from([("a".to_string(), 0.0)]);
+    for thread in [THREAD, "retired-thread"] {
+        let fallback = RoleFallback::default();
+        *fallback.lock().unwrap() = Some((remembered.clone(), "unwritable".into()));
+        lock.role_fallbacks
+            .borrow_mut()
+            .insert(thread.into(), fallback);
+    }
+    run_once(
+        &options(&r, state.path()),
+        &lock,
+        &own("operator", None),
+        &FakeQueue::ok(),
+    );
+    let kept = lock.role_fallbacks.borrow().clone();
+    assert!(kept.keys().eq([THREAD]), "{:?}", kept.keys());
+    let (_dir, mut thread) = thread_state();
+    thread.role_fallback = kept[THREAD].clone();
+    let queue = FakeQueue::ok();
+    assert!(!run_tick(&mut ledger(), roles(&["a"], false), 0.0, &queue, &thread).queue_submitted);
+}
