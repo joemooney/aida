@@ -1,0 +1,21 @@
+{
+  "id": "ac4c3d95-41d7-4bb3-8ab1-42ca415ac577",
+  "thread_id": "ac4c3d95-41d7-4bb3-8ab1-42ca415ac577",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796873457153,
+  "body": "BUG-2912: (b). Move sync_holder_refusal + holder_observed_alive into NEW gate/lease_holder.rs (marker), no logic change/rename/exemption; gate/ ban lifted for that file only; same branch, +40, Claude opus, base integration. Needs clean independent review + Joe's merge. Ruling on BUG-2912.",
+  "subject": "BUG-2912 ruling: option (b), move to gate/lease_holder.rs",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f15b0e23a410f5c043cda7f8ad4e5173d8fb10dc0134cc95625cbf6841daf6af"
+}
