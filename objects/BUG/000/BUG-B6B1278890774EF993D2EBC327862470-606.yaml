@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-10T19:50:52.989175845Z
+modified_at: 2026-12-10T21:29:35.009461794Z
 req_type: Bug
 tags:
 - allocation
@@ -589,6 +589,28 @@ comments:
   created_at: 2026-12-10T19:50:52.989175845Z
   modified_at: 2026-12-10T19:50:52.989175845Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dc-92de-79c1-9ce0-85327d59784f
+  author: joe
+  content: |-
+    SKETCH / PROPOSAL 2026-12-10 (product #57), for advisor ruling. Not a lane instruction. I recommend NOT building the mirror.
+
+    WHAT IS LEFT OF THE HARM, read on main cb3da0fa79e:
+    - Losing the binding is already safe. Without it, issuing an ID refuses (aida-core/src/allocation_authority.rs:951) and the message names the remedy: `aida node acquire`. That mints a new node, and IDs are namespaced per node, so no ID can be issued twice.
+    - The remedy is one command. The cost is that local numbers start again under a new node. No ID, spec or reference is lost.
+    - It has happened once (2026-12-05), when the dell1 primary was deleted by accident.
+
+    WHY RECOVERING THE OLD NODE IS THE DANGEROUS PART. The same node may be bound again only if its counter starts above EVERY number it ever issued, including numbers held in an unpushed seat or a closed branch. The store cannot show those. A recovered counter that is too low gives two specs the same ID, which is worse than the gap it repairs. The mirror was meant to close that hole. It needs a write path from contained seats into a reserved file that must never reach Git. That is where #5279 and #5281 failed: two security problems and one way to lose a reservation.
+
+    PROPOSAL
+    A (recommended): keep "a lost binding means a new node" as the intended behaviour. One small docs change (about 10 lines) in the storage section of docs/internal/agents/aida-repository-guide.md: after re-cloning a primary, run `aida node acquire` once; numbering continues under a new node; never copy a counter by hand. Then close this bug. AC1-AC3 are withdrawn with this reason.
+    B: only if you see a need for number continuity that I do not: a new sketch for the mirror, in at least two security-reviewed slices.
+
+    NOT VERIFIED: whether a lane launched on a clone without a binding fails at launch or only when it first issues an ID. If it is late, a launch preflight with the same message would be a small separate fix, and I would file that instead.
+    QUESTION: A or B? With A, I write the docs change as a fast-track item.
+  created_at: 2026-12-10T21:29:35.009461794Z
+  modified_at: 2026-12-10T21:29:35.009461794Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
