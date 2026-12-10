@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T22:33:17.453764596Z
-modified_at: 2026-12-05T22:33:17.453764596Z
+modified_at: 2026-12-10T22:03:23.588547282Z
 req_type: Bug
+comments:
+- id: 01a261fb-8710-7612-a8a3-7c6086043c5c
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: same host, process and error as BUG-2828. Its acceptance is carried there: a process that is not AIDA''s and whose folder cannot be read is skipped; an AIDA process in that state still refuses.'
+  created_at: 2026-12-10T22:03:23.588547282Z
+  modified_at: 2026-12-10T22:03:23.588547282Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main
