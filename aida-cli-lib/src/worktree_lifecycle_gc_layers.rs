@@ -1,7 +1,7 @@
 //! Overlay layer membership by (dev, ino): a layer inside the candidate, or the
 //! candidate inside a layer, keeps it. Layers resolve in our root and in the
 //! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains:
-//! a malformed option, an escape-spelled symlink, or a failed symlink proof.
+//! a malformed option, a backslash-spelled symlink, or a failed symlink proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
 use std::ffi::{CString, OsString};
@@ -29,9 +29,11 @@ impl Chain {
     }
 }
 
-/// The layer paths of an overlay's super options, each flagged when a legacy
-/// `lowerdir=` escape spelled it; `None` when there are none or any value is
-/// malformed. Values are mountinfo-decoded first. `lowerdir+=`/`datadir+=` are
+/// The layer paths of an overlay's super options, each flagged when its decoded
+/// value holds a backslash (an escape or an ambiguous literal spelled it, so a
+/// symlink on it is unprovable); `None` when there are none or any value is
+/// malformed. Values are mountinfo-decoded first; the kernel octal-escapes a
+/// backslash there, so a bare one is malformed. `lowerdir+=`/`datadir+=` are
 /// literal; the kernel unescapes `upperdir=`/`workdir=` (mountinfo shows the
 /// escaped spelling), so a backslash there is doubt and retains. A layer key
 /// with no `=` is malformed, whatever the other options say.
@@ -52,6 +54,10 @@ pub(super) fn layers(options: &[u8]) -> Option<Vec<(PathBuf, bool)>> {
         let Some(raw) = legacy.or(single) else {
             continue;
         };
+        // trace:TASK-3793 | ai:claude
+        if !octal_escaped(raw) {
+            return None;
+        }
         let value = super::decode_mount_path(raw).into_os_string().into_vec();
         let escaped = value.contains(&b'\\');
         let upper = option.starts_with(b"upperdir=") || option.starts_with(b"workdir=");
@@ -67,10 +73,22 @@ pub(super) fn layers(options: &[u8]) -> Option<Vec<(PathBuf, bool)>> {
             if !path.is_absolute() {
                 return None;
             }
-            out.push((path, escaped && legacy.is_some()));
+            out.push((path, escaped));
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// Whether every `\` in a raw mountinfo value starts a byte-octal escape.
+fn octal_escaped(raw: &[u8]) -> bool {
+    let mut rest = raw;
+    while let Some(at) = rest.iter().position(|&b| b == b'\\') {
+        match &rest[at + 1..] {
+            [b'0'..=b'3', b'0'..=b'7', b'0'..=b'7', tail @ ..] => rest = tail,
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// Legacy `lowerdir=`: `\` escapes the next byte, `:` separates, and one `::`
@@ -152,8 +170,8 @@ pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Chain> {
     ancestry(open_path(libc::AT_FDCWD, candidate, 0)?)
 }
 
-/// Opens `layer` with no symlink on its path. Else, unless an escape spelled it
-/// (its mount-time identity is unprovable), follows the link (`follow_link`);
+/// Opens `layer` with no symlink on its path. Else, unless a backslash spelled
+/// it (its mount-time identity is unprovable), follows the link (`follow_link`);
 /// any failure there is doubt, never ENOENT, so only a plain absence is absent.
 fn open_layer(
     dir: libc::c_int,
@@ -271,9 +289,11 @@ mod tests {
         let want = ["/a:b", "/c\\d", "/e", "/f"].map(|p| (PathBuf::from(p), true));
         assert_eq!(layers(legacy).unwrap(), want, "GRAMMAR: legacy escapes");
         let additive = b"lowerdir+=/a\\134:b,upperdir=/u:v,workdir=/w,datadir+=/d\\040e";
-        let want = ["/a\\:b", "/u:v", "/w", "/d e"].map(|p| (PathBuf::from(p), false));
+        let mut want = ["/a\\:b", "/u:v", "/w", "/d e"].map(|p| (PathBuf::from(p), false));
+        want[0].1 = true; // a backslash-bearing additive value is flagged
         assert_eq!(layers(additive).unwrap(), want, "GRAMMAR: additive literal");
         let bad = "lowerdir= lowerdir=:/x lowerdir=/x: lowerdir=/x:::/y lowerdir=/x::/d:/r \
+            lowerdir=/x\\777 datadir+=/x\\9 upperdir=/x\\13 lowerdir+=/x\\ \
             lowerdir=/x\\134 lowerdir=/a\\072b lowerdir=rel upperdir= upperdir=rel rw,xino=off \
             upperdir=/u\\134v workdir=/w\\134 lowerdir,upperdir=/tmp/other,workdir=/tmp/work \
             upperdir,lowerdir=/x workdir,lowerdir=/x lowerdir+,lowerdir=/x datadir+,lowerdir=/x";
@@ -288,7 +308,8 @@ mod tests {
         let (p, ns) = (tmp.path().display(), tmp.path().join("ns"));
         let (t, cand) = (tmp.path(), ns.join("lane-overlay/id"));
         for dir in
-            "ns/lane-overlay/id/lower/x:y\\z other a:b\\c ns/elsewhere st/9/diff st/l".split(' ')
+            "ns/lane-overlay/id/lower/x:y\\z other other777 a:b\\c ns/elsewhere st/9/diff st/l"
+                .split(' ')
         {
             std::fs::create_dir_all(t.join(dir)).unwrap();
         }
@@ -311,6 +332,7 @@ mod tests {
         link("nowhere", t.join("dang")).unwrap(); // dangling on the host
         link("../../../../other", cand.join("sub/up")).unwrap(); // proof root inside, disjoint end
         link("other", t.join("s:l")).unwrap(); // reached only through an escape
+        link("other", t.join("l\\ink")).unwrap(); // a backslash-spelled additive link
         let chain = candidate_chain(&cand).unwrap();
         let inside = kernel(&cand.join("lower/x:y\\z"));
         let apart = kernel(&t.join("a:b\\c"));
@@ -322,7 +344,14 @@ mod tests {
             (format!("lowerdir={p}/st/l/ID"), None, false), // SYMLINK: podman link
             (format!("lowerdir={inside}"), None, true),     // escaped colon and backslash
             (format!("lowerdir={apart}"), None, false),     // disjoint control
-            (format!("lowerdir+={p}/a:b\\134c"), None, false),
+            (format!("lowerdir+={p}/a:b\\134c"), None, false), // direct disjoint control
+            // ADDITIVE: a backslash-spelled link is unprovable, though it now
+            // names the disjoint `other`.
+            (format!("lowerdir+={p}/l\\134ink"), None, true),
+            (format!("datadir+={p}/l\\134ink"), None, true),
+            // MALFORMED: a bare `\7` is no mountinfo escape; `other777` exists.
+            (format!("lowerdir={p}/other\\777"), None, true),
+            (format!("lowerdir={p}/other\\06777"), None, false), // \067 = 7 control
             // The kernel unescapes these to the candidate's `id/lower`; the
             // literal `i\d/lower` is disjoint.
             (format!("upperdir={lo}/i\\134d/lower"), None, true),
