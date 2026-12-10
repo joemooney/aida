@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T16:11:17.910119200Z
+modified_at: 2026-12-10T16:14:49.902743032Z
 req_type: Bug
 tags:
 - containment
@@ -846,6 +846,13 @@ comments:
   created_at: 2026-12-10T16:11:17.707706274Z
   modified_at: 2026-12-10T16:11:17.707706274Z
   session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260bc-68fe-7033-b3e6-7094a820610f
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 09:18 MST: s2 micro round r2 brief .aida/tmp/brief-BUG-2911-s2-r2.md sha256 826023b312af SIGNED as written (test-only, two rows: bare /bin/bash and /opt/tool x.sh; mutants a and b; cap 40; same branch). The codex reserve delta review launches on the ''pushed'' notice, before review-watch reaches the head.'
+  created_at: 2026-12-10T16:14:49.902743032Z
+  modified_at: 2026-12-10T16:14:49.902743032Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
