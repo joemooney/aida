@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-10T21:25:12.908771875Z
+modified_at: 2026-12-10T21:34:31.009520115Z
 req_type: Task
 tags:
 - decomposed
@@ -172,6 +172,13 @@ comments:
   created_at: 2026-12-10T21:25:12.908771875Z
   modified_at: 2026-12-10T21:25:12.908771875Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e1-17ed-7fd2-88c9-38d9e0a96763
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:34 MST): brief-TASK-4324-a.md sha256 4d72a2541a2d. Read-only report; no removal condition may change. Two notes, no re-sign needed: (1) launch it after promotion 147 (PR 5678) and TASK-3793 S1b-2b-2 are on main, because both edit worktree_lifecycle_gc.rs; otherwise one of them needs a conflict round. (2) The reviewer compares target_verdict, remove_target and the apply loop with the base and confirms that they did not change.'
+  created_at: 2026-12-10T21:34:31.009520115Z
+  modified_at: 2026-12-10T21:34:31.009520115Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
