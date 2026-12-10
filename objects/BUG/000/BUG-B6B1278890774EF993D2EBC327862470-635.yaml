@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T00:08:09.679950192Z
+modified_at: 2026-12-10T00:11:17.974979357Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -586,6 +586,13 @@ comments:
   created_at: 2026-12-10T00:08:04.737485870Z
   modified_at: 2026-12-10T00:08:04.737485870Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d4a-3dca-7212-a57a-a56b7c4744aa
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2904-s2-r2.md 5584011b6e26 is binding NOW for the FINAL fix round on #5615 (ADVISOR RULING 2026-12-09 17:11): SAME branch bug-2904-s2-chunk-deadline, codex, one commit, round +120, PR <=290. (1) keep Finder row ownership outside the worker, handle spawn/join failure, test all rows accounted for; (2) check challenger_blocked before each wave, test terminal error + queued wave. Absolute-deadline item deferred as a note. This SUPERSEDES the s3a ruling (brief-BUG-2904-s3a.md 526e797d650d) for this lane: s3a is a LATER lane.'
+  created_at: 2026-12-10T00:11:16.298825120Z
+  modified_at: 2026-12-10T00:11:16.298825120Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
