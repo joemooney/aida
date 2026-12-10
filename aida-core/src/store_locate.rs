@@ -543,9 +543,8 @@ pub fn intent_writer_store() -> Option<PathBuf> {
 
 // trace:STORY-3586 | ai:claude
 pub const INTENT_WRITER_PUBLISH_ENV: &str = "AIDA_INTENT_WRITER_PUBLISH";
-pub static INTENT_WRITER_PUBLISHES: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 pub fn intent_writer_defers() -> bool {
-    intent_writer_store().is_some() && INTENT_WRITER_PUBLISHES.get().is_none()
+    intent_writer_store().is_some()
 }
 
 /// `AIDA_STORE`, classified and unwrapped to `Some(path)` only when usable —

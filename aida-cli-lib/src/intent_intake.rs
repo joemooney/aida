@@ -51,9 +51,9 @@ pub(crate) enum IntakeCommand {
         /// Opt into per-writer histories (omitting this preserves legacy enrollment).
         #[clap(long, value_enum)]
         role: Option<IntakeRole>,
-        /// Mark a fresh processor clone for create/comment. The store push waits for the receipt
-        /// and then a recheck that each push URL is still the enrolled one. Plain aida push, aida
-        /// db sync and other writes are unchecked.
+        /// Mark a fresh processor clone for create/comment. The per-write store push waits for the
+        /// receipt and a recheck of each push URL; a create's ID-allocation push still precedes
+        /// it. Plain aida push, aida db sync and other writes are unchecked.
         #[clap(long, requires = "role")]
         inbox: bool,
         /// Stable opaque writer ID; defaults to WORK binding or a clone-local UUID.
@@ -267,6 +267,9 @@ struct Journal {
     operation: String,
     /// Bind retries to the exact destination store, not just a display ID.
     store: PathBuf,
+    /// v3: the store branch and commit the writer prepared. trace:STORY-3586 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    prepared: Option<[String; 2]>,
 }
 
 fn digest(value: &str) -> bool {
@@ -1312,15 +1315,79 @@ fn writer_command(lock: &fs::File, store: &Path) -> Command {
 
 fn publish_after_receipt(intake: &Intake, journal: &Journal) -> Result<()> {
     const PENDING: &str = "Receipt recorded; store publication pending; rerun the same process command once the store push can succeed";
+    if !crate::store_push_pull::intake_owes_push(&journal.store).context(PENDING)? {
+        return Ok(());
+    }
     check_inbox_urls(&intake.profile.remote, &journal.store).context(PENDING)?;
     let mut cmd = writer_command(intake.message_lock.as_ref().unwrap(), &journal.store);
-    cmd.env(aida_core::store_locate::INTENT_WRITER_PUBLISH_ENV, "1");
+    let checksum = &journal.checksum;
+    cmd.env(aida_core::store_locate::INTENT_WRITER_PUBLISH_ENV, checksum);
     let deadline = Instant::now() + Duration::from_secs(60);
     let (status, _, stderr) =
         transport_process::bounded_with_stderr(cmd, &[], CAP, deadline).context(PENDING)?;
     eprint!("{}", String::from_utf8_lossy(&stderr));
     anyhow::ensure!(status.success(), "{PENDING}");
     Ok(())
+}
+
+/// The publish child pushes only the prepared commit of a marked inbox's v3
+/// journal whose receipt names the same operation. trace:STORY-3586 | ai:claude
+pub(crate) fn publish_child(checksum: &str, store: &Path) -> Result<()> {
+    const REFUSED: &str = "Intake publication refused: no admitted operation";
+    anyhow::ensure!(digest(checksum), "{REFUSED}");
+    anyhow::ensure!(crate::active_stakeholder_role().is_none(), "{REFUSED}");
+    let cwd = std::env::current_dir()?;
+    let common = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+    let root = PathBuf::from(text(git(&cwd, &common, &[])?)?).join("aida-intake");
+    let private = Private::open(&root)?;
+    let read = |name: &str| private.read(name)?.context(REFUSED);
+    let profile: Profile = serde_json::from_slice(&read(PROFILE)?)?;
+    let journal: Journal = serde_json::from_slice(&read(&format!("operation-{checksum}.json"))?)?;
+    let shown = format!("{}:receipts/{checksum}.json", profile.branch());
+    let receipt = git(&root.join("worktree"), &["show", &shown], &[]).context(REFUSED)?;
+    let receipt: Receipt = serde_json::from_slice(&receipt)?;
+    anyhow::ensure!(
+        profile.inbox
+            && journal.version == 3
+            && journal.checksum == checksum
+            && journal.store == store
+            && receipt.checksum == checksum
+            && receipt.operation == journal.operation,
+        "{REFUSED}"
+    );
+    if !crate::store_push_pull::intake_owes_push(store)? {
+        return Ok(());
+    }
+    let [branch, commit] = journal.prepared.as_ref().context(REFUSED)?;
+    if !prepared_alone(store, branch, commit, &journal.operation)? {
+        return Ok(());
+    }
+    crate::store_push_pull::push_store_commit(store, "intent process", branch, commit)
+        .map_err(anyhow::Error::msg)
+}
+
+/// Whether the prepared commit still needs publishing: it must be on its branch, and
+/// its unpublished ancestry must carry this operation and no other. trace:STORY-3586 | ai:claude
+fn prepared_alone(store: &Path, branch: &str, commit: &str, operation: &str) -> Result<bool> {
+    const MANUAL: &str = "Prepared store commit cannot be published alone; journal retained for manual reconciliation";
+    let hex = !commit.is_empty() && commit.bytes().all(|b| b.is_ascii_hexdigit());
+    anyhow::ensure!(hex, "{MANUAL}");
+    let tip = format!("refs/heads/{branch}");
+    git(store, &["merge-base", "--is-ancestor", commit, &tip], &[]).context(MANUAL)?;
+    let range = [commit, "--not", "--remotes", "--"];
+    let unpublished = |args: &[&str]| git(store, &[args, &range].concat(), &[]).and_then(text);
+    if unpublished(&["rev-list", "-n1"])?.is_empty() {
+        return Ok(false);
+    }
+    let log = unpublished(&["log", "--format=", "-U0", "--no-ext-diff", "-Gintake-op:"])?;
+    let ours = format!("intake-op:{operation}");
+    let added = log.lines().filter(|l| l.starts_with('+'));
+    let mut marks = added.flat_map(|l| l.match_indices("intake-op:").map(move |(at, _)| &l[at..]));
+    anyhow::ensure!(
+        marks.all(|m| m.starts_with(&ours)) && log.contains(&ours),
+        "{MANUAL}: an earlier intake write is unpublished or this one is missing"
+    );
+    Ok(true)
 }
 
 fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
@@ -1572,7 +1639,7 @@ fn process(
             })
             .transpose()?;
         let existing = intake.private.read(&journal_name)?;
-        let journal = if let Some(bytes) = &existing {
+        let mut journal = if let Some(bytes) = &existing {
             let journal: Journal = serde_json::from_slice(bytes)?;
             if !(1..=3).contains(&journal.version)
                 || journal.checksum != checksum
@@ -1597,6 +1664,7 @@ fn process(
                 target,
                 operation: uuid::Uuid::new_v4().to_string(),
                 store: store_path,
+                prepared: None,
             };
             intake
                 .private
@@ -1680,6 +1748,13 @@ fn process(
             if let Ok((_, _, stderr)) = result {
                 eprint!("{}", String::from_utf8_lossy(&stderr));
             }
+            // Bind publication to what this writer prepared. trace:STORY-3586 | ai:claude
+            let head = |args: &[&str]| git(&journal.store, args, &[]).and_then(text);
+            let branch = head(&["symbolic-ref", "--short", "HEAD"])?;
+            journal.prepared = Some([branch, head(&["rev-parse", "HEAD"])?]);
+            intake
+                .private
+                .write(&journal_name, &serde_json::to_vec(&journal)?)?;
         }
         if intake.profile.inbox {
             check_inbox_urls(&intake.profile.remote, &journal.store)?;

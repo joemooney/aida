@@ -661,6 +661,11 @@ pub(crate) fn push_store_confirmed(
 ) -> std::result::Result<(), String> {
     use aida_core::git_ops;
 
+    // An intake write child neither commits pending dirt nor publishes; its parent
+    // publishes the exact prepared commit after the receipt. trace:STORY-3586 | ai:claude
+    if aida_core::store_locate::intent_writer_defers() {
+        return Err("stored locally; publication follows the receipt".into());
+    }
     // BUG-2696 (round 4, finding 2): only a store git positively reports as
     // not a repository, or as having no `origin`, is local-only. A probe that
     // cannot answer defers the push; it is never read as success.
@@ -704,13 +709,20 @@ pub(crate) fn push_store_confirmed(
             return Err(format!("{e:#}"));
         }
     };
-    // An intake write child publishes only after its receipt. trace:STORY-3586 | ai:claude
-    if aida_core::store_locate::intent_writer_defers() {
-        return Err("stored locally; publication follows the receipt".into());
-    }
+    push_store_commit(store_path, reason, &branch, &sha)
+}
+
+/// Publish exactly `sha` to `branch` under the ordinary hub/origin policy.
+pub(crate) fn push_store_commit(
+    store_path: &std::path::Path,
+    reason: &str,
+    branch: &str,
+    sha: &str,
+) -> std::result::Result<(), String> {
+    use aida_core::git_ops;
     // The same refusal `git_ops::push_exact` makes: never publish a store
     // holding an embedded repository. trace:BUG-1929 | ai:claude
-    if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, &sha) {
+    if let Err(e) = git_ops::refuse_embedded_repos_for_push(store_path, sha) {
         eprintln!(
             "  {} stored locally; push deferred ({reason}: {e:#})",
             "Warning:".yellow().bold()
@@ -725,7 +737,7 @@ pub(crate) fn push_store_confirmed(
     {
         let crate::store_local::HubPush {
             pushed, failures, ..
-        } = crate::store_local::push_store_to_hubs(store_path, &branch, &sha, &hubs);
+        } = crate::store_local::push_store_to_hubs(store_path, branch, sha, &hubs);
         if failures.is_empty() && !pushed.is_empty() {
             eprintln!(
                 "  {} auto-pushed aida-store to {} ({reason})",
@@ -997,14 +1009,11 @@ pub(crate) fn maybe_auto_push_store(
     }
 }
 
-/// The intake publish child's per-write push. trace:STORY-3586 | ai:claude
-pub(crate) fn publish_intent_writer_store(store: &std::path::Path) -> Result<(), String> {
-    let _ = aida_core::store_locate::INTENT_WRITER_PUBLISHES.set(());
-    match read_store_sync_config(store.parent().unwrap_or(store)) {
-        Ok(cfg) if cfg.auto_push != StoreAutoPushMode::PerWrite => Ok(()),
-        Ok(_) => push_store_confirmed(store, "intent process"),
-        Err(e) => Err(format!("{e:#}")),
-    }
+/// Whether an admitted intake write owes the ordinary per-write push. trace:STORY-3586 | ai:claude
+pub(crate) fn intake_owes_push(store: &std::path::Path) -> anyhow::Result<bool> {
+    let cfg = read_store_sync_config(store.parent().unwrap_or(store))?;
+    Ok(cfg.auto_push == StoreAutoPushMode::PerWrite
+        && crate::publication_completion::store_has_shared_remote(store)?)
 }
 
 pub(crate) fn store_sync_config_project_root(storage: &Storage) -> std::path::PathBuf {

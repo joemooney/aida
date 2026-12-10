@@ -2017,8 +2017,13 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
 fn marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal() {
     let temp = tempfile::tempdir().unwrap();
     let (hub, sender, home) = (remote(&temp), Fixture::new(), Fixture::new());
-    let (expect, sink) = (temp.path().join("expect"), temp.path().join("sink.git"));
-    let hook = format!("#!/bin/sh\nc=$(cat {expect:?})\nwhile read o n r; do [ $r = refs/heads/aida-store ] || continue\nfor b in $(git for-each-ref --format='%(refname)' 'refs/heads/aida-feedback-receipts-*'); do git cat-file -e $b:receipts/$c.json 2>/dev/null && continue 2; done; exit 1; done\n");
+    let at = |name: &str| temp.path().join(name);
+    let (expect, sink, log, deny) = (at("expect"), at("sink.git"), at("log"), at("deny"));
+    // Every store-push attempt is logged: "ok" only once the expected receipt is on the hub.
+    // Each fresh write makes one known early attempt, the pre-existing ID-allocation push
+    // (deferred); the writer's own per-write push must add none.
+    let early = || fs::read_to_string(&log).unwrap().matches("early").count();
+    let hook = format!("#!/bin/sh\nc=$(cat {expect:?})\nwhile read o n r; do [ $r = refs/heads/aida-store ] || continue\ns=early; for b in $(git for-each-ref --format='%(refname)' 'refs/heads/aida-feedback-receipts-*'); do git cat-file -e $b:receipts/$c.json 2>/dev/null && s=ok; done\necho $s $(git log -1 --format=%s $n) >> {log:?}; [ $s = ok ] && [ ! -e {deny:?} ] || exit 1; done\n");
     let hook_path = hub.join("hooks/pre-receive");
     fs::write(&hook_path, hook).unwrap();
     use std::os::unix::fs::PermissionsExt;
@@ -2038,10 +2043,14 @@ fn marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal(
     let name = format!("operation-{checksum}.json");
     let hub_store = || git(&hub, &["for-each-ref", "refs/heads/aida-store"]);
     // The hub refuses the store push once; then v2, unmarked, then v3 recovery.
-    fs::write(&expect, "refused").unwrap();
+    (
+        fs::write(&expect, &checksum).unwrap(),
+        fs::write(&deny, "").unwrap(),
+    );
     let failed = home.run(&args);
     bad(&failed, "store publication pending");
     assert!(failed.stdout.is_empty() && hub_store().is_empty());
+    assert_eq!(early(), 1, "{}", fs::read_to_string(&log).unwrap());
     let v3 = String::from_utf8(private.read(&name).unwrap().unwrap()).unwrap();
     let pending = [
         "intent",
@@ -2052,6 +2061,15 @@ fn marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal(
         "--reconcile",
     ];
     bad(&home.run(&pending), "Publication pending");
+    // A second outstanding operation cannot carry the first one's unpublished write.
+    let other = sender.note("Synthetic second write");
+    good(&sender.publish());
+    fs::write(&expect, &other).unwrap();
+    let process_other = ["intent", "process", &other, "--action", "create"];
+    bad(
+        &home.run(&process_other),
+        "earlier intake write is unpublished",
+    );
     let profile = private.read("profile.json").unwrap().unwrap();
     let mut unmarked: Value = serde_json::from_slice(&profile).unwrap();
     unmarked.as_object_mut().unwrap().remove("inbox").unwrap();
@@ -2065,32 +2083,57 @@ fn marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal(
         good(&home.run(&args));
         assert!(hub_store().is_empty() && private.read(&name).unwrap().is_none());
     }
-    private.write(&name, v3.as_bytes()).unwrap();
+    (
+        private.write(&name, v3.as_bytes()).unwrap(),
+        fs::remove_file(&deny).unwrap(),
+    );
+    fs::write(store.join("unrelated.txt"), "x").unwrap();
     let sink_url = sink.to_str().unwrap();
     git(temp.path(), &["init", "--bare", "-q", sink_url]);
     git(&sink, &["remote", "add", "origin", sink_url]);
     let mut recover = home.cmd(&args);
     recover.env("GIT_DIR", &sink).env("GIT_WORK_TREE", &store);
     good(&recover.output().unwrap());
-    let tip = git(&store, &["rev-parse", "HEAD"]);
-    assert_eq!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    let tip = serde_json::from_str::<Value>(&v3).unwrap()["prepared"][1].clone();
+    assert_eq!(
+        tip,
+        git(&hub, &["rev-parse", "refs/heads/aida-store"]).as_str()
+    );
+    assert_ne!(tip, git(&store, &["rev-parse", "HEAD"]).as_str());
     assert!(git(&sink, &["for-each-ref"]).is_empty() && private.read(&name).unwrap().is_none());
     let marked = git(&hub, &["grep", "-l", "intake-op:", "aida-store"]);
     assert_eq!(marked.lines().count(), 1);
-    // A hub receipt alone, or a hand-set flag without the pinned writer, never publishes.
-    fs::write(store.join("unrelated.txt"), "x").unwrap();
+    // A receipt alone, or a direct child with a valid pin but no admitted operation,
+    // never publishes.
     good(&home.run(&args));
-    let mut flagged = home.cmd(&args);
-    flagged.env("AIDA_INTENT_WRITER_PUBLISH", "1");
-    bad(&flagged.output().unwrap(), "checked store");
-    assert_eq!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    let pin = store.canonicalize().unwrap();
+    let mut flagged = home.cmd(&[]);
+    flagged.env("AIDA_INTENT_WRITER_STORE", &pin);
+    flagged.env("AIDA_INTENT_WRITER_PUBLISH", &checksum);
+    bad(&flagged.output().unwrap(), "no admitted operation");
+    assert_eq!(
+        tip,
+        git(&hub, &["rev-parse", "refs/heads/aida-store"]).as_str()
+    );
+    // The second operation now publishes alone; the unrelated dirt never rides.
+    fs::write(&expect, &other).unwrap();
+    good(&home.run(&process_other));
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    assert_eq!(head, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
     assert!(git(&store, &["status", "--short"]).contains("unrelated.txt"));
-    // A fresh write reaches the hub only once its receipt is there (pre-receive hook).
-    let second = sender.note("Synthetic ordered write");
-    good(&sender.publish());
-    fs::write(&expect, &second).unwrap();
-    good(&home.run(&["intent", "process", &second, "--action", "create"]));
-    assert_ne!(tip, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    // A comment allocates no ID: its per-write push is the writer's only possible early one.
+    let receipt = home.intake().join(format!("receipts/{checksum}.json"));
+    let receipt: Value = serde_json::from_slice(&fs::read(receipt).unwrap()).unwrap();
+    let note = sender.note("Synthetic ordered comment");
+    (good(&sender.publish()), fs::write(&expect, &note).unwrap());
+    let target = receipt["destination"].as_str().unwrap();
+    let comment = [
+        "intent", "process", &note, "--action", "comment", "--target", target,
+    ];
+    good(&home.run(&comment));
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    assert_eq!(head, git(&hub, &["rev-parse", "refs/heads/aida-store"]));
+    assert_eq!(early(), 2, "{}", fs::read_to_string(&log).unwrap());
 }
 
 fn init_fixture_store(home: &Fixture) {
