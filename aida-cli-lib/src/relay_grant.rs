@@ -567,6 +567,7 @@ fn notify(root: &Path, grant_id: &str, expires_at: DateTime<Utc>, stage: &str, b
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         };
         if crate::mailbox_store::write_message_with_deliveries(root, &message, deliveries.as_ref())

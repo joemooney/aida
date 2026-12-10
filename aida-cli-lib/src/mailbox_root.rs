@@ -237,6 +237,10 @@ pub(crate) fn print_mailbox_line(m: &aida_core::mailbox::Message) {
 /// `read (legacy)`.
 // trace:STORY-1843 | ai:claude
 pub(crate) fn print_mailbox_line_tagged(m: &aida_core::mailbox::Message, tag: Option<&str>) {
+    println!("{}", format_mailbox_line(m, tag));
+}
+
+pub(crate) fn format_mailbox_line(m: &aida_core::mailbox::Message, tag: Option<&str>) -> String {
     let to = match &m.to {
         aida_core::mailbox::Recipient::Agent(a) => a.clone(),
         aida_core::mailbox::Recipient::Broadcast => "all".to_string(),
@@ -280,6 +284,21 @@ pub(crate) fn print_mailbox_line_tagged(m: &aida_core::mailbox::Message, tag: Op
     } else {
         format!("{} {}", m.from.cyan(), "[unattributed]".dimmed())
     };
+    // trace:STORY-2767 | ai:codex
+    let safe = |value: &&str| {
+        !value.trim().is_empty()
+            && !value
+                .chars()
+                .any(|c| c.is_control() || matches!(c, '[' | ']'))
+    };
+    let seat = m.from_seat.as_deref().filter(safe).map(|s| ("seat", s));
+    let role = m.from_role.as_deref().map(|role| ("role", role));
+    let vendor = m.from_vendor.as_deref().map(|v| ("vendor", v));
+    for (label, value) in seat.or(role).into_iter().chain(vendor) {
+        if safe(&value) {
+            from_display.push_str(&format!(" [{label}:{value}]"));
+        }
+    }
     // BUG-1534: a relayed claim keeps its original author on the line —
     // "via <sender>, originally <seat>" — so the reader never has to
     // remember who first said it. trace:BUG-1534 | ai:claude
@@ -292,7 +311,7 @@ pub(crate) fn print_mailbox_line_tagged(m: &aida_core::mailbox::Message, tag: Op
             orig.magenta()
         );
     }
-    println!(
+    format!(
         "  {}{}{}{} {} → {}  {}  {}",
         flag,
         intent_tag,
@@ -302,7 +321,7 @@ pub(crate) fn print_mailbox_line_tagged(m: &aida_core::mailbox::Message, tag: Op
         to.yellow(),
         when.dimmed(),
         body
-    );
+    )
 }
 
 /// Expanded mailbox rows retain the full body, unlike the compact core

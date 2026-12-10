@@ -376,6 +376,7 @@ pub(crate) fn mail_job_result(
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(project_root, &msg)?;

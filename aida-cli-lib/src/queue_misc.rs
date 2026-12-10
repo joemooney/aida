@@ -367,6 +367,10 @@ pub fn resolve_mail_sender_seat_in(project_root: &Path) -> Option<String> {
     format_mail_sender_seat(facts.seat())
 }
 
+pub fn resolve_mail_sender_vendor_in(project_root: &Path) -> Option<String> {
+    crate::collect_mail_identity_facts_in(Some(project_root)).into_sender_vendor()
+}
+
 fn format_mail_sender_seat(seat: Option<&str>) -> Option<String> {
     seat.and_then(aida_core::mailbox_identity::seat_address)
         .map(|address| address["seat:".len()..].to_string())
