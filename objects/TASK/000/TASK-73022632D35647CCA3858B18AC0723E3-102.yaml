@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working BUG-2824.
   Branch: bug-2824-store-lock-scope  ·  Commit: a50e761c42  ·  PR #5210
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:31:53.514386189Z
-modified_at: 2026-12-10T22:03:46.939870392Z
+modified_at: 2026-12-10T22:03:50.007641906Z
 req_type: Task
 tags:
 - from-implementer:BUG-2824
@@ -31,6 +31,15 @@ history:
   author: joe
   timestamp: 2026-12-06T00:12:50.157982765Z
   changes: []
+- id: 01a261fb-ed77-71d1-bf81-fce4a573a1d1
+  author: joe
+  timestamp: 2026-12-10T22:03:50.007626524Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: a50e761c42148ae72612c78318c48f3836d74644
   branch: bug-2824-store-lock-scope
