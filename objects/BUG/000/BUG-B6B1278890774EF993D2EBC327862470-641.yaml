@@ -383,6 +383,13 @@ comments:
   created_at: 2026-12-10T10:56:35.343484699Z
   modified_at: 2026-12-10T10:56:35.343484699Z
   session_id: 01a25f74ebe4
+- id: 01a25f99-c316-7543-8b95-4f3e0e2ac1a4
+  author: joe
+  content: 'ADVISOR 2026-12-10 04:00: #5637 @1fee705b7303 (sync-branch round, 3 Refs commits, +291 over 10 files) adds aida-cli-lib/src/gate/lease_holder.rs, the lease-holder refusal moved verbatim into gate/ as an orchestrator. Routing: a cross-vendor CODEX review (the codex reserve, for Claude-authored authority code), STRICT. Reviewer: confirm the move is verbatim (no behaviour change in the refusal) and that the orchestrator classification is the one line allowed at 00:58. JOE MERGES this one (gate/; on Joe''s merge list) after a clean verdict; the integration seat does not self-merge it, and its promotion is a FLOOR promotion.'
+  created_at: 2026-12-10T10:57:21.990383196Z
+  modified_at: 2026-12-10T10:57:21.990383196Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
