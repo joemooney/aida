@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T13:11:31.921751611Z
+modified_at: 2026-12-10T13:21:53.227977727Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -961,6 +961,13 @@ comments:
   content: 'ADVISOR CORRECTION 2026-12-10 06:24 MST to the 06:12 ruling: the round-2 finding is a PRE-EXISTING gap, not a regression against main. On main 523faed/283e3a1, worktree_lifecycle_gc_layers.rs:124 reads ''Err(e) if matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ENOTDIR)) => {}''. That is a Rust or-pattern, so a host ENOENT is skipped there too, and a disjoint process-root result returns not-retained (the integration seat''s note, checked by the advisor). The fix at 6d175739c63 stands as a deliberate STRICTER rule: a host ENOENT/ENOTDIR now keeps the candidate, the signed host-success/process-ENOENT fallback is unchanged, and the /elsewhere row flips to true. Accepted as the safe direction for deletion code. The next reviewer judges it as a design tightening, not as a restoration of main.'
   created_at: 2026-12-10T13:11:31.921751611Z
   modified_at: 2026-12-10T13:11:31.921751611Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2601e-1340-7273-bea1-aed3b6e9f3f1
+  author: joe
+  content: 'ADVISOR 2026-12-10 06:33 MST: the delta review of #5642 @6d175739c63 runs on CLAUDE (review-watch dispatched it before my codex launch; the launcher skips a second reviewer). Accepted without a duplicate codex review: the delta is +12/-4 and only makes the helper keep more candidates, and codex reviewed the full helper twice (rounds 1 and 2). Precedent: #5639. The integration seat merges on a clean verdict at that head. If the verdict is not clean, the PR closes with its branch kept, per the 06:12 ruling.'
+  created_at: 2026-12-10T13:21:53.227977727Z
+  modified_at: 2026-12-10T13:21:53.227977727Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
