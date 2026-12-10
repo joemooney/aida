@@ -13,12 +13,12 @@ description: |-
   - Fixture with a local agent, a seat-holding agent and a remote-host agent: all three rows appear with the right address column; a stale remote is marked stale.
 
   Size estimate: ~200 lines. Vendor: codex.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-10T08:35:41.299161229Z
+modified_at: 2026-12-10T08:35:43.892001330Z
 req_type: Task
 tags:
 - agents
@@ -355,9 +355,21 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25f18-1693-70d1-8e6d-1e40f6103af1
+  author: joe
+  timestamp: 2026-12-10T08:35:43.891996777Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: eacf5def68
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T08:35:43.761021618Z
