@@ -1,0 +1,34 @@
+id: 01a260c3-0619-7921-b33d-794d96689791
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-253
+title: 'Review PR-5660: [AI:claude] fix(worktree): GC removes a kept merge-only seat clone only after salvage and a fresh re-proof (Refs BUG-2868)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26071`) for branch `bug-2868-s7a-merge-gc`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5660>
+  - Branch: `bug-2868-s7a-merge-gc` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2868
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5660` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T16:22:03.545906835Z
+modified_at: 2026-12-10T16:22:03.545906835Z
+req_type: Story
+filed_at:
+  code_sha: 4fec03fb427d9eb5b05fa873928242b3f3ed6c7d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4fec03fb427
+  session: 01a26071e971
