@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T18:25:46.211494187Z
+modified_at: 2026-12-10T18:28:04.021117711Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1065,6 +1065,13 @@ comments:
   content: 'advisor-126 11:30: #5665 S1b-1b APPROVED by codex reserve review at f5174a1bc1b (clean: no blocking findings). The four deferred findings are PRECONDITIONS before any slice wires this helper into a delete path: (1) compare the complete (identity, mount ID) step so a bind of a dir onto its own child is not dropped; (2) validate the terminal mount root/ID when a namespace root is a subdirectory bind (missing ID => retain); (3) mount-ID recycling: prove the mountinfo row still describes the opened mount, fail closed on stale/conflicting snapshots; (4) a statx seam/fixture that fails when the STATX_MNT_ID mask check is removed. The wiring slice''s brief must carry all four.'
   created_at: 2026-12-10T18:25:46.211494187Z
   modified_at: 2026-12-10T18:25:46.211494187Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26136-6406-7ac1-806f-1acd768e5868
+  author: joe
+  content: 'advisor-126 11:33 RULING on #5665: MERGE on the final APPROVED record at f5174a1bc1b. The 4 alternating request-changes/approved records from one reviewer within 18 s are BUG-2662 (duplicate ledger writes), not two opinions; every record carries the same 4 findings, all DEFERRED by the reviewer. ''Clean'' = no blocking finding, which holds. Findings (1) self-bind child and (2) subdirectory-bind process root are real gaps in the signed retain rule but are harmless while no delete path calls the helper; they are binding preconditions (11:30 comment) for the wiring slice S1b-2 and are fixed there, not in a fix round here.'
+  created_at: 2026-12-10T18:28:04.021117711Z
+  modified_at: 2026-12-10T18:28:04.021117711Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
