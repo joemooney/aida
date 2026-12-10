@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: product seat is live as claude-product-21; stale fault, gap recorded on BUG-2639
+due_since: 2026-12-10T23:53:18.860861212Z
+due_reason: on CronJobFailed:relay-stall-guard
+due_failure:
+  trip_id: relay-stall-guard@2026-12-10T23:47:07.871157861Z
+  job: relay-stall-guard
+  error: 'exit 1: '
