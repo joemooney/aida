@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T05:26:50.127535291Z
-modified_at: 2026-12-10T22:04:38.542143976Z
+modified_at: 2026-12-10T22:09:27.693220557Z
 req_type: Bug
 comments:
 - id: 01a22d05-4f59-7cf1-be79-6f39c72418af
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-10T22:04:38.542143976Z
   modified_at: 2026-12-10T22:04:38.542143976Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26201-154c-73f0-8fb9-3e2b45a003fa
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:09 MST): NO to narrowing the supervised check. member_spec_ids reads every constituent line on purpose (BUG-2635): a promotion whose title leaves out a supervised or draft-only constituent would otherwise land without a human. AC1 is dropped. What I approve, 40-60 lines, no policy change: (1) --check and the refusal name where each spec ID came from (branch, title, subject, body line); (2) an ID that does not resolve in the store and stands in free text, outside a trailing group and outside a Refs line, is ignored, so ''non-UTF-8'' no longer blocks a PR. An unresolved ID inside a trailing group or a Refs line still refuses. For promotions the rule stays: clean commit messages.'
+  created_at: 2026-12-10T22:09:27.693220557Z
+  modified_at: 2026-12-10T22:09:27.693220557Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
