@@ -272,10 +272,9 @@ fn bug_2911_hook_alias_outside_hooks_directory_denied_with_its_target() {
     // The `..` spelling: only its canonical target is denied.
     assert_exact_denies(&settings, &main, &main.join("tools/up.sh"));
     let deny = settings["permissions"]["deny"].as_array().unwrap();
-    let dotted = deny
-        .iter()
-        .filter_map(Json::as_str)
-        .any(|r| r.contains(".."));
+    let deny_write = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
+    let all = deny.iter().chain(deny_write.unwrap());
+    let dotted = all.filter_map(Json::as_str).any(|r| r.contains("/sub/"));
     assert!(!dotted, "{settings:#}");
     assert!(writable(&settings, &main, &main.join("sub/a.sh")));
     assert_eq!(settings["permissions"]["allow"], main_allow);
