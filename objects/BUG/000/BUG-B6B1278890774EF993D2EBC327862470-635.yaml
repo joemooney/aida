@@ -12,12 +12,12 @@ description: |-
      - If the retry also returns malformed JSON and `N > 1`, bisect the chunk in half (bounded recursion depth, e.g. down to a minimum chunk size of 1–2 findings) so one malformed item never abandons 79 sibling findings.
   2. Add an explicit `--resume-challenger <finder-json>` (or equivalent) mode on `aida review prepare` that runs Pass-2 Challenger against a previously saved Finder JSON bundle without re-running Pass-1 Finder (preserving exact base/head/exclusion/confinement checks).
   3. Unit tests cover: (a) malformed JSON chunk recovered on single retry, (b) persistently malformed chunk bisected so valid half is confirmed/refuted while only the failing sub-chunk stays unchallenged, and (c) Challenger-only resume preserving all confinement and exclusion guarantees.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T07:27:23.896832550Z
+modified_at: 2026-12-10T07:28:53.865461Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -790,6 +790,11 @@ comments:
   modified_at: 2026-12-10T07:27:23.896832550Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25eda-e669-7c50-b343-7508b16f20e3
+  author: lane-recovery
+  content: Reference merge `21811bf5a9b5c991eb70989bdbed74bb6770c72a` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T07:28:53.865454434Z
+  modified_at: 2026-12-10T07:28:53.865454434Z
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
@@ -893,6 +898,13 @@ history:
   session_id: 01a25e97c91f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a25eda-e669-7c50-b343-7513daf42ddc
+  author: lane-recovery
+  timestamp: 2026-12-10T07:28:53.865460882Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main
