@@ -8,12 +8,12 @@ description: |
   The signed fix round compares the current parent's session, PID, and start ticks at entry to `run`. An adopter in the same session that acquires the loop before its first sample can satisfy those observations. The approved regression covers adoption by a subreaper in a different session before entry, and either session is rejected when adoption occurs after starter capture and changes the identity. The loop has no production caller in this slice.
 
   Before activating the production loop in slice 2c, establish that the launching topology excludes pre-entry adoption by a same-session subreaper, or add starter evidence established before that adoption can occur. Validate the resulting behavior through the review-authority reader.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T20:23:12.252577610Z
-modified_at: 2026-12-10T22:04:10.358409965Z
+modified_at: 2026-12-10T22:04:13.568440072Z
 req_type: Bug
 comments:
 - id: 01a261fc-3ddc-7370-b0e6-daf8414b0ff4
@@ -30,6 +30,15 @@ history:
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a261fc-4980-76c1-8cc8-99107c3fa428
+  author: joe
+  timestamp: 2026-12-10T22:04:13.568429567Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 9555b11c2b
