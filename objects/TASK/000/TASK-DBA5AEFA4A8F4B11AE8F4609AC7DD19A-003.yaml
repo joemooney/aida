@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-10T22:25:36.125124877Z
+modified_at: 2026-12-10T22:42:12.966668907Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
@@ -30,6 +30,13 @@ comments:
   created_at: 2026-12-10T22:25:36.125124877Z
   modified_at: 2026-12-10T22:25:36.125124877Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2621f-123e-7140-a4dc-80710f9e4496
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:46 MST): APPROVED, narrowed to the message: the refusal says that the holder cannot be checked from this PID namespace and to retry from a host shell (15-25 lines). That completes the spec. No receipt is deleted; the flock idea is not approved. Reopen the cause only with a new occurrence.'
+  created_at: 2026-12-10T22:42:12.966668907Z
+  modified_at: 2026-12-10T22:42:12.966668907Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
