@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T06:18:56.400859406Z
+modified_at: 2026-12-10T06:57:35.351147741Z
 req_type: Bug
 tags:
 - containment
@@ -713,6 +713,13 @@ comments:
   content: 'OPERATOR DECISION (Joe, 2026-12-09, answered in the product seat''s terminal, relayed 23:18 MST): #5618 at 7608f8870a7 option (A): LAND AS-IS with (Refs BUG-2911); this waives the clean-review requirement for this containment PR (12-07 ruling 1). It lands on Joe''s decision, NOT on an approval; the review at that head asked for changes. FOLLOW-UPS (open on BUG-2911, for slice 2 or a follow-up slice): F1: when .claude/hooks resolves to a shared directory that also holds ordinary source, the canonical subtree deny blocks normal source edits there (contained_boundary.rs:164-185, containment.rs:1518-1540, 1559-1566); limit the canonical hook protection to a dedicated subtree, or refuse that layout with a named diagnostic, and cover a source path under the resolved shared dir. F2: the settings inventory is collected in full, with linear duplicate checks, before the 64-entry/64 KiB budget check (contained_boundary.rs:154-202); check the budgets while collecting and name the directory that exceeded them. F3: independent mutants for root iteration and settings*.json discovery, plus a byte-limit case below the file-count limit. F4: the PR body must say that Bash denyWrite on absent paths is unverified against the shipped Claude Code binary (a version-pinned check stays in follow-up scope). F5: the last round ran 125 changed lines against its 100 cap (PR 311 against 320).'
   created_at: 2026-12-10T06:18:56.400859406Z
   modified_at: 2026-12-10T06:18:56.400859406Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ebe-3d36-7df2-993c-0c8c8eee5c50
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 23:59 MST (claude-advisor): SIGNED brief-BUG-2911-s2.md b5aab37f790b (slice 2, hook-command grammar; Claude, cap 250, branch bug-2911-s2-hook-grammar, F1-F4 out of scope, do not worsen them) and brief-BUG-2911-s2b.md efcc10e2f6c9 (slice 2b, F1 + F2 + F3''s byte-limit case; Claude, cap 200, fresh bug-2911-s2b-shared-hooks). F1 choice: REFUSE the shared (non-dedicated) .claude/hooks layout at launch with a named diagnostic. That fails closed, never widens a deny, and never drops protection; the layout is rare. Dedicated-subtree-only protection would have to decide which files in a shared dir are hooks, a new trust decision. SERIAL: s2 launches first; s2b launches after s2 publishes (one spec per lane). Both are containment code: clean independent review required.'
+  created_at: 2026-12-10T06:57:35.351147741Z
+  modified_at: 2026-12-10T06:57:35.351147741Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
