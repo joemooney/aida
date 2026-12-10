@@ -12,12 +12,12 @@ description: |
   1. Rejected runner executable/ancestor checks report the exact failing path, octal mode (`0o...`), and owner/effective UID accurately.
   2. When `aida review ui` is launched without an explicit `--agent`, Propose Fix and Explain default to the agent recorded in the active SARIF run (falling back to Claude only when absent/unknown); explicit `--agent` still overrides.
   3. Unit tests cover both permission-diagnostic formatting and SARIF-recorded agent retention.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-10T05:14:56.496375463Z
+modified_at: 2026-12-10T05:28:51.987996201Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -263,6 +263,12 @@ comments:
   modified_at: 2026-12-10T05:14:56.496375463Z
   session_id: 01a25e3af9c1
   harness_version: codex-cli 0.167.0
+- id: 01a25e6d-0213-7b32-afc6-bb51ddd5f857
+  author: aida-publication-done
+  content: Implementer push e53e7c273af2 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T05:28:51.987995570Z
+  modified_at: 2026-12-10T05:28:51.987995570Z
+  session_id: 01a25e3af9c1
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
@@ -301,6 +307,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25e6d-0213-7b32-afc6-bb40a40445f0
+  author: aida-publication-done
+  timestamp: 2026-12-10T05:28:51.987990289Z
+  session_id: 01a25e3af9c1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
