@@ -164,3 +164,28 @@ substrate-first:
 
 If a non-Claude agent gains comparable hook/defer primitives, add the exact
 semantics here before building automation on top of them.
+
+## Messages From Another Machine (Work And Home)
+
+<!-- trace:STORY-3586 | ai:claude -->
+Machines that reach each other only through a private Git remote exchange plain
+text with the `aida msg` external command. It ships outside the AIDA repository
+as an extension (`aida <name>` runs `aida-<name>` from `PATH`). Each machine
+writes only to its own branch (`msg/<name>`), and received text is printed, never
+run.
+
+- **Addressing.** `aida msg send --to <address>` takes the mailbox address forms
+  (`seat:<name>`, `person:<name>`, a role or a handle). `--file`, `--clip` and
+  piped input send multi-line text.
+- **Notice, not text.** On the receiving machine a timer runs `aida msg notify`.
+  For each new message it posts a body-less mailbox notice ("read it with `aida
+  msg show <id>`") to the message's address, so Claude's per-turn line, Codex's
+  mail wake and `aida status` surface it. The text stays in the private remote:
+  the mailbox lives in the store, which may be public.
+- **Reading.** `aida msg show <id>` reads the local copy without network or
+  writes, so it works inside agent sandboxes.
+- **Specs from another machine.** A message never writes the store by itself. A
+  seat on the receiving machine (for ideas, the product seat) reads it and files
+  the spec in its own words; it never pastes the text into the store. Automatic
+  intake publication was retired after review (STORY-3586), and the marked inbox
+  and per-message intake lock remain.
