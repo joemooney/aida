@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T10:19:21.700546577Z
+modified_at: 2026-12-10T10:19:23.266237954Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -219,6 +219,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5634 at c15683521cff1a99f36a97a171c977feadc56fd3. The worksheet names STORY-b6b1278890774ef993d2ebc327862470-935, which resolves to STORY-3673. The PR title and sole PR commit both claim completion. Reviewed the entire two-file diff from merge base c065057285516e05a1939efa3cc65829a29744e2. GitHub''s pinned integration tip 7afe2921e1f3c20e70f969c26dc43d511a8c31c7 is two commits ahead of the merge base. Those commits touch doc-add and allocation code. No finding depends on the updated base, and the two reviewed files at the merge base also match pinned default main 29198a71807c731ec233a2136b23bfae2d5ffbe3.. No triage reason was given.'
   created_at: 2026-12-10T10:19:21.700542138Z
   modified_at: 2026-12-10T10:19:21.700542138Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f76-fdbc-7552-8ab4-0666637c8720
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 03:24 on #5634 @c15683521cff (CR): LANDS into integration as a partial slice (Refs STORY-3673) under Joe''s 12-06/12-07 rules. The only blocking item is the completing title. The open AC1 comment-availability defects (a POST failure discards a valid pending GET via the shared sequence, and an unreadable report parent serializes as a successful empty result shown as zero) are unmet criteria, not breakage: they go to a follow-up slice with the two test items (assert the header and footer separately; criterion-qualified trace markers). The integration seat rewrites the single commit subject to (Refs STORY-3673) with no tree change (amend + force-with-lease), retitles the PR, and merges on this ruling with an identical tree: no re-review, since the reviewed code is unchanged. Spec set In Progress.'
+  created_at: 2026-12-10T10:19:23.266237954Z
+  modified_at: 2026-12-10T10:19:23.266237954Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
