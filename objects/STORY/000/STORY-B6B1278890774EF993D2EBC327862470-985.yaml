@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T19:20:26.496098325Z
+modified_at: 2026-12-10T19:24:17.206829611Z
 req_type: Story
 tags:
 - agent-new
@@ -373,6 +373,13 @@ comments:
   created_at: 2026-12-10T19:20:26.496092765Z
   modified_at: 2026-12-10T19:20:26.496092765Z
   session_id: 01a2615b89df
+- id: 01a26169-dc90-76c2-8aa3-c77c55ec54d5
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 12:36): brief .aida/tmp/brief-STORY-3801-s3-r1.md sha c234cbd0e41f SIGNED for PR-5670 r1 (no reasoning prompt when non-interactive or decided; the three launcher tests pass unchanged; one new test). If proving ''interactive still asks'' needs a PTY harness the repo lacks, the lane tests the decision function directly instead and says so. Review: Claude (not containment); full CI must be green before approval counts.'
+  created_at: 2026-12-10T19:24:17.206829611Z
+  modified_at: 2026-12-10T19:24:17.206829611Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
