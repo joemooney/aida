@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T01:38:27.511957579Z
+modified_at: 2026-12-10T02:02:15.955233674Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1726,6 +1726,25 @@ comments:
   modified_at: 2026-12-10T01:28:57.343264442Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25daf-ddb5-7600-8326-649bbb7244b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 21811bf5a9b plus the pending native-seat diff on task-4367-s1b1. The patch touches five files and totals 249 changed lines.
+
+    - AC1: [evidence: behavioral-test] The train check now verifies the invocation and main Git roots before discovery. The foreign-selector fixture compares the whole temporary tree, including Git metadata and the configured Trace2 target. A direct Git control writes the configured target.
+    - AC2: [evidence: behavioral-test] The repository probes compare canonical paths. The linked checkout cases exercise the path and backlink checks. The stalled Git fixture checks refusal within the three-second budget when Git supplies no repository identity.
+    - AC3: [evidence: behavioral-test] Integration fixtures use real Git to set up repositories, selectors and worktrees. The stray checkout fixture reaches the land preview and the train dry-run bypasses the unused store preflight. A separate Rust shim supplies the intentional stall.
+    - The CI prediction fixture consumes part of a fixed deadline and holds the prediction worker past the remainder. The registry fixture checks the covered command shapes and rejects reuse of an audited handler by another registration.
+    - The dispatch review checked train management options, linked roots, no-selector calls, exhausted deadlines and process-group cancellation. The slice uses the existing Git-free root requirement and grants no new authority. It leaves the unarmed refresh worker on its existing five-second budget.
+    - Remaining scope follows the advisor re-slice. S1b-2 covers the burndown residual single-store rule, S1b-3 covers post-landing and reconcile roots, S2 covers release and dev forms, and S3 covers the other landing routes.
+
+    Focused results so far. The library run passed 3 tests and the binary run passed 6 tests. Formatting, the 387-test ratchet manifest, and 7 structural guard tests passed. The current diff adds explicit S3 labels for additional wrapper routes after the initial library snapshot. Final guard and mutation evidence will be recorded in the native publication handoff.
+  created_at: 2026-12-10T02:02:15.955233674Z
+  modified_at: 2026-12-10T02:02:15.955233674Z
+  session_id: 01a25d99dc09
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
