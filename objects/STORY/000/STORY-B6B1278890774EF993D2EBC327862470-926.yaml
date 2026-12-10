@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T09:19:36.583938021Z
+modified_at: 2026-12-10T09:28:36.043253191Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1209,6 +1209,13 @@ comments:
   content: 'ADVISOR 2026-12-10 02:24: A1 r2 pushed at #5620 fa9c9bbca80. Re-review dispatched on Claude (it touches launch_policy, launch_env_keys and publish-child admission, the r1 authority finding). Reviewer: re-run task_3096_intake_transport yourself, because the lane''s last targeted job exited rc=101 though the body pastes passes. Check that the hand-edited help golden matches the real help output. Per the 12-10 handoff: any p1 on this round pauses A1 for a design session with Joe.'
   created_at: 2026-12-10T09:19:36.583938021Z
   modified_at: 2026-12-10T09:19:36.583938021Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f48-7e94-7333-bf0f-56ab91c05491
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 02:40: A1 PAUSED for a design session with Joe, per the 12-10 handoff rule (any p1 on r2 pauses A1). The review of #5620 at fa9c9bbca80 (the final fix round) found: a security-authority bypass (argument-free publish-child admission at cli_entry.rs:181-191 skips the fresh check_inbox_urls destination check); an untested new authority path; and four p1s: (a) a crash between the confirmed write and saving journal.prepared strands every retry; (b) the parent can bind and publish an unrelated commit made after the writer (HEAD sampled outside the writer); (c) any refs/remotes ref reaching the prepared commit counts as published, so a stale ref acknowledges a hub that never got it; (d) literal ''intake-op:'' text in a comment blocks publication. The design question for Joe: publish-after-receipt needs the writer itself to capture its SHA under the store lock and the publisher to verify against the authorized destination branch. Is A1 the right shape, or should the child publisher be dropped? #5620 is closed with its branch kept (story-3586-a1v5-publish-after-receipt). No new A1 lane until Joe rules.'
+  created_at: 2026-12-10T09:28:36.043253191Z
+  modified_at: 2026-12-10T09:28:36.043253191Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
