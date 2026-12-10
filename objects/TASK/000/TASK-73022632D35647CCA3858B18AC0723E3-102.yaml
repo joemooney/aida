@@ -12,12 +12,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:31:53.514386189Z
-modified_at: 2026-12-05T23:31:53.514386189Z
+modified_at: 2026-12-10T22:03:46.939870392Z
 req_type: Task
 tags:
 - from-implementer:BUG-2824
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a261fb-e252-75d2-bf97-ed02ac89c458
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: fixed on main by PR 5210: the fetch runs before the store lock is taken.'
+  created_at: 2026-12-10T22:03:46.939870392Z
+  modified_at: 2026-12-10T22:03:46.939870392Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a248b2-3c6d-71e3-8a2b-26b65418cba8
   author: joe
