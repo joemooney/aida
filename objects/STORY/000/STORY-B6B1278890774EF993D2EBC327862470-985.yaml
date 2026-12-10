@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T05:32:58.223420078Z
+modified_at: 2026-12-10T06:29:34.259614879Z
 req_type: Story
 tags:
 - agent-new
@@ -179,6 +179,13 @@ comments:
     A reference merge (commit d29f2d689623, `(Refs STORY-3801)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T05:32:58.223415824Z
   modified_at: 2026-12-10T05:32:58.223415824Z
+- id: 01a25ea4-9679-7a70-902a-e646dd95c292
+  author: joe
+  content: 'Advisor 2026-12-09 23:33 MST: slice 1 landed (#5558, #5621 = AC3). AGREED: slice 2 (AC1, the vendor question in aida agent new) runs as easy-slot drain work, codex, fresh from main, cap 200, one commit, (Refs STORY-3801); the product seat briefs it and the advisor signs the hash before launch. AC2 and AC4-AC8 follow in later slices.'
+  created_at: 2026-12-10T06:29:34.259614879Z
+  modified_at: 2026-12-10T06:29:34.259614879Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
