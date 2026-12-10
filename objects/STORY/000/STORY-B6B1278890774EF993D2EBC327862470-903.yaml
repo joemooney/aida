@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-06T17:50:12.826769979Z
+modified_at: 2026-12-10T19:49:23.105551948Z
 req_type: Story
 tags:
 - review-adoption
@@ -358,6 +358,13 @@ comments:
     Five follow-up Workbench UI stories are filed under tag `area:review-workbench` (+ `review-adoption`) and recommended to land inside `aida-review` after S13.
   created_at: 2026-12-06T17:50:12.826769979Z
   modified_at: 2026-12-06T17:50:12.826769979Z
+- id: 01a26180-d71a-78b2-ad4e-98b348a0cf7b
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: advisor signoff on the D4 gate-wiring sketch (posted 12-06 12:52) and landing S1 TASK-4299 (#5254, simplify round). gate/landing_lane.rs (#5301) has no callers yet.'
+  created_at: 2026-12-10T19:49:23.105551948Z
+  modified_at: 2026-12-10T19:49:23.105551948Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
