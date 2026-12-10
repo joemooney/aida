@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T21:30:09.466846033Z
+modified_at: 2026-12-10T21:30:43.136047989Z
 req_type: Bug
 tags:
 - admission
@@ -153,6 +153,13 @@ comments:
     QUESTIONS: (1) sign S1? (2) Is "keep in place" accepted instead of "move aside"? I recommend yes, because it deletes and moves nothing. Lease release is strict tier, so it needs a clean Claude review from another session.
   created_at: 2026-12-10T21:30:09.466846033Z
   modified_at: 2026-12-10T21:30:09.466846033Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-9db9-7cb0-aa9f-7260dc8b8344
+  author: joe
+  content: 'CORRECTION to the sketch''s evidence (product #57, 2026-12-10). I counted from a shortened list. The full count over dell1''s lane logs since 12-05: 214 refusals ''cannot force-claim branch'' on 29 branches; 180 logs dated 12-05, 33 dated 12-06, one dated 12-07 00:27, and NONE in the 425 logs after that. Logs per reason: unpushed commits 131, unpushed commits could not be counted 43, seat or tree unreadable 29, uncommitted changes 8. I did not find out what ended it; a different launch order or a landed change are both possible. So this does not cost lanes now, and S1 as sketched would not have covered the 72 ''could not count / could not be read'' logs. RECOMMENDATION, changed: sign or correct S1 if you like the design, but start no lane until the refusal is seen again. The refusals that do occur since 12-07 are ''disk below floor'' (23 logs; BUG-2828) and ''holder state Unknown'' at admission (about 14 logs; leftover claims, BUG-2897).'
+  created_at: 2026-12-10T21:30:43.136047989Z
+  modified_at: 2026-12-10T21:30:43.136047989Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
 history:
