@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T15:51:13.711663706Z
+modified_at: 2026-12-10T15:51:44.964140051Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1251,6 +1251,13 @@ comments:
   created_at: 2026-12-10T15:51:13.711663706Z
   modified_at: 2026-12-10T15:51:13.711663706Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260a7-471f-79e1-a539-6f380b4937a7
+  author: joe
+  content: 'Closed by product seat on ADVISOR RULING 2026-12-10 08:55 MST under the JOE DECISION of 03:05 (option 1). Scope narrowed to what landed plus the manual route. LANDED: PR 5385 (accept work messages only in a marked inbox; documented in docs/cli/02-specs.md ~549) and PR 5364 (never write one message twice; per-message lock), both unchanged on main. ROUTE: work sends an aida msg to seat:product; a home seat reads it with aida msg show and files the spec in its own words; nothing from work writes the store. The route is recorded in the JOE DECISION comment on this spec; the aida msg tool itself lives outside this repository. RETIRED, no lanes: A1 automatic publication (PR 5620 closed, also 5604, 5611, 5614, 5616), A2, slice 2''s publication, and both local setup-command slices. No open child or draft spec exists for them (STORY-3871, the PR 5620 review record, is already rejected).'
+  created_at: 2026-12-10T15:51:44.964140051Z
+  modified_at: 2026-12-10T15:51:44.964140051Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
