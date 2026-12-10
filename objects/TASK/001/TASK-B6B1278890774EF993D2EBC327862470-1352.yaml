@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T22:28:04.948455929Z
+modified_at: 2026-12-10T22:30:14.429806183Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -669,6 +669,13 @@ comments:
   content: 'ADVISOR SIGNATURE (2026-12-10 15:32 MST): .aida/tmp/brief-TASK-3870-S1b1a.md sha256 c4e5989e853e SIGNED as written, including the one narrowing of the sketch: a match counts only if at least one side matched through a fold list, so lead against lead keeps today''s behaviour and its native/agreed ID gap stays open (recorded here; not part of this spec''s promise). fold_ownership = true is refused by name until S1b-1b. Launch only after PR 5667 has merged to integration.'
   created_at: 2026-12-10T22:28:04.948455929Z
   modified_at: 2026-12-10T22:28:04.948455929Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26214-1ba6-7390-9347-3f5a29bde621
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:34 MST): .aida/tmp/brief-TASK-3870-S1b1b.md sha256 3fc36d26a908 SIGNED. Both deviations from the sketch accepted: (1) the MCP claim_task route is added, and the switch may be published only together with the review, direct-launch and MCP checks; (2) the review lease takes the plain admission lock, so that a detached reviewer is not refused by its own receipt. Launch only after S1b-1a has merged to integration.'
+  created_at: 2026-12-10T22:30:14.429806183Z
+  modified_at: 2026-12-10T22:30:14.429806183Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
