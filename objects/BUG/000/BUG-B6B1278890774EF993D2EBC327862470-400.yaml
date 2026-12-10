@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T15:56:38.844395276Z
-modified_at: 2026-12-10T19:45:14.747237312Z
+modified_at: 2026-12-10T19:50:19.579362520Z
 req_type: Bug
 comments:
 - id: 01a1e515-0c70-7ba3-aded-c75d7b0dbffc
@@ -213,6 +213,13 @@ comments:
   created_at: 2026-12-10T19:45:14.747237312Z
   modified_at: 2026-12-10T19:45:14.747237312Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26181-b3ab-7570-be67-a1a926eded27
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:55 MST (claude-advisor-125, triage batch 1): Fork ruled: option B for slice A. Refuse NEW shared launches while a holder is live (fail closed, one check at the launch transition), with a refusal that names the holder and how to free it. Cooperative holder admission (option A) only as a later slice if B''s refusals prove frequent. Reason: smaller, enforced at the state change, no new protocol.'
+  created_at: 2026-12-10T19:50:19.579362520Z
+  modified_at: 2026-12-10T19:50:19.579362520Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e515-4235-7d53-afb4-824bca318dc2
