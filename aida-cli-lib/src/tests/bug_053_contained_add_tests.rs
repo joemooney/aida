@@ -74,6 +74,12 @@ fn add_bug(store: &Path, title: &str) -> String {
 }
 
 fn linked_store_fixture(tmp: &tempfile::TempDir) -> (PathBuf, PathBuf, String) {
+    let (main, store) = linked_store(tmp);
+    let node = work_binding::bootstrap(&store).unwrap().unwrap().node_id;
+    (main, store, node)
+}
+
+fn linked_store(tmp: &tempfile::TempDir) -> (PathBuf, PathBuf) {
     let main = std::fs::canonicalize(tmp.path()).unwrap().join("main");
     std::fs::create_dir_all(main.join(".aida")).unwrap();
     std::fs::write(
@@ -92,11 +98,10 @@ fn linked_store_fixture(tmp: &tempfile::TempDir) -> (PathBuf, PathBuf, String) {
     std::fs::write(store.join("metadata.yaml"), "name: test\n").unwrap();
     git(&store, &["add", "."]);
     git(&store, &["commit", "-q", "-m", "seed store"]);
-    let node = work_binding::bootstrap(&store).unwrap().unwrap().node_id;
     // The host installs the store hooks once; a contained session only
     // verifies them.
     git_ops::resolve_store_hooks_dir(&store).unwrap();
-    (main, store, node)
+    (main, store)
 }
 
 #[test]
@@ -312,4 +317,52 @@ fn assert_allocator_refusal(store: &Path, args: &[&str], operation: &str) {
             && err.contains("retry from the host checkout"),
         "{args:?}: {err}"
     );
+}
+
+// trace:BUG-2910 | ai:codex — a registered legacy store has no binding or
+// lock sidecar yet, so the lazy bootstrap creates the first lock.
+#[test]
+fn bug_2910_legacy_bootstrap_lock_refusal_names_host_retry() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores directory write bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, store) = linked_store(&tmp);
+    std::fs::create_dir_all(store.join(".aida")).unwrap();
+    std::fs::write(
+        store.join(".aida/node.toml"),
+        "node_id='7'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'\n",
+    )
+    .unwrap();
+    std::fs::write(
+        store.join(".aida/dispenser.toml"),
+        "[mode.Distributed]\nnode_id='7'\n[sequences]\nDOC=3\n",
+    )
+    .unwrap();
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    {
+        let _denied = DeniedGit::deny([main.join(".git")]);
+        assert_allocator_refusal(&store, &["doc", "add", "--title", "Refused note"], "write");
+    }
+    assert!(work_binding::load(&store).unwrap().is_none());
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), head);
+}
+
+// trace:BUG-2910 | ai:codex — the lock is taken; only the counter read fails.
+#[test]
+fn bug_2910_authoritative_counter_read_refusal_names_a_read() {
+    use aida_core::allocation_authority::{write_mode, AllocationRole};
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores file permission bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (_main, store, _) = linked_store_fixture(&tmp);
+    write_mode(&store, AllocationRole::Root, None).unwrap();
+    let counter = work_binding::counter_path(&store).unwrap();
+    let permissions = std::fs::metadata(&counter).unwrap().permissions();
+    std::fs::set_permissions(&counter, std::fs::Permissions::from_mode(0o000)).unwrap();
+    assert_allocator_refusal(&store, &["doc", "add", "--title", "Refused note"], "read");
+    std::fs::set_permissions(&counter, permissions).unwrap();
 }
