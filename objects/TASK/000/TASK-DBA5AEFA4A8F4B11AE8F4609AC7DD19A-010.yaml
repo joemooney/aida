@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-09T02:31:03.951570461Z
+modified_at: 2026-12-10T08:35:03.481765411Z
 req_type: Task
 tags:
 - agents
@@ -263,6 +263,13 @@ comments:
     A reference merge (commit 9abd37fdc30e, `(Refs TASK-4334)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T02:31:03.951562470Z
   modified_at: 2026-12-09T02:31:03.951562470Z
+- id: 01a25f17-7997-7383-ada3-ecf3763b2741
+  author: joe
+  content: 'INTEGRATION SEAT 2026-12-10 01:50 MST, close-out evidence for the advisor. AC1 landed on main in these slices: 503bc8cdaab (#5336, list local mail addresses), 41fbf4997f4 (#5462, only addresses that reach the listed agent), a8557bf1bc82 (refs-landing 2026-12-08), 9abd37fdc30 (#5539, no address the agent can''t read). AC2 (other registered hosts) moved to STORY-2748 by the ADVISOR SIGNOFF 2026-12-08 17:13 MST (comment 20). The six deferred-comment tags are recorded deferrals, not open ACs (advisor 01:37). Every remaining AC is met or moved, so it is closable.'
+  created_at: 2026-12-10T08:35:03.481765411Z
+  modified_at: 2026-12-10T08:35:03.481765411Z
+  session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
