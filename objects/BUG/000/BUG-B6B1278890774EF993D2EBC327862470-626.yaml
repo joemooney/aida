@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T19:50:56.240045605Z
+modified_at: 2026-12-10T21:44:33.888168819Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -769,6 +769,17 @@ comments:
   created_at: 2026-12-10T19:50:56.240045605Z
   modified_at: 2026-12-10T19:50:56.240045605Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ea-4a39-7420-8bcd-a0c1c63a5e9a
+  author: joe
+  content: |-
+    FINDING, BUG-2892 (product, 2026-12-10 14:52 MST; not a lane instruction).
+    Today's failure was NOT the size limit. The inbox read ended with "/home/joe/ai/aida (OwnershipRefused)": four mail files written by a session with umask 000 were world-writable, and one such file makes the whole source fail. After `chmod 644` on them the same read listed 48 messages, acknowledged them and ended with 0; a second `--unread` shows none. Filed as BUG-2921, with a slice 1 brief.
+    The size limit itself: at 9,100 message files (8.9 MB) in the primary and 13,081 in the canonical store, the read is complete within the limits that #5377 raised. So slices 1a to 1d answer the reported case today.
+    PROPOSED RULING: no gate/ sketch now. Keep BUG-2892 open and count again in three days (2026-12-13): if no inbox read on either host ended partial with OverBudget, close it with AC1 as "met in practice, the case above the raised limits is not supported". If one did, the gate/ sketch is owed.
+  created_at: 2026-12-10T21:44:33.888168819Z
+  modified_at: 2026-12-10T21:44:33.888168819Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
