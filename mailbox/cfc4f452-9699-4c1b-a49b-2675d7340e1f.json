@@ -1,0 +1,21 @@
+{
+  "id": "cfc4f452-9699-4c1b-a49b-2675d7340e1f",
+  "thread_id": "cfc4f452-9699-4c1b-a49b-2675d7340e1f",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796867249895,
+  "body": "AUDIT 18:47 (product #51). Main 21811bf5a9b ~3h35m old. No open main PRs (#5610 #5613 #5615 #5617 all closed with branches kept and re-sliced). Nothing due. dell1 3/3 (BUG-2911 s1p 38m, BUG-2912 26m integration, TASK-4367 S1b-1 10m), load 12, swapfree 3G. Queue: A1 v5, BUG-2904 s3a, BUG-2868 s7c; s2-shrink waits for the s3a lane to end. No ruling needed; no Joe ping (nothing landable).\n",
+  "subject": "audit 18:47: no open PRs, 3/3 lanes",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:92245df728b7757bd92838c728b7aa548e6d27d930c0be3bc8eaf0796ea60d0f"
+}
