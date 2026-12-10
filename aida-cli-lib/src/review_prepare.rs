@@ -5554,6 +5554,7 @@ fn review_batches(
                     let deadline = challenger_now() + pass.deadline;
                     let mut results = Vec::new();
                     let mut pending = vec![(chunk, false)];
+                    let mut first = true;
                     while let Some((rows, repair)) = pending.pop() {
                         let res =
                             challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
@@ -5565,23 +5566,28 @@ fn review_batches(
                                 let (out, prog) = retry_transient_runner(Some(deadline), || {
                                     let remaining =
                                         deadline.saturating_duration_since(challenger_now());
-                                    if remaining.is_zero() {
-                                        return Err(
-                                            DeadlineExceeded(pass.deadline.as_secs()).into()
-                                        );
+                                    // trace:BUG-2904 | ai:claude
+                                    // Only the first call keeps the full budget; its retry,
+                                    // the repair and the splits share the chunk's cutoff.
+                                    let (allowance, cutoff) = match std::mem::take(&mut first) {
+                                        true => (pass.deadline, None),
+                                        false => (remaining, Some(deadline)),
+                                    };
+                                    if allowance.is_zero() {
+                                        return Err(DeadlineExceeded(pass.deadline).into());
                                     }
                                     #[cfg(test)]
                                     if CHALLENGER_CLOCK.get().is_some() {
                                         CHALLENGER_ALLOWANCES
-                                            .with_borrow_mut(|v| v.push(remaining));
+                                            .with_borrow_mut(|v| v.push(allowance));
                                     }
                                     prompt_bytes.fetch_add(prompt.len(), Relaxed);
                                     RunnerCall {
-                                        deadline: remaining,
+                                        deadline: allowance,
                                         tuning: pass.tuning.clone(),
                                         ..*pass
                                     }
-                                    .run_with_program(&prompt)
+                                    .run_with_program_until(&prompt, cutoff)
                                 })?;
                                 response_bytes.fetch_add(out.len(), Relaxed);
                                 Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
@@ -10194,6 +10200,10 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
 
     // trace:BUG-2904 | ai:codex
     fn bug2904_fixture(n: usize, behavior: &str) -> (BatchesOutcome, Vec<String>) {
+        bug2904_fixture_in(n, behavior, 2000)
+    }
+
+    fn bug2904_fixture_in(n: usize, behavior: &str, ms: u64) -> (BatchesOutcome, Vec<String>) {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let checkout = root.join("checkout");
@@ -10237,12 +10247,12 @@ printf ']}}'
         crate::test_exec::write_executable(&challenger, &script);
         let fe = [("AIDA_REVIEW_RUNNER_CMD".into(), finder.into_os_string())];
         let ce = [("AIDA_REVIEW_RUNNER_CMD".into(), challenger.into_os_string())];
-        let call = |pass, parent_env, seconds| RunnerCall {
+        let call = |pass, parent_env, ms| RunnerCall {
             agent: None,
             checkout: &checkout,
             parent_env,
             pass,
-            deadline: std::time::Duration::from_secs(seconds),
+            deadline: std::time::Duration::from_millis(ms),
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
             tuning: Default::default(),
@@ -10263,9 +10273,9 @@ printf ']}}'
         };
         INLINE_CHALLENGES.set(0);
         let result = review_batches(
-            &call("finder", &fe, 20),
+            &call("finder", &fe, 20_000),
             None,
-            Some((&call("challenger", &ce, 2), None)),
+            Some((&call("challenger", &ce, ms), None)),
             None,
             &[batch],
             |_| Ok("fixture context".into()),
@@ -10368,21 +10378,70 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
         assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0"]);
     }
 
+    /// Runs the fixture on a fake clock (450 ms per reading) starting at
+    /// `origin`; returns the allowances each dispatched call received.
+    // trace:BUG-2904 | ai:claude
+    fn bug2904_clocked(
+        origin: Instant,
+        ms: u64,
+        behavior: &str,
+    ) -> (BatchesOutcome, Vec<String>, Vec<u128>) {
+        CHALLENGER_CLOCK.set(Some(origin));
+        CHALLENGER_ALLOWANCES.take();
+        let (out, calls) = bug2904_fixture_in(8, behavior, ms);
+        CHALLENGER_CLOCK.set(None);
+        let millis = CHALLENGER_ALLOWANCES.take();
+        (out, calls, millis.iter().map(|a| a.as_millis()).collect())
+    }
+
     #[test]
     fn bug2904_repair_and_split_use_remaining_chunk_deadline() {
-        CHALLENGER_CLOCK.set(Some(Instant::now()));
-        let (out, calls) =
-            bug2904_fixture(8, r#"if [ "$count" = 8 ]; then echo malformed; exit 0; fi"#);
-        CHALLENGER_CLOCK.set(None);
+        // A 30 s chunk keeps every real child far from its allowance under CI load.
+        let malformed = r#"if [ "$count" = 8 ]; then echo malformed; exit 0; fi"#;
+        let (out, calls, millis) = bug2904_clocked(Instant::now(), 30_000, malformed);
         bug2904_assert_rows(out, 8, 0..0);
         assert_eq!(calls, ["0:8:0", "0:8:1", "0:4:0", "4:4:0"]);
-        let allowances = CHALLENGER_ALLOWANCES.take();
-        let millis: Vec<_> = allowances
-            .iter()
-            .map(|allowance| allowance.as_millis())
-            .collect();
-        assert_eq!(millis[1], 1100, "repair allowance");
-        assert_eq!(millis[2..], [650, 200], "split allowances");
+        // The first call keeps the full budget; setup is spent from the rest.
+        assert_eq!(millis, [30_000, 29_100, 28_650, 28_200]);
+    }
+
+    #[test]
+    fn bug2904_repair_not_spawned_once_preparation_passes_the_cutoff() {
+        // The fake clock still sees 29.1 s left, but the real cutoff is already past.
+        let past = Instant::now()
+            .checked_sub(std::time::Duration::from_secs(30))
+            .unwrap();
+        let malformed = r#"[ "$repair" = 1 ] || { echo malformed; exit 0; }"#;
+        let (out, calls, millis) = bug2904_clocked(past, 30_000, malformed);
+        assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
+        bug2904_assert_rows(out, 8, 0..8);
+        assert_eq!(calls, ["0:8:0"]);
+        assert_eq!(millis, [30_000, 29_100]);
+    }
+
+    #[test]
+    fn bug2904_transient_retry_spends_remaining_chunk_time() {
+        let fail = r#"echo boom >&2; exit 3"#;
+        let (out, calls, millis) = bug2904_clocked(Instant::now(), 900, fail);
+        assert!(out.3.cause.as_ref().unwrap().contains("deadline"));
+        bug2904_assert_rows(out, 8, 0..8);
+        assert_eq!((calls.len(), millis), (1, vec![900]), "no time for a retry");
+        let once =
+            r#"[ "$(wc -l < "$(dirname "$0")/calls")" -gt 1 ] || { echo boom >&2; exit 3; }"#;
+        let (out, calls, millis) = bug2904_clocked(Instant::now(), 30_000, once);
+        bug2904_assert_rows(out, 8, 0..0);
+        assert_eq!(calls, ["0:8:0", "0:8:0"]);
+        assert_eq!(
+            millis,
+            [30_000, 29_100],
+            "the retry gets the reduced allowance"
+        );
+    }
+
+    #[test]
+    fn bug2904_deadline_diagnostic_keeps_fractions() {
+        let err = DeadlineExceeded(std::time::Duration::from_millis(200)).to_string();
+        assert_eq!(err, "review runner exceeded its 200ms deadline");
     }
 
     #[test]
@@ -14520,7 +14579,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         .into();
         assert!(!is_transient_runner_error(&rate_limited));
 
-        let deadline: anyhow::Error = DeadlineExceeded(60).into();
+        let deadline: anyhow::Error = DeadlineExceeded(std::time::Duration::from_secs(60)).into();
         assert!(!is_transient_runner_error(&deadline));
 
         let auth: anyhow::Error = AuthRequired {
