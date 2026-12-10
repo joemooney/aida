@@ -152,5 +152,56 @@ class StructuralSelection(unittest.TestCase):
         self.assertEqual(tiers['tiers'][step['name']], 'fast')
 
 
+APT_INSTALL = ROOT / 'scripts/ci/apt-install.sh'
+# Fake apt-get: line N of $FAKE_PLAN scripts the Nth call as "<update|install>:<rc>[:output]".
+FAKE_APT = """#!/usr/bin/env bash
+n=$(( $(cat "$FAKE_DIR/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_DIR/n"
+for a; do case "$a" in update|install) echo "$a" >> "$FAKE_DIR/calls";; esac; done
+IFS=: read -r _ rc out < <(sed -n "${n}p" "$FAKE_PLAN"); printf '%b' "$out"; exit "$rc"
+"""
+
+
+class AptInstallRetry(unittest.TestCase):
+    """trace:BUG-2916 | ai:claude"""
+
+    def run_helper(self, plan, *packages):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / 'apt-get'
+            fake.write_text(FAKE_APT)
+            fake.chmod(0o755)
+            (Path(tmp) / 'plan').write_text('\n'.join(plan) + '\n')
+            env = dict(PATH='/usr/bin:/bin', TMPDIR=tmp, APT_GET=str(fake), APT_INSTALL_BACKOFF='0 0',
+                       FAKE_DIR=tmp, FAKE_PLAN=str(Path(tmp) / 'plan'))
+            done = subprocess.run(['bash', str(APT_INSTALL), *packages], env=env,
+                                  capture_output=True, text=True, timeout=30)
+            calls = (Path(tmp) / 'calls').read_text().split()
+        return done.returncode, done.stdout, calls
+
+    def test_fetch_warning_updates_again_then_installs(self):
+        rc, _, calls = self.run_helper(['u:0:W: Failed to fetch http://x\\n', 'u:0', 'i:0'], 'zsh')
+        self.assertEqual((rc, calls), (0, ['update', 'update', 'install']))
+
+    def test_fetch_warning_on_every_attempt_still_passes_when_install_succeeds(self):
+        warn = 'u:0:W: Some index files failed to download\\n'
+        rc, _, calls = self.run_helper([warn, warn, warn, 'i:0'], 'zsh')
+        self.assertEqual((rc, calls), (0, ['update', 'update', 'update', 'install']))
+
+    def test_install_failing_three_times_names_the_missing_packages(self):
+        miss = 'i:100:E: Unable to locate package ripgrep\\nE: Unable to locate package zsh\\n'
+        rc, out, calls = self.run_helper(['u:0', miss] * 3, 'ripgrep', 'zsh', 'gawk')
+        self.assertEqual((rc, calls), (1, ['update', 'install'] * 3))
+        self.assertIn('::error::', out)
+        self.assertIn('could not install: ripgrep zsh\n', out)
+
+    def test_every_apt_get_install_in_ci_goes_through_the_retry_helper(self):
+        text = (ROOT / '.github/workflows/ci.yml').read_text().replace('\\\n', ' ')
+        commands = [line for line in text.splitlines() if re.search(r'\bapt-get\b', line)]
+        self.assertTrue(commands)
+        self.assertEqual([c for c in commands if re.search(r'\b(install|update)\b', c)], [],
+                         'Install Debian packages through scripts/ci/apt-install.sh')
+        self.assertGreaterEqual(text.count('scripts/ci/apt-install.sh '), 6)
+
+
 if __name__ == '__main__':
     unittest.main()

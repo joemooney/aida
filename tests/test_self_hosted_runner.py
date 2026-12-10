@@ -5,6 +5,8 @@ import functools
 import itertools
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -723,22 +725,29 @@ class AptBounds(unittest.TestCase):
                 stub = Path(directory) / name
                 stub.write_text(f'#!/bin/sh\n{body}\n')
                 stub.chmod(0o755)
+            # The helper's own tools, but no rg, so the step tries to install it.
+            for tool in ('env', 'bash', 'mktemp', 'tee', 'grep', 'sed', 'sort', 'paste', 'sleep', 'rm'):
+                os.symlink(shutil.which(tool, path='/usr/bin:/bin'), Path(directory) / tool)
             for cache_rc, install_rc in [('0', '0'), ('1', '0'), ('1', '42')]:
                 with self.subTest(cache_rc=cache_rc, install_rc=install_rc):
-                    env = {'PATH': directory, 'CACHE_RC': cache_rc, 'INSTALL_RC': install_rc}
+                    # trace:BUG-2916 | ai:claude
+                    env = {'PATH': directory, 'CACHE_RC': cache_rc,
+                           'INSTALL_RC': install_rc, 'APT_INSTALL_BACKOFF': '0 0', 'TMPDIR': directory}
                     result = subprocess.run(['/bin/bash', '-e', '-c', script], capture_output=True,
-                                            text=True, timeout=5, env=env)
+                                            text=True, timeout=5, env=env, cwd=ROOT)
                     expected = ['install --no-download -y --no-install-recommends ripgrep']
                     if cache_rc != '0':
-                        expected += ['update', 'install -y ripgrep']
+                        expected += ['update', 'install -y --no-install-recommends ripgrep'] * (
+                            1 if install_rc == '0' else 3)
                     if install_rc == '0':
                         expected.append('python3 -m pip install PyYAML')
-                    self.assertEqual(result.stdout.splitlines(), expected)
-                    self.assertEqual(result.returncode, int(install_rc), result.stderr)
+                    lines = [line for line in result.stdout.splitlines() if not line.startswith('::')]
+                    self.assertEqual(lines, expected)
+                    self.assertEqual(result.returncode, 0 if install_rc == '0' else 1, result.stderr)
 
     def test_bug_2903_fast_compile_omits_recommended_packages(self):
         script = next(step['run'] for job, step in self.steps() if job == 'fast-compile')
-        installs = [line for line in script.replace('\\\n', '').splitlines() if ' install ' in line]
+        installs = [line for line in script.splitlines() if 'scripts/ci/apt-install.sh' in line]
         self.assertEqual(len(installs), 1)
         self.assertIn('--no-install-recommends', installs[0].split())
 
@@ -757,16 +766,25 @@ class AptBounds(unittest.TestCase):
           done
           return 1
         }
+        export -f sudo
         '''
-        for fail, commands in [('update', ['update']), ('install', ['update', 'install']),
+        # An update failure only retries the update (BUG-2916); install decides the step.
+        for fail, commands in [('update', ['update'] * 3 + ['install', 'autoclean']),
+                               ('install', ['update', 'install'] * 3),
                                ('autoclean', ['update', 'install', 'autoclean'])]:
             with self.subTest(fail=fail):
-                result = subprocess.run(['bash', '-e', '-c', stub + packages], capture_output=True,
-                                        text=True, env={'APT_PACKAGES': 'ripgrep', 'FAIL_APT': fail})
-                lines = result.stdout.splitlines()
+                with tempfile.TemporaryDirectory() as tmp:
+                    result = subprocess.run(['bash', '-e', '-c', stub + packages], capture_output=True,
+                                            text=True, cwd=ROOT, env={
+                                                'APT_PACKAGES': 'ripgrep', 'FAIL_APT': fail,
+                                                'APT_INSTALL_BACKOFF': '0 0', 'TMPDIR': tmp,
+                                                'PATH': '/usr/bin:/bin'})
+                lines = [line for line in result.stdout.splitlines() if not line.startswith('::')]
                 if fail == 'autoclean':
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertTrue(lines.pop().startswith('::warning::'))
+                    self.assertTrue(result.stdout.splitlines()[-1].startswith('::warning::'))
+                elif fail == 'update':
+                    self.assertEqual(result.returncode, 0, result.stderr)
                 else:
                     self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(lines, commands)
@@ -775,7 +793,7 @@ class AptBounds(unittest.TestCase):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         for job_name, job in workflow['jobs'].items():
             for step in job.get('steps', []):
-                if 'apt-get' in step.get('run', ''):
+                if re.search(r'apt-get|scripts/ci/apt-install\.sh', step.get('run', '')):
                     yield job_name, step
 
     def test_every_apt_step_has_its_expected_timeout_bound(self):
