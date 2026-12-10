@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-10T20:16:09.877785243Z
+modified_at: 2026-12-10T21:43:44.429028202Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -99,6 +99,7 @@ tags:
 - deferred-comment:finding-hash:c28f3b0b
 - deferred-comment:finding-hash:c3a14675
 - deferred-comment:finding-hash:c44d0817
+- deferred-comment:finding-hash:ca56e2ca
 - deferred-comment:finding-hash:cb29b948
 - deferred-comment:finding-hash:ce47f9a9
 - deferred-comment:finding-hash:d2f8b487
@@ -2239,6 +2240,18 @@ comments:
   modified_at: 2026-12-10T20:16:09.877785243Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261e9-882d-77b3-bd08-bf2d4f2606fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca56e2ca
+
+    from-review:PR-5684
+    Reviewed sha: bbcd0b1602c463d7bc519f7bcf5e6262ff5504bc
+
+    Already recorded as finding-hash:5abb7095; still present. Once .aida/reviews/.synced-scopes is a real directory, discover_sarif_files (review_prepare.rs:8634) calls is_reserved_synced_scopes_path for both the raw and the canonical path of every candidate, before deduplication. Each call starts two git rev-parse processes through open_confined_output_dir, so up to four per report. Resolve the reserved directory once per discovery.
+  created_at: 2026-12-10T21:43:44.429024686Z
+  modified_at: 2026-12-10T21:43:44.429024686Z
+  session_id: 01a261e7668a
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
