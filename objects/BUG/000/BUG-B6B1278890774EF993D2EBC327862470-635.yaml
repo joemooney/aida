@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T04:26:34.937247154Z
+modified_at: 2026-12-10T04:32:37.761525485Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -36,8 +36,10 @@ tags:
 - deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
 - deferred-comment:finding-hash:812940c5
+- deferred-comment:finding-hash:c52d25b1
 - deferred-comment:finding-hash:c984c9f5
 - deferred-comment:finding-hash:cb166754
+- deferred-comment:finding-hash:d06b879a
 comments:
 - id: 01a25707-0e99-7612-911f-60a16d543307
   author: joe
@@ -673,6 +675,30 @@ comments:
   created_at: 2026-12-10T04:26:34.937243326Z
   modified_at: 2026-12-10T04:26:34.937243326Z
   session_id: 01a25dea5317
+- id: 01a25e39-8501-7c42-ac5b-486c1f78254a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d06b879a
+
+    from-review:PR-5622
+    Reviewed sha: d537a10ca339e536a6f4968a4764cc96fac4796c
+
+    Deferred follow-up — BUG-2904 s3a trust item 2 specifies 'serde_json::from_slice with deny_unknown_fields'. At review_finder_bundle.rs:25–33 and :114, the nested finder value is deserialized as the permissive FinderProvenance from review_prepare.rs:343–349. A v1 bundle with finder containing an extra member is accepted and the extra member is dropped. Close the Finder bundle's nested provenance schema and add a nested unknown-field refusal check.
+  created_at: 2026-12-10T04:32:37.633327088Z
+  modified_at: 2026-12-10T04:32:37.633327088Z
+  session_id: 01a25e35ef4f
+- id: 01a25e39-8581-7453-98d4-05881a284d9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c52d25b1
+
+    from-review:PR-5622
+    Reviewed sha: d537a10ca339e536a6f4968a4764cc96fac4796c
+
+    Deferred follow-up — Exercise the new loader's batch and stream validation at review_finder_bundle.rs:117–136 with nonempty data. The checked-in round trip always sets count to zero and outputs to an empty array. Add representative primary and secondary output, a missing or duplicate batch index, a stream over STDOUT_CAP but under the total cap, and mismatches for the binding fields currently covered by inspection only.
+  created_at: 2026-12-10T04:32:37.761521958Z
+  modified_at: 2026-12-10T04:32:37.761521958Z
+  session_id: 01a25e35ef4f
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
