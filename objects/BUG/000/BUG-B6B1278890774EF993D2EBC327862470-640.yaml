@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T17:16:27.340705802Z
+modified_at: 2026-12-10T17:38:15.993965435Z
 req_type: Bug
 tags:
 - containment
@@ -24,6 +24,8 @@ tags:
 - deferred-comment:finding-hash:32977e01
 - deferred-comment:finding-hash:3beab985
 - deferred-comment:finding-hash:40b4b095
+- deferred-comment:finding-hash:43c4660d
+- deferred-comment:finding-hash:5e48cf5a
 - deferred-comment:finding-hash:71d512c3
 - deferred-comment:finding-hash:73c5d97a
 - deferred-comment:finding-hash:8b1c1043
@@ -885,6 +887,30 @@ comments:
   created_at: 2026-12-10T17:16:27.340702447Z
   modified_at: 2026-12-10T17:16:27.340702447Z
   session_id: 01a260c4821e
+- id: 01a26108-cb39-7391-ad7c-4818d1111f66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e48cf5a
+
+    from-review:PR-5652
+    Reviewed sha: 19d295d75869508505366713a0b268a2b12bae26
+
+    Deferred follow-up already recorded on BUG-2911: an unquoted project-directory expansion containing IFS whitespace can be split by the shell while hook_command_script treats it as one word. Reject whitespace in an unquoted expanded root or require quoting for that case. The existing advisor deferral applies.
+  created_at: 2026-12-10T17:38:15.993929296Z
+  modified_at: 2026-12-10T17:38:15.993929296Z
+  session_id: 01a2610600f8
+- id: 01a26108-cb39-7391-ad7c-482e7c7a62f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43c4660d
+
+    from-review:PR-5652
+    Reviewed sha: 19d295d75869508505366713a0b268a2b12bae26
+
+    Deferred follow-up for the signed grammar rule ‘Args must be literal and contain no /.’ At aida-cli-lib/src/contained_boundary.rs:299–312 an unquoted # at the start of an argument is accepted into a word, though it starts a comment for the hook shell. A rooted in-project script followed by an unquoted shell comment with no slash is accepted, although the comment is shell syntax outside the declared literal-argument grammar. Reject an unquoted comment introducer at a token boundary while retaining a quoted literal #. Pinned main performs no command parsing.
+  created_at: 2026-12-10T17:38:15.993964520Z
+  modified_at: 2026-12-10T17:38:15.993964520Z
+  session_id: 01a2610600f8
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
