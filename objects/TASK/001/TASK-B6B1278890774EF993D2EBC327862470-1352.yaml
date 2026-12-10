@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T16:03:37.137046363Z
+modified_at: 2026-12-10T16:05:25.163545888Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -271,6 +271,56 @@ comments:
   created_at: 2026-12-10T16:03:37.137046363Z
   modified_at: 2026-12-10T16:03:37.137046363Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260b3-cb00-7a00-b378-c5101bdbcd7d
+  author: joe
+  content: |
+    RE-SLICE SKETCH FOR SIGNOFF (integration seat, 2026-12-10 09:20 MST, integration 90f4a711b5e, after the 09:08 ruling on #5657). No code yet. Each slice is at most 200 real lines. The five mechanical SessionLease literals under gate/ (allowed by the 23:25 ruling) do not count toward that, and any slice touching them still needs Joe's merge.
+
+    ## Facts this rests on
+    - `SessionLease` (leases.rs:59) has no `deny_unknown_fields`. Old binaries read a lease with `folded`, but a typed rewrite (heartbeat, adopt, end) silently DROPS it (finding 9).
+    - `Binding` and `Declaration` (native_publication.rs:8, :17) DO deny unknown fields. Old binaries refuse a binding that carries `folded`, and that breaks even the lead's normal publication (finding 9).
+    - #5657 checks the grant once in work.rs before the forge lookups. session_start.rs:3789 then copies the thread-local Pending into the lease unconditionally (finding 1). The early-return paths (session_start.rs:2665 existing lease, the resume picker, a different resolved scope) never consume Pending, so the list is silently lost (finding 6).
+
+    ## S1a: RECORD ONLY (Refs TASK-3870). It promises no ownership.
+    1. **Lease only, not the binding.** `folded` stays an optional lease field (`default`, `skip_serializing_if` empty). The binding is untouched, so old binaries keep publishing normally. If an old binary's rewrite drops the list, the lane only LOSES fold authority. That is fail-closed, because S2 refuses any trailer ID not on the lease's list. The binding gains the list only in S2.
+    2. **Alias-normalized.** Each entry is the spec KEY (the store UUID). It is never `display_id()`, so the native and agreed spellings are one identity. Printing resolves the key to `friendly_id()`. Duplicates and the lead itself are refused by key.
+    3. **Bounded.** At most 8 folded specs. A test asserts that the lease at 8 and the S2 worst-case binding and declaration (8 keys plus 8 longest display IDs) serialize under 16384 bytes. 9 is refused before any lease work. Tests cover exactly 8 (accepted) and 9 (refused).
+    4. **Fresh eligibility.** Epic and status (Approved or In Progress) are checked after queue sync, at admission. The "held by another lease" and "open PR naming it" refusals move to S1b, because both are ownership promises.
+    5. **Grant revalidated at the write (finding 1).** Pending carries the grant ID it was checked under. Inside session_start, immediately before the atomic lease rename, the same grant must still be live, unexpired, unrevoked, and of advisor or dispatch kind. If it is not, no lease is written and the pickup fails, naming the grant.
+    6. **Persist or refuse (finding 6).** Pending is bound to the resolved lease scope's key. session_start consumes it only when it writes a fresh lease for that scope. Any other exit refuses with "--fold needs a fresh lease for <lead>". That covers the existing-lease return, resume (explicit or picked), and a pickup that resolves to another scope or a review story. A queue-work exit with Pending still installed also refuses, so no path is silent.
+    7. **Honest output.** On success it prints `folded A, B into this lane's lease: recorded only; this reserves nothing yet, so other lanes can still pick them up`. The same text goes in `--help`.
+    8. **Tests (finding 11)** drive the real `queue work --fold` pickup through session_start to the written lease, in a temp project with a test grant. They cover: the round-trip by key with an agreed-ID spec; each refusal by name (epic, status, over the bound, duplicate or self, non-advisor grant, grant revoked between check and write, resume or existing lease, other scope).
+       Must-fail mutants:
+       - drop the revalidation: the revoked-grant test fails;
+       - write an empty list: the round-trip test fails;
+       - drop the unconsumed-Pending refusal: the resume test fails;
+       - store `display_id()` instead of the key: the alias test fails.
+
+       Starting point: branch `task-3870-s1-fold-list` 7adacdc3b00. Keep its gate/ literals and its lease field, and take the binding change OUT.
+
+    ## S1b: EXCLUSIVE OWNERSHIP, behind a project knob. Three slices, because this does not fit in 200 lines.
+    - **Knob.** `[lanes] fold_ownership = false` (default: today's behaviour). Until it is on, `--fold` stays record-only, as in S1a. It is flipped only after the S1b slices are promoted AND the deputy runners are restarted. Old binaries drop `folded` on rewrite, so exclusivity is not real while one is live (finding 9).
+    - **S1b-1, same clone, every route (findings 2, 4, 5).**
+      - The ownership check and the lease write happen under one leases-directory lock: lead key plus folded keys against every live lease's scope key plus folded keys.
+      - An ordinary pickup of B, the spec-scoped review path (`find_scope_lease_conflict`, review_commands.rs:461) and direct-launch preflight (agent_launch.rs:4748) all match by key through `claims_spec`.
+      - Tests: an interleaving at the write boundary (A folding B and C folding B: one wins), the agreed-ID pickup, and the review and direct-launch refusals.
+    - **S1b-2, across clones (finding 3).** Each folded spec takes the same shared-coordination claim as the lease spec, bound to the same lease generation. They are released or rolled back together, and a successor's claim is never touched. Test: a two-checkout fixture.
+    - **S1b-3, open change (findings 7, 8).** The "already has an open change" refusal goes through the configured forge adapter (forge.rs:4464 already enumerates GitLab). It includes explicit `(ID)` / `(Refs ID)` body references as evidence, with no completion credit. Typed unknown evidence refuses; it is never a generic error.
+
+    ## S2: publication, unchanged from the 06:25 signoff
+    Runs after S1b and the knob flip. It adds `folded` to the binding (keys plus display IDs), from the lease, at prepare time.
+
+    ## Order
+    S1a, then S1b-1, S1b-2, S1b-3, then promotion, a runner restart, the knob flip, and finally S2. One spec per lane until S2 is on main. Every slice is Refs TASK-3870 except S2, which completes it. Each slice gets a CLEAN independent review: codex on authority code, Claude for the cyber-filter cases.
+
+    ## Recommendation
+    S1a first, from the kept branch, as above.
+
+    Open question for the advisor: should S2 wait for all of S1b? I recommend yes. Without exclusivity, two lanes could both complete B.
+  created_at: 2026-12-10T16:05:25.163545888Z
+  modified_at: 2026-12-10T16:05:25.163545888Z
+  session_id: 01a2602e-b0fd-76f1-a35e-09d6a08d9c8a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
