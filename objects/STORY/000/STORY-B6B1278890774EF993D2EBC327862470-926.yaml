@@ -52,12 +52,12 @@ description: |
   - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
   - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
   - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T17:33:37.887944888Z
+modified_at: 2026-12-10T17:33:39.176483010Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1696,6 +1696,15 @@ history:
       - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
       - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
       - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
+- id: 01a26104-91e8-7bb3-90cd-99b64c35b81f
+  author: joe
+  timestamp: 2026-12-10T17:33:39.176477538Z
+  session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 2d8a56eae5dac5791c82df761c9bc2b6dc91493b
   branch: node-communication
@@ -1704,3 +1713,6 @@ filed_at:
   aida_build_sha: c627559f124
   vendor: claude
   session: b15e8d1d-48e3-4dba-987c-a4837554a806
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T17:33:39.046696482Z
