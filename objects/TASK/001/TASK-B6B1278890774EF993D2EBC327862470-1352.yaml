@@ -9,12 +9,12 @@ description: |
   - AC1: The launcher / lane ship declaration accepts a multi-ID completing trailer `(ID-A ID-B ...)` when every listed spec is approved and assigned to that lane's PR, and refuses unknown or unassigned IDs with a clear message.
   - AC2: Test: a folded lane publishes a PR whose title carries all listed IDs, and landing completes all of them.
   Until this lands: ONE spec per lane (related specs as Refs only).
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T06:23:18.234211297Z
+modified_at: 2026-12-10T12:16:05.336415645Z
 req_type: Task
 tags:
 - lanes
@@ -103,6 +103,13 @@ comments:
   modified_at: 2026-12-10T06:23:18.234211297Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fe1-d4d8-7ed3-a482-8b1221824141
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: S1 needs a gate/ change, which the brief forbids. Recording folded on the lease means adding a field to SessionLease (aida-cli-lib/src/leases.rs:59). Every SessionLease is built from an exhaustive struct literal, with no ..Default, so a new field fails to compile until each literal adds it. Five of those literals are under gate/: gate/tests/task_1787_grant_ttl_tests.rs:540, story_1917_dispatch_exec_tests.rs:1273, story_1655_solo_review_tests.rs:199, bug_2199_refs_authorship_tests.rs:17 and bug_1918_review_authority_tests.rs:24. About 50 more sit outside gate/ (session_start, claim, review_commands, driver_view, status_prs, lane_job, leases, ~40 test files). Those are one line each but already use most of the 200-line cap. A generic TOML key without a struct field is not safe: typed lease rewrites (update_lease_branch, mark_lease_escalated_to_human, ...) serialize SessionLease and would drop it, so the folded claims could not be released at lease end. Second conflict: the brief says to record folded on the native publication binding, but also says native_publication.rs stays untouched. The Binding struct and prepare() are in that file. Mixed-binaries check (done): lease TOML has no version and no deny_unknown_fields, so old readers ignore a new field. The binding has #[serde(deny_unknown_fields)] and requires version == 1 (native_publication.rs:8,174), so an old reader refuses both an unknown field and an unknown version. Per the 20:10 rule that means version 1 plus an optional folded field, skipped when empty. A non-empty fold list would still be refused by an old binary (fails closed) until the runners restart. No code written.. No triage reason was given.'
+  created_at: 2026-12-10T12:16:05.336414365Z
+  modified_at: 2026-12-10T12:16:05.336414365Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
@@ -124,6 +131,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25fe1-d4d8-7ed3-a482-8b0e8776c9b6
+  author: joe
+  timestamp: 2026-12-10T12:16:05.336404401Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -132,9 +148,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: 'S1 needs a gate/ change, which the brief forbids. Recording folded on the lease means adding a field to SessionLease (aida-cli-lib/src/leases.rs:59). Every SessionLease is built from an exhaustive struct literal, with no ..Default, so a new field fails to compile until each literal adds it. Five of those literals are under gate/: gate/tests/task_1787_grant_ttl_tests.rs:540, story_1917_dispatch_exec_tests.rs:1273, story_1655_solo_review_tests.rs:199, bug_2199_refs_authorship_tests.rs:17 and bug_1918_review_authority_tests.rs:24. About 50 more sit outside gate/ (session_start, claim, review_commands, driver_view, status_prs, lane_job, leases, ~40 test files). Those are one line each but already use most of the 200-line cap. A generic TOML key without a struct field is not safe: typed lease rewrites (update_lease_branch, mark_lease_escalated_to_human, ...) serialize SessionLease and would drop it, so the folded claims could not be released at lease end. Second conflict: the brief says to record folded on the native publication binding, but also says native_publication.rs stays untouched. The Binding struct and prepare() are in that file. Mixed-binaries check (done): lease TOML has no version and no deny_unknown_fields, so old readers ignore a new field. The binding has #[serde(deny_unknown_fields)] and requires version == 1 (native_publication.rs:8,174), so an old reader refuses both an unknown field and an unknown version. Per the 20:10 rule that means version 1 plus an optional folded field, skipped when empty. A non-empty fold list would still be refused by an old binary (fails closed) until the runners restart. No code written.'
-  lean: 'Allow the mechanical one-line ''folded: Vec::new(),'' addition in the five gate/tests fixtures (no change to gate/ logic). Allow S1 to exceed the cap by those ~55 mechanical literal lines. Allow a struct+prepare()-only edit to native_publication.rs (Binding gains #[serde(default, skip_serializing_if = Vec::is_empty)] folded, version stays 1, validate_subject untouched). Alternative that avoids gate/ entirely: record the fold list in a lease companion file <lease-id>.folded.toml beside the lease (registered in is_lease_companion and removed with the lease at session end). That changes the signed ''on the lease'' design, so it needs an advisor ruling.'
-  raised_by: implementer
-  raised_at: 2026-12-10T04:31:33.852659830Z
