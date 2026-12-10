@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:49:41.126426379Z
-modified_at: 2026-12-06T07:06:40.100552438Z
+modified_at: 2026-12-10T21:24:51.002158147Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -55,6 +55,13 @@ comments:
   modified_at: 2026-12-06T07:06:40.100552438Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261d8-3dc6-7893-a8d9-c261499f1045
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: SUPERSEDED by the STORY-3321 re-slice (with TASK-4017). The defect exists only in #5055, closed unmerged. Carry over one acceptance line: a recovered trip restores its own due_failure and job-bound trigger, never an earlier trip''s. Advisor to close.'
+  created_at: 2026-12-10T21:24:51.002158147Z
+  modified_at: 2026-12-10T21:24:51.002158147Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23f30-7166-77f2-870c-c7d6820db5da
   author: joe
