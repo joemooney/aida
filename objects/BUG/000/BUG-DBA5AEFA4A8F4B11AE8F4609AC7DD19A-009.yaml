@@ -46,11 +46,13 @@ tags:
 - deferred-comment:finding-hash:6a64fe16
 - deferred-comment:finding-hash:76d8f475
 - deferred-comment:finding-hash:7ae2c4cf
+- deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
+- deferred-comment:finding-hash:dacb8756
 - deferred-comment:finding-hash:e59e7d60
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -2185,6 +2187,30 @@ comments:
   modified_at: 2026-12-10T13:26:28.089326875Z
   session_id: 01a25fa5d9ae
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26029-6a36-7c41-8bb8-e4504e53b982
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:956c7138
+
+    from-review:PR-5647
+    Reviewed sha: ac7286684929124ec722027e9ae798bce706dcbf
+
+    Deferred follow-up (p3): when the merge-only path keeps the clone, session_end's is_clone branch still prints destroy's generic Kept warning ('Warning: seat clone X left in place: it holds work origin does not have ...; run `aida worktree dismiss X` once it is readable') before the new 'ended; seat clone X kept deliberately: its automatic merge M reached origin during the end' line (session_end.rs ~1995-2016 vs report_merge_only_end). In the published case the two lines contradict each other, and the 'once it is readable' hint does not apply. Suppress or reword the generic warning when merge_only is Some. This overlaps the deferred finding 58040c48 and spec AC2. No data effect: the clone is kept either way.
+  created_at: 2026-12-10T13:34:16.630709395Z
+  modified_at: 2026-12-10T13:34:16.630709395Z
+  session_id: 01a26025bb37
+- id: 01a26029-6abc-76b0-a90e-fd76f7202575
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dacb8756
+
+    from-review:PR-5647
+    Reviewed sha: ac7286684929124ec722027e9ae798bce706dcbf
+
+    Deferred follow-up (style/process): the diff is 330 changed lines against the 220-line cap in the signed s7c v2 brief, and it also touches scripts/store-writers.toml (needed by the store-writer inventory gate) beyond the 'seat_clone.rs/session_end.rs/tests only' scope. The implementer disclosed both in the self-review. The advisor should note the overrun and accept or adjust the cap. No code change is needed.
+  created_at: 2026-12-10T13:34:16.764913533Z
+  modified_at: 2026-12-10T13:34:16.764913533Z
+  session_id: 01a26025bb37
 - id: 01a2602a-85b5-72d0-8c88-0b037ec5644b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2868-s7c-v2` at head `ac7286684929124ec722027e9ae798bce706dcbf`.'
