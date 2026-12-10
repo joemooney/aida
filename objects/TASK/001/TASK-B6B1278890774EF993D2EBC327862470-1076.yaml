@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T06:47:26.012876136Z
+modified_at: 2026-12-10T06:58:37.336986216Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -706,6 +706,23 @@ comments:
   created_at: 2026-12-10T06:47:26.012871848Z
   modified_at: 2026-12-10T06:47:26.012871848Z
   session_id: 01a25eb21006
+- id: 01a25ebf-2e99-7390-894a-f9c1e557c464
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a3e9ba15c86 (PR 5626, round 2 of the review of d5a37ff6c77). The helper is still dead code; nothing in a delete path calls it.
+    Changes and the evidence for each:
+    - Finding 2 (failed link proof counted as absent): only ENOENT from the initial strict lookup counts as absent. Errors from follow_link, and ancestry failures, retain. ENOTDIR no longer counts as absent. Covered by the dangling host link row with a disjoint process-root dir: retained.
+    - Finding 4 (guard coverage): an owner-guard row (/lib under a / owned by another uid, resolving to a disjoint /usr/lib) and an inside-candidate row (cand/sub/up -> ../../../../other). In the must-fail runs, deleting either guard alone failed its own row (output is in the PR body).
+    - Finding 1 (upperdir/workdir unescaping): a backslash in a decoded upperdir=/workdir= retains as ambiguous. Kernel-format retention rows and disjoint controls added.
+    - Finding 3 (escape-decoded symlink identity): a legacy lowerdir= value spelled with an overlay escape is never followed through a symlink. The s:l -> other row retains.
+    Probes: 1/2 cross-format (mountinfo octal, then overlay unescape for each option) covered. 3 multiplicity: the escape flag is set per value, which is conservative. 4/5 fail-open: every new error path retains; no existing row was weakened. Each row keeps its old verdict except upperdir x:y\134z, which was replaced by the i\d rows.
+    Gates: targeted layers tests 2/2 ok; fmt; ratchets --only-set; structural guards; make check-ci-fast (48 gates) rc=0; aida-ci-guards 56 ok; story_1888/1728 80 ok.
+    Residual: the owner-guard row is skipped (it prints a message, it does not fail) when / belongs to the euid (run as root) or the host has no merged-/usr relative link.
+  created_at: 2026-12-10T06:58:37.336986216Z
+  modified_at: 2026-12-10T06:58:37.336986216Z
+  session_id: 01a25e934dd7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
