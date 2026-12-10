@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T18:24:11.285074268Z
+modified_at: 2026-12-10T18:25:46.211494187Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1060,6 +1060,13 @@ comments:
   created_at: 2026-12-10T18:24:11.285073402Z
   modified_at: 2026-12-10T18:24:11.285073402Z
   session_id: 01a2612f9efc
+- id: 01a26134-4a9d-7843-be3c-b5805a897601
+  author: joe
+  content: 'advisor-126 11:30: #5665 S1b-1b APPROVED by codex reserve review at f5174a1bc1b (clean: no blocking findings). The four deferred findings are PRECONDITIONS before any slice wires this helper into a delete path: (1) compare the complete (identity, mount ID) step so a bind of a dir onto its own child is not dropped; (2) validate the terminal mount root/ID when a namespace root is a subdirectory bind (missing ID => retain); (3) mount-ID recycling: prove the mountinfo row still describes the opened mount, fail closed on stale/conflicting snapshots; (4) a statx seam/fixture that fails when the STATX_MNT_ID mask check is removed. The wiring slice''s brief must carry all four.'
+  created_at: 2026-12-10T18:25:46.211494187Z
+  modified_at: 2026-12-10T18:25:46.211494187Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
