@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T14:54:06.319593223Z
+modified_at: 2026-12-10T14:54:14.403523968Z
 req_type: Bug
 tags:
 - containment
@@ -768,6 +768,21 @@ comments:
   created_at: 2026-12-10T14:51:29.961141079Z
   modified_at: 2026-12-10T14:51:29.961141079Z
   session_id: 01a2602e2841
+- id: 01a26072-8bcf-7c20-8a54-22d845b08b7a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5652):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3543b98e5400
+    Recorded: 2026-12-10T14:49:55.400691814+00:00
+    Findings:
+    1. BUG-2911 slice 2a: the closed hook-command grammar accepts an absolute interpreter in the script position, so a hook that runs a working-directory-relative script is accepted and nothing is denied. The signed sketch (F3, signed 2026-12-09 16:08) says the interpreters are exactly bash, sh and python3, with 'No node, /bin/bash or /usr/bin/env', and that a relative script (x.sh, ./x.sh) refuses because hooks run in the session's current directory. In aida-cli-lib/src/contained_boundary.rs hook_command_script (lines ~305-316 at 3543b98e540), a first word that starts with '/' is taken as the G1 'rooted script', and its slash-free arguments are accepted. Inputs: a .claude/settings.json hook command '/bin/bash x.sh', '/usr/bin/env bash x.sh', '/usr/bin/python3 x.py' or "/bin/sh -c 'sh x.sh'". Expected: the launch refuses, naming the command as outside the grammar. Observed: hook_command_script returns Ok(Some("/bin/bash")) (or /usr/bin/env, /bin/sh). claude_config_deny_paths then skips it as outside every write root (lines 210-218), and the launch succeeds. The host shell runs the cwd-relative x.sh, which the contained seat can write. This is not worse than main 4fec03fb427, which reads no hook commands. It is the bypass that this slice's claimed grammar exists to close. bug_2911_grammar_refuses_every_other_form has no absolute-interpreter row ('node /a/x.js' refuses only because its argument contains '/'). Fix: refuse a G1 program that is an interpreter or env (or refuse arguments after an absolute program outside every write root), and add those rows to the refusal table with a must-fail.
+    2. Follow-up: hook_command_script substitutes the write root for an unquoted $CLAUDE_PROJECT_DIR as one word. The host shell word-splits an unquoted expansion, though. With a root containing a space or tab (root_rule_path accepts these; RULE_METACHARS excludes them), the 16 template hooks of the form $CLAUDE_PROJECT_DIR/.claude/hooks/x.sh run the program '/r/my' with the argument 'proj/...', while the deny targets '/r/my proj/.claude/hooks/x.sh'. Refuse IFS characters in an unquoted substituted root, or require the quoted form. This is fail-safe in practice, because the split program lies outside the worktree root and rooted paths with spaces are rare.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T14:54:09.359342412Z
+  modified_at: 2026-12-10T14:54:09.359342412Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
