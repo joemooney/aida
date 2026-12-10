@@ -9,16 +9,16 @@ description: |
   2. Dockerfile and docker/Dockerfile.server do not copy .cargo/config.toml, so a build in the container ignores the cargo settings of the repository. Copy it before the build.
 
   Acceptance:
-  - [ ] Without the argument, npm ci uses https://registry.npmjs.org/.
-  - [ ] With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
-  - [ ] One sentence in the Docker documentation names the argument.
-  - [ ] No address other than the public registry appears in the files.
+  AC1. Without the argument, npm ci uses https://registry.npmjs.org/.
+  AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
+  AC3. One sentence in the Docker documentation names the argument.
+  AC4. No address other than the public registry appears in the files.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-10T22:57:17.492468588Z
+modified_at: 2026-12-10T22:58:42.441332665Z
 req_type: Task
 tags:
 - ci
@@ -47,6 +47,35 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2622e-2a89-7f02-bfd5-8b042680b5aa
+  author: joe
+  timestamp: 2026-12-10T22:58:42.441331629Z
+  session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Two build problems in the container files.
+
+      1. Behind a company proxy the web stage cannot reach the public npm registry, and the only remedy is to edit the Dockerfile. Add a build argument NPM_REGISTRY to Dockerfile and docker/Dockerfile.web; its default is the public registry, so an ordinary build does not change.
+      2. Dockerfile and docker/Dockerfile.server do not copy .cargo/config.toml, so a build in the container ignores the cargo settings of the repository. Copy it before the build.
+
+      Acceptance:
+      - [ ] Without the argument, npm ci uses https://registry.npmjs.org/.
+      - [ ] With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
+      - [ ] One sentence in the Docker documentation names the argument.
+      - [ ] No address other than the public registry appears in the files.
+    new_value: |
+      Two build problems in the container files.
+
+      1. Behind a company proxy the web stage cannot reach the public npm registry, and the only remedy is to edit the Dockerfile. Add a build argument NPM_REGISTRY to Dockerfile and docker/Dockerfile.web; its default is the public registry, so an ordinary build does not change.
+      2. Dockerfile and docker/Dockerfile.server do not copy .cargo/config.toml, so a build in the container ignores the cargo settings of the repository. Copy it before the build.
+
+      Acceptance:
+      AC1. Without the argument, npm ci uses https://registry.npmjs.org/.
+      AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
+      AC3. One sentence in the Docker documentation names the argument.
+      AC4. No address other than the public registry appears in the files.
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
