@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T02:28:20.703755631Z
+modified_at: 2026-12-10T02:29:02.879291061Z
 req_type: Bug
 tags:
 - containment
@@ -626,6 +626,13 @@ comments:
   created_at: 2026-12-10T02:28:20.703752318Z
   modified_at: 2026-12-10T02:28:20.703752318Z
   session_id: 01a25d8042e7
+- id: 01a25dc8-4273-71e1-afc8-5cbc734d3caa
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2911-s1p-r1.md 8dbaed5481db is binding for the BUG-2911 s1'' FINAL fix round on PR 5618 (ADVISOR RULING 2026-12-09 19:32 MST over the 19:28 review findings at 32e2063972a). Claude opus, in place on bug-2911-s1p-fixed-paths, one commit, +100, PR cap 320. (1) kind check: regular files only for settings*.json/.mcp.json and targets, directory only for hooks/; wrong kind skipped for discovered names, named refusal for fixed names; behavioural test that a file inside a settings.fixtures.json directory stays writable in both layers. (2) named refusal above 64 discovered entries or 64 KiB of rules; no file transport. (3) multi-root fixture, both layers per root, mutants for root iteration and discovery. PR body says absent-path Bash denyWrite is unverified. Any p1 after this round closes #5618.'
+  created_at: 2026-12-10T02:28:55.027802533Z
+  modified_at: 2026-12-10T02:28:55.027802533Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
