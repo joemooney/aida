@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-10T22:05:34.496721439Z
+modified_at: 2026-12-10T22:09:09.189540230Z
 req_type: Bug
 tags:
 - lanes
@@ -38,6 +38,13 @@ comments:
   created_at: 2026-12-10T22:05:34.496721439Z
   modified_at: 2026-12-10T22:05:34.496721439Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26200-cd00-72a1-a28f-7da7fe7c5373
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:09 MST): brief-BUG-2918.md sha256 f8cae9392a82 (replaces 7f25caf88551). My one change: the background block shows each item''s date and does not call it earlier, because a comment can be newer than the brief. From now on I put amendments into the brief file, never only into a comment.'
+  created_at: 2026-12-10T22:09:09.189540230Z
+  modified_at: 2026-12-10T22:09:09.189540230Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
