@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: AIDA ships a "stalled review" detector (an `aida doctor` check, plus an advisor-loop or night-shift job) that lists open PRs whose latest verdict is request-changes AT THEIR CURRENT HEAD with no rework lane running or queued for the spec, with the PR, spec, verdict age and finding counts; and an "approved but not landing" list (approved at head, not on a train, with the blocking reason).
   - AC2: When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role, not silently. Tests: a stalled CR is reported; one with a queued rework is not; a re-pushed head clears it.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T19:51:51.845562490Z
+modified_at: 2026-12-10T19:51:53.793537569Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01597e9b
@@ -534,6 +534,13 @@ comments:
   modified_at: 2026-12-10T19:51:51.845562490Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26183-22c1-7fa3-accd-7335ca4f0410
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: other: Manual publication gate for review findings 4 and 5 on PR 5630. Native Git metadata is read-only, and the automatic host publisher appends commits. The signed brief requires the host to fold the tested working-tree delta into a replacement for 7d26bd2cb243, retain the launcher integration merge, force-push story-3095-closeout with a lease, and give the replacement commit and existing PR title a (Refs STORY-3095) suffix. Finding 1 is implemented and all required gates passed. Restore the spec to In Progress before the partial PR lands.. No triage reason was given.'
+  created_at: 2026-12-10T19:51:53.793533307Z
+  modified_at: 2026-12-10T19:51:53.793533307Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
@@ -715,6 +722,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a26183-22c1-7fa3-accd-73270e34dca7
+  author: joe
+  timestamp: 2026-12-10T19:51:53.793506529Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -723,8 +739,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
-attention_reason:
-  category: other
-  detail: Manual publication gate for review findings 4 and 5 on PR 5630. Native Git metadata is read-only, and the automatic host publisher appends commits. The signed brief requires the host to fold the tested working-tree delta into a replacement for 7d26bd2cb243, retain the launcher integration merge, force-push story-3095-closeout with a lease, and give the replacement commit and existing PR title a (Refs STORY-3095) suffix. Finding 1 is implemented and all required gates passed. Restore the spec to In Progress before the partial PR lands.
-  raised_by: implementer
-  raised_at: 2026-12-10T09:50:54.685478942Z
