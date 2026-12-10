@@ -232,6 +232,120 @@ fn bug_2910_linked_doc_add_is_visible_before_and_after_host_sweep() {
     assert_eq!(doc.relationships[0].target_id, target.id);
 }
 
+// trace:BUG-2910 | ai:claude — acceptance 2, 3 and 4 on the linked layout:
+// concurrent adds, a rolled-back write and an edit of a free-standing note,
+// all under the contained `.git` denial, then the host sweep.
+fn concurrent_doc_adds(store: &Path, spec: &str) -> [String; 2] {
+    let (linked, free) = std::thread::scope(|scope| {
+        let linked = scope.spawn(|| {
+            run(
+                store,
+                &["doc", "add", "--title", "Linked note", "--about", spec],
+            )
+        });
+        let free = run(store, &["doc", "add", "--title", "Free note"]);
+        (linked.join().unwrap(), free)
+    });
+    [stdout(linked), stdout(free)]
+}
+
+fn doc_objects(store: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut dirs = vec![store.join("objects/DOC")];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+fn read_only_shard(store: &Path) -> DeniedGit {
+    let shard = store.join("objects/DOC/000");
+    std::fs::create_dir_all(&shard).unwrap();
+    DeniedGit::deny([shard])
+}
+
+#[test]
+fn bug_2910_linked_doc_adds_are_distinct_roll_back_and_edit_at_once() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping: root ignores directory write bits");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, store, _) = linked_store_fixture(&tmp);
+    let spec = add_bug(&store, "Reference target");
+    let head = git(&store, &["rev-parse", "HEAD"]);
+    let counter = work_binding::counter_path(&store).unwrap();
+    let counter_before = std::fs::read(&counter).unwrap();
+    let oplog = store.join("oplog.yaml");
+    let ids = {
+        let _denied = DeniedGit::new(&main);
+        assert!(git_ops::store_commit_deferred_to_host(&store));
+        // 1. Two concurrent adds get distinct IDs.
+        let added = concurrent_doc_adds(&store, &spec);
+        let ids = added.each_ref().map(|out| added_id(out).to_owned());
+        assert_ne!(ids[0], ids[1], "{added:?}");
+        for out in &added {
+            assert!(out.contains("Queued for the host to commit"), "{out}");
+        }
+        // 2. A failed object write leaves no object and no oplog entry.
+        let objects = doc_objects(&store);
+        let oplog_before = std::fs::read(&oplog).ok();
+        let out = {
+            let _shard = read_only_shard(&store);
+            run(
+                &store,
+                &["doc", "add", "--title", "Unwritable", "--about", &spec],
+            )
+        };
+        assert!(
+            !out.status.success()
+                && String::from_utf8_lossy(&out.stderr).contains("Failed to write"),
+            "{out:?}"
+        );
+        assert_eq!(doc_objects(&store), objects);
+        assert_eq!(std::fs::read(&oplog).ok(), oplog_before);
+        // 3. The free-standing note takes an edit that shows at once.
+        stdout(run(
+            &store,
+            &["edit", &ids[1], "--description", "Edited note"],
+        ));
+        let shown = stdout(run(&store, &["doc", "show", &ids[1]]));
+        assert!(shown.contains("Edited note"), "{shown}");
+        // A contained mint leaves the node-local counter untouched.
+        assert_eq!(std::fs::read(&counter).unwrap(), counter_before);
+        assert_eq!(git(&store, &["rev-parse", "HEAD"]), head);
+        ids
+    };
+    // 4. The host sweep commits each document under its printed ID.
+    assert!(git_ops::commit_pending_store_changes_on_host(&store).unwrap());
+    for (id, title) in ids.iter().zip(["Linked note", "Free note"]) {
+        let path = object_store::relative_object_path(id).unwrap();
+        let committed = git(&store, &["show", &format!("HEAD:{path}")]);
+        let doc: aida_core::Requirement = serde_yaml::from_str(&committed).unwrap();
+        assert_eq!((doc.friendly_id(), doc.title.as_str()), (id.clone(), title));
+    }
+    let committed = git(&store, &["show", "--name-only", "--format=", "HEAD"]);
+    assert_eq!(
+        committed
+            .lines()
+            .filter(|l| l.starts_with("objects/DOC/"))
+            .count(),
+        2,
+        "{committed}"
+    );
+    // The host's next mint passes both contained allocations.
+    let host = stdout(run(&store, &["doc", "add", "--title", "Host note"]));
+    assert!(!ids.iter().any(|id| id == added_id(&host)), "{host}");
+}
+
 #[test]
 fn bug_2910_read_only_common_git_directory_names_host_retry() {
     assert_authoritative_write_refusal(false, &[false, true]);
