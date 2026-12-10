@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T02:48:47.579923672Z
+modified_at: 2026-12-10T03:29:54.428103756Z
 req_type: Bug
 tags:
 - containment
@@ -641,6 +641,19 @@ comments:
   modified_at: 2026-12-10T02:48:46.429360358Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e00-18fc-79c2-a22d-39470a713fb4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7608f8870a7 (PR 5618, round 5)
+    Acceptance evidence: [behavioral-test] kind check: bug_2911_settings_named_directory_stays_writable_in_both_layers (a file inside a directory .claude/settings.fixtures.json is writable under the allow and deny rules, and no denyWrite entry covers it) and bug_2911_fixed_name_of_wrong_kind_refuses_launch (settings.json as a directory, .mcp.json linking to a directory, and hooks as a file each refuse by name). Bounded inventory: bug_2911_discovered_settings_inventory_capped_at_64 (64 files launch, 65 refuse). Multiple roots: bug_2911_every_write_root_spelling_denied_in_both_layers checks both layers for each of two root spellings. Must-fail mutants: processing only the first root fails the multi-root test; dropping discovery fails 3 tests.
+    Gates: bug_2911 10/10 ok; fmt clean; ratchets --only-set ok; structural guards OK; make check-ci-fast 48 gates passed; aida-ci-guards 56 ok; story_1888/story_1728/bug_2911/bug_1929 95 ok.
+    Probe findings: a fail-open path does not exist. A metadata error or dangling link refuses the launch, and a discovered name of the wrong kind is skipped, never granted.
+    Residual risks: the kind check runs once, at launch, and a seat can create a new settings*.json later (only settings.json and settings.local.json are read by Claude Code, and both are always denied). The cap counts per root spelling, so it can refuse early. Bash denyWrite on an absent path is unverified against the real binary (deferred follow-up, finding 4). This round is 108 lines of Rust plus 7 deleted, 8 lines over the +100 cap; the PR total is 310 of 320.
+  created_at: 2026-12-10T03:29:54.428103756Z
+  modified_at: 2026-12-10T03:29:54.428103756Z
+  session_id: 01a25dda3a73
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
