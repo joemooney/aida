@@ -24,12 +24,12 @@ description: |
 
   ## Not part of this
   Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:25:50.456280368Z
+modified_at: 2026-12-10T05:35:59.140087865Z
 req_type: Bug
 tags:
 - codex
@@ -170,6 +170,12 @@ comments:
   modified_at: 2026-12-10T05:25:50.456280368Z
   session_id: 01a25e401e94
   harness_version: codex-cli 0.167.0
+- id: 01a25e73-86a4-7030-9f29-10b03c3fea2b
+  author: aida-publication-done
+  content: Implementer push 939e1ecd4a59 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T05:35:59.140087225Z
+  modified_at: 2026-12-10T05:35:59.140087225Z
+  session_id: 01a25e401e94
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
@@ -201,6 +207,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25e73-86a4-7030-9f29-10a8fb6c84b8
+  author: aida-publication-done
+  timestamp: 2026-12-10T05:35:59.140083246Z
+  session_id: 01a25e401e94
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
