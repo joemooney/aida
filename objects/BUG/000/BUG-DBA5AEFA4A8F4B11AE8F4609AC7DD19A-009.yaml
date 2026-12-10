@@ -34,18 +34,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T18:47:55.495719476Z
+modified_at: 2026-12-10T19:16:34.564245577Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
 - deferred-comment:finding-hash:022ddf9e
 - deferred-comment:finding-hash:0f27f471
+- deferred-comment:finding-hash:1bd8de56
 - deferred-comment:finding-hash:1e447f6b
+- deferred-comment:finding-hash:24b4ef0d
 - deferred-comment:finding-hash:3535cecd
 - deferred-comment:finding-hash:51257320
 - deferred-comment:finding-hash:58040c48
 - deferred-comment:finding-hash:64cb69ef
 - deferred-comment:finding-hash:6a64fe16
+- deferred-comment:finding-hash:73ba6435
+- deferred-comment:finding-hash:75a4b8f3
 - deferred-comment:finding-hash:76d8f475
 - deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:84ced9fd
@@ -53,10 +57,12 @@ tags:
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
+- deferred-comment:finding-hash:a1bf8f6d
 - deferred-comment:finding-hash:aee5ce13
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
+- deferred-comment:finding-hash:c1b6b800
 - deferred-comment:finding-hash:dacb8756
 - deferred-comment:finding-hash:deee94b6
 - deferred-comment:finding-hash:e59e7d60
@@ -2449,6 +2455,78 @@ comments:
   created_at: 2026-12-10T18:47:55.495715436Z
   modified_at: 2026-12-10T18:47:55.495715436Z
   session_id: 01a260f7526a
+- id: 01a26162-cc84-7601-9a5f-e407b8a6473c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73ba6435
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred follow-up 00a2bb32. The signed 'coverage ONLY from a fresh ls-remote' can still be reported incorrectly. If a seat has an extra side commit only in refs/remotes/origin/side and the host still has the same stale tracking ref after origin deletes side, the pre-filter at worktree_lifecycle_gc.rs:515 can excuse it using the host ref. The fresh proof called at line 613 excludes refs/remotes from positive roots at seat_clone.rs:1669-1670. It can report that only M is unpushed even though fresh origin has neither object. Pinned main 251614e16d4 keeps the seat with a generic refusal. Include protected tracking-ref roots in the GC-specific fresh proof and exercise matching stale host and seat refs.
+  created_at: 2026-12-10T19:16:34.564104123Z
+  modified_at: 2026-12-10T19:16:34.564104123Z
+  session_id: 01a2615fc96d
+- id: 01a26162-cc84-7601-9a5f-e418f6d377f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bd8de56
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred follow-up aee5ce13. The signed criterion requires forge::origin_url(main) to be HTTPS GitHub. The raw-config prefix at worktree_lifecycle_gc.rs:606-610 still qualifies a GitHub URL rewritten via insteadOf to GitLab. Fresh Git evidence then comes from the rewritten origin and the terminal lookup resolves the provider independently. With both parents advertised and a closed GitLab MR at the source head, the PR can emit the GitHub-only kept classification. Pinned main 251614e16d4 keeps the seat generically. Bind the check, origin evidence and terminal lookup to the same resolved GitHub repository and give fixtures an independent transport seam.
+  created_at: 2026-12-10T19:16:34.564140373Z
+  modified_at: 2026-12-10T19:16:34.564140373Z
+  session_id: 01a2615fc96d
+- id: 01a26162-cc84-7601-9a5f-e423917888c5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1bf8f6d
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred follow-up deee94b6. The signed rule requires a terminal PR at P_source. worktree_lifecycle_gc.rs:615 assumes parent one is the source. For a clean merge made with main checked out, then placed on the feature ref, the true source can be parent two. Even with fresh coverage of both parents and a closed PR at parent two, the probe queries parent one. A historical terminal row at parent one can also satisfy this wrong query. Pinned main 251614e16d4 keeps the seat generically. Bind the source to branch and forge evidence, or explicitly constrain and verify the supported orientation, with a reversed-parent case.
+  created_at: 2026-12-10T19:16:34.564164626Z
+  modified_at: 2026-12-10T19:16:34.564164626Z
+  session_id: 01a2615fc96d
+- id: 01a26162-cc84-7601-9a5f-e4334daaa0d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75a4b8f3
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred follow-up ea937b6f. The signed report specifies optional string M, and the PR claims omission from other rows. Candidate.merge is an array, set at worktree_lifecycle_gc.rs:518 before the terminal-PR, holder and mount checks. An open PR or mounted seat serializes merge=[M,P_source] on the refusal row, behavior the new fixture explicitly expects. Pinned main 251614e16d4 has no merge field. Keep the proof local until all reporting gates pass and publish the signed field shape.
+  created_at: 2026-12-10T19:16:34.564187765Z
+  modified_at: 2026-12-10T19:16:34.564187765Z
+  session_id: 01a2615fc96d
+- id: 01a26162-cc84-7601-9a5f-e441f33b0f6c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:24b4ef0d
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred follow-up 1e447f6b. worktree_lifecycle_gc.rs:612 treats all symlink_metadata errors as absent metadata. If stat fails with EACCES or EIO, GC can issue the ordinary positive kept report despite the unresolved linked-worktree check. Pinned main 251614e16d4 retains the clone with a generic diagnostic. Accept only NotFound as absence and preserve genuine inspection errors before using this proof for removal.
+  created_at: 2026-12-10T19:16:34.564215281Z
+  modified_at: 2026-12-10T19:16:34.564215281Z
+  session_id: 01a2615fc96d
+- id: 01a26162-cc84-7601-9a5f-e4576a42e334
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1b6b800
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    Deferred editorial follow-up. The PR title still says GC removes the clone after salvage and fresh proof, and the first commit subject repeats that claim. The body and the unconditional kept branch at worktree_lifecycle_gc.rs:561-571 establish that this slice only reports those clones. Use a title that describes inspection and retention while preserving (Refs BUG-2868), with the advisor's agreement given the original brief title.
+  created_at: 2026-12-10T19:16:34.564244730Z
+  modified_at: 2026-12-10T19:16:34.564244730Z
+  session_id: 01a2615fc96d
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
