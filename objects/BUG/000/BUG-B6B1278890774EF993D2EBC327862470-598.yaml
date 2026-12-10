@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-10T15:20:42.095201366Z
+modified_at: 2026-12-10T15:21:19.464607205Z
 req_type: Bug
 tags:
 - adoption
@@ -1313,6 +1313,13 @@ comments:
   created_at: 2026-12-10T15:20:42.095201366Z
   modified_at: 2026-12-10T15:20:42.095201366Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2608b-6c29-7413-bdd1-fe8ed015392c
+  author: joe
+  content: 'Closed by product seat on ADVISOR RULING 2026-12-10 08:20 MST: AC1 (as reworded by Joe''s design B, 12-07 23:30), AC2 and AC3 met on main (PR 5321, 5451, 5473, 5483, 5552 8d88d0186a4; gate/mandate_gates.rs committed_tip ~337-368, committed_ref_note ~83-97; tests bug_2841_* in gate/tests/story_1700_drive_mandate_tests.rs ~2589, ~2646). Follow-ups kept as comments, no gate slice: (a) display cache keyed on the operator file mtime; (b) canonical key plus symlink alias gives no correction line; (c) branch_proposal can propose a deleted tracking branch.'
+  created_at: 2026-12-10T15:21:19.464607205Z
+  modified_at: 2026-12-10T15:21:19.464607205Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
