@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T06:15:55.065749369Z
+modified_at: 2026-12-10T06:43:14.556726735Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -725,6 +725,21 @@ comments:
   modified_at: 2026-12-10T04:37:36.231431404Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25eb1-1b8a-7b93-a409-140dcb279232
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ee479d12c0a, its merge-base diff against origin/main, and the native worktree changes intended for the host commit.
+
+    AC2 (s3a archive slice): [evidence: behavioral-test] The bounded Finder bundle watchdog uses the running test's executable argument. Its fixture loads the singly linked bundle, creates a second link, and requires the loader's hard-link refusal. The archive regression drives a mock GitLab PR review with a tracked *.sarif rule. A competing bundle leaf must preserve exit 4 and the comment; three valid sub-4 MiB responses whose escaped archive exceeds 16 MiB must preserve exit 0 and the comment. The regression checks the warnings and the untracked-file list.
+
+    Deep-pass: SARIF and Finder targets share the same stem and local exclude policy. The bundle's independent ignore check keeps a failure in that optional check from masking the review. Empty captures skip the sidecar; over-cap or colliding writes warn before the existing comment and exit gates. Both existing Rust guard groups and the strengthened loader fixture passed in the first lane snapshot. That snapshot exposed a stale PR-head fixture, corrected in the final worktree. Formatting, ratchet selection (388 tests), and seven structural guard tests passed. The final Rust snapshot, CI guard retry, FAST gate, and hard-link mutation validation remain publication checks.
+
+    Deferred by the advisor: nested provenance strictness and nonempty loader batch/stream fixtures. Challenger-only resume remains outside s3a.
+  created_at: 2026-12-10T06:43:14.556726735Z
+  modified_at: 2026-12-10T06:43:14.556726735Z
+  session_id: 01a25e97c91f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
