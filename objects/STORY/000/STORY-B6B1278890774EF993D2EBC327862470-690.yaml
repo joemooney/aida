@@ -9,12 +9,12 @@ description: |
   1. (F4) Seat mail keeps cohort and queued ownership after the sending worktree retires. Seat addresses are delivery-bearing keys in ResolvedAudience, so retained-sidecar discovery and missing-sidecar fail-closed treat them like role keys. Regressions cover retirement and a missing sidecar.
   2. (F6) MCP `send_message` records `from_seat` through the shared sender-seat resolver (AIDA_ROTATION_SEAT). A fixture covers an MCP send, then sender rotation, then a CLI reply delivered to the seat.
   3. (Stretch, F7) Thread and history views show the durable sender seat or role and the vendor, recorded at send time, including after the sender rotates or exits. Includes an output fixture.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T09:34:43.658559929Z
+modified_at: 2026-12-10T09:38:36.238742810Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -340,6 +340,13 @@ comments:
   created_at: 2026-12-10T09:34:43.912282928Z
   modified_at: 2026-12-10T09:34:43.912282928Z
   session_id: 01a25f4a5bcd
+- id: 01a25f51-a64e-7c73-9d88-ab39dd5be1df
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR-5633 at 16f187302088c66a733e19e475899fda16ed3e83. Reviewed all 10 files in the merge-base diff against 9da289ee5505797452c925c4006a8e07be970b05. Trusted default branch pinned at 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e. The PR is four commits behind its target, integration at c065057285516e05a1939efa3cc65829a29744e2. The intervening commits do not touch the source or fixtures on which these findings depend. FAST gates and merge-hold-gate passed at the reviewed head, and FAST compile was still running at review time. Used source and existing evidence. No local Cargo or test/build commands were run. The advisor-approved earlier F4 and F6 slices are already in the base, and this PR is the F7 closeout, so all three worksheet rows apply.. No triage reason was given.'
+  created_at: 2026-12-10T09:38:36.238734720Z
+  modified_at: 2026-12-10T09:38:36.238734720Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
@@ -432,6 +439,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25f51-a64e-7c73-9d88-ab236940b843
+  author: joe
+  timestamp: 2026-12-10T09:38:36.238709635Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 5652ea465a222e7d3ade2cadb967ddd30a6b6b44
@@ -442,18 +458,3 @@ filed_at:
   vendor: claude
   session: 01a1d544-f5ad-79c2-97f9-6fbd19ddbd45
   harness_version: 2.1.323 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR-5633 at 16f187302088c66a733e19e475899fda16ed3e83. Reviewed all 10 files in the merge-base diff against 9da289ee5505797452c925c4006a8e07be970b05. Trusted default branch pinned at 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e. The PR is four commits behind its target, integration at c065057285516e05a1939efa3cc65829a29744e2. The intervening commits do not touch the source or fixtures on which these findings depend. FAST gates and merge-hold-gate passed at the reviewed head, and FAST compile was still running at review time. Used source and existing evidence. No local Cargo or test/build commands were run. The advisor-approved earlier F4 and F6 slices are already in the base, and this PR is the F7 closeout, so all three worksheet rows apply.
-
-    STORY-b6b1278890774ef993d2ebc327862470-690.ac6f0744 (F4): verified by the landed fixture `cargo test -p aida-cli-lib story2767_retired_sender_preserves_seat_delivery_ownership` (aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1557). It retires the sending worktree, exercises retained sidecars and separate cohort/binding reads for the original and successor, and verifies missing-sidecar refusal. The current diff adds no direct F4 criterion trace.
-    STORY-b6b1278890774ef993d2ebc327862470-690.ac44353b (F6): verified by the landed fixture `cargo test -p aida-cli-lib story2767_mcp_sender_seat_routes_cli_reply_to_successor` (aida-cli-lib/src/tests/mcp_tests.rs:2039) and the served-project registry and stale-env fixtures beside it. An MCP send is followed by registry rotation, a CLI reply without --to, and confirmation of the reply in the successor's own-seat inbox. The shared resolver's verified-project rule implements the Dec 7 advisor ruling. The current diff adds no direct F6 criterion trace.
-    STORY-b6b1278890774ef993d2ebc327862470-690.ace07e61 (F7): unverified. The existing lane result j20261210T084645557-2-0 for `cargo test -p aida-cli-lib story_2767_thread_renders_send_time_provenance` and the reported formatter mutation failure support the normal CLI path. The fixture sends real mail, switches to a different reader environment and checks the shared line formatter. Source confirms that both Thread and inbox history call it. That evidence leaves the concrete near-cap and mixed-version durability failures below.
-
-    Both the forge title and the sole PR commit subject end in (STORY-2767). The current spec status is Done. F7 must be satisfied before completion. For a partial resubmission, use (Refs STORY-2767) on both and ask the advisor to return the spec to In Progress before landing under BUG-2696.
-  recovery_hint: address the review findings, move STORY-2767 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-10T09:34:43.658559929Z
