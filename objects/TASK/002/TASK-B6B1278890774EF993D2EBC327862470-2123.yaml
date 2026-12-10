@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-10T21:25:10.550757351Z
+modified_at: 2026-12-10T21:30:19.797248736Z
 req_type: Task
 tags:
 - decomposed
@@ -221,6 +221,13 @@ comments:
   created_at: 2026-12-10T21:25:10.550757351Z
   modified_at: 2026-12-10T21:25:10.550757351Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-4227-7631-a67b-18a804ac38c6
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: COMPLETE. Delivered by PR 5278; the growth warning has fired live here today. Product files ONE follow-up task for the five faults named in the triage comment, because a malformed history file that blocks later samples is a real fault.'
+  created_at: 2026-12-10T21:30:19.797248736Z
+  modified_at: 2026-12-10T21:30:19.797248736Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
