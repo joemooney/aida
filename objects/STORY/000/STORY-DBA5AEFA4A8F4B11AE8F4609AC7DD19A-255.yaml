@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T17:26:39.840216038Z
-modified_at: 2026-12-10T19:05:58.148224957Z
+modified_at: 2026-12-10T19:08:07.704955242Z
 req_type: Story
 relationships:
 - rel_type:
@@ -33,11 +33,11 @@ relationships:
   created_at: 2026-12-10T17:27:28.806379082Z
   created_by: dirtlab
 comments:
-- id: 01a26159-1684-7731-a94b-390178a1ccb0
+- id: 01a2615b-1099-7591-a8d5-ce6149bcc474
   author: aida-auto-bump
   content: 'Auto-completed: PR #5664 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-10T19:05:58.148446490Z
-  modified_at: 2026-12-10T19:05:58.148446490Z
+  created_at: 2026-12-10T19:08:07.705158611Z
+  modified_at: 2026-12-10T19:08:07.705158611Z
 history:
 - id: 01a260fe-ffd0-7193-8ad8-29fbeb884f74
   author: dirtlab
@@ -48,9 +48,9 @@ history:
   author: joe
   timestamp: 2026-12-10T17:28:46.621766971Z
   changes: []
-- id: 01a26159-1684-7731-a94b-3919b82f1058
+- id: 01a2615b-1099-7591-a8d5-ce7081481bdb
   author: aida-auto-bump
-  timestamp: 2026-12-10T19:05:58.148451719Z
+  timestamp: 2026-12-10T19:08:07.705164038Z
   changes:
   - field_name: status
     old_value: Draft
@@ -64,4 +64,4 @@ filed_at:
   session: 01a260af0df2
 implementation_info:
   implemented: false
-  completed_at: 2026-12-10T19:05:58.148445002Z
+  completed_at: 2026-12-10T19:08:07.705157210Z
