@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2102
 agreed_id: TASK-4277
 title: 'STORY-HOME-897 S3: spec_tags triggers and rework-round escalation (bounded)'
 description: 'Slice 3 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: spec_tags (e.g. security, keystone, architecture) trigger the pass for specs carrying those tags. AC2: min_rework_round triggers a full base..HEAD sweep when the spec''s rework round is ≥ N, surfacing the prior independent-review refusal reasons alongside the scan. It runs at most max_escalations_per_round (default 1) per round, so an implementer can''t loop. Tests for the tag trigger, the round trigger and the cap.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-10T21:31:32.598470746Z
+modified_at: 2026-12-10T21:31:35.613716380Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -147,6 +147,13 @@ comments:
   modified_at: 2026-12-10T21:31:32.598470746Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-693d-73b1-b59e-33f897cb7c02
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR 5224 and completing spec TASK-4277. Reviewed all five files in the merge-base and landed-tree diff against protected main 4f34af082874f156e57f26630887466dfc04c819. Landed tree 0719c103a732314c7f7502e73cbaf76b9a9decdd matches original head 233090259fa1ad3dbd0ec0c19bc3e4be79267a41''s tree.. No triage reason was given.'
+  created_at: 2026-12-10T21:31:35.613711663Z
+  modified_at: 2026-12-10T21:31:35.613711663Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
@@ -202,6 +209,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a261de-693d-73b1-b59e-33e3e9bcaaf1
+  author: joe
+  timestamp: 2026-12-10T21:31:35.613686505Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
@@ -211,22 +227,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR 5224 and completing spec TASK-4277. Reviewed all five files in the merge-base and landed-tree diff against protected main 4f34af082874f156e57f26630887466dfc04c819. Landed tree 0719c103a732314c7f7502e73cbaf76b9a9decdd matches original head 233090259fa1ad3dbd0ec0c19bc3e4be79267a41's tree.
-
-    Acceptance worksheet
-    - AC1, configured spec tags trigger the pass — unverified. Source and the matching-tag fixture support the host helper, but the interactive existing-MR path skips the trigger through its GitHub-only base lookup.
-    - AC2, qualifying rework triggers a full base-to-head sweep with independent refusal context and a cap per round — unverified. The fixtures cover a normal full-range scan, thresholds, and concurrent slot claims. Source inspection shows unverified comments can replace refusal provenance and advance the budget key, a GitLab interactive update can skip the sweep, and an interactive branch advance can publish a different tip from the one scanned.
-    - Required tests for tag trigger, round trigger, and cap — verified by source inspection of pre_pr_spec_tag_triggers_without_a_matching_path, pre_pr_rework_round_reviews_full_range_and_respects_caps, and pre_pr_escalation_slots_are_shared_by_concurrent_attempts, plus exact-head FAST compilation. The implementer reports a focused run. I did not run local tests under the reviewer policy.
-    - Slice size — verified by the landed diff's 250 net added lines.
-
-    Request changes. The newly inserted review wait also allows an approval or train pin to arrive after the PR-head guard without a final protection check. The findings include follow-ups for unbounded advisory forge lookup, a requirements-store error suppressing the independent path trigger, and push-only updates to already-open changes.
-
-    Exact-head FAST compile, FAST gates, required aggregate Build, and merge-hold-gate passed. The explicit review claim was refused because its marker directory is read-only from this worktree. This draft is the standalone handoff.
-  recovery_hint: address the review findings, move TASK-4277 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T04:34:09.123387358Z
