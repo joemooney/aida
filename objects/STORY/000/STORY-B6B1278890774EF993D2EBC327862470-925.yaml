@@ -17,12 +17,12 @@ description: |-
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench`.
   - Independent small slice (<200 lines) touching `review_ui.rs` + `review_workbench.html`.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:01:53.025124217Z
+modified_at: 2026-12-10T07:02:05.792100736Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -190,6 +190,12 @@ comments:
   created_at: 2026-12-10T07:01:53.025120660Z
   modified_at: 2026-12-10T07:01:53.025120660Z
   session_id: 01a25ebf46f4
+- id: 01a25ec2-5e00-7c71-8d89-52ae55cdc34b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-10T07:02:06.080925835Z
+  modified_at: 2026-12-10T07:02:06.080925835Z
+  session_id: 01a25ebf46f4
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
@@ -236,6 +242,14 @@ history:
   timestamp: 2026-12-10T06:56:06.821461158Z
   session_id: 01a25e933571
   changes: []
+- id: 01a25ec2-5e00-7c71-8d89-5296b792e277
+  author: aida-orchestrator
+  timestamp: 2026-12-10T07:02:06.080920416Z
+  session_id: 01a25ebf46f4
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
@@ -244,3 +258,19 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 29535c05060
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES. Round 1 completing review for STORY-3625 (origin STORY-b6b1278890774ef993d2ebc327862470-925).
+    STORY-b6b1278890774ef993d2ebc327862470-925.AC1 unverified. The changed Rust fixture verifies the encoded # filename, coordinates, message, exclusions and traversal. Decoding followed by trimming can silently substitute a different repo-relative filename.
+    STORY-b6b1278890774ef993d2ebc327862470-925.AC2 unverified. The Node fixture verifies a delayed file response, scrolling and highlighting, and the editor routes for an out-of-hunk line and an unchanged file. The decoded filename alias from AC1 makes the related chip jump to the wrong file.
+    STORY-b6b1278890774ef993d2ebc327862470-925.AC3 unverified. The Rust fixture checks extraction, exclusion and traversal and asserts that the URI appears in the exported array. Its export assertion does not check coordinates or message preservation.
+    All three criteria listed as untraced were checked against the actual diff. Both fixture files contain story-traced evidence, with the uncovered scenarios above. The completing title and sole commit subject were checked at the reviewed head. AIDA reports Done, so an incomplete Refs-only revision also needs the advisor to return the spec to In Progress before landing.
+    Reviewed the complete landed diff from pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 to tree 5e43c0acd9286e7bb989fe0a15bd02761f926353 and attributed findings to the PR commit via the merge base. The one-commit base advance changes containment files outside all three PR files. No finding depends on that base change.
+    Exact-head CI was pending at review time and showed no failed jobs. The PR reports passing focused runs and also records a targeted host job exit 101 without its logs. The findings are based on source and fixture inspection. No local test/build commands were run.
+    Blocking findings are Full PR Diff losing its selected path, unittest failing when Node is absent, and premature completion. Additional findings cover filename identity, export assertion coverage and the Done status of a partial publication.
+  recovery_hint: address the review findings, move STORY-3625 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-10T07:02:05.792100736Z
