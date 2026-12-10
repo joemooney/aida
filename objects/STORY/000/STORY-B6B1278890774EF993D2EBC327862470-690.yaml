@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T09:39:22.025429538Z
+modified_at: 2026-12-10T09:39:25.228357703Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -359,6 +359,27 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-10 03:00: brief-STORY-2767-F7-r1.md 13ad5280ee54 SIGNED (the one fix round for #5633; codex, integration track, cap 120; normal slot or slot 4).'
   created_at: 2026-12-10T09:39:05.516418565Z
   modified_at: 2026-12-10T09:39:05.516418565Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f52-64e3-7c33-bd3b-cd9c07b329bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2767):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 16f187302088
+    Recorded: 2026-12-10T09:34:24.560958640+00:00
+    Findings:
+    1. aida-core/src/mailbox.rs:40–84 breaks the Rust contract for the public Message::from_source field in the documented aida_core::mailbox surface (docs/internal/api/aida-core.md, Tier 2). At trusted main 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e and the PR merge base 9da289ee5505797452c925c4006a8e07be970b05, a caller can take the Copy enum from &Message and exhaustively match its variants, or deserialize the standalone SenderSource from the JSON token "agent_name". This patch replaces the enum with a non-Copy struct with a private discriminant and map serde representation. Moving msg.from_source from a shared reference and exhaustive variant matches now fail to compile, and the old standalone JSON token is refused. Preserve SenderSource as an enum with its existing serde contract and store vendor separately in the Message envelope.
+    2. F7 ace07e61 promises that thread and history show the vendor recorded at send time. For a Codex sender and a body file sized so the prior pretty-encoded envelope is 10 bytes below the 1 MiB read cap, adding the normal from_vendor field crosses the cap. The new branch at aida-core/src/mailbox.rs:1259–1262 drops the vendor, completes the send normally, and both views omit the vendor after the sender exits. Trusted main 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e reads this size of message but has no vendor feature, so this is a miss of this PR's acceptance. Preserve both vendor and existing session attribution within the bound where possible, for example by trying compact JSON before dropping metadata. Cover the accepted near-limit case.
+    3. F7 ace07e61 promises durable send-time vendor in history after the sender exits. A new writer can sync a Codex message and retire, leaving canonical mail as the sole usable replica. An operator still running the merge-base binary can archive that message and sync. Its Message ignores from_vendor, and the higher archive state replaces canonical JSON (aida-cli-lib/src/mailbox_cmd.rs:1185 and mailbox_store.rs:279–287). The new merge logic at aida-core/src/mailbox_logical.rs:2948–2952 only fills from an extant rich replica, so a new reader of the archived inbox sees the seat but loses the Codex vendor. Use a durability mechanism that survives supported older state writers, or explicitly scope mixed-version state writes out of the claimed guarantee. Add a canonical-only archive round-trip fixture if supporting this case. The pinned main has the legacy rewrite but lacks the vendor field.
+    4. Both the PR title and the only PR commit subject at 16f187302088c66a733e19e475899fda16ed3e83 carry (STORY-2767) even though F7 remains unmet. Fix the F7 gaps before completing, or give both the PR title and commit subjects (Refs STORY-2767) for a partial publication. This is the completion-trailer protection, independent of the severity of the F7 features themselves.
+    5. If resubmitting as Refs with F7 still open, the advisor should return STORY-2767 from Done to In Progress before landing. The current aida show result is Done, and the BUG-2696 Refs landing reconciliation can complete a Done spec (aida-cli-lib/src/db_reconcile.rs:2542).
+    6. The supplied untraced F4 criterion ac6f0744 has behavioral coverage in the landed retirement and missing-sidecar fixture, but this completing diff carries no criterion-level trace from that fixture. Connect the existing fixture at aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1557 to ac6f0744 so review discovery reports the existing coverage.
+    7. The supplied untraced F6 criterion ac44353b has behavioral coverage in the landed MCP-to-CLI rotation fixture, but this completing diff adds no criterion-level trace. Link the existing fixture at aida-cli-lib/src/tests/mcp_tests.rs:2039 to ac44353b. The change to the neighboring MCP vendor writer also has no assertion for the vendor recorded from the served project.
+    8. For F7 ace07e61, the new fixture at aida-cli-lib/src/mailbox_cmd.rs:3176 calls core thread selection and the line formatter directly. It cannot detect the history or Thread CLI dispatch ceasing to include provenance, and the seatless case sets no vendor, so it cannot assert that role fallback and vendor are shown together. Link the fixture directly to ace07e61 and add CLI output evidence for thread and history, including a seatless sender with a known vendor.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T09:39:25.027165966Z
+  modified_at: 2026-12-10T09:39:25.027165966Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
