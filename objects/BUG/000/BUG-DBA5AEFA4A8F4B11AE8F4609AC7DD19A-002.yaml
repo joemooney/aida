@@ -8,11 +8,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T14:19:43.815888952Z
-modified_at: 2026-12-06T14:19:43.815888952Z
+modified_at: 2026-12-10T22:03:34.222567425Z
 req_type: Bug
 tags:
 - from-implementer:TASK-4301
 - kind:bug-spotted
+comments:
+- id: 01a261fb-b0b3-7ec1-8405-e6293e4e536c
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: cannot happen any more: releases have one Linux file since PR 5296.'
+  created_at: 2026-12-10T22:03:34.222567425Z
+  modified_at: 2026-12-10T22:03:34.222567425Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24c6b-2a94-7210-91ee-6f830b2b903d
   author: joe
