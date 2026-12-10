@@ -34,6 +34,7 @@ tags:
 - agent-new
 - deferred-comment:finding-hash:57d1e2fc
 - deferred-comment:finding-hash:cd5beeee
+- deferred-comment:finding-hash:e42fddc8
 - ux
 comments:
 - id: 01a25886-3f42-7050-b38e-eea406c7c3df
@@ -206,6 +207,18 @@ comments:
   modified_at: 2026-12-10T14:49:06.742215218Z
   session_id: 01a2603cb972
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26072-940f-77a3-bff5-31c8fe869e94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e42fddc8
+
+    from-review:PR-5653
+    Reviewed sha: 4e3c1df02fbc73a98bcae55f1ab9ab16d44612fe
+
+    Deferred follow-up (STORY-3801 AC1, test-gap, not gate/authority code): installed_vendor_rows in aida-cli-lib/src/vendors/vendor_question.rs:61 has no test. Nothing checks that `[agents] enabled` takes precedence over the not-on-PATH reason, or the executable lookup through profile(v).executable (for example antigravity's binary name). pick_vendor_interactively (agent_launch.rs:1177) also has no test for Esc cancel or for the default sitting at index 0. The pure decide_vendor tests cover the decision itself. A PATH-fixture test for installed_vendor_rows would close the gap.
+  created_at: 2026-12-10T14:54:11.471052899Z
+  modified_at: 2026-12-10T14:54:11.471052899Z
+  session_id: 01a26070e54b
 - id: 01a26074-e5a2-7ca0-8319-8c260d6a3fd2
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3801-vendor-question` at head `4e3c1df02fbc73a98bcae55f1ab9ab16d44612fe`.'
