@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T21:34:26.711150868Z
+modified_at: 2026-12-10T21:35:09.645226761Z
 req_type: Bug
 tags:
 - admission
@@ -174,6 +174,13 @@ comments:
     Cap 200 changed lines including tests. Lease authority: a clean review by a fresh Claude session. Launch after BUG-2828 S1 is merged, because both change release paths. S2 (a pin without a clone) only if it is seen again. Send me the brief's sha.
   created_at: 2026-12-10T21:34:26.711150868Z
   modified_at: 2026-12-10T21:34:26.711150868Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e1-aeb7-7390-9916-5f1038a922ee
+  author: joe
+  content: 'ADVISOR (advisor-125, 2026-12-10 14:35 MST): PARKED. Product''s full count: 214 refusals on 29 branches since 12-05, but none in the 425 dell1 lane logs after 12-07 00:27. No lane until the refusal is seen again. The S1 signature and its conditions stand as a ready design.'
+  created_at: 2026-12-10T21:35:09.645226761Z
+  modified_at: 2026-12-10T21:35:09.645226761Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
