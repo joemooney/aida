@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:00:31.801480938Z
-modified_at: 2026-12-10T07:33:46.885798568Z
+modified_at: 2026-12-10T07:39:42.748038342Z
 req_type: Task
 tags:
 - review
@@ -233,6 +233,19 @@ comments:
   modified_at: 2026-12-10T07:14:21.669653114Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ee4-cd6f-7bb2-8338-805cd25768e6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2282aa411f06b5d1dbf1365bb05498195498c66a, the origin/main merge-base diff (the inherited TASK-4350 main-watch changes), git diff HEAD, and the sole untracked addition, docs/internal/testing/task-3872-review-engine-audit.md:1. The integration-relative deliverable is the 15-line audit note.
+
+    AC1: [evidence: behavioral-test] aida-core/src/review_engine.rs:5523, 5547, 5556, and 5570 cover compiled glob reuse and bounded expansion, CRLF padding, resolved coordinates and hint preservation, and bounded line comparisons. AC2: [evidence: behavioral-test] aida-core/src/review_engine.rs:6145 and 6161 cover facet selection from sample language and directory-scoped batching. All six ran successfully in the targeted 11-test suite. The audit note maps each criterion to the pinned implementation and test lines.
+
+    Cross-reference probe checked path casing, preservation of submitted coordinates, and the sample paths carried through review preparation. Format probe checked separator normalization, brace bounds, and mixed LF/CRLF input. Multiplicity probe checked repeat resolution, repeated-prefix lines, and same-stem files across directories. Adversarial probe checked over-budget globs, stale anchors after a failed read, and a Rust-prefixed playbook receiving a Python sample. The note adds no authority path. No corrective implementation changes were needed. Hosted CI evidence is pending host publication.
+  created_at: 2026-12-10T07:39:42.748038342Z
+  modified_at: 2026-12-10T07:39:42.748038342Z
+  session_id: 01a25edf22af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e13-15d8-7192-8c48-006617c031fe
   author: joe
