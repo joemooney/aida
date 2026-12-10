@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-11-29T20:16:30.179944271Z
+modified_at: 2026-12-10T22:04:35.743097812Z
 req_type: Bug
+comments:
+- id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL, low (the name holds PID and sequence, so it needs a reused PID and a leftover file). Fix about 15 lines: create_new, next number when the name exists, clean up only a file this call created.'
+  created_at: 2026-12-10T22:04:35.743097812Z
+  modified_at: 2026-12-10T22:04:35.743097812Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a22906-8515-7c90-8256-66d37f61e882
   author: joe
