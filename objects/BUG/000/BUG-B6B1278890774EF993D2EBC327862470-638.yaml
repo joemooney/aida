@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-10T13:14:03.224855723Z
+modified_at: 2026-12-10T13:43:37.737778235Z
 req_type: Bug
 tags:
 - codex
@@ -571,6 +571,23 @@ comments:
   modified_at: 2026-12-10T06:29:04.056569267Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26031-fa09-7912-be82-fb05812cc25c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 662deb5380e (git diff origin/main...HEAD; 150 changed lines, mailbox_wake_run.rs + tests only; no notice text or first-notice timing changed).
+
+    - Item 1 (finding 4e6a5787) [evidence: behavioral-test]: role_retry (plus new role_retry_at, role_restore) is cleared only when the role memory is durable (no in-process fallback). The release removes only marks at or before the attempt time, so it is idempotent in process and reapplies after a restart. bug_2909_followup_failed_release_save_survives_restart: injected role-file replacement failure, restart with the original file, the ID announces exactly once.
+    - Item 2 (finding df68684e) [evidence: behavioral-test]: run_once retains role_fallbacks only for threads of active armed rows. bug_2909_followup_retired_thread_drops_its_role_fallback: the retired map is dropped, and the live map still deduplicates.
+    - Item 3 (08:56 deferred 1) [evidence: behavioral-test]: Receipt.role_displaced records marks that a full-memory rotation evicted. A retry restores them, up to the limit. bug_2909_followup_rotation_keeps_displaced_mark_on_retry.
+    - Must-fail: three independent source mutations; each new test failed at its own assertion (tests.rs:1678, 1694, 1720), then passed after the restore.
+    - Probes: 0/1/N retry IDs; a repeated recover merges IDs instead of overwriting them. Legacy ledgers with role_retry and no role_retry_at fall back to the old unconditional release. Corrupt role memory clears the intent as before. No authority, gate or lease code is touched.
+    - Residual risks: (a) if the role file stays unwritable for the whole process lifetime, an ID re-announced in process after the release is announced once more after a restart (this fails toward announcing). (b) A ledger with the new fields cannot be read by an older binary (deny_unknown_fields); the fields are written only while a retry is pending.
+    Gates: targeted mailbox_wake_run 47/47 ok; aida-ci-guards 56 ok; story_1888/1728 80 ok; fmt ok; ratchets --only-set ok; structural guards ok; make check-ci-fast 48 gates passed.
+  created_at: 2026-12-10T13:43:37.737778235Z
+  modified_at: 2026-12-10T13:43:37.737778235Z
+  session_id: 01a26016abb3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25886-3165-7150-b2b6-f8cc4515e07b
   author: joe
