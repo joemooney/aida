@@ -8,12 +8,12 @@ description: |
   On this lane, /bin/sh reaped a short-lived background child before its explicit wait. /proc no longer contained the PID at that point. The probe did not signal a reused PID. It shows that the explicit wait alone does not pin the recorded PID when a server has already exited.
 
   Design cleanup around a handle for the job-owned server. Test both a live unresponsive server and a server that has already exited before cleanup, with evidence that no replacement process receives a signal.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T15:49:33.710838277Z
-modified_at: 2026-12-10T22:42:25.584422671Z
+modified_at: 2026-12-10T22:42:48.004569949Z
 req_type: Bug
 comments:
 - id: 01a261fd-7b63-77c0-98c8-f13c34e757bb
@@ -37,6 +37,15 @@ history:
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2621f-9a44-7d41-b87c-620c973d2435
+  author: joe
+  timestamp: 2026-12-10T22:42:48.004563043Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 69550f8d77
