@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T06:24:58.425203044Z
+modified_at: 2026-12-10T06:28:21.803617670Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1895,6 +1895,13 @@ comments:
   content: 'Advisor ruling: brief-TASK-4367-s1b2.md ded8bd78dabe is binding for TASK-4367 S1b-2 (ADVISOR RULING 2026-12-09 18:32 MST re-slice; advisor 22:20: brief from fresh main, codex, cap 250, no sketch). Scope: burndown run admission row + require before launch gate/drain lock/queue read/startup pull (refusal is PreflightRefusal, nothing parked) + residual pass refreshes and reads ONE store, refusing a store changed since launch before refreshing (PR 5613 finding 2). NOT S1b-3 (post-landing/reconcile roots), never a forced --file. Codex, fresh branch task-4367-s1b2 from main, one commit, (Refs TASK-4367).'
   created_at: 2026-12-10T06:24:58.425203044Z
   modified_at: 2026-12-10T06:24:58.425203044Z
+  session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ea3-7b68-72b0-8dce-0c8d4900d3e4
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1b2.md 900b228ef15f is binding for TASK-4367 S1b-2 (advisor 23:28 no objection + added item 5: a dry-run/preview form of burndown that can reach mandate coverage or a store write verifies the effective CONFIGURED store; only an unused fallback .aida-store may be skipped). SUPERSEDES the ded8bd78dabe ruling. Otherwise unchanged: codex, fresh branch task-4367-s1b2 from main, one commit, cap 250, (Refs TASK-4367).'
+  created_at: 2026-12-10T06:28:21.803617670Z
+  modified_at: 2026-12-10T06:28:21.803617670Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
 history:
