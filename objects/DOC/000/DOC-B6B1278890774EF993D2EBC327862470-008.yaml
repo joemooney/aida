@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:09:48.367646164Z
+modified_at: 2026-12-10T13:19:25.442919304Z
 req_type: Doc
 tags:
 - benchmark
@@ -616,6 +616,15 @@ comments:
   modified_at: 2026-12-10T11:45:18.952709393Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2601b-d103-74b3-b91f-782a627f85fb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 27c8e1017bb; acceptance evidence: [evidence: documentation-inspection] docs/internal/testing/reviewbench-regression-suite.md is the spec body verbatim plus the trace marker, with 43 sanitising text replacements (work machine/home -> second/reference machine; private /home path -> $AIDA_BENCH_DIR placeholder; blind-panel roster path renamed; 'corporate' wording made generic). Commands, flags, SHAs, scores, fingerprints and sealed-identity rules are unchanged. The brief's sanitisation grep leaves only $HOME placeholders; gitlab.joemooney.com is kept per the ruling. make check-ci-fast rc=0 (48 gates). Residual risk: the 'gpt-6.1-terra-aws' judge-model id in Step 8d is kept as-is because it is a model name and names no employer.
+  created_at: 2026-12-10T13:19:25.442919304Z
+  modified_at: 2026-12-10T13:19:25.442919304Z
+  session_id: 01a26012c181
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
