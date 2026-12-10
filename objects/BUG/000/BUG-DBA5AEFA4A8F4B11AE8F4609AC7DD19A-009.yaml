@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T15:00:58.125978039Z
+modified_at: 2026-12-10T16:08:05.694436308Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2249,6 +2249,18 @@ comments:
     A reference merge (commit e0c4acccb49e, `(Refs BUG-2868)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T15:00:58.125958565Z
   modified_at: 2026-12-10T15:00:58.125958565Z
+- id: 01a260b6-3d3e-72a2-850c-6a62502d8245
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 78cf0540ddc (s7a, branch bug-2868-s7a-merge-gc). FALLBACK per ADVISOR SIGNOFF 2026-12-10 07:09: the full removal path (lock, F0/F1/F2, salvage binding, scratch re-proof) plus the table did not fit under 260 lines, so this publishes ONLY the inspect arm, the report row and tests. Removal is refused: the merge row is never eligible, the reason is 'kept: merge-only GC not enabled; only the clean automatic merge is unpushed (merge M, source P_source)[; note disagrees]; salvage none', and --json carries merge:[M,P_source]. Diff: 253 changed lines (worktree_lifecycle_gc.rs +226/-6, seat_clone.rs +5/-12, session_end.rs +2/-1 for the call site only, plus 1 structural-exclusion line).
+    Acceptance evidence: [evidence: behavioral-test] worktree_lifecycle_gc::tests::bug_2868_merge_only_seat_is_proven_reported_and_kept, 13 rows, green. Must-fails (one source mutation each, restored exactly, all red): proof returns None; seat-local --remotes in origin_missing_commits; list_leases_strict_all->list_leases; origin qualification dropped; merge-tree equality dropped; forge at HEAD instead of P_source; main-objects check dropped; eligibility from the note.
+    Probes: every error on the merge arm bails, so the seat is kept (fail-closed). cat-file -e must exit 1 with empty stderr. The note is read only after the proof. The origin check is the raw remote.origin.url, because get-url expands insteadOf.
+    Residual risks: a seat with count==1 behind a GitHub origin now costs one ls-remote and one sandboxed proof per scan. MERGE_ONLY_PROOF now also refuses a $GIT_DIR/worktrees dir, which affects s7c's session end too (stricter). Remainder (sections 3, 4 a-f and 5, and the removal rows' must-fails) is listed in the PR body.
+  created_at: 2026-12-10T16:08:05.694436308Z
+  modified_at: 2026-12-10T16:08:05.694436308Z
+  session_id: 01a26071e971
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
