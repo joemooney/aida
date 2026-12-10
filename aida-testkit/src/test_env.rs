@@ -297,12 +297,15 @@ fn run_path_isolated_test_output_with_cwd(
     }
     let output = command.output().expect("spawn isolated test");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    // The child's output is captured, so re-emit its skip notices.
+    // The child's output is captured, so re-emit its skip notices. Not with
+    // `eprintln!`: libtest hides that when the parent passes.
+    // trace:BUG-2858 | ai:claude
     for line in String::from_utf8_lossy(&output.stderr)
         .lines()
         .filter(|line| line.starts_with("SKIP"))
     {
-        eprintln!("{line}");
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr(), "{line}");
     }
     assert!(
         output.status.success(),
