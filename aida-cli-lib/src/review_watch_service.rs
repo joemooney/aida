@@ -285,11 +285,22 @@ mod tests {
         assert_eq!(host_refusal(&state), Some("blocked-deputy"));
     }
 
+    // trace:BUG-2858 | ai:claude
+    fn assert_process_bound(grant: &SeatGrant) {
+        assert!(
+            !grant.binding.is_empty() && grant.binding.iter().all(|b| b.starts_with("proc:")),
+            "{:?}",
+            grant.binding
+        );
+    }
+
     // Retiring a controller must not invalidate keys inherited by descendants.
     // trace:STORY-2571 | ai:codex
     #[test]
     fn story2571_retired_controller_key_survives_until_reviews_finish() {
-        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
+        // Without keyctl only the key checks skip; the grants are then bound
+        // to this process alone. trace:BUG-2858 | ai:claude
+        let keyctl = crate::grant_keyring::test_probe::keyctl_present();
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();
@@ -308,11 +319,15 @@ mod tests {
             false,
         )
         .unwrap();
+        if !keyctl {
+            assert_process_bound(&grant);
+            assert_process_bound(&reviewer);
+        }
         let mut state = read(&dir).unwrap().unwrap();
         state.retired_grants.push(grant.id.clone());
         write(&dir, &state).unwrap();
         tick(root, "default", false, &mut None).unwrap();
-        if crate::grant_keyring::available() {
+        if keyctl && crate::grant_keyring::available() {
             for id in [&grant.id, &reviewer.id] {
                 assert!(matches!(
                     crate::grant_keyring::read(id),
@@ -597,7 +612,9 @@ mod tests {
     // trace:STORY-2571 | ai:codex
     #[test]
     fn bug2640_ac230781_retired_cap_reuses_authority_and_admits_unrelated_change() {
-        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
+        // Without keyctl only the key checks skip; the grants are then bound
+        // to this process alone. trace:BUG-2858 | ai:claude
+        let keyctl = crate::grant_keyring::test_probe::keyctl_present();
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();
@@ -632,12 +649,15 @@ mod tests {
                             &parent.subject,
                         )?,
                     };
-                    if crate::grant_keyring::available() {
+                    if keyctl && crate::grant_keyring::available() {
                         assert!(matches!(
                             crate::grant_keyring::read(&grant.id),
                             crate::grant_keyring::KeyRead::Held(_)
                         ));
                         installed_keys += 1;
+                    }
+                    if !keyctl {
+                        assert_process_bound(&grant);
                     }
                     if reviewer.is_none() {
                         reviewer = Some(seat_authority::issue_child_from(
@@ -674,7 +694,7 @@ mod tests {
             assert!(state.retired_grants.len() <= MAX_RETIRED_GRANTS);
             assert!(state.child_grant.is_none());
             for id in &grants {
-                if crate::grant_keyring::available() {
+                if keyctl && crate::grant_keyring::available() {
                     assert!(matches!(
                         crate::grant_keyring::read(id),
                         crate::grant_keyring::KeyRead::Held(_)
@@ -690,7 +710,7 @@ mod tests {
                 Utc::now()
             )
             .is_some());
-            if crate::grant_keyring::available() {
+            if keyctl && crate::grant_keyring::available() {
                 assert!(matches!(
                     crate::grant_keyring::read(&reviewer.id),
                     crate::grant_keyring::KeyRead::Held(_)

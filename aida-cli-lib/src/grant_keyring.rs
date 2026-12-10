@@ -498,44 +498,77 @@ pub(crate) mod test_probe {
     #[cfg(not(unix))]
     const ENOSYS: i32 = i32::MIN;
 
-    /// The skip reason for a probe install's outcome: `Some` only for ENOSYS.
-    pub(crate) fn skip_reason(probe: &Result<(), InstallError>) -> Option<String> {
-        match probe {
-            Err(e) if e.errno == ENOSYS => Some(format!(
-                "this kernel has no session keyring syscalls ({e}); a grant-key test cannot run here"
-            )),
-            _ => None,
+    /// Whether a probe install's outcome means "no keyctl": only ENOSYS does.
+    pub(crate) fn is_enosys(probe: &Result<(), InstallError>) -> bool {
+        matches!(probe, Err(e) if e.errno == ENOSYS)
+    }
+
+    /// The flags of the live containment suites, as their own tests read
+    /// them: a host that sets one must have a working keyring too.
+    pub(crate) fn live_required(get: impl Fn(&str) -> Option<String>) -> bool {
+        [
+            "AIDA_REQUIRE_BWRAP_LIVE",
+            "AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE",
+        ]
+        .iter()
+        .any(|key| get(key).as_deref() == Some("1"))
+    }
+
+    /// The one skip line; in required-live mode the skip is a failure.
+    pub(crate) fn skip_line(test: &str, required: bool) -> String {
+        assert!(
+            !required,
+            "required-live: {test} needs the session keyring: keyctl unavailable (ENOSYS)"
+        );
+        format!("SKIP {test}: keyctl unavailable (ENOSYS)")
+    }
+
+    /// False when the kernel answers the session keyring with ENOSYS, after
+    /// printing the calling test's skip line (or failing it when required).
+    /// A test with checks that need no keyring branches on this; one that
+    /// needs a key throughout uses `skip_without_keyctl!`.
+    pub(crate) fn keyctl_present() -> bool {
+        if !probe_is_enosys() {
+            return true;
         }
+        let thread = std::thread::current();
+        let env = aida_core::exec_context::Environment::capture();
+        let line = skip_line(
+            thread.name().unwrap_or("unnamed test"),
+            live_required(|key| Some(env.get(key)?.to_string_lossy().into_owned())),
+        );
+        // Not `eprintln!`: libtest hides that output when the test passes.
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr(), "{line}");
+        false
     }
 
     /// One probe per test process: install and invalidate a throwaway key on
     /// a short-lived thread, so neither the caller's session keyring nor its
     /// test seams (`FORCE_*`) are touched.
-    pub(crate) fn enosys_skip_reason() -> Option<&'static str> {
-        static REASON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-        REASON
-            .get_or_init(|| {
-                std::thread::spawn(|| {
-                    let id = format!("bug-2858-probe-{}", uuid::Uuid::new_v4());
-                    let probe = super::install(&id, b"-", 1);
-                    super::invalidate(&id);
-                    skip_reason(&probe)
-                })
-                .join()
-                .unwrap_or(None)
+    fn probe_is_enosys() -> bool {
+        static ENOSYS_HOST: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ENOSYS_HOST.get_or_init(|| {
+            std::thread::spawn(|| {
+                let id = format!("bug-2858-probe-{}", uuid::Uuid::new_v4());
+                let probe = super::install(&id, b"-", 1);
+                super::invalidate(&id);
+                is_enosys(&probe)
             })
-            .as_deref()
+            .join()
+            .unwrap_or(false)
+        })
     }
 }
 
-/// BUG-2858: skip the calling test, with a printed reason, when the kernel
-/// answers the session keyring with `ENOSYS`.
+/// BUG-2858: skip the rest of the calling test, with a visible line, when the
+/// kernel answers the session keyring with `ENOSYS`; fail it in required-live
+/// mode. Put it just before the first step that needs a key.
 // trace:BUG-2858 | ai:claude
 #[cfg(test)]
 macro_rules! skip_without_keyctl {
     () => {
-        if let Some(reason) = $crate::grant_keyring::test_probe::enosys_skip_reason() {
-            eprintln!("SKIP: {reason}");
+        if !$crate::grant_keyring::test_probe::keyctl_present() {
             return;
         }
     };
@@ -547,26 +580,41 @@ pub(crate) use skip_without_keyctl;
 mod probe_tests {
     //! BUG-2858: only ENOSYS skips; every other outcome runs the test.
     // trace:BUG-2858 | ai:claude
-    use super::test_probe::skip_reason;
+    use super::test_probe::{is_enosys, live_required, skip_line};
     use super::InstallError;
 
     #[test]
-    fn enosys_skips_with_a_reason() {
-        let why = skip_reason(&Err(InstallError::new(
-            "cannot add the grant key",
-            libc::ENOSYS,
-        )));
-        let errno = format!("errno {}", libc::ENOSYS);
-        assert!(why.is_some_and(|w| w.contains(&errno)));
+    fn only_enosys_skips() {
+        let failed = |errno| Err(InstallError::new("cannot add the grant key", errno));
+        assert!(is_enosys(&failed(libc::ENOSYS)));
+        assert!(!is_enosys(&Ok(())));
+        for errno in [libc::EPERM, libc::EACCES, libc::EDQUOT, libc::ELOOP, 0] {
+            assert!(!is_enosys(&failed(errno)), "errno {errno}");
+        }
     }
 
     #[test]
-    fn other_outcomes_never_skip() {
-        assert_eq!(skip_reason(&Ok(())), None);
-        for errno in [libc::EPERM, libc::EACCES, libc::EDQUOT, libc::ELOOP, 0] {
-            let e = InstallError::new("cannot add the grant key", errno);
-            assert_eq!(skip_reason(&Err(e)), None, "errno {errno}");
-        }
+    fn the_skip_line_names_the_test_and_the_cause() {
+        assert_eq!(
+            skip_line("a::b", false),
+            "SKIP a::b: keyctl unavailable (ENOSYS)"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "required-live: a::b needs the session keyring")]
+    fn required_live_mode_fails_instead_of_skipping() {
+        skip_line("a::b", true);
+    }
+
+    #[test]
+    fn either_live_flag_set_to_one_requires_the_keyring() {
+        let with =
+            |name: &str, value: &str| live_required(|key| (key == name).then(|| value.to_string()));
+        assert!(with("AIDA_REQUIRE_BWRAP_LIVE", "1"));
+        assert!(with("AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE", "1"));
+        assert!(!with("AIDA_REQUIRE_BWRAP_LIVE", "0"));
+        assert!(!with("AIDA_REQUIRE_USERNS", "1"));
     }
 }
 
