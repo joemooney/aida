@@ -1,0 +1,31 @@
+id: 01a26149-1b91-7893-a857-a4609f771f67
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-645
+agreed_id: BUG-2916
+title: CI full-tier shards fail in 33 s on 'Unable to locate package' when apt-get update partly fails; the install step retries nothing
+description: |-
+  Seen twice on 2026-12-10: #5664 run 48605339914 lib-1 (libgtk-3-dev, ripgrep) and promotion #5669 run 48619162667 lib-0 (protobuf-compiler, libxcb-*). 'Install Linux dependencies' in .github/workflows/ci.yml (~line 432) runs ONE apt-get update with Acquire::Retries=1 and 15 s timeouts, then install. apt-get update can exit 0 with failed index fetches (W: Failed to fetch), so install cannot locate packages and the shard dies with exit 100 before any test. Each hit costs a manual rerun and ~30 min of landing time.
+
+  Acceptance:
+  1. The install step retries update+install as a unit (e.g. 3 attempts with backoff) when install exits non-zero, and treats 'Failed to fetch' warnings from update as a failure for retry purposes.
+  2. After the last attempt it fails with a clear ::error:: naming the packages it could not locate.
+  3. The same retry covers the other apt-get blocks in ci.yml (lines ~132 and ~207) or they share one helper.
+  4. No change to the package list, cache keys or the userns/bwrap setup.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T18:48:30.865092399Z
+modified_at: 2026-12-10T18:48:30.865092399Z
+req_type: Bug
+tags:
+- ci
+- track:integration
+filed_at:
+  code_sha: 0c0369891f85330f877585afe99dbf54699eb122
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 72a4eee9531
+  vendor: claude
+  session: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
