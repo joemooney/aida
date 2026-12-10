@@ -93,6 +93,7 @@ pub(crate) fn mail(id: &str, to: &str, ts: i64, urgent: bool) -> Message {
         from_role: None,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     }
 }

@@ -490,6 +490,13 @@ pub struct Message {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[serde(deserialize_with = "decode_session_stamp")]
     pub from_session: Option<String>,
+    /// The sender's vendor (`claude`, `codex`, ...) recorded at send time,
+    /// so views can show it after the sender exits. A malformed value reads
+    /// as `None` rather than hiding the message.
+    // trace:STORY-2767 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(deserialize_with = "decode_vendor")]
+    pub from_vendor: Option<String>,
     /// The seat whose claim this message RELAYS, when the sender is
     /// reproducing another seat's measurement, finding or argument rather
     /// than reporting its own. `None` means the sender asserts the body as
@@ -1222,12 +1229,28 @@ fn sanitize_id(id: &str) -> String {
         .collect()
 }
 
+fn decode_vendor<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(serde_json::Value::deserialize(d)?
+        .as_str()
+        .map(str::to_owned))
+}
+
 pub(crate) const MAX_MESSAGE_BYTES: u64 = 1024 * 1024;
 
 /// Encode a mail file, dropping the optional stamp if the file exceeds the read cap.
 // trace:BUG-2839 | ai:codex
 pub fn encode_message_file(msg: &Message) -> serde_json::Result<String> {
     let json = serde_json::to_string_pretty(msg)?;
+    // trace:STORY-2767 | ai:claude
+    if json.len() as u64 > MAX_MESSAGE_BYTES && msg.from_vendor.is_some() {
+        let compact = serde_json::to_string(msg)?;
+        if compact.len() as u64 <= MAX_MESSAGE_BYTES {
+            return Ok(compact);
+        }
+        let mut without_vendor = msg.clone();
+        without_vendor.from_vendor = None;
+        return encode_message_file(&without_vendor);
+    }
     if json.len() as u64 > MAX_MESSAGE_BYTES && msg.from_session.is_some() {
         let mut unstamped = msg.clone();
         unstamped.from_session = None;
@@ -1523,6 +1546,7 @@ mod tests {
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         }
     }
@@ -2479,6 +2503,30 @@ mod tests {
         // pre-existing record with no such field must deserialize to `None`,
         // not a guessed role.
         assert_eq!(m.from_role, None);
+    }
+
+    // trace:STORY-2767 | ai:claude
+    #[test]
+    fn story_2767_vendor_keeps_sender_source_contract_and_fits_read_cap() {
+        let token: SenderSource = serde_json::from_str("\"agent_name\"").unwrap();
+        assert_eq!(token, SenderSource::AgentName);
+        let old = r#"{"id":"m","thread_id":"m","from":"a","to":{"kind":"broadcast"},
+            "timestamp":1,"body":"hi","from_source":"agent_name"}"#;
+        let m: Message = serde_json::from_str(old).unwrap();
+        assert_eq!(
+            (m.from_source, m.from_vendor),
+            (SenderSource::AgentName, None)
+        );
+        let mut m = msg("m", "m", "a", Recipient::Broadcast, 1);
+        m.from_session = Some(format!("session:{}", "a".repeat(64)));
+        let pretty = serde_json::to_string_pretty(&m).unwrap().len() as u64;
+        m.body = "x".repeat((MAX_MESSAGE_BYTES - pretty - 10) as usize);
+        m.from_vendor = Some("codex".into());
+        let file = encode_message_file(&m).unwrap();
+        assert!(file.len() as u64 <= MAX_MESSAGE_BYTES);
+        let back: Message = serde_json::from_str(&file).unwrap();
+        assert_eq!(back.from_vendor.as_deref(), Some("codex"));
+        assert_eq!(back.from_session, m.from_session);
     }
 
     // trace:BUG-1592 | ai:claude

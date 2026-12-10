@@ -934,6 +934,10 @@ impl MailIdentityFacts {
         self.role.as_deref()
     }
 
+    pub fn into_sender_vendor(self) -> Option<String> {
+        self.own_vendor.or(self.env_vendor)
+    }
+
     /// The named seat this session holds, when it holds one.
     // trace:STORY-2745 | ai:claude
     pub fn seat(&self) -> Option<&str> {

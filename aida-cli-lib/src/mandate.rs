@@ -956,6 +956,7 @@ pub(crate) fn notify_expiry(dir: &Path, root: &Path, state: &MandateState, now: 
             from_role: None,
             from_seat: None,
             from_session: None,
+            from_vendor: None,
             relayed_from: None,
         };
         if crate::mailbox_store::write_message_with_deliveries(root, &message, deliveries.as_ref())

@@ -592,6 +592,7 @@ fn send_mail_notice(project_root: &Path, view: &AgentRegistryView, text: &str) -
         from_role,
         from_seat: None,
         from_session: None,
+        from_vendor: None,
         relayed_from: None,
     };
     crate::mailbox_store::write_message(project_root, &msg)
