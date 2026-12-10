@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T15:49:44.970970561Z
-modified_at: 2026-12-10T06:23:21.223003949Z
+modified_at: 2026-12-10T06:23:30.931610579Z
 req_type: Bug
 tags:
 - ci
@@ -229,6 +229,13 @@ comments:
   created_at: 2026-12-10T06:22:57.067370307Z
   modified_at: 2026-12-10T06:22:57.067370307Z
   session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e9f-0b30-7d41-83dc-7e98409d9c0c
+  author: joe
+  content: 'Advisor 2026-12-09 23:45 MST: COMPLETED without a lane on the integration seat''s evidence: AC1 and AC2 by the tests of #5481 and #5496; AC3 on main CI run 48478832781 (aff3fbc4c07), job lib-1, which restored today''s daily key and fetched 0 B of 41.3 MB of archives.'
+  created_at: 2026-12-10T06:23:30.931610579Z
+  modified_at: 2026-12-10T06:23:30.931610579Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2565a-0c16-7160-a737-6acd5738c2cf
