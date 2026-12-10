@@ -10,12 +10,12 @@ description: |-
   2. If it is real: contained settings deny Edit on <worktree>/.claude/** and <worktree>/.mcp.json (path_deny_rules for each write root), and the sandbox denyWrite covers the same paths for Bash.
   3. Test: the generated contained settings carry both denies for every write root; a must-fail removing them fails.
   Claude lane (codex cyber filter); clean independent review.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T19:34:53.973684912Z
+modified_at: 2026-12-10T20:15:25.182434394Z
 req_type: Bug
 tags:
 - containment
@@ -1326,6 +1326,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26198-abfe-7840-8d31-50fd8e8aedb8
+  author: aida-session-start
+  timestamp: 2026-12-10T20:15:25.182433588Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
   branch: main
