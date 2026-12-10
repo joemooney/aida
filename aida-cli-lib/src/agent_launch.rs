@@ -414,7 +414,22 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 command
             } else {
                 let root = find_main_worktree_root().unwrap_or(std::env::current_dir()?);
-                let vendor = aida_core::agents_config::resolve_default_vendor(&root);
+                let configured = aida_core::agents_config::resolve_default_vendor(&root);
+                // trace:STORY-3801 | ai:codex
+                use crate::vendors::vendor_question as vq;
+                let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+                let rows = tty
+                    .then(|| vq::installed_vendor_rows(&root))
+                    .unwrap_or_default();
+                let vendor = match vq::decide_vendor(None, tty, &rows, configured.as_deref()) {
+                    vq::VendorDecision::Use(vendor) => vendor,
+                    vq::VendorDecision::Ask { options, default } => {
+                        match pick_vendor_interactively(&options, default)? {
+                            Some(token) => Some(token.to_string()),
+                            None => return Ok(()),
+                        }
+                    }
+                };
                 resolved = match vendor {
                     Some(vendor) => agent_new_command_for_type(&vendor).ok_or_else(|| {
                         anyhow::anyhow!("unsupported interactive vendor `{vendor}`")
@@ -1153,6 +1168,31 @@ pub(crate) fn pick_agent_type_interactively() -> Result<Option<AgentNewCommand>>
         Err(inquire::InquireError::OperationCanceled)
         | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
         Err(e) => Err(anyhow::anyhow!("agent-type picker failed: {e}")),
+    }
+}
+
+/// STORY-3801: the vendor question. Blocked vendors are listed with their
+/// reason above the picker and are not offered; Enter takes the default.
+// trace:STORY-3801 | ai:codex
+fn pick_vendor_interactively(
+    options: &[crate::vendors::vendor_question::VendorRow],
+    default: &'static str,
+) -> Result<Option<&'static str>> {
+    for row in options {
+        if let Some(reason) = &row.blocked {
+            eprintln!("  {} cannot start here: {reason}", row.label);
+        }
+    }
+    let startable: Vec<_> = options.iter().filter(|r| r.blocked.is_none()).collect();
+    let message = format!("Which vendor should start? Enter takes {default}:");
+    let labels: Vec<&str> = startable.iter().map(|r| r.label).collect();
+    let select = crate::prompt_select::select(&message, labels)
+        .with_help_message("Use arrow keys to move, Enter to select, Esc to cancel");
+    match select.raw_prompt() {
+        Ok(choice) => Ok(Some(startable[choice.index].token)),
+        Err(inquire::InquireError::OperationCanceled)
+        | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
+        Err(e) => Err(anyhow::anyhow!("vendor picker failed: {e}")),
     }
 }
 
