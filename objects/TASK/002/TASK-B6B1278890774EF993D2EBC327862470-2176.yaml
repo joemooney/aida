@@ -16,17 +16,17 @@ description: |
   Alternative considered: importing a policy module by path. Rejected, because the module's class names and exceptions would become an interface that we cannot test here.
 
   Acceptance:
-  - [ ] With none of the three set, the started commands and their environment are the same as before (test compares them).
-  - [ ] A guard that refuses during a step: the process group is killed, artifacts are collected once, the next step does not run, exit code 1.
-  - [ ] A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
-  - [ ] An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
-  - [ ] ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
+  AC1. With none of the three set, the started commands and their environment are the same as before (test compares them).
+  AC2. A guard that refuses during a step: the process group is killed, artifacts are collected once, the next step does not run, exit code 1.
+  AC3. A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
+  AC4. An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
+  AC5. ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-10T22:58:41.357374569Z
+modified_at: 2026-12-10T22:59:09.865990840Z
 req_type: Task
 tags:
 - ci
@@ -55,6 +55,51 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2622e-95a9-7462-a425-144099619fe7
+  author: joe
+  timestamp: 2026-12-10T22:59:09.865990013Z
+  session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ci/gdma/run-upstream.py runs the steps of the GitHub workflow under GitLab. A deployment with a small disk needs to stop a step that uses too much space, and to fix the cargo debug profile that the steps use. Today it has to patch this file for that, and the patch conflicts with every later change.
+
+      Give the adapter three optional settings, so that a deployment keeps its own policy in its own files. Without them nothing changes.
+
+      SKETCH (needs the advisor's signoff before a brief)
+      1. GDMA_STEP_GUARD: path of an executable inside the repository. While a step runs, the adapter calls it every 30 seconds with the step's process group ID as the only argument, and once before the step starts. Exit code 0 means continue. Any other exit code, a missing or non-executable file, or a call longer than 20 seconds is a refusal: the adapter kills the step's process group, prints the guard's last line of error output, collects the artifacts, runs no further step and ends with exit code 1. A path outside the repository is refused before the first step.
+      2. GDMA_PROFILE_DEBUG: one value that sets CARGO_PROFILE_DEV_DEBUG and CARGO_PROFILE_TEST_DEBUG after the step's own environment, because some steps set their own. Allowed values: none, line-tables-only, limited, full. Anything else is refused before the first step.
+      3. GDMA_RUNNER_TEMP_PARENT: an existing absolute directory in which RUNNER_TEMP is created. Default: target/, as today.
+      The adapter loads no deployment code into its own process: the guard is a separate program. Cache limits, cache deletion and image checks stay with the deployment and do not enter this repository.
+
+      Alternative considered: importing a policy module by path. Rejected, because the module's class names and exceptions would become an interface that we cannot test here.
+
+      Acceptance:
+      - [ ] With none of the three set, the started commands and their environment are the same as before (test compares them).
+      - [ ] A guard that refuses during a step: the process group is killed, artifacts are collected once, the next step does not run, exit code 1.
+      - [ ] A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
+      - [ ] An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
+      - [ ] ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
+    new_value: |
+      ci/gdma/run-upstream.py runs the steps of the GitHub workflow under GitLab. A deployment with a small disk needs to stop a step that uses too much space, and to fix the cargo debug profile that the steps use. Today it has to patch this file for that, and the patch conflicts with every later change.
+
+      Give the adapter three optional settings, so that a deployment keeps its own policy in its own files. Without them nothing changes.
+
+      SKETCH (needs the advisor's signoff before a brief)
+      1. GDMA_STEP_GUARD: path of an executable inside the repository. While a step runs, the adapter calls it every 30 seconds with the step's process group ID as the only argument, and once before the step starts. Exit code 0 means continue. Any other exit code, a missing or non-executable file, or a call longer than 20 seconds is a refusal: the adapter kills the step's process group, prints the guard's last line of error output, collects the artifacts, runs no further step and ends with exit code 1. A path outside the repository is refused before the first step.
+      2. GDMA_PROFILE_DEBUG: one value that sets CARGO_PROFILE_DEV_DEBUG and CARGO_PROFILE_TEST_DEBUG after the step's own environment, because some steps set their own. Allowed values: none, line-tables-only, limited, full. Anything else is refused before the first step.
+      3. GDMA_RUNNER_TEMP_PARENT: an existing absolute directory in which RUNNER_TEMP is created. Default: target/, as today.
+      The adapter loads no deployment code into its own process: the guard is a separate program. Cache limits, cache deletion and image checks stay with the deployment and do not enter this repository.
+
+      Alternative considered: importing a policy module by path. Rejected, because the module's class names and exceptions would become an interface that we cannot test here.
+
+      Acceptance:
+      AC1. With none of the three set, the started commands and their environment are the same as before (test compares them).
+      AC2. A guard that refuses during a step: the process group is killed, artifacts are collected once, the next step does not run, exit code 1.
+      AC3. A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
+      AC4. An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
+      AC5. ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
