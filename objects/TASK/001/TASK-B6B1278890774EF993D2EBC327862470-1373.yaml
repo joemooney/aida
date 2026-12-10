@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-10T21:31:14.431303776Z
+modified_at: 2026-12-10T21:37:51.124071338Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -334,6 +334,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-3883 AC1 FAIL: the new failure file can expose URL credentials, truncate queue evidence that fits on its own, and has no end-to-end coverage of the production CLI emitter. AC2 PASS by source inspection: capped pickup projects retry_exhausted=true and retry_backoff=false, and ordinary reservations omit zero pickup counters with an existing rollover assertion. Exact-head CI was pending at review time and no local tests or builds were run. The pinned head is three commits behind origin/integration; the findings are independent of the newer base commits and the writer inventory.. No triage reason was given.'
   created_at: 2026-12-10T21:31:14.431299482Z
   modified_at: 2026-12-10T21:31:14.431299482Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e4-24f8-7951-b4f1-444c99fbb001
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:37 MST): brief-TASK-3883-f3.md sha256 0696dd291146. Display only: no change to when a retry runs.'
+  created_at: 2026-12-10T21:37:51.124071338Z
+  modified_at: 2026-12-10T21:37:51.124071338Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
