@@ -21,13 +21,17 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-10T20:21:14.442815088Z
+modified_at: 2026-12-10T21:13:39.994164608Z
 req_type: Story
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:4c9ae5d9
+- deferred-comment:finding-hash:5153d18d
 - deferred-comment:finding-hash:55384cbb
 - deferred-comment:finding-hash:56c5b264
 - deferred-comment:finding-hash:701dd711
+- deferred-comment:finding-hash:8e2bf738
+- deferred-comment:finding-hash:8f883147
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
@@ -138,6 +142,54 @@ comments:
   created_at: 2026-12-10T19:42:21.017167258Z
   modified_at: 2026-12-10T19:42:21.017167258Z
   session_id: 01a261779f31
+- id: 01a261cd-fc79-7a22-a97f-bc2388c41c82
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c9ae5d9
+
+    from-review:PR-5679
+    Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
+
+    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted path, package name or version containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. The module has no caller in this PR, so no prompt is affected and behaviour matches main at cb3da0fa79e: this is hardening that must land in or before the slice that injects the section into Finder/Challenger prompts. Neutralise <<< and >>>, map Zl/Zp/Cf to a space, mark truncation, and test each. Already noted on STORY-3758 from PR 5672.
+  created_at: 2026-12-10T21:13:39.193584960Z
+  modified_at: 2026-12-10T21:13:39.193584960Z
+  session_id: 01a261cb93dd
+- id: 01a261cd-fd8b-7af3-9510-b7c0da8ed549
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e2bf738
+
+    from-review:PR-5679
+    Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
+
+    review_lockfile.rs BlobRead::Error (git timeout, bad revision, unreadable object) has no matching NotCheckedReason, and ls_tree_blob_oid returns Ok(None), hence BlobRead::Missing, for a truncated ls-tree row, a symlink or a directory. A caller would have to report those as missing_lockfile or unparseable, which names the wrong cause. They still cannot read as consistent. Add a read-error reason (and one for a non-regular file if wanted) when the checker slice maps BlobRead to a status.
+  created_at: 2026-12-10T21:13:39.467444047Z
+  modified_at: 2026-12-10T21:13:39.467444047Z
+  session_id: 01a261cb93dd
+- id: 01a261cd-fe94-71b3-9a9a-ec8ca4031ef1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f883147
+
+    from-review:PR-5679
+    Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
+
+    Slice scope: the sub-slice note on STORY-3758 (comments[3]) put the review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the unused `pub mod review_lockfile`; the PR body moves the wiring to 1a-2. No advisor answer to the 1a-1/1a-2 split is recorded on the spec. The advisor should confirm the split and that the wiring belongs to 1a-2.
+  created_at: 2026-12-10T21:13:39.732056275Z
+  modified_at: 2026-12-10T21:13:39.732056275Z
+  session_id: 01a261cb93dd
+- id: 01a261cd-ff9a-7d01-9e3d-3caead2930b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5153d18d
+
+    from-review:PR-5679
+    Reviewed sha: 3f313a26cb0c414f034dd21cd378de1785fd923b
+
+    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive or .aida-store path to show that only the lockfile exclusion is bypassed; read_pinned_blob has no test for BlobRead::Error (bad revision) or for BlobRead::Missing on an absent path or directory. The code behaves correctly on inspection.
+  created_at: 2026-12-10T21:13:39.994160404Z
+  modified_at: 2026-12-10T21:13:39.994160404Z
+  session_id: 01a261cb93dd
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
