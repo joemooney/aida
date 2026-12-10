@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-09T23:10:28.774909967Z
+modified_at: 2026-12-10T00:56:26.247110019Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1755,6 +1755,19 @@ comments:
   modified_at: 2026-12-09T22:25:38.878761483Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d73-9787-7203-98ab-1f0060e43d97
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85f5eb15a1a (branch bug-2868-s6p-salvage-first, one commit, 250 changed lines).
+    Acceptance evidence: one table-driven behavioural test, bug_2868_s6p_merge_only_seat_ends_after_salvage_and_recheck, with the cases open/stash/stale/conflict/tag/vtag/write/late/mail. Each negative case asserts that the clone, the lease with its child_grant_id, and an unrevoked grant survive. The mail case asserts main's semantics: lease stamped ending_retained_at, grant revoked (fork b). These mutations fail the test: proof always None (open), no --is-ancestor (stale), merge-tree exit status ignored (conflict), no --contains (vtag), recheck Ok (write), merge-mode outcome routed through main's kept path (lease and grant assertions), skip keep_ending_retained (mail). Two mutations are masked by redundant checks: removing the stash checks (rev-list --all and --contains still refuse any refs/stash) and removing the checkpoint refusal (a slice tag can only sit on HEAD, where --contains refuses it).
+    Probe findings: (1) The sketch's plain rev-list --all would refuse every real seat, because a seat clone carries all of origin's remote-tracking branches. I exclude refs/remotes/* from the extra-commit scan only; the parents are proven by a fresh fetch, --contains and the snapshot still see every ref, and main's own teardown already subtracts --remotes=origin. This is flagged in the PR for the reviewer. (2) Multiplicity: destroy needs exactly one lease naming the clone, else it keeps the clone. (3) Fail-closed: any git, sandbox, timeout or forge failure returns None (keep); a recheck read failure is an Err (settle reopens the retirement and the session returns before the grant revoke).
+    Fixes: the ExecContext ratchet flagged std::env::var in the test; it now uses Environment::capture.
+    Residual risks: the plan line still says 'retain the dirty clone' for a candidate (cosmetic); the refusal message names the salvage directory, not the patch; an Err from remove_checkout after a passing recheck reads 'clone unchanged' although the removal may be partial. The lease is kept either way.
+  created_at: 2026-12-10T00:56:26.247110019Z
+  modified_at: 2026-12-10T00:56:26.247110019Z
+  session_id: 01a25d1260c1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
