@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
 
   aida-cli-lib/src/queue_cmd/work.rs:5542–5546 and :5678–5685 — The typed early disk refusal survives the pull and branch reconciliation unchanged and is applied before the duplicate-claim check at :6501–6509. A pickup can defer a row even if disk space recovered during the pull or the pull revealed that another machine claimed the spec. Recheck disk and duplicate-claim eligibility before persisting the deferral. This is a follow-up under the current review policy.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:27:52.309348085Z
-modified_at: 2026-12-10T21:30:42.288335735Z
+modified_at: 2026-12-10T21:30:46.136367818Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -117,6 +117,13 @@ comments:
   modified_at: 2026-12-10T21:30:42.288335735Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-a7f8-7ff0-8b4e-c5c885d6999c
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: design-fork: PR #5078 merge-only stop rule triggered. In aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1987-1999, main covers an unqueued pickup on a saturated cold-start host while PR #5078 exercises recovery during a simulated pull at lines 2021-2031. The staged production merge in aida-cli-lib/src/queue_cmd/work.rs captures a pre-pull disk refusal at line 5553 and returns that saved error at lines 5685-5692 after sync, before the TASK-3719 recheck at lines 6578-6585. Composing the test helpers cannot preserve both behaviors. The production admission and deferral order needs a decision beyond mechanical merge resolution. The conflicted test file is untouched and publication was not declared.. No triage reason was given.'
+  created_at: 2026-12-10T21:30:46.136360928Z
+  modified_at: 2026-12-10T21:30:46.136360928Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
   author: joe
@@ -206,6 +213,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a261dd-a7f8-7ff0-8b4e-c5b3779e11bd
+  author: joe
+  timestamp: 2026-12-10T21:30:46.136326471Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
@@ -218,8 +234,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 413f156f4eaf98a9800c0f3ce25581fa2661b00e
-attention_reason:
-  category: design-fork
-  detail: 'PR #5078 merge-only stop rule triggered. In aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1987-1999, main covers an unqueued pickup on a saturated cold-start host while PR #5078 exercises recovery during a simulated pull at lines 2021-2031. The staged production merge in aida-cli-lib/src/queue_cmd/work.rs captures a pre-pull disk refusal at line 5553 and returns that saved error at lines 5685-5692 after sync, before the TASK-3719 recheck at lines 6578-6585. Composing the test helpers cannot preserve both behaviors. The production admission and deferral order needs a decision beyond mechanical merge resolution. The conflicted test file is untouched and publication was not declared.'
-  raised_by: implementer
-  raised_at: 2026-12-02T02:10:34.040469684Z
