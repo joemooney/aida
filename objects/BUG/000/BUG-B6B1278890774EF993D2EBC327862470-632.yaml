@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:16.059998989Z
-modified_at: 2026-12-10T04:34:27.530414324Z
+modified_at: 2026-12-10T05:14:56.496375463Z
 req_type: Bug
 tags:
 - area:review-runner
@@ -245,6 +245,24 @@ comments:
   modified_at: 2026-12-10T03:03:54.596544075Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e60-42cc-75d1-9bd5-d13b2aab5d89
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 21811bf5a9b5c991eb70989bdbed74bb6770c72a, with the native lane's pending 157-line diff. The merge-base diff and pre-publication commit list against origin/main were empty. No untracked files.
+
+    - AC1: [evidence: behavioral-test], PASS for the close-out findings. The PATH fixture proves that a trusted installation's leaf refusal outranks an earlier unsafe ancestor refusal (review_runner.rs:2937). The npm fixture compares the complete diagnostic with the canonical package path, mode 0o0644, numeric metadata UID/GID and numeric effective UID (codex_auth.rs:331).
+    - AC2: [evidence: behavioral-test], PASS for the close-out findings. The Workbench checks the confinement allowlist for each field in order (review_ui.rs:3166). The tests cover null, unknown, numeric and unverified primary values, valid primary precedence and two invalid values (review_ui.rs:8045). Explicit agent and custom runner precedence are covered by the same test. The production prepare telemetry builder and archive writer supply the saved SARIF loaded by the resolver (review_prepare.rs:8253 and review_ui.rs:8032).
+    - Deep pass. Both fields use the same registry normalization and allowlist. Checked missing fields, invalid JSON value types, both fields present, and rejected agent names. Checked PATH with an unsafe entry alone, a later trusted success and a later trusted failure. Exact npm text is anchored to filesystem metadata and canonical path spelling. The runner and authentication diffs are test-only, with the original refusal assertion strengthened in its own test. The Workbench continues to reject automatic selection of unverified vendors.
+    - Fixes from self-review. Kept the runner precedence assertion on the distinct leaf refusal and replaced the hand-written archive record with production build and persistence calls. The npm test is in a test-only module, which passes the store-writer inventory. The archive fixture supplies the finder label directly, as permitted by the brief, so it does not exercise live vendor selection.
+    - Negative controls. Restoring the first-raw-value lookup, preferring the unsafe PATH error and shortening the octal mode each triggered its intended assertion in the same run (exit 101, 3 failed). The lane snapshot held the mutations and the worktree was restored.
+
+    Validation on the clean worktree included 3 passing BUG-2901 tests and 48 passing fast gates. The CI guard runs passed 56 source guard tests and 80 gate-path and command-registry tests. Formatting, the 387-test ratchet manifest, 7 structural guard tests and the store-writer inventory passed. Independent review and PR-head CI follow host publication.
+  created_at: 2026-12-10T05:14:56.496375463Z
+  modified_at: 2026-12-10T05:14:56.496375463Z
+  session_id: 01a25e3af9c1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2548d-96af-78d1-8afc-76b1c4f571fa
   author: joe
