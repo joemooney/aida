@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:39:16.585199772Z
-modified_at: 2026-12-08T11:00:24.839592117Z
+modified_at: 2026-12-10T22:04:15.706324792Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -243,6 +243,13 @@ comments:
   modified_at: 2026-12-08T11:00:24.839592117Z
   session_id: 01a25539-4fd3-78e1-a8b7-a5e7d5fdec11
   harness_version: 2.1.339 (Claude Code)
+- id: 01a261fc-5299-7ab0-afdd-d227331d95f9
+  author: joe
+  content: 'Carried 2026-12-10 from BUG-2899 and BUG-2906 (both closed; neither can be reached while the launch sequence has no production caller). Before it is wired in: (1) option values that start with a dash are refused when the next launch is built; (2) the starter passes its own PID and start time before it hands over, and run() compares them, so that a process of the same session that adopts the child earlier is not taken for the starter.'
+  created_at: 2026-12-10T22:04:15.706324792Z
+  modified_at: 2026-12-10T22:04:15.706324792Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a250bd-72e8-7360-97b0-d1ab41a77576
   author: joe
