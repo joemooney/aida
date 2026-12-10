@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
+  position: -2227000
+  added_by: role:implementer
+  note: 'PR-5660 round 2 @7641e68558c: final test-only fixture fix + retitle'
+  added_at: 2026-12-10T19:19:38.082778268Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2587b-96b6-7a22-8b78-a7778ab81d2f
   position: -2226000
   added_by: role:implementer
@@ -25,13 +32,6 @@
   added_by: role:implementer
   note: 'deferred: disk below floor at 2026-12-10T18:23:08Z'
   added_at: 2026-12-10T17:30:17.655636418Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  position: -2222000
-  added_by: role:implementer
-  note: 'PR-5660 CR round 1 @4aad7c171e2 (codex clean review): fix F1-F3 only'
-  added_at: 2026-12-10T16:47:35.289226870Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
