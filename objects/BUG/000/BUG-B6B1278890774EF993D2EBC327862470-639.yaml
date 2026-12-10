@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:47:41.868410640Z
+modified_at: 2026-12-10T05:47:56.396721347Z
 req_type: Bug
 tags:
 - codex
@@ -251,6 +251,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — request changes for BUG-2910. The linked-store regression covers document creation, immediate visibility, and final-ID host persistence. The revised error handling drops recovery guidance on a contained counter-read refusal, and the new counter-write error path lacks a regression. The title and sole commit claim completion while AC5 remains unmet. The spec is Done, so the advisor should return it to In Progress before a partial Refs landing.. No triage reason was given.'
   created_at: 2026-12-10T05:47:41.868405783Z
   modified_at: 2026-12-10T05:47:41.868405783Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e7e-4a6b-7870-917b-2184affa19d6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2910):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 939e1ecd4a59
+    Recorded: 2026-12-10T05:43:20.872738244+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-639.ac885eb1 says ‘If the allocation is refused all the same, the message names what the user can do.’ With a bound non-authoritative linked store, Git writes deferred, and the counter readable by the host but denied to the session, `aida doc add --title Note` fails while reading the counter. `CloneDispenser::contained_state` propagates the permission refusal at aida-core/src/allocation_authority.rs:1405, before either new recovery wrapper. The changed aida-cli-lib/src/doc_cmd.rs:122 now returns the bare allocation error, leaving no usable action. Pinned main aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9 shows the same refusal plus the explicit host-checkout retry at doc_cmd.rs:122–128. Restore an actionable, cause-specific recovery message for the contained read refusal and cover it in the linked fixture without widening permissions.
+    2. BUG-b6b1278890774ef993d2ebc327862470-639.ac885eb1 has an untested changed allocator path at aida-core/src/allocation_authority.rs:1577–1580. The new regression deletes the lock sidecar before both iterations at bug_053_contained_add_tests.rs:241–252, so both fail opening the provider and neither reaches the new next_above error mapping. Keep the existing writable sidecar in a separate authoritative linked-store case while denying writes to the common directory. Opening the provider and acquiring the sidecar can succeed, then atomic staging of the counter fails in dispenser.rs:320–331 and fs_atomic.rs:135–149. Assert that both add commands retain the cause and give the host retry, with counter and store unchanged. Removing only the next_above mapping currently leaves the new tests unaffected. The mapping is new versus pinned main aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9.
+    3. BUG-2910 is still partial while BUG-b6b1278890774ef993d2ebc327862470-639.ac885eb1 is unmet. Both the PR title and the only commit subject at 939e1ecd4a59cd3a378333162d720d50e19ed4c2 use the completing trailer (BUG-2910). Use (Refs BUG-2910) in both and list the open scope in the PR body if shipping a partial slice. If completing instead, fix the remaining criterion before retaining completion credit.
+    4. BUG-b6b1278890774ef993d2ebc327862470-639.ac6f025f names contained Claude and native Codex runs. The new linked fixture runs registered handlers in chmod-based child processes and exercises neither launcher and neither process sandbox. Capture an add with --about, printed final ID and queue notice, and immediate show under each actual vendor posture. The missing vendor evidence predates this PR.
+    5. The new BUG-2370 linked-document cases cover the host half of BUG-b6b1278890774ef993d2ebc327862470-639.ac8ab79f and successful linked persistence in BUG-b6b1278890774ef993d2ebc327862470-639.ac1aebba. They do not exercise concurrent adds, object-write rollback, or the successful no-about edit sequence from BUG-b6b1278890774ef993d2ebc327862470-639.ac7a65b0 on the linked layout. Extend that fixture if those checks are to be covered there. The existing standalone regression exercises all three scenarios.
+    6. The advisor should restore BUG-2910 from Done to In Progress before any partial landing. `aida show BUG-2910` reports Done, and BUG-2696 reconciliation can treat a (Refs BUG-2910) landing as completion while the spec remains Done.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T05:47:44.619095811Z
+  modified_at: 2026-12-10T05:47:44.619095811Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
