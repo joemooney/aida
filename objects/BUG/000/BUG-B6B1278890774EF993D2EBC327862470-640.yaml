@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T00:43:20.223008673Z
+modified_at: 2026-12-10T00:44:57.668017131Z
 req_type: Bug
 tags:
 - containment
@@ -543,6 +543,13 @@ comments:
   created_at: 2026-12-10T00:43:20.223003767Z
   modified_at: 2026-12-10T00:43:20.223003767Z
   session_id: 01a25d1aff54
+- id: 01a25d69-167d-78e3-bf53-18ac9c96e602
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 17:50 MST (advisor): closing #5610 with its branch kept, as ruled 16:14 (r3 was final). The r3 verdict at 755453556a3, recorded 16:55 at the same head the lane finished on, still has two p1 regressions against main 21811bf5a9b. (1) A fixed config path whose canonical target is unrepresentable clears both grant sets, leaving an empty allow list instead of a named refusal. (2) Data-file operands of hooks become denies. Plus stale mutation evidence. ROOT CAUSE: slice 1 tried to infer hook script paths from free-form command words, and every round hit another shape. RE-SCOPE: s1'' = FIXED PATHS ONLY (cap 200, Claude opus, fresh branch from main, sketch-free because it is a strict subset of signed work). Deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets. Any target that cannot be expressed as a rule is a NAMED REFUSAL of the launch, never a silent change to the grant sets: assert that the allow list is unchanged for an unrelated src/ edit. No hook-command parsing at all. Must-fails: one per fixed path, one for canonical-vs-alias, one for the refusal. Then slice 2 (closed grammar, signed 16:08) adds hook-script denies on top, built on s1'', and slice 3 (identity pinning) follows. The salvage branch and #5610''s branch stay for reference.'
+  created_at: 2026-12-10T00:44:57.668017131Z
+  modified_at: 2026-12-10T00:44:57.668017131Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
