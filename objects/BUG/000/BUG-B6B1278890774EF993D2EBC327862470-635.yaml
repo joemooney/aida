@@ -17,13 +17,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-09T23:59:26.026917090Z
+modified_at: 2026-12-10T00:02:20.111950473Z
 req_type: Bug
 tags:
 - area:review-engine
 - deferred-comment:finding-hash:0c015d7d
 - deferred-comment:finding-hash:167ec257
 - deferred-comment:finding-hash:20ee8928
+- deferred-comment:finding-hash:283fd4ec
 - deferred-comment:finding-hash:29d5c0a8
 - deferred-comment:finding-hash:31ccef8f
 - deferred-comment:finding-hash:3f4e3bde
@@ -551,6 +552,18 @@ comments:
   modified_at: 2026-12-09T23:59:11.269320477Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d42-0f4f-7652-b87a-bc765301924c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:283fd4ec
+
+    from-review:PR-5615
+    Reviewed sha: 9022a99cf0e1595529b49662fddef7df761c1841
+
+    aida-cli-lib/src/review_prepare.rs:5544–5574 and aida-cli-lib/src/launch/review_runner.rs:676–689, 778–835 — AC1(a) requires repair to be “bounded within the existing per-chunk timeout/attempt budget.” The changed dispatch samples the remaining duration before runner preparation. RunnerCall starts that duration again after program resolution, credential staging, child spawn and pipe setup. For example, with 50 ms left following malformed output, a confined credential lookup taking 200 ms causes a repair to spawn after the original cutoff and still receive a fresh 50 ms polling allowance. The completion check can also accept output seen after the original cutoff. Expected behavior is no new repair or split after expiry and unresolved rows remaining unchallenged. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a gives each repair the entire per-call timeout, so this improves the base without fully meeting the claimed bound. Propagate an absolute deadline through preparation, dispatch and completion checks. Cover preparation consuming the last of the allowance.
+  created_at: 2026-12-10T00:02:20.111946736Z
+  modified_at: 2026-12-10T00:02:20.111946736Z
+  session_id: 01a25d3f2651
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
