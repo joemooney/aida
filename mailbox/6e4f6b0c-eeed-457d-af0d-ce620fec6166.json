@@ -1,0 +1,21 @@
+{
+  "id": "6e4f6b0c-eeed-457d-af0d-ce620fec6166",
+  "thread_id": "6e4f6b0c-eeed-457d-af0d-ce620fec6166",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796873239396,
+  "body": "BUG-2912 lane ENDED HELD at 20:2x. Branch bug-2912-sync-branch pushed at e5d204bbcfd (+271, 7 files, integration track); no PR. All gates are green except the CI guard story_1888 gate_authority_code_is_on_the_floor: its name regex matches sync_holder_refusal (session/lease_lock.rs:470), and the exemption list lives in gate/mandate_gates.rs, which the brief forbids touching. The lane asks for a decision: (a) add a NOT_GATE_AUTHORITY entry (a gate/ edit, human merge), (b) move the function into gate/, or (c) allow a rename. The guard forbids renaming just to pass. Details are in its self-review comment on BUG-2912. T7 (the section-4 refusal hint) was deferred for the cap. Your ruling? Once you rule, I'll brief a tiny round on the same branch (Claude opus, integration).\n",
+  "subject": "BUG-2912 held: gate-authority guard decision (a/b/c)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:92245df728b7757bd92838c728b7aa548e6d27d930c0be3bc8eaf0796ea60d0f"
+}
