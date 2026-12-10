@@ -1,0 +1,33 @@
+id: 01a261af-d815-7293-afd8-d37c7c33546f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-648
+agreed_id: BUG-2920
+title: The train ejects a PR whose commit names a spec by node alias (STORY-HOME-962), and the whole train stops
+description: |-
+  Observed 2026-12-10 13:37 MST, auto-train on imac, PR #5672 (approved, full CI green): 'ejected #5672: the train stopped before landing it (unresolved train source spec STORY-HOME-962)', then 'the train stopped early', '0 landed', and the pass exits 1.
+
+  The spec exists and aida show STORY-HOME-962 resolves it (agreed ID STORY-3758). Cause: pr_train_verified.rs merge_step_spec_ids -> aliases() (~1106) calls store.get_requirement_unambiguous with the raw text. The alias expansion in aida-core/src/node_alias.rs is applied to CLI input only.
+
+  The member gate reports the PR as ready, so it boards on every pass and stops the train for the other members too. Every PR from the Antigravity seats uses HOME IDs.
+
+  Acceptance:
+  - AC1: aliases() and resolved_member_spec_ids() expand a node alias through node_alias before the lookup. An unknown or ambiguous alias still refuses.
+  - AC2: the member gate reports an unresolvable source spec as not eligible, with the ID, so it never boards.
+  - AC3: one member's unresolved spec does not stop the train for the remaining members, where the train design allows it.
+  - AC4: tests cover a HOME alias in the title, in the commit subject and in the branch name, and an unknown alias that still refuses (must-fail by removing the expansion).
+  Holds, verdicts and supervised-spec gates must apply to the resolved spec exactly as to its agreed ID.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T20:40:43.797047440Z
+modified_at: 2026-12-10T20:40:43.797047440Z
+req_type: Bug
+filed_at:
+  code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
