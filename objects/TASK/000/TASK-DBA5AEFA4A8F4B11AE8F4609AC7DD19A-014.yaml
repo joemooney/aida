@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
 agreed_id: TASK-4331
 title: Disk growth telemetry can count a mount change as consumption
 description: The TASK-HOME-2123 guard stores aggregate free space for the project and any separate build-cache filesystem under one host. If a separate target mount disappears and the next successful probe sees the underlying project filesystem, the aggregate drops by the previous build-cache free space without new writes. A sample pair across that change can emit disk-headroom-growth. A replacement or resized volume presents the same issue. Track the monitored filesystem identity and capacity with each sample, require a comparable 24-hour window, and cover an injected mount change. This follow-up concerns topology changes within a window.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T08:38:36.462053055Z
+modified_at: 2026-12-10T11:03:59.586857056Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -350,6 +350,13 @@ history:
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a25f9f-d362-71e2-bc57-db508db7a3d6
+  author: aida-session-start
+  timestamp: 2026-12-10T11:03:59.586856120Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
