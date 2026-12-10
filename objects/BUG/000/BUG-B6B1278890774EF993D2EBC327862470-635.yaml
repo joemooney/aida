@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T10:10:00.630697205Z
+modified_at: 2026-12-10T10:10:42.169522693Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -825,6 +825,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2904-s2s-deadline` at head `3f7041379f42e20e96c549cd39cf57cc22c99556`.'
   created_at: 2026-12-10T10:10:00.630694045Z
   modified_at: 2026-12-10T10:10:00.630694045Z
+  session_id: 01a25f3f4231
+- id: 01a25f6f-0979-7b72-9af1-1cd4ca1880ca
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s2s-deadline` at head `unavailable`.'
+  created_at: 2026-12-10T10:10:42.169519097Z
+  modified_at: 2026-12-10T10:10:42.169519097Z
   session_id: 01a25f3f4231
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
