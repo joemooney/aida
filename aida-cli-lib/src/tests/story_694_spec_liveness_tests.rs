@@ -40,6 +40,7 @@ fn spec_lease(id: &str, scope: &str, worktree: std::path::PathBuf) -> SessionLea
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 

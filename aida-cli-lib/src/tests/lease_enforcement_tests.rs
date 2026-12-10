@@ -42,6 +42,7 @@ fn lease(scope: &str, id: &str) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 
@@ -467,6 +468,7 @@ fn worktree_occupant_finds_only_live_same_worktree_lease() {
             child_grant_id: None,
             vendor_session_id: None,
             lane_jobs: None,
+            folded: Vec::new(),
         }
     }
     let leases = vec![

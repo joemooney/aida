@@ -84,6 +84,8 @@ use std::path::Path;
 #[path = "../queue_cmd_args.rs"]
 pub(crate) mod queue_cmd_args;
 pub(crate) use queue_cmd_args::*;
+// trace:TASK-3870 | ai:claude
+pub(crate) mod fold;
 
 // trace:TASK-3426 | ai:codex
 mod add;

@@ -2662,6 +2662,7 @@ pub(crate) fn session_start_with_receipt(
                 // eval. trace:BUG-1624 | ai:claude
                 println!("export AIDA_SESSION_ID='{}'", sh_single_quote(&existing.id));
             }
+            crate::queue_cmd::fold::refuse_unconsumed()?; // trace:TASK-3870 | ai:claude
             return Ok(SessionStartReceipt::existing(Some(existing.id.clone())));
         }
     }
@@ -2794,6 +2795,9 @@ pub(crate) fn session_start_with_receipt(
     // save below, atomic-enough with the lease creation.
     // trace:BUG-379 | ai:claude
     let preflight_store = Storage::new(project_root.join(".aida-store")).load().ok();
+    // A pending fold list binds to this scope's key, or refuses before setup.
+    // trace:TASK-3870 | ai:claude
+    let folded = crate::queue_cmd::fold::take_for(preflight_store.as_ref(), owns)?;
     // TASK-1468: a session never claims (and later bumps) a guessed spec — an
     // `owns` id naming more than one requirement refuses the start.
     // trace:TASK-1468 | ai:claude
@@ -3786,6 +3790,7 @@ pub(crate) fn session_start_with_receipt(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded, // trace:TASK-3870 | ai:claude
     };
     let lease_file = lease_path(&project_root, &id);
     // STORY-1429: atomic, so a reader never sees a half-written lease.
@@ -3805,9 +3810,15 @@ pub(crate) fn session_start_with_receipt(
                 .as_deref()
                 .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(owns)),
             owns,
-            || aida_core::write_atomic(&lease_file, &body).map_err(Into::into),
+            || {
+                // The fold's grant, rechecked right before the rename.
+                crate::queue_cmd::fold::revalidate_at_write(&project_root)?; // trace:TASK-3870 | ai:claude
+                aida_core::write_atomic(&lease_file, &body).map_err(Into::into)
+            },
         )?;
     }
+    // trace:TASK-3870 | ai:claude
+    crate::queue_cmd::fold::consumed();
     // The lease now stands; the claim protects it from here on.
     // trace:BUG-2697 | ai:claude
     unleased_claim.claim = None;
