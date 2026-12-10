@@ -13,8 +13,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T15:49:33.710838277Z
-modified_at: 2026-12-08T15:49:33.710838277Z
+modified_at: 2026-12-10T22:05:31.674706944Z
 req_type: Bug
+comments:
+- id: 01a261fd-7b63-77c0-98c8-f13c34e757bb
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL, theoretical (needs an early server exit, a failed stop and a reused PID). 10 lines: compare the start time before each kill in SCCACHE_JOB_SCRIPT.'
+  created_at: 2026-12-10T22:05:31.674706944Z
+  modified_at: 2026-12-10T22:05:31.674706944Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2579f-a27f-7033-b6d3-131be8286529
   author: joe
