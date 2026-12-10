@@ -13,12 +13,12 @@ description: |-
   - [ ] Test: a send from a session with a seat records it; a send without one records the fallback.
 
   Note: aida msg lives in the private extensions repository; the change lands there. Filed by the product seat on advisor request (advisor-126, 11:31).
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T18:32:08.261889453Z
-modified_at: 2026-12-10T18:35:50.569005570Z
+modified_at: 2026-12-10T18:35:54.286651717Z
 req_type: Bug
 comments:
 - id: 01a2613d-82c7-7562-929f-186727b381c3
@@ -28,6 +28,16 @@ comments:
   modified_at: 2026-12-10T18:35:50.569005570Z
   session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
   harness_version: 2.1.341 (Claude Code)
+history:
+- id: 01a2613d-902e-7371-b1bd-209eb9515faf
+  author: joe
+  timestamp: 2026-12-10T18:35:54.286642046Z
+  session_id: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 0c0369891f85330f877585afe99dbf54699eb122
   branch: main
