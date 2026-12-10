@@ -54,6 +54,7 @@ created_at: 2026-12-07T07:13:26.687898690Z
 modified_at: 2026-12-10T08:55:14.561158431Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:03ca01dc
 - deferred-comment:finding-hash:07409908
 - deferred-comment:finding-hash:136b1f87
 - deferred-comment:finding-hash:21e449c3
@@ -63,8 +64,10 @@ tags:
 - deferred-comment:finding-hash:47c8c42a
 - deferred-comment:finding-hash:56cbad16
 - deferred-comment:finding-hash:6d85befb
+- deferred-comment:finding-hash:6df1a714
 - deferred-comment:finding-hash:74f09138
 - deferred-comment:finding-hash:7d6538ab
+- deferred-comment:finding-hash:7fffc0ba
 - deferred-comment:finding-hash:80773ebb
 - deferred-comment:finding-hash:8c97f8ee
 - deferred-comment:finding-hash:8d8f0b09
@@ -72,11 +75,13 @@ tags:
 - deferred-comment:finding-hash:aade9033
 - deferred-comment:finding-hash:ae9087f0
 - deferred-comment:finding-hash:b4ee4eb6
+- deferred-comment:finding-hash:be513d50
 - deferred-comment:finding-hash:bfccd3f4
 - deferred-comment:finding-hash:c8b84011
 - deferred-comment:finding-hash:ccf962e2
 - deferred-comment:finding-hash:d8f1e39e
 - deferred-comment:finding-hash:e07b9177
+- deferred-comment:finding-hash:e36c87fe
 - deferred-comment:finding-hash:e61d4e98
 - deferred-comment:finding-hash:e7db14fa
 - deferred-comment:finding-hash:f24a72d5
@@ -1048,6 +1053,66 @@ comments:
   modified_at: 2026-12-10T08:55:14.561158431Z
   session_id: 01a25efbe5c9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25f2a-61b3-7fa2-96ee-7f85823fec0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6df1a714
+
+    from-review:PR-5620
+    Reviewed sha: a0f7c872186143fd6b817b8f1b96f080c7a3ff7f
+
+    The normal parent check discards the verified URLs (intent_intake.rs:1321 and store_push_pull.rs:733–765). Publication subsequently resolves a remote name. The criterion says the push must go to the checked URL. This is distinct from the child entry skipping the fresh admission check entirely.
+  created_at: 2026-12-10T08:55:42.771614884Z
+  modified_at: 2026-12-10T08:55:42.771614884Z
+  session_id: 01a25f26c07f
+- id: 01a25f2a-6231-7811-8299-5e66c9068052
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e36c87fe
+
+    from-review:PR-5620
+    Reviewed sha: a0f7c872186143fd6b817b8f1b96f080c7a3ff7f
+
+    Create-time ID allocation can perform its existing push before the receipt (requirements_cli.rs:3292 and db_block.rs:1160).
+  created_at: 2026-12-10T08:55:42.897039924Z
+  modified_at: 2026-12-10T08:55:42.897039924Z
+  session_id: 01a25f26c07f
+- id: 01a25f2a-62af-7fc2-9b6c-4f0f0bbe4185
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7fffc0ba
+
+    from-review:PR-5620
+    Reviewed sha: a0f7c872186143fd6b817b8f1b96f080c7a3ff7f
+
+    The contained Git builder still inherits the publication flag (aida-core/src/git_ops.rs:169, 306), despite F3's grandchild requirement. Tests cover host Git and background cleanup.
+  created_at: 2026-12-10T08:55:43.023407329Z
+  modified_at: 2026-12-10T08:55:43.023407329Z
+  session_id: 01a25f26c07f
+- id: 01a25f2a-632d-7b53-901e-50bdc73e6e62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be513d50
+
+    from-review:PR-5620
+    Reviewed sha: a0f7c872186143fd6b817b8f1b96f080c7a3ff7f
+
+    Switching auto_push to manual after a failed publication allows journal cleanup without fulfilling the original per-write obligation (intent_intake.rs:1318, 1582 and store_push_pull.rs:1013).
+  created_at: 2026-12-10T08:55:43.149327135Z
+  modified_at: 2026-12-10T08:55:43.149327135Z
+  session_id: 01a25f26c07f
+- id: 01a25f2a-63ab-74f0-8f32-c58fac11387a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03ca01dc
+
+    from-review:PR-5620
+    Reviewed sha: a0f7c872186143fd6b817b8f1b96f080c7a3ff7f
+
+    The diff at this head is 388 changed lines, 138 above the original 250 and above the round-two +120 allowance. The PR body still reports the earlier head's size and test evidence.
+  created_at: 2026-12-10T08:55:43.275672702Z
+  modified_at: 2026-12-10T08:55:43.275672702Z
+  session_id: 01a25f26c07f
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
