@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T06:13:53.352539783Z
+modified_at: 2026-12-10T06:22:08.865873526Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2024,6 +2024,13 @@ comments:
   modified_at: 2026-12-10T05:57:38.703239336Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e9d-ca87-7972-b840-83782511e858
+  author: dirtlab
+  content: PR 5625 s7c follow-up deferred by the advisor. Update session end reporting to distinguish deliberate clone retention after publication, a moved clone, a missing clone, and unverified state. Write the advisory merge note only when the retention result supports the proved snapshot.
+  created_at: 2026-12-10T06:22:08.865873526Z
+  modified_at: 2026-12-10T06:22:08.865873526Z
+  session_id: 01a25e95fee7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
