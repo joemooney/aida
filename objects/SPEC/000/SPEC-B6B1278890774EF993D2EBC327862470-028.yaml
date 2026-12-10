@@ -3,17 +3,26 @@ spec_id: SPEC-b6b1278890774ef993d2ebc327862470-028
 agreed_id: TASK-4261
 title: Keep FIX-FIRST role decisions bound to one seat grant verdict
 description: Static review of aida-cli-lib/src/review_rule.rs found that the handler checks for a rejected grant, then independently resolves the seat. The role lookup collapses a rejected grant to an absent seat, which the ruling helper treats as an operator. If grant validity changes between checks, the decisions can diverge. The existing role refusal unit test covers the helper after the seat lookup. Use a single grant verdict for role and refusal, and add regression coverage for the rejected-grant path. The advisor's CI-only rework brief excludes this existing behavior from the code changes.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T07:18:27.614680725Z
-modified_at: 2026-12-04T07:18:27.614680725Z
+modified_at: 2026-12-10T22:23:32.372984762Z
 req_type: Task
 tags:
 - from-implementer:TASK-3923
 - kind:bug-spotted
 - severity:major
+comments:
+- id: 01a2620d-f1c5-7521-9be7-3cde1cfdd151
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Moot: review_rule.rs came only from #4769, closed unmerged.
+  created_at: 2026-12-10T22:23:30.628048823Z
+  modified_at: 2026-12-10T22:23:30.628048823Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a241d7-6a31-7a22-b20c-8476ed5eb396
   author: joe
@@ -21,6 +30,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a2620d-f814-7042-80e5-02d252b3c56b
+  author: joe
+  timestamp: 2026-12-10T22:23:32.372973434Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: e818825acef

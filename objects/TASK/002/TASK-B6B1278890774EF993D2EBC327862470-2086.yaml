@@ -6,22 +6,40 @@ description: |-
   Use the latest landed prerequisite as base and parked PR #4752 only as reference. Limit the merge-base diff to 300 changed lines including tests. Use recognized test fixture scopes and run targeted tests and FAST.
 
   AC1: [evidence: behavioral-test] Ordinary direct and collected writers persist the original verdict, delivery mode and ordered source and slot membership for the whole pending batch, including approval siblings with no findings. Exercise the collected tier/comment fixture and partial delivery. Ambiguous legacy intent cannot authorize approval. Addresses findings 3 and 4.
-status: Draft
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T01:22:35.923322340Z
-modified_at: 2026-12-05T01:22:35.923322340Z
+modified_at: 2026-12-10T22:23:35.136839278Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
   created_at: 2026-12-05T01:22:35.941104943Z
+comments:
+- id: 01a2620d-fd48-7371-9c1e-b6cafd92df47
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Moot as sliced: all five BUG-2786 slices build on #4752, closed for a smaller restart. The defect stays open in BUG-2786.
+  created_at: 2026-12-10T22:23:33.567130243Z
+  modified_at: 2026-12-10T22:23:33.567130243Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24630-3e09-7db0-80f8-dd9a833995d8
   author: joe
   timestamp: 2026-12-05T12:31:36.457399277Z
   changes: []
+- id: 01a2620e-02e0-7d82-8c31-b2c4f2568e67
+  author: joe
+  timestamp: 2026-12-10T22:23:35.136827502Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4bd4ad780c1

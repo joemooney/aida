@@ -26,13 +26,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-09T19:45:51.303774638Z
+modified_at: 2026-12-10T22:22:54.685286315Z
 req_type: Story
 tags:
 - gitlab
 - install
 - release
 - update
+comments:
+- id: 01a2620d-655f-71c1-bb16-73c68120b626
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: OPEN. First slice: scripts/install.sh:33 still defaults to another GitLab project path; correct it (5-15 lines with a test) after someone has confirmed the path. Checksums need a release-CI change first: no SHA256SUMS is published.
+  created_at: 2026-12-10T22:22:54.685286315Z
+  modified_at: 2026-12-10T22:22:54.685286315Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25c9b-2d18-7262-9435-1186e0a48225
   author: joe

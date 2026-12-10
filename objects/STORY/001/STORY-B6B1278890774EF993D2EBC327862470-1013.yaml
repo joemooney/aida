@@ -16,8 +16,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-09T22:37:53.822557046Z
+modified_at: 2026-12-10T22:22:55.685801779Z
 req_type: Story
+comments:
+- id: 01a2620d-6945-7a90-81c5-266b3a7e1497
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: PARTLY DONE (single settings and most of the provenance). Left: named profiles and --profile, 180-250 lines. Somebody must define fast and thorough. The lockfile lever waits for STORY-3758 (#5679).
+  created_at: 2026-12-10T22:22:55.685801779Z
+  modified_at: 2026-12-10T22:22:55.685801779Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
   author: joe

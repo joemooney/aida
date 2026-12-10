@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-896
 agreed_id: STORY-3507
 title: Advisor loops worker dispatches rework lanes to a configured lane host, not always the local one
 description: 'Observed 2026-12-05 07:20: the automated `aida advisor loops worker` launches every rework lane locally (`queue work SPEC --user role:implementer`) on the iMac, which was the loaded host (load 38-41), while the dedicated lane host dell1 sat idle (load ~3). Seats lane on dell1 by hand via ~/lane-run.sh, so the two dispatch paths also race: 4 of 5 queued reworks were taken by the worker on the iMac before the product seat could lane them on dell1, and a worker lane on TASK-3701 collided with a seat-driven merge round on #5026. Proposal: a project knob (default = today''s local behaviour, per the process-policy convention) naming a lane host, plus a load ceiling; the worker launches there through the same remote launcher seats use, and falls back to local only when the host is unreachable. Acceptance: AC1, with the knob set, a queued rework is launched on the named host and its lease records that host. AC2, with the knob unset, behaviour is unchanged. AC3, if the host is unreachable, the worker logs the fallback and launches locally (or holds, per a knob).'
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T14:24:49.316539777Z
-modified_at: 2026-12-05T16:12:54.274774120Z
+modified_at: 2026-12-10T22:23:25.745862366Z
 req_type: Story
 comments:
 - id: 01a246fb-6a7f-7173-98ed-4a14ef66ca1a
@@ -18,11 +18,28 @@ comments:
   modified_at: 2026-12-05T16:12:54.274774120Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2620d-db12-79d2-b14b-5400b21c6664
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Duplicate of STORY-2660 (lane host pool); its fallback and 'lease records the host' criteria are noted there.
+  created_at: 2026-12-10T22:23:24.813764148Z
+  modified_at: 2026-12-10T22:23:24.813764148Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a247d1-f21e-72a2-9552-bac831310a46
   author: joe
   timestamp: 2026-12-05T20:07:51.070596389Z
   changes: []
+- id: 01a2620d-de31-7401-980e-b6f0efa509f6
+  author: joe
+  timestamp: 2026-12-10T22:23:25.745851284Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: b13e3ed0d47b4b522a7bc9f15764a84ec71434c9
   branch: main

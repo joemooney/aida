@@ -6,22 +6,40 @@ description: |-
   Use the latest landed prerequisite as base and parked PR #4752 only as reference. Limit the merge-base diff to 300 changed lines including tests. Use recognized test fixture scopes and run targeted tests and FAST.
 
   AC1: [evidence: behavioral-test] After comparing the exact original batch under lock and before binding or filing, recovery reuses persisted sources and mode and existing delivery deduplication. A failed delivery leaves the batch available to retry or compare for expiry. Append the batch and publish only after every required delivery succeeds. Exercise displacement by a fresh verdict, a real delivery failure after comparison, and partial multi-spec delivery with publication enabled. Requires the checked-evidence and retained-intent slices. Addresses findings 2 through 4.
-status: Draft
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T01:22:54.737870964Z
-modified_at: 2026-12-05T01:22:54.737870964Z
+modified_at: 2026-12-10T22:23:41.220971292Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
   created_at: 2026-12-05T01:22:54.755628954Z
+comments:
+- id: 01a2620e-130d-78f1-a5af-4e841c038f51
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Moot as sliced: all five BUG-2786 slices build on #4752, closed for a smaller restart. The defect stays open in BUG-2786.
+  created_at: 2026-12-10T22:23:39.121463456Z
+  modified_at: 2026-12-10T22:23:39.121463456Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24630-3e23-7213-b1ef-8c9d54ce7147
   author: joe
   timestamp: 2026-12-05T12:31:36.483075953Z
   changes: []
+- id: 01a2620e-1aa4-7280-bfed-f777b8be6cdb
+  author: joe
+  timestamp: 2026-12-10T22:23:41.220953603Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4bd4ad780c1

@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T02:56:36.206726Z
-modified_at: 2026-11-25T21:00:32.702817452Z
+modified_at: 2026-12-10T22:23:26.394230500Z
 req_type: Story
 tags:
 - architecture
@@ -351,6 +351,14 @@ comments:
   content: 'STALE CLAIM RELEASED (product-15, 2026-11-25 14:05, under Joe''s full authorization; advisor-122 pre-read 14:02): InProgress with an idle driver for 2 or more days, and no open PR or live lease on the imac or dell1, so reset to Approved so it no longer blocks dispatch or counts as in flight. Epics stay Approved; only their children run.'
   created_at: 2026-11-25T21:00:30.367412708Z
   modified_at: 2026-11-25T21:00:30.367412708Z
+- id: 01a2620d-e13f-7943-b92e-09ee8c3e2817
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Carried from STORY-3507 (closed as duplicate): rework lanes of the advisor loops worker go to the configured lane host too, with local fallback only when that host cannot be reached, and the lease records the host.
+  created_at: 2026-12-10T22:23:26.394230500Z
+  modified_at: 2026-12-10T22:23:26.394230500Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1b91a-2eb5-7142-b252-8d3eb8d49b14
   author: joe
