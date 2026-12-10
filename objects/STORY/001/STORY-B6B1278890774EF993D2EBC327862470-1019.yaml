@@ -1,5 +1,6 @@
 id: 01a25ff9-d223-7bb2-8db8-a44357d83ce6
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1019
+agreed_id: STORY-3892
 title: 'Review PR-5643: [AI:claude] chore(integration): mailbox sender seat and vendor, growth samples through one handle, flywheel doc [promotion 142] (TASK-4331 DOC-207 Refs STORY-2767)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-142`.
@@ -97,6 +98,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-10T13:10:56.725712526Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-10T13:10:37.051385016Z"}'
+- id: 01a2609d-7faf-7d30-9e74-43feb97f325d
+  author: joe
+  timestamp: 2026-12-10T15:41:04.303735166Z
+  changes: []
 filed_at:
   code_sha: 0f5233768cd6996b7aa8b37f4a3ba712d959c951
   branch: integration

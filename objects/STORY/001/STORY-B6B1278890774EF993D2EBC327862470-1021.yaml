@@ -1,5 +1,6 @@
 id: 01a26054-8178-70e1-88d8-ed8e07765c4a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1021
+agreed_id: STORY-3894
 title: 'Review PR-5650: [AI:claude] chore(integration): review-ui comment counts survive a failed save, overlay backslash layer rules, ReviewBench regression guide [promotion 143] (STORY-3673 DOC-208 Refs TAS'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-143`.
@@ -78,6 +79,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2609d-7fb7-7312-9602-04ed2d3f5849
+  author: joe
+  timestamp: 2026-12-10T15:41:04.311205240Z
+  changes: []
 filed_at:
   code_sha: 74a89bb8bffd7c89bda0c8599f77266cc531611c
   branch: integration

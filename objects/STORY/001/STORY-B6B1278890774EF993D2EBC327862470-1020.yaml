@@ -1,5 +1,6 @@
 id: 01a2602e-3bb6-7bf3-8795-28d0184718ed
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1020
+agreed_id: STORY-3893
 title: 'Review PR-5648: [AI:claude] fix(review): the first Challenger call keeps its full budget and a repair cannot outlive the chunk''s cutoff (Refs BUG-2904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2904-s2f-cutoff`.
@@ -53,6 +54,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a2609d-7fb4-70f0-b593-882af4f74171
+  author: joe
+  timestamp: 2026-12-10T15:41:04.308316895Z
+  changes: []
 filed_at:
   code_sha: 6b9c90a980338f9df7aeb616ca79b5df4543a427
   branch: main

@@ -1,5 +1,6 @@
 id: 01a26039-71cb-74b2-b78b-f83023b02a36
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-248
+agreed_id: STORY-3898
 title: 'Review PR-5649: [AI:codex] fix(mail): the mail watcher keeps its retry release across restarts and drops role memory of retired threads (BUG-2909)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26016`) for branch `bug-2909-retry-followups`.
@@ -52,6 +53,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2609d-8021-7e93-916f-0a394afc6a9f
+  author: joe
+  timestamp: 2026-12-10T15:41:04.417277476Z
+  changes: []
 filed_at:
   code_sha: 6b9c90a980338f9df7aeb616ca79b5df4543a427
   branch: main

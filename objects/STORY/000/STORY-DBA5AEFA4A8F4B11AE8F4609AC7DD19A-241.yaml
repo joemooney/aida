@@ -1,5 +1,6 @@
 id: 01a25fe1-d070-7061-8dc3-f2dd8c49dba2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-241
+agreed_id: STORY-3899
 title: 'Review PR-5641: [AI:claude] docs(positioning): AIDA as a flywheel, where it compounds and where it leaks (DOC-207)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a25fcd`) for branch `doc-207-flywheel`.
@@ -48,6 +49,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2609d-802c-7a61-9c8b-22b421c51f85
+  author: joe
+  timestamp: 2026-12-10T15:41:04.428244221Z
+  changes: []
 filed_at:
   code_sha: 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7
   branch: main

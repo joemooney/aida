@@ -1,5 +1,6 @@
 id: 01a26075-0f06-7d41-abb6-222e75abd1ea
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-250
+agreed_id: STORY-3901
 title: 'Review PR-5653: [AI:codex] feat(agent): aida agent new asks which vendor to start when several are installed (Refs STORY-3801)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2603c`) for branch `story-3801-vendor-question`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T14:57:17.756390755Z
   session_id: 01a2603cb972
+  changes: []
+- id: 01a2609d-8062-7bb1-bcff-650f0d1a8170
+  author: joe
+  timestamp: 2026-12-10T15:41:04.482630396Z
   changes: []
 filed_at:
   code_sha: 6b9c90a980338f9df7aeb616ca79b5df4543a427

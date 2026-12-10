@@ -1,5 +1,6 @@
 id: 01a2600e-a973-77c2-b1c3-686f77358b5c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-243
+agreed_id: STORY-3896
 title: 'Review PR-5644: [AI:claude] fix(review-ui): files table line-comment counts survive a failed save and an unreadable report directory shows as unavailable (STORY-3673)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a25fe5`) for branch `story-3673-closeout2`.
@@ -67,6 +68,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-10T13:16:29.333949373Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-10T13:15:08.655139299Z"}'
+- id: 01a2609d-7fe0-7282-a033-cd43e11a56cb
+  author: joe
+  timestamp: 2026-12-10T15:41:04.352121187Z
+  changes: []
 filed_at:
   code_sha: 523faed32f8df94f4948187aca9f9c7ad79311e0
   branch: main
