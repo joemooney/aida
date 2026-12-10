@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Holder diagnostics work across PID namespaces (a lock holder inside a lane sandbox/bwrap is named correctly from the host and vice versa), or explicitly say "holder in another PID namespace: <ns id>".
   - AC2: When the holder's /proc/<pid>/cmdline can't be read, fall back to the comm/exe name, or "holder unavailable" with the PID. Tests for both.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-10T21:30:10.286648263Z
+modified_at: 2026-12-10T21:35:32.470008578Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37000a50
@@ -204,6 +204,13 @@ comments:
   modified_at: 2026-12-10T21:30:10.286648263Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261e2-0675-7ff2-a881-429b71399622
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES. Completing spec TASK-3855 (TASK-b6b1278890774ef993d2ebc327862470-1291). Reviewed the complete 15,536-byte landed diff from protected main 2f3b2f06058843e23af9cbf900b901434e91b1af to tree 3e6afebdaa031bf3cbe2c5cbc1dafc79c13acc77. The merge-base diff attributes the changes to this PR. The one newer main commit did not change either affected file or any finding’s behavior.. No triage reason was given.'
+  created_at: 2026-12-10T21:35:32.469998923Z
+  modified_at: 2026-12-10T21:35:32.469998923Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
@@ -301,6 +308,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a261e2-0675-7ff2-a881-42839e06bf44
+  author: joe
+  timestamp: 2026-12-10T21:35:32.469982218Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
@@ -309,18 +325,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: e5e3711c9f9
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — REQUEST CHANGES. Completing spec TASK-3855 (TASK-b6b1278890774ef993d2ebc327862470-1291). Reviewed the complete 15,536-byte landed diff from protected main 2f3b2f06058843e23af9cbf900b901434e91b1af to tree 3e6afebdaa031bf3cbe2c5cbc1dafc79c13acc77. The merge-base diff attributes the changes to this PR. The one newer main commit did not change either affected file or any finding’s behavior.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1291.AC1 — unverified. The implementer’s reported passing `cargo test -p aida-core reports_holder_across_pid_namespaces` fixture covers a host-visible lane holder and a lane looking at a same-boot host record. The real deadline-armed lane timeout bypasses both evidence sources.
-    TASK-b6b1278890774ef993d2ebc327862470-1291.AC2 — unverified. The implementer’s reported passing `cargo test -p aida-core falls_back_when_holder_cmdline_is_unreadable` fixture covers comm, exe and the PID-bearing unavailable message with a visible row. The changed sidecar path bypasses these fallbacks when it has a parsed operation.
-    The two tests exist despite the supplied untraced-criteria report. The diff adds only spec-level traces. The separate findings cover the operation bypass, the deadline bypass, raw process-title disclosure, synchronous remote-memory reads, misleading stale foreign sidecars and missing criterion traces.
-
-    Exact original-head GitHub FAST gates, fast compile and required Build passed (run 47492211125). Sharded tests were skipped in that run. No local build or tests were run. The optional in-lane review claim failed on a read-only path. This verdict uses the standalone parent handoff.
-  recovery_hint: address the review findings, move TASK-3855 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T09:01:38.357860051Z
