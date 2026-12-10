@@ -14,12 +14,12 @@ description: |
   - AC2: Default sort places hotspots first (Confirmed findings desc -> High findings desc -> Total churn desc -> Path asc); clicking column headers toggles sorting by File, Findings, Added, Deleted, or Churn.
   - AC3: Includes a summary header (`N files · +X / -Y · A added · M modified · D deleted · R renamed`) and a Totals footer row, respecting the active search and "With Findings" filters.
   - AC4: Clicking any row opens that file's diff in the right pane; all file paths and rename labels are safely HTML-escaped.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T10:12:48.800605578Z
+modified_at: 2026-12-10T10:19:21.700546577Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -214,6 +214,13 @@ comments:
   created_at: 2026-12-10T10:12:49.080366860Z
   modified_at: 2026-12-10T10:12:49.080366860Z
   session_id: 01a25f6d030e
+- id: 01a25f76-f6e4-7d01-a227-95ee01c9b086
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5634 at c15683521cff1a99f36a97a171c977feadc56fd3. The worksheet names STORY-b6b1278890774ef993d2ebc327862470-935, which resolves to STORY-3673. The PR title and sole PR commit both claim completion. Reviewed the entire two-file diff from merge base c065057285516e05a1939efa3cc65829a29744e2. GitHub''s pinned integration tip 7afe2921e1f3c20e70f969c26dc43d511a8c31c7 is two commits ahead of the merge base. Those commits touch doc-add and allocation code. No finding depends on the updated base, and the two reviewed files at the merge base also match pinned default main 29198a71807c731ec233a2136b23bfae2d5ffbe3.. No triage reason was given.'
+  created_at: 2026-12-10T10:19:21.700542138Z
+  modified_at: 2026-12-10T10:19:21.700542138Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
@@ -302,6 +309,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25f76-f6e4-7d01-a227-95ddbf3b4bd5
+  author: joe
+  timestamp: 2026-12-10T10:19:21.700517757Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
@@ -310,22 +326,3 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4ad3c778831
   vendor: antigravity
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR #5634 at c15683521cff1a99f36a97a171c977feadc56fd3. The worksheet names STORY-b6b1278890774ef993d2ebc327862470-935, which resolves to STORY-3673. The PR title and sole PR commit both claim completion. Reviewed the entire two-file diff from merge base c065057285516e05a1939efa3cc65829a29744e2. GitHub's pinned integration tip 7afe2921e1f3c20e70f969c26dc43d511a8c31c7 is two commits ahead of the merge base. Those commits touch doc-add and allocation code. No finding depends on the updated base, and the two reviewed files at the merge base also match pinned default main 29198a71807c731ec233a2136b23bfae2d5ffbe3.
-
-    Acceptance worksheet
-    STORY-b6b1278890774ef993d2ebc327862470-935.AC1 — unverified. The fixture in tests/test_story_home935_pr_files_table.py:78 and :132 covers row rendering, status labels, severity, churn, successful zero, a rejected GET, a warning-bearing partial response and GET/GET supersession. The unavailable-count cases in findings 1 and 2 fail the human line-comment portion.
-    STORY-b6b1278890774ef993d2ebc327862470-935.AC2 — verified by source inspection of the default comparator and the five column handlers and the focused assertions in tests/test_story_home935_pr_files_table.py:178 and :199. The assertions check default order, all five columns, the churn direction toggle, path ordering across churn ties, and keyboard focus on the replacement button.
-    STORY-b6b1278890774ef993d2ebc327862470-935.AC3 — verified by source inspection of getVisiblePrFiles and the header/footer calculations from the same filtered rows. The focused fixture covers the full summary and a padded mixed-case search plus With Findings. Its independent filtering and footer assertions have the gap described below.
-    STORY-b6b1278890774ef993d2ebc327862470-935.AC4 — verified by source inspection of escapeHtml, the numeric row-to-original-path handoff and the /api/pr-file-diff call, plus the fixture's escaped rename origin and carriage-return path assertions and the all-row click selections in the sort fixture.
-
-    Previous deferred findings. bb4f043a is still open because a failed save can strand the counts and an unreadable response can become a confirmed zero. f1b4a989 is covered by the replacement-header focus handler and its Enter fixture. 26996058 is covered by actual sort click handlers and descending/ascending churn assertions. The launch's untraced AC1 through AC4 list still applies to criterion-level trace markers. The fixture contains behavioral checks for all four criteria.
-
-    The spec is Done. If this ships as a partial slice, use Refs for both the PR title and commit subject and return the spec to In Progress before landing. Git diff --check passed. At review time the FAST source gates and merge-hold check passed, FAST compilation was pending, and the FULL test matrix was skipped. Reviewed the focused test source and the implementer's reported pass of python3 -m unittest tests/test_story_home935_pr_files_table.py. Reviewer policy precluded a local rerun.
-  recovery_hint: address the review findings, move STORY-3673 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-10T10:12:48.800605578Z
