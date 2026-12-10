@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T13:37:06.625629550Z
+modified_at: 2026-12-10T13:37:43.061900624Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -959,6 +959,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2904-s2f-cutoff` at head `3eaacbbe57eabdd1ce7fe73c03dbb09f26af86fe`.'
   created_at: 2026-12-10T13:37:06.625625368Z
   modified_at: 2026-12-10T13:37:06.625625368Z
+  session_id: 01a25fded237
+- id: 01a2602c-9095-76e2-aaa7-9330c78c8cb9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s2f-cutoff` at head `unavailable`.'
+  created_at: 2026-12-10T13:37:43.061897849Z
+  modified_at: 2026-12-10T13:37:43.061897849Z
   session_id: 01a25fded237
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
