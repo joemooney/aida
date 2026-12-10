@@ -1517,6 +1517,7 @@ pub(crate) fn handle_release(
         );
         match &repo {
             Some(r) => {
+                crate::landing_preflight::require(r)?; // trace:TASK-4367 | ai:claude
                 let branch = current_branch_at(r).unwrap_or_else(|| "?".to_string());
                 // trace:BUG-1985 | ai:claude
                 let dirty = aida_core::git_ops::host_git_command(r)
@@ -1571,8 +1572,9 @@ pub(crate) fn handle_release(
             .ok_or_else(|| {
                 anyhow::anyhow!("could not resolve repository root for --after-pr merge")
             })?;
-        // The landing policy and floor authority this release merge starts
-        // under. trace:STORY-2903 | ai:claude
+        crate::landing_preflight::require(&merge_root)?; // trace:TASK-4367 | ai:claude
+                                                         // The landing policy and floor authority this release merge starts
+                                                         // under. trace:STORY-2903 | ai:claude
         let release_landing_entry = crate::gate::landing_merge::Entry::capture(&merge_root);
         let forge = crate::forge::forge_for(&merge_root);
         let metadata = forge.change_metadata(n, &mut crate::network_retry::NoopSink);
@@ -1792,6 +1794,11 @@ pub(crate) fn handle_dev_release(bump: &str) -> Result<()> {
 
     // Detect if this repo has a git-canonical aida store to sync.
     let store_path = detect_store_path(&repo);
+    // trace:TASK-4367 | ai:claude
+    crate::landing_preflight::require(&repo)?;
+    if let Some(store) = &store_path {
+        crate::landing_preflight::require(store)?;
+    }
 
     // ── Step 1/5: sync store (pull) ──────────────────────────────────────
     if let Some(ref sp) = store_path {
