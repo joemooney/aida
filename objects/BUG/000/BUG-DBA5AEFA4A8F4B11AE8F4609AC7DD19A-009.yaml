@@ -1793,6 +1793,13 @@ comments:
   created_at: 2026-12-10T01:08:51.535654125Z
   modified_at: 2026-12-10T01:08:51.535654125Z
   session_id: 01a25d1260c1
+- id: 01a25d80-716d-7740-b19d-e81c0406067c
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 18:14 MST for the #5617 (s6'', 85f5eb15a1a) review. The deviation rev-list --all --exclude=refs/remotes/* is accepted in principle, since plain --all would refuse every real seat. The reviewer must check one data-loss edge: a commit reachable ONLY from a stale remote-tracking ref (for example a branch deleted on the remote, never pruned) counts as excluded or published and could be deleted. It is blocking if that path can remove an unpublished commit and the forge or fresh-fetch evidence does not cover it. The two masked must-fails (stash lines, checkpoint refusal), each covered by --contains / rev-list, are accepted as explained in the body. The task_2053 bwrap EROFS failure is the known lane-sandbox cause and is the same on main.'
+  created_at: 2026-12-10T01:10:28.254538725Z
+  modified_at: 2026-12-10T01:10:28.254538725Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a25d89-4570-70b3-ad3c-a3b5daaece2c
   author: lane-recovery
   content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
