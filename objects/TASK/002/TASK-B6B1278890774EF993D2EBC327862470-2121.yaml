@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-06T17:37:51.860610571Z
+modified_at: 2026-12-10T22:25:45.673824215Z
 req_type: Task
 tags:
 - decomposed
@@ -27,6 +27,15 @@ relationships:
 - rel_type: Child
   target_id: 01a1d2e6-3ee2-76c1-9301-d86cc8a606aa
   created_at: 2026-12-06T15:59:52.924150570Z
+comments:
+- id: 01a26210-014f-7ee1-b850-530bf19b55c9
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, no blocker, about 210 lines, read-only: reuse print_cross_clone_leases, partition_claims, list_claims. 'Foreign' there means another clone, so compare the host too.
+  created_at: 2026-12-10T22:25:45.673824215Z
+  modified_at: 2026-12-10T22:25:45.673824215Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
   author: joe

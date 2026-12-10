@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-08T11:21:57.522480677Z
+modified_at: 2026-12-10T22:25:52.536455512Z
 req_type: Task
 tags:
 - machinery
@@ -28,6 +28,15 @@ relationships:
 - rel_type: Child
   target_id: 01a250a7-d89a-76c1-9324-25662bc23112
   created_at: 2026-12-08T11:22:53.108548313Z
+comments:
+- id: 01a26210-1c25-7241-9253-5efa5fa7b0a3
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, worth a sketch next: install_child_signal_forwarder (agent_registry_root.rs:1059) handles no SIGHUP, so closing the terminal skips the final commit. 120-180 lines.
+  created_at: 2026-12-10T22:25:52.536455512Z
+  modified_at: 2026-12-10T22:25:52.536455512Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe

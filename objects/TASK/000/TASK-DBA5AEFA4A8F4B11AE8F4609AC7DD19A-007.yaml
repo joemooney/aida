@@ -7,22 +7,40 @@ description: |
 
   Raised by the implementer while working TASK-4303.
   Branch: task-4303-landing-lane-classifier  ·  Commit: b1eefc3701  ·  PR #5260
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T13:45:46.933411735Z
-modified_at: 2026-12-06T13:45:46.933411735Z
+modified_at: 2026-12-10T22:25:24.255493126Z
 req_type: Task
 tags:
 - from-implementer:TASK-4303
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a2620f-a6ee-7b83-9ecf-fd4034b2746c
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Decided on 2026-12-10 (STORY-3530): the built-in floor stays, Cargo.lock goes into the project machinery list as a requirement of F7.
+  created_at: 2026-12-10T22:25:22.538379639Z
+  modified_at: 2026-12-10T22:25:22.538379639Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24bb5-f906-7692-bb15-5184af3899e0
   author: joe
   timestamp: 2026-12-06T14:15:46.694575817Z
   changes: []
+- id: 01a2620f-ad1f-7ab1-8179-04d44df75124
+  author: joe
+  timestamp: 2026-12-10T22:25:24.255482089Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: b1eefc3701065114f34c03f97f00127fbdb1cc51
   branch: task-4303-landing-lane-classifier

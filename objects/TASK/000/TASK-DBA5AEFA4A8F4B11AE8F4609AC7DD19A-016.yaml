@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-016
 agreed_id: TASK-4335
 title: GC preview can fetch Git objects while scanning an ended reviewer lease
 description: 'The TASK-4324 implementation scopes forge selection and call logging as read-only, but gc_cmd.rs:65 calls scan_reapable_leases. For an ended reviewer whose branch stays within the recorded PR head, session_reap.rs:925 and :1090 route through queue_cmd/prune_gc.rs:121 to forge_confirmation::metadata_for. A terminal forge observation calls observe_change_ground_truth in forge.rs:1312, which reaches forge_confirmation.rs:130 and fetches the base into a temporary ref. The helper deletes the ref afterward, but fetched objects can remain in the repository. The empty-repository CLI smoke test and existing eligible-session fixture do not cover this route. Follow up on the dry-run no-mutation guarantee with a terminal-reviewer fixture that asserts no Git fetch or ref write occurs. PR #5273''s current repair is limited to regenerating the command audit.'
-status: Draft
+status: Rejected
 priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T20:31:40.804129278Z
-modified_at: 2026-12-06T20:33:12.590513370Z
+modified_at: 2026-12-10T22:25:27.113956039Z
 req_type: Task
 tags:
 - from-advisor:TASK-4324
@@ -23,11 +23,28 @@ comments:
   modified_at: 2026-12-06T20:33:12.590513370Z
   session_id: 01a24d07fbe5
   harness_version: codex-cli 0.167.0
+- id: 01a2620f-b2b3-7632-96e0-d642842fe439
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Duplicate of TASK-4324, whose signed brief demands a preview without fetches; the fixture is noted there.
+  created_at: 2026-12-10T22:25:25.552136799Z
+  modified_at: 2026-12-10T22:25:25.552136799Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24d35-b9ca-74a3-91ab-17b8838bf570
   author: joe
   timestamp: 2026-12-06T21:14:56.330113967Z
   changes: []
+- id: 01a2620f-b849-71f3-aa77-cad9aaa21bbb
+  author: joe
+  timestamp: 2026-12-10T22:25:27.113945211Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: a0e19da111

@@ -8,10 +8,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:12:53.692254883Z
-modified_at: 2026-12-06T17:12:53.692254883Z
+modified_at: 2026-12-10T22:25:44.169220875Z
 req_type: Task
 tags:
 - decomposed
+comments:
+- id: 01a2620f-fb6d-7b13-a3a5-6850c994f5ab
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Weak: 'watch aida ps' covers most of it; no acceptance criteria. 60-80 lines.
+  created_at: 2026-12-10T22:25:44.169220875Z
+  modified_at: 2026-12-10T22:25:44.169220875Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c6b-2693-7632-872f-6576b09f2bba
   author: joe

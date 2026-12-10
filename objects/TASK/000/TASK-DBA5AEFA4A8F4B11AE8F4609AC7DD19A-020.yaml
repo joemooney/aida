@@ -8,12 +8,21 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-10T14:49:34.017113558Z
-modified_at: 2026-12-10T14:49:34.017113558Z
+modified_at: 2026-12-10T22:25:55.361998542Z
 req_type: Task
 tags:
 - from-advisor:general
 - kind:observation
 - severity:minor
+comments:
+- id: 01a26210-2721-77e0-ac1d-adc8c3daf19e
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, brief next, 45-60 lines: lane_job.rs wait_for reads a job ID that never existed as running. The runner must record the ID as taken before it removes the .job file; 'no .out' alone would be wrong.
+  created_at: 2026-12-10T22:25:55.361998542Z
+  modified_at: 2026-12-10T22:25:55.361998542Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2609d-83c1-7863-96ec-8cd9e91e4d38
   author: joe

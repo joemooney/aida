@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T06:37:35.287083569Z
-modified_at: 2026-12-01T15:59:07.193559004Z
+modified_at: 2026-12-10T22:25:29.557596622Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -53,6 +53,14 @@ comments:
   modified_at: 2026-12-01T12:50:07.257177771Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2620f-c260-7ba2-baf7-1c21da305437
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, small part: doctor/uncommitted_scaffold.rs does not know .claude/skills/local/README.md. About 10 lines with a test, if the advisor lets it go ahead of the STORY-3315 sketch.
+  created_at: 2026-12-10T22:25:29.557596622Z
+  modified_at: 2026-12-10T22:25:29.557596622Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23253-9d94-7ff2-848f-33810095f23d
   author: joe

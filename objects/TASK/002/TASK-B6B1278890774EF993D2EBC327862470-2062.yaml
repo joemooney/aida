@@ -13,13 +13,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T23:07:39.597870138Z
-modified_at: 2026-12-01T23:10:04.055220657Z
+modified_at: 2026-12-10T22:25:32.086328772Z
 req_type: Task
 relationships:
 - rel_type: Parent
   target_id: 01a23381-4408-7f23-adef-c141002b2e78
   created_at: 2026-12-01T23:09:40.014522844Z
   created_by: joe
+comments:
+- id: 01a2620f-cc3f-7611-98d5-cbca17ef9827
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL but parked: no recurrence in 557 lane logs since 12-06 (BUG-2803). No lane until it is seen again.
+  created_at: 2026-12-10T22:25:32.086328772Z
+  modified_at: 2026-12-10T22:25:32.086328772Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a233df-bb8a-7ce1-8e62-aff4c875c6a5
   author: joe

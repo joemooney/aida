@@ -13,13 +13,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:19:52.747931330Z
-modified_at: 2026-12-02T01:22:28.915969153Z
+modified_at: 2026-12-10T22:25:34.743040976Z
 req_type: Task
 relationships:
 - rel_type: Parent
   target_id: 01a2344e-fbc5-7450-ac10-3ce5dd53f3d9
   created_at: 2026-12-02T01:22:04.258114102Z
   created_by: joe
+comments:
+- id: 01a2620f-d699-7cc1-aa03-081a56ec23b7
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Low value: promotion_holds is off in this project, so nothing would change here. 80-120 lines. Reject unless somebody wants the knob.
+  created_at: 2026-12-10T22:25:34.743040976Z
+  modified_at: 2026-12-10T22:25:34.743040976Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23458-f55f-72b3-96f7-2c2688d826e9
   author: joe

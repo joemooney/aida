@@ -18,10 +18,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:09:03.098964992Z
-modified_at: 2026-12-06T17:09:03.098964992Z
+modified_at: 2026-12-10T22:25:38.316640603Z
 req_type: Task
 tags:
 - decomposed
+comments:
+- id: 01a2620f-e4a3-7c51-81dc-47598cd31aa1
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Reduced: only a test that land status, the train and review verdict agree on WAITING, then APPROVED; about 100 lines (gate/ test file). No disagreement found on main.
+  created_at: 2026-12-10T22:25:38.316640603Z
+  modified_at: 2026-12-10T22:25:38.316640603Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c6b-267b-7a13-a62b-376c1b319fd0
   author: joe

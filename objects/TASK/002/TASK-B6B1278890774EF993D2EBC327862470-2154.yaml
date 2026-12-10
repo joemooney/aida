@@ -254,7 +254,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-10T10:55:46.829139462Z
+modified_at: 2026-12-10T22:25:49.889101414Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -380,6 +380,15 @@ tags:
 - from-review:PR-5590
 - from-review:PR-5638
 - kind:finding-sweep
+comments:
+- id: 01a26210-11c1-7151-beaf-84f112888429
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: 47 findings; about 15 checked. Fixed: the landing-policy read error and wording group (83976141e96) and the p3 wording group (b31978706c8). Open: 2449792b, 7e2e21f0, 5ed8b819 = 056df529, bff50fa7 (deputy/worker.rs:112, 5 lines), 12641a3d (test, 25 lines). Split by area, gate/ apart.
+  created_at: 2026-12-10T22:25:49.889101414Z
+  modified_at: 2026-12-10T22:25:49.889101414Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
   author: joe

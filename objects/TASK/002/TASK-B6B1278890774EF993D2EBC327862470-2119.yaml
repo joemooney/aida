@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-10T21:34:31.009520115Z
+modified_at: 2026-12-10T22:25:28.385743339Z
 req_type: Task
 tags:
 - decomposed
@@ -180,6 +180,14 @@ comments:
   modified_at: 2026-12-10T21:34:31.009520115Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2620f-bdca-7ad2-8c57-6dc332d357bc
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Carried from TASK-4335: test the preview with an ENDED REVIEWER LEASE whose PR is merged or closed. session_reap.rs about 946 calls review_pr_is_merged_or_closed, which can fetch (forge_confirmation.rs base_tip); the preview must not reach it.
+  created_at: 2026-12-10T22:25:28.385743339Z
+  modified_at: 2026-12-10T22:25:28.385743339Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe

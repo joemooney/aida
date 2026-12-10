@@ -16,12 +16,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-06T08:18:34.370320690Z
+modified_at: 2026-12-10T22:25:36.125124877Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:major
+comments:
+- id: 01a2620f-dc1f-7571-9d0d-a634272bc36d
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: Cause unproven. Smallest fix: the refusal says that the holder cannot be checked from this PID namespace and to retry from a host shell, 15-25 lines. Deleting receipts needs a sketch.
+  created_at: 2026-12-10T22:25:36.125124877Z
+  modified_at: 2026-12-10T22:25:36.125124877Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe

@@ -7,22 +7,40 @@ description: |
 
   Raised by the implementer while working BUG-2803.
   Branch: bug-2803-fast-gate-bind  ·  Commit: 43d37562e4  ·  PR #5239
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:17:20.456693313Z
-modified_at: 2026-12-06T08:17:20.456693313Z
+modified_at: 2026-12-10T22:25:17.993772995Z
 req_type: Task
 tags:
 - from-implementer:BUG-2803
 - kind:deviation
 - severity:minor
+comments:
+- id: 01a2620f-8e63-7281-a261-a19f97559dd2
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Duplicate of TASK-4024.
+  created_at: 2026-12-10T22:25:16.243744399Z
+  modified_at: 2026-12-10T22:25:16.243744399Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24aba-ccd2-7323-81fd-700a932606a6
   author: joe
   timestamp: 2026-12-06T09:41:25.842962622Z
   changes: []
+- id: 01a2620f-94a9-7323-9bd3-d8506754066c
+  author: joe
+  timestamp: 2026-12-10T22:25:17.993762426Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 43d37562e4a1cc8f7001596d9830850fc42048a1
   branch: bug-2803-fast-gate-bind
