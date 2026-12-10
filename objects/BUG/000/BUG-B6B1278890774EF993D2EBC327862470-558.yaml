@@ -10,12 +10,12 @@ description: |-
   ## Acceptance
   - AC1: a car whose body mentions other spec IDs (for example a squash log of merged commits) attributes only the subject group or trailer specs. Test with a body listing a supervised spec.
   - AC2: --check and the refusal message name where each attributed spec came from (subject or trailer).
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T05:26:50.127535291Z
-modified_at: 2026-12-10T22:09:27.693220557Z
+modified_at: 2026-12-10T22:09:42.089523455Z
 req_type: Bug
 comments:
 - id: 01a22d05-4f59-7cf1-be79-6f39c72418af
@@ -39,6 +39,16 @@ comments:
   modified_at: 2026-12-10T22:09:27.693220557Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+history:
+- id: 01a26201-4cc9-7282-8ddb-393b319ce4e1
+  author: joe
+  timestamp: 2026-12-10T22:09:42.089516465Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
   branch: main
