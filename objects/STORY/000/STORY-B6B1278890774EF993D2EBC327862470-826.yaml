@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:27:55.051450385Z
+modified_at: 2026-12-10T08:30:12.629359276Z
 req_type: Story
 tags:
 - doctor
@@ -26,6 +26,11 @@ relationships:
   target_id: 01a25f0f-4ccd-7e83-925c-379746a3ba41
   created_at: 2026-12-10T08:26:34.678712835Z
   created_by: dirtlab
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25f12-7db5-78c0-9f23-778f090a307c
+  created_at: 2026-12-10T08:30:12.629295379Z
+  created_by: joe
 comments:
 - id: 01a20dfc-a4bc-7c81-a826-4c03c66251f6
   author: joe
@@ -455,6 +460,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T08:26:37.528315616Z
   session_id: 01a25ee40e84
+  changes: []
+- id: 01a25f13-1140-7ee1-89bf-5cf037eb4f09
+  author: joe
+  timestamp: 2026-12-10T08:30:14.848112475Z
   changes: []
 execution_mode: drain
 filed_at:
