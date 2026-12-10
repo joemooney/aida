@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T13:13:53.123190819Z
+modified_at: 2026-12-10T13:29:03.030453783Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -932,6 +932,13 @@ comments:
     Residual risk: The item-2 fixture simulates "preparation outlives the allowance" with a fake-clock origin in the past rather than a slow preparation. The cutoff check and the spawn are not atomic; there are microseconds between them.
   created_at: 2026-12-10T13:13:53.123190819Z
   modified_at: 2026-12-10T13:13:53.123190819Z
+  session_id: 01a25fded237
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26024-a136-7fd0-aa5b-88083c30b946
+  author: dirtlab
+  content: s2-follow published as PR 5648 at 3eaacbbe57e (Refs BUG-2904). Items 1-5 are all done in 140 changed lines; mutants (a)-(d) each fail their test (outputs in the PR body). The earlier self-review comment covers the same Rust source; the amend only renamed the store-writers.toml row run -> run_until.
+  created_at: 2026-12-10T13:29:03.030453783Z
+  modified_at: 2026-12-10T13:29:03.030453783Z
   session_id: 01a25fded237
   harness_version: 2.1.337 (Claude Code)
 history:
