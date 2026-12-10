@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-06T10:02:20.587424248Z
+modified_at: 2026-12-10T21:24:58.351585933Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -47,6 +47,13 @@ comments:
   modified_at: 2026-12-06T10:02:20.587424248Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261d8-5a35-7ba3-9163-cb850c64a192
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL today in part: on a store divergence the whole schedule ledger file is last-writer-wins, so one clone''s failure_trips and due_failure can be lost (from code, not reproduced). BLOCKER: formally waits for TASK-4017. PROPOSED RULING: drop that blocker and fix today''s loss now (union failure_trips by trip_id with the existing cap; keep due_failure with its matching due_since), 80-120 lines with a merge test. The pending_mail part moves to the STORY-3321 re-slice.'
+  created_at: 2026-12-10T21:24:58.351585933Z
+  modified_at: 2026-12-10T21:24:58.351585933Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
   author: joe
