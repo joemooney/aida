@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T16:46:21.232368914Z
+modified_at: 2026-12-10T16:47:05.798837798Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2332,6 +2332,19 @@ comments:
   created_at: 2026-12-10T16:46:21.232368083Z
   modified_at: 2026-12-10T16:46:21.232368083Z
   session_id: 01a260d5c47e
+- id: 01a260d9-f302-7e12-b0cd-602b74273790
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-126, 2026-12-10 09:50) on #5660 CR @4aad7c171e2 (codex clean review, round 1). ONE fix round under Joe's 12-06 rules; scope is exactly these three:
+    F1 BLOCKING (breaks main): the unconditional .git/worktrees directory check (seat_clone.rs:~1664) is shared with session_end's three merge-only proof points, so a clean s7c merge-only seat with an empty .git/worktrees dir no longer ends. Apply the directory requirement in the GC path ONLY; session_end's merge-only proof must behave exactly as on main. Add a test where session end still succeeds with an empty .git/worktrees dir.
+    F2 BLOCKING (scan can hang): note_disagrees (worktree_lifecycle_gc.rs:~628) uses read_to_string on the session-end note path, so a FIFO (or a symlink to one) blocks the scan and an oversized note is unbounded. Use the repo's bounded, no-follow, nonblocking regular-file reader; an unreadable or non-regular note keeps the ordinary report. Test with a FIFO note.
+    F3 BLOCKING, NARROWED (deletion-adjacent evidence): add negative fixture rows where ONLY each new check decides the result: (a) fresh origin coverage changes after the pre-filter, (b) a live mount, (c) .git/worktrees metadata present — plus must-fail evidence (mutation deleting each check flips its row) in the PR body.
+    DEFERRED, not this round (follow-up notes, slice is inspect-only and retains the clone in every case): stale refs/remotes side-ref coverage in the fresh proof; insteadOf-rewritten origin qualification; first-parent-as-source orientation; merge JSON field set before the PR/holder/mount refusals (and array vs string schema). These must be settled before any slice gives this path REMOVAL authority.
+    Vendor: claude-opus-5-5 (Claude-authored deletion/GC code). After the push: codex clean re-review.
+  created_at: 2026-12-10T16:47:05.798837798Z
+  modified_at: 2026-12-10T16:47:05.798837798Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
