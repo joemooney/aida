@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:40:43.797047440Z
-modified_at: 2026-12-10T22:44:28.976280711Z
+modified_at: 2026-12-10T22:44:42.103318540Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6e97928a
@@ -82,6 +82,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2920-train-node-label` at head `7802e40fe0ddd6aef7cc523e5d0e9aa53c414d5e`.'
   created_at: 2026-12-10T22:43:06.419781946Z
   modified_at: 2026-12-10T22:43:06.419781946Z
+  session_id: 01a261da6331
+- id: 01a26221-57f7-79f3-b20b-0c9604d268e6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2920-train-node-label` at head `unavailable`.'
+  created_at: 2026-12-10T22:44:42.103314589Z
+  modified_at: 2026-12-10T22:44:42.103314589Z
   session_id: 01a261da6331
 history:
 - id: 01a261da-9fec-7743-94f6-7398cbcd231a
