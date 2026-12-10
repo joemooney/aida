@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T09:38:36.238742810Z
+modified_at: 2026-12-10T09:38:37.637865288Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -345,6 +345,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR-5633 at 16f187302088c66a733e19e475899fda16ed3e83. Reviewed all 10 files in the merge-base diff against 9da289ee5505797452c925c4006a8e07be970b05. Trusted default branch pinned at 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e. The PR is four commits behind its target, integration at c065057285516e05a1939efa3cc65829a29744e2. The intervening commits do not touch the source or fixtures on which these findings depend. FAST gates and merge-hold-gate passed at the reviewed head, and FAST compile was still running at review time. Used source and existing evidence. No local Cargo or test/build commands were run. The advisor-approved earlier F4 and F6 slices are already in the base, and this PR is the F7 closeout, so all three worksheet rows apply.. No triage reason was given.'
   created_at: 2026-12-10T09:38:36.238734720Z
   modified_at: 2026-12-10T09:38:36.238734720Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f51-ac7d-77c1-8e49-d6c775d2db12
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 02:58 on #5633 @16f18730208 (F7, CR at 09:34Z): ONE fix round (the only one), codex, cap 120, same branch story-2767-f7-sender-view. BLOCKING: mailbox.rs:40-84 changes the public SenderSource from a Copy enum (serde token ''agent_name'') into a non-Copy struct with map serde. Callers that compile today break, and stored mail or JSON carrying the old token stops parsing. Restore SenderSource as the enum with its exact serde contract, and store the vendor as a separate Message field (from_vendor, serde default, skipped when absent), with a test that the old standalone token and old messages still deserialize. TITLE: the PR title and the single commit subject end (Refs STORY-2767); rewrite the subject (amend + force-with-lease), with no corrective commit. OPTIONAL inside the cap: fold in (a) compact JSON before dropping the vendor near the 1 MiB envelope, and (d) the CLI-level thread/history output test including a seatless sender with a vendor. The completing title is allowed only if every F7 AC is then met, stated per AC in the PR body. DEFERRED: (b) mixed-version archive rewrite losing from_vendor (scope out, note in docs), and the F4/F6 trace links. Spec set In Progress.'
+  created_at: 2026-12-10T09:38:37.637865288Z
+  modified_at: 2026-12-10T09:38:37.637865288Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
