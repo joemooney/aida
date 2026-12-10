@@ -34,9 +34,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T16:39:24.031726633Z
+modified_at: 2026-12-10T16:46:21.232368914Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:00a2bb32
 - deferred-comment:finding-hash:022ddf9e
 - deferred-comment:finding-hash:0f27f471
 - deferred-comment:finding-hash:3535cecd
@@ -49,11 +50,14 @@ tags:
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
+- deferred-comment:finding-hash:aee5ce13
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
 - deferred-comment:finding-hash:dacb8756
+- deferred-comment:finding-hash:deee94b6
 - deferred-comment:finding-hash:e59e7d60
+- deferred-comment:finding-hash:ea937b6f
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
@@ -2280,6 +2284,54 @@ comments:
   modified_at: 2026-12-10T16:39:24.031726633Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260d9-4430-7672-9aed-84ea394a786f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00a2bb32
+
+    from-review:PR-5660
+    Reviewed sha: 4aad7c171e2d0f10022be1077a15e5e915c39091
+
+    The signed criterion 'coverage ONLY from a fresh ls-remote' is missed for a side commit present only under refs/remotes/origin/side in the seat and a stale host refs/remotes/origin/side after origin deletes it. The preliminary origin_missing_commits at worktree_lifecycle_gc.rs:515 counts side as a positive but subtracts host-corroborated tracking tips (seat_clone.rs:2017-2048, 2854-2895), leaving M. The fresh proof called at line 612 uses a positive set that drops refs/remotes entirely (seat_clone.rs:1669), so it returns missing=[M] even though fresh origin lacks side too. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 retains the seat with the generic missing-commits reason. The PR reports that only the merge is unpushed. Include protected tracking-ref roots in the GC-specific fresh proof and test the stale ref in both repositories. The current stale-side fixture has no stale host ref.
+  created_at: 2026-12-10T16:46:21.232277465Z
+  modified_at: 2026-12-10T16:46:21.232277465Z
+  session_id: 01a260d5c47e
+- id: 01a260d9-4430-7672-9aed-84fd9fa82c29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aee5ce13
+
+    from-review:PR-5660
+    Reviewed sha: 4aad7c171e2d0f10022be1077a15e5e915c39091
+
+    The signed candidate criterion says forge::origin_url(main) must be https://github.com/. The new raw config prefix check at worktree_lifecycle_gc.rs:607-611 accepts https://github.com/o/r even if host Git rewrites it via insteadOf to a different forge, and the reused terminal probe chooses its provider independently. With a rewritten GitLab origin advertising the parents, a closed GitLab MR at the first parent and M absent in main, this produces the merge-only row for a non-GitHub origin. On pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 the merge remains a generic missing-commits row. Qualify the same resolved HTTPS GitHub repository used for the origin evidence and terminal lookup. Exercise production qualification separately from the local fixture's injected transport.
+  created_at: 2026-12-10T16:46:21.232318122Z
+  modified_at: 2026-12-10T16:46:21.232318122Z
+  session_id: 01a260d5c47e
+- id: 01a260d9-4430-7672-9aed-850059e68866
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:deee94b6
+
+    from-review:PR-5660
+    Reviewed sha: 4aad7c171e2d0f10022be1077a15e5e915c39091
+
+    The signed criterion requires terminal forge evidence at P_source. worktree_lifecycle_gc.rs:614 unconditionally labels the first parent as source. A clean merge computed with main checked out and the published feature merged into it, then placed on the feature ref, has the PR source as parent two. With both parents freshly advertised and the PR closed at that second parent, inspection queries the main parent and rejects it as a mismatched PR. Conversely an older closed PR at parent one can satisfy the check when parent two is the actual source. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 always kept this unpublished merge generically. Bind the source to actual branch/forge evidence or explicitly narrow the supported merge orientation, and cover reversed parents.
+  created_at: 2026-12-10T16:46:21.232343092Z
+  modified_at: 2026-12-10T16:46:21.232343092Z
+  session_id: 01a260d5c47e
+- id: 01a260d9-4430-7672-9aed-851452daedda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ea937b6f
+
+    from-review:PR-5660
+    Reviewed sha: 4aad7c171e2d0f10022be1077a15e5e915c39091
+
+    The PR claims the JSON merge field is left out of every other row. worktree_lifecycle_gc.rs:517 sets it before the terminal PR, holder and mount checks at lines 538-561. An open PR at the source parent returns the open-PR reason with merge=[M,P_source] still serialized; the new 'PR closed only at the merge' fixture explicitly expects the field to survive this refusal. Pinned main 72a4eee95316f3630fb8131f53ebc180bad9cfb3 has no merge field. Keep the local proof in temporary state and publish the field only on the fully qualified kept-report path. The signed brief also specifies an optional string M; the array is an unapproved schema departure from that brief.
+  created_at: 2026-12-10T16:46:21.232368083Z
+  modified_at: 2026-12-10T16:46:21.232368083Z
+  session_id: 01a260d5c47e
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
