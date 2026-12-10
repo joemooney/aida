@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T00:23:48.345176218Z
+modified_at: 2026-12-10T00:24:20.542216647Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -916,6 +916,13 @@ comments:
   created_at: 2026-12-10T00:23:48.345176218Z
   modified_at: 2026-12-10T00:23:48.345176218Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d56-34b6-73f1-9427-e0a86ac4b0e1
+  author: joe
+  content: 'Advisor ruling: brief-STORY-3586-A1v5.md 989d2a6910d3 is binding for STORY-3586 A1 v5 (ADVISOR SIGNOFF 2026-12-09 17:28 over the 17:30 sketch). CLAUDE opus lane, fresh branch story-3586-a1v5-publish-after-receipt from main, one commit, cap 250 (split A1a/A1b if over; never split deferral from recovery), light gate, clean review, ONE fix round; a p1 after it pauses A1 for a design session with Joe. F3: the env flag grants nothing alone (test: hand-set flag without v3 journal publishes nothing) and is stripped for grandchildren.'
+  created_at: 2026-12-10T00:24:20.406346634Z
+  modified_at: 2026-12-10T00:24:20.406346634Z
+  session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
