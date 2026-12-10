@@ -10,12 +10,12 @@ description: |
   ## Acceptance criteria
   - [ ] The adapter refuses an unmapped step that runs scripts/ci/apt-install.sh, with the same "Unmapped upstream image installation step" error.
   - [ ] test_every_current_package_install_is_mapped also checks the steps that call the helper, and fails if it finds no such step.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-10T22:28:02.545967471Z
+modified_at: 2026-12-10T22:28:08.233349509Z
 req_type: Bug
 tags:
 - ci
@@ -29,6 +29,17 @@ comments:
   modified_at: 2026-12-10T22:28:02.545967471Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
+  author: joe
+  timestamp: 2026-12-10T22:28:08.233340213Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: d6b65513654c234ce07d8fdacf4578c2904b08b7
   branch: integration
