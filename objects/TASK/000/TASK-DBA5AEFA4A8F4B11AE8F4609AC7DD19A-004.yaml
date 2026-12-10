@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2830.
   Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:41.613720958Z
-modified_at: 2026-12-10T08:48:28.863105776Z
+modified_at: 2026-12-10T08:48:42.518520885Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2404fed8
@@ -113,6 +113,15 @@ history:
   timestamp: 2026-12-09T07:01:23.352399735Z
   session_id: 01a259982266
   changes: []
+- id: 01a25f23-f816-7b80-80a8-af2cd7f7e521
+  author: joe
+  timestamp: 2026-12-10T08:48:42.518516418Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
   branch: bug-2830-zombie-admission
@@ -122,6 +131,9 @@ filed_at:
   vendor: claude
   session: 01a24a57b8b5
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T08:48:42.390452673Z
 failure_reason:
   phase: reviewer
   phase_index: 3
