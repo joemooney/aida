@@ -55,6 +55,12 @@ pub(crate) struct Ledger {
     role_over_limit: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     role_retry: Vec<String>,
+    /// When the retried attempt marked `role_retry`: later marks are kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    role_retry_at: Option<f64>,
+    /// Marks the retried attempt displaced from a full role memory.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    role_restore: RoleMemory,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -68,6 +74,8 @@ pub(crate) struct Receipt {
     partial: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     over_limit: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    role_displaced: RoleMemory,
 }
 
 impl Ledger {
@@ -89,6 +97,8 @@ impl Ledger {
             role_notified: 0,
             role_over_limit: false,
             role_retry: Vec::new(),
+            role_retry_at: None,
+            role_restore: RoleMemory::new(),
         }
     }
 
@@ -386,10 +396,26 @@ pub(crate) fn tick(
         state.load_roles().unwrap_or_default()
     };
     if !ledger.role_retry.is_empty() {
-        previous_roles.retain(|id, _| !ledger.role_retry.contains(id));
-        state.save_roles(&previous_roles);
-        ledger.role_retry.clear();
-        state.write(ledger, now)?;
+        // Release only the attempt's own marks, so a release that could not
+        // be saved stays pending across a restart without repeating in process.
+        // trace:BUG-2909 | ai:codex
+        let at = ledger.role_retry_at.unwrap_or(f64::INFINITY);
+        let attempted = |id: &String, mark: &f64| ledger.role_retry.contains(id) && *mark <= at;
+        if previous_roles.iter().any(|(id, mark)| attempted(id, mark)) {
+            previous_roles.retain(|id, mark| !attempted(id, mark));
+            for (id, mark) in &ledger.role_restore {
+                if previous_roles.len() < ROLE_MEMORY_LIMIT {
+                    previous_roles.entry(id.clone()).or_insert(*mark);
+                }
+            }
+            state.save_roles(&previous_roles);
+        }
+        if state.role_fallback.lock().unwrap().is_none() {
+            ledger.role_retry.clear();
+            ledger.role_retry_at = None;
+            ledger.role_restore.clear();
+            state.write(ledger, now)?;
+        }
     }
     let next_roles = (!overflow_active)
         .then(|| remember_roles(&previous_roles, &role_ids, now))
@@ -416,6 +442,12 @@ pub(crate) fn tick(
                     .collect(),
                 partial: partial_due,
                 over_limit: overflow_due,
+                // trace:BUG-2909 | ai:codex
+                role_displaced: previous_roles
+                    .iter()
+                    .filter(|(id, _)| next_roles.as_ref().is_some_and(|m| !m.contains_key(*id)))
+                    .map(|(id, mark)| (id.clone(), *mark))
+                    .collect(),
             });
             (batch, message)
         } else {
@@ -536,7 +568,15 @@ pub(crate) fn recover(ledger: &mut Ledger, accepted: bool) -> bool {
             ledger.accepted_at.insert(id.clone(), inflight.at);
         }
     } else {
-        ledger.role_retry = inflight.role_ids;
+        // An earlier release not yet saved stays pending beside this one.
+        // trace:BUG-2909 | ai:codex
+        for id in inflight.role_ids {
+            if !ledger.role_retry.contains(&id) {
+                ledger.role_retry.push(id);
+            }
+        }
+        ledger.role_retry_at = Some(inflight.at);
+        ledger.role_restore.extend(inflight.role_displaced);
         ledger.partial_notified &= !inflight.partial;
         ledger.role_over_limit &= !inflight.over_limit;
     }
@@ -561,6 +601,8 @@ pub(crate) struct ThreadState {
     role_fallback: RoleFallback,
     #[cfg(test)]
     fail_health_replacement: std::cell::Cell<bool>,
+    #[cfg(test)]
+    fail_role_replacement: std::cell::Cell<bool>,
 }
 
 impl ThreadState {
@@ -600,6 +642,8 @@ impl ThreadState {
             role_fallback: RoleFallback::default(),
             #[cfg(test)]
             fail_health_replacement: Default::default(),
+            #[cfg(test)]
+            fail_role_replacement: Default::default(),
         })
     }
 
@@ -640,6 +684,11 @@ impl ThreadState {
     }
 
     fn write_roles(&self, memory: &RoleMemory) -> Result<()> {
+        #[cfg(test)]
+        anyhow::ensure!(
+            !self.fail_role_replacement.take(),
+            "role-file replacement failed"
+        );
         write_private(
             &self.dir.join(ROLE_MEMORY_FILE),
             &serde_json::to_vec(memory)?,
@@ -884,9 +933,17 @@ fn run_once(
     own: &ResolvedAudience,
     queue: &dyn ThreadQueue,
 ) -> Vec<RowReport> {
-    crate::agent_registry::load_active_entries(&opts.project)
+    let rows: Vec<_> = crate::agent_registry::load_active_entries(&opts.project)
         .into_iter()
         .filter(|(_, e)| e.mail_wake == Some(MailWake::Armed))
+        .collect();
+    // A retired thread's in-process role memory goes with it.
+    // trace:BUG-2909 | ai:codex
+    let live: BTreeSet<String> = rows.iter().filter_map(|(_, e)| row_thread(e)).collect();
+    lock.role_fallbacks
+        .borrow_mut()
+        .retain(|thread, _| live.contains(thread));
+    rows.into_iter()
         .map(|(path, entry)| {
             let handle = entry.name.clone().unwrap_or_else(|| entry.id.clone());
             let thread = row_thread(&entry);
