@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:18:41.613720958Z
-modified_at: 2026-12-10T08:47:54.987252737Z
+modified_at: 2026-12-10T08:48:28.863105776Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2404fed8
@@ -86,6 +86,13 @@ comments:
   created_at: 2026-12-10T08:47:54.987252737Z
   modified_at: 2026-12-10T08:47:54.987252737Z
   session_id: 01a25f17-efc4-70b0-9383-fea5ec2b65a4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f23-c38a-76e2-88d4-06d06e5be2aa
+  author: joe
+  content: 'ADVISOR 2026-12-10 01:50: CLOSED. The fix is on main via promotion 138 (07fb49ea987, carrying #5564). 10 of 10 clean runs of the named tests at integration 9da289ee550 on dell1 (FLAKE EVIDENCE comment above). Reopen on any recurrence with the run log.'
+  created_at: 2026-12-10T08:48:28.863105776Z
+  modified_at: 2026-12-10T08:48:28.863105776Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24aba-cc85-7ce2-99f3-bdf2904d954a
