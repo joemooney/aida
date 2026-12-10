@@ -199,6 +199,32 @@ fn task_3870_fold_needs_the_same_advisor_grant_at_the_lease_write() {
     assert_no_staging(&p.fx.main);
 }
 
+/// The same grant, still unrevoked and unexpired, loses its process binding
+/// before the lease write. The locked check reads only lifetime and seat, so
+/// the presented-grant check must refuse this one.
+#[test]
+fn task_3870_fold_refuses_a_grant_unbound_before_the_lease_write() {
+    use crate::gate::seat_authority::{current_grant, test_support::rewrite_grant};
+    let p = project();
+    let _ambient = advisor(&p.fx.main);
+    let main = p.fx.main.clone();
+    before_write(move || {
+        let id = current_grant(&main).expect("valid until here").id;
+        let grant = rewrite_grant(&id, |g| g.binding.clear());
+        assert!(grant.revoked_at.is_none() && grant.expires_at > chrono::Utc::now());
+    });
+    let err = refused(&p, "--fold TASK-938702");
+    assert!(err.contains("no longer holds at the lease write"), "{err}");
+    assert!(err.contains("is refused: Unbound"), "{err}");
+    let lower = err.to_lowercase();
+    assert!(
+        !lower.contains("revoked") && !lower.contains("expired"),
+        "{err}"
+    );
+    assert!(lead_lease(&p.fx.main).is_none());
+    assert_no_staging(&p.fx.main);
+}
+
 #[test]
 fn task_3870_fold_refuses_a_grant_replaced_before_the_lease_write() {
     let p = project();

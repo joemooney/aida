@@ -974,3 +974,47 @@ fn task_3870_with_live_grant_locked_refuses_a_revoked_grant_without_acting() {
     // A handle that is not a grant id: refused.
     assert!(with_live_grant_locked("not-a-uuid", "advisor", act).is_err());
 }
+
+/// TASK-3870: the record lock revocation takes is held, exclusively, for the
+/// whole act and released on return, so no revocation lands during the act.
+// trace:TASK-3870 | ai:claude
+#[test]
+fn task_3870_with_live_grant_locked_holds_the_revocation_lock_across_the_act() {
+    use fs2::FileExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = pinned_env();
+    env.set_key("AIDA_HOME", tmp.path().join("home"));
+    let id = test_support::mint_grant_for(tmp.path(), SUBJECT, "advisor", &[]);
+    // An independent handle on the file `update_grant` locks.
+    let probe = || {
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(grant_lock_dir().unwrap().join(format!("{id}.lock")))
+            .unwrap()
+    };
+    let held = fs2::lock_contended_error().raw_os_error();
+    let ran = std::cell::Cell::new(false);
+    with_live_grant_locked(&id, "advisor", || {
+        let exclusive = probe().try_lock_exclusive().expect_err("lock not held");
+        assert_eq!(exclusive.raw_os_error(), held, "{exclusive}");
+        // Only an exclusive holder refuses a shared lock.
+        let shared = FileExt::try_lock_shared(&probe()).expect_err("lock only shared");
+        assert_eq!(shared.raw_os_error(), held, "{shared}");
+        ran.set(true);
+        Ok(())
+    })
+    .unwrap();
+    assert!(ran.get(), "the act, and so its lock probes, ran");
+    // Released on return. A child another test is spawning can keep the
+    // closed descriptor's lock until it execs, so allow that a moment.
+    let after = probe();
+    let released = (0..200).any(|_| {
+        after.try_lock_exclusive().is_ok() || {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            false
+        }
+    });
+    assert!(released, "the lock outlived the call");
+}
