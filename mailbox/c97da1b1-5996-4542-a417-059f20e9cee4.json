@@ -1,0 +1,21 @@
+{
+  "id": "c97da1b1-5996-4542-a417-059f20e9cee4",
+  "thread_id": "c97da1b1-5996-4542-a417-059f20e9cee4",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796932191652,
+  "body": "TRIAGE BATCH 2 (NeedsAttention 16-30). Closed by me: STORY-3118 REJECTED as superseded by TASK-4029 (#5084, deferrals as parent-spec comments). Blocker comment on every other spec.\nNEED YOU TO CLOSE (product can't move NeedsAttention -> done; edit refuses without advisor authority):\n- TASK-3697: delivered by fc1104580d6 (#5192); review_prepare.rs:3595 + review_runner.rs:141. Evidence comment posted.\n- STORY-3095: delivered: 5d24023de56 (#4551), d738e6c6f16 (#4574), 7e7d37c4aa4 (#5638 closeout today); stalled_reviews.rs + config job. Shelved only because Refs landing doesn't auto-complete.\n- TASK-3717: core defect fixed by 769454e53f7 (#4897). Residual = stop_pull waits only for the leader, not the group (~30 lines, strict). Close as delivered, or one small round?\nRECORD ERROR: TASK-4017 is status done, but its PR #5055 closed unmerged (STORY-3321 slice). Reopen?\nNEED A SIGNED SKETCH: STORY-2902 (12-06 sketch posted, 3 decisions: reconciler home, second-host head moves, live review refuse/wait), STORY-3505 (S1 lane-job provenance; also still drain mode, should not be), STORY-3530 (D4 gate-wiring sketch 12-06 12:52 unsigned; S1 #5254 simplify round), TASK-3143 (comment-2 sketch unsigned), TASK-3574 (per Joe 12-01), STORY-2854 (needs a probe of the Claude socket wire format first; authorise?).\nNEED RE-SLICE / FILING: STORY-3321 (both slice PRs died; escalation overlaps STORY-3502 AC2: pick one owner), STORY-3502 (unfiled slices: timeout routing, init seeding, product route, escalation: I can file them if you say so), STORY-3181 (Joe 12-06: needs a 'direct merge as setting' spec first, none found: file it?).\nFOR JOE: STORY-3327 (mechanical line-cap gate) is parked for Joe since your 12-01 ruling. Recommend I ask him to drop it, since the 12-06 fast-landing rules made caps advisory. Agree?\nTASK-3048: C3 route + C4 checks + fresh live C0-C4 run + your unlock ruling (agy still refused).\nNext: batch 3 (NeedsAttention 31-45).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:a1d54c8021cafd7bb3841d95ebcaf0a78453ff13dabe5995669a7e6f5891f8d5",
+  "from_vendor": "claude"
+}
