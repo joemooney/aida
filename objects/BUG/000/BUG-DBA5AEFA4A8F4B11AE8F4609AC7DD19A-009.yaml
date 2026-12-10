@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T04:25:40.087321924Z
+modified_at: 2026-12-10T05:34:50.364936416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1951,6 +1951,29 @@ comments:
   modified_at: 2026-12-10T01:32:41.252179165Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e72-7a52-74d3-b82c-4a30229932c2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 21811bf5a9b5c991eb70989bdbed74bb6770c72a, identical to origin/main. This native seat has read-only Git metadata. Reviewed the merge-base range, the uncommitted diff with SHA-256 aaea4fe960ed5b4167fcde930e139f51430d1948fe52938a39f0e27de18ecd93, and the untracked-file listing.
+
+    AC1: [evidence: behavioral-test] The live lifecycle test at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:18 rejects a second commit, dirty files, a stash, a single parent, a conflicted merge and a tag containing HEAD. The negative fixtures preserve the lease and grant and return the existing refusal. The main-checkout driver canary remains absent.
+    AC2: [evidence: behavioral-test] The same test ends the positive fixture, keeps its clone and HEAD, removes its lease and revokes the child grant.
+    AC3: [evidence: behavioral-test] The fixture reads the advisory host note and checks the recorded merge and both parents. It checks that each refused fixture has no note. At aida-cli-lib/src/session_end.rs:2777, the writer adds the tree, branch, lease ID and UTC time and reports write failures without affecting the existing cleanup.
+    AC4: [evidence: behavioral-test] An assertion against the live fixture's captured output verified the kept clone, its host note path and lease deletion.
+
+    The proof at aida-cli-lib/src/seat_clone.rs:1658 accepts a single matching branch, compares the recomputed tree and validates full object IDs. Tested the shell proof with SHA-1 and SHA-256, a spaced checkout path, and a branch containing an apostrophe. The scratch repository reuses clone objects through read-only alternates and uses an empty attributes source. Retention pins the candidate at aida-cli-lib/src/seat_clone.rs:6696 and cannot fall through to removal when publication changes. The two original remote-coverage checks remain active for every failed proof. The first lifecycle run found a separate force check that still refused the proven merge. Fixed it at aida-cli-lib/src/session_end.rs:1588, then reran the lifecycle test successfully.
+
+    Coverage in this slice is session end and the advisory note. Offline GC is deferred to s7a and requires its own proof and ownership checks.
+
+    The live fixture also printed the requested kept-clone and note paths before reporting that the lease was deleted. The FAST inventory check identified two note write sites. Classified those two entries in scripts/store-writers.toml as host-only salvage artifacts and rechecked the inventory.
+
+    The full FAST gate and both required CI guard suites passed. All five source-mutation checks failed as expected. The full lifecycle test caught unconditional proof success, clone removal and a missing note. The individually mutated sandboxed proof rejected the tag and conflict fixtures only when their respective checks were present. Verified the four-file diff returned to 149 changed lines and the same SHA-256 after each mutation.
+  created_at: 2026-12-10T05:34:50.364936416Z
+  modified_at: 2026-12-10T05:34:50.364936416Z
+  session_id: 01a25e32ea96
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
