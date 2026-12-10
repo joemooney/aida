@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-10T00:07:29.253484912Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-10T00:38:34.520262374Z
+  trip_id: landing-health-guard@2026-12-10T00:54:22.270647933Z
   job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 150 minutes; 3 open PRs; #5615: merge hold; #5613: merge hold; #5610: merge hold'
+  error: 'exit 1: landing-health: main tip age 164 minutes; 2 open PRs; #5615: merge hold; #5613: merge hold'
