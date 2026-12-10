@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T22:43:57.600879356Z
+modified_at: 2026-12-10T21:25:12.908771875Z
 req_type: Task
 tags:
 - decomposed
@@ -166,6 +166,13 @@ comments:
   created_at: 2026-12-06T22:44:00.091675822Z
   modified_at: 2026-12-06T22:44:00.091675822Z
   session_id: 01a24d7eacbe
+- id: 01a261d8-931f-7a81-b2cc-308885e79834
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL: aida gc does not exist on main (#5273 reached integration only and was reverted). Its wait condition, fewer than 30 open PRs, is met (11 open). NEXT: product writes a new brief: own read-only status lookup, scopes_with_status unchanged, skipped items named, partial sizes shown as unknown, no usage event, no fetch, an end-to-end no-write test.'
+  created_at: 2026-12-10T21:25:12.908771875Z
+  modified_at: 2026-12-10T21:25:12.908771875Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
