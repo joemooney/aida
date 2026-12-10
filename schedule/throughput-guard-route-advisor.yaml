@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T14:15:02.254277425Z
+last_run: 2026-12-10T15:17:17.054583783Z
 last_by:
   seat: advisor
   session: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5650 is approved at 97768d31 and has not landed for 30 min (approved at 97768d31a8a9) -> land #5650 (the reconciler shows STALE-CI-BASE: wait)'
-due_since: 2026-12-10T14:57:40.264854031Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-10T14:57:40Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5650 is approved at 97768d31 and has not landed for 30 min (approved at 97768d31a8a9) -> land #5650 (the reconciler shows STALE-CI-BASE: wait)'
