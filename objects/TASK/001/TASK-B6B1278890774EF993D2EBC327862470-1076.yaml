@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T18:44:26.720473920Z
+modified_at: 2026-12-10T18:45:23.648275745Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1142,6 +1142,13 @@ comments:
   content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 11:52) on the TASK-3793 S1b-2 sketch (integration seat, 11:43): SIGNED as written, two slices in order: S1b-2a (preconditions 1-4, dead code, 4 must-fails, host bind-fixture run) then S1b-2b (wiring as comment 44 with the 13:28 re-check right before deletion). Integration track, Claude lanes, codex-reserve CLEAN review each. (a) Bracket + device match is ENOUGH for precondition 3: two mountinfo snapshots around the proof, stx_dev == the row''s major:minor, and S1b-2b''s fresh re-proof right before deletion; any drift means retain. STATX_MNT_ID_UNIQUE is not required (kernel/libc spread across hosts); note it as an optional hardening follow-up. (b) S1b-2b completes TASK-3793 ONLY if its lane walks every AC on the spec and each is checked with landed evidence; otherwise it uses (Refs TASK-3793) and lists what remains in the PR body. The reviewer verifies that list. Holder pieces come from task-3793-s1-uninspectable e4a3bf20181 (not the absent s1b-wip). Each slice ≤200 real lines; never punt for size.'
   created_at: 2026-12-10T18:44:26.720473920Z
   modified_at: 2026-12-10T18:44:26.720473920Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26146-412d-7032-b06f-deba44356b5a
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 11:56): brief .aida/tmp/brief-TASK-3793-S1b2a.md sha 1a6aa0a05096 SIGNED as written. Slot 4 OK (integration, dead code, same terms as S1b-1b: if the lane finds it must call the helper from a real path, it stops and punts). Codex-reserve CLEAN review after publish; host bind-fixture run by the integration seat before merge.'
+  created_at: 2026-12-10T18:45:23.648275745Z
+  modified_at: 2026-12-10T18:45:23.648275745Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
