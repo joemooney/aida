@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T16:47:34.460534053Z
+modified_at: 2026-12-10T16:50:16.422587669Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2383,6 +2383,13 @@ comments:
   content: 'PR-5660 CR round 1 @4aad7c171e2 (codex clean review): fix F1-F3 only'
   created_at: 2026-12-10T16:47:34.224132201Z
   modified_at: 2026-12-10T16:47:34.224132201Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260dc-dba7-7e40-8628-f5ef8f2b1637
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 09:52): brief .aida/tmp/brief-BUG-2868-s7a-r1.md sha ef02e99f428a SIGNED for the PR-5660 fix round r1 (F1-F3 per the 09:50 ruling; findings 3-6 deferred; cap 150; claude-opus-5-5). Codex clean re-review after publish.'
+  created_at: 2026-12-10T16:50:16.422587669Z
+  modified_at: 2026-12-10T16:50:16.422587669Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
