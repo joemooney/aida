@@ -8249,6 +8249,37 @@ fn persist_review_telemetry_and_sarif(
     Ok(sarif_rel)
 }
 
+#[cfg(test)]
+pub(crate) fn write_test_review_telemetry_archive(root: &Path, finder: &str) -> PathBuf {
+    let inventory = classify_with_exclusions(&[], &PlaybookRegistry::default(), &[], 0, |_| false);
+    let mut record = build_review_telemetry_record(
+        "test",
+        "range",
+        None,
+        None,
+        None,
+        &inventory,
+        &[],
+        &[],
+        &[],
+        Some(finder),
+        None,
+        None,
+        None,
+        None,
+        &RunnerExecutionMetrics::default(),
+        0,
+        0,
+        0,
+        &[],
+        0,
+        None,
+        false,
+    );
+    let path = persist_review_telemetry_and_sarif(root, &[], &[], &mut record, &[]).unwrap();
+    root.join(path)
+}
+
 /// Ignore rule added to the repository's own `info/exclude` when the review
 /// telemetry output is not already git-ignored. Anchored at the work-tree
 /// root so it can never hide a user's file elsewhere.

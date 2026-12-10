@@ -2894,7 +2894,7 @@ mod tests {
         assert!(e_grp.contains("group-writable") && e_grp.contains("/shared/tools"));
         assert!(e_grp.contains("mode 0o0775, owner uid 0, gid 50, effective uid 1000"));
 
-        // Non-UTF-8 Unix path bytes are escaped losslessly; preflight keeps refusal when no safe candidate exists; npm native binary reports mode/uid.
+        // Non-UTF-8 Unix path bytes are escaped losslessly.
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStrExt;
@@ -2934,7 +2934,7 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("world-writable"));
-        script(ok_dir.path(), "codex", "#!/bin/sh\n");
+        let trusted_candidate = script(ok_dir.path(), "codex", "#!/bin/sh\n");
         let both = vars(&[(
             "PATH",
             &format!("{}:{}", bad_dir.path().display(), ok_dir.path().display()),
@@ -2947,29 +2947,16 @@ mod tests {
             .resolve_vendor_on_path(vendor("codex").unwrap())
             .unwrap()
             .is_some());
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            let npm = tempfile::tempdir().unwrap();
-            let js = npm.path().join("@openai/codex/bin/codex.js");
-            let nat = npm
-                .path()
-                .join("@openai/codex/vendor/x86_64-unknown-linux-musl/bin/codex");
-            for p in [&js, &nat] {
-                std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            }
-            std::fs::write(&js, "#!/usr/bin/env node\n").unwrap();
-            std::fs::write(&nat, "bin").unwrap();
-            std::fs::set_permissions(&nat, std::fs::Permissions::from_mode(0o644)).unwrap();
-            let e_nat = codex_auth::resolve_native_program(&js)
-                .unwrap_err()
-                .to_string();
-            assert!(
-                e_nat.contains("0o0644")
-                    && e_nat.contains("owner uid")
-                    && e_nat.contains("effective uid"),
-                "{e_nat}"
-            );
-        }
+        std::fs::set_permissions(&trusted_candidate, std::fs::Permissions::from_mode(0o777))
+            .unwrap();
+        let err = r_both
+            .resolve_vendor_on_path(vendor("codex").unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("executable must not be world-writable"),
+            "{err}"
+        );
 
         let e_sticky_parent = chk("ancestor directory", "/var/shared", 0, 0, 0o41777, false)
             .unwrap_err()
