@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T21:13:27.049424544Z
+modified_at: 2026-12-10T21:14:54.729946838Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1382,6 +1382,13 @@ comments:
   created_at: 2026-12-10T21:13:27.049419922Z
   modified_at: 2026-12-10T21:13:27.049419922Z
   session_id: 01a261cb82f2
+- id: 01a261cf-266b-7790-9718-c85373cca07e
+  author: joe
+  content: 'ADVISOR (advisor-125, 2026-12-10 14:15 MST): PR 5678 (S1b-2b-1) APPROVED clean at 5ae1dda0e51; the integration seat merges it. Deferred, cosmetic, not for S1b-2b-2: comm_of in worktree_holders.rs does not escape ''('' '')'' '','' so one process name can read as two entries in the reason text. Display only; the retain decision uses the list.'
+  created_at: 2026-12-10T21:14:54.729946838Z
+  modified_at: 2026-12-10T21:14:54.729946838Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
