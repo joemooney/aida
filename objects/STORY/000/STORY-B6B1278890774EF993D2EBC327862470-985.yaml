@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T03:28:12.252903892Z
+modified_at: 2026-12-10T03:48:31.463452960Z
 req_type: Story
 tags:
 - agent-new
@@ -130,6 +130,24 @@ comments:
   modified_at: 2026-12-10T03:01:06.948470655Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e11-24c1-7693-9858-aaaf6baa8313
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 21811bf5a9b5c991eb70989bdbed74bb6770c72a, equal to origin/main. Reviewed the complete pending diff on story-3801-effort-forms. Pending diff SHA-256: 6d9975ca6e2478f877cc2e0357718d1cd99128b9a80a67d1979bd3b2942cc4fc. The native launcher will assign the commit SHA after exit. The signed brief covers this Refs slice.
+
+    AC3 follow-up: [evidence: behavioral-test] PASS. The three attached-form tests in aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:911 exercise default precedence through apply_agent_default_flags and refusal through validate_agent_new_options. The shared matcher is in aida-cli-lib/src/vendors/review_runner.rs:201.
+
+    Vendor delimiter: [evidence: behavioral-test] PASS. The test in aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:969 accepts both an effort lookalike and an attached config lookalike after the delimiter. The validation boundary is in aida-cli-lib/src/vendors/mod.rs:58.
+
+    Adversarial pass checked exact key case, whitespace and quoted values, optional short equals, unrelated attached settings, default-removal iteration across multiple flags, and delimiter position. Codex 0.167.0 applied an override in all three forms. Reverting both implementation hunks produced four executed test failures, including all three missed precedence and refusal cases plus the spurious positional refusal. No actionable defect found.
+
+    The surrounding STORY-3801 work remains open. Independent review and forge CI apply to the subsequently published head.
+  created_at: 2026-12-10T03:48:31.463452960Z
+  modified_at: 2026-12-10T03:48:31.463452960Z
+  session_id: 01a25dfe48f1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
