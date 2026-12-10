@@ -202,6 +202,7 @@
         "bug2904_repair_not_spawned_once_preparation_passes_the_cutoff",
         "bug2904_transient_retry_spends_remaining_chunk_time",
         "bug2904_deadline_diagnostic_keeps_fractions",
+        "bug2904_finder_bundle_redacted_exact_exclude_and_warn_only",
         "bug2775_runner_errors_name_runner_pass_batch_and_cause",
         "bug2775_run_review_agent_resolves_and_states_the_default",
         "bug2779_top_level_error_keeps_its_cause",
