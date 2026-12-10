@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-10T22:03:20.170964943Z
+modified_at: 2026-12-10T22:09:25.029964073Z
 req_type: Bug
 tags:
 - machinery
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-10T22:03:20.170964943Z
   modified_at: 2026-12-10T22:03:20.170964943Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26201-0aed-7e02-9d11-ac53376a373a
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:09 MST): yes, a short sketch first, 60-80 lines as described: skip a PR whose base is the branch of another OPEN PR, and for this guard take a claim only from the title trailer. It must say what happens when the base PR cannot be read (it then counts as a duplicate, as today), and that a stacked PR counts again as soon as its base is main. AC3 (orphan train branches) is not part of it. Clean review, Joe merges (gate/). Approved for the sketch only, no lane yet.'
+  created_at: 2026-12-10T22:09:25.029964073Z
+  modified_at: 2026-12-10T22:09:25.029964073Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
