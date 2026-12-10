@@ -247,7 +247,10 @@ impl FileDispenser {
         crate::allocation_authority::admit_file_dispenser(&path, &mode)?;
         let provider = Self { path, mode };
         crate::BlockRegistry::with_dispense_lock(&provider.path, || {
-            let state = provider.load_state()?;
+            // trace:BUG-2910 | ai:codex — a refused counter read is not a lock problem.
+            let state = provider
+                .load_state()
+                .map_err(|err| crate::allocation_authority::counter_access_recovery(err, "read"))?;
             anyhow::ensure!(state.mode == provider.mode, "dispenser mode mismatch");
             Ok(())
         })?;

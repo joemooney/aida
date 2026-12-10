@@ -1286,11 +1286,18 @@ pub fn admit_file_dispenser(path: &Path, mode: &crate::dispenser::IdMode) -> Res
     Ok(())
 }
 
-// trace:BUG-2910 | ai:codex
-fn counter_access_recovery(error: anyhow::Error, operation: &str) -> anyhow::Error {
+const HOST_RETRY: &str = "To allocate an ID, retry from the host checkout";
+
+// trace:BUG-2910 | ai:codex — an already-mapped refusal keeps its operation.
+pub(crate) fn counter_access_recovery(error: anyhow::Error, operation: &str) -> anyhow::Error {
     use std::io::{Error, ErrorKind};
 
-    if error.chain().any(|cause| {
+    if error
+        .chain()
+        .any(|cause| cause.to_string().contains(HOST_RETRY))
+    {
+        error
+    } else if error.chain().any(|cause| {
         cause.downcast_ref::<Error>().is_some_and(|io| {
             matches!(
                 io.kind(),
@@ -1298,7 +1305,9 @@ fn counter_access_recovery(error: anyhow::Error, operation: &str) -> anyhow::Err
             )
         })
     }) {
-        error.context(format!("Cannot {operation} the ID allocator state here. To allocate an ID, retry from the host checkout"))
+        error.context(format!(
+            "Cannot {operation} the ID allocator state here. {HOST_RETRY}"
+        ))
     } else {
         error
     }
@@ -1334,7 +1343,9 @@ impl CloneDispenser {
             && crate::work_binding::load(&self.root)?.is_none()
             && self.root.join(".aida/node.toml").try_exists()?
         {
-            crate::work_binding::bootstrap(&self.root)?;
+            // trace:BUG-2910 | ai:codex — the first common-directory lock.
+            crate::work_binding::bootstrap(&self.root)
+                .map_err(|err| counter_access_recovery(err, "write"))?;
         }
         let binding = node(&self.root)?;
         let inner = if let Some(inner) = &self.inner {
@@ -1664,6 +1675,19 @@ pub(crate) fn home_fixture_backend(root: &Path) -> Result<crate::GitBackend> {
 mod tests {
     use super::*;
     use crate::{DatabaseBackend, GitBackend, Requirement};
+
+    // trace:BUG-2910 | ai:codex — typed EROFS, which chmod cannot produce.
+    #[test]
+    fn bug_2910_read_only_filesystem_names_host_retry() {
+        use std::io::{Error, ErrorKind};
+        let erofs = anyhow::Error::new(Error::from(ErrorKind::ReadOnlyFilesystem));
+        let text = format!("{:#}", counter_access_recovery(erofs, "write"));
+        assert!(text.starts_with("Cannot write the ID allocator state here"));
+        assert!(text.contains(HOST_RETRY), "{text}");
+        let other = anyhow::Error::new(Error::from(ErrorKind::InvalidData));
+        let text = format!("{:#}", counter_access_recovery(other, "write"));
+        assert!(!text.contains(HOST_RETRY), "{text}");
+    }
     // trace:BUG-2560 | ai:codex
     #[test]
     fn bug_2560_fixture_authority_stays_inside_root() {
