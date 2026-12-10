@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-10T20:27:01.383395688Z
+modified_at: 2026-12-10T22:21:05.493959510Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -91,6 +91,37 @@ comments:
   modified_at: 2026-12-10T20:27:01.383395688Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2620b-bae2-7c20-829d-acd46b7b5236
+  author: joe
+  content: |
+    REVISED SKETCH TASK-3143 (product, Claude, 2026-12-10 15:35 MST; design only, awaits the advisor's choice, not a lane instruction). Answers the three questions of 13:35. Checked on main cac1b2778fa and in a running seat.
+
+    2. STILL PRESENT? Yes, seen live now in the product seat (/proc/keys beside ~/.aida/session-grants). Grants a1096db9 and d540bb51: the records were extended in place to 2026-12-11 15:49Z (17.5 h left), but their session keys expire in 8 h. The current grant da514238, issued after the renewal, has 17 h on both. `gate/seat_authority.rs` about line 4550 calls `grant_keyring::extend` only from the renewing process and otherwise prints the note 'its session key is held by another process'.
+       A test can show it with two session keyrings and a short TTL; `grant_keyring.rs` and the bug_1934 tests have the helpers.
+
+    1. WHICH PROCESS HOLDS THE KEY AS LONG AS THE SEAT? The agent process itself, on every path: the launcher installs the key into the session keyring and every descendant inherits it. AIDA code does not run in that process, but it runs as its CHILD on every tool call: the PreToolUse hook `aida-grant-expiry-notice.sh` calls `aida role expiry-notice` whenever AIDA_SESSION_GRANT is set. It is installed for Claude (templates/settings.json:38), codex (codex-hooks.json:38) and agy (antigravity-hooks.json, PreInvocation). It already reads this grant's record on each call, and it inherits the keyring.
+       - aida agent new, and each rotation generation: yes, through that hook. The relay lives too, but its ring holds the parent's key, not necessarily the child's.
+       - queue work (headless lanes): the hook is there as well; lanes are shorter than a grant, so it hardly matters. Not checked: keyctl from a contained lane's hook.
+       - claude --bg and a plain terminal: only if the session exports AIDA_SESSION_GRANT and has the hooks; else nothing, as today.
+       No listener, wake or daemon is needed. That was the open dependency of the old sketch.
+
+    PROPOSAL (A). In `role expiry-notice`, after the record is read: if the grant has a key binding, the process possesses the key, the key's digest matches the record (`possession_token`), and the ORDINARY full verdict (`validated_grant`: revocation, ancestors, subject, process and key) accepts the grant now, then set the timeout of that same key to the record's remaining time (`extend`). Nothing is installed, copied or shown.
+       - Cap: the record's `expires_at`, which the renewal already capped by mandate, ancestors and the launcher's cap. Remaining time zero or less: do nothing.
+       - The key's timeout is never the authority. Every use still checks the record, so a revoked or expired grant is refused even while its key lives. A wrong timeout can therefore only refuse too early, never allow too long.
+       - Cheap: the full verdict and the syscall run only when the record's `expires_at` differs from the last one handled (one small file beside notice.json, which has the same epoch idea).
+       - Audit: one event line per extension, with the grant and old and new deadline. The human renewal itself is recorded already.
+       LIMIT: a seat that makes NO tool call between the renewal and the old deadline still loses the key. Seats make calls every few minutes and renewals come hours ahead, so I accept that; the printed note then says 'extended at the holder's next tool call'.
+
+    3. THE CHEAPER ALTERNATIVE (B): rotation before the old deadline issues a fresh key. It works today for `--rotate` seats, because each generation mints a new grant under the parent; this seat rotates about every 15 to 60 minutes. Nothing would have to be built for them. It does not help a seat without a relay (plain terminals, the operator's own shells, interactive sessions), and a forced rotation costs the session its context.
+       Authority: B issues NEW authority (a child grant); A only keeps existing authority as long as the record says. Size: B about 60 lines for a timed rotation; A about 60 lines plus 90 of tests.
+
+    RECOMMENDATION: A. If you prefer no code: close it as covered by rotation and document 're-enter the role' for seats without a relay.
+
+    TESTS FOR A: renew from keyring B, the hook runs in keyring A: A's key then lives to the record's deadline, and a sandboxed check passes after the old one. Without the hook it is refused (today). Revoked, parent revoked, expired, other digest, or not possessed: no syscall. Second call with the same deadline: none. A launcher cap is respected. FILES: grant_expiry_notice.rs, the note in seat_authority.rs, tests. Strict, gate/: clean review, Joe merges.
+  created_at: 2026-12-10T22:21:05.493959510Z
+  modified_at: 2026-12-10T22:21:05.493959510Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
