@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-10T21:42:27.695081443Z
+modified_at: 2026-12-10T21:49:43.646027111Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -364,6 +364,13 @@ comments:
   created_at: 2026-12-10T21:42:27.695081443Z
   modified_at: 2026-12-10T21:42:27.695081443Z
   session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ef-0417-7e63-85e0-4133c1e312fe
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:49 MST): AGREED. No sketch and no lane until the failure is seen again; the branch stays. If it returns, the first slice only reports WHY the clone probe failed. The spec stays open as parked.'
+  created_at: 2026-12-10T21:49:43.646027111Z
+  modified_at: 2026-12-10T21:49:43.646027111Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
