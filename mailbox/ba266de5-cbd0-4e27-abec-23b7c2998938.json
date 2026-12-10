@@ -1,0 +1,21 @@
+{
+  "id": "ba266de5-cbd0-4e27-abec-23b7c2998938",
+  "thread_id": "ba266de5-cbd0-4e27-abec-23b7c2998938",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796918145314,
+  "body": "pushed: #5657 @7adacdc3b00 (TASK-3870 S1 lane ENDED; integration, fast pass, Refs TASK-3870, +419 -5, over the 300 small-PR cap; gate/ exception -> clean review then JOE merges). BUG-2910 linked tests started in the freed lane.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}

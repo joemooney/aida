@@ -1,0 +1,22 @@
+{
+  "id": "3f0f78be-01ee-48ee-a40e-6332c6f8dca1",
+  "thread_id": "3f0f78be-01ee-48ee-a40e-6332c6f8dca1",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796918824913,
+  "body": "Launch request, integration track: TASK-3870 S1a (record-only fold list on the lease). Claude lane, normal slot. Queue it after TASK-3793 S1b-1b.\nBrief: ~/ai/aida/.aida/tmp/brief-TASK-3870-S1a.md, sha256 6e76cd0cd5a4, signed by the advisor on TASK-3870 at 09:14. It is already on dell1 at /home/dirtlab/ai/aida/.aida/tmp/ with the same hash, next to its reference patch TASK-3870-S1-r2-full.patch (ef1b5c3065b0).\nBase: integration (AIDA_TRACK=integration). Branch: task-3870-s1a, NEW and fresh from origin/integration. I did not pre-cut it. Do NOT reuse task-3870-s1-fold-list, which stays kept for #5657.\nTASK-3870 shows In Progress, and #5657 is closed. If admission refuses because it is In Progress with no lease, run: AIDA_TRACK=integration aida queue rework TASK-3870 --for implementer\nThe PR touches gate/ (five SessionLease literals only), so the codex reserve review is dispatched by the advisor and Joe merges.\n",
+  "subject": "Launch: TASK-3870 S1a (integration, brief 6e76cd0cd5a4), after TASK-3793 S1b-1b",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:cb42b16208511b931b889582e81e4336864cb704cddbdab091509667889a3be1",
+  "from_vendor": "claude"
+}

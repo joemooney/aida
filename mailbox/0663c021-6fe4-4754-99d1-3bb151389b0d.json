@@ -1,0 +1,21 @@
+{
+  "id": "0663c021-6fe4-4754-99d1-3bb151389b0d",
+  "thread_id": "0663c021-6fe4-4754-99d1-3bb151389b0d",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796918394600,
+  "body": "pushed: #5652 @1a17aece7cb (BUG-2911 s2 fix round r1 lane ENDED; main, fast pass; delta review = codex reserve per your ruling). 08:58 AUDIT: promotion 143 LANDED (main 72a4eee9531); train #5656 now landing #5653; #5654 approved behind it. #5657 TASK-3870 new (integ, Joe merge after clean review). dell1: BUG-2868 s7a, BUG-2910 tests, BUG-2904 s3a' (started 08:59). Q: TASK-3793 S1b-1b. No work messages. Nothing due.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}
