@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-10T21:56:54.867249725Z
+modified_at: 2026-12-10T21:56:58.351377008Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -461,6 +461,13 @@ comments:
   modified_at: 2026-12-10T21:56:54.867249725Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261f5-a56f-7c21-8ae6-4127708b49e3
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 completing-spec review of d1840ff982e1aa6a438fd6d8e9fab7fd869ae86d. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850, merge base 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree 50427cc30b518d6d731440eed056f93fc485d991. The original head is four commits behind. The generated worksheet had no formal Acceptance section. Both inline criteria from the full spec follow.. No triage reason was given.'
+  created_at: 2026-12-10T21:56:58.351367131Z
+  modified_at: 2026-12-10T21:56:58.351367131Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -633,6 +640,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a261f5-a56f-7c21-8ae6-411671fe513c
+  author: joe
+  timestamp: 2026-12-10T21:56:58.351339911Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -646,21 +662,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4f34af082874f156e57f26630887466dfc04c819
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-2826 completing-spec review of d1840ff982e1aa6a438fd6d8e9fab7fd869ae86d. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850, merge base 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree 50427cc30b518d6d731440eed056f93fc485d991. The original head is four commits behind. The generated worksheet had no formal Acceptance section. Both inline criteria from the full spec follow.
-
-    AC1 — unverified. The production recorder fixture verifies exact-head approval for qualified B and refusal of displaced A, and the outside-coverage fixture verifies qualified B is admitted while an indirectly related C is refused. A legitimate short-ID B outside branch coverage still leaves A in charge (finding 4).
-    AC2 — unverified. The same production fixture verifies both native IDs appear even when the display IDs collide. When B is filtered before a mismatch is computed, the refusal for B only identifies A as the claim (finding 4).
-
-    Focused evidence from the implementer report includes cargo test -p aida-cli-lib --lib bug_2826_the_title_trailer_wins_over_the_branch_name and cargo test -p aida-cli-lib --lib bug_2826_qualified_title_adds_only_its_own_outside_credit. The former killed a mutation that dropped the shared production title return. The latter verifies the previous native-versus-agreed single-spec authorship case. Source inspection also verified normal fallback for absent/plain/Refs-only titles and the existing foreign bare-ID refusal. Both earlier deferred follow-ups remain open by advisor ruling.
-
-    Round 5 comparison against eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: (1) yes, the same generic metadata transport fed title authority while the head lookup was pinned. The base has since added the pinned GitLab metadata adapter, relevant to the repair, and the landed code still uses the unpinned constructor. (2) yes, the previous check accepted multiple direct title claims and had no title-derived author scopes. (3) yes, raw authorship-scope matching already missed equivalent stored spellings. (4) yes, the same short-ID eligibility filter retained branch precedence. Findings 2–4 are independent of the intervening base changes.
-
-    GitHub FAST compile, fast gates and the aggregate Build passed at this exact head in run 47724719489. The merge-hold check awaits clearance. Findings are based on the full landed diff and source inspection. No local Cargo, tests or builds were run.
-  recovery_hint: address the review findings, move BUG-2826 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T01:07:48.111937288Z
