@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T15:40:27.816090587Z
+modified_at: 2026-12-10T16:31:02.076139728Z
 req_type: Doc
 tags:
 - benchmark
@@ -758,6 +758,13 @@ comments:
   created_at: 2026-12-10T13:53:28.230253735Z
   modified_at: 2026-12-10T13:53:28.230253735Z
   session_id: 01a2603991d5
+- id: 01a260cb-3ea0-71d0-9d60-52fc32354ec5
+  author: joe
+  content: 'WORK MESSAGE NOTED 2026-12-10 09:30 MST (via aida msg 09:28, relayed by the product seat; for the review-bench owner, not a spec): a ''100% unseen'' run needs the exclusion set to also cover the EARLIER REPLACEMENT ATTEMPTS, not only the original 12 cases. Work has not started the new run. This bears on Joe''s open morning-list choice about the exposed baseline-14 holdout and blind-four sets (re-seal vs accept): any re-sealed holdout must exclude every PR that was ever a candidate or replacement.'
+  created_at: 2026-12-10T16:31:02.076139728Z
+  modified_at: 2026-12-10T16:31:02.076139728Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
