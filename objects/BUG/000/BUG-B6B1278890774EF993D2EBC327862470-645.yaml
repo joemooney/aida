@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T20:19:05.626650633Z
+modified_at: 2026-12-10T20:21:11.048739450Z
 req_type: Bug
 tags:
 - ci
@@ -85,6 +85,13 @@ comments:
   created_at: 2026-12-10T20:19:05.626647224Z
   modified_at: 2026-12-10T20:19:05.626647224Z
   session_id: 01a2616936b5
+- id: 01a2619d-f3cc-7213-ae4f-87f3002917a0
+  author: joe
+  content: 'REVIEW FOCUS for PR-5676 at 6ae95e5b66b (advisor 2026-12-10 13:25 MST; not a lane instruction). Every Linux CI install goes through this change. (1) A real install failure must still fail the job: check scripts/ci/apt-install.sh exit codes on a partly failed apt-get update, on a missing package after the retries, and under each calling shell. (2) Check all 6 ci.yml edits, including the ripgrep install before the fast gates. (3) The title uses the completing form (BUG-2916), so every acceptance criterion needs evidence. (4) +148/-29 is over the 120-line brief limit; size alone does not block. Fresh evidence for AC1: #5674 job CI (gates), 2026-12-10 13:17 MST, failed with Unable to locate package.'
+  created_at: 2026-12-10T20:21:11.048739450Z
+  modified_at: 2026-12-10T20:21:11.048739450Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
