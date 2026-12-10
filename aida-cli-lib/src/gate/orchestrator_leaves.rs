@@ -58,6 +58,19 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::worktree_gc::main_worktree_root_from",
         ],
     ),
+    (
+        "lease_holder.rs",
+        "session sync-branch holder check: reads the lease's holder record, process ancestry and pid namespace",
+        &[
+            "aida_core::pid_observer::PidObserver::current",
+            "aida_core::proc_identity::HolderRecord",
+            "aida_core::proc_identity::ProcIdentity::capture",
+            "aida_core::proc_identity::Verdict::Alive",
+            "crate::SessionLease",
+            "crate::agent_registry::ancestor_depth",
+            "crate::leases::lease_holder_record",
+        ],
+    ),
     // trace:STORY-2856 | ai:codex
     (
         "ci_startup.rs",
