@@ -8,21 +8,90 @@
 //! raw-byte atomic renames.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 
-use rustix::fs::{self as rfs, Mode, OFlags};
+use crate::review_prepare as rp;
+use rustix::fs::{self as rfs, AtFlags, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::io::Read;
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Component, Path};
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_LINE_COMMENTS_BYTES: u64 = 2 * 1024 * 1024;
 pub(crate) const DEFAULT_LINE_COMMENT_LOCK_TIMEOUT: Duration = Duration::from_secs(3);
+pub(crate) const SYNCED_SCOPES_SUBDIR: &str = ".aida/reviews/.synced-scopes";
 const MAX_FILENAME_BYTES: usize = 255;
 
-fn warn_res(m: &str) -> LineCommentsLoadResult {
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScopeHdr<'a> {
+    #[serde(rename = "aida_synced_scope")]
+    s: &'a str,
+    v: u8,
+}
+type WRes = std::result::Result<(), LineCommentWriteError>;
+fn no_entry(d: &rp::PinnedDir, name: &str) -> bool {
+    rfs::statat(d, name, AtFlags::SYMLINK_NOFOLLOW).err() == Some(rustix::io::Errno::NOENT)
+}
+fn strip_scope_hdr<'a>(raw: &'a [u8], sc: &str) -> Option<&'a [u8]> {
+    let h = raw.split(|&b| b == b'\n').next()?;
+    let s = std::str::from_utf8(h.strip_suffix(b"\r").unwrap_or(h)).ok()?;
+    let p: ScopeHdr<'_> = serde_json::from_str(s).ok()?;
+    (p.v == 1 && p.s == sc).then(|| raw.get(h.len() + 1..).unwrap_or(&[]))
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn is_reserved_synced_scopes_path(root: &Path, path: &Path) -> bool {
+    let (raw, Ok(rc)) = (root.join(SYNCED_SCOPES_SUBDIR), root.canonicalize()) else {
+        return false;
+    };
+    let dir = std::fs::symlink_metadata(&raw).is_ok_and(|m| m.file_type().is_dir());
+    let res = (dir && rp::open_confined_output_dir(root, &raw.join("_")).is_ok())
+        .then(|| raw.canonicalize().ok())
+        .flatten()
+        .unwrap_or_else(|| rc.join(SYNCED_SCOPES_SUBDIR));
+    let hit = |p: &Path| {
+        let anc = p.ancestors().find(|a| a.canonicalize().is_ok())?;
+        let rel = p.strip_prefix(anc).ok()?;
+        let ok = rel.components().all(|c| matches!(c, Component::Normal(_)));
+        ok.then(|| {
+            anc.canonicalize()
+                .ok()
+                .map(|c| c.join(rel).starts_with(&res))
+        })?
+    };
+    let full = root.join(path);
+    hit(&full) == Some(true) || full.parent().and_then(hit) == Some(true)
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn load_synced_line_comments(root: &Path, sc: &str) -> LineCommentsLoadResult {
+    let (base, lf) = (format!("{sc}.aida-scope"), format!("synced-{sc}.sarif"));
+    let np = root.join(SYNCED_SCOPES_SUBDIR).join(&base);
+    let lp = root.join(".aida/reviews").join(&lf);
+    let nr = match rp::open_confined_output_dir(root, &np) {
+        Ok(d) if !no_entry(&d, &base) => warn_res("synced scope storage collision"),
+        Ok(_) => load_scoped(root, &np, Some(sc)),
+        Err(_) => LineCommentsLoadResult::default(),
+    };
+    let mut r = rp::open_confined_output_dir(root, &lp)
+        .is_ok_and(|d| no_entry(&d, &lf))
+        .then(|| load_scoped(root, &lp, None))
+        .unwrap_or_default();
+    r.comments.extend(nr.comments);
+    (r.omitted, r.incomplete) = (r.omitted + nr.omitted, r.incomplete | nr.incomplete);
+    let ws: Vec<_> = [r.warning, nr.warning].into_iter().flatten().collect();
+    r.warning = (!ws.is_empty()).then(|| ws.join("; "));
+    r
+}
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn append_synced_lc(r: &Path, sc: &str, c: &LineComment, t: Duration) -> WRes {
+    let np = r.join(format!("{SYNCED_SCOPES_SUBDIR}/{sc}.aida-scope"));
+    let e = |x| LineCommentWriteError::Refused(format!("{x:#}"));
+    rp::open_confined_output_dir_labeled(r, &np, true, "output", "output").map_err(e)?;
+    append_scoped(r, &np, c, t, Some(sc))
+}
+pub(crate) fn warn_res(m: &str) -> LineCommentsLoadResult {
     let mut r = LineCommentsLoadResult::default();
     (r.omitted, r.incomplete, r.warning) = (1, true, Some(m.into()));
     r
@@ -167,7 +236,10 @@ fn is_valid_comment(c: &LineComment) -> bool {
 ///   unknown JSON fields, or files exceeding the size cap.
 /// - Returns readable comments plus `omitted` count and a human-readable warning.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
-pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> LineCommentsLoadResult {
+pub(crate) fn load_line_comments(root: &Path, path: &Path) -> LineCommentsLoadResult {
+    load_scoped(root, path, None)
+}
+fn load_scoped(project_root: &Path, sarif_path: &Path, sc: Option<&str>) -> LineCommentsLoadResult {
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
@@ -242,11 +314,14 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
             incomplete: true,
         };
     }
-    parse_line_comments_bytes(&raw)
+    parse_scoped(&raw, sc)
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
+    parse_scoped(raw, None)
+}
+fn parse_scoped(raw: &[u8], expected_scope: Option<&str>) -> LineCommentsLoadResult {
     let oversized = (raw.len() as u64) > MAX_LINE_COMMENTS_BYTES;
     let slice = if oversized {
         let cap = &raw[..MAX_LINE_COMMENTS_BYTES as usize];
@@ -257,7 +332,9 @@ pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
     } else {
         &raw[..]
     };
-
+    let Some(slice) = expected_scope.map_or(Some(slice), |sc| strip_scope_hdr(slice, sc)) else {
+        return warn_res("unowned synced scope sidecar");
+    };
     let mut comments = Vec::new();
     let mut omitted = usize::from(oversized);
     for line_bytes in slice.split(|&b| b == b'\n') {
@@ -370,7 +447,16 @@ pub(crate) fn append_line_comment(
     sarif_path: &Path,
     comment: &LineComment,
     lock_timeout: Duration,
-) -> std::result::Result<(), LineCommentWriteError> {
+) -> WRes {
+    append_scoped(project_root, sarif_path, comment, lock_timeout, None)
+}
+fn append_scoped(
+    project_root: &Path,
+    sarif_path: &Path,
+    comment: &LineComment,
+    lock_timeout: Duration,
+    expected_scope: Option<&str>,
+) -> WRes {
     let names = sidecar_names_for_sarif(sarif_path)?;
     let serialized = serde_json::to_string(comment)
         .map_err(|e| LineCommentWriteError::Refused(format!("serialize line comment: {e}")))?;
@@ -431,6 +517,9 @@ pub(crate) fn append_line_comment(
     dir_fd.verify_confined().map_err(|e| {
         LineCommentWriteError::Refused(format!("report directory confinement failed: {e}"))
     })?;
+    if expected_scope.is_some_and(|sc| !no_entry(&dir_fd, &format!("{sc}.aida-scope"))) {
+        return Err(LineCommentWriteError::Refused("collision".into()));
+    }
     // Read existing bytes losslessly under the lock; refuse to overwrite if unreadable/oversized.
     let mut payload = match rustix::fs::openat(
         &dir_fd,
@@ -471,9 +560,19 @@ pub(crate) fn append_line_comment(
                         .into(),
                 ));
             }
+            if expected_scope.is_some_and(|sc| strip_scope_hdr(&existing, sc).is_none()) {
+                return Err(LineCommentWriteError::Refused("unowned".into()));
+            }
             existing
         }
-        Err(rustix::io::Errno::NOENT) => Vec::with_capacity(serialized.len() + 1),
+        Err(rustix::io::Errno::NOENT) => match expected_scope {
+            None => Vec::with_capacity(serialized.len() + 1),
+            Some(s) => {
+                let h = serde_json::to_string(&ScopeHdr { s, v: 1 })
+                    .map_err(|e| LineCommentWriteError::Refused(e.to_string()))?;
+                format!("{h}\n").into_bytes()
+            }
+        },
         Err(e) => {
             return Err(LineCommentWriteError::Refused(format!(
                 "existing line comments sidecar cannot be opened safely ({e}); refusing to save"
