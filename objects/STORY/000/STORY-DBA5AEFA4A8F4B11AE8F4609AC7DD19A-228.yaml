@@ -1,0 +1,32 @@
+id: 01a25ebc-a1d3-70f1-b2a2-99d7b5d9471b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-228
+title: 'Review PR-5627: [AI:codex] fix(review-ui): related-location chips jump to the rendered line, or open the editor for an unchanged file (STORY-3625)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25e93`) for branch `story-3625-chip-jumps`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5627>
+  - Branch: `story-3625-chip-jumps` → `main`
+
+  ## Covers
+
+  - STORY-3625
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5627` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T06:55:50.227518953Z
+modified_at: 2026-12-10T06:55:50.227518953Z
+req_type: Story
+filed_at:
+  code_sha: bc2368a87c62b01f3ff1d4e1c145df61b2c85243
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bc2368a87c6
+  session: 01a25e933571
