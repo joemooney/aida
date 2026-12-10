@@ -5,3 +5,5 @@ last_by:
   session: 01a261c0-b0e5-7043-9167-7033187f9449
   vendor: claude
 result: done
+due_since: 2026-12-10T21:20:59.603916348Z
+due_reason: every 1h
