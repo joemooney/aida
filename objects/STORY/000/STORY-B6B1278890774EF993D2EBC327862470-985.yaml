@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T21:54:55.757518282Z
+modified_at: 2026-12-10T22:02:04.421855460Z
 req_type: Story
 tags:
 - agent-new
@@ -433,6 +433,27 @@ comments:
   created_at: 2026-12-10T21:54:55.757514429Z
   modified_at: 2026-12-10T21:54:55.757514429Z
   session_id: 01a261f1954b
+- id: 01a261fa-5105-7220-bcb4-385a31dcda08
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: da8876967406c1045d01acc29f8c1e8906e3828e (PR 5670 fix round r1; Refs only).
+
+    Acceptance evidence:
+    - AC2/AC5 [evidence: behavioral-test]: aida-cli-lib/src/vendors/vendor_question.rs effort_open, agent_launch.rs ask_open_questions. PTY test story_3801_open_interactive_launch_asks_for_the_reasoning_level (the child's argv carries the picked level); story_3801_launch_without_a_terminal_does_not_ask_for_the_reasoning_level; unit test story_3801_effort_is_open_only_for_an_undecided_interactive_launch.
+    - AC6 [evidence: behavioral-test]: the PTY test checks the repeat line with vendor, level and picked role.
+    - Ruling: story_1486_launch_profile, bug_2752_codex_init and story_2215_inline_grant pass; existing assertions and typed answers unchanged (the PTY helper takes steps instead of one answer).
+
+    Probe findings:
+    - Authority: no grant, lease or gate code changed. The question runs after every preflight refusal and before lease/worktree creation, so Esc leaves neither behind. It reads the existing inline_grant_blocking_env predicate and grants nothing. Refusal paths: grant_inline_no, bg_launch, seat_outside_the_roster and answering_no tests.
+    - The level is inserted before any '--' in the argv (shared helper with --effort); an effort setting already in the flags means no question.
+    - Findings 82499bd9 (default from the wrong project root) and the implicit-vendor part of ff043156 are corrected by the move. Still open: the bare 'aida agent' alias in the repeat line, and most of 348836a1 (no direct tests of launch_effort_levels/configured_effort).
+
+    Residual risks / for the advisor: with --role given the level is never asked, which is narrower than AC2/AC4 read literally; the ruling and the unchanged tests require it. The round exceeds the suggested 100 lines. Full CI at this head is still the gate.
+  created_at: 2026-12-10T22:02:04.421855460Z
+  modified_at: 2026-12-10T22:02:04.421855460Z
+  session_id: 01a261d43559
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
