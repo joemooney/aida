@@ -1082,9 +1082,12 @@ pub(crate) fn claude_contained_settings_json(
     // trace:TASK-2712 | ai:claude
     let ContainedWriteSet {
         grant_paths: store_paths,
-        deny_paths: extra_deny,
+        deny_paths: mut extra_deny,
         clone,
     } = contained_write_set(host_main, write_roots)?;
+    // BUG-2911: project hooks and MCP servers run on the host; deny their
+    // config in both layers, or refuse the launch. trace:BUG-2911 | ai:claude
+    extra_deny.extend(crate::contained_boundary::claude_config_deny_paths(write_roots)?);
     let json = contained_settings_json_with_boundary(
         host_main,
         &allowed_hosts,
