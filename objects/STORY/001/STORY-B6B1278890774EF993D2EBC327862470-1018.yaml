@@ -1,0 +1,32 @@
+id: 01a25fc4-3d66-7211-a564-07bac90d4dc0
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1018
+title: 'Review PR-5639: [AI:claude] fix(doctor): a growth sample reads each filesystem through one open handle (TASK-4331)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-4331-coherent-probe`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5639>
+  - Branch: `task-4331-coherent-probe` → `integration`
+
+  ## Covers
+
+  - TASK-4331
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5639` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T11:43:46.022591535Z
+modified_at: 2026-12-10T11:43:46.022591535Z
+req_type: Story
+filed_at:
+  code_sha: 0b784fd36b978f443e1bbfd05233e76d1351aeae
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0b784fd36b9
+  vendor: claude
