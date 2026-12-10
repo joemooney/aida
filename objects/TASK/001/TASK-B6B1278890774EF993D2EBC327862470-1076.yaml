@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T19:28:09.096918945Z
+modified_at: 2026-12-10T19:37:03.935741980Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1184,6 +1184,18 @@ comments:
   modified_at: 2026-12-10T19:28:09.096918945Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26175-8ebf-7b72-9935-508a71f588d9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3d63e5519f6 (S1b-2a, branch task-3793-s1b2a, base integration). Still dead code: rg finds no caller of retains/candidate_chain/unchanged outside worktree_lifecycle_gc_layers.rs tests.
+    Acceptance evidence (behavioral-test): (1) ancestry stops on the full (Ident, mount ID) step; bind_fixture SELF-BIND rows (src onto src/m: chain refused, layer kept; whole tmpfs fs onto fs/m: layer kept against candidate t). (2) prove requires the last step's mount listed with root /; unit rows TERMINAL /home/sub and unlisted last ID, plus bind_fixture TERMINAL chroot into the src/sub bind. (3) by_id checks every step's statx dev against the row's major:minor and refuses conflicting rows; new pub(super) unchanged(used, before, sources) re-reads mountinfo and requires identical rows; unit rows DEVICE x2 and RECYCLE x4 (changed device, missing ID, unreadable re-read, never-listed ID). (4) NO_MNT_ID test seam; bind_roots_statx_without_a_mount_id_retains.
+    Must-fail: all four mutations fail the named tests (pasted in the PR body). Real-bind fixture RAN in the lane job sandbox: passed.
+    Probe findings: none actionable. Residual risks: on btrfs subvolumes statx st_dev differs from the mountinfo major:minor, so the device match refuses and the helper retains (fail-closed; S1b-2b should measure this on dell1). unchanged() returns true for an empty used set; the caller must pass the IDs its proof looked up (the fixture shows the recording closure). Full-row comparison includes super options, so a remount between snapshots retains. One line outside the file: #[derive(PartialEq)] on MountEntry for the row comparison.
+  created_at: 2026-12-10T19:37:03.935741980Z
+  modified_at: 2026-12-10T19:37:03.935741980Z
+  session_id: 01a26148e1b8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
