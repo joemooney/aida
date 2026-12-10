@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T05:46:48.872797496Z
+modified_at: 2026-12-10T05:52:22.590267289Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -42,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:3535cecd
 - deferred-comment:finding-hash:51257320
 - deferred-comment:finding-hash:64cb69ef
+- deferred-comment:finding-hash:6a64fe16
 - deferred-comment:finding-hash:76d8f475
 - deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:9859fc05
@@ -1986,6 +1987,18 @@ comments:
   created_at: 2026-12-10T05:46:48.872793227Z
   modified_at: 2026-12-10T05:46:48.872793227Z
   session_id: 01a25e32ea96
+- id: 01a25e82-883e-72f3-8438-2a184f086a21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6a64fe16
+
+    from-review:PR-5625
+    Reviewed sha: 8f7db30c367be9949ab742cc6b8c5440e92a0b5c
+
+    Report the current reason for keeping the clone. If M is published after proof, RetainUnshipped deliberately keeps it anyway, but calls unshipped_reason even when the final facts are clean and fully covered (seat_clone.rs:6772–6777). The report at session_end.rs:2163–2164 and :2795 also says the automatic merge is unpushed. If the path instead disappears before destroy, its Unknown result is also treated as Kept and the same line announces that the clone was kept. Distinguish deliberately pinned, moved, missing and unverified outcomes. Write an advisory note describing the proved snapshot only when the retention outcome supports that statement.
+  created_at: 2026-12-10T05:52:22.590263405Z
+  modified_at: 2026-12-10T05:52:22.590263405Z
+  session_id: 01a25e7f404b
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
