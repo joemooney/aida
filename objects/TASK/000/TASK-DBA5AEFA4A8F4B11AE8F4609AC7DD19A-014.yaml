@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
 agreed_id: TASK-4331
 title: Disk growth telemetry can count a mount change as consumption
 description: The TASK-HOME-2123 guard stores aggregate free space for the project and any separate build-cache filesystem under one host. If a separate target mount disappears and the next successful probe sees the underlying project filesystem, the aggregate drops by the previous build-cache free space without new writes. A sample pair across that change can emit disk-headroom-growth. A replacement or resized volume presents the same issue. Track the monitored filesystem identity and capacity with each sample, require a comparable 24-hour window, and cover an injected mount change. This follow-up concerns topology changes within a window.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T11:50:17.467911408Z
+modified_at: 2026-12-10T11:50:31.339565929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -301,6 +301,12 @@ comments:
   created_at: 2026-12-10T11:50:17.467907292Z
   modified_at: 2026-12-10T11:50:17.467907292Z
   session_id: 01a25fc79112
+- id: 01a25fca-6dbd-7be1-8664-07d29b6ddd7c
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-10T11:50:31.613514729Z
+  modified_at: 2026-12-10T11:50:31.613514729Z
+  session_id: 01a25fc79112
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
@@ -436,6 +442,14 @@ history:
   author: joe
   timestamp: 2026-12-10T11:44:16.124695396Z
   changes: []
+- id: 01a25fca-6dbd-7be1-8664-07cf2fb2d827
+  author: aida-orchestrator
+  timestamp: 2026-12-10T11:50:31.613506986Z
+  session_id: 01a25fc79112
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
@@ -443,3 +457,25 @@ filed_at:
   vendor: codex
   session: 01a24c8641d0
   harness_version: codex-cli 0.167.0
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5639 at 008cbd8583a30995db7524faf7fc8b6e2b7afbcc. Inspected all five files against integration merge base 83a68145ea0f2f3602f47ca8c794702a962d9b01. Compared behavior with trusted main 7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7 and current integration 083811c9d204c4a938bead0f08b054386fe3ab57. The head is three commits behind integration. Integration's overlapping edit adds from_vendor in mail_holder. Neither finding depends on that edit.
+
+    TASK-4331 acceptance (the generated worksheet had no formal rows in the spec description; criteria below come from the original brief and the signed close-out brief, SHA-256 prefix 17c175c3c570).
+    - AC1, persist sorted device/capacity pairs and load legacy rows: verified by GrowthSample's serde default, tuple sorting in report_disk_growth, and source inspection of cargo test -p aida-cli-lib task_4331_legacy_growth_json_loads_without_comparable_history.
+    - AC2, free bytes and filesystem identities come from the same observation, with one handle for device/free/total/type and no sample without current report free bytes or a project observation: verified by growth_fs_stats, report_disk_growth, and source inspection of cargo test -p aida-cli-lib task_4331_growth_probe_reads_one_opened_filesystem and cargo test -p aida-cli-lib task_4331_disk_growth_guard_ignores_disappeared_build_cache. The execute-only path regression below independently changes which filesystems are observable.
+    - AC3, only report a rate for a comparable 24-hour window of nonempty matching topology for this host: verified by growth_rate and source inspection of cargo test -p aida-cli-lib task_4331_growth_rate_requires_matching_filesystems_throughout_window and cargo test -p aida-cli-lib disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts.
+    - AC4, ZFS records zero capacity and other filesystems or a failed type read keep measured capacity: verified by capacity_for_fs_type, growth_stats_from's fallback and source inspection of cargo test -p aida-cli-lib task_4331_growth_capacity_ignores_zfs_capacity_only.
+    - Close-out brief, keep the deletion boundary intact: verified by the full diff. Shared fs_stats, fs_stats_with, probe_paths, measure_reclaim, emergency run, Allowlist and machine readiness are unchanged. The reclaim fixtures only supply the added growth-probe argument.
+    - Close-out brief, demonstrate the regression against the actual prior probe: unverified. The injected path-based comparison omits the prior trailing device check. The implementer reports passing focused tests, and the new fixture demonstrates how a handle keeps the reads together.
+    - Close-out brief, 150-line cap: verified by git diff --numstat (113 additions and 37 deletions). The head has two commits; the PR body explains the inventory-only second commit.
+
+    Request changes for the regression on searchable directories lacking read permission. The test-evidence gap is a deferred follow-up. The PR title and both commit subjects use completing TASK-4331 trailers, and the spec is Done. The scope-specific handle change meets the sampling criterion; the finding concerns the new loss of observation on a path that previously worked. Existing attribution of reclaimed bytes across actual mount changes was already documented by the advisor after PR #5590. No shared reclaim change was made here.
+
+    Exact-head GitHub FAST gates and merge-hold-gate passed; FAST compile was running at review time. No local tests or builds run by the reviewer. The standalone review claim command encountered a read-only filesystem; this draft uses the launch's standalone handoff.
+  recovery_hint: address the review findings, move TASK-4331 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-10T11:50:31.339565929Z
