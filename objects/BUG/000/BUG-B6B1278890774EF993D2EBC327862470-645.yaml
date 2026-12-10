@@ -15,10 +15,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T20:21:11.048739450Z
+modified_at: 2026-12-10T20:56:27.294665712Z
 req_type: Bug
 tags:
 - ci
+- deferred-comment:finding-hash:2f7236fd
 - track:integration
 relationships:
 - rel_type:
@@ -92,6 +93,18 @@ comments:
   modified_at: 2026-12-10T20:21:11.048739450Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261be-3d9e-72a3-8684-36fd3970ce66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f7236fd
+
+    from-review:BUG-2916
+    Reviewed sha: 6ae95e5b66b62819b33f5898ab3f38a7e54ffc9a
+
+    The GitLab adapter guard no longer sees package installs made through the new helper. ci/gdma/run-upstream.py:290 refuses unmapped steps by matching the literal words sudo or apt-get, and tests/test_gdma_ci.py:142 (test_every_current_package_install_is_mapped) selects steps by the substring apt-get. After this PR the zsh and awk steps contain only scripts/ci/apt-install.sh, so that test skips them. If a later build step calls the helper under a name missing from INSTALL_STEPS, the adapter runs it on the provisioned image instead of refusing before execution. All current build-job install steps are still mapped, so nothing breaks today. Fix: also match scripts/ci/apt-install.sh in both places.
+  created_at: 2026-12-10T20:56:27.294661850Z
+  modified_at: 2026-12-10T20:56:27.294661850Z
+  session_id: 01a261bbcf98
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
