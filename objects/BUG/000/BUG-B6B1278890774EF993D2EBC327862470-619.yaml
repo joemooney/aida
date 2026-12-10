@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T15:14:15.867265439Z
+modified_at: 2026-12-10T06:24:48.065406609Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -242,6 +242,13 @@ comments:
     A reference merge (commit ee16df8054ca, `(Refs BUG-2871)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T15:14:15.867256673Z
   modified_at: 2026-12-07T15:14:15.867256673Z
+- id: 01a25ea0-38a0-7520-8341-a248604bcbef
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2871-sliceB.md e3892759ab2b is SIGNED and binding for slice B (easy slot, codex, base main, branch bug-2871-ratchet-watch, cap 120, scripts/ci.yml/tests only, no Rust). Completes the spec (AC1 by slice A #5291). Mode drain.'
+  created_at: 2026-12-10T06:24:48.065406609Z
+  modified_at: 2026-12-10T06:24:48.065406609Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
