@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T02:31:48.750807319Z
+modified_at: 2026-12-10T04:03:47.834774192Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -931,6 +931,19 @@ comments:
   modified_at: 2026-12-10T00:29:33.964035169Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e1f-1ffa-7d93-a066-5bb8fc317e5a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b50c3dcc104 (A1 v5, branch story-3586-a1v5-publish-after-receipt, 250 changed lines, cap 250).
+    Acceptance evidence (A1 slice, Refs-only): the writer child defers (push_store_confirmed early return under the intake pin); the publish child (writer_command + AIDA_INTENT_WRITER_PUBLISH, no args, pin required) runs only after the receipt append and a fresh check_inbox_urls, only for version==3 && profile.inbox; a failed publication keeps the v3 journal and the same process command recovers it once. Behavioural tests: marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal (T1/T2/T3/T5/T6/T7 + F3 flag), writer_command_strips_selectors_and_pins_the_store (T4), unpinned_store_push_is_not_deferred (T8), publish_flag_is_stripped_for_grandchildren (F3-2). 13 must-fail mutants all fail (table in the PR body).
+    Probe findings: (P5) every path that grants a push: the pin-alone write child now defers; publication only via the parent's v3/marked/recheck path or a hand-set pin+flag, which equals main's pin-alone authority (documented in the PR). Fail-closed: config read error, timeout, spawn failure and push refusal all keep the journal and exit non-zero. (P3) N journals are per checksum; recovery handles none/v1/v2/v3. (P1) flag name read as a literal in cli_entry and as the const elsewhere; same string.
+    Fixes during self-review: the publish child inherited the AIDA_BIN SIGKILL wrapper in signalled_writer_with_evidence_publishes_receipt; the wrapper now kills only the argument-bearing writer run (writer still killed). Grandchild test moved off the seat-clone cwd.
+    Residual risks: M6 (in-process push) fails on the refusal-message assertion before the decoy assertion, so the decoy check is not independently pinned. A diverged store keeps failing publication until a manual pull (F4, docs only). F2 topology (no origin) publishes nothing, as on main.
+  created_at: 2026-12-10T04:03:47.834774192Z
+  modified_at: 2026-12-10T04:03:47.834774192Z
+  session_id: 01a25dca51b8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
