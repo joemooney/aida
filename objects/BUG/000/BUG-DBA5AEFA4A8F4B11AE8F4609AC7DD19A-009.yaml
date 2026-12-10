@@ -2230,6 +2230,13 @@ comments:
   modified_at: 2026-12-10T14:05:58.414169898Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26047-c91c-75c3-ac4d-e4244f0fcab6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 07:09 MST: s7a brief .aida/tmp/brief-BUG-2868-s7a.md sha256 36c03f7e67c7 SIGNED as written. Fork: ACCEPT target 200 / hard stop 260. Past 260 the lane publishes ONLY the inspect arm, the report row and all tests, with removal refused (''kept: merge-only GC not enabled''). It never publishes a partial delete path and never drops a check, test row or must-fail to fit. Departures from the sketch are accepted: reuse main''s fresh_origin_heads / MERGE_ONLY_PROOF / check_merge_only; coverage ONLY from a fresh ls-remote; the s7c note is a candidate hint only; the session-end test row is dropped (s7c owns it). Vendor: Claude (opus) lane. Review: deletion code, so a CLEAN review is required and a CODEX reviewer is used from the reserve (03:36 ruling: Claude-authored deletion code); one fix round.'
+  created_at: 2026-12-10T14:07:26.806327535Z
+  modified_at: 2026-12-10T14:07:26.806327535Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a26048-ed0c-7ed1-b14f-fab4b2c2068b
   author: lane-recovery
   content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
