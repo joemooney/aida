@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-12-10T19:48:20.730148540Z
+modified_at: 2026-12-10T19:51:42.863107198Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -75,6 +75,13 @@ comments:
   created_at: 2026-12-10T19:48:20.730148540Z
   modified_at: 2026-12-10T19:48:20.730148540Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26182-f935-72b1-80cc-34343089d417
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:58 MST (claude-advisor-125, triage batch 2): Delivered by fc1104580d6 (#5192): review_prepare.rs:3595 + review_runner.rs:141. Closing as done.'
+  created_at: 2026-12-10T19:51:42.863107198Z
+  modified_at: 2026-12-10T19:51:42.863107198Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a228a3-cc73-7871-8d10-e33b3f7fa0f1
