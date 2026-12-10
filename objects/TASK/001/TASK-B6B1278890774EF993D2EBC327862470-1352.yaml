@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T19:47:50.055680577Z
+modified_at: 2026-12-10T20:03:03.278969402Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:3fa42e7a
 - deferred-comment:finding-hash:427221f6
 - deferred-comment:finding-hash:54a3d4cc
+- deferred-comment:finding-hash:584d7f78
 - deferred-comment:finding-hash:640acedb
 - deferred-comment:finding-hash:8e482c34
 - deferred-comment:finding-hash:9db38cf1
@@ -561,6 +562,18 @@ comments:
   modified_at: 2026-12-10T19:47:50.055680577Z
   session_id: 01a2614af653
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2618d-59ee-7791-8479-029025d091b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:584d7f78
+
+    from-review:PR-5667
+    Reviewed sha: a507fd7a38977c27ca9a8107f8dbabd51837d5d4
+
+    aida-cli-lib/src/queue_cmd/fold.rs:173 — `std::fs::write(&staged, body)?` returns before the cleanup block, so a partial write (for example a full disk) leaves `<id>.fold.<uuid>.tmp` in the lease directory. write_atomic, used on main, removes its staging file on that error. No reader treats the leftover as a lease (they accept only .toml), so this is litter only. Move the write inside the closure that the cleanup covers.
+  created_at: 2026-12-10T20:03:03.278965198Z
+  modified_at: 2026-12-10T20:03:03.278965198Z
+  session_id: 01a261882595
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
