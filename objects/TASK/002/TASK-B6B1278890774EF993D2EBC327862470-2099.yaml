@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-10T21:31:39.684284386Z
+modified_at: 2026-12-10T21:47:37.674806980Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:693d5f7e
@@ -139,6 +139,17 @@ comments:
   created_at: 2026-12-10T21:31:39.684284386Z
   modified_at: 2026-12-10T21:31:39.684284386Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ed-1814-7bc3-9fed-48dba2895d69
+  author: joe
+  content: |-
+    PROPOSAL TASK-4280 (product, 2026-12-10 15:00 MST; not a lane instruction): reject instead of a sketch.
+    The need came up once, on 2026-12-05, when a ruling asked one lane for two separate commits. Since 2026-12-06 every brief orders ONE commit per lane and small PRs, and when two commits were needed the work was cut into two slices. I know of no second case. In exchange, the change needs 250-300 lines in the host's publication code, where #5203 already got a finding about going around the tested-tree check, and a clean review.
+    The way out that exists: two lanes, or for a single case publishing by hand with a check that the tree is identical.
+    If the need returns, the direction ruled on 2026-12-10 (a declared patch manifest only) is on record here. Reject with that reason?
+  created_at: 2026-12-10T21:47:37.674806980Z
+  modified_at: 2026-12-10T21:47:37.674806980Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
