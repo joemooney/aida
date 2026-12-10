@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-12-05T00:52:58.971347170Z
+modified_at: 2026-12-10T19:48:20.730148540Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -69,6 +69,13 @@ comments:
   created_at: 2026-12-05T00:52:58.971340867Z
   modified_at: 2026-12-05T00:52:58.971340867Z
   session_id: 01a237cf0c43
+- id: 01a2617f-e586-7151-aef7-20c225ceb104
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): delivered on main by fc1104580d6 (#5192). review_prepare.rs:3595 returns QuotaExceeded unchanged (no duplicate --challenger-agent hint); review_runner.rs:141 prints ''retry after the limit resets'' when no other vendor exists. Both parts of the nit are covered. Closing as completed.'
+  created_at: 2026-12-10T19:48:20.730148540Z
+  modified_at: 2026-12-10T19:48:20.730148540Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a228a3-cc73-7871-8d10-e33b3f7fa0f1
   author: joe
