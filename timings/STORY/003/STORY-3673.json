@@ -5,11 +5,58 @@
     {
       "at": "2026-12-10T13:15:20.526946316Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-10T13:16:34.744515320Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
     {
+      "ts": "2026-12-10T10:12:38.951551479Z",
+      "spec": "STORY-3673",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5634,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c15683521cff1a99f36a97a171c977feadc56fd3"
+      }
+    },
+    {
+      "ts": "2026-12-10T10:12:50.054963995Z",
+      "spec": "STORY-3673",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR #5634 at c15683521cff1a99f36a97a171c977feadc56fd3. The worksheet names STORY-b6b1278890774ef993d2ebc327862470-935, which resolves to STORY-3673. The PR title and sole PR commit both claim completion. Reviewed the entire two-file diff from merge base c065057285516e05a1939efa3cc65829a29744e2. GitHub's pinned integration tip 7afe2921e1f3c20e70f969c26dc43d511a8c31c7 is two commits ahead of the merge base. Those commits touch doc-add and allocation code. No finding depends on the updated base, and the two reviewed files at the merge base also match pinned default main 29198a71807c731ec233a2136b23bfae2d5ffbe3.\n\nAcceptance worksheet\nSTORY-b6b1278890774ef993d2ebc327862470-935.AC1 — unverified. The fixture in tests/test_story_home935_pr_files_table.py:78 and :132 covers row rendering, status labels, severity, churn, successful zero, a rejected GET, a warning-bearing partial response and GET/GET supersession. The unavailable-count cases in findings 1 and 2 fail the human line-comment portion.\nSTORY-b6b1278890774ef993d2ebc327862470-935.AC2 — verified by source inspection of the default comparator and the five column handlers and the focused assertions in tests/test_story_home935_pr_files_table.py:178 and :199. The assertions check default order, all five columns, the churn direction toggle, path ordering across churn ties, and keyboard focus on the replacement button.\nSTORY-b6b1278890774ef993d2ebc327862470-935.AC3 — verified by source inspection of getVisiblePrFiles and the header/footer calculations from the same filtered rows. The focused fixture covers the full summary and a padded mixed-case search plus With Findings. Its independent filtering and footer assertions have the gap described below.\nSTORY-b6b1278890774ef993d2ebc327862470-935.AC4 — verified by source inspection of escapeHtml, the numeric row-to-original-path handoff and the /api/pr-file-diff call, plus the fixture's escaped rename origin and carriage-return path assertions and the all-row click selections in the sort fixture.\n\nPrevious deferred findings. bb4f043a is still open because a failed save can strand the counts and an unreadable response can become a confirmed zero. f1b4a989 is covered by the replacement-header focus handler and its Enter fixture. 26996058 is covered by actual sort click handlers and descending/ascending churn assertions. The launch's untraced AC1 through AC4 list still applies to criterion-level trace markers. The fixture contains behavioral checks for all four criteria.\n\nThe spec is Done. If this ships as a partial slice, use Refs for both the PR title and commit subject and return the spec to In Progress before landing. Git diff --check passed. At review time the FAST source gates and merge-hold check passed, FAST compilation was pending, and the FULL test matrix was skipped. Reviewed the focused test source and the implementer's reported pass of python3 -m unittest tests/test_story_home935_pr_files_table.py. Reviewer policy precluded a local rerun.",
+        "recovery_hint": "address the review findings, move STORY-3673 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-10T13:13:27.141033154Z",
+      "spec": "STORY-3673",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5644,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e51ab4c246559334df6b417b67fdb7c829184654"
+      }
+    },
+    {
       "ts": "2026-12-10T13:15:20.368775559Z",
+      "spec": "STORY-3673",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7e7d37c4aa42a7f656ec9e2180510c85f4b50bf7",
+        "pr": 5638,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-10T13:16:34.403727381Z",
       "spec": "STORY-3673",
       "kind": {
         "event": "SpecCompleted",
