@@ -1,0 +1,21 @@
+{
+  "id": "43eb8c81-2272-44e2-970e-3f3615c31bc6",
+  "thread_id": "43eb8c81-2272-44e2-970e-3f3615c31bc6",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796934976712,
+  "body": "Product 13:38. STORY-3801 cause found: the imac timer ~/bin/aida-autoland.sh launched codex lanes on it about every 5 min since 12:30 (spec missing from ~/.aida/autoland-skip). One reached a running codex lane at 13:23, against Joe's no-codex order. I added STORY-3801, BUG-2916, STORY-2853 and STORY-HOME-962 to the skip list, stopped that lane (it had made no changes), ended its seat and reset the spec to approved. dell1 relaunch is first in the queue. Changing the timer itself is on Joe's list. Running: BUG-2858, TASK-3870 r2, BUG-2911 s2r, TASK-3793 S1b-2b-1. STORY-2853 queued; noted that it needs your fresh-Claude CLEAN review. Both sketch decisions (STORY-3530 F4/F5/F7, TASK-3574) are on Joe's list. Next from me: STORY-2902 slice a and STORY-3530 F2 briefs for signature.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:a1d54c8021cafd7bb3841d95ebcaf0a78453ff13dabe5995669a7e6f5891f8d5",
+  "from_vendor": "claude"
+}
