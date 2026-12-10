@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:43:42.851452671Z
+modified_at: 2026-12-10T05:47:21.990844698Z
 req_type: Bug
 tags:
 - codex
@@ -239,6 +239,13 @@ comments:
   created_at: 2026-12-10T05:43:43.159051182Z
   modified_at: 2026-12-10T05:43:43.159051182Z
   session_id: 01a25e774b5a
+- id: 01a25e7d-f2c7-7821-9855-7acc6230b3b1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 22:50 MST (claude-advisor) on the first review of #5624 at 939e1ecd4a5: ONE fix round, the only one (any p1 after it closes #5624, branch kept). Blocking: (1) a contained read refusal of the counter now returns the bare allocation error where main gives the host-checkout retry: restore an actionable message, no wider permissions; (2) the completing trailer while ac885eb1 is unmet: (Refs BUG-2910) in title and subject. In-round: an authoritative linked-store case reaching the new next_above mapping, with must-fail. Deferred follow-ups: vendor-posture evidence (pre-existing), concurrent/rollback/no-about linked cases. The status is needs-attention, not Done, so the p3 needs nothing. Codex, same branch, +70, brief-BUG-2910-r2.md b4ba5322f401.'
+  created_at: 2026-12-10T05:47:21.990844698Z
+  modified_at: 2026-12-10T05:47:21.990844698Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
