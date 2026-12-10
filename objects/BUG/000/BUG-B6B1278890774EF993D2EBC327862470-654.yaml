@@ -12,12 +12,12 @@ description: |
   - [ ] test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
   - [ ] test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
   - [ ] No timeout becomes longer.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-10T22:56:38.144699067Z
+modified_at: 2026-12-10T22:57:07.930093949Z
 req_type: Bug
 tags:
 - ci
@@ -30,6 +30,16 @@ comments:
   modified_at: 2026-12-10T22:56:38.144699067Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a2622c-b95a-7350-8720-955ac996889f
+  author: joe
+  timestamp: 2026-12-10T22:57:07.930087793Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
