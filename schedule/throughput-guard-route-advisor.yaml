@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T16:34:35.396149337Z
+last_run: 2026-12-10T16:58:51.871676685Z
 last_by:
   seat: advisor
   session: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5653 is approved at 4e3c1df0 and has not landed for 115 min (approved at 4e3c1df02fbc) -> land #5653 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5654 is approved at da8cd2f1 and has not landed for 102 min (approved at da8cd2f13a9a) -> land #5654 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5658 is approved at 3b90414c and has not landed for 43 min (approved at 3b90414cb81d) -> land #5658 (the reconciler shows READY: add to next train); [STUCK-REWORK] #5652 has changes requested at 1a17aece (round 2) and no lane or session on it for 61 min -> route rework of #5652 to a lane'
-due_since: 2026-12-10T16:50:10.157830488Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-10T16:50:10Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5653 is approved at 4e3c1df0 and has not landed for 115 min (approved at 4e3c1df02fbc) -> land #5653 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5654 is approved at da8cd2f1 and has not landed for 102 min (approved at da8cd2f13a9a) -> land #5654 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5658 is approved at 3b90414c and has not landed for 43 min (approved at 3b90414cb81d) -> land #5658 (the reconciler shows READY: add to next train); [STUCK-REWORK] #5652 has changes requested at 1a17aece (round 2) and no lane or session on it for 61 min -> route rework of #5652 to a lane'
