@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T01:27:50.029117724Z
+modified_at: 2026-12-10T01:28:43.760061252Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1693,6 +1693,13 @@ comments:
   created_at: 2026-12-10T01:27:50.029117724Z
   modified_at: 2026-12-10T01:27:50.029117724Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d91-2767-7523-a82e-895acebe234a
+  author: joe
+  content: 'Advisor ruling: brief-TASK-4367-s1b1.md 0500d5c4b509 is binding for TASK-4367 S1b-1 (ADVISOR RULING 2026-12-09 18:32 MST re-slice after PR 5613 closed; SUPERSEDES the 16:24 r2 ruling for this lane). Scope: pr train --check admission preflight rows + the BUG-2750 single budget (r2 item 3) + the legacy-preview fix (r2 item 4) + the effective-timeout text (p3). NOT burndown (S1b-2) and NOT the post-landing/reconcile roots or store choice (S1b-3); never a forced --file on the pull. Codex, fresh branch task-4367-s1b1 from main, one commit, cap 250, (Refs TASK-4367).'
+  created_at: 2026-12-10T01:28:43.623459236Z
+  modified_at: 2026-12-10T01:28:43.623459236Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
