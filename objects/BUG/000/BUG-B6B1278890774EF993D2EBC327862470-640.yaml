@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T18:25:17.108546681Z
+modified_at: 2026-12-10T19:00:46.647697521Z
 req_type: Bug
 tags:
 - containment
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:40b4b095
 - deferred-comment:finding-hash:43c4660d
 - deferred-comment:finding-hash:5e48cf5a
+- deferred-comment:finding-hash:5e7fbc67
 - deferred-comment:finding-hash:71d512c3
 - deferred-comment:finding-hash:73c5d97a
 - deferred-comment:finding-hash:8b1c1043
@@ -969,6 +970,18 @@ comments:
   modified_at: 2026-12-10T17:42:55.254707633Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26154-55b7-71a3-adc7-8222fd12babb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e7fbc67
+
+    from-review:PR-5652
+    Reviewed sha: f63f8b9cbca695305ec097178a2e9cd5cc7b7775
+
+    Follow-up, hardening beyond main (not attributable to this PR; for the advisor to file as a linked security Draft — this seat's aida add was refused: read-only ID allocator). aida-cli-lib/src/contained_boundary.rs claude_config_deny_paths denies a parent-directory hook spelling such as `$CLAUDE_PROJECT_DIR/sub/../tools/up.sh` only by its launch-time canonical target (tools/up.sh); the intermediate directory `sub` stays writable (bug_2911_hook_alias_outside_hooks_directory_denied_with_its_target asserts sub/a.sh is writable). A seat can create x/y/ and x/tools/up.sh, then replace `sub` with a symlink to x/y, and the host shell resolves the hook to the undenied x/tools/up.sh. Pinned main 0c0369891f8 denies no hook scripts at all, so the same seat can already write any hook script there; this PR makes the scenario no worse. Suggested fix: refuse a hook script path containing `..`, with a must-fail. Previous head 19d295d7586: yes, the same scenario was possible (identical hook-script deny logic for `..` spellings).
+  created_at: 2026-12-10T19:00:46.647693327Z
+  modified_at: 2026-12-10T19:00:46.647693327Z
+  session_id: 01a261524f67
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
