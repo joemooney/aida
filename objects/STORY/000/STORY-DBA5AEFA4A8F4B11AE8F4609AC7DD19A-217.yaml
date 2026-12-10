@@ -1,5 +1,6 @@
 id: 01a25d3c-3e09-79b0-8e78-9e666e2309e8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-217
+agreed_id: STORY-3866
 title: 'Review PR-5615: [AI:codex] fix(review): a Challenger chunk''s repair and split share its original deadline, and a malformed leaf leaves later chunks challenged (Refs BUG-2904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25d0f`) for branch `bug-2904-s2-chunk-deadline`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a25dc7-efc7-72c1-ad3c-1988bed49528
+  author: joe
+  timestamp: 2026-12-10T02:28:33.863746385Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 21811bf5a9b5c991eb70989bdbed74bb6770c72a
   branch: main
