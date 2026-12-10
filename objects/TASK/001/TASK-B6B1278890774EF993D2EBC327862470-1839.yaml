@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:27:52.309348085Z
-modified_at: 2026-12-10T21:27:50.746283821Z
+modified_at: 2026-12-10T21:30:42.288335735Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -109,6 +109,13 @@ comments:
   created_at: 2026-12-10T21:27:50.746283821Z
   modified_at: 2026-12-10T21:27:50.746283821Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-9a24-7133-a700-6137f1338922
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: CLOSED as superseded by BUG-2740 (PR 4951). The leftover half is accepted: one pickup may be deferred although the pull freed disk, and the next pickup admits it, so nothing is lost.'
+  created_at: 2026-12-10T21:30:42.288335735Z
+  modified_at: 2026-12-10T21:30:42.288335735Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
