@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:28:01.827515418Z
+modified_at: 2026-12-10T13:28:14.803292219Z
 req_type: Doc
 tags:
 - benchmark
@@ -641,6 +641,12 @@ comments:
   content: 'Lane exit evidence: retained branch `doc-208-reviewbench-guide` at head `27c8e1017bbeaf86a69c3baa35d086880d64b5fc`.'
   created_at: 2026-12-10T13:27:35.056728858Z
   modified_at: 2026-12-10T13:27:35.056728858Z
+  session_id: 01a26012c181
+- id: 01a26023-e4d3-7c71-be66-2b46de09ed42
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `doc-208-reviewbench-guide` at head `unavailable`.'
+  created_at: 2026-12-10T13:28:14.803286568Z
+  modified_at: 2026-12-10T13:28:14.803286568Z
   session_id: 01a26012c181
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
