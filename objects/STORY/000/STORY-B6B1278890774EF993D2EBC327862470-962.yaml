@@ -21,10 +21,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-09T22:08:49.150593521Z
+modified_at: 2026-12-10T19:42:21.017171276Z
 req_type: Story
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:55384cbb
+- deferred-comment:finding-hash:56c5b264
+- deferred-comment:finding-hash:701dd711
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
@@ -99,6 +102,42 @@ comments:
     Awaiting quick Advisor OK on the 1a-1 / 1a-2 split before opening the 1a-1 PR.
   created_at: 2026-12-09T22:08:49.150593521Z
   modified_at: 2026-12-09T22:08:49.150593521Z
+- id: 01a2617a-6450-70e3-bf9a-ad5aeaa70e10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56c5b264
+
+    from-review:PR-5672
+    Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
+
+    review_lockfile.rs sanitize_untrusted/format_checks_markdown: an untrusted package name, version or path containing the literal `<<<END_MANIFEST_LOCKFILE_DATA>>>` (32 bytes, fits the 120-byte cap) closes the data block early, so the text after it reads as prompt prose. U+2028/U+2029 and bidi format characters (Cf) pass through because char::is_control covers only Cc, and truncation at 120 bytes is silent. No caller exists yet (the module is not wired into review prepare), so main at 251614e16d48 is unaffected: this is hardening ahead of the wiring slice. Fix before slice 1a-2 injects the section into Finder/Challenger prompts: neutralise the marker or <<< / >>>, map Zl/Zp/Cf to space, mark truncation, and test each. The reviewer seat could not file the linked Draft (read-only ID allocator). The advisor should file it.
+  created_at: 2026-12-10T19:42:20.752484128Z
+  modified_at: 2026-12-10T19:42:20.752484128Z
+  session_id: 01a261779f31
+- id: 01a2617a-64d4-7f62-b21e-9b4cd0ce9282
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:701dd711
+
+    from-review:PR-5672
+    Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
+
+    Slice scope: the 2026-12-09 sub-slice note (comments[3]) put review_prepare.rs wiring (JSON bundle, Finder/Challenger prompt, fenced report) in slice 1a-1. This PR adds only the library module (pub mod review_lockfile, unused) and makes git_bytes_bounded pub(crate). Because the module is `pub`, dead-code lints cannot catch an unwired module. The spec is still Draft, and the advisor has not answered the 1a-1/1a-2 split proposal on the spec. The advisor should confirm the split and that the wiring moves to 1a-2.
+  created_at: 2026-12-10T19:42:20.884965079Z
+  modified_at: 2026-12-10T19:42:20.884965079Z
+  session_id: 01a261779f31
+- id: 01a2617a-6559-7650-9601-aa0b8bd0da36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55384cbb
+
+    from-review:PR-5672
+    Reviewed sha: 92e1714c8bbc2be26a6b398c28100d37dbee5d07
+
+    Test gaps in review_lockfile.rs tests: path_excluded(.., allow_lockfile=true) is not tested with a secret-sensitive, .aida-store or other AIDA-substrate lockfile path to show that only GeneratedOrLockfile is bypassed, read_pinned_blob has no test for the BlobRead::Error path (bad rev) or BlobRead::Missing for an absent path or directory, and no test covers the oversize case where cat-file -s is under the cap but the read is truncated. The code behaves correctly on inspection.
+  created_at: 2026-12-10T19:42:21.017167258Z
+  modified_at: 2026-12-10T19:42:21.017167258Z
+  session_id: 01a261779f31
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
