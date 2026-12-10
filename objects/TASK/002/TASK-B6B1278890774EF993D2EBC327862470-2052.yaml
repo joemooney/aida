@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
 
   Deferred follow-up — the writer inventory drops the sidecar write routes from CLI mailbox send, CLI statusline, and MCP send_message even though these entry points still write sidecars through mailbox.rs:1224 and :1274. The scheduler operation also needs its new publication edge represented. Preserve the real reachable sidecar sinks in scripts/store-writers.toml with a traceable publisher seam.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:50:07.402138069Z
-modified_at: 2026-12-10T21:31:01.327027320Z
+modified_at: 2026-12-10T21:31:05.795136306Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -54,6 +54,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: CLOSED as superseded: the fault was only in PR 5055, which was never merged. Carry ''update the writer inventory for the scheduler edge'' into the STORY-3321 re-slice.'
   created_at: 2026-12-10T21:31:01.327027320Z
   modified_at: 2026-12-10T21:31:01.327027320Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-f4c3-7e41-9aad-e33e4045fa6d
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: other: stale: origin/integration aida-core/src/mailbox.rs:1261 sends delivery sidecars to aida-core/src/mailbox_delivery.rs:420. The cited aida-cli-lib/src/mailbox.rs is absent, and scripts/store-writers.toml:4128, :4228, and :4300 already map the CLI mailbox send, CLI statusline, and MCP send_message routes to the current sidecar sinks.. No triage reason was given.'
+  created_at: 2026-12-10T21:31:05.795132142Z
+  modified_at: 2026-12-10T21:31:05.795132142Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
@@ -98,6 +105,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261dd-f4c3-7e41-9aad-e3235a281021
+  author: joe
+  timestamp: 2026-12-10T21:31:05.795123987Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
@@ -107,8 +123,3 @@ filed_at:
   aida_build_sha: 81ae99c362f
   vendor: claude
   session: 01a233c8ec31
-attention_reason:
-  category: other
-  detail: 'stale: origin/integration aida-core/src/mailbox.rs:1261 sends delivery sidecars to aida-core/src/mailbox_delivery.rs:420. The cited aida-cli-lib/src/mailbox.rs is absent, and scripts/store-writers.toml:4128, :4228, and :4300 already map the CLI mailbox send, CLI statusline, and MCP send_message routes to the current sidecar sinks.'
-  raised_by: implementer
-  raised_at: 2026-12-06T02:41:35.035346914Z
