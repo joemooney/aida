@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1076
 agreed_id: TASK-3793
 title: 'worktree gc: delete orphaned target and lane-overlay build outputs safely'
 description: 'Deferred from PR-4062 (BUG-2587), where target cleanup was made report-only on 2026-11-14. Before deletion is enabled: (1) detect live users of an overlay through active overlay mounts or validated runner/mount ownership, fail closed on unreadable evidence, test a surviving-overlay-user case (seat_target_overlay.rs mounts at the seat target profile, so cwd/fd prefix matching misses them); (2) validate the sessions inventory directory itself (dangling symlink = unknown ownership); (3) bytes_until must not turn PermissionDenied on a populated directory into a complete size. Plus the canonicalized-root and symlink-parent guards already on the PR.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T12:37:33.503624353Z
+modified_at: 2026-12-10T12:38:14.613443934Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -1043,6 +1043,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ff6-1ebf-7442-954c-ef8985d82333
+  author: joe
+  timestamp: 2026-12-10T12:38:14.975272023Z
+  session_id: 01a25f55-1deb-7a83-8d28-bccd4bc57d12
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
