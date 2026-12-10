@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T01:36:08.861853546Z
+modified_at: 2026-12-10T01:39:10.109963015Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -618,6 +618,13 @@ comments:
   created_at: 2026-12-10T01:36:08.861849786Z
   modified_at: 2026-12-10T01:36:08.861849786Z
   session_id: 01a25d69bcf7
+- id: 01a25d9a-b61b-7243-b450-a4f01b9b16d7
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2904-s3a.md 526e797d650d is binding for BUG-2904 s3a (ADVISOR SIGNOFF 2026-12-09 15:34 over the s3 sketch, split s3a/s3b). CODEX lane (punt -> claude-opus-5-5 if the filter refuses), fresh branch bug-2904-s3a-finder-bundle from main, one commit, cap 230, light gate. s3a ONLY: save side (auto-save beside SARIF, 0600, create-new, one output line; --save-finder explicit path), FinderBundle schema, load_bound with trust items 1-3 + tests. NOT s3b (--resume-challenger, item 4, AC3c). SUPERSEDES the s2 r2 ruling (s2 = PR 5615, whose final-round lane ended 18:37).'
+  created_at: 2026-12-10T01:39:09.979773249Z
+  modified_at: 2026-12-10T01:39:09.979773249Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
