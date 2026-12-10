@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-06T23:36:27.096291294Z
+modified_at: 2026-12-10T21:28:00.362353111Z
 req_type: Task
 tags:
 - advisor
@@ -750,6 +750,13 @@ comments:
   modified_at: 2026-12-06T23:36:34.167358009Z
   session_id: 01a24dacc30e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261db-212d-7692-8c24-12c984dcd9d0
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL: no one-step fix-first command on main, and an active ship-held mandate may release a hand-placed rework hold. #4769 closed with four blocking findings. PROPOSED RULING: shrink to a wrapper that records the existing request-changes verdict at one pinned head (120-180 lines), hold and train races in their own spec. BLOCKER: a fresh approval would then clear it, which changes Joe''s 12-05 decision ''explicit clearance only'', so Joe must confirm.'
+  created_at: 2026-12-10T21:28:00.362353111Z
+  modified_at: 2026-12-10T21:28:00.362353111Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
