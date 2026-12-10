@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-10T15:20:37.730898089Z
+modified_at: 2026-12-10T15:21:06.913334493Z
 req_type: Bug
 tags:
 - agent-new
@@ -150,6 +150,13 @@ comments:
   created_at: 2026-12-10T15:20:37.730898089Z
   modified_at: 2026-12-10T15:20:37.730898089Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2608b-3b19-7e32-bb9e-9f67701fabdc
+  author: joe
+  content: 'Closed by product seat on ADVISOR RULING 2026-12-10 08:20 MST: all six ACs delivered by PR 5566 (e4ed3b052af, merged as Refs while in progress); reviewer approved at a8061ee8 (.aida/gate-ledger/PR-5566.jsonl seq 2) checking AC1-AC6; tests bug_2908_* in aida-cli/tests/agent_launcher_tests.rs ~5800-5831. The older --no-default-flags / --bypass-sandbox containment gap is tracked on STORY-2238.'
+  created_at: 2026-12-10T15:21:06.913334493Z
+  modified_at: 2026-12-10T15:21:06.913334493Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
