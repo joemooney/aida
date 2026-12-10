@@ -77,8 +77,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T17:56:20.687449128Z
-modified_at: 2026-12-10T12:17:21.306947551Z
+modified_at: 2026-12-10T12:21:14.467730259Z
 req_type: Doc
+tags:
+- deferred-comment:finding-hash:82f4bf7f
 relationships:
 - rel_type: References
   target_id: 01a0c4d5-5cc9-7171-bd5a-d9720d8eff29
@@ -123,6 +125,18 @@ comments:
   created_at: 2026-12-10T12:17:21.306944296Z
   modified_at: 2026-12-10T12:17:21.306944296Z
   session_id: 01a25fcd38c0
+- id: 01a25fe6-8c63-7cd0-9b9a-ce84a0088799
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82f4bf7f
+
+    from-review:DOC-207
+    Reviewed sha: d027a538b2d10d1fcdff98aea9139f5e8daf4e6c
+
+    Doc accuracy: docs/internal/positioning/2026-12-09-aida-flywheel.md (sections 1, 2 and 'What would make it compound faster') cites BUG-2807 as the 'later-slice sign-off becomes the queued lane's leading ruling' failure and says 'BUG-2807's leading-ruling check belongs in the launcher'. In the store BUG-2807 is 'Train closes a green train when the final merge step gets a truncated gh API response' (status needs-attention); the ruling-precedence incident only happened on BUG-2807's rework and belongs to the pickup-precedence class (BUG-2489/BUG-2799 family). A reader following the ID lands on an unrelated train bug. The text is verbatim from DOC-207 as authored, so fix it in the spec and a superseding dated read (or file a dedicated spec for the leading-ruling launcher check and cite that).
+  created_at: 2026-12-10T12:21:14.467721413Z
+  modified_at: 2026-12-10T12:21:14.467721413Z
+  session_id: 01a25fe52f8f
 history:
 - id: 01a25c16-9195-7681-9492-e27cfce0dcba
   author: joe
