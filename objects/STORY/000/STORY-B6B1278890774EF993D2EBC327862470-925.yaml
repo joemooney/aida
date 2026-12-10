@@ -337,6 +337,20 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Completed
+- id: 01a25f30-8de3-7ce2-a7a6-084573457c73
+  author: aida-auto-bump
+  timestamp: 2026-12-10T09:02:27.299828242Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+- id: 01a25f32-3ddd-7ee3-bb1f-e331285026b7
+  author: aida-pull-merge
+  timestamp: 2026-12-10T09:04:17.885015448Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-10T09:02:27.299819553Z","completion_sha":"5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-10T09:02:24.298485949Z","completion_sha":"5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e"}'
 processing_record:
 - id: 01a25f30-824d-7263-8821-bd731d413ca6
   timestamp: 2026-12-10T09:02:24.333507024Z
@@ -346,6 +360,11 @@ processing_record:
   punted:
   - 'punted: REQUEST CHANGES. Round 1 completing review for STORY-3625 (origin STORY-b6b1278890774ef993d2ebc327862470-925). STORY-b6b1278890774ef993d2ebc327862470-925.AC1 unverified. The changed Rust fixture verifies the encoded # filename, coordinates, message, exclusions and traversal. Decoding followed by trimming can silently substitute a different repo-relative filename. STORY-b6b1278890774ef993d2ebc327862470-925.AC2 unverified. The Node fixture verifies a delayed file response, scrolling and highlighting, and the editor routes for an out-of-hunk line and an unchanged file. The decoded filename alias from AC1 makes the related chip jump to the wrong file. STORY-b6b1278890774ef993d2ebc327862470-925.AC3 unverified. The Rust fixture checks extraction, exclusion and traversal and asserts that the URI appears in the exported array. Its export assertion does not check coordinates or message preservation. All three criteria listed as untraced were checked against the actual diff. Both fixture files contain story-traced evidence, with the uncovered scenarios above. The completing title and sole commit subject were checked at the reviewed head. AIDA reports Done, so an incomplete Refs-only revision also needs the advisor to return the spec to In Progress before landing. Reviewed the complete landed diff from pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 to tree 5e43c0acd9286e7bb989fe0a15bd02761f926353 and attributed findings to the PR commit via the merge base. The one-commit base advance changes containment files outside all three PR files. No finding depends on that base change. Exact-head CI was pending at review time and showed no failed jobs. The PR reports passing focused runs and also records a targeted host job exit 101 without its logs. The findings are based on source and fixture inspection. No local test/build commands were run. Blocking findings are Full PR Diff losing its selected path, unittest failing when Node is absent, and premature completion. Additional findings cover filename identity, export assertion coverage and the Done status of a partial publication.'
   review_verdict: approved
+- id: 01a25f30-8ded-7072-9d4c-ece162c9f243
+  timestamp: 2026-12-10T09:02:27.309495810Z
+  agent: aida
+  commit_sha: 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e
+  summary: Completed via merge 5d896a79
 execution_mode: drain
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
