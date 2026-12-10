@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T01:11:33.083319614Z
+modified_at: 2026-12-10T01:36:08.861853546Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -612,6 +612,12 @@ comments:
   modified_at: 2026-12-10T01:11:33.083319614Z
   session_id: 01a25d69bcf7
   harness_version: codex-cli 0.167.0
+- id: 01a25d97-f29d-77a3-8aea-1d8871b194a0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s2-chunk-deadline` at head `2df0e4010926cfb3269525bd7e62e79c0a0234bc`.'
+  created_at: 2026-12-10T01:36:08.861849786Z
+  modified_at: 2026-12-10T01:36:08.861849786Z
+  session_id: 01a25d69bcf7
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
