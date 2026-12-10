@@ -588,12 +588,12 @@ description: |
   - Challenger over-refutation of real High: <count>
   - Runner / JSON / timeout issue: <count>
   ```
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:19:25.442919304Z
+modified_at: 2026-12-10T13:27:02.872993473Z
 req_type: Doc
 tags:
 - benchmark
@@ -625,6 +625,12 @@ comments:
   modified_at: 2026-12-10T13:19:25.442919304Z
   session_id: 01a26012c181
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26022-cbd8-75a3-a49e-3c333ae06210
+  author: aida-publication-done
+  content: Implementer push 27c8e1017bbe declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T13:27:02.872993Z
+  modified_at: 2026-12-10T13:27:02.872993Z
+  session_id: 01a26012c181
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
@@ -4265,6 +4271,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26022-cbd8-75a3-a49e-3c28eb691d7e
+  author: aida-publication-done
+  timestamp: 2026-12-10T13:27:02.872991344Z
+  session_id: 01a26012c181
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main
