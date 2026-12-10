@@ -320,3 +320,35 @@ pub(super) fn bind(
     });
     Ok(auth.deadline)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    #[test]
+    fn bug2901_npm_refusal_reports_exact_path_mode_and_identity() {
+        let npm = tempfile::tempdir().unwrap();
+        let package = npm.path().canonicalize().unwrap().join("@openai/codex");
+        let wrapper = package.join("bin/codex.js");
+        let arch = std::env::consts::ARCH;
+        let native = package.join(format!("vendor/{arch}-unknown-linux-musl/bin/codex"));
+        for path in [&wrapper, &native] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "fixture").unwrap();
+        }
+        std::fs::set_permissions(&native, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let metadata = native.metadata().unwrap();
+        // SAFETY: geteuid(2) has no preconditions.
+        let euid = unsafe { libc::geteuid() };
+        let expected = format!(
+            "contained Codex npm native executable refused (mode 0o0644, owner uid {}, gid {}, effective uid {}): {:?}",
+            metadata.uid(), metadata.gid(), euid, native.as_os_str(),
+        );
+        assert_eq!(
+            resolve_native_program(&wrapper).unwrap_err().to_string(),
+            expected
+        );
+    }
+}
