@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T11:55:46.530708054Z
+modified_at: 2026-12-10T12:06:52.594282967Z
 req_type: Bug
 tags:
 - codex
@@ -413,6 +413,12 @@ comments:
   modified_at: 2026-12-10T11:55:46.530708054Z
   session_id: 01a25f77fb3d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25fd9-65b2-7711-bd88-3d6705e82645
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2910-s4-bootstrap` at head `1b51b1b3b481d58c565576ef272ba03bfcadcd35`.'
+  created_at: 2026-12-10T12:06:52.594277941Z
+  modified_at: 2026-12-10T12:06:52.594277941Z
+  session_id: 01a25f77fb3d
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
