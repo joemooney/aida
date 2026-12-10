@@ -196,6 +196,8 @@
         "bug2904_malformed_chunk_recovered_on_retry",
         "bug2904_repair_uses_remaining_chunk_deadline",
         "bug2904_malformed_leaf_keeps_later_finder_batch",
+        "bug2904_malformed_probe_worker_failure_preserves_rows",
+        "bug2904_malformed_probe_quota_stops_queued_wave",
         "bug2904_persistent_malformed_item_bisected",
         "bug2904_timeout_chunk_keeps_sibling_waves",
         "bug2904_bisect_half_timeout_spends_shared_deadline",

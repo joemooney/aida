@@ -5170,8 +5170,25 @@ fn merge_dual_finder_findings(
 }
 
 #[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WorkerFailure {
+    Spawn,
+    Join,
+}
+
+#[cfg(test)]
 thread_local! {
     static INLINE_CHALLENGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static CHALLENGE_WORKER_FAILURE: std::cell::Cell<Option<WorkerFailure>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+fn challenge_worker_failure() -> std::io::Result<Option<WorkerFailure>> {
+    let failure = CHALLENGE_WORKER_FAILURE.take();
+    if failure == Some(WorkerFailure::Spawn) {
+        return Err(std::io::Error::other("injected spawn failure"));
+    }
+    Ok(failure)
 }
 
 fn review_batches(
@@ -5536,7 +5553,10 @@ fn review_batches(
         if let Some(pass) = challenge {
             if !pending_challenges.is_empty() {
                 // trace:BUG-2904 | ai:codex
-                let run_one_challenge = |i: usize, chunk: &[RawReviewFinding], context: &str| {
+                let run_one_challenge = |i: usize,
+                                         chunk: &[RawReviewFinding],
+                                         context: &str,
+                                         verified| {
                     #[cfg(test)]
                     INLINE_CHALLENGES.set(INLINE_CHALLENGES.get() + 1);
                     let fail =
@@ -5590,7 +5610,9 @@ fn review_batches(
                                 true,
                             ),
                             Err(err) => {
-                                let local = runner_responded && err.is::<DeadlineExceeded>();
+                                // After a reply, a timeout only exhausts this chunk.
+                                let local =
+                                    (verified || runner_responded) && err.is::<DeadlineExceeded>();
                                 (Err(err), local)
                             }
                         };
@@ -5601,31 +5623,48 @@ fn review_batches(
 
                 let (probe, rest) = pending_challenges.split_at(usize::from(!challenger_verified));
                 let mut waves = probe.chunks(1).chain(rest.chunks(MAX_CONCURRENT_BATCHES));
-                while let Some(rest_chunk) = waves.next() {
+                while let Some(wave) = waves.next() {
+                    if challenger_blocked {
+                        for (_, rows, _) in std::iter::once(wave).chain(waves).flatten() {
+                            unchallenged.rows.extend_from_slice(rows);
+                        }
+                        break;
+                    }
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<_> = std::thread::scope(|s| {
                         // trace:BUG-2904 | ai:codex
                         // Reserve the available task slots for the runner and its pipe threads.
                         if !challenger_verified {
-                            let (i, rows, context) = &rest_chunk[0];
-                            return run_one_challenge(*i, rows, context);
+                            let (i, rows, context) = &wave[0];
+                            return run_one_challenge(*i, rows, context, false);
                         }
-                        let handles: Vec<_> = rest_chunk
+                        let handles: Vec<_> = wave
                             .iter()
-                            .map(|(i, rows, chall_prompt)| {
-                                s.spawn(move || run_one_challenge(*i, rows, chall_prompt))
+                            .map(|(i, rows, context)| {
+                                // Keep the original rows available when a worker fails.
+                                let spawn = || {
+                                    #[cfg(test)]
+                                    let failure = challenge_worker_failure()?;
+                                    std::thread::Builder::new().spawn_scoped(s, move || {
+                                        #[cfg(test)]
+                                        assert_ne!(failure, Some(WorkerFailure::Join));
+                                        run_one_challenge(*i, rows, context, true)
+                                    })
+                                };
+                                (rows, spawn())
                             })
                             .collect();
                         handles
                             .into_iter()
-                            .flat_map(|h| {
-                                h.join().unwrap_or_else(|_| {
-                                    vec![(
-                                        Vec::new(),
-                                        Err(anyhow::anyhow!("challenge batch thread panicked")),
-                                        false,
-                                    )]
-                                })
+                            .flat_map(|(rows, handle)| {
+                                handle
+                                    .context("challenge batch thread could not start")
+                                    .and_then(|h| {
+                                        h.join().map_err(|_| {
+                                            anyhow::anyhow!("challenge batch thread panicked")
+                                        })
+                                    })
+                                    .unwrap_or_else(|err| vec![(rows.clone(), Err(err), false)])
                             })
                             .collect()
                     });
@@ -5649,12 +5688,6 @@ fn review_batches(
                                 unchallenged.rows.extend(orig_rows);
                             }
                         }
-                    }
-                    if !challenger_verified {
-                        for (_, rows, _) in waves.flatten() {
-                            unchallenged.rows.extend_from_slice(rows);
-                        }
-                        break;
                     }
                 }
             }
@@ -10331,6 +10364,36 @@ printf ']}}'
         );
         bug2904_assert_rows(out, 4, 0..2);
         assert_eq!(calls, ["0:2:0", "0:2:1", "2:2:0"]);
+    }
+
+    #[test]
+    fn bug2904_malformed_probe_worker_failure_preserves_rows() {
+        for failure in [WorkerFailure::Spawn, WorkerFailure::Join] {
+            CHALLENGE_WORKER_FAILURE.set(Some(failure));
+            let (out, calls) = bug2904_fixture(
+                10,
+                r#"if [ "$first" -lt 8 ]; then echo malformed; exit 0; fi"#,
+            );
+            assert!(CHALLENGE_WORKER_FAILURE.take().is_none());
+            assert_eq!(calls.len(), 8, "{calls:?}");
+            bug2904_assert_rows(out, 10, 0..10);
+        }
+    }
+
+    #[test]
+    fn bug2904_malformed_probe_quota_stops_queued_wave() {
+        let (out, calls) = bug2904_fixture(
+            48,
+            r#"
+if [ "$first" -lt 8 ]; then echo malformed; exit 0; fi
+echo 'quota exhausted' >&2
+exit 1
+"#,
+        );
+        let mut worker_calls = calls[8..].to_vec();
+        worker_calls.sort();
+        assert_eq!(worker_calls, ["16:8:0", "24:8:0", "32:8:0", "8:8:0"]);
+        bug2904_assert_rows(out, 48, 0..48);
     }
 
     #[test]

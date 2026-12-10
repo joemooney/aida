@@ -345,7 +345,7 @@ AIDA picks the challenger from the installed vendors. It prefers a vendor that i
 
 ### Partial review: challenger unavailable
 
-When the challenger cannot run (signed out, rate-limited, not installed), AIDA keeps the finder's work and skips later batches. For malformed verdicts, a chunk shares one deadline across its initial call, repair and splits. Findings in an unresolved leaf stay unchallenged while healthy chunks can still receive verdicts. The report lists unchallenged findings separately, SARIF gives them `unchallenged: true`, and the report shows `challenger: unavailable (<cause>)` with the cause as inert text.
+When the challenger cannot run (signed out, rate-limited, not installed), AIDA keeps the finder's work and skips queued waves. For malformed verdicts, the initial call, repair and splits take their timeout allowance from the same chunk deadline. Runner preparation can extend the actual elapsed time beyond that deadline. Findings in an unresolved leaf stay unchallenged while healthy chunks can still receive verdicts. The report lists unchallenged findings separately, SARIF gives them `unchallenged: true`, and the report shows `challenger: unavailable (<cause>)` with the cause as inert text.
 
 The Challenger prompt and response byte figures in review telemetry are estimates. A failed launch may contribute prompt bytes, and stdout from a failed call may be absent.
 
