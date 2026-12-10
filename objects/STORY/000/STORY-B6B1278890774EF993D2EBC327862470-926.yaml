@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T08:05:19.695366447Z
+modified_at: 2026-12-10T08:55:14.561158431Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -1035,6 +1035,19 @@ comments:
   modified_at: 2026-12-10T04:27:51.902691477Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f29-f381-7a82-8828-712eff520100
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a0f7c872186 (PR 5620, A1 v5 fix round 2).
+    Acceptance evidence: [behavioral-test] task_3096_intake_transport::marked_store_publishes_only_after_its_receipt_and_recovers_from_a_v3_journal now (a) logs every hub store-push attempt; (b) a second outstanding operation is refused publication while the first is unpublished ("earlier intake write is unpublished"); (c) the first operation's retry with unrelated store dirt publishes only its prepared commit (hub != store HEAD, unrelated.txt still uncommitted, decoy GIT_DIR empty); (d) a direct child with a valid pin + flag but no admitted operation exits 1 and publishes nothing; (e) a comment write proves the writer's per-write push makes no early attempt. Full target 37/37 ok; lib intent_intake/store_push_pull/1888/1728 114 ok; ci-guards 56 ok.
+    Mutation: intent_writer_defers() -> false fails the fixture (3 early attempts vs 2; the mutant also commits unrelated dirt as 'chore: sync pending changes').
+    Probe findings fixed in-round: ancestry check ran before the publication policy and refused manual-mode stores (2 regressions caught by the target, fixed by checking policy first in parent and child); an already-published prepared commit is now a no-op instead of a stale push.
+    Residual risks: (1) each fresh create still pushes its commit before the receipt via the ID-allocation push (store_sync.rs add path) - this is finding 4 (deferred); the fixture pins exactly one such attempt per create and the help/docs now say so. (2) 'published' means reachable from any refs/remotes/* ref; a stale or unrelated remote-tracking ref can make a retry a no-op or refuse (fails closed on refusal). (3) A concurrent non-intake commit landing between the writer's exit and the HEAD capture would be included in the prepared commit. (4) Deferred per advisor: checked-URL push (finding 3), contained Git builder flag (6), per-write-to-manual journal clear (7). (5) Round size exceeds the +120 cap (about +190/-50 incl. tests).
+  created_at: 2026-12-10T08:55:14.561158431Z
+  modified_at: 2026-12-10T08:55:14.561158431Z
+  session_id: 01a25efbe5c9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
