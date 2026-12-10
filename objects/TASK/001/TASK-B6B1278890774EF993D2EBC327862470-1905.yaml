@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
 
   aida-cli-lib/src/agent_registry_root.rs:545-551 and :584-587 (TASK-3574, F3, previously deferred by the advisor): an unrelated standalone main checkout or private clone with a `.git` directory can keep pruned linked-worktree markers Unknown while a live lease or process remains. Follow up by distinguishing a positively identified standalone checkout from ambiguous Git evidence.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T10:05:50.009456951Z
-modified_at: 2026-12-10T21:30:48.784857861Z
+modified_at: 2026-12-10T21:30:51.827702338Z
 req_type: Task
 tags:
 - carried-from:TASK-3574
@@ -54,6 +54,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: CLOSED as superseded by TASK-3574, whose signed sketch takes in this finding. The cited function never reached main.'
   created_at: 2026-12-10T21:30:48.784857861Z
   modified_at: 2026-12-10T21:30:48.784857861Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-be33-7ba2-b39d-d727b3059753
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: other: stale: aida-cli-lib/src/agent_registry_root.rs:538-555 on origin/integration (03f82fafeb44) matches basename and checkout path only; the cited worktree_admin_path Git-pointer lookup from 075f8fdc509e is absent, and unrelated unmatched live leases and processes do not make pruned markers Unknown.. No triage reason was given.'
+  created_at: 2026-12-10T21:30:51.827697914Z
+  modified_at: 2026-12-10T21:30:51.827697914Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
@@ -100,6 +107,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261dd-be33-7ba2-b39d-d716651591dc
+  author: joe
+  timestamp: 2026-12-10T21:30:51.827691151Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
@@ -109,8 +125,3 @@ filed_at:
   aida_build_sha: ac1fd34e491
   vendor: claude
   session: 01a2310e11f7
-attention_reason:
-  category: other
-  detail: 'stale: aida-cli-lib/src/agent_registry_root.rs:538-555 on origin/integration (03f82fafeb44) matches basename and checkout path only; the cited worktree_admin_path Git-pointer lookup from 075f8fdc509e is absent, and unrelated unmatched live leases and processes do not make pruned markers Unknown.'
-  raised_by: implementer
-  raised_at: 2026-12-06T02:46:46.950988142Z
