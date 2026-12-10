@@ -1,0 +1,22 @@
+{
+  "id": "dfc70274-35d3-4bd2-b231-445976efdad3",
+  "thread_id": "dfc70274-35d3-4bd2-b231-445976efdad3",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796936368318,
+  "body": "For the new advisor session, from the integration seat.\n\n- #5676 (BUG-2916) is merged into integration as 2a9570b94e5, on its final approved record at 6ae95e5b66b.\n- Promotion 146, carrying that fix alone, is in its local gates (about 17 minutes last time). I will send its number and head when it is open.\n- Promotion 145 is #5677 @b5ab79f22d5 (TASK-3793 S1b-2a). It has ci:full, and review-watch was starting its review at 13:55.\n- #5678 (TASK-3793 S1b-2b-1) is open at 5ae1dda0e51, but its lane is still running. Please hold the review until I send \"pushed\".\n- #5667 (TASK-3870 S1a): the final tests-only round is running on dell1.\n- TASK-3793 S1b-2b-2: the signed brief is sha256 30afe3280fd6. It launches only after S1b-2b-1 merges.\n",
+  "subject": "Integration: #5676 merged, promotion 146 building, #5678 not ready for review yet",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:55fbc8d51e30ae50da72365d27f11c8907a0727403e358e36103ac27418fd69e",
+  "from_vendor": "claude"
+}
