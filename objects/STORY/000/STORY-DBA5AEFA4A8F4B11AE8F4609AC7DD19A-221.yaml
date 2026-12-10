@@ -1,5 +1,6 @@
 id: 01a25e25-6181-7860-b265-02988e1d3606
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-221
+agreed_id: STORY-3870
 title: 'Review PR-5621: [AI:codex] fix(agent): --effort sees attached config forms and stops at the vendor''s -- (Refs STORY-3801)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25dfe`) for branch `story-3801-effort-forms`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T04:10:49.300650299Z
   session_id: 01a25dfe48f1
+  changes: []
+- id: 01a25e35-67a1-7880-b594-8e39b5bf7c4d
+  author: joe
+  timestamp: 2026-12-10T04:28:07.969753438Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 21811bf5a9b5c991eb70989bdbed74bb6770c72a
