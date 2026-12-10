@@ -242,7 +242,7 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
         Err(_) => return true,
     };
     layers.iter().any(|(layer, _)| {
-        let mut resolved = false;
+        let (mut resolved, mut host_gone) = (false, false);
         let roots = [
             Some((libc::AT_FDCWD, 0)),
             root.as_ref()
@@ -252,7 +252,10 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
             // Only the initial strict lookup's ENOENT is absent; a failed
             // link proof or ancestry walk retains.
             let chain = match open_layer(dir, resolve, layer, candidate) {
-                Err(e) if e.raw_os_error() == Some(libc::ENOENT) => continue,
+                Err(e) if e.raw_os_error() == Some(libc::ENOENT) => {
+                    host_gone |= dir == libc::AT_FDCWD;
+                    continue;
+                }
                 opened => opened.and_then(ancestry),
             };
             match chain {
@@ -263,7 +266,10 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
                 Err(_) => return true,
             }
         }
-        !resolved
+        // trace:TASK-3793 | ai:claude
+        // A host name that is gone proves nothing: a process-root match alone
+        // may be a decoy, so only a host-resolved disjoint layer is eligible.
+        !resolved || host_gone
     })
 }
 
@@ -321,6 +327,7 @@ mod tests {
         let lit = ["ns/lane-overlay/i\\d/lower", "ns/lane-overlay/id/sub"];
         for dir in lit.map(|d| t.join(d)).into_iter().chain([
             pr.join(rel).join("dang"),
+            pr.join(rel).join("vanished"),
             pr.join(rel).join("ns/lane-overlay/id/lower"),
             cpr.join(rel).join("other"),
         ]) {
@@ -389,7 +396,8 @@ mod tests {
             // ENOENT in the process root but resolves in ours.
             (format!("workdir={p}/ns/lane-overlay/id"), Some(&ns), true),
             (format!("workdir={p}/other"), Some(&ns), false),
-            ("workdir=/elsewhere".into(), Some(&ns), false), // only in the process root
+            ("workdir=/elsewhere".into(), Some(&ns), true), // only in the process root
+            (format!("lowerdir={p}/vanished"), Some(&pr), true), // HOST GONE: decoy in root
             (format!("workdir={p}/other"), Some(&t.join("no-root")), true),
             // DUAL: both roots resolve; one copy overlaps, the other is disjoint.
             (format!("workdir={p}/other"), Some(&cpr), true), // host disjoint first
