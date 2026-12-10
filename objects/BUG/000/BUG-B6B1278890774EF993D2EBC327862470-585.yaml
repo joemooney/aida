@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-10T21:37:05.758850650Z
+modified_at: 2026-12-10T21:37:49.072094206Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -467,6 +467,13 @@ comments:
   content: Returned from NeedsAttention to Approved via `aida edit --status`. No triage reason was given.
   created_at: 2026-12-10T21:37:05.758843501Z
   modified_at: 2026-12-10T21:37:05.758843501Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e4-1cd6-7583-8cd9-478279dfeafb
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:37 MST): brief-BUG-2828-s1.md sha256 e14da3efe2a7. One clarification, no re-sign needed: the trace block at the end says not to touch lease code. That does not apply to the four named cleanup_ended call sites in session_end.rs, leases.rs and session_reap.rs. Editing those is the task and no reason to punt. Nothing that decides whether a lease ends may change.'
+  created_at: 2026-12-10T21:37:49.072094206Z
+  modified_at: 2026-12-10T21:37:49.072094206Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
