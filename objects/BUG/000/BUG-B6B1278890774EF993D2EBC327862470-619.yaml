@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:28:42.499976788Z
+modified_at: 2026-12-10T08:28:45.074509062Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -375,6 +375,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep verdict for PR 5629 at 594a715c2963d8d9f5672095ca3285fd4c8df862. Request changes. Reviewed all seven files in the pinned landing diff against main 7c13c71378ac76f297a371e1f10aa63053caacd4. The supplied diff matches the Git diff and the head tree is 396fbe6ab0bcfb3f4e3203e88cfe9c04f38feb60.. No triage reason was given.'
   created_at: 2026-12-10T08:28:42.499967149Z
   modified_at: 2026-12-10T08:28:42.499967149Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f11-b35c-7803-87e8-03e6ade4bdfd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 01:32 on #5629 @594a715c296 (slice B): lands as a PARTIAL slice under Joe''s 12-06 rules, retitled (Refs BUG-2871); the spec stays in-progress. The review''s only blocking item was the completing title. Open AC2 gaps (follow-up slice C, not blocking): (1) the 22-min ratchet watchdog starts inside the step, but the 40-min fast-compile job budget starts before checkout/install/cargo check, so a slow early job can hit the job cutoff before the watchdog names the command: bound the earlier steps or derive the watchdog from the remaining job budget; (2) scripts/ci_resource_watch.py: a child that crosses the deadline and exits within the first 5 s poll is treated as success: schedule the first poll against the remaining budget and check expiry on completion; (3) an OOM kill between polls gives fewer than 3 low-memory samples and reports a generic exit: detect corroborated OOM evidence for that path (bare SIGKILL alone is ambiguous). Minor test gap: tests/test_ratchet_set.py:45-61 should bound elapsed time so removing signal delivery fails the test.'
+  created_at: 2026-12-10T08:28:45.074509062Z
+  modified_at: 2026-12-10T08:28:45.074509062Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
