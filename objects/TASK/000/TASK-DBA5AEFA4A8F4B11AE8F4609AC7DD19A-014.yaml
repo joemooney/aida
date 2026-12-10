@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T11:03:59.586857056Z
+modified_at: 2026-12-10T11:33:35.062183188Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -239,6 +239,20 @@ comments:
   modified_at: 2026-12-10T08:38:32.312700590Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fba-ead6-79c3-99f4-81b1e8243d9b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 008cbd8583a (PR 5639, base integration).
+    AC2: [evidence: behavioral-test] Each growth-sample entry's device, free/total and type come from one handle opened per path (growth_fs_stats, fstat/fstatvfs/fstatfs), wired as a growth-only probe into disk_headroom_light_report_finish. The test task_4331_growth_probe_reads_one_opened_filesystem swaps the mount after the device read: through the handle it gets (1, 0, 150 GiB), and through the path, the pre-fix shape, it gets the mixed (1, 200 GiB, 80 GiB). task_4331_growth_fs_stats_reads_a_real_directory_only covers the real fd path.
+    Boundary: fs_stats, fs_stats_with, probe_paths, measure_reclaim, the emergency run, Allowlist and machine_readiness are unchanged (diff limited to the growth_* fns, report_disk_growth and finish's new parameter).
+    Probes: a target that unmounts between canonicalize and open now opens the project fs, gets the same device and is excluded by probe_paths, so the sample stays coherent. A non-directory or missing path gives no reading. A failed type read keeps the measured total, as before.
+    Fixes during self-review: classified the new read-only OpenOptions site in scripts/store-writers.toml (the check-ci-fast store-writer ratchet).
+    Residual: probe_paths still probes the project and the cache as two separate opens. Each entry is coherent, but the pair is not atomic, which is inherent and harmless because the device list is recorded with the sample. The split_read test lost its growth_capacity_with half along with that function. Two commits, because the hook refuses a force-push.
+  created_at: 2026-12-10T11:33:35.062183188Z
+  modified_at: 2026-12-10T11:33:35.062183188Z
+  session_id: 01a25f9f9702
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
