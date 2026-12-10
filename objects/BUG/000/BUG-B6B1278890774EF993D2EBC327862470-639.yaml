@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T07:36:30.151049924Z
+modified_at: 2026-12-10T07:38:27.335794950Z
 req_type: Bug
 tags:
 - codex
@@ -301,6 +301,13 @@ comments:
   created_at: 2026-12-10T07:36:30.151044515Z
   modified_at: 2026-12-10T07:36:30.151044515Z
   session_id: 01a25ec03995
+- id: 01a25ee3-a746-70f2-88f1-208514f0a086
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 00:58 MST: option (c). Close #5624 with its branch kept (no force-push, no history rewrite). Fresh branch bug-2910-r3 from main, carrying #5624''s content plus the r2 seat''s pending edits (dell1 seat -639, 2 files on 90738ecb4a6; salvage as a patch first). Every subject and the title (Refs BUG-2910). The r2 targeted test FAILED (rc=101, j20261210T072845965-2-0): the lane must make it pass before publishing. Brief items unchanged from brief-BUG-2910-r2.md b4ba5322f401; this counts as the one fix round. Codex, cap 330 total.'
+  created_at: 2026-12-10T07:38:27.335794950Z
+  modified_at: 2026-12-10T07:38:27.335794950Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
