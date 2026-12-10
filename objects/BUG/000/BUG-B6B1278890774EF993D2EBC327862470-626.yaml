@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T04:28:47.552480937Z
+modified_at: 2026-12-10T04:29:12.436405631Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -737,6 +737,12 @@ comments:
   modified_at: 2026-12-10T03:01:26.529196376Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e36-6374-7e91-852a-4e710e84c0d1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2892-closeout` at head `21811bf5a9b5c991eb70989bdbed74bb6770c72a`.'
+  created_at: 2026-12-10T04:29:12.436402377Z
+  modified_at: 2026-12-10T04:29:12.436402377Z
+  session_id: 01a25e34eed9
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
