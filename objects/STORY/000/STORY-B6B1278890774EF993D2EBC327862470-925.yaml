@@ -17,12 +17,12 @@ description: |-
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench`.
   - Independent small slice (<200 lines) touching `review_ui.rs` + `review_workbench.html`.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T06:46:46.505971039Z
+modified_at: 2026-12-10T06:55:27.791888293Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -120,6 +120,12 @@ comments:
   modified_at: 2026-12-10T06:46:46.505971039Z
   session_id: 01a25e933571
   harness_version: codex-cli 0.167.0
+- id: 01a25ebc-4a2f-7942-8eaf-a30a30158338
+  author: aida-publication-done
+  content: Implementer push 33604a4b4090 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T06:55:27.791885522Z
+  modified_at: 2026-12-10T06:55:27.791885522Z
+  session_id: 01a25e933571
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
@@ -153,6 +159,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ebc-4a2f-7942-8eaf-a2faac2af337
+  author: aida-publication-done
+  timestamp: 2026-12-10T06:55:27.791882996Z
+  session_id: 01a25e933571
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
