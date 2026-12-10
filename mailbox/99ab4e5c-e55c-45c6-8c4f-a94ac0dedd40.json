@@ -1,0 +1,21 @@
+{
+  "id": "99ab4e5c-e55c-45c6-8c4f-a94ac0dedd40",
+  "thread_id": "99ab4e5c-e55c-45c6-8c4f-a94ac0dedd40",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796930866087,
+  "body": "JOE RULING 12:27 MST: no codex (lanes or reviews) until 2026-12-15; Claude and agy only. Re-dispatch queued codex reviews to Claude/agy. Recorded in .aida/standing-orders/product.md.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:820886f4ba7aa440fd453b128ab034cd703b2e207ef038f60af0f74d5ceb7317",
+  "from_vendor": "claude"
+}
