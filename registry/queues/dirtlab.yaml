@@ -143,24 +143,6 @@
   added_at: 2026-12-06T02:14:32.631567657Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a233cd-12aa-77a2-9b40-a54ed2eb2c79
-  position: 2488000
-  added_by: dirtlab
-  added_at: 2026-12-06T02:39:07.285246313Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a23111-5839-7f13-8046-09463220e9ad
-  position: 2492000
-  added_by: dirtlab
-  added_at: 2026-12-06T02:41:51.570640171Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a233cc-ac06-7683-8a41-08f09048b0d9
-  position: 2504000
-  added_by: dirtlab
-  added_at: 2026-12-06T06:49:27.774058381Z
-  for_role: implementer
-- user_id: dirtlab
   requirement_id: 01a232c2-0fe1-7b70-8e23-3818be00a191
   position: 2521000
   added_by: dirtlab
