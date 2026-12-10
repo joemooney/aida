@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T17:26:24.267615306Z
+modified_at: 2026-12-10T17:27:59.119259353Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1028,6 +1028,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2904-s3a2-finder-bundle` at head `b56c732a66512d8960a2a2b87440cc66d8924473`.'
   created_at: 2026-12-10T17:26:24.267610435Z
   modified_at: 2026-12-10T17:26:24.267610435Z
+  session_id: 01a260af0df2
+- id: 01a260ff-618f-7e20-853f-14842b9bb017
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s3a2-finder-bundle` at head `unavailable`.'
+  created_at: 2026-12-10T17:27:59.119254048Z
+  modified_at: 2026-12-10T17:27:59.119254048Z
   session_id: 01a260af0df2
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
