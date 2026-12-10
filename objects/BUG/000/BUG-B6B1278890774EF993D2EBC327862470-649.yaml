@@ -1,0 +1,30 @@
+id: 01a261e9-764e-7380-beb6-75f62930724f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-649
+agreed_id: BUG-2921
+title: One world-writable mail file stops every reader on the machine from acknowledging mail
+description: |-
+  ## What happened
+  Since 2026-12-10 13:27 MST every inbox read on the iMac primary ended with 'mail view partial: <primary> (OwnershipRefused)' and 'not marked read', exit 37. Mail stayed unread and the advisor handshake looked unreachable. Cause: an agent session whose commands run with umask 000 had sent two messages. AIDA wrote the message files and their delivery records with mode 666. The reader refuses a world-writable file (owned_ok in mailbox_logical.rs), and one refused file marks the whole source as failed. After chmod 644 on the four files the same read listed 48 messages and acknowledged them, exit 0.
+
+  ## Acceptance
+  - AC1: local mail files and delivery records are written with an explicit mode that is never group- or world-writable, whatever the umask of the sender; directories that AIDA creates for them are never world-writable. write_atomic_mode (fs_atomic.rs) exists for this. Test with umask 000 in a child process: the mail is readable and can be acknowledged.
+  - AC2: when a file is refused because of its owner or mode, the partial notice names the file, the reason and the command that corrects it.
+  - AC3: the reader's check itself does not become weaker.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T21:43:39.854103787Z
+modified_at: 2026-12-10T21:43:39.854103787Z
+req_type: Bug
+tags:
+- area:mailbox
+filed_at:
+  code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cb3da0fa79e
+  vendor: claude
+  session: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
+  harness_version: 2.1.341 (Claude Code)
