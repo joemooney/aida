@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:32:47.637644078Z
+modified_at: 2026-12-10T18:38:11.011304338Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -459,6 +459,21 @@ comments:
   created_at: 2026-12-10T18:32:47.637643189Z
   modified_at: 2026-12-10T18:32:47.637643189Z
   session_id: 01a261367876
+- id: 01a2613f-a73a-7181-adce-141c0017810b
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-126, 2026-12-10 11:40) on #5667 CR @74570388c39 (codex reserve review, round 1). ONE fix round, scope exactly:
+    F1 BLOCKING (authority bypass): session_start.rs ~3815 checks the grant before write_atomic stages the lease; a revocation/expiry during staging still publishes a folded lease. Stage the bytes first, then re-validate the SAME grant under the grant-record lock (the lock revocation takes, seat_authority.rs ~157-200) immediately before the atomic rename; revoked/expired => no rename, staging file removed. Test: revoke at the hook between staging and rename => no lease.
+    F2 BLOCKING (untested authority paths): cover the lease refusal branches through REAL entry points (existing-session re-entry; a route whose resolved scope differs or is a review; a picked resume), asserting the fold-specific refusal and no replacement lease.
+    F3 BLOCKING: a real-pickup case presenting a DIFFERENT valid advisor/dispatch grant before final admission (fails if the same-ID comparison is removed), plus one successful dispatch-grant pickup.
+    F4 BLOCKING: the signed old-reader fixture: feed real emitted lease TOML with a fold list to a pinned pre-change SessionLease schema; ordinary fields survive, an old typed rewrite drops only the fold list.
+    Must-fail evidence for F1-F3 in the PR body.
+    DEFERRED as follow-ups on TASK-3870 (not this round): rollback receipt for --no-launch on late fold refusal; post-sync fold checks before queue insertion/calibration/retirement; positional batch + --fold in --dry-run; PR-N --fold refusal wording; S2 byte-budget fixture shape; success messages printed before refusal/rollback.
+    Size: the round may exceed the cap if tests need it (never punt for size). Vendor claude-opus-5-5. Codex clean re-review after the push; then Joe merges (gate/ literals).
+  created_at: 2026-12-10T18:38:11.011304338Z
+  modified_at: 2026-12-10T18:38:11.011304338Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
