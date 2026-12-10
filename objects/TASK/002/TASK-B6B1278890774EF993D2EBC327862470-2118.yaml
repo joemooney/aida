@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-10T21:47:34.823538828Z
+modified_at: 2026-12-10T21:55:27.075294914Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -243,6 +243,13 @@ comments:
   created_at: 2026-12-10T21:47:34.823538828Z
   modified_at: 2026-12-10T21:47:34.823538828Z
   session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f4-41dc-7972-9641-2f678b1831f4
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:55 MST): SKETCH S2a SIGNED. Answer to the question: yes, the lane''s own vendor sign-in stays, and only that vendor''s; an unknown vendor gets no sign-in name. AC2 is amended as proposed. Two additions: (1) the AIDA_* names are an exact list, and a test proves that AIDA_GITHUB_TOKEN and AIDA_GITLAB_TOKEN are withheld; (2) add ~/.cargo/credentials.toml and ~/.cargo/credentials to the masks, and name ~/.npmrc and ~/.docker/config.json in the module text as a known remainder. Write the brief, at most 300 lines, connected to no launch. Clean independent review.'
+  created_at: 2026-12-10T21:55:27.075294914Z
+  modified_at: 2026-12-10T21:55:27.075294914Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
