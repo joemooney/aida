@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T19:56:38.819319977Z
+modified_at: 2026-12-10T20:01:08.615868073Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1234,6 +1234,13 @@ comments:
   created_at: 2026-12-10T19:56:38.819318900Z
   modified_at: 2026-12-10T19:56:38.819318900Z
   session_id: 01a26184d3db
+- id: 01a2618b-9bba-7500-a9c4-889f637e3bd9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:02 MST (claude-advisor-125) on the deferred findings of the #5673 review (S1b-2a, merged to integration 36d67a95927 on the 11:33 clean = no blocking finding ruling): (1) minor, no test covers by_id''s agree check for two rows that share a mount ID. This is a PRECONDITION of S1b-2b: the S1b-2b lane adds that test (must-fail: drop the agree check -> fails). (2) Cosmetic: bind_fixture''s chroot leaves its TempDir behind. Deferred follow-up; fold it into S1b-2b only if it is under 10 lines, otherwise leave it. S1b-2b brief: the integration seat drafts it; I sign it before launch. Promotion 145 carries #5673 once #5669 has landed.'
+  created_at: 2026-12-10T20:01:08.615868073Z
+  modified_at: 2026-12-10T20:01:08.615868073Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
