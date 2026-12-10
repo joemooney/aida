@@ -371,9 +371,16 @@ pub(crate) fn handle_burndown_run(
         })?;
     }
 
+    // An armed run checks the verified roots before the launch gate, the drain
+    // lock, any queue read or store pull. trace:TASK-4367 | ai:codex
+    if crate::landing_preflight::armed() {
+        crate::landing_preflight::require(&find_main_worktree_root()?)?;
+    }
     // trace:BUG-2501 | ai:codex — refresh must succeed before queueing work.
     if let Ok(project_root) = find_project_root() {
+        crate::landing_preflight::require(&project_root)?;
         if let Some(store_path) = detect_distributed_store_from(&project_root) {
+            crate::landing_preflight::require(&store_path)?;
             maybe_sync_pull(&store_path)?;
         }
     }
@@ -382,7 +389,7 @@ pub(crate) fn handle_burndown_run(
     // later wave; the runner never acts on them THIS wave, so they are not part
     // of the "nothing blessed" report below.
     let (ready, awaiting_signoff, _serialize_held, parked, _supervised, _titles) =
-        resolve_burndown_sets(status, tag, batch, None)?;
+        resolve_burndown_sets(status, tag, batch, None, None)?;
 
     println!(
         "{} burndown run",
@@ -754,13 +761,24 @@ pub(crate) fn probe_burndown_residual(
     // Refresh the store view first — the drain's merges push Done→Completed
     // bumps this clone may not have pulled (same reason as the BUG-530 preflight
     // sync; a failed refresh stops integration and follow-up).
-    if let Some(store_path) = detect_distributed_store_from(project_root) {
-        maybe_sync_pull(&store_path)?;
-    }
+    // One store per pass: an armed run refuses a store changed since launch
+    // before refreshing, and the pass reads what it refreshed. trace:TASK-4367 | ai:codex
+    let store_path = crate::landing_preflight::residual_store(project_root)?;
+    let store = match &store_path {
+        Some(path) => {
+            maybe_sync_pull(path)?;
+            aida_core::GitBackend::new(path)
+                .and_then(|backend| aida_core::DatabaseBackend::load(&backend))
+                .ok()
+        }
+        None => load_store_for_lookup(project_root),
+    };
     let unstarted: Vec<String> = if spec_capped {
         Vec::new()
     } else {
-        resolve_burndown_sets(status, tag, batch, None)
+        store
+            .as_ref()
+            .and_then(|store| resolve_burndown_sets(status, tag, batch, None, Some(store)).ok())
             .map(|(ready, ..)| ready)
             .unwrap_or_default()
     };
@@ -776,7 +794,7 @@ pub(crate) fn probe_burndown_residual(
     // shelved (NeedsAttention) spec's open PR is NOT treated as stranded.
     let mut facts: std::collections::HashMap<String, burndown::WaveSpecFacts> =
         std::collections::HashMap::new();
-    if let Some(store) = load_store_for_lookup(project_root) {
+    if let Some(store) = &store {
         let norm = |s: &str| -> String {
             s.chars()
                 .filter(|c| c.is_ascii_alphanumeric())
@@ -2842,6 +2860,8 @@ pub(crate) fn resolve_burndown_sets(
     tag: Option<&str>,
     batch: Option<&str>,
     type_filter: Option<&str>,
+    // A burndown residual pass reads the store it refreshed. trace:TASK-4367 | ai:codex
+    store: Option<&aida_core::RequirementsStore>,
 ) -> Result<BurndownSets> {
     // BUG-784: normalize an explicit `--type` to the same lowercased `Debug`
     // form the per-spec `req_type` carries, so `--type non-functional` and
@@ -2855,7 +2875,11 @@ pub(crate) fn resolve_burndown_sets(
     };
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
-    let store = load_store_for_lookup(&project_root).ok_or_else(|| {
+    let loaded = match store {
+        Some(_) => None,
+        None => load_store_for_lookup(&project_root),
+    };
+    let store = store.or(loaded.as_ref()).ok_or_else(|| {
         anyhow::anyhow!(
             "no requirement store reachable from {} — run where the store is attached \
              (`aida cache rebuild` / fresh-clone auto-attach).",
@@ -3053,7 +3077,7 @@ pub(crate) fn handle_burndown_plan(
     json: bool,
 ) -> Result<()> {
     let (ready, awaiting_signoff, serialize_held, parked, supervised, titles) =
-        resolve_burndown_sets(status, tag, batch, type_filter)?;
+        resolve_burndown_sets(status, tag, batch, type_filter, None)?;
 
     // trace:BUG-532 — render the spec's (truncated) title beside its id so the
     // plan reads as a scannable decision surface, via the shared
