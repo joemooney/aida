@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
 
   aida-cli-lib/src/store_sync.rs:168–174 only propagates explicit store selection for db. aida-cli-lib/src/store_sync.rs:1775 and aida-cli-lib/src/store_push_pull.rs:3189 hardcode false, so a successful implicit --sync read or pull against a separately selected --file store can record its GC skip under an unrelated cwd project. Propagate explicit store selection to each maintenance caller or choose a single store-scoped diagnostic destination.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:40:46.272950034Z
-modified_at: 2026-12-10T22:00:21.261393793Z
+modified_at: 2026-12-10T22:00:23.413641335Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a261f8-c675-75c3-9996-f283e1b3cc68
+  author: joe
+  timestamp: 2026-12-10T22:00:23.413630367Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
   branch: pr-5026
