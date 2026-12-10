@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T23:54:51.315243569Z
-modified_at: 2026-11-17T13:03:31.632976130Z
+modified_at: 2026-12-10T23:25:04.022718918Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -177,6 +177,13 @@ comments:
   created_at: 2026-11-17T11:14:40.071549733Z
   modified_at: 2026-11-17T11:14:40.071549733Z
   session_id: 01a1e91e12a0
+- id: 01a26246-4d5b-7bb0-9d4c-72c11a7f75ea
+  author: joe
+  content: 'Advisor 2026-12-10: gap found in use. A stopped rotation (run 5b06bf8f, claude-product-20, handle allocation lock busy) stays an unresolved fault although the seat is healthy again under a new handle, claude-product-21. bind resolves earlier faults only when previous.label == run.label (aida-cli-lib/src/relay_mail.rs, after write_run), so a successor with a new number never clears it; ''aida agent gc'' does not either, and relay-stall-guard fails on every run. Suggested rule: a live bound seat of the same rotation_role, bound after the fault, resolves it, with the detail kept in history.'
+  created_at: 2026-12-10T23:25:04.022718918Z
+  modified_at: 2026-12-10T23:25:04.022718918Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e6d5-292a-77e1-b49f-004f405aeb5a
   author: joe
