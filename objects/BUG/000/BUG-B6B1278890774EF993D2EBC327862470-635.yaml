@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T10:14:19.876751878Z
+modified_at: 2026-12-10T10:19:00.268405452Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -884,6 +884,13 @@ comments:
   created_at: 2026-12-10T10:14:19.876748467Z
   modified_at: 2026-12-10T10:14:19.876748467Z
   session_id: 01a25f6f8049
+- id: 01a25f76-a3e3-71c0-a1e6-3d6256ed9707
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 03:22 on #5636 @3f7041379f4 (s2-shrink, CR): LANDS as a partial slice (Refs BUG-2904) under Joe''s 12-06/12-07 rules. The p1 (the first Challenger call gets 900 s minus setup, so AGY''s --print-timeout drops 870 s -> 869 s) narrows a 15-minute window by about a second. It breaks nothing that works on main, and it is not lost work or security. FOLLOW-UP slice: (1) give the first call its full 900 s (subtract setup only from the repair/split budget); (2) the absolute-cutoff item 283fd4ec (a repair admitted with 50 ms left can launch after the deadline); (3) a transient nonzero-exit retry fixture with too little time for backoff; (4) remove the scheduler sensitivity of the 200 ms allowance fixture; (5) fractional units in the timeout diagnostic.'
+  created_at: 2026-12-10T10:19:00.268405452Z
+  modified_at: 2026-12-10T10:19:00.268405452Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
