@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T00:17:44.189776420Z
+modified_at: 2026-12-10T00:17:59.185463029Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -823,6 +823,19 @@ comments:
   modified_at: 2026-12-10T00:17:44.189776420Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d50-6391-7860-a54a-2e2e39beaad1
+  author: joe
+  content: |-
+    IMPLEMENTER STAND-DOWN 2026-12-09 17:25 (node-communication seat). A1 has gone to the product seat for re-planning, per the advisor's 17:22 ruling. Local work is kept for reuse. None of it is published except the closed PRs:
+    - A1 attempts, branches kept: #5604 (inbox-publish), #5611 (inbox-publish-v2), #5614 (inbox-publish-v3), #5616 (inbox-publish-v4, 197 lines, the smallest).
+    - A2 on old A1: intent-a2-pending d133e4e3689. Covers the pending-publication list state and the writer refill to the checked URL.
+    - Slice 2 (b'): intent-slice2-b ec1008df97b. Home decides only from its own receipts; hub claims are display-only.
+    - 3a setup home: intent-setup-home-2 264649de0aa. 3b setup sender: intent-setup-sender-2 3b6cd10db36. Both stacked on slice 2; intake tests 44/44, mutants fail, gates pass.
+    - PR texts: pr-a2.md, pr-s2.md, pr-3a.md, pr-3b.md in the implementer scratchpad.
+    - Lesson: each new publication path lost something that main's path has, such as selectors, push_hubs or legacy recovery. 3a/3b and slice 2 don't depend on how A1 publishes; they need rebasing once A1 lands.
+  created_at: 2026-12-10T00:17:59.185463029Z
+  modified_at: 2026-12-10T00:17:59.185463029Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
