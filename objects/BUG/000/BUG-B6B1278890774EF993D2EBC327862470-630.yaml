@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
   - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-10T22:00:31.058906498Z
+modified_at: 2026-12-10T22:00:38.834043233Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -424,6 +424,13 @@ comments:
   modified_at: 2026-12-10T22:00:31.058906498Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261f9-02b2-7503-a7e2-b84fa6dc7d3b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Signed BUG-2896 STOP clause: AC1 requires deferring the synchronous lease-authorship append-failure warning in aida-cli-lib/src/gate/review_authority.rs:1401 until after terminal restoration. Tracked Codex launch calls it after spawn at agent_launch.rs:8117 and restores at :8266, so a fast signal death can precede the warning. The live PID/start-identity attribution and gate-held event must remain at their current lifecycle boundary. Audit of additional unwired interactive launch paths is in the spec comment.. No triage reason was given.'
+  created_at: 2026-12-10T22:00:38.834034118Z
+  modified_at: 2026-12-10T22:00:38.834034118Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
@@ -521,6 +528,15 @@ history:
   session_id: 01a25e2985d4
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a261f9-02b2-7503-a7e2-b83cb7a290df
+  author: joe
+  timestamp: 2026-12-10T22:00:38.834009295Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
@@ -530,8 +546,3 @@ filed_at:
   vendor: claude
   session: 01a2534f-f7d1-7e40-8c09-dca1bbce59ca
   harness_version: 2.1.339 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Signed BUG-2896 STOP clause: AC1 requires deferring the synchronous lease-authorship append-failure warning in aida-cli-lib/src/gate/review_authority.rs:1401 until after terminal restoration. Tracked Codex launch calls it after spawn at agent_launch.rs:8117 and restores at :8266, so a fast signal death can precede the warning. The live PID/start-identity attribution and gate-held event must remain at their current lifecycle boundary. Audit of additional unwired interactive launch paths is in the spec comment.'
-  raised_by: implementer
-  raised_at: 2026-12-10T04:17:34.800792157Z
