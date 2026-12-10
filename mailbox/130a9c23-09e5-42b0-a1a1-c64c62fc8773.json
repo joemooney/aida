@@ -1,0 +1,21 @@
+{
+  "id": "130a9c23-09e5-42b0-a1a1-c64c62fc8773",
+  "thread_id": "130a9c23-09e5-42b0-a1a1-c64c62fc8773",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796865014383,
+  "body": "pushed: #5617 @85f5eb15a1a (BUG-2868 s6p lane ENDED 18:09). PR +242 -8 = 250 changed lines (cap 250). Fast gate pass. The new test passed; the one failure is task_2053 bwrap probe ReadOnlyFilesystem, a lane-sandbox-only cause the brief names. ci-guards 56 ok, ratchets match. One deviation is called out in the body: rev-list --exclude=refs/remotes/* (plain --all would refuse every real seat). Two must-fails are masked by other checks (stash lines, checkpoint refusal), which the body explains. Ready for review. BUG-2911 s1p took the slot.\n",
+  "subject": "pushed: #5617 @85f5eb15a1a",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:92245df728b7757bd92838c728b7aa548e6d27d930c0be3bc8eaf0796ea60d0f"
+}
