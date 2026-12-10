@@ -6,8 +6,11 @@ import unittest
 import contextlib
 from functools import partial
 import io
+import signal
+import subprocess
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,21 +47,62 @@ class RatchetSet(unittest.TestCase):
     # trace:BUG-2871 | ai:codex
     def test_runner_reports_resource_breach_with_command(self):
         runner = load_runner()
-        command = [sys.executable, '-c', 'import time; time.sleep(2)']
-        for env, clock, meminfo, cause in (
-            ({'AIDA_CI_MEM_FLOOR_MIB': '768'}, lambda: 0,
+        command = [sys.executable, '-c', 'import time; time.sleep(4)']
+        for env, elapsed, meminfo, cause in (
+            ({'AIDA_CI_MEM_FLOOR_MIB': '768'}, 0,
              lambda: {'MemAvailable': 500, 'MemTotal': 16384}, 'under the 768 MiB floor for 3 samples'),
-            ({'AIDA_CI_TEST_DEADLINE_SECS': '1320'}, iter([0, 1321]).__next__, dict, 'past its 1320s budget'),
+            ({'AIDA_CI_TEST_DEADLINE_SECS': '1320'}, 1321, dict, 'past its 1320s budget'),
         ):
             with self.subTest(cause=cause), contextlib.redirect_stdout(io.StringIO()), \
                     contextlib.redirect_stderr(io.StringIO()) as error, \
                     patch.object(runner, 'run_watched', partial(runner.run_watched, period=0.02)):
-                watch = runner.ResourceWatch('Ratchet set', env, clock, meminfo)
+                watch = runner.ResourceWatch('Ratchet set', env, lambda: 0, meminfo)
+                watch.clock = lambda: elapsed
+                start = time.monotonic()
                 with self.assertRaises(SystemExit) as failed:
                     runner.run(command, watch=watch)
+                self.assertLess(time.monotonic() - start, 2)
                 self.assertEqual(failed.exception.code, 1)
                 self.assertIn(f'::error::CI (Ratchet set: {" ".join(command)}):', error.getvalue())
                 self.assertIn(cause, error.getvalue())
+
+    def test_child_completion_after_deadline_is_a_timeout(self):
+        runner = load_runner()
+        now = [0]
+        watch = runner.ResourceWatch('Ratchet set', {'AIDA_CI_TEST_DEADLINE_SECS': '2'}, lambda: now[0])
+        now[0] = 1
+        self.assertEqual(watch.poll_interval(5), 1)
+
+        def stream(output):
+            with output:
+                self.assertEqual(output.read(), 'done\n')
+            now[0] = 3  # Completion wins the wakeup race with the watchdog.
+
+        with patch.object(watch, 'poll_interval', return_value=5), contextlib.redirect_stderr(io.StringIO()):
+            code, _, cause = runner.run_watched([sys.executable, '-c', 'print("done")'], ROOT, watch,
+                                                stream=stream, stdout=subprocess.PIPE, text=True)
+        self.assertEqual(code, 0)
+        self.assertIn('deadline: command finished after 3s', cause or '')
+
+    def test_between_poll_oom_requires_counter_increase(self):
+        runner = load_runner()
+        resource_watch = sys.modules[runner.run_watched.__module__]
+        with tempfile.TemporaryDirectory() as directory:
+            vmstat = Path(directory) / 'vmstat'
+            for delta, exit_code in ((0, -signal.SIGKILL), (1, -signal.SIGKILL), (1, 101)):
+                with self.subTest(delta=delta, exit_code=exit_code):
+                    vmstat.write_text('oom_kill 8\n')
+                    update = f'open({str(vmstat)!r}, "w").write("oom_kill {8 + delta}\\n")\n'
+                    terminate = 'os.kill(os.getpid(), signal.SIGKILL)' if exit_code < 0 else 'raise SystemExit(101)'
+                    command = [sys.executable, '-c', 'import os, signal\n' + update + terminate]
+                    watch = runner.ResourceWatch('Ratchet set', {'AIDA_CI_MEM_FLOOR_MIB': '768'})
+                    with patch.object(resource_watch, 'oom_kills', partial(resource_watch.oom_kills, vmstat)), \
+                            contextlib.redirect_stderr(io.StringIO()) as error:
+                        code, _, cause = runner.run_watched(command, ROOT, watch, label='Ratchet set: test child')
+                    self.assertEqual(code, exit_code)
+                    expected = 'memory exhausted: kernel OOM kill counter increased' if delta else 'killed by SIGKILL, cause unknown'
+                    self.assertIn(expected, cause or '')
+                    self.assertIn(f'::error::CI (Ratchet set: test child): {expected}', error.getvalue())
 
     def test_unarmed_runner_keeps_its_process_group(self):
         runner = load_runner()
@@ -280,7 +324,7 @@ class RatchetSet(unittest.TestCase):
                              if 'cargo check --profile dev --workspace --tests' in step.get('run', ''))
         ratchet_index = next(i for i, step in enumerate(steps) if step.get('name') == 'Ratchet set')
         self.assertGreater(ratchet_index, compile_index)
-        self.assertEqual(steps[ratchet_index]['run'].strip(), 'python3 scripts/check-ratchets.py --profile dev')
+        self.assertEqual(steps[ratchet_index]['run'].strip().splitlines()[-1], 'python3 scripts/check-ratchets.py --profile dev')
         self.assertIn('"Ratchet set"', (ROOT / 'aida-cli-lib/src/implementer_preflight.rs').read_text())
         import tomllib
         config = tomllib.loads((ROOT / '.aida/config.toml').read_text())
@@ -292,11 +336,40 @@ class RatchetSet(unittest.TestCase):
     def test_ratchet_step_arms_hosted_memory_floor_and_early_deadline(self):
         import yaml
         jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
-        ratchet = next(step for step in jobs['fast-compile']['steps'] if step.get('name') == 'Ratchet set')
+        job = jobs['fast-compile']
+        start = job['steps'][0]
+        self.assertEqual(start['name'], 'Start fast-compile budget clock')
+        ratchet = next(step for step in job['steps'] if step.get('name') == 'Ratchet set')
         shards = next(step for step in jobs['build']['steps'] if step.get('name') == 'Run tests')
         self.assertEqual(ratchet.get('env', {}).get('AIDA_CI_MEM_FLOOR_MIB'), shards['env']['AIDA_CI_MEM_FLOOR_MIB'])
-        self.assertEqual(ratchet.get('env', {}).get('AIDA_CI_TEST_DEADLINE_SECS'), '1320')
         self.assertLess(1320, ratchet['timeout-minutes'] * 60)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            # Run both workflow bodies with a synthetic monotonic clock and a
+            # ratchet entry point that prints the budget it actually receives.
+            for name, script in (
+                ('cut', 'echo "$TEST_UPTIME"'),
+                ('python3', 'test "$*" = "scripts/check-ratchets.py --profile dev" && echo "$AIDA_CI_TEST_DEADLINE_SECS"'),
+            ):
+                (path / name).write_text('#!/bin/bash\n' + script + '\n')
+                (path / name).chmod(0o755)
+            github_env = path / 'github_env'
+            env = dict(PATH=directory, GITHUB_ENV=str(github_env), TEST_UPTIME='100')
+            subprocess.run(['/bin/bash', '-e', '-c', start['run']], env=env, check=True, timeout=5)
+            name, value = github_env.read_text().strip().split('=', 1)
+            env[name] = value
+            budget = (job['timeout-minutes'] - 1) * 60
+            for elapsed, expected in ((300, 1320), (19 * 60, budget - 19 * 60), (budget, 0)):
+                with self.subTest(elapsed=elapsed):
+                    env['TEST_UPTIME'] = str(100 + elapsed)
+                    result = subprocess.run(['/bin/bash', '-e', '-c', ratchet['run']], env=env,
+                                            capture_output=True, text=True, timeout=5)
+                    if expected:
+                        self.assertEqual((result.returncode, result.stdout.strip()), (0, str(expected)))
+                    else:
+                        self.assertEqual(result.returncode, 1)
+                        self.assertIn('Ratchet set: python3 scripts/check-ratchets.py --profile dev): deadline:',
+                                      result.stderr)
 
 
 if __name__ == '__main__':
