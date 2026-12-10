@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-10T04:17:34.800792157Z
+modified_at: 2026-12-10T04:18:11.797875193Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -342,23 +342,24 @@ comments:
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e2b-a116-7e61-9b59-2c20534718ef
   author: dirtlab
-  content: |
+  content: |+
     ## Main launch audit
 
     Reviewed HEAD and origin/main at 21811bf5a9b5c991eb70989bdbed74bb6770c72a. Source inspection only for the launch paths.
 
     | Foreground Codex route | AC1: restore on signal before output | AC2: no restore output on ordinary exit, without a TTY, or in background |
     | --- | --- | --- |
-    | `agent new`, including `--rotate` and tracked resume | Partial. Capture at aida-cli-lib/src/agent_launch.rs:8054 and restore at :8266 run in each generation. Rotation reaches the countdown at :7652 after generation return. The lease-authorship failure path below can print first. | The helper guards cover these cases at aida-cli-lib/src/agent_terminal_restore.rs:26 and :37. Existing PTY tests call the helper directly, so launch-level evidence is missing. |
+    | `agent new`, including `--rotate` and tracked resume | Partial. Capture at aida-cli-lib/src/agent_launch.rs:8054 and restore at :8266 run in each generation. Rotation reaches the countdown at :7662 after generation return. The lease-authorship failure path below can print first. | The helper guards cover these cases at aida-cli-lib/src/agent_terminal_restore.rs:26 and :37. Existing PTY tests call the helper directly, so launch-level evidence is missing. |
     | `session new` and `session start --launch` | Same tracked launcher through aida-cli-lib/src/session/interactive.rs:378 and aida-cli-lib/src/session_start.rs:4137. | Same guards and evidence gap as `agent new`. |
     | `session resume` under either accepted posture | Unwired. aida-cli-lib/src/session/interactive.rs:24 and :1899 exec Codex, leaving no AIDA waiter. | No restore output on these routes today, including signal exits. |
     | Interactive implementer queue fresh and resume | Unwired. aida-cli-lib/src/queue_cmd/work.rs:7473 and :7508 reach aida-cli-lib/src/session/interactive.rs:1407 and :1488. Fresh launch can wait to deliver a brief, but aida-cli-lib/src/launch/spawn.rs:263 has no restoration. | No restore output on these routes today, including signal exits. |
-    | Fresh interactive reviewer (`review work` and reviewer queue) and reviewer queue resume | Unwired. aida-cli-lib/src/review_commands.rs:722 and aida-cli-lib/src/queue_cmd/work.rs:8548 go through aida-cli-lib/src/session/interactive.rs:1790. Queue resume at aida-cli-lib/src/queue_cmd/work.rs:8416 uses the same review watch wait. | No restore output on these routes today, including signal exits. |
-    | `questions clarify` interactive advisor | Unwired. aida-cli-lib/src/questions.rs:1684 reaches the native wait at aida-cli-lib/src/session/headless.rs:1866. | No restore output on this route today, including signal exits. |
+    | Fresh interactive reviewer (`aida review <SPEC>` and reviewer queue) and reviewer queue resume | Unwired. aida-cli-lib/src/review_commands.rs:722 and aida-cli-lib/src/queue_cmd/work.rs:8548 go through aida-cli-lib/src/session/interactive.rs:1789. Queue resume at aida-cli-lib/src/queue_cmd/work.rs:8419 uses the same review watch wait. | No restore output on these routes today, including signal exits. |
+    | `questions clarify` interactive advisor | Unwired. aida-cli-lib/src/questions.rs:1684 reaches the native wait at aida-cli-lib/src/session/headless.rs:1867. | No restore output on this route today, including signal exits. |
 
     The signed STOP clause applies even to the tracked rotation. After spawn, aida-cli-lib/src/agent_launch.rs:8117 records the live worker against its lease. On an authorship-ledger append failure, aida-cli-lib/src/gate/review_authority.rs:1401 prints synchronously. A child can already have died by then, while the restore runs only at :8266 in agent_launch.rs. AC1 requires deferring that gate diagnostic while preserving the live PID/start-identity attribution and gate-held event. Delaying the whole authorship operation until after wait would lose the live worker identity. Separately, the helper skips RESET when termios matches the saved state (aida-cli-lib/src/agent_terminal_restore.rs:45), which can miss emulator-only modes. No code or publication declaration from this seat.
+
   created_at: 2026-12-10T04:17:27.236272152Z
-  modified_at: 2026-12-10T04:17:27.236272152Z
+  modified_at: 2026-12-10T04:18:11.797875114Z
   session_id: 01a25e2985d4
   harness_version: codex-cli 0.167.0
 history:
@@ -452,6 +453,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25e2c-632e-7e91-bb1e-5c1164e0de88
+  author: dirtlab
+  timestamp: 2026-12-10T04:18:17.006300633Z
+  session_id: 01a25e2985d4
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
