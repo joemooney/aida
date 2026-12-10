@@ -4,23 +4,32 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-pub(super) fn plan(root: &Path) -> anyhow::Result<Option<PathBuf>> {
-    let deadline = Instant::now() + Duration::from_secs(5);
-    aida_core::git_ops::with_config_read_deadline(Some(deadline), || {
-        crate::landing_preflight::store_for(root)
-    })
+pub(super) fn pre_pass(root: &Path) -> anyhow::Result<()> {
+    pre_pass_with(root, aida_core::store_locate::detect_distributed_store_from)
 }
 
-pub(super) fn pre_pass(store: PathBuf) {
+fn pre_pass_with(
+    root: &Path,
+    discover: impl FnOnce(&Path) -> Option<PathBuf> + Send + 'static,
+) -> anyhow::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(5);
+    let verified = crate::landing_preflight::armed()
+        .then(|| crate::landing_preflight::store_for(root))
+        .transpose()?;
+    let root = root.to_owned();
     let result = before_deadline(deadline, move || {
-        aida_core::git_ops::with_config_read_deadline(Some(deadline), || refresh(&store, deadline))
+        aida_core::git_ops::with_config_read_deadline(Some(deadline), || {
+            verified
+                .unwrap_or_else(|| discover(&root))
+                .map_or(Ok(()), |store| refresh(&store, deadline))
+        })
     });
     if Instant::now() >= deadline {
         eprintln!("train: store refresh timed out; continuing with cached store");
     } else if let Err(error) = result {
         eprintln!("train: {error}; continuing with cached store");
     }
+    Ok(())
 }
 
 fn before_deadline(
@@ -84,7 +93,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     #[test]
-    fn task_4367_preflight_pins_store_for_refresh() {
+    fn task_4367_preflight_pins_store_for_train() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -105,7 +114,12 @@ mod tests {
             .unwrap();
         crate::landing_preflight::run(&cli.command);
         std::fs::write(config, "store_path = '.'").unwrap();
-        assert_eq!(plan(&root).unwrap(), Some(root.join("original")));
+        let mut pull = std::process::Command::new("aida");
+        crate::landing_preflight::route_post_landing_pull(&mut pull, &root).unwrap();
+        let pinned = root.join("original");
+        assert!(pull
+            .get_args()
+            .eq([std::ffi::OsStr::new("--file"), pinned.as_os_str()]));
     }
 
     #[test]
@@ -200,11 +214,11 @@ mod tests {
             let _env =
                 crate::test_env::AmbientGuard::hermetic_and(root, None, &[("PATH", Some(&path))]);
             let start = Instant::now();
-            pre_pass(plan(root).unwrap().unwrap());
+            pre_pass(root).unwrap();
             assert!(start.elapsed() < Duration::from_millis(5750));
             assert!(root.join("git.stalled").exists());
         }
-        pre_pass(plan(root).unwrap().unwrap());
+        pre_pass(root).unwrap();
         assert!(!std::fs::read_dir(store.join(".git"))
             .unwrap()
             .any(|entry| entry
@@ -234,7 +248,13 @@ mod tests {
             upload.to_str().unwrap(),
         ]);
         let _env = crate::test_env::AmbientGuard::hermetic(root, None);
-        stalled();
+        let start = Instant::now();
+        pre_pass_with(root, |root| {
+            std::thread::sleep(Duration::from_secs(2));
+            aida_core::store_locate::detect_distributed_store_from(root)
+        })
+        .unwrap();
+        assert!(start.elapsed() < Duration::from_millis(5750));
         assert!(store.join("observed-unlocked").exists());
     }
 }

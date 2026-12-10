@@ -28,6 +28,22 @@ fn isolated(mut cmd: Command) -> Command {
     cmd
 }
 
+fn compile_shim(source: &Path, output: &Path) {
+    let compiler = Command::new("rustc")
+        .arg(source)
+        .arg("-o")
+        .arg(output)
+        .output()
+        .unwrap();
+    assert!(compiler.status.success(), "{compiler:?}");
+}
+
+fn fixture_path(home: &Path) -> String {
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
+    format!("{}:{path}", home.display())
+}
+
 fn aida() -> Command {
     isolated(Command::new(BIN))
 }
@@ -119,6 +135,12 @@ fn task_4367_burndown_refusal_parks_nothing() {
     let project = home.join("project");
     repo(home);
     repo(&project);
+    let initialized = clean(
+        aida().args("init --no-skills --no-hooks --no-roles --no-post-hooks".split_whitespace()),
+        &project,
+        home,
+    );
+    assert!(initialized.status.success(), "{initialized:?}");
     git(&project, &["worktree", "add", "-q", "--detach", "linked\n"]);
     let linked = project.join("linked\n");
     let run = |cwd: &Path, selector: &str, args: &[&str]| {
@@ -126,14 +148,15 @@ fn task_4367_burndown_refusal_parks_nothing() {
     };
     refuses(run(&linked, "../.git", LAND), "GIT_DIR");
     let store = project.join(".aida-store");
-    repo(&store);
     std::os::unix::fs::symlink(home, store.join("route")).unwrap();
     std::os::unix::fs::symlink(&project, project.join("route")).unwrap();
     std::os::unix::fs::symlink(&project, linked.join("route")).unwrap();
-    fs::create_dir(project.join(".aida")).unwrap();
+    let alternate = project.join("alternate");
+    repo(&alternate);
+    std::os::unix::fs::symlink(&alternate, alternate.join("route")).unwrap();
     fs::write(
         project.join(".aida/config.toml"),
-        "store_path = '.aida-store'\n",
+        "store_path = 'alternate'\n",
     )
     .unwrap();
     refuses(run(&linked, "route/.git", TRAIN), ".aida-store");
@@ -155,9 +178,7 @@ fn task_4367_stray_store_ignored_by_modes_that_never_refresh() {
     fs::write(home.join("gh"), "#!/bin/sh\nprintf '%s\\n' '[]'\n").unwrap();
     fs::set_permissions(home.join("gh"), fs::Permissions::from_mode(0o755)).unwrap();
     let mut cmd = aida();
-    let env = aida_core::exec_context::Environment::capture();
-    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
-    cmd.env("PATH", format!("{}:{path}", home.display()))
+    cmd.env("PATH", fixture_path(home))
         .env("GIT_DIR", project.join(".git"))
         .args(["land", "run", "--dry-run"]);
     let out = clean(&mut cmd, &project, home);
@@ -169,6 +190,19 @@ fn task_4367_stray_store_ignored_by_modes_that_never_refresh() {
         home,
     );
     refuses(out, ".aida-store");
+    fs::write(project.join("requirements.yaml"), "requirements: []\n").unwrap();
+    let preview = clean(
+        aida().env("GIT_DIR", project.join(".git")).args([
+            "burndown",
+            "run",
+            "--dry-run",
+            "--force",
+        ]),
+        &project,
+        home,
+    );
+    assert!(preview.status.success(), "{preview:?}");
+    assert!(String::from_utf8_lossy(&preview.stdout).contains("0 blessed specs to drain"));
 }
 
 #[test]
@@ -239,19 +273,11 @@ fn task_4367_pr_train_check_stalled_git_refuses_within_budget() {
         "fn main() { std::thread::sleep(std::time::Duration::from_secs(60)); }",
     )
     .unwrap();
-    let compiler = Command::new("rustc")
-        .arg(source)
-        .arg("-o")
-        .arg(home.join("git"))
-        .output()
-        .unwrap();
-    assert!(compiler.status.success(), "{compiler:?}");
-    let env = aida_core::exec_context::Environment::capture();
-    let path = env.get("PATH").unwrap_or_default().to_string_lossy();
+    compile_shim(&source, &home.join("git"));
     let start = Instant::now();
     let out = clean(
         aida()
-            .env("PATH", format!("{}:{path}", home.display()))
+            .env("PATH", fixture_path(home))
             .env("GIT_DIR", project.join(".git"))
             .args(["pr", "train", "--check", "1", "--timeout", "3"]),
         &project,
@@ -278,16 +304,82 @@ fn assert_burndown_refuses_without_parking(project: &Path, store: &Path, home: &
         store.join("registry/queues/test.yaml"),
         format!("- user_id: test\n  requirement_id: {}\n  position: 0\n  added_by: test\n  added_at: 2026-01-01T00:00:00Z\n", req.id),
     ).unwrap();
+    git(store, &["add", "objects", "registry/queues"]);
+    git(store, &["commit", "-qm", "fixture wave"]);
+    fs::write(project.join(".git/info/exclude"), "/route\n").unwrap();
+    let config = project.join(".aida/config.toml");
+    fs::write(
+        &config,
+        "store_path = '.aida-store'\n[forge]\nprovider='github'\n[landing]\nmode='review-gated'\n",
+    )
+    .unwrap();
+    git(project, &["add", ".aida/config.toml"]);
+    git(project, &["commit", "-qm", "fixture routing"]);
+    let origin = format!("file://github.com{}", project.display());
+    git(project, &["remote", "add", "origin", &origin]);
+    let source = home.join("wave-shim.rs");
+    fs::write(&source, include_str!("support/landing_wave_shim.rs")).unwrap();
+    compile_shim(&source, &home.join("gh"));
+    fs::hard_link(home.join("gh"), home.join("claude")).unwrap();
+    let path = fixture_path(home);
     let args = ["burndown", "run", "--force"];
-    let preview = clean(aida().args(args).arg("--dry-run"), project, home);
+    let wave = || {
+        let mut command = aida();
+        command
+            .args(args)
+            .args(["--max", "1", "--concurrency", "1"])
+            .env("PATH", &path);
+        command
+    };
+    let preview = clean(wave().arg("--dry-run"), project, home);
     assert!(preview.status.success(), "{preview:?}");
     let text = String::from_utf8_lossy(&preview.stdout);
     assert!(text.contains("1 blessed spec(s) will drain"), "{text}");
     let before = snapshot(home);
-    let mut wave = aida();
-    wave.args(args)
-        .env("GIT_DIR", "route/.git")
-        .env("GIT_TRACE", home.join("trace"));
-    refuses(clean(&mut wave, project, home), ".aida-store");
+    let refused = clean(
+        wave()
+            .env("GIT_DIR", "route/.git")
+            .env("GIT_TRACE", home.join("trace")),
+        project,
+        home,
+    );
+    refuses(refused, ".aida-store");
     assert_eq!(snapshot(home), before);
+
+    let changed = clean(
+        wave()
+            .env("GIT_CONFIG_COUNT", "0")
+            .env("WAVE_CHANGE_STORE", "1"),
+        project,
+        home,
+    );
+    assert!(home.join("coordinator").is_file(), "{changed:?}");
+    assert!(!changed.status.success(), "{changed:?}");
+    let diagnostic = [changed.stdout, changed.stderr].concat();
+    assert!(
+        String::from_utf8_lossy(&diagnostic).contains("Burndown store changed"),
+        "{diagnostic:?}"
+    );
+    assert!(!home.join("listed").exists());
+    git(project, &["restore", ".aida/config.toml"]);
+    fs::remove_file(home.join("coordinator")).unwrap();
+
+    let control = clean(&mut wave(), project, home);
+    let out = String::from_utf8_lossy(&control.stdout);
+    assert!(control.status.success(), "{control:?}");
+    assert!(home.join("coordinator").exists(), "{control:?}");
+    assert!(out.contains("integrating 1 open wave PR"), "{control:?}");
+    assert!(
+        out.contains("PARKED — the merge call failed"),
+        "{control:?}"
+    );
+    let backend = aida_core::GitBackend::new(store).unwrap();
+    let stored = aida_core::DatabaseBackend::load(&backend).unwrap();
+    assert!(
+        stored
+            .requirements
+            .iter()
+            .any(|item| item.tags.contains("kind:IntegrationWaitParked")),
+        "{control:?}"
+    );
 }

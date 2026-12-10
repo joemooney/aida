@@ -5913,11 +5913,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return Err(crate::gate::ship::ShipRefusal::Review.error(why));
         }
     }
-    let refresh = if opts.dry_run {
-        None
-    } else {
-        store_refresh::plan(&main_worktree)?
-    };
     // trace:STORY-2857 | ai:codex
     let admission = if opts.dry_run {
         None
@@ -5935,8 +5930,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         anyhow::bail!(why);
     }
     // trace:BUG-2750 | ai:codex
-    if let Some(store) = refresh {
-        store_refresh::pre_pass(store);
+    if !opts.dry_run {
+        store_refresh::pre_pass(&main_worktree)?;
     }
     let forge = crate::forge::forge_for(&project_root);
     let base = crate::gate::review_carryover::protected_base(&main_worktree)
@@ -6258,8 +6253,12 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     }
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
         let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
-        pull.arg("pull").current_dir(&main_worktree);
-        if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
+        let pulled = crate::landing_preflight::route_post_landing_pull(&mut pull, &main_worktree)
+            .and_then(|()| {
+                pull.arg("pull").current_dir(&main_worktree);
+                journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT)
+            });
+        if let Err(error) = pulled {
             eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
     }
@@ -6300,6 +6299,12 @@ pub(crate) fn complete_landed_specs(main_worktree: &Path, landed: &[(u64, String
     }
     let shas: Vec<String> = landed.iter().map(|(_, sha)| sha.clone()).collect();
     let store_path = main_worktree.join(".aida-store");
+    if store_path.is_dir() {
+        if let Err(error) = crate::landing_preflight::require(&store_path) {
+            eprintln!("  warning: {error:#}");
+            return;
+        }
+    }
     let storage = crate::Storage::new(&store_path);
     match crate::db_reconcile::complete_landed_commits(main_worktree, &store_path, &storage, &shas)
     {

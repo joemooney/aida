@@ -6,13 +6,12 @@ use crate::process_retry::RetryEtxtbsy;
 use crate::{
     aida_exe_path, aida_home_dir, all_queued_added_at, all_queued_requirement_ids, burndown,
     collect_open_prs, collect_open_prs_uncached, current_role_instance_is_companion,
-    current_user_id, detect_distributed_store_from, drain_lock, drive_robustness,
-    find_main_worktree_root, find_project_root, findings, forge, get_default_author, headless_tee,
-    humanize_relative, in_flight_lease_role_map, integrate, leases, list_leases, load_dispenser,
-    load_store_for_lookup, machine_readiness, main_worktree_root_from, maybe_sync_pull,
-    network_retry, pane_host, parse_requirement_type, process_probe, queue_cmd,
-    record_role_activity, session, shelve_spec_on_failure, spec_title_cell, status_cleanup,
-    truncate, wait_for_ci_terminal, CiProbe,
+    current_user_id, drain_lock, drive_robustness, find_main_worktree_root, find_project_root,
+    findings, forge, get_default_author, headless_tee, humanize_relative, in_flight_lease_role_map,
+    integrate, leases, list_leases, load_dispenser, load_store_for_lookup, machine_readiness,
+    main_worktree_root_from, maybe_sync_pull, network_retry, pane_host, parse_requirement_type,
+    process_probe, queue_cmd, record_role_activity, session, shelve_spec_on_failure,
+    spec_title_cell, status_cleanup, truncate, wait_for_ci_terminal, CiProbe,
 };
 use crate::{pid_start_time, role, worktree};
 use aida_core::liveness::LeaseState;
@@ -377,7 +376,7 @@ pub(crate) fn handle_burndown_run(
         if let Some(main) = crate::landing_preflight::verified_main(&source) {
             crate::landing_preflight::require(&main)?;
         }
-        if let Some(store_path) = crate::landing_preflight::store_for(&source)? {
+        if let Some(store_path) = crate::landing_preflight::unchanged_store(&source)? {
             maybe_sync_pull(&store_path)?;
         }
     }
@@ -691,7 +690,7 @@ pub(crate) fn handle_burndown_run(
         // follow-up decision sees the post-integration world (merged PRs gone,
         // parked specs excluded). trace:TASK-1169 | ai:claude
         if !residual.unmerged_prs.is_empty() {
-            let rows = integrate_wave_prs(&project_root, &residual);
+            let rows = integrate_wave_prs(&project_root, &residual)?;
             if !rows.is_empty() {
                 residual = probe_burndown_residual(
                     &project_root,
@@ -738,6 +737,17 @@ pub(crate) fn handle_burndown_run(
     }
 }
 
+// trace:TASK-4367 | ai:codex
+fn load_wave_store(project_root: &std::path::Path) -> Result<Option<aida_core::RequirementsStore>> {
+    if crate::landing_preflight::armed() {
+        if let Some(path) = crate::landing_preflight::unchanged_store(project_root)? {
+            let backend = aida_core::GitBackend::new(&path)?;
+            return Ok(Some(aida_core::DatabaseBackend::load(&backend)?));
+        }
+    }
+    Ok(load_store_for_lookup(project_root))
+}
+
 /// BUG-755: probe the residual work a drain session left behind when its
 /// headless process exited — the impure half feeding the pure
 /// [`burndown::drain_followup`] decision. Re-syncs the store (so the drain's
@@ -759,13 +769,13 @@ pub(crate) fn probe_burndown_residual(
     // Refresh the store view first — the drain's merges push Done→Completed
     // bumps this clone may not have pulled (same reason as the BUG-530 preflight
     // sync; a failed refresh stops integration and follow-up).
-    if let Some(store_path) = crate::landing_preflight::store_for(project_root)? {
+    if let Some(store_path) = crate::landing_preflight::unchanged_store(project_root)? {
         maybe_sync_pull(&store_path)?;
     }
     let unstarted: Vec<String> = if spec_capped {
         Vec::new()
     } else {
-        resolve_burndown_sets(status, tag, batch, None)
+        resolve_burndown_sets_at(project_root, status, tag, batch, None)
             .map(|(ready, ..)| ready)
             .unwrap_or_default()
     };
@@ -781,7 +791,7 @@ pub(crate) fn probe_burndown_residual(
     // shelved (NeedsAttention) spec's open PR is NOT treated as stranded.
     let mut facts: std::collections::HashMap<String, burndown::WaveSpecFacts> =
         std::collections::HashMap::new();
-    if let Some(store) = load_store_for_lookup(project_root) {
+    if let Some(store) = load_wave_store(project_root)? {
         let norm = |s: &str| -> String {
             s.chars()
                 .filter(|c| c.is_ascii_alphanumeric())
@@ -846,10 +856,10 @@ pub(crate) fn probe_burndown_residual(
 pub(crate) fn integrate_wave_prs(
     project_root: &std::path::Path,
     residual: &burndown::ResidualWork,
-) -> Vec<burndown::IntegrationOutcome> {
+) -> Result<Vec<burndown::IntegrationOutcome>> {
     let mut rows: Vec<burndown::IntegrationOutcome> = Vec::new();
     if residual.unmerged_prs.is_empty() {
-        return rows;
+        return Ok(rows);
     }
     println!(
         "\n  {} integrating {} open wave PR(s) in the launcher — CI waits run here, \
@@ -932,6 +942,9 @@ pub(crate) fn integrate_wave_prs(
             mergeable,
         });
 
+        if crate::landing_preflight::armed() {
+            crate::landing_preflight::unchanged_store(project_root)?;
+        }
         let succeeded = match &action {
             burndown::WavePrAction::Merge => {
                 merge_wave_pr(project_root, pr, &landing_entry, &mut action)
@@ -947,7 +960,7 @@ pub(crate) fn integrate_wave_prs(
                 true
             }
             burndown::WavePrAction::Park(why) => {
-                park_wave_pr(project_root, pr, why);
+                park_wave_pr(project_root, pr, why)?;
                 true
             }
         };
@@ -958,7 +971,7 @@ pub(crate) fn integrate_wave_prs(
                 project_root,
                 pr,
                 "the squash-merge call failed at the forge — PR left open for triage",
-            );
+            )?;
         }
         rows.push(burndown::IntegrationOutcome {
             pr: pr.number,
@@ -968,7 +981,7 @@ pub(crate) fn integrate_wave_prs(
         });
     }
     print!("{}", burndown::render_integration_report(&rows));
-    rows
+    Ok(rows)
 }
 
 /// TASK-1169: the BUG-727 supervised-merge gate for one wave spec — `Some(label)`
@@ -993,7 +1006,8 @@ pub(crate) fn wave_pr_supervision_label(
     // `Some(mode)` ONLY when the spec's row was actually read from the store;
     // `None` means unresolvable — store unreadable (a concurrent write) OR spec
     // absent — and the fail-closed helper turns that into a hold.
-    let resolved = load_store_for_lookup(project_root).and_then(|store| {
+    let store = load_wave_store(project_root).ok().flatten();
+    let resolved = store.and_then(|store| {
         store
             .requirements
             .iter()
@@ -1506,11 +1520,17 @@ pub(crate) fn merge_wave_pr(
             // The auto-bump: `aida pull` promotes the spec Done → Completed
             // when the referencing commit lands on main. Its own step, never
             // chained, so a grumble in the merge cleanup can't drop it.
-            let aida = aida_exe_path();
-            let pulled = std::process::Command::new(aida)
-                .current_dir(project_root)
-                .arg("pull")
-                .status_retrying_etxtbsy();
+            let mut pull = std::process::Command::new(aida_exe_path());
+            let pulled = (|| -> Result<_> {
+                if crate::landing_preflight::armed() {
+                    crate::landing_preflight::unchanged_store(project_root)?;
+                    crate::landing_preflight::route_post_landing_pull(&mut pull, project_root)?;
+                }
+                Ok(pull
+                    .current_dir(project_root)
+                    .arg("pull")
+                    .status_retrying_etxtbsy()?)
+            })();
             if !matches!(&pulled, Ok(s) if s.success()) {
                 eprintln!(
                     "    {} `aida pull` did not succeed after merging PR-{} — the spec may still \
@@ -1543,7 +1563,14 @@ pub(crate) fn merge_wave_pr(
 /// orphaned without a record. Both writes are best-effort: a store or finding
 /// failure is reported, never fatal, so one bad park can't stop the drain.
 // trace:TASK-1169 | ai:claude
-pub(crate) fn park_wave_pr(project_root: &std::path::Path, pr: &burndown::ResidualPr, why: &str) {
+fn park_wave_pr(
+    project_root: &std::path::Path,
+    pr: &burndown::ResidualPr,
+    why: &str,
+) -> Result<()> {
+    if crate::landing_preflight::armed() {
+        crate::landing_preflight::unchanged_store(project_root)?;
+    }
     println!(
         "  {} PR-{} ({}) parked — {}",
         crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
@@ -1581,6 +1608,7 @@ pub(crate) fn park_wave_pr(project_root: &std::path::Path, pr: &burndown::Residu
             pr.number,
         );
     }
+    Ok(())
 }
 
 /// TASK-1169 / ADR-22: file the parked-integration finding so an expired or
@@ -1593,7 +1621,7 @@ pub(crate) fn file_integration_wait_finding(
     pr: &burndown::ResidualPr,
     why: &str,
 ) -> anyhow::Result<()> {
-    let Some(store_path) = detect_distributed_store_from(project_root) else {
+    let Some(store_path) = crate::landing_preflight::unchanged_store(project_root)? else {
         anyhow::bail!("no distributed store found");
     };
     let dispenser = load_dispenser(&store_path)?;
@@ -2848,6 +2876,17 @@ pub(crate) fn resolve_burndown_sets(
     batch: Option<&str>,
     type_filter: Option<&str>,
 ) -> Result<BurndownSets> {
+    let root = find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
+    resolve_burndown_sets_at(&root, status, tag, batch, type_filter)
+}
+
+fn resolve_burndown_sets_at(
+    project_root: &std::path::Path,
+    status: &str,
+    tag: Option<&str>,
+    batch: Option<&str>,
+    type_filter: Option<&str>,
+) -> Result<BurndownSets> {
     // BUG-784: normalize an explicit `--type` to the same lowercased `Debug`
     // form the per-spec `req_type` carries, so `--type non-functional` and
     // `--type adr` both compare cleanly. With no `--type`, the selector applies
@@ -2858,9 +2897,7 @@ pub(crate) fn resolve_burndown_sets(
         Some(raw) => Some(format!("{:?}", parse_requirement_type(raw)?).to_ascii_lowercase()),
         None => None,
     };
-    let project_root =
-        find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
-    let store = load_store_for_lookup(&project_root).ok_or_else(|| {
+    let store = load_wave_store(project_root)?.ok_or_else(|| {
         anyhow::anyhow!(
             "no requirement store reachable from {} — run where the store is attached \
              (`aida cache rebuild` / fresh-clone auto-attach).",
@@ -2889,10 +2926,10 @@ pub(crate) fn resolve_burndown_sets(
     // STORY-546: queue membership = advisor sign-off. Union of every user's
     // queue (matches `aida list --queued`). A spec is drainable only if the
     // advisor deliberately queued it.
-    let queued_ids = all_queued_requirement_ids(&project_root);
+    let queued_ids = all_queued_requirement_ids(project_root);
     // TASK-1175: the queue-insertion timestamps that order the ready set.
     // trace:TASK-1175 | ai:claude
-    let queued_added_at = all_queued_added_at(&project_root);
+    let queued_added_at = all_queued_added_at(project_root);
 
     let mut candidates: Vec<burndown::BurndownCandidate> = Vec::new();
     // Display-ids of queued specs in the selector scope, so the pickable set can
@@ -3022,7 +3059,7 @@ pub(crate) fn resolve_burndown_sets(
     // sign-off" told both the drain runner and the operator that a human gate
     // was missing when nothing was pending.
     // trace:STORY-614 trace:TASK-149 trace:TASK-1172 trace:TASK-1175 | ai:claude
-    let ready_order = resolved_burndown_ready_order(&project_root);
+    let ready_order = resolved_burndown_ready_order(project_root);
     ready = burndown::sort_ready(ready, &priority_by_id, &added_at_by_id, ready_order);
 
     let (kept_ready, serialize_held) = burndown::collapse_serialize_groups(ready, &groups_by_id);

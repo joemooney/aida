@@ -3787,7 +3787,7 @@ fn task_4264_burndown_skips_only_before_a_request() {
         };
         std::fs::write(root.join(fault), "").unwrap();
         let before = git(&store, &["rev-parse", "HEAD"]);
-        let report = render_integration_report(&integrate_wave_prs(&root, &wave));
+        let report = render_integration_report(&integrate_wave_prs(&root, &wave).unwrap());
         if fault == ".lose-response" {
             assert!(t1458_merge_argv(&calls).is_some());
             assert!(report.contains("1 parked, 0 skipped"), "{report}");
@@ -3800,7 +3800,7 @@ fn task_4264_burndown_skips_only_before_a_request() {
             assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
             assert_eq!(t1458_merge_argv(&calls), None);
             std::fs::remove_file(root.join(fault)).unwrap();
-            assert!(integrate_wave_prs(&root, &wave)[0].succeeded);
+            assert!(integrate_wave_prs(&root, &wave).unwrap()[0].succeeded);
             assert!(t1458_merge_argv(&calls).is_some());
         }
     }

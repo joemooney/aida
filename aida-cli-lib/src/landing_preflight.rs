@@ -131,14 +131,18 @@ pub(crate) fn run(command: &crate::Command) {
             let store = store_locate::detect_distributed_store_from(&source)
                 .map(|path| path.canonicalize())
                 .transpose()?;
-            // An attached Git checkout is also a possible store on live paths.
-            let attached = source.join(".aida-store");
             if let Some(path) = store.as_ref() {
                 roots.push(path.clone());
-            } else if selector.is_some() && attached.join(".git").exists() {
-                roots.push(attached.canonicalize()?);
             }
             stores.push((source, store));
+        }
+        // Live trains reconcile landed specs through the attached checkout
+        // even when pre-pass refresh uses another store. trace:TASK-4367 | ai:codex
+        if route == (Route::Train { refresh: true }) && crate::db_reconcile::auto_bump_enabled() {
+            let attached = main.join(".aida-store");
+            if attached.is_dir() {
+                roots.push(attached.canonicalize()?);
+            }
         }
         roots.sort_unstable();
         roots.dedup();
@@ -194,6 +198,10 @@ pub(crate) fn check_deadline() -> Option<Instant> {
     VERIFIED.with_borrow(|verified| verified.as_ref()?.check_deadline)
 }
 
+pub(crate) fn armed() -> bool {
+    VERIFIED.with_borrow(Option::is_some)
+}
+
 pub(crate) fn store_for(root: &Path) -> Result<Option<PathBuf>> {
     VERIFIED.with_borrow(|verified| {
         let Some(verified) = verified.as_ref() else {
@@ -207,6 +215,32 @@ pub(crate) fn store_for(root: &Path) -> Result<Option<PathBuf>> {
             .map(|(_, store)| store.clone())
             .context("store discovery was not verified for this checkout")
     })
+}
+
+// Abort a wave if its refresh and the ordinary project lookups would diverge.
+pub(crate) fn unchanged_store(root: &Path) -> Result<Option<PathBuf>> {
+    let pinned = store_for(root)?;
+    if armed() {
+        let current = store_locate::detect_distributed_store_from(root)
+            .map(|path| path.canonicalize())
+            .transpose()?;
+        ensure!(pinned == current, "Burndown store changed during the wave");
+    }
+    Ok(pinned)
+}
+
+// Post-landing pulls use the verified store where one was configured. Strip
+// selectors for legacy discovery and for the pull's separate code leg.
+pub(crate) fn route_post_landing_pull(pull: &mut Command, root: &Path) -> Result<()> {
+    if armed() {
+        if let Some(store) = store_for(root)? {
+            pull.arg("--file").arg(store);
+        }
+        for key in SELECTORS.iter().chain(OVERLAYS) {
+            pull.env_remove(key);
+        }
+    }
+    Ok(())
 }
 
 struct Probe<'a>(&'a Environment);
