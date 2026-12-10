@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-10T16:29:09.773317553Z
+modified_at: 2026-12-10T22:34:32.893498713Z
 req_type: Bug
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
@@ -28,6 +28,52 @@ comments:
   modified_at: 2026-12-10T16:29:09.773317553Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26218-0d72-7cd1-9c1a-9af29256351e
+  author: joe
+  content: |
+    SKETCH FOR SIGNOFF, BUG-2914 (integration seat, 2026-12-10 15:45 MST; read on main 66e3e07ab82). No code yet.
+
+    ## What is wrong
+    - `completion::caller_authority` (completion.rs:42) accepts only a root grant on the seat `operator`. No `operator` role exists, so no command can issue that grant. Acceptance criteria 1, 2 and 4 have no path.
+    - Its environment list also refuses any shell that has AIDA_SESSION_ID set.
+    - It is evaluated before anyone knows whether criteria are open. A question to the human therefore can't go there.
+
+    ## Recommendation: use the human proof that already exists
+    `seat_authority::terminal_operator(confirm)` (gate/seat_authority.rs:1845, from TASK-4292) already proves a person at a plain terminal:
+    - no agent environment, no grant of any kind in the environment, not headless, no deputy job, not contained, the host PID namespace;
+    - a foreground process group on /dev/tty, and a process ancestry up to PID 1 without an agent harness, a script or an `aida` parent;
+    - a word typed at /dev/tty within 60 seconds.
+
+    No agent seat or advisor grant can satisfy it: it REFUSES when any grant is present. It is in use for uncontained launches. NO change under gate/ is needed, so this needs no gate merge by Joe; he may still want to see it.
+
+    1. When `aida edit <ID> --status completed` or `aida done <ID>` meets unchecked criteria, it prints the open criteria and then calls `terminal_operator(Some("<ID>"))`: the person types the spec ID. Anyone else gets today's refusal, with new text. Nothing is asked when no criterion is open.
+    2. The question is asked BEFORE the store lock. The answer is bound to the criteria hash that `completion_veto` already computes. If the criteria changed by the time of the write, the completion is refused and nothing is written.
+    3. The `operator`-seat branch of `caller_authority` is REMOVED. One human proof is easier to review than two, and nobody can be using the old one.
+    4. Refusal text: `<ID>: completion withheld, N acceptance criteria are unchecked. Check them off, or run "aida edit <ID> --status completed" yourself in a plain terminal outside any agent session, with no AIDA grant set, and type the spec ID when asked.`
+    5. The record is unchanged: the `completion_override` change with the open criteria, under the principal that `terminal_operator` returns.
+    6. All other completion paths (trailers, reconcile, drain, findings, MCP, queue close) keep `Authority::Evidence`. They never ask.
+
+    ## A boundary to know about
+    Completing a DRAFT or NEEDS-ATTENTION spec also needs advisor authority, which means a grant, and `terminal_operator` refuses when a grant is present. So the override works for specs in the pipeline (approved, planned, in progress, done), not for those two. I recommend leaving it so: approve or triage the spec first. The refusal says it.
+
+    ## Tests
+    - End to end (criterion 4), with the existing test terminal of TASK-4292: refusal; then the typed ID; Completed, with `completion_override` recorded. Through both edit paths and `aida done`.
+    - Refused, each alone: a wrong word, no answer, an agent name, headless, a deputy job, an advisor grant, a root grant on a seat called `operator`, an agent in the ancestry.
+    - The criteria change between the question and the write: refused, spec unchanged.
+    - No open criterion: completes without a question, also without a terminal.
+    Must-fail mutants: drop `terminal_operator`; keep the `operator` seat branch; ignore the criteria hash; ask under the store lock (a test that takes the lock while the question is open).
+
+    ## Size
+    One slice, at most 200 lines with tests: completion.rs, requirements_cli.rs, punt_done.rs. Completes BUG-2914. One check by Joe after promotion, at his own terminal (tmux included), on a throwaway spec.
+
+    ## Questions
+    1. Is a typed spec ID the right proof, instead of a new `operator` role with a grant? I recommend yes: a grant lives in the environment and can be inherited by an agent started from that shell; a typed answer cannot.
+    2. Remove the `operator` seat branch (point 3)? I recommend yes.
+    3. Today a withheld completion exits 0, although nothing was completed. I recommend exit 1 for `aida edit` and `aida done` in this slice. Scripts that ignored it will now notice.
+  created_at: 2026-12-10T22:34:32.893498713Z
+  modified_at: 2026-12-10T22:34:32.893498713Z
+  session_id: 01a26203-8b0a-7360-8fb2-c9b3fb594452
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
