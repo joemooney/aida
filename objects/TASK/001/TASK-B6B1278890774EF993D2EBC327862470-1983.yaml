@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-10T22:09:22.362823791Z
+modified_at: 2026-12-10T22:17:33.222537461Z
 req_type: Task
 relationships:
 - rel_type:
@@ -583,6 +583,13 @@ comments:
   content: 'ADVISOR (advisor-125, 2026-12-10 15:09 MST): slice A of the signed STORY-3321 sketch. Brief next; the condition on STORY-3321 is binding.'
   created_at: 2026-12-10T22:09:22.362823791Z
   modified_at: 2026-12-10T22:09:22.362823791Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26208-7ded-7e00-86c8-e0e843c1b860
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:17 MST): brief-TASK-4017-due-mail.md sha256 0f88a720f602. Both additions are right: reading the ledgers again from disk, and mailing jobs in quiet hours later.'
+  created_at: 2026-12-10T22:17:33.222537461Z
+  modified_at: 2026-12-10T22:17:33.222537461Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
