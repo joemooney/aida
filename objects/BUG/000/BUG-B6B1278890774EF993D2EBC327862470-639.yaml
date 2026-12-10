@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-09T06:31:38.379350626Z
+modified_at: 2026-12-10T03:03:57.509468696Z
 req_type: Bug
 tags:
 - codex
@@ -142,6 +142,13 @@ comments:
     A reference merge (commit de5b23396a29, `(Refs BUG-2910)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T06:31:38.379344792Z
   modified_at: 2026-12-09T06:31:38.379344792Z
+- id: 01a25de8-580b-7d43-b2f8-47a1cd98ce6f
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 20:16 MST (advisor): easy-slot close-out brief .aida/tmp/brief-BUG-2910-closeout.md (50d07fbb74c1) SIGNED for dell1 slot 4, after STORY-3801, BUG-2896 and BUG-2892. Main track, codex, cap 180 including tests, one commit, light gate, the brief''s STOP clauses binding. Independent review after publish, one fix round.'
+  created_at: 2026-12-10T03:03:57.509468696Z
+  modified_at: 2026-12-10T03:03:57.509468696Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
