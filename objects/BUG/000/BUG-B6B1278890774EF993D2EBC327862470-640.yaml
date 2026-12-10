@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T00:35:39.835788794Z
+modified_at: 2026-12-10T00:43:20.223008673Z
 req_type: Bug
 tags:
 - containment
@@ -537,6 +537,12 @@ comments:
   modified_at: 2026-12-10T00:35:39.835788794Z
   session_id: 01a25d1aff54
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25d67-991f-73a3-8f89-2e87b539837b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `755453556a33197114aebe106f4584c6f59857f8`.'
+  created_at: 2026-12-10T00:43:20.223003767Z
+  modified_at: 2026-12-10T00:43:20.223003767Z
+  session_id: 01a25d1aff54
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
