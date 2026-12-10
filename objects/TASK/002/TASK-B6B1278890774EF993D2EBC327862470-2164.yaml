@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T00:00:11.717676769Z
+modified_at: 2026-12-10T00:32:59.740078800Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1642,6 +1642,25 @@ comments:
   modified_at: 2026-12-09T23:20:45.642111117Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d5e-2222-7100-bd9e-441426858958
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c5ef9a6a67c, plus the native seat's pending Round 7 diff and the new Rust wave shim. The host owns the final commit and publication on task-4367-s1b.
+
+    - AC1 [evidence: behavioral-test] The live train fixture selects the code and configured refresh repositories with a relative selector, then refuses at the independently selected attached completion repository. Previously the same route proceeded beyond preflight. Post-landing pull removes Git selectors before it resolves its own checkout. The selector-refusal wave snapshot includes the Git trace path, Git metadata, the spec and potential finding files.
+    - Residual route [evidence: behavioral-test] The coordinator changes the config from the original store to a different Git checkout. Residual refresh refuses the switch before integration. The unchanged control enters residual integration, parks after downstream refusal, and files the finding through the real store.
+    - BUG-2750 [evidence: behavioral-test] Slow discovery and a stalled upload share an absolute five-second deadline in the worker. The fixture keeps the writer-lock, remote-ref and FETCH_HEAD controls.
+    - Legacy preview [evidence: behavioral-test] An unrelated checkout under .aida-store and a readable legacy requirements file produce the empty ready report with the code selector in place.
+
+    Deep-pass checks covered zero, shared and distinct store paths, relative selectors from linked checkouts and the attached root, paths containing newlines or non-UTF-8 bytes in the existing suite, and configuration changes across coordinator exit. The same canonical path backs the refreshed requirements and residual ready/suppression facts. Selector verification remains ahead of admission and store writes. The train checks the completion checkout again before calling reconciliation. The independent promotion-hold probe, stronger command inventory and full signed transcripts are deferred by the advisor.
+
+    Executed checks on the pending work include 82 gate-path, command-registry and preflight tests, three store-refresh tests from the same build, plus the corrected live-wave fixture against the lane-built CLI. The CI guard crate passed 56 tests, and the fast gate passed all 48 checks. The official corrected binary run and dedicated store-refresh run were pending when this review was recorded. The round's durable fixture adds more lines than the round allowance when tests are included. The pending PR remains under 600 additions.
+  created_at: 2026-12-10T00:32:59.740078800Z
+  modified_at: 2026-12-10T00:32:59.740078800Z
+  session_id: 01a25d3f6c5b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
