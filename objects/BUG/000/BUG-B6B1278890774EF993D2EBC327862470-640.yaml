@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T14:50:59.354310706Z
+modified_at: 2026-12-10T14:51:29.961144431Z
 req_type: Bug
 tags:
 - containment
@@ -748,6 +748,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2911-s2-hook-grammar` at head `3543b98e5400c551a2c3af5112279f3b7f4a9a55`.'
   created_at: 2026-12-10T14:50:59.354307490Z
   modified_at: 2026-12-10T14:50:59.354307490Z
+  session_id: 01a2602e2841
+- id: 01a26070-1d29-7031-b1a3-4b31dd6de992
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2911-s2-hook-grammar` at head `unavailable`.'
+  created_at: 2026-12-10T14:51:29.961141079Z
+  modified_at: 2026-12-10T14:51:29.961141079Z
   session_id: 01a2602e2841
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
