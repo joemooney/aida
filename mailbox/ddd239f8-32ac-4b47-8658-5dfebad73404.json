@@ -1,0 +1,21 @@
+{
+  "id": "ddd239f8-32ac-4b47-8658-5dfebad73404",
+  "thread_id": "ddd239f8-32ac-4b47-8658-5dfebad73404",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796914829537,
+  "body": "pushed: #5653 @4e3c1df02fb (STORY-3801 s2 lane ENDED; main, fast pass, Refs STORY-3801, +196 -1). Title says [AI:codex] again though the lane ran Claude. TASK-3870 S1 starting (08:00, integ; gate/ exception -> Joe merges).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}
