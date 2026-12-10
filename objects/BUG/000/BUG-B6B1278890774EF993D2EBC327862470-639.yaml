@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T08:29:45.437609866Z
+modified_at: 2026-12-10T08:44:16.180604629Z
 req_type: Bug
 tags:
 - codex
@@ -327,6 +327,27 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2910-closeout` at head `90738ecb4a6fb5af5d3573fb9d805c5a7e009f97`.'
   created_at: 2026-12-10T08:25:11.849653398Z
   modified_at: 2026-12-10T08:25:11.849653398Z
+- id: 01a25f1f-e84e-7871-aff4-2df4c2124afb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e (origin/main), plus the full pending native-seat diff. The diff SHA-256 is 472b0d6b654f9df858071f2f04dc75deb7bceb38021e0583d650d2aed983984d. The branch has zero seat commits before host publication.
+
+    - AC1: [evidence: behavioral-test] The linked fixture checks a final ID, the queue notice, and immediate `doc show` with the `--about` relationship (`bug_053_contained_add_tests.rs:184`). Evidence from actual contained Claude and native Codex sessions remains open.
+    - AC2: [evidence: behavioral-test] The linked fixture checks the same ID and reference after the host sweep (`bug_053_contained_add_tests.rs:214`). The concurrent add check remains standalone (`bug_2910_doc_add_tests.rs:118`).
+    - AC3: [evidence: behavioral-test] The linked test verifies the persisted relationship. The object-write rollback check remains standalone (`bug_2910_doc_add_tests.rs:173`).
+    - AC4: [evidence: behavioral-test] The successful no-`--about` edit sequence remains covered in the standalone fixture (`bug_2910_doc_add_tests.rs:132`).
+    - AC5: [evidence: behavioral-test] The linked cases preserve permission errors and the host retry for an unreadable counter and for authoritative lock opening and counter staging (`bug_053_contained_add_tests.rs:231`, `:236`, `:278`). Both add commands are covered for the authoritative refusals, with counter bytes, store HEAD and worktree status checked. The prior lane's mutation check failed as expected when only the `next_above` mapping was removed, with the permission cause still present and the retry missing.
+    - AC6: [evidence: behavioral-test] The original BUG-2370 test and the new linked cases share the same fixture (`bug_053_contained_add_tests.rs:76`).
+
+    The CLI keeps using the shared backend and prints the persisted friendly ID. No argument parsing or link encoding changed. The allocator recognizes typed permission and read-only filesystem errors anywhere in the chain. It preserves other errors and runs after existing authority, binding, path, and transport checks. Its three sites add error context only, so none grants authority or changes which counters can be spent. The existing permission branches and persistence assertions stay exercised. The reused CLI test child passes JSON argv with an exact test filter, and the new linked assertions capture child errors without changing the CLI's formatting or ID logic. This is a Refs-only slice. The committed store records BUG-2910 as In Progress.
+
+    The r3 targeted CLI run passed all six selected tests. The CI guard library passed 56 tests. Formatting, the 387-test ratchet inventory, and all seven structural guard checks passed. The remaining lane job results will be recorded with the host publication handoff.
+  created_at: 2026-12-10T08:44:16.180604629Z
+  modified_at: 2026-12-10T08:44:16.180604629Z
+  session_id: 01a25f1261ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
