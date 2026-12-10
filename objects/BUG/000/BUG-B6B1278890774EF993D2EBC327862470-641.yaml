@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T13:20:11.002059836Z
+modified_at: 2026-12-10T13:20:54.733775095Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -494,6 +494,13 @@ comments:
   created_at: 2026-12-10T13:20:11.002055743Z
   modified_at: 2026-12-10T13:20:11.002055743Z
   session_id: 01a26019aa1a
+- id: 01a2601d-2e92-7b00-8a38-f31c59113999
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 06:30 MST on #5645 @8886aa4c683 (s3), codex request-changes. BLOCKING under the 12-06 rules: F1 (a replacement checkout at a moved lease path, or redirected git discovery, drops the conflict, and the forced fetch can overwrite an unpublished tip: data loss), F2 (separate HEAD probes per target, so a branch switch between them drops the conflict: data loss), F3 (revision lookup instead of exact refs, so a tag under refs/tags/refs/remotes/origin/X makes a local-only tip look published: data loss), F4 (unbounded synchronous git probes can hang queue admission, which works on main). Non-blocking notes: F5 (Unicode-whitespace refs: a false refusal, conservative), F6 (caller-level tests), F7 (conflict message names the branch). DECISION: #5645 CLOSES with branch bug-2912-s3-head-check kept, and the code fix is PARKED. This is the seventh round on a heft-3 bug, and every way of relaxing this data-loss guard (holder side in #5637, checker side in #5645) has opened a new path to data loss. The original harm was a reviewer refused for ~15 minutes, and the working remedy is operational: end or heal the stale lease (''aida session end <id>'' after checking it holds nothing unpublished). Any future code fix needs a sketch signed with Joe that binds lease identity (registered checkout plus common git dir, one observation per pass, exact refs with verified commit IDs, a destination update guarded against a changed tip) and bounded probes with a pass budget, before any lane. On Joe''s morning list.'
+  created_at: 2026-12-10T13:20:54.733775095Z
+  modified_at: 2026-12-10T13:20:54.733775095Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
