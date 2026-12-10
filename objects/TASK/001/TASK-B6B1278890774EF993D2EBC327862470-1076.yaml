@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T09:16:50.409087881Z
+modified_at: 2026-12-10T09:25:33.475902961Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -811,6 +811,13 @@ comments:
   created_at: 2026-12-10T09:16:50.409084459Z
   modified_at: 2026-12-10T09:16:50.409084459Z
   session_id: 01a25f08ea68
+- id: 01a25f45-b571-72f3-ba3e-b688b92db0d0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 02:28 on #5631 @eae83166f39 (S1b-1'', CR at 09:24Z): ONE fix round (the only one), Claude (deletion-safety code), cap 80, same branch task-3793-s1b1p. Both findings BLOCK: each is a regression vs main 8013c3cb10f and integration c06505728, which retain, and a false ''not retained'' can delete an in-use layer. (1) An additive lowerdir+=/datadir+= value with an escaped backslash (e.g. l\134ink naming a same-UID symlink outside Podman storage) gets ELOOP on strict lookup, and the BENEATH retry follows the current link to a disjoint result: false. Fix: keep additive parsing literal, but RETAIN when a backslash-bearing additive spelling would need a symlink follow. Add a kernel-format symlink row plus a direct disjoint additive control. (2) A malformed outer escape (lowerdir=/tmp/other\777, out of octal range) survives decode_mount_path, then the legacy inner parser opens /tmp/other777: false. Fix: REJECT (retain on) malformed outer layer-value escapes before the legacy parser. Add a retention row with a real disjoint dir at the would-be path, and keep the \134 legacy escapes as positive controls. Rule for the round: retain on doubt. Must-fail per row. Subjects and title stay (Refs TASK-3793). After the round: a fresh clean review; merge on clean.'
+  created_at: 2026-12-10T09:25:33.475902961Z
+  modified_at: 2026-12-10T09:25:33.475902961Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
