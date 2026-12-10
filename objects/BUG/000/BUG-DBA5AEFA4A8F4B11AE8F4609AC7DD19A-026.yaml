@@ -11,8 +11,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T05:40:30.579563071Z
-modified_at: 2026-12-08T05:40:30.579563071Z
+modified_at: 2026-12-10T22:03:54.098361851Z
 req_type: Bug
+comments:
+- id: 01a261fb-fe50-74e1-99a0-5e438763b195
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: real but not reachable: nothing in production calls it and no model name starts with a dash. Carried to TASK-4345 as an acceptance line.'
+  created_at: 2026-12-10T22:03:54.098361851Z
+  modified_at: 2026-12-10T22:03:54.098361851Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25443-ba2d-7713-998c-c375597626c7
   author: joe
