@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T03:37:16.155126Z
+modified_at: 2026-12-10T06:18:32.880610801Z
 req_type: Bug
 tags:
 - containment
@@ -699,6 +699,14 @@ comments:
   created_at: 2026-12-10T03:41:04.329552587Z
   modified_at: 2026-12-10T03:41:04.329552587Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e9a-7eee-7ca1-9cb7-048e8e80f870
+  author: joe
+  content: |
+    JOE DECISION 2026-12-09 23:18 MST (asked by product seat, answered in session): #5618 (BUG-2911 s1p) option (A): LAND AS-IS, with the review findings at 7608f8870a7 as follow-ups. That waives the clean-review requirement for this containment PR.
+  created_at: 2026-12-10T06:18:32.880610801Z
+  modified_at: 2026-12-10T06:18:32.880610801Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
