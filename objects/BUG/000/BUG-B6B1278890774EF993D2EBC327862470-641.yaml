@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T12:28:34.623476374Z
+modified_at: 2026-12-10T12:57:03.929462778Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -457,6 +457,18 @@ comments:
   modified_at: 2026-12-10T11:12:21.188227030Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26007-58b9-7150-81d0-2edc2fa0ee03
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8886aa4c683 (slice s3, Refs-only; base integration).
+    Acceptance evidence: [behavioral-test] aida-cli-lib/src/tests/bug_2912_head_check_tests.rs: (a) bug_2912_left_published_branch_is_not_held, (b) bug_2912_worktree_really_on_branch_holds_it, (c) bug_2912_left_branch_with_unpublished_commit_still_holds (also covers a missing origin ref), (d) bug_2912_missing_worktree_falls_back_to_recorded_branch, plus detached HEAD and a tag named like the branch. Lane run: 63 passed, 0 failed (bug_2912 + story_1888_gate_paths_tests).
+    Probe findings: a seat-clone worktree makes host_git_command refuse, which falls back to the recorded branch (fail closed). A path with no .git entry is not probed, so git cannot find a parent repo. rev-parse exit 1 counts as 'absent'; any other failure counts as 'holds'. Only the two filters changed; release_gone_worktree_leases_among and the decision logic are untouched; gate/ is untouched.
+    Residual risks: each lease costs 1–4 git spawns per filter (preflight evaluates two names). Unpublished means not an ancestor of the local refs/remotes/origin/<branch>, which can be stale until a fetch; a stale ref errs toward holding.
+  created_at: 2026-12-10T12:57:03.929462778Z
+  modified_at: 2026-12-10T12:57:03.929462778Z
+  session_id: 01a25fecd149
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
