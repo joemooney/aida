@@ -874,7 +874,22 @@ fn extract_related_locations(
         else {
             continue;
         };
-        let Some(path) = sanitize_related_location_path(project_root, raw_uri, excludes) else {
+        // Match the primary SARIF reader's UTF-8 percent decoding. trace:STORY-3625 | ai:codex
+        let mut parts = raw_uri.split('%');
+        let mut bytes = parts.next().unwrap_or_default().as_bytes().to_vec();
+        for part in parts {
+            if let Some((hex, rest)) = part.split_at_checked(2) {
+                if hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                    bytes.push(u8::from_str_radix(hex, 16).expect("two hex digits"));
+                    bytes.extend_from_slice(rest.as_bytes());
+                    continue;
+                }
+            }
+            bytes.push(b'%');
+            bytes.extend_from_slice(part.as_bytes());
+        }
+        let uri = std::str::from_utf8(&bytes).unwrap_or(raw_uri);
+        let Some(path) = sanitize_related_location_path(project_root, uri, excludes) else {
             continue;
         };
         let start_line = loc
@@ -7353,7 +7368,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         )
         .unwrap();
         std::fs::write(root.join("src/caller.rs"), "pub fn call() {}\n").unwrap();
-        std::fs::write(root.join("src/callee.rs"), "pub fn run() {}\n").unwrap();
+        std::fs::write(root.join("src/callee#1.rs"), "pub fn run() {}\n").unwrap();
         std::fs::write(root.join("src/secret.rs"), "pub const KEY: &str = \"x\";\n").unwrap();
         std::fs::write(
             root.join("src/base_excluded.rs"),
@@ -7379,7 +7394,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "add",
             ".aida/review-rules.toml",
             "src/caller.rs",
-            "src/callee.rs",
+            "src/callee#1.rs",
             "src/secret.rs",
             "src/base_excluded.rs",
             "src/secret_moved.rs",
@@ -7422,7 +7437,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 1,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "src/callee.rs" },
+                    "artifactLocation": { "uri": "src/callee%231.rs" },
                     "region": { "startLine": 1, "endLine": 1 }
                 },
                 "message": { "text": "Callee expects validated token" }
@@ -7430,7 +7445,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 2,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "src/secret.rs" },
+                    "artifactLocation": { "uri": "src/%73ecret.rs" },
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Excluded secret must not appear" }
@@ -7438,7 +7453,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             {
                 "id": 3,
                 "physicalLocation": {
-                    "artifactLocation": { "uri": "../outside-secret.txt" },
+                    "artifactLocation": { "uri": "%2e%2e/outside-secret.txt" },
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Traversal must be filtered" }
@@ -7518,7 +7533,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(
             state.findings[0].related_locations,
             vec![UiRelatedLocation {
-                path: "src/callee.rs".into(),
+                path: "src/callee#1.rs".into(),
                 start_line: 1,
                 end_line: Some(1),
                 message: Some("Callee expects validated token".into()),
@@ -7541,7 +7556,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(diff_before.findings[0].related_locations.len(), 1);
         assert_eq!(
             diff_before.findings[0].related_locations[0].path,
-            "src/callee.rs"
+            "src/callee#1.rs"
         );
 
         // Round-trip SARIF export preserves relatedLocations cleanly.
@@ -7553,28 +7568,27 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert!(
             exported_rel
                 .iter()
-                .any(|r| r["physicalLocation"]["artifactLocation"]["uri"] == "src/callee.rs"),
+                .any(|r| r["physicalLocation"]["artifactLocation"]["uri"] == "src/callee%231.rs"),
             "callee relatedLocation missing from exported SARIF: {exported_rel:#?}"
         );
 
-        // Regression: after loading a report, if the comparison base later excludes `src/callee.rs`,
+        // Regression: after loading a report, if the comparison base later excludes the callee,
         // BOTH `/api/state` and `/api/pr-file-diff` must revalidate and drop it immediately!
         run_git(&["checkout", "-q", "main"]);
         std::fs::write(
             root.join(".aida/review-rules.toml"),
-            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\", \"src/callee.rs\"]\n",
+            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\", \"src/callee#1.rs\"]\n",
         )
         .unwrap();
         run_git(&["add", ".aida/review-rules.toml"]);
         crate::test_git::commit_fixture(&root);
-        // Move to a new feature branch off the updated main so the comparison base excludes src/callee.rs.
         run_git(&["checkout", "-q", "-b", "feat/rel-locs-v2"]);
         std::fs::write(root.join("src/caller.rs"), "pub fn call() { /* v3 */ }\n").unwrap();
         run_git(&["add", "src/caller.rs"]);
         crate::test_git::commit_fixture(&root);
         let snap_after = serde_json::to_string(&state.snapshot()).unwrap();
         assert!(
-            !snap_after.contains("src/callee.rs"),
+            !snap_after.contains("src/callee#1.rs"),
             "snapshot must drop newly comparison-base-excluded related location: {snap_after}"
         );
         let diff_after = state
