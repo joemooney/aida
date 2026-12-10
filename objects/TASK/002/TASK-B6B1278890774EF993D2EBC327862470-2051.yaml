@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
 
   Deferred follow-up — a recovered mail-only tick loses the routed failure detail used by schedule due. maintenance_schedule.rs:1360–1369 advances over the recovered event and adds a generic trigger, but :1446–1459 only refreshes due_failure for newly scanned events. After rotation the route can be marked due without its trip pointer, or can retain a previous trip's evidence. Restore the due item's evidence and job-bound trigger for recovered trips.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:49:41.126426379Z
-modified_at: 2026-12-10T21:30:55.280799349Z
+modified_at: 2026-12-10T21:30:58.425661806Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -69,6 +69,13 @@ comments:
   modified_at: 2026-12-10T21:30:55.280799349Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-d7f9-7781-9a8a-379c79f3c50b
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: blocked-dependency: TASK-4017 PR #5055 is still open. Neither lane base d8e75e9432 nor integration 0dce6754f2 has pending_mail or deliver_route_mail. PR head d1c9dc9c0b still has the defect at maintenance_schedule.rs:1360–1369, so it is reproducible on the prerequisite branch only. Relaunch on an integration base that includes TASK-4017.. No triage reason was given.'
+  created_at: 2026-12-10T21:30:58.425657746Z
+  modified_at: 2026-12-10T21:30:58.425657746Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23f30-7166-77f2-870c-c7d6820db5da
   author: joe
@@ -111,6 +118,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261dd-d7f9-7781-9a8a-37836f0142c3
+  author: joe
+  timestamp: 2026-12-10T21:30:58.425650089Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
@@ -120,8 +136,3 @@ filed_at:
   aida_build_sha: 81ae99c362f
   vendor: claude
   session: 01a233c8ec31
-attention_reason:
-  category: blocked-dependency
-  detail: 'TASK-4017 PR #5055 is still open. Neither lane base d8e75e9432 nor integration 0dce6754f2 has pending_mail or deliver_route_mail. PR head d1c9dc9c0b still has the defect at maintenance_schedule.rs:1360–1369, so it is reproducible on the prerequisite branch only. Relaunch on an integration base that includes TASK-4017.'
-  raised_by: implementer
-  raised_at: 2026-12-06T06:51:55.732610421Z
