@@ -1,0 +1,32 @@
+id: 01a25f66-bc33-7091-80f8-7007f24f5a31
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-235
+title: 'Review PR-5634: [AI:codex] fix(review-ui): show comment availability and preserve sort focus (STORY-3673)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25f4c`) for branch `story-3673-closeout`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5634>
+  - Branch: `story-3673-closeout` → `integration`
+
+  ## Covers
+
+  - STORY-3673
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5634` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T10:01:38.099303607Z
+modified_at: 2026-12-10T10:01:38.099303607Z
+req_type: Story
+filed_at:
+  code_sha: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8013c3cb10f
+  session: 01a25f4c4e2d
