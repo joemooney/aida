@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-10T22:34:32.893498713Z
+modified_at: 2026-12-10T22:36:15.744646266Z
 req_type: Bug
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
@@ -73,6 +73,13 @@ comments:
   created_at: 2026-12-10T22:34:32.893498713Z
   modified_at: 2026-12-10T22:34:32.893498713Z
   session_id: 01a26203-8b0a-7360-8fb2-c9b3fb594452
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26219-9f37-78b2-863d-95412e00f31d
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:40 MST): SKETCH SIGNED, yes to all three questions: (1) the typed spec ID through terminal_operator is the human proof and no operator role is added; (2) the unreachable operator seat branch is removed; (3) a withheld completion exits 1. Conditions: (a) list every caller in the repository that runs aida edit --status completed or aida done and reads the exit code (scripts, templates, deputy jobs, Rust callers) in the PR body, and show that none of them breaks on 1; (b) when terminal_operator refuses, the output names its exact reason, above all ''an AIDA grant is set in this shell'', because the operator''s own terminals often hold one; (c) nothing under gate/ changes; (d) CLEAN review by a fresh Claude (no codex until 2026-12-15). The limit for Draft and Needs-attention specs is accepted. Brief next.'
+  created_at: 2026-12-10T22:36:15.744646266Z
+  modified_at: 2026-12-10T22:36:15.744646266Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
