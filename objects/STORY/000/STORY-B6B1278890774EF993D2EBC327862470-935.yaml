@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T09:33:05.051895301Z
+modified_at: 2026-12-10T09:38:17.466712045Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -94,6 +94,24 @@ comments:
   modified_at: 2026-12-10T08:38:30.151631839Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f51-5d5a-7f71-9184-d8526b75b6d9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c065057285516e05a1939efa3cc65829a29744e2. HEAD equals origin/integration. Inspected the origin/main merge-base diff, the native working-tree diff against HEAD, and the empty untracked list. The two-file working-tree change is 172 changed lines.
+
+    - AC1 PASS. The existing file fixture covers the status summary, escaped rename text, severity counts, comment badges, churn, and binary display (tests/test_story_home935_pr_files_table.py:78). The actual line-comments request handler test at :132 covers initial and forced loading, rejected and partial responses, escaped warning text, a stale response, and successful zeroes on every row and the total.
+    - AC2 PASS. The actual sort click handlers at tests/test_story_home935_pr_files_table.py:199 change columns, reverse churn, and keep equal-churn paths ascending in both directions. The fixture also exercises File, Added, Deleted, and Findings headers. At :178, an Enter activation through the production keydown and click handlers restores focus to the replacement header and a click with focus outside the table leaves that focus alone.
+    - AC3 PASS. tests/test_story_home935_pr_files_table.py:78 covers the full header and totals, and :108 checks narrowed counts with mixed-case, padded search and the With Findings filter.
+    - AC4 PASS. tests/test_story_home935_pr_files_table.py:78 covers escaped rename metadata and row and rail handlers passing the original carriage-return path to diff selection.
+
+    Adversarial pass checked path identity and sort keys across rendering and the event handlers, carriage returns in file paths, HTML markup in API warnings, zero/one/multiple rows and comments, tied churn with different finding counts, focus outside the table, and overlapping comment responses. The request sequence keeps a stale response from replacing a current result. No authority path or existing refusal test changed. Reverting comment-state display, focus restoration, the churn tie-break, or the direction toggle caused the corresponding regression assertion to fail. Separate loading, failure, partial and zero mutations also failed. The HTML was restored byte for byte and all four targeted tests passed.
+
+    The Node fixture runs the production handlers with a modeled DOM and native button activation. Hosted CI evidence will be available after host publication.
+  created_at: 2026-12-10T09:38:17.466712045Z
+  modified_at: 2026-12-10T09:38:17.466712045Z
+  session_id: 01a25f4c4e2d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
