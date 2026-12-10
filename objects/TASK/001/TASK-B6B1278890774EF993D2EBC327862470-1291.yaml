@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-06T14:35:53.035036445Z
+modified_at: 2026-12-10T21:27:54.412657823Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37000a50
@@ -190,6 +190,13 @@ comments:
   created_at: 2026-12-06T15:07:50.926632073Z
   modified_at: 2026-12-06T15:07:50.926632073Z
   session_id: 01a24bbde2e3
+- id: 01a261db-09ee-7d50-a7d2-e287faf442d5
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: DELIVERED by #5155, on main through #5301: the PID namespace is named, unreadable command lines fall back, and the three deferred review findings are in. Advisor to complete.'
+  created_at: 2026-12-10T21:27:54.412657823Z
+  modified_at: 2026-12-10T21:27:54.412657823Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
