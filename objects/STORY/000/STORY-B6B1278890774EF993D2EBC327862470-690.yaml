@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T11:30:23.127107802Z
+modified_at: 2026-12-10T13:13:50.071600178Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -433,6 +433,13 @@ comments:
   created_at: 2026-12-10T11:30:23.127106773Z
   modified_at: 2026-12-10T11:30:23.127106773Z
   session_id: 01a25fb5f3d8
+- id: 01a26016-b3b4-7443-80e5-0c979573d13c
+  author: joe
+  content: 'ADVISOR 2026-12-10 06:14 MST: F7 (#5633) reached main in promotion 142, #5643, merge 6b9c90a9803. Refs; the spec stays open.'
+  created_at: 2026-12-10T13:13:50.071600178Z
+  modified_at: 2026-12-10T13:13:50.071600178Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
