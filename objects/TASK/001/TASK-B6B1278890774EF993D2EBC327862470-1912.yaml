@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The scheduled diagnostic still mutates shared Git state when a PR passes admission. pr_train.rs:6085 calls fetch_base, which writes refs/remotes/origin/<base> and FETCH_HEAD at :1935-1947. The new pin fixture checks ref preservation only for LiveChecks::fetch_head. Keep the scheduled diagnostic's base observation separate from ordinary train fetches and cover the successful admission path with shared refs and FETCH_HEAD assertions.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:22:38.879631362Z
-modified_at: 2026-12-10T22:01:31.202961041Z
+modified_at: 2026-12-10T22:01:33.669053827Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a261f9-d8e5-7dd2-9e68-d05362751c2f
+  author: joe
+  timestamp: 2026-12-10T22:01:33.669042879Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
