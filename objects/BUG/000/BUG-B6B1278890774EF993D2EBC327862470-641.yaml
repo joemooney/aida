@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T01:23:11.191910707Z
+modified_at: 2026-12-10T03:22:45.863052350Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -241,6 +241,44 @@ comments:
   modified_at: 2026-12-09T23:34:12.089227524Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25df9-8ee7-7250-bbe2-db693f754d3f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e5d204bbcfd (branch bug-2912-sync-branch, base origin/integration daed1ded158). Lane commits: `[AI:claude] fix(session): a lease holder records its new branch with aida session sync-branch (Refs BUG-2912)`.
+
+    **Status: pushed, PR HELD (`aida pr hold`).** The CI guard `story_1888_gate_paths_tests::gate_authority_code_is_on_the_floor` fails: the name regex `(\w*_)?(...|hold|...)\w*_(...|refusal)$` matches `sync_holder_refusal` in session/lease_lock.rs (via "hold" + "er"). The guard says not to rename the function to get past it. Its exemption list (NOT_GATE_AUTHORITY) lives in gate/mandate_gates.rs, which this brief forbids touching. Operator decision needed, one of:
+     (a) add a NOT_GATE_AUTHORITY entry ("session/lease_lock.rs", "sync_holder_refusal", "lease-holder identity for the holder's own branch record; no ship/merge/hold/review/seat decision"). Precedent: the review_*_conflict_decision lease-coexistence entries. This needs a human merge because it touches gate/.
+     (b) move the holder check into gate/ with its marker. That contradicts the sketch's placement.
+     (c) allow a name that does not read as gate authority (e.g. `sync_caller_mismatch`). The guard text forbids this without a ruling.
+    My lean: (a). It is a name-only match; the decision is lease bookkeeping and does not admit a review by itself.
+
+    **Slice (cap):** 211 authored lines (core 99, tests 97, CLI 15). Generated lines: help golden 57, scripts/store-writers.toml 3. Section 4 of the sketch (lease_block_hint at session_start.rs :186/:3188/:3203 plus T7) is DEFERRED because the formatted code did not fit the 215 cap. Remainder: ~30 lines.
+
+    **Acceptance evidence (behavioral-test, aida-cli-lib::bug_2912_sync_branch_tests, 3 passed):**
+    - T1 holder sync X→Y; byte-identical file apart from `branch` (unknown `future_key` survives); review_branch_conflicts X=0, Y=1; second run is a no-op.
+    - T2 caller not a descendant of the holder (parent pid as caller) is refused; lease and audit unchanged.
+    - T3 recorded start time ≠ kernel start time is refused even when the observer reports alive.
+    - T4 detached HEAD is refused: "detached or unknown HEAD; lease left on X".
+    - T5 lease lock held elsewhere: a 200 ms deadline errors inside a 5 s watchdog; lease unchanged.
+    - T6 exactly one audit entry on sync, none on refusal.
+    - T8 a cwd in a nested repository inside the worktree (lease_covers_cwd accepts it) is refused by the toplevel check.
+
+    **Must-fails (10 mutants, all KILLED; source restored by byte copy and sha256 checked after each):** M1 skip write → T1 body; M1b round-trip SessionLease → T1 body; M2 ancestor→true → T2; M3 drop start-time compare → T3; M4 rev-parse --abbrev-ref → T4 recorded "HEAD"; M5 no deadline → T5 watchdog Timeout; M5b write outside the lock → T5 lease became Y; M6 no append → T6 count 0; M6b append before the holder check → T6 count 1 on refusal (and 2 on sync); M8 drop toplevel check → T8 recorded "main".
+
+    **Deep-pass probes:**
+    - P1 consistency: the toplevel check canonicalizes both sides. lease_covers_cwd compares the canonical cwd with the recorded path as stored; a non-canonical record is never found, so it fails closed.
+    - P2 format: the branch is written with toml_edit `value()`, so it is escaped. Option-like names are rejected. Residual: `symbolic-ref --short` returns `heads/X` when a tag named X also exists, so the record would not match. The fix is to strip `refs/heads/` from the full ref (follow-up).
+    - P3 multiplicity: 0 leases → "no session lease covers this directory"; more than one (including an ambiguous --lease prefix) → refused, ids listed.
+    - P4 adversarial: symlinked cwd is canonicalized. GIT_DIR and GIT_WORK_TREE are removed, so the caller's environment cannot point git at another repository. Concurrent writers serialize on the lease lock.
+    - Ratchets fixed during self-review: raw git → aida_core::git_ops::host_git_command (task_2143). The start-time check now compares a fresh proc_identity::ProcIdentity::capture of the holder pid with the recorded identity (boot id, pid namespace, pid, start time) instead of the private process_start_identity (task_1750). M3, M4 and M8 were re-run against that code and are still killed.
+    - P5 authority: every failure path refuses: no record, refused record, observe error, unreadable start time, pid namespace not observable, caller not a descendant. Environment variables play no part. No existing test was weakened.
+
+    **Residual:** ownership::dual::lease_written is not called after the branch patch (the other stampers call it; the key does not depend on branch). No PostToolUse hook yet (sketch section 3, follow-up).
+  created_at: 2026-12-10T03:22:45.863052350Z
+  modified_at: 2026-12-10T03:22:45.863052350Z
+  session_id: 01a25d8b781a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
