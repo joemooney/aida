@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-10T19:49:35.363010903Z
+modified_at: 2026-12-10T19:52:00.535344008Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -553,6 +553,13 @@ comments:
   created_at: 2026-12-10T19:49:35.363010903Z
   modified_at: 2026-12-10T19:49:35.363010903Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26183-3dfa-7153-b3b5-0f1729a08eb1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:58 MST (claude-advisor-125, triage batch 2): Core defect fixed by 769454e53f7 (#4897). Closing as delivered. Residual (stop_pull waits only for the leader, not the process group, ~30 lines) is recorded here as a deferral; reopen as a fresh small spec only if it is seen in practice.'
+  created_at: 2026-12-10T19:52:00.535344008Z
+  modified_at: 2026-12-10T19:52:00.535344008Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
