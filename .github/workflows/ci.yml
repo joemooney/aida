@@ -208,6 +208,9 @@ jobs:
       # 25 min: the set alone needs ~12 min (trace:BUG-2617 | ai:claude)
       - name: Ratchet set
         timeout-minutes: 25
+        env:
+          AIDA_CI_MEM_FLOOR_MIB: ${{ runner.environment != 'self-hosted' && '768' || '' }}
+          AIDA_CI_TEST_DEADLINE_SECS: '1320'
         run: python3 scripts/check-ratchets.py --profile dev
 
   build:
