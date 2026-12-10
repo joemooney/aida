@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-10T20:26:59.040944008Z
+modified_at: 2026-12-10T20:37:11.281228039Z
 req_type: Story
 tags:
 - review-adoption
@@ -374,6 +374,13 @@ comments:
     Requirements for the project machinery list when F7 comes: it includes **/Cargo.toml, **/build.rs, Cargo.lock and scripts/ci/**.
   created_at: 2026-12-10T20:26:59.040944008Z
   modified_at: 2026-12-10T20:26:59.040944008Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ac-9b23-7033-b8e6-23c35b9d77e8
+  author: joe
+  content: 'JOE DECISION 2026-12-10 13:36 MST (in the advisor''s terminal: ''agreed'', to the advisor''s recommendation): BUILD the fast lane, keep it switched OFF. F2, F3, F4, F5 and F6 may be briefed, in order, each with the advisor''s signature; [landing.lanes] mode stays review-all, so no PR lands without an independent approval. Joe merges the gate/ slices himself. F4 and F5 each need a fresh CLEAN review and a must-fail that review-all gives byte-identical refusals. F7 (the switch-on) is NOT approved: first run the read-only lane report on real PRs, then Joe decides.'
+  created_at: 2026-12-10T20:37:11.281228039Z
+  modified_at: 2026-12-10T20:37:11.281228039Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
