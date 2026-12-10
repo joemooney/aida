@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T10:45:37.016202316Z
+modified_at: 2026-12-10T10:49:30.775931255Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -896,6 +896,13 @@ comments:
   content: Reference merge `21811bf5a9b5c991eb70989bdbed74bb6770c72a` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T10:45:37.016194339Z
   modified_at: 2026-12-10T10:45:37.016194339Z
+- id: 01a25f92-924e-7c72-9656-e7273eed1164
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 03:55: brief-BUG-2904-s2f.md a7d1b354d301 SIGNED (Claude, fresh bug-2904-s2f-cutoff from main after #5636, all 5 follow-up items, cap 200, priority 1,2,5,3,4 if over).'
+  created_at: 2026-12-10T10:49:30.775931255Z
+  modified_at: 2026-12-10T10:49:30.775931255Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
