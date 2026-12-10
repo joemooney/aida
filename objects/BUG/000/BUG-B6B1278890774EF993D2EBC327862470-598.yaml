@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-09T06:31:34.914132717Z
+modified_at: 2026-12-10T15:20:42.095201366Z
 req_type: Bug
 tags:
 - adoption
@@ -1307,6 +1307,13 @@ comments:
     A reference merge (commit 8d88d0186a46, `(Refs BUG-2841)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T06:31:34.914123485Z
   modified_at: 2026-12-09T06:31:34.914123485Z
+- id: 01a2608a-da32-7b00-99cf-76448c93b07b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 08:22 MST: AC1-3 are met, so mark it Done. Follow-ups (a)-(c) stay as comments here (findings are not requirements); no gate slice now.'
+  created_at: 2026-12-10T15:20:42.095201366Z
+  modified_at: 2026-12-10T15:20:42.095201366Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
