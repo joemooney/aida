@@ -13,13 +13,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:25:47.604264483Z
+modified_at: 2026-12-10T08:26:34.678736112Z
 req_type: Story
 tags:
 - doctor
 - review
 - throughput
 - track:integration
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25f0f-4ccd-7e83-925c-379746a3ba41
+  created_at: 2026-12-10T08:26:34.678712835Z
+  created_by: dirtlab
 comments:
 - id: 01a20dfc-a4bc-7c81-a826-4c03c66251f6
   author: joe
@@ -433,6 +439,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25f0f-c058-7e02-8db2-653d4ff4c367
+  author: dirtlab
+  timestamp: 2026-12-10T08:26:37.528315616Z
+  session_id: 01a25ee40e84
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
