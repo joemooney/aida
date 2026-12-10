@@ -23,35 +23,11 @@
   added_at: 2026-11-05T02:57:13.316633961Z
   for_role: advisor
 - user_id: joe
-  requirement_id: 01a26075-0f06-7d41-abb6-222e75abd1ea
-  position: 472000
-  added_by: joe
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-10T15:01:13.796618192Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: joe
-  requirement_id: 01a26080-48e1-7521-a34d-8c3d467c1daa
-  position: 473000
-  added_by: joe
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-10T15:42:53.938181976Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: joe
   requirement_id: 01a2606f-d1b1-7a52-9f99-973ae5072238
   position: 475000
   added_by: joe
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-10T16:03:18.041040072Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: joe
-  requirement_id: 01a260b4-f924-7f43-98ea-18699da70a24
-  position: 476000
-  added_by: joe
-  note: auto-queued by `aida pr` ((no-sess); covers 0 specs
-  added_at: 2026-12-10T16:07:02.379349630Z
   for_role: reviewer
   added_by_machine: imac
 - user_id: joe
