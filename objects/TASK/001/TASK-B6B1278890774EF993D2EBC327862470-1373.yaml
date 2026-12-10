@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-10T21:27:56.352154477Z
+modified_at: 2026-12-10T21:31:09.909615266Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -321,6 +321,13 @@ comments:
   created_at: 2026-12-10T21:27:56.352154477Z
   modified_at: 2026-12-10T21:27:56.352154477Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-05fe-7d50-8ee1-a0034843d692
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: YES. Narrowed to F3 only: a pickup that reached its cap is shown as exhausted, and a later conclusive verdict wins. Cap 80 lines. AC1 belongs to STORY-3291; F4 is delivered. Brief may follow.'
+  created_at: 2026-12-10T21:31:09.909615266Z
+  modified_at: 2026-12-10T21:31:09.909615266Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
