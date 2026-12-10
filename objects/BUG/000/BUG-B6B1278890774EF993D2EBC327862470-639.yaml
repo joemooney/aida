@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T16:40:44.309042621Z
+modified_at: 2026-12-10T16:41:12.556287509Z
 req_type: Bug
 tags:
 - codex
@@ -477,6 +477,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2910-linked-tests` at head `6eab6163dd3a44d089130f4d842e41114898391d`.'
   created_at: 2026-12-10T16:40:44.309039169Z
   modified_at: 2026-12-10T16:40:44.309039169Z
+  session_id: 01a260abdd99
+- id: 01a260d4-8e6c-7e51-b579-f2459907918e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2910-linked-tests` at head `unavailable`.'
+  created_at: 2026-12-10T16:41:12.556283594Z
+  modified_at: 2026-12-10T16:41:12.556283594Z
   session_id: 01a260abdd99
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
