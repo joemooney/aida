@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T20:38:48.360879507Z
+modified_at: 2026-12-10T20:45:13.012216411Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1279,6 +1279,13 @@ comments:
     A reference merge (commit 49dd43e2bea0, `(Refs TASK-3793)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T20:38:48.360862569Z
   modified_at: 2026-12-10T20:38:48.360862569Z
+- id: 01a261b3-f3b4-7df1-82b6-02b9ad0de4a9
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] cb3da0fa79ea
+    A reference merge (commit cb3da0fa79ea, `(Refs TASK-3793)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-10T20:45:13.012199276Z
+  modified_at: 2026-12-10T20:45:13.012199276Z
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
