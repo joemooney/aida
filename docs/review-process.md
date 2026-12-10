@@ -345,6 +345,14 @@ AIDA picks the challenger from the installed vendors. It prefers a vendor that i
 
 ### Partial review: challenger unavailable
 
+A Challenger chunk's initial call, strict-JSON repair and splits share one
+deadline. Each dispatch receives the remaining allowance. Findings still
+unresolved when the deadline expires stay unchallenged.
+
+The Challenger prompt and response byte figures in review telemetry are
+estimates, labeled `challenger_byte_counts_are_estimates` in JSON. A failed
+launch may contribute prompt bytes, and stdout from a failed call may be absent.
+
 When the challenger cannot run (signed out, rate-limited, not installed) or answers with output that cannot be parsed, the finder's work is kept. AIDA does not call the challenger again for the later batches. Every finding it did not judge is marked unchallenged: the report lists it as Unchallenged, and SARIF gives it the property `unchallenged: true`. The report also shows `challenger: unavailable (<cause>)`, with the cause as inert text.
 
 The `--write` report, the SARIF file and any permitted `--post-comment` are still written. The run then exits with code 4, so a partial review never reads as a clean adversarial pass. The error names the challenger, and for claude or codex it suggests `--challenger-agent` to pick another vendor.
