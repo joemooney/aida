@@ -1,0 +1,40 @@
+id: 01a26235-16e9-7053-924b-db66d935367e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-656
+agreed_id: BUG-2929
+title: 'Review engine: one unknown file status or a null reason discards the model''s whole answer'
+description: |
+  One wrong field in a model's answer discards the whole answer. Seen in real review runs.
+
+  1. Finder (`parse_runner_findings_json` in aida-core/src/review_engine.rs): `files[].status` is decoded as a closed list with two values, reviewed and skipped. Any other word in one entry makes the decoding of the complete object fail, so every finding in that answer is lost.
+  2. Challenger (`Verdict` in aida-cli-lib/src/launch/review_challenger.rs): `reason` has a default for a missing field, but not for `null`. One `"reason": null` rejects the verdicts of the whole chunk. The repair call and the split then cost extra calls, and the findings may stay unchallenged.
+
+  Wanted:
+  - Finder: an entry whose status is unknown, null or not a string does not count as coverage: its file stays unaccounted for, so the run is still reported as incomplete. The findings and the valid entries are kept. A note names how many entries were not understood, without quoting the model's text.
+  - If the same file also has a valid entry, the existing rule for ambiguous files applies. A bad entry never turns a file into a reviewed one.
+  - Challenger: `"reason": null` counts as an empty reason. Any other wrong type, and a null `verdict` or `index`, is refused as today.
+
+  Out of scope: accepting synonyms of reviewed, and any change of the repair and split logic of BUG-2904.
+
+  AC1. An answer with two findings and one unknown status keeps both findings; that file is unaccounted for and coverage does not pass.
+  AC2. The same for status null and for a number.
+  AC3. A file with one valid and one bad entry does not count as reviewed.
+  AC4. `"reason": null` with the verdicts reproduced and refuted is accepted; `"verdict": null` is refused.
+  AC5. The note gives a count and contains no text from the answer.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T23:06:16.169768899Z
+modified_at: 2026-12-10T23:06:16.169768899Z
+req_type: Bug
+tags:
+- area:review-engine
+filed_at:
+  code_sha: 66e3e07ab821d971b1d8d1f68d8e410b6a650d9a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 66e3e07ab82
+  vendor: claude
+  session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
