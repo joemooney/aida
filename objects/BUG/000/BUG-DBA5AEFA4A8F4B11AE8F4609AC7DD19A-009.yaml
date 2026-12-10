@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T18:18:01.825172153Z
+modified_at: 2026-12-10T18:30:27.157576504Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2431,6 +2431,18 @@ comments:
   created_at: 2026-12-10T18:18:01.825168398Z
   modified_at: 2026-12-10T18:18:01.825168398Z
   session_id: 01a2612b7c7b
+- id: 01a26138-9255-7c41-bc30-ff2a5ac2e9db
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7641e68558c (PR 5660 fix round r1, F1-F3).
+    Acceptance evidence: F1 - MERGE_ONLY_PROOF is back to main's text (seat_clone.rs diff vs main is only the (clone, branch) signature); GC's merge_candidate refuses .git/worktrees itself (symlink_metadata, so an empty dir or a symlink refuses). The s7c session-end fixture gains empty-worktrees, which ends (bug_2868_s7c ok). F2 - note_disagrees uses aida_core::seat_clone_detect::read_regular_file (64 KiB, O_NOFOLLOW|O_NONBLOCK, fstat regular); FIFO and symlink-to-FIFO note rows complete with the ordinary kept report. F3 - negative rows: origin dropped the source (host tracking ref stale, fresh ls-remote lacks it), live mount (fake self/mountinfo proc view), .git/worktrees metadata. The test now collects every flipped row; each of the three source mutants flipped exactly its row and was restored.
+    Probe findings: if a seat's .git were a gitfile, the GC worktrees check sees ENOTDIR and passes (seat clones are full clones with a .git dir); the check and the proof are separate reads (TOCTOU), which is acceptable while the row is report-only, but the removal slice must re-check under the lock.
+    Residual: review findings 3-6 deferred per the ruling; they must be settled before any slice grants removal.
+  created_at: 2026-12-10T18:30:27.157576504Z
+  modified_at: 2026-12-10T18:30:27.157576504Z
+  session_id: 01a260f7526a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
