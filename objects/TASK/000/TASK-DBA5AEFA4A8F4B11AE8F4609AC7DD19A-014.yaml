@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T12:42:45.653496047Z
+modified_at: 2026-12-10T13:13:58.238926389Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
@@ -324,6 +324,13 @@ comments:
   content: 'ADVISOR 2026-12-10 05:20 MST: the delta review of #5639 @29760433fda runs on CLAUDE (review-watch dispatched it first; my codex deputy launch was refused, not-under-grant). Accepted without a duplicate codex review: the delta is one open flag (O_PATH) plus a 0o111 test, and round 1''s codex review already confirmed the deletion boundary at 008cbd8583a.'
   created_at: 2026-12-10T12:17:11.501655399Z
   modified_at: 2026-12-10T12:17:11.501655399Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26016-d3af-7ec3-8e47-dd03f72371ff
+  author: joe
+  content: 'Landed on main in promotion 142, #5643, merge 6b9c90a9803, 2026-12-10 06:08 MST. The advisor marked it completed because merge-time completion did not move the status.'
+  created_at: 2026-12-10T13:13:58.238926389Z
+  modified_at: 2026-12-10T13:13:58.238926389Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
