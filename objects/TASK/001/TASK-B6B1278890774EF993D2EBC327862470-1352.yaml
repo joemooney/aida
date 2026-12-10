@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T03:01:42.751531264Z
+modified_at: 2026-12-10T03:04:37.011030447Z
 req_type: Task
 tags:
 - lanes
@@ -68,6 +68,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-09 20:10 MST (advisor) on brief .aida/tmp/brief-TASK-3870-S1.md (a6549aaf9681), S1 fold list: SIGNED with two amendments. (1) Delete the template tail line ''Do NOT touch ... any grant, lease, mandate or transport code'' from this brief instead of relying on the ''LIFTED'' note above it. Contradictory lines have made lanes punt (brief-host-line lesson). Keep the gate/ STOP clause. (2) Mixed-binary window: until runners restart, the CURRENT main and live binaries will read v2 leases and bindings. Before coding, the lane checks how today''s parser treats an unknown version or field. If an old reader would REFUSE a v2 record, S1 must instead keep version 1 with an optional ''folded'' field, which old readers ignore, rather than bump the version. State which path was taken and why in the PR body, with a fixture of a v2/extended record parsed by the pre-change code path. Everything else as written: base integration, Claude opus, cap 200, clean independent Claude review, deputy restart noted in the PR body, one fix round.'
   created_at: 2026-12-10T03:01:42.751531264Z
   modified_at: 2026-12-10T03:01:42.751531264Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25de8-f251-72c3-9cbd-7d1b549ff214
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 20:22 MST: amended S1 brief cd55b22934e7 is SIGNED. Both 20:10 amendments are present: line 14 carries the mixed-binaries rule, and the tail forbids gate/ only. Claude opus, base integration, normal slot.'
+  created_at: 2026-12-10T03:04:37.011030447Z
+  modified_at: 2026-12-10T03:04:37.011030447Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
