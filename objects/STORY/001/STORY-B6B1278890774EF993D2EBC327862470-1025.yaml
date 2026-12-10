@@ -36,6 +36,11 @@ comments:
   content: 'Auto-completed: PR #5682 merged without a reviewer session (the review story was never queued past Draft).'
   created_at: 2026-12-10T22:22:31.345368417Z
   modified_at: 2026-12-10T22:22:31.345368417Z
+- id: 01a2620d-0cae-7c91-97ef-6f3c65686c4f
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5682 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-10T22:22:32.110917864Z
+  modified_at: 2026-12-10T22:22:32.110917864Z
 history:
 - id: 01a261d2-cefe-7d60-a04d-b8defa9d15a4
   author: joe
@@ -56,6 +61,20 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2620d-0cae-7c91-97ef-6f49ddafc1b7
+  author: aida-auto-bump
+  timestamp: 2026-12-10T22:22:32.110926942Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a2620e-dcbf-7282-a149-ad641e7a5122
+  author: aida-pull-merge
+  timestamp: 2026-12-10T22:24:30.911024999Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-10T22:22:32.110915871Z"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-10T22:22:31.345350946Z","completion_sha":"5c8c1cd3f0a8529246f98b1f59658f0ad4e29ac8"}'
 filed_at:
   code_sha: d6b65513654c234ce07d8fdacf4578c2904b08b7
   branch: integration
