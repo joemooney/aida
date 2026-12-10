@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T06:10:49.716687909Z
+modified_at: 2026-12-10T06:46:46.505971039Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -102,6 +102,24 @@ comments:
   modified_at: 2026-12-10T03:10:21.450616074Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25eb4-5648-7f00-9977-7c1b8fd514ef
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bc2368a87c62b01f3ff1d4e1c145df61b2c85243. The native seat reviewed the uncommitted changes against that HEAD, which equals origin/main. The branch has no commits ahead and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The fixture at aida-cli-lib/src/review_ui.rs:7346 uses a tracked src/callee#1.rs with an encoded SARIF URI. It expects the decoded path and drops encoded traversal, configured exclusions, excluded renames, and symlink aliases.
+    - AC2: [evidence: behavioral-test] The Node test at tests/test_story_home925_related_locations.py:57 drives the real chip handler and diff renderer with a deferred API response. It asserts selection, row scrolling and highlighting, editor navigation for a missing hunk line, and no per-file request for an unchanged path.
+    - AC3: [evidence: behavioral-test] The Rust fixture at aida-cli-lib/src/review_ui.rs:7566 checks that the original encoded URI survives export and that the workbench revalidates the decoded path against changed base exclusions.
+
+    Deep-pass probes covered consistent decoded path spelling across matching and editor URI generation, percent escape and UTF-8 handling, cold and cached requests, missing rows and absent files, and superseded clicks. Existing exclusion and symlink checks still apply after decoding. Node asserts the configured editor URI assignment. Launching a desktop editor depends on the browser and its protocol handler.
+
+    The clean suite passed 24 review UI Rust tests, 2 related-location Python tests, 7 structural guard tests, 56 CI guard tests, 80 gate-path and command-registry tests, formatting, and 48 fast gates. The Rust mutation produced an empty location list, the delayed-click mutation failed to scroll, and the endpoint mutation requested the unchanged file. The source mutations were restored byte-for-byte.
+  created_at: 2026-12-10T06:46:46.505971039Z
+  modified_at: 2026-12-10T06:46:46.505971039Z
+  session_id: 01a25e933571
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
