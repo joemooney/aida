@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T03:10:10.053853217Z
+modified_at: 2026-12-10T03:10:13.234477656Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1801,6 +1801,24 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 20:15 MST (claude-advisor) on the first review of #5619 at ca66f179319 (S1b-1): ONE fix round, the only one (any p1 after it closes #5619, branch kept). Blocking: finding 1 (p1 authority regression vs main 21811bf5a9b): TrainPreview skips every store, yet a train dry-run builds LiveChecks read_only=false and can reach mandate coverage, which reads a Git-backed store snapshot; main verified the configured store and refused. Skip only an unused fallback .aida-store; always verify the effective configured store. In-round: finding 3, one dispatch-level deadline-handoff test with must-fail. Deferred (recorded as follow-ups): findings 2 (pre-existing on main), 4, 5. Codex, same branch, +80, brief-TASK-4367-s1b1-r2.md 1c5eb5f6e5f7.'
   created_at: 2026-12-10T03:08:47.973169113Z
   modified_at: 2026-12-10T03:08:47.973169113Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25dee-1227-72c3-857e-caa2b6ae3244
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5619):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca66f179319c
+    Recorded: 2026-12-10T03:00:31.526498375+00:00
+    Findings:
+    1. Keep the configured store verified for train dry-runs that consume mandate evidence. S1b-1 item 4 skips a fallback store only when the route has no real Git consumer, and TASK-4367 AC1 requires refusal before a fetch or write when Git would select another repository. With a separate configured store, an active mandate, a dry-run member that reaches mandate coverage, and a Git selector that agrees at the code checkout but differs at the store, 21811bf5a9b5c991eb70989bdbed74bb6770c72a checks the configured store and refuses before admission. At landing_preflight.rs:112–128 this head skips every store for TrainPreview. pr_train.rs:6055–6075 still builds LiveChecks with read_only=false, and :2519–2523 and :2948–2957 can enter mandate coverage. gate/mandate_ship.rs:735–745 and :777–810 use a Git-backed store snapshot to validate evidence that can be written to the persistent exclusion ledger. gate/mandate_traces.rs:634–669 uses the ordinary host Git builder, which inherits repository selectors outside the private-clone handling. The preview can fetch and reach this authority-bearing read without the refusal main provided. Preserve verification of the effective configured store for this consumer while allowing an unused stray checkout in the legacy preview. Cover both cases with an isolated fixture.
+    2. Keep the armed check inside one wall-clock deadline through dispatch. Signed item 2 calls for one wall-clock deadline across preflight and CI prediction, with Git stopped at expiry. Use a matching selector, a configured store path missing from the checkout, and a slow Git response to the alias resolver's common-directory probe. After landing_preflight.rs:103–148 returns successfully, pr_cmd/mod.rs:3365–3369 initializes the alias map before pr_train_check.rs:351–382 reinstates the deadline. aida-cmdkit/src/spec_arg.rs:13–22 can run store discovery, which calls the Git fallback in aida-core/src/store_locate.rs:238–250 and :385–393. aida-core/src/store_hooks.rs:16–33 uses an unbounded Command::output when the scoped deadline is absent. Thus --timeout 3 can spend more than three seconds waiting for Git even though the stored deadline expires on time. This dispatch lookup was already unbounded at 21811bf5a9b5c991eb70989bdbed74bb6770c72a, before an armed check made the shared-deadline promise. Carry the deadline through the check's dispatch lookup or avoid that lookup on this route.
+    3. Exercise the new production train-check handoff after successful startup. At pr_train_check.rs:1338–1361 the deadline fixture injects rows and calls check_output with a hand-built deadline, bypassing landing_preflight::run, VERIFIED, check_report's check_deadline call and the production root checks. The binary fixtures at landing_repository_preflight.rs:118 and :182–201 cover a foreign selector from the main checkout and a Git probe that stalls before startup succeeds. Replacing check_deadline() with None in check_report would leave those tests passing, as would dropping the invocation checkout from Check's verified roots in a linked checkout. The route and that handoff are new relative to 21811bf5a9b5c991eb70989bdbed74bb6770c72a. Add a check through normal dispatch with a successful preflight from a distinct linked checkout and a stalled prediction. Include matching and mismatching checkout controls, and show a mutation of the actual handoff fails.
+    4. Make the claimed registry audit classify landing command routes. Signed item 1 requires the test to map every registered route that reaches landing to a row or explicit deferral. landing_preflight.rs:316–353 discards everything after the first word in each deferral, checks top-level names against the generated help snapshot, and compares top-level handler addresses. Adding a nested route under pr that delegates to the existing ship path, then updating the required help snapshot, should fail pending classification but leaves every assertion unchanged. The reported away-handler mutation tests only an identical top-level function pointer. 21811bf5a9b5c991eb70989bdbed74bb6770c72a had no equivalent registry test, and this is a gap in the new claimed guard. Check actual nested route classifications and demonstrate rejection of an unclassified nested landing route.
+    5. Document the effective check timeout in CLI help and the lifecycle guide. docs/cli/04-git-lifecycle.md:521–526 and aida-cli-lib/src/pr_cmd_args.rs:410–414 describe --timeout as the discovery and member budget, as it was at 21811bf5a9b5c991eb70989bdbed74bb6770c72a. landing_preflight.rs:99–103 now intentionally caps an armed check at ten seconds even when the caller requests 45. Explain when the cap applies, what shares it, and how an early repository refusal is reported.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T03:10:13.031042776Z
+  modified_at: 2026-12-10T03:10:13.031042776Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
