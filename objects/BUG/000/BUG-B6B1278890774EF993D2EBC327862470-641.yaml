@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T11:10:25.022894154Z
+modified_at: 2026-12-10T11:11:18.082964644Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -441,6 +441,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 04:20 MST on #5637 @1fee705b730 codex STRICT request-changes (ledger PR-5637 seq 2). Under the 12-06 rules this is the ONE fix round. BLOCKING, fix in this round: F1 (sync-branch must not discard the only record of a branch whose local tip is unpublished: refuse, fail closed, when the recorded branch''s tip is not on its upstream), F4+F5 (bind HEAD to the leased checkout: take the lease lock first, then read HEAD with git -C <leased worktree path> and require toplevel == leased path), F6 (read the full ref, git symbolic-ref HEAD, and strip only a leading refs/heads/), F3 (regenerated format-json audit doc, the integration seat''s prepared docs fix rides this round), F8 (tests for the fail-closed holder paths). PRECONDITION F2: the lane first checks whether sync-branch can run from a real harness lease (HolderRecord::capture refusing a non-self PID). If it cannot be made to work within the small-PR cap, the lane does NOT code the round: it posts a shrink sketch on this spec (checker-side: the reviewer pickup reads the leased worktree''s current HEAD and treats the lease as not holding a branch that no checkout is on and whose tip is published), #5637 closes with its branch kept, and the spec is re-scoped. DEFERRED as notes, not this round: F7 (audit append recoverability), F9 (line cap). Lane: claude-opus-5-5, integration track, gate/ so Joe still merges. Reason: F1/F4 are data-loss and authority findings on lease code; F2 decides whether the round is worth coding at all.'
   created_at: 2026-12-10T11:10:25.022894154Z
   modified_at: 2026-12-10T11:10:25.022894154Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25fa6-8503-7261-ab2b-6cc2ef2db4d2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 04:25 MST, SUPERSEDES the 04:20 ruling: F2 CONFIRMED by reading main. leases.rs:457-460 and session_start.rs:3721 record holder_record = HolderRecord::capture(nearest_claude_ancestor_pid), and aida-core proc_identity.rs:505 HolderRecord::capture refuses any pid != std::process::id(). So a harness-registered lease always carries a refused record and sync_holder_refusal (gate/lease_holder.rs on #5637) refuses every caller: the command cannot fix the reported case. Under the 12-06 rule (land, shrink or close), #5637 CLOSES with branch bug-2912-sync-branch kept; no fix round. RE-SCOPE (slice s3, Claude, integration track, gate-adjacent so SKETCH FIRST, advisor signs before code): checker-side fix, no new holder command. The reviewer-pickup branch-conflict check reads the leased worktree''s CURRENT HEAD (git -C <lease worktree_path> symbolic-ref HEAD, full ref) and treats the lease as not holding branch B only when no checkout is on B AND B''s local tip is on its upstream (unpublished tip = keep the conflict, fail closed; this answers F1). Carry over: F6 (full ref), F8-style fail-closed tests. Reuse #5637''s tests and the integration seat''s format-json audit patch only if the command surface still changes (it should not). Queue position: after TASK-3793 S1b-1''''.'
+  created_at: 2026-12-10T11:11:18.082964644Z
+  modified_at: 2026-12-10T11:11:18.082964644Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
