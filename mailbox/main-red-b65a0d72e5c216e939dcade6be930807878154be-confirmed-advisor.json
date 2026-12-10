@@ -1,0 +1,18 @@
+{
+  "id": "main-red-b65a0d72e5c216e939dcade6be930807878154be-confirmed-advisor",
+  "thread_id": "main-red-b65a0d72e5c216e939dcade6be930807878154be-confirmed",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796927162136,
+  "body": "The red at b65a0d72e5c216e939dcade6be930807878154be ([AI:claude] feat(agent): aida agent new asks which vendor to start when several are installed (Refs STORY-3801) (#5653)) survived its re-run or 30 minutes.\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48598828811/job/149354371189)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149354371189/logs` failed (exit status: 1))\n- CI (cli-0) (https://github.com/joemooney/aida/actions/runs/48598828811/job/149339058518)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149339058518/logs` failed (exit status: 1))\n- CI (rest) (https://github.com/joemooney/aida/actions/runs/48598828811/job/149339058338)\n  failed steps: Install Linux dependencies\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149339058338/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 72a4eee95316.",
+  "subject": "main red at b65a0d72e5c2 is confirmed",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
