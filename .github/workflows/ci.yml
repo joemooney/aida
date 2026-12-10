@@ -175,6 +175,11 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
+      # trace:BUG-2871 | ai:codex
+      - name: Start fast-compile budget clock
+        run: |
+          started=$(cut -d. -f1 /proc/uptime)
+          echo "FAST_COMPILE_STARTED=$started" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Install ratchet runner dependencies
@@ -210,8 +215,16 @@ jobs:
         timeout-minutes: 25
         env:
           AIDA_CI_MEM_FLOOR_MIB: ${{ runner.environment != 'self-hosted' && '768' || '' }}
-          AIDA_CI_TEST_DEADLINE_SECS: '1320'
-        run: python3 scripts/check-ratchets.py --profile dev
+        run: |
+          # Reserve a minute of the job limit for runner setup and watchdog cleanup.
+          now=$(cut -d. -f1 /proc/uptime)
+          remaining=$((39 * 60 - (now - ${FAST_COMPILE_STARTED:?})))
+          if (( remaining <= 0 )); then
+            echo "::error::CI (Ratchet set: python3 scripts/check-ratchets.py --profile dev): deadline: no job budget remains" >&2
+            exit 1
+          fi
+          export AIDA_CI_TEST_DEADLINE_SECS=$((remaining < 1320 ? remaining : 1320))
+          python3 scripts/check-ratchets.py --profile dev
 
   build:
     needs: tier
