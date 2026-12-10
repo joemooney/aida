@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T07:34:58.132787189Z
+modified_at: 2026-12-10T07:38:29.876057365Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -336,6 +336,13 @@ comments:
   created_at: 2026-12-10T07:34:58.132784056Z
   modified_at: 2026-12-10T07:34:58.132784056Z
   session_id: 01a25ed24f6d
+- id: 01a25ee3-b135-7ab3-ae2d-3c77b0791e44
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 00:58 MST: ALLOW the ONE classification line for gate/lease_holder.rs in gate/orchestrator_leaves.rs (or GATE_KERNELS, whichever the story_1888 test names as correct for a module that reads SessionLease and proc identity); nothing else in that file. Same branch bug-2912-sync-branch from e34a183aa1c, Claude, +10. The PR touches gate/: clean independent review plus Joe''s own merge (Joe''s yes covers the orchestrator_leaves entry).'
+  created_at: 2026-12-10T07:38:29.876057365Z
+  modified_at: 2026-12-10T07:38:29.876057365Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
