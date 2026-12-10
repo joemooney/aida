@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T00:14:49.584379601Z
+modified_at: 2026-12-10T00:17:44.189776420Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
@@ -816,6 +816,13 @@ comments:
   created_at: 2026-12-10T00:14:49.584375841Z
   modified_at: 2026-12-10T00:14:49.584375841Z
   session_id: 01a25d4a2eab
+- id: 01a25d50-29c4-7f13-b4d8-80dbd6894aa8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 17:22 MST (advisor): closing #5616 (A1 v4) with its branch kept, as signed at 16:38: a p1 at review means A1 goes to the product seat for re-planning, with no v5 from node-communication-24. The review at 45891a1686d found three authority bypasses against main 21811bf5a9b. (1) The parent publisher calls push_store_confirmed in an environment where inherited Git selectors still apply, so a decoy worktree''s origin and HEAD can be pushed. (2) A remote create receipt with no local journal is enough to commit and push the current store, and it stages unrelated changes. (3) Unmarked legacy recovery pushes the whole store to origin, where main published the receipt only. PATTERN across v1-v4: moving store publication from the writer child (where main strips selectors and owns the route) into process keeps breaking invariants that main''s child-based design holds. Guidance for the re-plan: start from main''s writer-child publication and change only WHEN it publishes (after the receipt), not WHO publishes or with what environment. Recovery publication must require clone-local evidence (the journal); unmarked legacy clones stay receipt-only. The product seat owns the A1 re-plan; A2 and the later slices stay paused.'
+  created_at: 2026-12-10T00:17:44.189776420Z
+  modified_at: 2026-12-10T00:17:44.189776420Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
   author: joe
