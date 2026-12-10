@@ -10,12 +10,12 @@ description: |-
   2. If it is real: contained settings deny Edit on <worktree>/.claude/** and <worktree>/.mcp.json (path_deny_rules for each write root), and the sandbox denyWrite covers the same paths for Bash.
   3. Test: the generated contained settings carry both denies for every write root; a must-fail removing them fails.
   Claude lane (codex cyber filter); clean independent review.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T06:57:35.351147741Z
+modified_at: 2026-12-10T07:32:24.885838426Z
 req_type: Bug
 tags:
 - containment
@@ -722,6 +722,11 @@ comments:
   modified_at: 2026-12-10T06:57:35.351147741Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ede-1eb5-72f3-be8a-a17a2935147b
+  author: lane-recovery
+  content: Reference merge `7c13c71378ac76f297a371e1f10aa63053caacd4` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T07:32:24.885828341Z
+  modified_at: 2026-12-10T07:32:24.885828341Z
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
@@ -837,6 +842,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ede-1eb5-72f3-be8a-a188935f0ff8
+  author: lane-recovery
+  timestamp: 2026-12-10T07:32:24.885838233Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
   branch: main
