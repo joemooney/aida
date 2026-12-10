@@ -136,12 +136,27 @@ class ExpressionTests(unittest.TestCase):
                                      adapter.step_environment(step, current, environment))
                     self.assertNotIn('>> "$GITHUB_ENV"', step.get('run', ''))
 
+    # trace:BUG-2922 | ai:claude
     def test_every_current_package_install_is_mapped(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
-        for step in workflow['jobs']['build']['steps']:
-            if 'apt-get' in step.get('run', ''):
-                with self.subTest(name=step.get('name')):
-                    self.assertIn(step.get('name'), adapter.INSTALL_STEPS)
+        installs = [step for step in workflow['jobs']['build']['steps']
+                    if any(tool in step.get('run', '') for tool in ('apt-get', 'apt-install.sh'))]
+        self.assertTrue(any('apt-install.sh' in step['run'] for step in installs))
+        for step in installs:
+            with self.subTest(name=step.get('name')):
+                self.assertIn(step.get('name'), adapter.INSTALL_STEPS)
+
+    # trace:BUG-2922 | ai:claude
+    def test_unmapped_install_through_the_apt_helper_is_refused(self):
+        current = adapter.context('gates', True)
+        for command in ('scripts/ci/apt-install.sh jq', './scripts/ci/apt-install.sh jq',
+                        'bash scripts/ci/apt-install.sh jq',
+                        '"$GITHUB_WORKSPACE/scripts/ci/apt-install.sh" jq'):
+            step = {'name': 'Install a new tool', 'run': command}
+            with self.subTest(command=command):
+                with self.assertRaisesRegex(ValueError, 'Unmapped upstream image installation step'):
+                    adapter.validate_job({'steps': [step]}, current)
+                adapter.validate_job({'steps': [{**step, 'name': 'Install awk engines'}]}, current)
 
     def test_live_probe_maps_only_known_host_preparation(self):
         step = {"name": "Live bwrap OS-wrap confinement gate", "run":
