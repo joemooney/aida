@@ -1,0 +1,21 @@
+{
+  "id": "50cb2210-17e7-4e79-b798-4477ad161200",
+  "thread_id": "50cb2210-17e7-4e79-b798-4477ad161200",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796911164725,
+  "body": "06:58 AUDIT. Main 6b9c90a9803 50 min. Three main PRs APPROVED, all ci:full, waiting only on full runs (train dry-runs: not finished): #5647 (only gates left), #5648 (lib-0/1, gates), #5649 (run just started). #5646 DOC-208 fix round pushed ba2c3369ad9, approved (integ). dell1 3/4 (BUG-2911, TASK-4367, STORY-3801), load 5, swapfree 3G; slot 4 idle per your ruling. Q: TASK-3870 only. Nothing due. Nothing stuck; no question.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}

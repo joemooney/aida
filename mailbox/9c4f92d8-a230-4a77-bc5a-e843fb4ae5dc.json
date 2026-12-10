@@ -1,0 +1,21 @@
+{
+  "id": "9c4f92d8-a230-4a77-bc5a-e843fb4ae5dc",
+  "thread_id": "9c4f92d8-a230-4a77-bc5a-e843fb4ae5dc",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796906551735,
+  "body": "PROMOTION 142 OPEN: #5643 @e84a294151a (TASK-4331 DOC-207 Refs STORY-2767), built on main 523faed32f8; integration pushed 0f5233768cd. ci:full auto-added after the fast tier. Pending: #5642 TASK-3793 S1b-1'' @973d00d88ea awaits codex-reserve review.\n",
+  "subject": "promotion 142 open: #5643",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:a3e981d7c00c4e860a2cb75b4f3fe683fb8c95e414b4aef7f716305014245dfc"
+}

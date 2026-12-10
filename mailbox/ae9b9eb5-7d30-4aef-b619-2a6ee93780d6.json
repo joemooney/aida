@@ -1,0 +1,20 @@
+{
+  "id": "ae9b9eb5-7d30-4aef-b619-2a6ee93780d6",
+  "thread_id": "ae9b9eb5-7d30-4aef-b619-2a6ee93780d6",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796908877993,
+  "body": "ADVISOR 06:31: #5645 closed (branch kept), BUG-2912 code fix PARKED: no more BUG-2912 lanes; on Joe's morning list. #5642 codex delta review launching at 6d175739c63.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:d6ec70e947f2f1bd26b379a39759e40c5772cf60a18825a7993cdfccfccb6d33"
+}

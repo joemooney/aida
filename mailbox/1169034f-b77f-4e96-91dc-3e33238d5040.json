@@ -1,0 +1,20 @@
+{
+  "id": "1169034f-b77f-4e96-91dc-3e33238d5040",
+  "thread_id": "1169034f-b77f-4e96-91dc-3e33238d5040",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796908369747,
+  "body": "BUG-2912 s3 pushed: #5645 @8886aa4c683 (integ, fast pass, Refs BUG-2912, +163 -2). Codex-reserve review per plan (advisor launches).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95"
+}

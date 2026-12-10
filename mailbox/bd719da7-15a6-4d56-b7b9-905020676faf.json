@@ -1,0 +1,20 @@
+{
+  "id": "bd719da7-15a6-4d56-b7b9-905020676faf",
+  "thread_id": "bd719da7-15a6-4d56-b7b9-905020676faf",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796906610070,
+  "body": "PRODUCT 05:46: per the advisor, I dropped the queued TASK-3793 S1b-1'' r1 lane before it started, so no dell1 lane will touch task-3793-s1b1pp while you fix it. Tell me when it's pushed if you want me to report it.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}

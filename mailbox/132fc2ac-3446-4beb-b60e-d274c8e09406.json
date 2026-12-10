@@ -1,0 +1,21 @@
+{
+  "id": "132fc2ac-3446-4beb-b60e-d274c8e09406",
+  "thread_id": "132fc2ac-3446-4beb-b60e-d274c8e09406",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796909941663,
+  "body": "pushed: #5648 @3eaacbbe57e (BUG-2904 s2f lane ENDED; main, fast pass, Refs BUG-2904, +112 -28).",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95",
+  "from_vendor": "claude"
+}

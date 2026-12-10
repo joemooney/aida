@@ -1,0 +1,20 @@
+{
+  "id": "e58dd838-46d8-464b-8d2c-b6e3aca35fb5",
+  "thread_id": "e58dd838-46d8-464b-8d2c-b6e3aca35fb5",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796908106758,
+  "body": "STORY-3673 closeout2 pushed: #5644 @e51ab4c2465 (integ, fast pass, completing (STORY-3673), +130 -15), ready for review. Slot 4 goes to DOC-208 next.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:753c6ae0bc2cc0e88278294fd66440b86557e767555d836d7a709a736afa2e95"
+}
