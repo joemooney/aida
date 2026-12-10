@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T14:36:22.947481914Z
-modified_at: 2026-12-01T14:36:22.947481914Z
+modified_at: 2026-12-10T22:00:25.263302622Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
   created_at: 2026-12-01T14:36:47.038134191Z
+comments:
+- id: 01a261f8-ce6b-7e00-89b1-e6070fdf49c8
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product), checked on main cac1b2778fa: fixed on main by PR 5043: the test asserts both clauses.'
+  created_at: 2026-12-10T22:00:25.263302622Z
+  modified_at: 2026-12-10T22:00:25.263302622Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23ed6-0cfb-7c71-b9f4-4598e2487f98
   author: joe
