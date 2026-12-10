@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-10T20:30:42.373763214Z
+modified_at: 2026-12-10T21:27:57.637282547Z
 req_type: Bug
 comments:
 - id: 01a24c04-08ed-7f30-932a-430174b51842
@@ -89,6 +89,33 @@ comments:
   modified_at: 2026-12-10T20:20:52.578488516Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261db-15c5-7952-bdce-8446f4293d28
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8e02ec43d4404a61e00604752fff910b0118e415
+
+    **Acceptance evidence**
+    - Visible skip: one line, 'SKIP <test>: keyctl unavailable (ENOSYS)', written past libtest capture (aida-cli-lib/src/grant_keyring.rs keyctl_present). Seen for every affected test in an uncommitted run with add_key forced to ENOSYS.
+    - Required-live: the skip panics under AIDA_REQUIRE_BWRAP_LIVE=1 or AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE=1 (refusal path: required_live_mode_fails_instead_of_skipping). Both TASK-3219 wrapper tests check live prerequisites in the parent, before the keyctl skip.
+    - Keyring-free checks keep running in story_2326_spawn_reviewer and story_2326_intake_clarify.
+    - review-watch: both tests run whole without keyctl and assert process-bound grants.
+
+    **Probe findings, fixed**
+    - The isolated child's skip lines were re-emitted through captured output; aida-testkit now writes them to stderr.
+    - A raw env read (ExecContext ratchet) and an unclassified variable name in a test (story_2326) were caught by the gates.
+
+    **Residual**
+    - bug_045_contained_launch_child_without_a_keyring_key_is_refused, under gate/, still skips whole although its forced refusals need no key. The brief forbids gate/ changes, so this PR is Refs.
+    - task_3219_live_claude_interactive_grant fails in this lane (revoked session keyring, as recorded on 2026-12-06 for unmodified sources). CI must cover it.
+    - Not run on the docker runner. nextest still hides the output of passing tests.
+    - seat_publish, pickup rollback, bug_777 and session_reap showed no keyring failure in the simulation.
+
+    **Gates** targeted 168 passed; aida-ci-guards 56 passed; check-ci-fast 48 gates passed; fmt and ratchet set clean.
+  created_at: 2026-12-10T21:27:57.637282547Z
+  modified_at: 2026-12-10T21:27:57.637282547Z
+  session_id: 01a261a65d37
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ba9-5006-7c53-8deb-6be6735c5ef5
   author: aida-session-start
