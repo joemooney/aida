@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T18:35:05.478340691Z
-modified_at: 2026-12-10T08:47:57.561630332Z
+modified_at: 2026-12-10T08:48:50.016003248Z
 req_type: Task
 tags:
 - from-advisor:TASK-4310
@@ -46,6 +46,13 @@ comments:
   created_at: 2026-12-10T08:47:57.561630332Z
   modified_at: 2026-12-10T08:47:57.561630332Z
   session_id: 01a25f17-efc4-70b0-9383-fea5ec2b65a4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f24-161f-7092-811f-270a483ff252
+  author: joe
+  content: 'ADVISOR 2026-12-10 01:50: CLOSED. The fix is on main via promotion 138 (07fb49ea987, carrying #5564). 10 of 10 clean runs of the named tests at integration 9da289ee550 on dell1 (FLAKE EVIDENCE comment above). Reopen on any recurrence with the run log.'
+  created_at: 2026-12-10T08:48:50.016003248Z
+  modified_at: 2026-12-10T08:48:50.016003248Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24cb4-b2b8-7da3-b999-6e91d4a18bbb
