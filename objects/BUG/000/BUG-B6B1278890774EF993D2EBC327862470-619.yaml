@@ -26,16 +26,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T11:28:02.293178980Z
+modified_at: 2026-12-10T11:37:14.626939179Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:328b5544
 - deferred-comment:finding-hash:377fe7fe
 - deferred-comment:finding-hash:37a27334
 - deferred-comment:finding-hash:4c43ac54
+- deferred-comment:finding-hash:69b46387
 - deferred-comment:finding-hash:8a1a039c
 - deferred-comment:finding-hash:a90401b7
 - deferred-comment:finding-hash:bc337575
 - deferred-comment:finding-hash:ca34bba4
+- deferred-comment:finding-hash:d903ac32
 relationships:
 - rel_type:
     custom: implemented-by
@@ -534,6 +537,42 @@ comments:
   created_at: 2026-12-10T11:28:02.293175763Z
   modified_at: 2026-12-10T11:28:02.293175763Z
   session_id: 01a25f9a5631
+- id: 01a25fbe-4379-7862-8784-5cf1d2ac744c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:69b46387
+
+    from-review:PR-5635
+    Reviewed sha: 684c256a07311731f6297f54ef38a095d2d122b7
+
+    scripts/ci_resource_watch.py:20 oom_kills keeps a /proc/vmstat default and a docstring naming the VM-wide counter, but production now reads only the command's cgroup memory.events (run_watched passes `events`). The VM-wide default is reachable only from tests; drop the default or reword the docstring so a later caller does not reintroduce the bystander-OOM attribution this slice removed.
+  created_at: 2026-12-10T11:37:14.361484760Z
+  modified_at: 2026-12-10T11:37:14.361484760Z
+  session_id: 01a25fbca4cd
+- id: 01a25fbe-43fe-70b2-bbf2-9c2be17d61d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d903ac32
+
+    from-review:PR-5635
+    Reviewed sha: 684c256a07311731f6297f54ef38a095d2d122b7
+
+    scripts/ci_resource_watch.py:31 cgroup_memory_events reads the hierarchical memory.events of the step's own cgroup (the runner/step cgroup, shared with any other process in it), so an OOM kill of a sibling process in that cgroup during a failing command is still named 'memory exhausted' and stops FULL continuation. Contained (requires a non-zero exit and a same-cgroup OOM); a follow-up could place the command in a child cgroup or document the scope.
+  created_at: 2026-12-10T11:37:14.494225205Z
+  modified_at: 2026-12-10T11:37:14.494225205Z
+  session_id: 01a25fbca4cd
+- id: 01a25fbe-4482-7a90-9535-2e10de579388
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:328b5544
+
+    from-review:PR-5635
+    Reviewed sha: 684c256a07311731f6297f54ef38a095d2d122b7
+
+    tests/test_ratchet_set.py test_between_poll_oom_requires_the_commands_cgroup: the (vmstat, 101) sub-case asserts only that no cause is returned, and the conditional `self.assertIn(...) if ... else None` expression is easy to misread; an explicit assertion that no ::error:: line is printed for that case would make the bystander path's evidence clearer.
+  created_at: 2026-12-10T11:37:14.626934779Z
+  modified_at: 2026-12-10T11:37:14.626934779Z
+  session_id: 01a25fbca4cd
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
