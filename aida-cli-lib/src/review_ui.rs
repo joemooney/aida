@@ -781,37 +781,36 @@ fn join_lines_preserving_meta(lines: &[String], uses_crlf: bool, trailing_nl: bo
 const MAX_RELATED_LOCATIONS: usize = 24;
 const MAX_RELATED_LOCATION_MSG_CHARS: usize = 240;
 
+// Validate the exact decoded spelling on both reads. trace:STORY-3625 | ai:codex
 fn sanitize_related_location_path(
     project_root: &Path,
-    raw: &str,
+    path: &str,
     excludes: &[(&str, CompiledGlob)],
 ) -> Option<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed.len() > 512
-        || trimmed.starts_with('/')
-        || trimmed.starts_with('~')
-        || trimmed.contains("://")
-        || trimmed.contains('\\')
-        || trimmed.chars().any(|c| c.is_control() || c == '\0')
-        || !is_safe_repo_rel_path(trimmed)
+    if path.is_empty()
+        || path.len() > 512
+        || path.starts_with('/')
+        || path.starts_with('~')
+        || path.contains("://")
+        || path.contains('\\')
+        || path.chars().any(char::is_control)
+        || !is_safe_repo_rel_path(path)
     {
         return None;
     }
     // Reject Windows drive-letter prefixes such as `C:foo`.
-    let bytes = trimmed.as_bytes();
+    let bytes = path.as_bytes();
     if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return None;
     }
-    for seg in trimmed.split('/') {
+    for seg in path.split('/') {
         if seg.is_empty() || seg == "." || seg == ".." || seg == ".git" {
             return None;
         }
     }
     // Enforce the shared review exclusion classifier (built-in credential/substrate rules +
     // custom globs), matching `read_review_source` and the Files Changed explorer.
-    if aida_core::review_engine::classify_raw_path_exclusion(trimmed.as_bytes(), excludes).is_some()
-    {
+    if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes).is_some() {
         return None;
     }
     // Fail closed for symlinks (escaping or in-root aliases), directories, and unresolved/unreadable
@@ -819,7 +818,7 @@ fn sanitize_related_location_path(
     let root_canon = std::fs::canonicalize(project_root).ok()?;
     let mut cur = project_root.to_path_buf();
     let mut final_meta = None;
-    for seg in trimmed.split('/') {
+    for seg in path.split('/') {
         cur.push(seg);
         let meta = std::fs::symlink_metadata(&cur).ok()?;
         if meta.file_type().is_symlink() {
@@ -840,7 +839,7 @@ fn sanitize_related_location_path(
     {
         return None;
     }
-    Some(trimmed.to_string())
+    Some(path.to_string())
 }
 
 /// Extract safe, non-excluded SARIF 2.1.0 `result.relatedLocations[]` entries for one finding.
@@ -7369,6 +7368,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
         .unwrap();
         std::fs::write(root.join("src/caller.rs"), "pub fn call() {}\n").unwrap();
         std::fs::write(root.join("src/callee#1.rs"), "pub fn run() {}\n").unwrap();
+        for name in ["src/callee.rs", "src/callee.rs ", "src/callee.rs\n"] {
+            std::fs::write(root.join(name), "pub fn run() {}\n").unwrap();
+        }
         std::fs::write(root.join("src/secret.rs"), "pub const KEY: &str = \"x\";\n").unwrap();
         std::fs::write(
             root.join("src/base_excluded.rs"),
@@ -7518,7 +7520,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
                     "region": { "startLine": 1 }
                 },
                 "message": { "text": "Unchanged move out of excluded path must stay hidden" }
-            }
+            },
+            { "id": 12, "physicalLocation": { "artifactLocation": { "uri": "src/callee.rs%20" } } },
+            { "id": 13, "physicalLocation": { "artifactLocation": { "uri": "src/callee.rs%0A" } } }
         ]);
 
         let sarif_path = root.join("review.sarif");
@@ -7532,12 +7536,20 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(state.findings.len(), 1);
         assert_eq!(
             state.findings[0].related_locations,
-            vec![UiRelatedLocation {
-                path: "src/callee#1.rs".into(),
-                start_line: 1,
-                end_line: Some(1),
-                message: Some("Callee expects validated token".into()),
-            }]
+            vec![
+                UiRelatedLocation {
+                    path: "src/callee#1.rs".into(),
+                    start_line: 1,
+                    end_line: Some(1),
+                    message: Some("Callee expects validated token".into()),
+                },
+                UiRelatedLocation {
+                    path: "src/callee.rs ".into(),
+                    start_line: 1,
+                    end_line: None,
+                    message: None,
+                },
+            ]
         );
         let snap_json = serde_json::to_string(&state.snapshot()).unwrap();
         assert!(!snap_json.contains("src/secret.rs"), "{snap_json}");
@@ -7553,23 +7565,17 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let diff_before = state
             .build_pr_file_diff("src/caller.rs")
             .expect("diff before dynamic exclusion");
-        assert_eq!(diff_before.findings[0].related_locations.len(), 1);
         assert_eq!(
-            diff_before.findings[0].related_locations[0].path,
-            "src/callee#1.rs"
+            diff_before.findings[0].related_locations,
+            state.findings[0].related_locations
         );
 
         // Round-trip SARIF export preserves relatedLocations cleanly.
         let exported: serde_json::Value =
             serde_json::from_str(&state.export_sarif_json().unwrap()).unwrap();
-        let exported_rel = exported["runs"][0]["results"][0]["relatedLocations"]
-            .as_array()
-            .expect("relatedLocations preserved on SARIF export");
-        assert!(
-            exported_rel
-                .iter()
-                .any(|r| r["physicalLocation"]["artifactLocation"]["uri"] == "src/callee%231.rs"),
-            "callee relatedLocation missing from exported SARIF: {exported_rel:#?}"
+        assert_eq!(
+            exported["runs"][0]["results"][0]["relatedLocations"],
+            sarif["runs"][0]["results"][0]["relatedLocations"]
         );
 
         // Regression: after loading a report, if the comparison base later excludes the callee,
@@ -7594,10 +7600,9 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let diff_after = state
             .build_pr_file_diff("src/caller.rs")
             .expect("diff after dynamic exclusion");
-        assert!(
-            diff_after.findings[0].related_locations.is_empty(),
-            "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
-            diff_after.findings[0].related_locations
+        assert_eq!(
+            diff_after.findings[0].related_locations,
+            state.findings[0].related_locations[1..]
         );
     }
 
