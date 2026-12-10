@@ -1,0 +1,28 @@
+id: 01a26224-e4af-71d1-848d-f0737914778b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2173
+title: Update hyper to 1.9.0, which drops the pin-utils crate
+description: |
+  hyper 1.8.1 depends on pin-utils, a crate without maintenance that some package mirrors do not carry, so a locked build there fails. hyper 1.9.0 no longer depends on it. Update the lock file entry only.
+
+  Acceptance:
+  - [ ] Cargo.lock has hyper 1.9.0 and no pin-utils; no other package changes.
+  - [ ] `cargo tree -i pin-utils` finds nothing, and the workspace builds with --locked.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T22:48:34.735828630Z
+modified_at: 2026-12-10T22:48:34.735828630Z
+req_type: Task
+tags:
+- ci
+- dependencies
+filed_at:
+  code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cac1b2778fa
+  vendor: claude
+  session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
