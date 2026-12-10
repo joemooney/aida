@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-020
 agreed_id: TASK-4370
 title: aida lane job wait reports an unknown job id as still running
 description: aida lane job wait on a job id that was never submitted printed 'is still running; continue with aida lane job wait <id>' for several polls, instead of saying the id is unknown. The real job had already finished (its .rc file existed). A mistyped id makes an agent poll forever. Seen in the STORY-3801 slice 2 lane on 2026-12-10, with id j20261210T143518318-41-0, which was absent from jobs.log.
-status: Approved
+status: InProgress
 priority: Medium
-owner: dirtlab
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T14:49:34.017113558Z
-modified_at: 2026-12-10T22:31:08.931283691Z
+modified_at: 2026-12-10T22:48:18.434326219Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -44,6 +44,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26224-a502-7502-9436-68e570490a1e
+  author: aida-session-start
+  timestamp: 2026-12-10T22:48:18.434324942Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4e3c1df02fbc73a98bcae55f1ab9ab16d44612fe
   branch: story-3801-vendor-question
