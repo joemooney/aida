@@ -119,6 +119,61 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// BUG-2911: the host-run Claude Code config under each write root, by fixed
+/// path only (hook commands are not read): `.claude/settings.json`,
+/// `.claude/settings.local.json`, every existing `.claude/settings*.json`,
+/// `.claude/hooks` and `.mcp.json`, plus the canonical target of each that
+/// exists. A path that cannot be expressed as a rule or resolved refuses the
+/// launch; no grant is ever changed instead.
+// trace:BUG-2911 | ai:claude
+pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
+    let refused = |p: &Path, e: std::io::Error| {
+        anyhow::anyhow!(
+            "contained launch refused: cannot resolve {} ({e})",
+            p.display()
+        )
+    };
+    // `None` when nothing is there; a dangling link or unreadable path refuses.
+    let real = |p: &Path| match std::fs::symlink_metadata(p) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(refused(p, e)),
+        Ok(_) => std::fs::canonicalize(p)
+            .map(Some)
+            .map_err(|e| refused(p, e)),
+    };
+    let mut denied: Vec<PathBuf> = Vec::new();
+    for root in write_roots {
+        let dir = root.join(".claude");
+        let mut paths = vec![dir.join("settings.json"), dir.join("settings.local.json")];
+        if real(&dir)?.is_some() {
+            for entry in std::fs::read_dir(&dir).map_err(|e| refused(&dir, e))? {
+                let path = entry.map_err(|e| refused(&dir, e))?.path();
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                if name.starts_with("settings") && name.ends_with(".json") {
+                    paths.push(path);
+                }
+            }
+        }
+        paths.extend([dir.join("hooks"), root.join(".mcp.json")]);
+        for path in paths {
+            let target = real(&path)?;
+            for p in std::iter::once(path).chain(target) {
+                if !denied.contains(&p) {
+                    denied.push(p);
+                }
+            }
+        }
+    }
+    if let Some(p) = denied.iter().find(|p| root_rule_path(p).is_none()) {
+        anyhow::bail!(
+            "contained launch refused: cannot express a deny rule for {} (a glob, \
+             bracket, control or non-UTF-8 character)",
+            p.display()
+        );
+    }
+    Ok(denied)
+}
+
 /// BUG-1929: the main checkout's AIDA store and cache, which a contained
 /// session's `aida` binary (run through sandboxed Bash) must write to claim a
 /// spec, comment, or finish a queue item. Per the operator ruling the set is
@@ -935,6 +990,11 @@ mod baseline_tests;
 #[cfg(test)]
 #[path = "tests/task_1952_contained_launch_tests.rs"]
 mod task_1952_launch_tests;
+
+// trace:BUG-2911 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2911_claude_config_deny_tests.rs"]
+mod bug_2911_claude_config_deny_tests;
 
 // trace:BUG-2418 TASK-2772 | ai:claude
 #[cfg(test)]

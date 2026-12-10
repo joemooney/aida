@@ -379,11 +379,17 @@ fn bug_1929_linked_worktree_grants_its_own_main_only() {
     }
     drop(env_lock);
     assert_eq!(allow_write(&settings), expected, "{json}");
+    let cfg = |name: &str| format!("/{}", worktree.join(name).display());
     assert_eq!(
         deny_write(&settings),
         vec![
             format!("/{}", main.join(".aida-store/.git").display()),
             format!("/{}", main.join(".git").display()),
+            // BUG-2911: the worktree's Claude Code config. trace:BUG-2911 | ai:claude
+            cfg(".claude/settings.json"),
+            cfg(".claude/settings.local.json"),
+            cfg(".claude/hooks"),
+            cfg(".mcp.json"),
             // TASK-1989: the worktree's own `.git` pointer file.
             // trace:TASK-1952 | trace:TASK-1989 | ai:claude
             format!("/{}", worktree.join(".git").display())
