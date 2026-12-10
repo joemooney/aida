@@ -1,5 +1,6 @@
 id: 01a261de-7143-7370-a607-52a7615fe82a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2171
+agreed_id: TASK-4375
 title: 'Disk guard growth telemetry: recover from a malformed history, name lost samples, no double count, show both details, document the setting'
 description: |
   The disk guard's growth telemetry (TASK-4310) is on main. Five faults are left in it. All were confirmed by reading the code at cb3da0fa79e; none was reproduced.
@@ -28,6 +29,13 @@ feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
 modified_at: 2026-12-10T21:31:37.667296971Z
 req_type: Task
+history:
+- id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
+  author: joe
+  timestamp: 2026-12-10T21:33:48.171231117Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
