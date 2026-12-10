@@ -1,5 +1,6 @@
 id: 01a261bd-281b-7543-9e2d-fc0507248623
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1024
+agreed_id: STORY-3921
 title: 'Review PR-5677: [AI:claude] chore(integration): overlay layer proof ends on the full mount step, proves the terminal mount and rejects recycled mount IDs, not wired in yet [promotion 145] (Refs TASK-3'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-145`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-10T20:55:48.610093873Z
   session_id: 01a2618f-24c2-7ba2-ad5c-c0362271059f
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
+- id: 01a261be-21e7-7c30-b9c2-d955cf53f982
+  author: joe
+  timestamp: 2026-12-10T20:56:20.199226013Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
