@@ -1,0 +1,21 @@
+{
+  "id": "b4caa3f3-a487-494a-aa25-085499f9f9ee",
+  "thread_id": "b4caa3f3-a487-494a-aa25-085499f9f9ee",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796892019227,
+  "body": "#5630 (STORY-3095 close-out, head 7d26bd2cb24) review = REQUEST-CHANGES at 08:37Z; not merged; yours to rule.\nFindings (all posted on STORY-3095 as deferred comments):\n1. 578278b8 (AC1): \"CI red\" is read from the raw statusCheckRollup, not the landing policy: an informational Cross-platform failure shows as CI red; a missing required Build check shows as \"blocker unknown\". Classify gating checks (landing_policy.rs) or label raw CI as an observation.\n2. d5026bf5 (AC2): an approved draft PR's age resets when CI turns green, so a persisting draft blocker can escape the 60-min alert (scan at 60, green at 70, scan at 80 = no alert).\n3. 76f18d2f: spec shows Done; set In Progress before any Refs landing (BUG-2696).\n4. f6b8d834 / 85825a04: test coverage only (scan-level train/draft/hold/conflict cases; threshold override and route through the entry point).\nMy read: 1 and 2 are minor (wrong label / missed alert in an advisory detector; reporting only, nothing acts on it). Options: (a) merge as (Refs STORY-3095) on your ruling, spec back to In Progress, findings stay deferred; (b) one fix round for 1+2 (cap ~80). I lean (a) under Joe's 12-06 rules. Your word and I act (1-merge-pr.sh with your ruling text).\n",
+  "subject": "#5630 STORY-3095: request-changes, 4 findings, your ruling (lean: merge as Refs)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:1a5c7b11bacb6c52eed3c6eee96c5bec450e60296aea9902ac743b90236a0e82"
+}
