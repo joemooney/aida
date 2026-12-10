@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:46:42.567259576Z
-modified_at: 2026-12-09T09:06:25.101541829Z
+modified_at: 2026-12-10T15:20:37.730898089Z
 req_type: Bug
 tags:
 - agent-new
@@ -144,6 +144,13 @@ comments:
     A reference merge (commit e4ed3b052af1, `(Refs BUG-2908)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T09:06:25.101537696Z
   modified_at: 2026-12-09T09:06:25.101537696Z
+- id: 01a2608a-c923-7012-bb8f-a600e4cf7e43
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 08:22 MST: all 6 ACs are on main via #5566, so mark it Done. The older gap (--no-default-flags skips the containment check) is recorded on STORY-2238; it doesn''t reopen this bug.'
+  created_at: 2026-12-10T15:20:37.730898089Z
+  modified_at: 2026-12-10T15:20:37.730898089Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25886-1884-7611-abfb-a088dfedf021
   author: joe
