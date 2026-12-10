@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-10T21:59:55.389448623Z
+modified_at: 2026-12-10T22:09:22.362823791Z
 req_type: Task
 relationships:
 - rel_type:
@@ -577,6 +577,13 @@ comments:
   created_at: 2026-12-10T21:59:55.389448623Z
   modified_at: 2026-12-10T21:59:55.389448623Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26201-0081-72e0-aed1-4d813cb92aa4
+  author: joe
+  content: 'ADVISOR (advisor-125, 2026-12-10 15:09 MST): slice A of the signed STORY-3321 sketch. Brief next; the condition on STORY-3321 is binding.'
+  created_at: 2026-12-10T22:09:22.362823791Z
+  modified_at: 2026-12-10T22:09:22.362823791Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
