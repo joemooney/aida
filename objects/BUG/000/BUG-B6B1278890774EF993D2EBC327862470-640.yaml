@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T19:00:46.647697521Z
+modified_at: 2026-12-10T19:08:46.638680362Z
 req_type: Bug
 tags:
 - containment
@@ -982,6 +982,15 @@ comments:
   created_at: 2026-12-10T19:00:46.647693327Z
   modified_at: 2026-12-10T19:00:46.647693327Z
   session_id: 01a261524f67
+- id: 01a2615b-a8ae-73d1-958c-22050c18ca60
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f63f8b9cbca (PR 5652 round 8 / r3). Acceptance evidence: F1 bounded settings read via aida_core read_regular_file_result_with_limit (one O_NOFOLLOW|O_NONBLOCK open, fstat on the same handle, 1 MiB cap, refusal names the file) with bug_2911_oversized_settings_file_refused_before_it_is_read (sparse 64 GiB refused; file at cap read). F2 bug_2911_hooks_declared_only_in_settings_local_json_are_denied, red under the local-settings-read deletion mutant. F3 bug_2911_hook_alias_outside_hooks_directory_denied_with_its_target: exact rules in both layers for the alias and the target, red under the denied.push(script) deletion mutant; the existing parent-directory spelling gives a canonical-only result (no production change). Gates: bug_2911 + story_1888 + story_1728 ok (97 passed); aida-ci-guards ok (56); fmt ok; check-ci-fast exit 0; ratchets --only-set ok. Known sandbox failure: bug_2381 workspace-start. Residual risk: an intermediate-directory swap between canonicalize and the no-follow open could read another regular file (still capped and grammar-checked). Deferred: review findings 4 and 5.
+  created_at: 2026-12-10T19:08:46.638680362Z
+  modified_at: 2026-12-10T19:08:46.638680362Z
+  session_id: 01a26133a24e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
