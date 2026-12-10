@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T21:48:37.083633477Z
-modified_at: 2026-12-10T21:31:04.052866004Z
+modified_at: 2026-12-10T21:35:59.250832705Z
 req_type: Bug
 tags:
 - track:dell1
@@ -38,6 +38,13 @@ comments:
   created_at: 2026-12-10T21:31:04.052866004Z
   modified_at: 2026-12-10T21:31:04.052866004Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261e2-7030-7ad2-bdc3-2dd02b56a2a3
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:35 MST): COMPLETE on PR 4632 (BUG-2755). The operator path this bug asked for exists: aida doctor heal stale-leases --id <lease> --attest ''<reason>'' (attest_clone_lease, doctor/worktrees.rs:1428); the ordinary heal names it when it refuses. Checked in the code, not run on such a clone. If it ever fails on a real one, reopen this bug. The session end refusal text does not name the command; a one-line fix may ride with the next PR in mailbox_lifecycle/guard.rs.'
+  created_at: 2026-12-10T21:35:59.250832705Z
+  modified_at: 2026-12-10T21:35:59.250832705Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1d364-8aff-7251-bcf2-0b673b7f7620
