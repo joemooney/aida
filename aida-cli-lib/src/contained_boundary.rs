@@ -119,6 +119,90 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// BUG-2911: the host-run Claude Code config under each write root, by fixed
+/// path only (hook commands are not read): `.claude/settings.json`,
+/// `.claude/settings.local.json`, every existing `.claude/settings*.json`,
+/// `.claude/hooks` and `.mcp.json`, plus the canonical target of each that
+/// exists. A path that cannot be expressed as a rule or resolved, a fixed
+/// name of the wrong kind, or more than 64 discovered files refuses the
+/// launch; no grant is ever changed instead.
+// trace:BUG-2911 | ai:claude
+pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
+    let refused = |p: &Path, e: std::io::Error| {
+        anyhow::anyhow!(
+            "contained launch refused: cannot resolve {} ({e})",
+            p.display()
+        )
+    };
+    // `None` when nothing is there; a dangling link or unreadable path refuses.
+    let real = |p: &Path| match std::fs::symlink_metadata(p) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(refused(p, e)),
+        Ok(_) => std::fs::canonicalize(p)
+            .map(Some)
+            .map_err(|e| refused(p, e)),
+    };
+    let (mut denied, mut discovered): (Vec<PathBuf>, usize) = (Vec::new(), 0);
+    for root in write_roots {
+        let dir = root.join(".claude");
+        // (path, the only kind it may be, fixed name) trace:BUG-2911 | ai:claude
+        let (file, fixed) = ("regular file", true);
+        let mut paths = vec![(dir.join("settings.json"), file, fixed)];
+        paths.push((dir.join("settings.local.json"), file, fixed));
+        paths.push((dir.join("hooks"), "directory", fixed));
+        paths.push((root.join(".mcp.json"), file, fixed));
+        if real(&dir)?.is_some() {
+            for entry in std::fs::read_dir(&dir).map_err(|e| refused(&dir, e))? {
+                let path = entry.map_err(|e| refused(&dir, e))?.path();
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                let fixed = name == "settings.json" || name == "settings.local.json";
+                if !fixed && name.starts_with("settings") && name.ends_with(".json") {
+                    paths.push((path, file, false));
+                }
+            }
+        }
+        for (path, want, fixed) in paths {
+            let target = real(&path)?;
+            if let Some(t) = &target {
+                let meta = std::fs::metadata(t).map_err(|e| refused(&path, e))?;
+                let found = match (meta.is_dir(), meta.is_file()) {
+                    (true, _) => "directory",
+                    (_, true) => file,
+                    _ => "special file",
+                };
+                if found != want {
+                    // A discovered name of another kind is not a settings file.
+                    let shown = path.display();
+                    let why = format!("{shown} is a {found}, expected a {want}");
+                    anyhow::ensure!(!fixed, "contained launch refused: {why}");
+                    continue;
+                }
+                discovered += usize::from(!fixed);
+            }
+            for p in std::iter::once(path).chain(target) {
+                if !denied.contains(&p) {
+                    denied.push(p);
+                }
+            }
+        }
+    }
+    if let Some(p) = denied.iter().find(|p| root_rule_path(p).is_none()) {
+        anyhow::bail!(
+            "contained launch refused: cannot express a deny rule for {} (a glob, \
+             bracket, control or non-UTF-8 character)",
+            p.display()
+        );
+    }
+    // One argv element carries the settings (E2BIG at 128 KiB); 3 rules a path.
+    let bytes: usize = denied.iter().map(|p| 3 * p.as_os_str().len() + 20).sum();
+    anyhow::ensure!(
+        discovered <= 64 && bytes <= 64 * 1024,
+        "contained launch refused: too many Claude settings files to deny \
+         ({discovered}, limit 64; {bytes} bytes of rules, limit 65536)"
+    );
+    Ok(denied)
+}
+
 /// BUG-1929: the main checkout's AIDA store and cache, which a contained
 /// session's `aida` binary (run through sandboxed Bash) must write to claim a
 /// spec, comment, or finish a queue item. Per the operator ruling the set is
@@ -935,6 +1019,11 @@ mod baseline_tests;
 #[cfg(test)]
 #[path = "tests/task_1952_contained_launch_tests.rs"]
 mod task_1952_launch_tests;
+
+// trace:BUG-2911 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2911_claude_config_deny_tests.rs"]
+mod bug_2911_claude_config_deny_tests;
 
 // trace:BUG-2418 TASK-2772 | ai:claude
 #[cfg(test)]
