@@ -17,12 +17,12 @@ description: |-
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench`.
   - Independent small slice (<200 lines) touching `review_ui.rs` + `review_workbench.html`.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:07:31.850551743Z
+modified_at: 2026-12-10T07:17:44.419379646Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -292,6 +292,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a25ed0-af63-7c43-93b0-cb344b25fbb3
+  author: aida-session-start
+  timestamp: 2026-12-10T07:17:44.419378458Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
