@@ -31,6 +31,7 @@ pub(crate) mod kernel_deps;
 pub(crate) mod landing_merge;
 // trace:TASK-4303 | ai:claude — STORY-HOME-903 D4 F1: the fast/slow landing-lane classifier.
 pub(crate) mod landing_lane;
+pub(crate) mod lease_holder;
 pub(crate) mod ledger;
 pub(crate) mod mandate;
 pub(crate) mod mandate_drive;

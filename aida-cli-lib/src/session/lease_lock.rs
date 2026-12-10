@@ -393,7 +393,7 @@ pub(crate) fn session_sync_branch(lease: Option<&str>) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let (cwd, pid) = (std::env::current_dir()?, std::process::id());
-    match sync_lease_branch_at(&root, &cwd, pid, lease, deadline, &holder_observed_alive)? {
+    match sync_lease_branch_at(&root, &cwd, pid, lease, deadline, &crate::gate::lease_holder::holder_observed_alive)? {
         Some((old, new)) => println!("lease branch updated: {old} -> {new}"),
         None => println!("lease branch already current"),
     }
@@ -443,7 +443,7 @@ pub(crate) fn sync_lease_branch_at(
     with_lease_write_lock_until(root, Some(deadline), || {
         let body = std::fs::read_to_string(&path)?;
         let fresh: crate::SessionLease = toml::from_str(&body)?;
-        if let Some(why) = sync_holder_refusal(&fresh, caller, alive) {
+        if let Some(why) = crate::gate::lease_holder::sync_holder_refusal(&fresh, caller, alive) {
             anyhow::bail!(why);
         }
         if fresh.branch == branch {
@@ -457,31 +457,4 @@ pub(crate) fn sync_lease_branch_at(
         crate::leases::append_session_activity(root, id, role, &fresh.scope, &note)?;
         Ok(Some((old.clone(), branch.clone())))
     })
-}
-
-// trace:BUG-2912 | ai:claude
-pub(crate) fn holder_observed_alive(r: &aida_core::proc_identity::HolderRecord) -> bool {
-    matches!(r.observe(), Ok(aida_core::proc_identity::Verdict::Alive))
-}
-
-/// BUG-2912: `None` when `caller` is (a descendant of) the live recorded holder
-/// with its recorded start time. No holder record refuses (no creator_pid).
-// trace:BUG-2912 | ai:claude
-pub(crate) fn sync_holder_refusal(
-    l: &crate::SessionLease,
-    caller: u32,
-    alive: &dyn Fn(&aida_core::proc_identity::HolderRecord) -> bool,
-) -> Option<String> {
-    let record = crate::leases::lease_holder_record(l);
-    let id = record.as_ref().and_then(|r| r.identity());
-    let live = record.as_ref().is_some_and(|r| alive(r));
-    let ok = id.filter(|_| live).is_some_and(|id| {
-        let now = aida_core::proc_identity::ProcIdentity::capture(id.pid);
-        crate::agent_registry::ancestor_depth(caller, id.pid).is_some()
-            && now.is_ok_and(|now| now == *id)
-            && aida_core::pid_observer::PidObserver::current().can_observe(l.pid_namespace)
-    });
-    let pid = id.map_or("unrecorded".into(), |id| id.pid.to_string());
-    let lid = &l.id;
-    (!ok).then(|| format!("not the holder of lease {lid} (holder pid {pid}); only that session can run this; otherwise use `aida session end {lid}`"))
 }

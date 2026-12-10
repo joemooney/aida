@@ -1,6 +1,7 @@
 //! BUG-2912: only a lease's holder records its worktree's new branch.
 // trace:BUG-2912 | ai:claude
-use crate::session::{holder_observed_alive as alive, sync_lease_branch_at as sync_at};
+use crate::gate::lease_holder::holder_observed_alive as alive;
+use crate::session::sync_lease_branch_at as sync_at;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
