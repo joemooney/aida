@@ -1,7 +1,7 @@
 //! Overlay layer membership by (dev, ino): a layer inside the candidate, or the
 //! candidate inside a layer, keeps it. Layers resolve in our root and in the
 //! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains:
-//! a malformed option, or a symlink not under a proven root.
+//! a malformed option, an escape-spelled symlink, or a failed symlink proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
 use std::ffi::{CString, OsString};
@@ -29,9 +29,12 @@ impl Chain {
     }
 }
 
-/// The layer paths of an overlay's super options; `None` when there are none
-/// or any value is malformed. Each value is mountinfo-decoded first.
-pub(super) fn layers(options: &[u8]) -> Option<Vec<PathBuf>> {
+/// The layer paths of an overlay's super options, each flagged when a legacy
+/// `lowerdir=` escape spelled it; `None` when there are none or any value is
+/// malformed. Values are mountinfo-decoded first. `lowerdir+=`/`datadir+=` are
+/// literal; the kernel unescapes `upperdir=`/`workdir=` (mountinfo shows the
+/// escaped spelling), so a backslash there is doubt and retains.
+pub(super) fn layers(options: &[u8]) -> Option<Vec<(PathBuf, bool)>> {
     let mut out = Vec::new();
     for option in options.split(|&b| b == b',') {
         let legacy = option.strip_prefix(b"lowerdir=");
@@ -42,8 +45,12 @@ pub(super) fn layers(options: &[u8]) -> Option<Vec<PathBuf>> {
             continue;
         };
         let value = super::decode_mount_path(raw).into_os_string().into_vec();
+        let escaped = value.contains(&b'\\');
+        let upper = option.starts_with(b"upperdir=") || option.starts_with(b"workdir=");
         let pieces = if legacy.is_some() {
             lowerdirs(&value)?
+        } else if upper && escaped {
+            return None;
         } else {
             vec![value]
         };
@@ -52,7 +59,7 @@ pub(super) fn layers(options: &[u8]) -> Option<Vec<PathBuf>> {
             if !path.is_absolute() {
                 return None;
             }
-            out.push(path);
+            out.push((path, escaped && legacy.is_some()));
         }
     }
     (!out.is_empty()).then_some(out)
@@ -137,16 +144,28 @@ pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Chain> {
     ancestry(open_path(libc::AT_FDCWD, candidate, 0)?)
 }
 
-/// Opens `layer` with no symlink on its path; else opens the parent of its
-/// first symlink without following any, and follows the rest beneath that
-/// parent, or the nearest ancestor of it the link stays beneath. Each such
-/// root must be ours and outside the candidate.
-fn open_layer(dir: libc::c_int, base: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
+/// Opens `layer` with no symlink on its path. Else, unless an escape spelled it
+/// (its mount-time identity is unprovable), follows the link (`follow_link`);
+/// any failure there is doubt, never ENOENT, so only a plain absence is absent.
+fn open_layer(
+    dir: libc::c_int,
+    base: u64,
+    layer: &Path,
+    escaped: bool,
+    cand: &Chain,
+) -> io::Result<OwnedFd> {
     let strict = base | libc::RESOLVE_NO_SYMLINKS;
     match open_path(dir, layer, strict) {
-        Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {}
+        Err(e) if e.raw_os_error() == Some(libc::ELOOP) && !escaped => {}
         other => return other,
     }
+    follow_link(dir, strict, layer, cand).map_err(|e| io::Error::other(format!("link proof: {e}")))
+}
+
+/// Opens the parent of `layer`'s first symlink without following any, and
+/// follows the rest beneath that parent, or the nearest ancestor of it the
+/// link stays beneath. Each such root must be ours and outside the candidate.
+fn follow_link(dir: libc::c_int, strict: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
     let parts: Vec<Component> = layer.components().skip(1).collect();
     let prefix = |n: usize| Path::new("/").join(parts[..n].iter().collect::<PathBuf>());
     let mut depth = parts.len() - 1;
@@ -194,7 +213,7 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
         Ok(root) => root,
         Err(_) => return true,
     };
-    layers.iter().any(|layer| {
+    layers.iter().any(|(layer, escaped)| {
         let mut resolved = false;
         let roots = [
             Some((libc::AT_FDCWD, 0)),
@@ -202,12 +221,17 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
                 .map(|r| (r.as_raw_fd(), libc::RESOLVE_IN_ROOT)),
         ];
         for (dir, resolve) in roots.into_iter().flatten() {
-            match open_layer(dir, resolve, layer, candidate).and_then(ancestry) {
+            // Only the initial strict lookup's ENOENT is absent; a failed
+            // link proof or ancestry walk retains.
+            let chain = match open_layer(dir, resolve, layer, *escaped, candidate) {
+                Err(e) if e.raw_os_error() == Some(libc::ENOENT) => continue,
+                opened => opened.and_then(ancestry),
+            };
+            match chain {
                 Ok(chain) if chain.contains(&candidate.this) || candidate.contains(&chain.this) => {
                     return true;
                 }
                 Ok(_) => resolved = true,
-                Err(e) if matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ENOTDIR)) => {}
                 Err(_) => return true,
             }
         }
@@ -236,13 +260,14 @@ mod tests {
     #[test]
     fn layers_decode_mountinfo_escapes_before_the_overlay_grammar() {
         let legacy = b"rw,lowerdir=/a\\134:b:/c\\134\\134d::/e::/f";
-        let want = ["/a:b", "/c\\d", "/e", "/f"].map(PathBuf::from);
+        let want = ["/a:b", "/c\\d", "/e", "/f"].map(|p| (PathBuf::from(p), true));
         assert_eq!(layers(legacy).unwrap(), want, "GRAMMAR: legacy escapes");
         let additive = b"lowerdir+=/a\\134:b,upperdir=/u:v,workdir=/w,datadir+=/d\\040e";
-        let want = ["/a\\:b", "/u:v", "/w", "/d e"].map(PathBuf::from);
+        let want = ["/a\\:b", "/u:v", "/w", "/d e"].map(|p| (PathBuf::from(p), false));
         assert_eq!(layers(additive).unwrap(), want, "GRAMMAR: additive literal");
         let bad = "lowerdir= lowerdir=:/x lowerdir=/x: lowerdir=/x:::/y lowerdir=/x::/d:/r \
-            lowerdir=/x\\134 lowerdir=/a\\072b lowerdir=rel upperdir= upperdir=rel rw,xino=off";
+            lowerdir=/x\\134 lowerdir=/a\\072b lowerdir=rel upperdir= upperdir=rel rw,xino=off \
+            upperdir=/u\\134v workdir=/w\\134";
         for bad in bad.split_whitespace() {
             assert!(layers(bad.as_bytes()).is_none(), "GRAMMAR: {bad} accepted");
         }
@@ -258,14 +283,27 @@ mod tests {
         {
             std::fs::create_dir_all(t.join(dir)).unwrap();
         }
+        let pr = t.join("pr"); // a process root holding a disjoint `dang` dir
+        let lit = ["ns/lane-overlay/i\\d/lower", "ns/lane-overlay/id/sub"];
+        for dir in lit
+            .map(|d| t.join(d))
+            .into_iter()
+            .chain([pr.join(t.strip_prefix("/").unwrap()).join("dang")])
+        {
+            std::fs::create_dir_all(dir).unwrap();
+        }
         use std::os::unix::fs::symlink as link;
         link(cand.join("lower"), t.join("live")).unwrap(); // absolute, into it
         link(t.join("other"), t.join("esc")).unwrap(); // absolute, disjoint
         link("lane-overlay/id/lower", ns.join("in")).unwrap(); // relative, into it
         link("../9/diff", t.join("st/l/ID")).unwrap(); // rootless podman's short link
+        link("nowhere", t.join("dang")).unwrap(); // dangling on the host
+        link("../../../../other", cand.join("sub/up")).unwrap(); // proof root inside, disjoint end
+        link("other", t.join("s:l")).unwrap(); // reached only through an escape
         let chain = candidate_chain(&cand).unwrap();
         let inside = kernel(&cand.join("lower/x:y\\z"));
         let apart = kernel(&t.join("a:b\\c"));
+        let lo = format!("{p}/ns/lane-overlay");
         for (opts, root, keep) in [
             (format!("lowerdir={p}/live"), None, true),
             (format!("lowerdir={p}/esc"), None, true), // SYMLINK: escaping link followed
@@ -274,11 +312,14 @@ mod tests {
             (format!("lowerdir={inside}"), None, true),     // escaped colon and backslash
             (format!("lowerdir={apart}"), None, false),     // disjoint control
             (format!("lowerdir+={p}/a:b\\134c"), None, false),
-            (
-                format!("upperdir={p}/ns/lane-overlay/id/lower/x:y\\134z"),
-                None,
-                true,
-            ),
+            // The kernel unescapes these to the candidate's `id/lower`; the
+            // literal `i\d/lower` is disjoint.
+            (format!("upperdir={lo}/i\\134d/lower"), None, true),
+            (format!("workdir={lo}/i\\134d/lower"), None, true),
+            (format!("upperdir={p}/other"), None, false), // disjoint control
+            (format!("lowerdir={}", kernel(&t.join("s:l"))), None, true), // escape + link
+            (format!("lowerdir={p}/dang"), Some(&pr), true), // failed proof, not absent
+            (format!("lowerdir={lo}/id/sub/up"), None, true), // GUARD: proof root inside
             (
                 format!("lowerdir={p}/ns/lane-overlay//id/lower"),
                 None,
@@ -304,6 +345,20 @@ mod tests {
             let got = retains(&overlay(&format!("lowerdir={p}/st/l/ID")), &chain, None);
             FAIL_BENEATH.set(None);
             assert!(got, "SYMLINK: forced openat2 errno {errno} judged eligible");
+        }
+        // GUARD: owner alone decides a foreign-owned `/` whose relative link
+        // names a readable disjoint dir.
+        use std::os::unix::fs::MetadataExt;
+        let me = unsafe { libc::geteuid() };
+        let foreign = ["/lib", "/bin", "/sbin"].into_iter().find(|l| {
+            std::fs::read_link(l).is_ok_and(|t| t.is_relative()) && Path::new(l).is_dir()
+        });
+        match foreign.filter(|_| std::fs::metadata("/").is_ok_and(|m| m.uid() != me)) {
+            Some(l) => assert!(
+                retains(&overlay(&format!("lowerdir={l}")), &chain, None),
+                "GUARD: {l}"
+            ),
+            None => eprintln!("GUARD: no foreign-owned `/` with a relative link; row skipped"),
         }
     }
 }
