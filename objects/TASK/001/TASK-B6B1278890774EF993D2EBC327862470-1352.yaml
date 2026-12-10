@@ -574,6 +574,12 @@ comments:
   created_at: 2026-12-10T20:03:03.278965198Z
   modified_at: 2026-12-10T20:03:03.278965198Z
   session_id: 01a261882595
+- id: 01a2618d-7e1a-7c22-87e5-deb83fcaeffe
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3870-s1a` at head `a507fd7a38977c27ca9a8107f8dbabd51837d5d4`.'
+  created_at: 2026-12-10T20:03:12.537999305Z
+  modified_at: 2026-12-10T20:03:12.537999305Z
+  session_id: 01a2614af653
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
