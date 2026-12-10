@@ -1,5 +1,6 @@
 id: 01a261d0-f9c5-73a1-841c-cef2ae761a22
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1025
+agreed_id: STORY-3923
 title: 'Review PR-5682: [AI:claude] fix(ci): the Linux dependency install retries apt update and install together and names the packages it could not find [promotion 146] (BUG-2916)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-146`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-10T21:18:55.230167069Z
   session_id: 01a2618f-24c2-7ba2-ad5c-c0362271059f
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
+- id: 01a261d7-68be-7f82-b4d4-983aee876e4b
+  author: joe
+  timestamp: 2026-12-10T21:23:56.734162091Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:

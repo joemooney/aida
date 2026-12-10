@@ -1,5 +1,6 @@
 id: 01a261d2-b6d1-7a20-a4bd-8f518584f466
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-263
+agreed_id: STORY-3924
 title: 'Review PR-5680: [AI:claude] fix(containment): a contained launch accepts only a closed hook-command grammar, checked against every write root, and denies each hook script (Refs BUG-2911)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26198`) for branch `bug-2911-s2r`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T21:18:59.865451508Z
   session_id: 01a2619871a9
+  changes: []
+- id: 01a261d7-6adc-7661-9416-022a782028c7
+  author: joe
+  timestamp: 2026-12-10T21:23:57.276639216Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
