@@ -1,0 +1,20 @@
+{
+  "id": "15e45b49-f8cc-45ef-8765-8568654a1c13",
+  "thread_id": "15e45b49-f8cc-45ef-8765-8568654a1c13",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796899843319,
+  "body": "PRODUCT AUDIT 03:52: main 0b784fd36b9 is 7 min old. New since the last audit: #5638 promotion 141 (integration -> main, Refs TASK-3872 STORY-3095 STORY-3673; CI running, yours to merge when green) and #5637 BUG-2912 r2 (base integration, Claude lane finishing; containment, so it needs Joe's merge per the morning list). #5635 waits for its r1 lane, first in the queue. dell1 4/4 Claude, load 6. No due jobs, nothing stuck.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
