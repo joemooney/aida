@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:41:39.266518641Z
+modified_at: 2026-12-10T08:41:42.564006146Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -422,6 +422,27 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-10 01:52: brief-STORY-3095-r1.md c7245514a178 SIGNED (the one fix round for #5630; slot 4 ahead of STORY-3673; codex, AIDA_TRACK=integration, cap 80).'
   created_at: 2026-12-10T08:41:24.093365207Z
   modified_at: 2026-12-10T08:41:24.093365207Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f1d-8ee0-7303-b098-75b14a473b42
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3095):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7d26bd2cb243
+    Recorded: 2026-12-10T08:37:43.407857989+00:00
+    Findings:
+    1. AC1 requires the detector to list current-head request-changes without a rework lane. At stalled_reviews.rs:289–290, an overdue approved PR with pending, failing, or missing CI now calls pr_head_pins with ?. Given that PR, a second overdue request-changes PR without rework, and a malformed .aida/train/*.json receipt, pr_train_journal.rs:1009 returns an error and scan_open discards the whole report, including the unrelated request-changes row. Trusted main 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e skips the train read for that non-green approval and emits the request-changes row. Keep train evidence failure local to approval classification, surface an explicit diagnostic, and preserve independent request-changes rows. Cover this mixed-PR case.
+    2. AC1 requires the approved-but-not-landing list to include 'the blocking reason'. stalled_reviews.rs:45–49 treats the raw statusCheckRollup as landing policy. For example, an approved PR off train with passing required checks and only an informational Cross-platform workflow failure is reported as 'CI red' even though .aida/config.toml:106–110 and ci_gate.rs:305–355 exclude that failure from shipping. Conversely, a ci-gated PR with a green merge-hold-gate but no Build (ubuntu-latest) is labeled 'blocker unknown' after the age threshold, even though landing_policy.rs:111,492 identifies the absent required check. Classify effective gating checks, including absent required checks, or report raw CI explicitly as an observation when the actual blocker cannot be established.
+    3. AC2 says 'When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role'. At stalled_reviews.rs:284–302, an approved PR that stays draft and off train for 70 minutes is reported while CI is pending but disappears if CI turns green just before the next scheduled scan. The later green timestamp resets the age even though the draft blocker remains, so a scan at minute 60 followed by a scan at minute 80 after green at minute 70 emits no stalled-review alert for that PR. Keep the age anchored to the ongoing stall when the blocker persists and cover the transition.
+    4. The PR #5630 title ends in the completing trailer (STORY-3095) despite the unmet claimed criteria above. Change the title to end in (Refs STORY-3095) and list the remaining scope if publishing a partial closeout.
+    5. The sole PR commit at 7d26bd2cb24301ae344a5810d86ff54d5afab0ee ends in the completing trailer (STORY-3095). For a partial closeout replace that subject with one ending in (Refs STORY-3095). Appending a corrective commit leaves the completing trailer in the PR history.
+    6. Deferred follow-up for the advisor: aida show STORY-3095 reports Done. Set it back to In Progress before a partial Refs PR lands, because the BUG-2696 reconciliation path in db_reconcile.rs can complete a Done spec from a Refs landing.
+    7. Deferred follow-up for AC1 from the supplied untraced-criteria list: the diff tests sample raw CI strings and passes a train Boolean directly to stall, but has no scan fixture for a real train member or the claimed blocker precedence for draft, hold and conflict. Add scan-level cases for these branches and add the full origin criterion trace to the behavioral tests.
+    8. Deferred follow-up for AC2 from the supplied untraced-criteria list: the three requested request-changes scenarios and 59/60/61 boundaries are exercised in the diff, but the fixture passes a duration directly to scan_open. It never exercises a configured threshold through the entry point or proves that a qualifying finding makes the configured advisor route due. The BUG-2762 tests check command registration only. Add criterion-traced evidence for override and job-specific alert delivery.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T08:41:42.368746114Z
+  modified_at: 2026-12-10T08:41:42.368746114Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
