@@ -11,12 +11,12 @@ description: |-
   - AC3 (sketch AC4): a protected or config-added path is NEVER excluded.
   - AC4 (sketch AC5): the scripted replay: rebuild #4224 and #4229 from their 2026-11-17 heads on that day's main with the offline build harness, and record the result on STORY-2894 (a manual check; needs the historical refs).
   - Fold-ins (S1 #4808 deferred p3s, if they fit in 300 lines; otherwise comment them): repair-generated.py with_baseline's scratch repo has no objects; the out-of-outputs refusal is only on stderr/PR body (the sketch §4 advisor mail is not implemented).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-10T22:00:33.069327094Z
+modified_at: 2026-12-10T22:00:41.152329453Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -141,6 +141,13 @@ comments:
   modified_at: 2026-12-10T22:00:33.069327094Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261f9-0bc0-7cb0-800b-d6f7cff2554a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: AC5 explicitly includes docs/showcase/*.html, while signed sketch Q3 and the host registry keep library.html and rendered guide pages outside train authority. FAST cannot promise train repair of those pages under the current registered-output rollback rule. CLI help also requires a base-trusted generator over changed CLI sources; the current pin_generators accepts only regular files and the cli-help entry lists a source directory.. No triage reason was given.'
+  created_at: 2026-12-10T22:00:41.152320869Z
+  modified_at: 2026-12-10T22:00:41.152320869Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
@@ -168,6 +175,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261f9-0bc0-7cb0-800b-d6ed9a407652
+  author: joe
+  timestamp: 2026-12-10T22:00:41.152292566Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358
   branch: main
@@ -175,9 +191,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c582e32a653
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: AC5 explicitly includes docs/showcase/*.html, while signed sketch Q3 and the host registry keep library.html and rendered guide pages outside train authority. FAST cannot promise train repair of those pages under the current registered-output rollback rule. CLI help also requires a base-trusted generator over changed CLI sources; the current pin_generators accepts only regular files and the cli-help entry lists a source directory.
-  lean: Keep HTML strict pending an explicit registry and train-authority decision. Split E1 showcase-search from CLI help and define the trusted help generation boundary before enabling its cargo command.
-  raised_by: implementer
-  raised_at: 2026-11-29T17:58:14.374297369Z
