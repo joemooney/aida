@@ -8,11 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T12:26:13.581776912Z
+modified_at: 2026-12-10T12:36:42.371116169Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
 - deferred-comment:finding-hash:224ec4ee
+- deferred-comment:finding-hash:28784b5a
 - deferred-comment:finding-hash:2e687cf3
 - deferred-comment:finding-hash:386e144f
 - deferred-comment:finding-hash:47d32abe
@@ -907,6 +908,18 @@ comments:
   created_at: 2026-12-10T12:26:13.581772145Z
   modified_at: 2026-12-10T12:26:13.581772145Z
   session_id: 01a25fbc198b
+- id: 01a25ff4-b503-7ab0-8f27-b3338d336464
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28784b5a
+
+    from-review:PR-5642
+    Reviewed sha: 973d00d88ea37223e476901619acb684178a9f06
+
+    Deferred follow-up on TASK-3793. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:247–263, 380–402 — Add a behavioral row for an initial lookup that succeeds but whose ancestry walk fails, while the other root resolves a disjoint directory. The dangling-link and forced openat2 rows fail before ancestry. A wrong-kind host endpoint and a disjoint process-root directory would distinguish failure of the walk from plain absence. The changed source retains correctly. The existing suite does not independently exercise this part of the earlier TASK-3793 coverage follow-up.
+  created_at: 2026-12-10T12:36:42.371112336Z
+  modified_at: 2026-12-10T12:36:42.371112336Z
+  session_id: 01a25ff0fb2b
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
