@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T03:45:12.765432634Z
+modified_at: 2026-12-10T04:22:30.941499632Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1821,6 +1821,24 @@ comments:
   modified_at: 2026-12-10T03:10:13.031042776Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e30-436e-7d60-93ee-914031d4c326
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ca66f179319c9ae66a760db641fa63c981d88c0a plus the 79 pending changed lines for the host commit on task-4367-s1b1.
+
+    - AC1: [evidence: behavioral-test] The binary fixture at aida-cli/tests/landing_repository_preflight.rs:161 proves exit 78 for a selected code repository that disagrees with a separately configured store. It covers both store_path and AIDA_STORE and retains the legacy preview control with an unconfigured .aida-store. The environment override case verifies the code checkout is byte-for-byte unchanged.
+    - AC2: [evidence: behavioral-test] The linked checkout's different index is refused in the binary fixture at aida-cli/tests/landing_repository_preflight.rs:139. The passing dispatch fixture at aida-cli-lib/src/tests/bug2406_train_tests.rs:2727 enters preflight with a matching selector, dispatches through the registered handler, and reaches a stalled CI prediction read within the armed deadline.
+    - AC3: [evidence: behavioral-test] The integration and dispatch fixtures use real Git in private worktrees. The prediction fixture controls the GitHub API response locally.
+
+    I checked the configured store routes from the main root, invocation root, and process environment. All discovered stores enter the existing canonical path and Git identity checks. A duplicate canonical path is checked once. The extra .aida-store attachment search stays restricted to live trains. The runnable tests cover missing store configuration, both configured store sources, matching and differing linked checkout selectors, and a stalled prediction after startup. The advisor deferred findings 2, 4, and 5.
+
+    All six integration tests, 83 library tests, 11 focused train-check tests, 56 standalone CI guard tests, and 48 FAST gates passed. Job j20261210T041359047-2-0 failed both intended mutation checks. The blanket preview skip returned exit 0 in place of exit 78. Dropping the production deadline handoff let the prediction run for 15.58 seconds. The working diff was restored byte-for-byte after the launcher froze the mutated tree.
+  created_at: 2026-12-10T04:22:30.941499632Z
+  modified_at: 2026-12-10T04:22:30.941499632Z
+  session_id: 01a25e0db8d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
