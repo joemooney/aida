@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T07:28:40.989959773Z
+modified_at: 2026-12-10T07:31:50.935769068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2084,6 +2084,69 @@ comments:
   content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T07:28:40.989946521Z
   modified_at: 2026-12-10T07:28:40.989946521Z
+- id: 01a25edd-9ae8-7ff2-81d3-9a5f9ff897ec
+  author: joe
+  content: |-
+    (product seat claude-product-20 #52, 2026-12-10 00:36 MST) DESIGN SKETCH BUG-2868 s7c v2 (merge-only session end), for the ADVISOR RULING 2026-12-10 00:33 MST. Text only. Line numbers refer to the retained branch bug-2868-s7c-merge-kept @58b177b8513; main is bc2368a87c6.
+
+    PROBLEM
+    #5625 ends a merge-only seat (clone kept; lease and grant released), but it had three faults.
+    (1) Remote coverage came from tracking refs. merge_only_remote_missing (session_end.rs:2785) calls remote_missing_commits, which sets the `--remotes` path (seat_clone.rs:1893). From there, main_reachable_commits_via subtracts main's refs/remotes (sc.rs:2845) and the clone script subtracts the clone's own `--not --remotes` (sc.rs:1928). origin is read only when the first count is not 0 (sc.rs:1995). A stale origin/feat at a force-pushed parent P therefore counts as covering P.
+    (2) recheck_merge_only_end (se.rs:2789) probes cleanliness first, then makes the slow remote read, then runs the proof. The proof hashes refs but not status. An edit made during the remote read is missed. The final call (se.rs:2099) also runs before the punt record and the activity merge, not just before the release (se.rs:2156-2169).
+    (3) No test kills a mutation of any check in the final recheck.
+
+    DESIGN (seat_clone.rs plus session_end.rs only; nothing under gate/, and no grant, lease, mandate or transport code changes)
+    D1. Coverage comes only from a fresh ls-remote. A new `fresh_origin_heads(main) -> Result<Vec<String>>` wraps the existing `origin_head_oids` (sc.rs:2649: host git in main, bounded, no prompts, its 5,000-tip cap). Empty output means failure, timeout, overflow or cap, and it returns Err. Nothing reads refs/remotes, in main or in the clone, and there is no fallback to them.
+    D2. One sandboxed call evaluates everything. MERGE_ONLY_PROOF (sc.rs:1659) takes the fresh OIDs as extra args, after the branch name. After its current checks it adds:
+      a. `status -z --untracked-files=all --ignore-submodules=none` must be empty. Otherwise it exits 1.
+      b. present = the fresh OIDs that `cat-file --batch-check` sees as commits. The clone sees main's objects through alternates (sc.rs:867). Absent OIDs are dropped, which can only grow the missing set.
+      c. missing = `rev-list HEAD <every non-refs/remotes ref tip> --not <present>`. Stash refs and refs/replace are already refused.
+      d. The snapshot hash covers the non-remote refs (as today) plus `symbolic-ref HEAD`, HEAD and the status bytes.
+      The output is M T P1 P2 snapshot, then the missing list. `merge_only_proof` takes `&[String]` heads and returns `(ids [String;5], missing Vec<String>)`.
+    D3. Each decision point does its own fresh read, and the order is fixed. A new `check_merge_only(main, lease, expect: Option<&ids>, stage) -> Result<MergeOutcome>` in session_end.rs replaces both merge_only_remote_missing and recheck_merge_only_end. It runs:
+      1. heads = fresh_origin_heads(main)?. This is the remote read and the only slow step.
+      2. session_end_test_pause(stage). A test hook only, compiled out of release builds.
+      3. One merge_only_proof(main, lease, &heads) call. It reads status, HEAD, refs, tree and coverage in one process, after the read.
+      4. The result must have ids == expect, when expect is given. missing == [M] gives Unpushed. missing == [] gives Published (M reached origin during the end). Anything else is Err ("snapshot changed or could not be verified"). The clone, lease and grant are untouched.
+      It is used at three points:
+      - the initial decision (se.rs:1226), with expect None;
+      - before teardown (se.rs:1726), with expect Some;
+      - FINAL: moved from se.rs:2099 to after the `kept` bail and before record_session_end_unshipped_work (~se.rs:2141), with expect Some.
+      Between the final check and the grant revoke and lease unlink, only two steps run: the punt-ledger append and the activity merge. Both are bounded local writes under .aida/. Neither makes a network call, runs git in the clone or sleeps.
+    D4. Fail closed. Any Err from a sandbox call, ls-remote, parsing or a missing clone keeps the clone, lease and grant, with today's refusal text. A clone that is missing at the final check fails step 3. This also covers the Unknown-treated-as-Kept case from finding 6a64fe16.
+    D5. Finding 58040c48 is folded in, at about 8 lines. report_merge_only_end (se.rs:2805) takes the final MergeOutcome. Unpushed prints today's line. Published prints "ended; seat clone X kept deliberately: its automatic merge M reached origin during the end". The note gets `published = true|false` and is written only from the final check's verified ids.
+
+    FORKS FOR THE ADVISOR
+    A. Order or lock: I recommend the order in D3. No existing lock stops a writer that isn't AIDA. The per-seat flock and the s7 GC lock only exclude AIDA processes. The clone is always kept, so the residual window can at worst release a lease over a kept clone. s7a re-proves that clone from scratch before deleting anything. Alternative: a quarantine rename of the clone around steps 1-5. That changes the lease and worktree_path invariants and costs about 60 more lines.
+    B. ls-remote or a private fetch: I recommend ls-remote. It writes nothing and reuses the existing reader. Its limit: when origin's main has moved past what the host has fetched, P_main cannot be proved covered, so the end refuses, which is today's behaviour. The alternative is `fetch --no-tags --no-write-fetch-head origin +refs/heads/*:refs/aida-verify/<nonce>/*` in main, with the refs deleted afterwards. That removes the limit, but it writes main's refs and adds a store-writers entry.
+    C. Advertised refs: I recommend refs/heads only. Counting refs/pull/*/head (as origin_gc_oids does) would accept a parent whose branch was deleted after the PR. I'd leave that to s7a.
+
+    TESTS (cases added to bug_2868_s7c_session_end_keeps_merge_only_clone, task_2053_seat_clone_lifecycle_tests.rs:18; each refusal asserts the clone, base pin, cargo target, lease and unrevoked grant are kept, and no note is written)
+    - stale-parent: push feat at P_old, then fetch in the host and the clone. Force-push origin feat to an unrelated commit from a scratch clone. Merge P_old with main. Expected: refused at the initial check.
+    - forced-during-end: pause at before-teardown and force-push origin feat away from P1. Expected: the fresh read refuses (pre-teardown or final).
+    - edit-during-read: pause at "merge-only-final-read" (step 2 of the final check) and write an untracked file. Expected: refused.
+    - ref-during-read: same pause, `update-ref refs/heads/side P2`, a covered commit, so only the snapshot catches it. Expected: refused.
+    - no-origin: point origin's URL at a missing path before the end. Expected: refused.
+    - The existing detached case moves to the final-read pause. The existing published case also asserts the D5 line and `published = true`.
+
+    MUST-FAILS (one per check in the final path; each must turn a listed case red)
+    MF1 Subtract `--remotes` (or the clone's tracking refs) instead of present: stale-parent.
+    MF2 The final check reuses the initial heads instead of a fresh read: forced-during-end.
+    MF3 An empty or failed ls-remote counts as covered: no-origin.
+    MF4 Swap steps 1 and 3, so the snapshot comes before the read: edit-during-read.
+    MF5 Drop the status test (D2a): edit-during-read.
+    MF6 Drop the ids == expect comparison: ref-during-read.
+    MF7 Drop the symbolic-ref HEAD check: detached.
+    MF8 Drop the merge-tree == T check: modified-tree.
+    MF9 Accept a missing set other than [M] or []: stale-parent (missing = [P_old, M]).
+    MF10 Report Unpushed after publication: published.
+
+    OUT OF SCOPE
+    s7a offline GC (still waits). Raising the 45 s limit. Origin moving after the final read (main's guard has the same property). The other deferred findings on BUG-2868. Expected size: about 200 changed lines in all. That is #5625's net diff (seat_clone.rs, session_end.rs, store-writers.toml), reworked by about 70 source lines, plus about 60 test lines. The lane starts a fresh branch from main and takes #5625's code and test fixture as its base. Claude lane, cap ~200.
+  created_at: 2026-12-10T07:31:50.935769068Z
+  modified_at: 2026-12-10T07:31:50.935769068Z
+  session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
