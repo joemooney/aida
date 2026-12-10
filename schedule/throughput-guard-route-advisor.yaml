@@ -5,3 +5,10 @@ last_by:
   session: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #5647 is approved at ac728668 and has not landed for 28 min (approved at ac7286684929) -> land #5647 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #5648 is approved at 3eaacbbe and has not landed for 30 min (approved at 3eaacbbe57ea) -> land #5648 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-10T14:02:54.843258674Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-10T14:02:54Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5647 is approved at ac728668 and has not landed for 28 min (approved at ac7286684929) -> land #5647 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #5648 is approved at 3eaacbbe and has not landed for 30 min (approved at 3eaacbbe57ea) -> land #5648 (the reconciler shows BLOCKED: wait)'
