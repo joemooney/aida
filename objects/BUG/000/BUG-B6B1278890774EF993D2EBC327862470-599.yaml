@@ -8,11 +8,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-06T01:31:40.127037802Z
+modified_at: 2026-12-10T22:04:58.108831555Z
 req_type: Bug
 tags:
 - lanes
 - test-infra
+comments:
+- id: 01a261fc-f84d-7e23-9692-7fd43307e38f
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: not decided. Several agent_launch changes have landed since, and CI starts each test in its own process. Run the batch once on dell1; close it or isolate what still fails.'
+  created_at: 2026-12-10T22:04:58.108831555Z
+  modified_at: 2026-12-10T22:04:58.108831555Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
