@@ -21,12 +21,12 @@ description: |
   - AC1: the fast-compile job builds with line tables only, and a CI guard fails if that setting is removed.
   - AC2: when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.
   One green run does not prove AC1 fixed the stall, because the failure is intermittent. Compare the cancellation rate over the following days.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T09:43:10.435381217Z
+modified_at: 2026-12-10T10:07:45.289775996Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -421,6 +421,12 @@ comments:
   modified_at: 2026-12-10T09:43:10.435381131Z
   session_id: 01a25f4ce27b
   harness_version: codex-cli 0.167.0
+- id: 01a25f6c-5689-79e0-8e23-6e1a45a7fe3f
+  author: aida-publication-done
+  content: Implementer push 2d67169d1e48 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T10:07:45.289775411Z
+  modified_at: 2026-12-10T10:07:45.289775411Z
+  session_id: 01a25f4ce27b
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
@@ -551,6 +557,14 @@ history:
   session_id: 01a25f4ce27b
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a25f6c-5689-79e0-8e23-6e0624362bdc
+  author: aida-publication-done
+  timestamp: 2026-12-10T10:07:45.289773544Z
+  session_id: 01a25f4ce27b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
