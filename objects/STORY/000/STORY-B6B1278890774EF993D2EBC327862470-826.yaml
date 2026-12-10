@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: AIDA ships a "stalled review" detector (an `aida doctor` check, plus an advisor-loop or night-shift job) that lists open PRs whose latest verdict is request-changes AT THEIR CURRENT HEAD with no rework lane running or queued for the spec, with the PR, spec, verdict age and finding counts; and an "approved but not landing" list (approved at head, not on a train, with the blocking reason).
   - AC2: When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role, not silently. Tests: a stalled CR is reported; one with a queued rework is not; a re-pushed head clears it.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T09:39:16.387269699Z
+modified_at: 2026-12-10T09:50:54.685478942Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -451,13 +451,15 @@ comments:
     ## Implementer self-review
     Reviewed HEAD: c037df34ae0b7bc923472f197641622ab0556480 and the pending working-tree delta. Compared the origin/main merge-base diff and the integration-relative PR diff. The pending delta changes 51 lines in two files.
 
-    AC1: [evidence: behavioral-test] The signed slice addresses finding 1. The mixed fixture at aida-cli-lib/src/tests/stalled_reviews_tests.rs:189 exercises the actual train-journal reader and pinned verdict ledgers. With the original question-mark propagation, the scan panicked on EOF while parsing the malformed receipt and returned no rows (job j20261210T092237990-2-0, rc=101). With the match at aida-cli-lib/src/stalled_reviews.rs:291, the fixture checks the approval's unknown train-pin diagnostic and the independent current-head request-changes row. All four STORY-3095 tests passed (job j20261210T093235833-2-0, rc=0).
+    AC1: [evidence: behavioral-test] The signed slice addresses finding 1. The mixed fixture at aida-cli-lib/src/tests/stalled_reviews_tests.rs:189 exercises the real train-journal reader and the scoped verdict ledgers. With the original question-mark propagation, the scan returned EOF while parsing the malformed receipt, which failed the fixture before it could inspect either row (job j20261210T092237990-2-0, rc=101). With the match at aida-cli-lib/src/stalled_reviews.rs:291, the fixture checks the approval's unknown train-pin diagnostic and the independent current-head request-changes row. All four STORY-3095 tests passed (job j20261210T093235833-2-0, rc=0).
 
-    The scanner keeps existing head normalization and verdict routing. Malformed JSON exercises the real parse error. No-pin approvals and mixed verdicts exercise independent PR classification. A train read failure reports unknown and grants no authority over landing. No existing test assertions were weakened. Formatting, structural test discovery and the 387-test ratchet manifest check passed.
+    The scanner keeps existing head normalization and verdict routing. Malformed JSON exercises the real parse error. No-pin approvals and mixed verdicts exercise independent PR classification. A train read failure reports unknown and grants no landing authority. Existing test assertions are intact.
 
-    The signed scope defers effective CI policy, draft stall age, scan-level train and blocker precedence cases, and AC2 threshold override and advisor-route delivery evidence. The canonical spec was In Progress before the publication handoff. Native publication appends a commit, so findings 4 and 5 require a host history rewrite and matching PR title. The host must retain the launcher integration merge and fold the pending delta into the replacement Refs commit for PR 5630.
+    All required gates passed on the pending tree. Formatting and git diff checks were clean. The structural suite passed 7 tests. The ratchet manifest matched 387 tests. The gate-path and registry job passed 80 tests, the shared CI guard job passed 56 tests, and make check-ci-fast passed 48 gates. The lane runner reported a stale seed overlay, and all required jobs exited 0.
+
+    The signed scope defers effective CI policy, persistent draft stall age, scan-level train and blocker precedence cases, and AC2 threshold override and advisor-route delivery evidence. The canonical spec was In Progress before the publication handoff. Native publication appends a commit, so findings 4 and 5 require a host history rewrite and matching PR title. The host must retain the launcher integration merge and fold the pending delta into the replacement Refs commit for PR 5630.
   created_at: 2026-12-10T09:39:16.387269699Z
-  modified_at: 2026-12-10T09:39:16.387269699Z
+  modified_at: 2026-12-10T09:50:46.050126537Z
   session_id: 01a25f41f88b
   harness_version: codex-cli 0.167.0
 history:
@@ -626,6 +628,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25f5c-d0d8-7bd1-a80b-977aa325ee6d
+  author: dirtlab
+  timestamp: 2026-12-10T09:50:48.024890815Z
+  session_id: 01a25f41f88b
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a25f5c-eb36-7c91-b32b-606b3c24108b
+  author: dirtlab
+  timestamp: 2026-12-10T09:50:54.774207730Z
+  session_id: 01a25f41f88b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -634,3 +651,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
+attention_reason:
+  category: other
+  detail: Manual publication gate for review findings 4 and 5 on PR 5630. Native Git metadata is read-only, and the automatic host publisher appends commits. The signed brief requires the host to fold the tested working-tree delta into a replacement for 7d26bd2cb243, retain the launcher integration merge, force-push story-3095-closeout with a lease, and give the replacement commit and existing PR title a (Refs STORY-3095) suffix. Finding 1 is implemented and all required gates passed. Restore the spec to In Progress before the partial PR lands.
+  raised_by: implementer
+  raised_at: 2026-12-10T09:50:54.685478942Z
