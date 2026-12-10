@@ -1687,10 +1687,11 @@ printf '%s %s\n%s\n' "$commit" "$snapshot" "$missing"
 /// `heads` (a fresh read of origin) do not cover. trace:BUG-2868 | ai:claude
 pub(crate) fn merge_only_proof(
     main: &Path,
-    seat: &SessionLease,
+    clone: &Path,
+    branch: &str,
     heads: &[String],
 ) -> Option<([String; 5], Vec<String>)> {
-    let branch = format!("refs/heads/{}", seat.branch);
+    let branch = format!("refs/heads/{branch}");
     let fixed = [
         "-c",
         MERGE_ONLY_PROOF,
@@ -1703,15 +1704,7 @@ pub(crate) fn merge_only_proof(
         .chain(heads.iter().map(String::as_str))
         .map(std::ffi::OsStr::new)
         .collect();
-    let bytes = run_sandboxed_until(
-        &seat.worktree_path,
-        main,
-        "sh",
-        &args,
-        512,
-        ship_cleanup_cap(None),
-    )
-    .ok()?;
+    let bytes = run_sandboxed_until(clone, main, "sh", &args, 512, ship_cleanup_cap(None)).ok()?;
     let mut ids: Vec<String> = String::from_utf8(bytes)
         .ok()?
         .split_whitespace()
