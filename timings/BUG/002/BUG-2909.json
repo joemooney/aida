@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2909",
+  "publishes": [
+    {
+      "at": "2026-12-10T14:33:12.203188469Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T02:53:44.693781992Z",
+      "spec": "BUG-2909",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "11 changes are open and the limit is 10; BUG-2909 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-10T14:33:11.983165260Z",
+      "spec": "BUG-2909",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5f6fbdae3df8382d3af1efb91f23e7078f38aaa1",
+        "pr": 5594,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
