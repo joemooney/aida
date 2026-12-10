@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T11:20:33.283462172Z
+modified_at: 2026-12-10T11:30:23.127107802Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -24,6 +24,8 @@ tags:
 - deferred-comment:finding-hash:9f3dc075
 - deferred-comment:finding-hash:d4d40870
 - deferred-comment:finding-hash:d72833e0
+- deferred-comment:finding-hash:d890e21f
+- deferred-comment:finding-hash:fafb565a
 - mailbox
 - track:integration
 relationships:
@@ -407,6 +409,30 @@ comments:
   modified_at: 2026-12-10T11:20:33.283462172Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fb7-fd17-7931-b50a-f60f41ac20d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d890e21f
+
+    from-review:PR-5633
+    Reviewed sha: 73bdd0bcf97b32d4c7823d00215c79f597cf2688
+
+    Follow-up (test gap, display code, not gate/authority): the MCP send_message path now stamps from_vendor via resolve_mail_sender_vendor_in (aida-mcp/src/mcp.rs:3117), but no test sends through MCP and asserts the stored from_vendor. The new display sanitizer in format_mailbox_line (aida-cli-lib/src/mailbox_root.rs:288-301) also has no negative test: a seat containing '[' or ']' or a control character should fall back to role, and an unsafe vendor should be omitted. Add an MCP send fixture and a sanitizer test.
+  created_at: 2026-12-10T11:30:23.127068324Z
+  modified_at: 2026-12-10T11:30:23.127068324Z
+  session_id: 01a25fb5f3d8
+- id: 01a25fb7-fd17-7931-b50a-f61e583ff60b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fafb565a
+
+    from-review:PR-5633
+    Reviewed sha: 73bdd0bcf97b32d4c7823d00215c79f597cf2688
+
+    Follow-up (mixed-version edge, unverified): sync verification at aida-core/src/mailbox_logical.rs:2843 reconciles only from_session before requiring canonical_message == observed.message. Scenario: a canonical replica republished by an older binary (which drops the unknown from_vendor field) is compared with a local copy that carries from_vendor; the exact comparison would then report CorruptMessage. This is the same pattern from_role and from_seat already have, so main has the same exposure for those fields. Decide whether display-only from_vendor should be reconciled there the way merge_metadata already treats it (mailbox_logical.rs:2948).
+  created_at: 2026-12-10T11:30:23.127106773Z
+  modified_at: 2026-12-10T11:30:23.127106773Z
+  session_id: 01a25fb5f3d8
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
