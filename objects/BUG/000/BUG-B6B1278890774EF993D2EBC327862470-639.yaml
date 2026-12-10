@@ -24,12 +24,12 @@ description: |
 
   ## Not part of this
   Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T08:25:11.849656784Z
+modified_at: 2026-12-10T08:29:45.437609866Z
 req_type: Bug
 tags:
 - codex
@@ -419,6 +419,13 @@ history:
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a25f12-9e5d-71c3-9fe5-bdd26205e49f
+  author: aida-session-start
+  timestamp: 2026-12-10T08:29:45.437607759Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
