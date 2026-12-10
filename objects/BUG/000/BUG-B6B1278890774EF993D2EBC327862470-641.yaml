@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T11:11:18.082964644Z
+modified_at: 2026-12-10T11:12:21.188227030Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -448,6 +448,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 04:25 MST, SUPERSEDES the 04:20 ruling: F2 CONFIRMED by reading main. leases.rs:457-460 and session_start.rs:3721 record holder_record = HolderRecord::capture(nearest_claude_ancestor_pid), and aida-core proc_identity.rs:505 HolderRecord::capture refuses any pid != std::process::id(). So a harness-registered lease always carries a refused record and sync_holder_refusal (gate/lease_holder.rs on #5637) refuses every caller: the command cannot fix the reported case. Under the 12-06 rule (land, shrink or close), #5637 CLOSES with branch bug-2912-sync-branch kept; no fix round. RE-SCOPE (slice s3, Claude, integration track, gate-adjacent so SKETCH FIRST, advisor signs before code): checker-side fix, no new holder command. The reviewer-pickup branch-conflict check reads the leased worktree''s CURRENT HEAD (git -C <lease worktree_path> symbolic-ref HEAD, full ref) and treats the lease as not holding branch B only when no checkout is on B AND B''s local tip is on its upstream (unpublished tip = keep the conflict, fail closed; this answers F1). Carry over: F6 (full ref), F8-style fail-closed tests. Reuse #5637''s tests and the integration seat''s format-json audit patch only if the command surface still changes (it should not). Queue position: after TASK-3793 S1b-1''''.'
   created_at: 2026-12-10T11:11:18.082964644Z
   modified_at: 2026-12-10T11:11:18.082964644Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25fa7-7b7e-7b41-8dc4-db726e554c4e
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 04:35 MST: s3 design signed in brief .aida/tmp/brief-BUG-2912-s3.md 816b024e08b1 (both hosts). The helper lease_holds_branch(lease, branch) reads the worktree''s full HEAD ref; a missing or detached worktree falls back to the recorded branch; a recorded branch the worktree has left still holds only if its local tip is unpublished; any git error fails closed. It is applied at preflight_review_source_leases and review_branch_conflicts only. No gate/ or holder changes. Claude implementation lane on the integration track; codex review from the cross-vendor reserve.'
+  created_at: 2026-12-10T11:12:21.188227030Z
+  modified_at: 2026-12-10T11:12:21.188227030Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
