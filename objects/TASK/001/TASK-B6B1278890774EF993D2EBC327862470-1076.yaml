@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1076
 agreed_id: TASK-3793
 title: 'worktree gc: delete orphaned target and lane-overlay build outputs safely'
 description: 'Deferred from PR-4062 (BUG-2587), where target cleanup was made report-only on 2026-11-14. Before deletion is enabled: (1) detect live users of an overlay through active overlay mounts or validated runner/mount ownership, fail closed on unreadable evidence, test a surviving-overlay-user case (seat_target_overlay.rs mounts at the seat target profile, so cwd/fd prefix matching misses them); (2) validate the sessions inventory directory itself (dangling symlink = unknown ownership); (3) bytes_until must not turn PermissionDenied on a populated directory into a complete size. Plus the canonicalized-root and symlink-parent guards already on the PR.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-15 02:22:46.795699+00:00
-modified_at: 2026-12-10 07:37:52.604377+00:00
+created_at: 2026-11-15T02:22:46.795699Z
+modified_at: 2026-12-10T07:39:11.187109335Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -49,827 +49,746 @@ comments:
 - id: 01a1e0f7-4535-7f41-8f51-c12556a30f70
   author: joe
   content: 'Advisor 13:50: APPROVED (product seat burndown batch, rank 12: orphaned target/overlay deletion, after TASK-3121; track integration).'
-  created_at: 2026-11-15 20:47:43.925053+00:00
-  modified_at: 2026-11-15 20:47:43.925053+00:00
+  created_at: 2026-11-15T20:47:43.925053Z
+  modified_at: 2026-11-15T20:47:43.925053Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
 - id: 01a22735-6cda-7b63-987c-89c7cdd28892
   author: joe
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
-  created_at: 2026-11-29 12:09:02.426922+00:00
-  modified_at: 2026-11-29 12:09:02.426922+00:00
+  created_at: 2026-11-29T12:09:02.426922Z
+  modified_at: 2026-11-29T12:09:02.426922Z
 - id: 01a25aea-3630-75c1-be38-f2df6900b91f
   author: joe
   content: 'INTEGRATION TRIAGE 2026-12-09 06:20 MST (main bfaab2084fa): needs a sketch (advisor signoff before code). Target/overlay cleanup is still report-only on main. The sketch must say how a live overlay user is detected, that doubt keeps the overlay, and how deletion stays inside target/. Disk growth is about 47 GiB/day. Next after BUG-2885 (advisor 06:22).'
-  created_at: 2026-12-09 13:07:08.258303+00:00
-  modified_at: 2026-12-09 13:07:08.258303+00:00
+  created_at: 2026-12-09T13:07:08.258303Z
+  modified_at: 2026-12-09T13:07:08.258303Z
   session_id: 01a25a5c-56f4-7981-9b30-d710d490d464
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25af2-1209-7f93-b78a-92e40d141ad0
   author: joe
-  content: "SKETCH FOR SIGNOFF (integration seat, 2026-12-09 06:55 MST, main 07fb49ea987). No code yet.\n\n## What main already does\nEnded lane overlays (`target/lane-overlay/<session>`) are already removable (BUG-2651/2681/2684): lease proven absent (NotFound only), 6 h grace for names that are not a session ID, strict holder scan, mount scan of every visible mount namespace including lowerdir/upperdir/workdir (this covers the overlay mounted at the seat target profile), CleanupRoot::pin on every ancestor, parent == target/lane-overlay, dir identity re-checked before and after the re-verdict. The sessions inventory directory is validated: a dangling link or a non-directory makes the scan partial, with a test. `aida doctor` disk floor and `aida worktree gc --apply` both use this path.\n\n## Why nothing is freed (measured 06:40 on dell1, report-only `aida worktree gc --json`)\n`target/lane-overlay` = 510 GiB, 219 overlays. Every lane-overlay row: \"could not check worktree ... for live processes:\
-    \ could not read cwd of pid 1707 (Permission denied)\". pid 1707 = `systemd --user`. Other same-uid processes the kernel will not let us inspect: `(sd-pam)`, the `sshd` session process of every ssh login, `ssh-agent` (iMac), speech-dispatcher's `sd_espeak-ng-mb`. systemd holds CAP_WAKE_ALARM; the others are non-dumpable. The strict scan (`worktree_holders::unreadable`) skips another user's process but turns a same-uid EACCES into \"holder unknown\", so one such process keeps every overlay on the host. The iMac has the same processes (pid 1985). The mount scan passes for all of them (mountinfo is readable, and the EINVAL case is already skipped).\n\n## Proposal, 3 slices, each <=200 lines incl. tests\nS1 (the 510 GiB). In the strict cache-removal scan only (not worktree removal): a same-uid process whose /proc links fail with EACCES although `/proc/<pid>/status` is readable and shows our uid is treated like another user's process: skipped. The kernel refuses because the process changed\
-    \ credentials or declared itself non-dumpable; a lane's processes (launcher, cargo, rustc, vendor CLI) are plain children with no privilege change, so the scan can still read them. Unchanged: any other read error = holder unknown = keep; a visible holder = keep; mount scan strict; lease must be proven absent; identity re-check before removal. Tests: a real non-dumpable child (prctl(PR_SET_DUMPABLE, 0)) outside the overlay no longer keeps an ended overlay; a dumpable child with cwd inside still keeps it; an unreadable status file still keeps it. Must-fail by source mutation.\n  Residual risk, stated: a non-dumpable program started by a lane with its cwd or an open file inside that lane's overlay, still running after the lane's lease is gone. ssh-agent/gpg-agent chdir to / when they start. I accept this. The alternative (allow-listing processes by cgroup or name) still blocks on every new sshd session, which happens every minute on dell1.\nS2. `bytes_until`: PermissionDenied on a directory\
-    \ counts as a complete size only for the empty mode-000 overlay scratch dir (`work/work`, link count 2). Any other unreadable directory makes the row's bytes incomplete (`bytes_complete=false`), as for budget exhaustion.\nS3. Seat targets (`target/worktrees/<checkout>`, report-only today; iMac has 4, 88 GiB, incl. task-019-publish 57 GiB): removable when the checkout is in neither `git worktree list` nor any lease, the seat path is absent (NotFound), older than TARGET_GRACE, and the strict holder and mount scans pass. Removal confined like overlays: pin target/worktrees, parent == that root, identity re-check, re-verdict immediately before `remove_any`.\n\nOut of scope, noted only: 390 seat clones on dell1 (42 GiB) are kept for \"missing host seat pin\". Separate cause, not build output.\n\nOrder: S1 first (frees ~500 GiB on dell1 at the next floor sweep), then S2, then S3. Integration track, (Refs TASK-3793) until S3.\n"
-  created_at: 2026-12-09 13:15:43.281035+00:00
-  modified_at: 2026-12-09 13:15:43.281035+00:00
+  content: |
+    SKETCH FOR SIGNOFF (integration seat, 2026-12-09 06:55 MST, main 07fb49ea987). No code yet.
+
+    ## What main already does
+    Ended lane overlays (`target/lane-overlay/<session>`) are already removable (BUG-2651/2681/2684): lease proven absent (NotFound only), 6 h grace for names that are not a session ID, strict holder scan, mount scan of every visible mount namespace including lowerdir/upperdir/workdir (this covers the overlay mounted at the seat target profile), CleanupRoot::pin on every ancestor, parent == target/lane-overlay, dir identity re-checked before and after the re-verdict. The sessions inventory directory is validated: a dangling link or a non-directory makes the scan partial, with a test. `aida doctor` disk floor and `aida worktree gc --apply` both use this path.
+
+    ## Why nothing is freed (measured 06:40 on dell1, report-only `aida worktree gc --json`)
+    `target/lane-overlay` = 510 GiB, 219 overlays. Every lane-overlay row: "could not check worktree ... for live processes: could not read cwd of pid 1707 (Permission denied)". pid 1707 = `systemd --user`. Other same-uid processes the kernel will not let us inspect: `(sd-pam)`, the `sshd` session process of every ssh login, `ssh-agent` (iMac), speech-dispatcher's `sd_espeak-ng-mb`. systemd holds CAP_WAKE_ALARM; the others are non-dumpable. The strict scan (`worktree_holders::unreadable`) skips another user's process but turns a same-uid EACCES into "holder unknown", so one such process keeps every overlay on the host. The iMac has the same processes (pid 1985). The mount scan passes for all of them (mountinfo is readable, and the EINVAL case is already skipped).
+
+    ## Proposal, 3 slices, each <=200 lines incl. tests
+    S1 (the 510 GiB). In the strict cache-removal scan only (not worktree removal): a same-uid process whose /proc links fail with EACCES although `/proc/<pid>/status` is readable and shows our uid is treated like another user's process: skipped. The kernel refuses because the process changed credentials or declared itself non-dumpable; a lane's processes (launcher, cargo, rustc, vendor CLI) are plain children with no privilege change, so the scan can still read them. Unchanged: any other read error = holder unknown = keep; a visible holder = keep; mount scan strict; lease must be proven absent; identity re-check before removal. Tests: a real non-dumpable child (prctl(PR_SET_DUMPABLE, 0)) outside the overlay no longer keeps an ended overlay; a dumpable child with cwd inside still keeps it; an unreadable status file still keeps it. Must-fail by source mutation.
+      Residual risk, stated: a non-dumpable program started by a lane with its cwd or an open file inside that lane's overlay, still running after the lane's lease is gone. ssh-agent/gpg-agent chdir to / when they start. I accept this. The alternative (allow-listing processes by cgroup or name) still blocks on every new sshd session, which happens every minute on dell1.
+    S2. `bytes_until`: PermissionDenied on a directory counts as a complete size only for the empty mode-000 overlay scratch dir (`work/work`, link count 2). Any other unreadable directory makes the row's bytes incomplete (`bytes_complete=false`), as for budget exhaustion.
+    S3. Seat targets (`target/worktrees/<checkout>`, report-only today; iMac has 4, 88 GiB, incl. task-019-publish 57 GiB): removable when the checkout is in neither `git worktree list` nor any lease, the seat path is absent (NotFound), older than TARGET_GRACE, and the strict holder and mount scans pass. Removal confined like overlays: pin target/worktrees, parent == that root, identity re-check, re-verdict immediately before `remove_any`.
+
+    Out of scope, noted only: 390 seat clones on dell1 (42 GiB) are kept for "missing host seat pin". Separate cause, not build output.
+
+    Order: S1 first (frees ~500 GiB on dell1 at the next floor sweep), then S2, then S3. Integration track, (Refs TASK-3793) until S3.
+  created_at: 2026-12-09T13:15:43.281035Z
+  modified_at: 2026-12-09T13:15:43.281035Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25af2-805a-75d2-90ec-33eddd94369e
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 06:18 MST (aida-15 / claude-advisor) on the 06:55 sketch.
-
-    S1: SIGNED OFF, with these binding conditions. (a) A process is skipped only when /proc/<pid>/status is readable and ALL FOUR Uid fields (real, effective, saved, fs) equal ours; anything else, including a partial or unparsable status, still means holder unknown, so the overlay is kept. (b) The change is in the cache-removal scan only; worktree removal, the lease check (proven absent, NotFound only), the strict mount scan and the identity re-check stay exactly as on main. (c) The gc/doctor report names every skipped pid with its comm, so a wrong skip can be seen after the fact. (d) The tests in the sketch plus one more: a non-dumpable child whose cwd IS inside an overlay whose lease is still present keeps the overlay (the lease still protects it). Each has a must-fail by source mutation. Residual risk accepted as stated: a lane only loses an overlay if its lease is already gone and no mount references it. This code deletes files, so it needs a clean INDEPENDENT review by a Claude reviewer
-    before landing (Joe''s 12-06 rule); there is one fix round, then it lands or is closed with the branch kept. Integration track, <=200 lines, (Refs TASK-3793). After it lands and the dell1 floor sweep runs, post the GiB freed on the spec.
-
+  content: |-
+    ADVISOR SIGNOFF 2026-12-09 06:18 MST (aida-15 / claude-advisor) on the 06:55 sketch.
+    S1: SIGNED OFF, with these binding conditions. (a) A process is skipped only when /proc/<pid>/status is readable and ALL FOUR Uid fields (real, effective, saved, fs) equal ours; anything else, including a partial or unparsable status, still means holder unknown, so the overlay is kept. (b) The change is in the cache-removal scan only; worktree removal, the lease check (proven absent, NotFound only), the strict mount scan and the identity re-check stay exactly as on main. (c) The gc/doctor report names every skipped pid with its comm, so a wrong skip can be seen after the fact. (d) The tests in the sketch plus one more: a non-dumpable child whose cwd IS inside an overlay whose lease is still present keeps the overlay (the lease still protects it). Each has a must-fail by source mutation. Residual risk accepted as stated: a lane only loses an overlay if its lease is already gone and no mount references it. This code deletes files, so it needs a clean INDEPENDENT review by a Claude reviewer before landing (Joe's 12-06 rule); there is one fix round, then it lands or is closed with the branch kept. Integration track, <=200 lines, (Refs TASK-3793). After it lands and the dell1 floor sweep runs, post the GiB freed on the spec.
     S2: SIGNED OFF as sketched (a PermissionDenied directory counts as a complete size only for the empty mode-000 work/work with link count 2; anything else sets bytes_complete=false).
-
-    S3: direction accepted; re-confirm its exact conditions in a short comment after S1 lands, before code. The 390 dell1 seat clones stay out of scope.'
-  created_at: 2026-12-09 13:16:11.427552+00:00
-  modified_at: 2026-12-09 13:16:11.427552+00:00
+    S3: direction accepted; re-confirm its exact conditions in a short comment after S1 lands, before code. The 390 dell1 seat clones stay out of scope.
+  created_at: 2026-12-09T13:16:11.427552Z
+  modified_at: 2026-12-09T13:16:11.427552Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25b33-66cf-7ba1-87d9-a139fe8d743f
   author: joe
-  content: '## Deferred review finding — finding-hash:d1867304
-
+  content: |-
+    ## Deferred review finding — finding-hash:d1867304
 
     from-review:PR-5595
-
     Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
 
-
-    4. The signed-off criterion says ''the gc/doctor report names every skipped pid with its comm.'' At lines 976–991 the list reaches only eligible scan reasons. A subsequent mount refusal drops it, remove_target at lines 1177–1184 discards the final scan reason, and the doctor path at lines 1197–1216 sends only a byte count on success. For example, the disk floor can delete an eligible overlay after skipping systemd with no attributable PID/comm in its report, and a PID appearing only at revalidation is absent even from the initial GC reason. The collector in worktree_holders.rs lines 549–550 also converts failed or non-UTF-8 comm reads into empty names. Preserve safely rendered PID/comm evidence through the actual removal result into both reports and represent missing comm explicitly.'
-  created_at: 2026-12-09 14:27:05.039507+00:00
-  modified_at: 2026-12-09 14:27:05.039507+00:00
+    4. The signed-off criterion says 'the gc/doctor report names every skipped pid with its comm.' At lines 976–991 the list reaches only eligible scan reasons. A subsequent mount refusal drops it, remove_target at lines 1177–1184 discards the final scan reason, and the doctor path at lines 1197–1216 sends only a byte count on success. For example, the disk floor can delete an eligible overlay after skipping systemd with no attributable PID/comm in its report, and a PID appearing only at revalidation is absent even from the initial GC reason. The collector in worktree_holders.rs lines 549–550 also converts failed or non-UTF-8 comm reads into empty names. Preserve safely rendered PID/comm evidence through the actual removal result into both reports and represent missing comm explicitly.
+  created_at: 2026-12-09T14:27:05.039507Z
+  modified_at: 2026-12-09T14:27:05.039507Z
   session_id: 01a25b300a79
 - id: 01a25b33-674d-7b93-b701-686b80f1c327
   author: joe
-  content: '## Deferred review finding — finding-hash:f136577c
-
+  content: |-
+    ## Deferred review finding — finding-hash:f136577c
 
     from-review:PR-5595
-
     Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
 
-
-    5. The S1 test condition requires a must-fail case in which unreadable status keeps the overlay. The core test at line 896 feeds strings directly to all_uids_are, and the CLI test at line 2192 always supplies real readable status. The old real-scan unknown-holder assertion is removed. Mutating the runtime branch to accept a failed status read would leave these new tests unchanged. Add a cache-scan test with EACCES on cwd and an unreadable status, and prove it fails with that mutation. The child fixture at lines 2158–2173 also ignores chdir, prctl and readiness syscall results, so the inside case can pass without an inside non-dumpable child because the lease short-circuits before inspection. Require verified child readiness and check the intended condition before asserting retention.'
-  created_at: 2026-12-09 14:27:05.165631+00:00
-  modified_at: 2026-12-09 14:27:05.165631+00:00
+    5. The S1 test condition requires a must-fail case in which unreadable status keeps the overlay. The core test at line 896 feeds strings directly to all_uids_are, and the CLI test at line 2192 always supplies real readable status. The old real-scan unknown-holder assertion is removed. Mutating the runtime branch to accept a failed status read would leave these new tests unchanged. Add a cache-scan test with EACCES on cwd and an unreadable status, and prove it fails with that mutation. The child fixture at lines 2158–2173 also ignores chdir, prctl and readiness syscall results, so the inside case can pass without an inside non-dumpable child because the lease short-circuits before inspection. Require verified child readiness and check the intended condition before asserting retention.
+  created_at: 2026-12-09T14:27:05.165631Z
+  modified_at: 2026-12-09T14:27:05.165631Z
   session_id: 01a25b300a79
 - id: 01a25b33-67cb-7620-9392-0a9ab067e505
   author: joe
-  content: '## Deferred review finding — finding-hash:adfb9528
-
+  content: |-
+    ## Deferred review finding — finding-hash:adfb9528
 
     from-review:PR-5595
-
     Reviewed sha: 427fc468f01de26309b8d56a55ac0e1d0a3ffdaf
 
-
-    6. The advisor''s S1 signoff specifies ''<=200 lines'', including tests. The integration merge-base diff has 179 additions and 39 deletions (218 changed lines), and the PR body acknowledges the overage. Bring the slice within the agreed limit or get the advisor to update the size constraint for the rework.'
-  created_at: 2026-12-09 14:27:05.291429+00:00
-  modified_at: 2026-12-09 14:27:05.291429+00:00
+    6. The advisor's S1 signoff specifies '<=200 lines', including tests. The integration merge-base diff has 179 additions and 39 deletions (218 changed lines), and the PR body acknowledges the overage. Bring the slice within the agreed limit or get the advisor to update the size constraint for the rework.
+  created_at: 2026-12-09T14:27:05.291429Z
+  modified_at: 2026-12-09T14:27:05.291429Z
   session_id: 01a25b300a79
 - id: 01a25b37-6be9-71e1-be89-d11926e84616
   author: joe
   content: 'ADVISOR RULING 2026-12-09 07:45 MST (aida-15) on the codex request-changes at #5595 427fc468f01 (S1). ONE fix round: (1) the ci-structural-exclusions entry; (2) skip only on EACCES, never EPERM (EPERM keeps the overlay); (3) the mount check honours lowerdir= (and upperdir/workdir), so an overlay referenced only as a lower layer is kept; each of (2) and (3) gets a falsifying test with a must-fail. Plus the cheap parts of finding 5 (an unreadable-status test and checked fork-helper results). Size: up to about 265 changed lines in total, accepted. Finding 4 (report plumbing) and the rest of 5 are deferred on this spec. This code deletes files, so the delta needs a CLEAN independent review before it merges into integration. If that review still finds a blocking defect, the PR closes with its branch kept.'
-  created_at: 2026-12-09 14:31:28.190393+00:00
-  modified_at: 2026-12-09 14:31:28.190393+00:00
+  created_at: 2026-12-09T14:31:28.190393Z
+  modified_at: 2026-12-09T14:31:28.190393Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25b5f-1334-7a81-9322-0a5df1a2b5e6
   author: joe
-  content: '## Deferred review finding — finding-hash:47d32abe
-
+  content: |-
+    ## Deferred review finding — finding-hash:47d32abe
 
     from-review:PR-5601
-
     Reviewed sha: c6e2d7a8b8f64e93c1c224855b3755b331c1f309
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:163-169,179-185 — S2 signoff says ''a PermissionDenied directory counts as a complete size only for the empty mode-000 work/work with link count 2; anything else sets bytes_complete=false''. In an orphan seat target on ext4, put a regular file in target/worktrees/vanished/work/work and chmod the inner work to 000. Regular files do not add directory links, so the inner directory still has nlink=2. The global suffix check accepts this non-overlay path, and the row reports bytes_complete=true with the file''s bytes missing. Even a populated directory at the real scratch path can match these metadata checks. Scope the exception to the actual lane workdir and require reliable evidence of emptiness before reporting complete. The broad PermissionDenied arm on pinned main already misreports this input, so this is a claimed-acceptance follow-up.'
-  created_at: 2026-12-09 15:14:47.220699+00:00
-  modified_at: 2026-12-09 15:14:47.220699+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:163-169,179-185 — S2 signoff says 'a PermissionDenied directory counts as a complete size only for the empty mode-000 work/work with link count 2; anything else sets bytes_complete=false'. In an orphan seat target on ext4, put a regular file in target/worktrees/vanished/work/work and chmod the inner work to 000. Regular files do not add directory links, so the inner directory still has nlink=2. The global suffix check accepts this non-overlay path, and the row reports bytes_complete=true with the file's bytes missing. Even a populated directory at the real scratch path can match these metadata checks. Scope the exception to the actual lane workdir and require reliable evidence of emptiness before reporting complete. The broad PermissionDenied arm on pinned main already misreports this input, so this is a claimed-acceptance follow-up.
+  created_at: 2026-12-09T15:14:47.220699Z
+  modified_at: 2026-12-09T15:14:47.220699Z
   session_id: 01a25b5c805d
 - id: 01a25b5f-13c4-7550-93ef-dda6d1aa0a9d
   author: joe
-  content: '## Deferred review finding — finding-hash:6d38afb0
-
+  content: |-
+    ## Deferred review finding — finding-hash:6d38afb0
 
     from-review:PR-5601
-
     Reviewed sha: c6e2d7a8b8f64e93c1c224855b3755b331c1f309
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:2693-2694,2741-2754 — The reporting regression test only distinguishes an empty work/work from a populated agent/locked. A mutant that drops the mode or link-count predicates still passes those assertions, and the added negative assertion is skipped when euid is zero. Add discriminating cases for a populated same-name directory and the individual exception conditions, with explicit evidence that the fixture reaches PermissionDenied. This gap affects the changed reporting branch and leaves deletion eligibility and ownership checks outside its scope.'
-  created_at: 2026-12-09 15:14:47.364187+00:00
-  modified_at: 2026-12-09 15:14:47.364187+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2693-2694,2741-2754 — The reporting regression test only distinguishes an empty work/work from a populated agent/locked. A mutant that drops the mode or link-count predicates still passes those assertions, and the added negative assertion is skipped when euid is zero. Add discriminating cases for a populated same-name directory and the individual exception conditions, with explicit evidence that the fixture reaches PermissionDenied. This gap affects the changed reporting branch and leaves deletion eligibility and ownership checks outside its scope.
+  created_at: 2026-12-09T15:14:47.364187Z
+  modified_at: 2026-12-09T15:14:47.364187Z
   session_id: 01a25b5c805d
 - id: 01a25b65-4402-7512-bd9d-f887c9ec5cf8
   author: joe
   content: 'ADVISOR RULING 2026-12-09 08:36 MST (aida-15 / claude-advisor) on the request-changes review of #5601 at c6e2d7a8b8 (TASK-3793 S2, into integration). ONE fix round: (1) the Btrfs regression against main: an unreadable directory must never zero the row''s estimate. Keep the sibling totals already measured, and only set bytes_complete=false when emptiness is not proven (Btrfs directories report nlink=1, so the link count alone cannot prove emptiness). (2) Scope the exception to the real lane-overlay workdir (target/lane-overlay/<id>/work/work), not any path ending in work/work. (3) Tests that discriminate: a populated same-name directory, each predicate removed on its own (must-fail), and evidence the fixture really hits PermissionDenied (skip with a printed reason when euid is 0). Cap: +70 changed lines. After the round: merge into integration on a clean delta review, or close with the branch kept.'
-  created_at: 2026-12-09 15:21:32.706238+00:00
-  modified_at: 2026-12-09 15:21:32.706238+00:00
+  created_at: 2026-12-09T15:21:32.706238Z
+  modified_at: 2026-12-09T15:21:32.706238Z
   session_id: 01a25acc-b582-7f53-ab76-1d66eecafab6
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25b90-85ef-76b1-9b6b-6e73ed588085
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 09:12 MST (claude-advisor) on the delta review of #5595 at ee8229cce03 (TASK-3793 S1, deletes files). The fix round is spent, so this is a SHRINK round (Joe 12-06), cap +60 changed lines. Findings 1-3 BLOCK (data loss vs main 9f73634ac12 / integration fbba86cfaf4, which keep the candidate).
-
-    Do NOT build a full OverlayFS option parser. Instead, FAIL CLOSED: whenever the scan skips a same-UID EACCES holder, retain the candidate if ANY mountinfo line, after decoding mountinfo octal escapes (\ooo), contains the candidate''s path or its lane-overlay/<id> suffix anywhere in its mount point, root or options, or if any overlay mount on the host has a relative or undecodable upperdir/workdir/lowerdir/lowerdir+/datadir+ value. Remove the colon split (drop the new per-option parsing; the substring check replaces it). Keep the main/integration behaviour for every case where no holder is skipped.
-
+  content: |-
+    ADVISOR RULING 2026-12-09 09:12 MST (claude-advisor) on the delta review of #5595 at ee8229cce03 (TASK-3793 S1, deletes files). The fix round is spent, so this is a SHRINK round (Joe 12-06), cap +60 changed lines. Findings 1-3 BLOCK (data loss vs main 9f73634ac12 / integration fbba86cfaf4, which keep the candidate).
+    Do NOT build a full OverlayFS option parser. Instead, FAIL CLOSED: whenever the scan skips a same-UID EACCES holder, retain the candidate if ANY mountinfo line, after decoding mountinfo octal escapes (\ooo), contains the candidate's path or its lane-overlay/<id> suffix anywhere in its mount point, root or options, or if any overlay mount on the host has a relative or undecodable upperdir/workdir/lowerdir/lowerdir+/datadir+ value. Remove the colon split (drop the new per-option parsing; the substring check replaces it). Keep the main/integration behaviour for every case where no holder is skipped.
     Tests: one discriminating mountinfo fixture per option (upperdir, workdir, legacy lowerdir with an escaped colon, lowerdir+, datadir+, a relative lowerdir), each a SOLE reference to the candidate, each asserting retention. Must-fail: removing the check for that case fails its fixture.
-
-    Gate: dell1 targeted cargo run for the gc tests plus make check-ci-fast; must-fail evidence. One commit on the same branch; integration publishes by hand to base integration. A CLEAN independent delta review follows after the push, by the advisor. If this cannot fit in +60, say so before coding: the alternative is to drop the EACCES holder skip from S1 entirely. (brief sha 3eddcabe52d6)'
-  created_at: 2026-12-09 16:08:47.444825+00:00
-  modified_at: 2026-12-09 16:08:47.444825+00:00
+    Gate: dell1 targeted cargo run for the gc tests plus make check-ci-fast; must-fail evidence. One commit on the same branch; integration publishes by hand to base integration. A CLEAN independent delta review follows after the push, by the advisor. If this cannot fit in +60, say so before coding: the alternative is to drop the EACCES holder skip from S1 entirely. (brief sha 3eddcabe52d6)
+  created_at: 2026-12-09T16:08:47.444825Z
+  modified_at: 2026-12-09T16:08:47.444825Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25bc4-cb58-7021-b405-0bd2050b5cf0
   author: joe
-  content: '## Deferred review finding — finding-hash:ddcae4eb
-
+  content: |-
+    ## Deferred review finding — finding-hash:ddcae4eb
 
     from-review:PR-5601
-
     Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
 
-
-    Lines 163–164 and 179–193. S2 says a PermissionDenied directory counts as complete only for the empty mode-000 scratch directory. On ext4, place a regular file inside <main>/target/lane-overlay/<id>/work/work, then chmod the directory to 000. A regular file does not change the directory''s link count from two, so the changed branch reports bytes_complete=true and omits the file''s bytes. The pinned default branch 9f73634ac12e5fb6d41358697a81fef67e988617 and integration fbba86cfaf48d86fc9fa33f38e016b023ba243eb likewise report complete via the unconditional PermissionDenied arm. Require evidence of emptiness before returning complete.'
-  created_at: 2026-12-09 17:05:53.496800+00:00
-  modified_at: 2026-12-09 17:05:53.496800+00:00
+    Lines 163–164 and 179–193. S2 says a PermissionDenied directory counts as complete only for the empty mode-000 scratch directory. On ext4, place a regular file inside <main>/target/lane-overlay/<id>/work/work, then chmod the directory to 000. A regular file does not change the directory's link count from two, so the changed branch reports bytes_complete=true and omits the file's bytes. The pinned default branch 9f73634ac12e5fb6d41358697a81fef67e988617 and integration fbba86cfaf48d86fc9fa33f38e016b023ba243eb likewise report complete via the unconditional PermissionDenied arm. Require evidence of emptiness before returning complete.
+  created_at: 2026-12-09T17:05:53.496800Z
+  modified_at: 2026-12-09T17:05:53.496800Z
   session_id: 01a25bc29f5a
 - id: 01a25bc4-cc7e-76a3-924b-07c8fc0e1f1d
   author: joe
-  content: '## Deferred review finding — finding-hash:a6adf3bc
-
+  content: |-
+    ## Deferred review finding — finding-hash:a6adf3bc
 
     from-review:PR-5601
-
     Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
 
-
-    Lines 179–186. The advisor required scoping the exception to ''the real lane-overlay workdir''. The comparison only checks a five-component suffix. An unreadable mode-000 ext4 directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work qualifies even though it is inside a seat target. Expected bytes_complete=false, but the path and metadata predicates return true. Both pinned bases already marked this case complete. Match the scratch path relative to the actual lane-overlay candidate root and test a lookalike nested in another candidate.'
-  created_at: 2026-12-09 17:05:53.790052+00:00
-  modified_at: 2026-12-09 17:05:53.790052+00:00
+    Lines 179–186. The advisor required scoping the exception to 'the real lane-overlay workdir'. The comparison only checks a five-component suffix. An unreadable mode-000 ext4 directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work qualifies even though it is inside a seat target. Expected bytes_complete=false, but the path and metadata predicates return true. Both pinned bases already marked this case complete. Match the scratch path relative to the actual lane-overlay candidate root and test a lookalike nested in another candidate.
+  created_at: 2026-12-09T17:05:53.790052Z
+  modified_at: 2026-12-09T17:05:53.790052Z
   session_id: 01a25bc29f5a
 - id: 01a25bc4-cda3-77a3-a003-85c802446f75
   author: joe
-  content: '## Deferred review finding — finding-hash:8a7a95c0
-
+  content: |-
+    ## Deferred review finding — finding-hash:8a7a95c0
 
     from-review:PR-5601
-
     Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
 
-
-    Lines 2755–2796. The advisor asked for ''a populated same-name directory, each predicate removed on its own (must-fail)'' and a printed reason for skipping at euid 0. The fixture verifies PermissionDenied and exercises a subdirectory, but it omits a scratch directory populated only by a regular file, silently skips the permission assertions as root, and the PR''s mutation evidence identifies the earlier implementation''s broad accept/reject mutations rather than one mutation per predicate at this head. The sibling-byte threshold also passes on ext4 if a broken walk returns just the unreadable directory''s own metadata length (typically 4096), so assert the measured sibling contribution separately. This gap concerns byte reporting.'
-  created_at: 2026-12-09 17:05:54.083935+00:00
-  modified_at: 2026-12-09 17:05:54.083935+00:00
+    Lines 2755–2796. The advisor asked for 'a populated same-name directory, each predicate removed on its own (must-fail)' and a printed reason for skipping at euid 0. The fixture verifies PermissionDenied and exercises a subdirectory, but it omits a scratch directory populated only by a regular file, silently skips the permission assertions as root, and the PR's mutation evidence identifies the earlier implementation's broad accept/reject mutations rather than one mutation per predicate at this head. The sibling-byte threshold also passes on ext4 if a broken walk returns just the unreadable directory's own metadata length (typically 4096), so assert the measured sibling contribution separately. This gap concerns byte reporting.
+  created_at: 2026-12-09T17:05:54.083935Z
+  modified_at: 2026-12-09T17:05:54.083935Z
   session_id: 01a25bc29f5a
 - id: 01a25bc4-cec3-7d53-9463-b0bef181d0f8
   author: joe
-  content: '## Deferred review finding — finding-hash:98510d39
-
+  content: |-
+    ## Deferred review finding — finding-hash:98510d39
 
     from-review:PR-5601
-
     Reviewed sha: b5ed4679f79c082da8c403288ad42c9bff6aac87
 
-
-    The advisor set a +70 changed-line cap for this fix round. The delta from c6e2d7a8b8f64e93c1c224855b3755b331c1f309 to b5ed4679f79c082da8c403288ad42c9bff6aac87 has 73 additions and 32 deletions. Trim the round to the agreed cap or confirm the overage with the advisor.'
-  created_at: 2026-12-09 17:05:54.371736+00:00
-  modified_at: 2026-12-09 17:05:54.371736+00:00
+    The advisor set a +70 changed-line cap for this fix round. The delta from c6e2d7a8b8f64e93c1c224855b3755b331c1f309 to b5ed4679f79c082da8c403288ad42c9bff6aac87 has 73 additions and 32 deletions. Trim the round to the agreed cap or confirm the overage with the advisor.
+  created_at: 2026-12-09T17:05:54.371736Z
+  modified_at: 2026-12-09T17:05:54.371736Z
   session_id: 01a25bc29f5a
 - id: 01a25bc5-dcdb-7d91-a1ae-7b026d3bcc5c
   author: joe
   content: 'ADVISOR RULING 2026-12-09 10:10 MST (claude-advisor): #5601 (TASK-3793 S2) at b5ed4679f79 is APPROVED by a clean independent codex review (final ledger record seq 8, approved; seqs 5-7 were the reviewer''s provisional flips at the same head, and all four findings are deferred). Cap reading: +70 meant PR growth (38 -> 105 = +67), so it is within the cap. Deferred onto TASK-3793 as follow-ups, no work now: ext4 work/work holding only files; a nested lookalike lane-overlay path inside a seat target; test gaps (regular-file case, printed skip at root, per-predicate mutation evidence); the p3 line-cap note. Integration merges #5601 into integration.'
-  created_at: 2026-12-09 17:07:03.100001+00:00
-  modified_at: 2026-12-09 17:07:03.100001+00:00
+  created_at: 2026-12-09T17:07:03.100001Z
+  modified_at: 2026-12-09T17:07:03.100001Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25bcf-4e3a-76e0-8d1e-0bf6e889ed10
   author: joe
-  content: '## Deferred review finding — finding-hash:f51d1a09
-
+  content: |-
+    ## Deferred review finding — finding-hash:f51d1a09
 
     from-review:PR-5595
-
     Reviewed sha: e4a3bf2018106c4e87fb375301a856abb7d3f004
 
-
-    5. aida-cli-lib/src/worktree_lifecycle_gc.rs:927–934. The relative-layer heuristic rejects valid absolute-only legacy lowerdir=/base::/data on an unrelated OverlayFS mount: the first colon is followed by another colon, so every candidate is retained whenever the scan skips a holder. The kernel defines the doubled separator for absolute data-only layers. Supply a negative control for known unrelated absolute layers, or document this conservative retention explicitly and have the advisor accept it. For the same live same-UID EACCES input both pinned bases also retain, so this is a cleanup-availability follow-up. [Linux OverlayFS documentation](https://kernel.org/doc/html/latest/filesystems/overlayfs.html)'
-  created_at: 2026-12-09 17:17:22.362685+00:00
-  modified_at: 2026-12-09 17:17:22.362685+00:00
+    5. aida-cli-lib/src/worktree_lifecycle_gc.rs:927–934. The relative-layer heuristic rejects valid absolute-only legacy lowerdir=/base::/data on an unrelated OverlayFS mount: the first colon is followed by another colon, so every candidate is retained whenever the scan skips a holder. The kernel defines the doubled separator for absolute data-only layers. Supply a negative control for known unrelated absolute layers, or document this conservative retention explicitly and have the advisor accept it. For the same live same-UID EACCES input both pinned bases also retain, so this is a cleanup-availability follow-up. [Linux OverlayFS documentation](https://kernel.org/doc/html/latest/filesystems/overlayfs.html)
+  created_at: 2026-12-09T17:17:22.362685Z
+  modified_at: 2026-12-09T17:17:22.362685Z
   session_id: 01a25bcbc1e3
 - id: 01a25bcf-4e3a-76e0-8d1e-0c09b961d23f
   author: joe
-  content: '## Deferred review finding — finding-hash:b9f99412
-
+  content: |-
+    ## Deferred review finding — finding-hash:b9f99412
 
     from-review:PR-5595
-
     Reviewed sha: e4a3bf2018106c4e87fb375301a856abb7d3f004
 
-
-    6. aida-core/src/worktree_holders.rs:549–553 and aida-cli-lib/src/worktree_lifecycle_gc.rs:1044–1046, 1614–1630. A skipped process''s comm is rendered verbatim in the human-readable GC reason. Interior newlines and terminal control bytes survive trim(), so a process can alter the displayed diagnostics. Escape control bytes before composing the reason and add a multiline-name fixture. This is the safe-rendering part of the prior report follow-up that remains present at this head.'
-  created_at: 2026-12-09 17:17:22.362723+00:00
-  modified_at: 2026-12-09 17:17:22.362723+00:00
+    6. aida-core/src/worktree_holders.rs:549–553 and aida-cli-lib/src/worktree_lifecycle_gc.rs:1044–1046, 1614–1630. A skipped process's comm is rendered verbatim in the human-readable GC reason. Interior newlines and terminal control bytes survive trim(), so a process can alter the displayed diagnostics. Escape control bytes before composing the reason and add a multiline-name fixture. This is the safe-rendering part of the prior report follow-up that remains present at this head.
+  created_at: 2026-12-09T17:17:22.362723Z
+  modified_at: 2026-12-09T17:17:22.362723Z
   session_id: 01a25bcbc1e3
 - id: 01a25bd1-6964-7753-8ec1-607f2417bb10
   author: joe
   content: 'ADVISOR RULING 2026-12-09 10:23 MST (claude-advisor): #5595 is CLOSED with its branch kept (Joe 12-06: land, shrink or close). The shrink round''s review (seq 8, request-changes) shows that text matching on mountinfo cannot prove a live layer is outside the candidate: a doubled separator and a symlinked layer path both evade it, and the public check_cache_removal wrapper drops the skipped list where main returns a holder error. Dropping the EACCES skip would leave S1 with nothing to land. Next: integration writes a new S1 sketch on TASK-3793 that proves layer membership by device and inode (stat each overlay layer path from every readable mountinfo, compare (dev, ino) with the candidate''s subtree, and fail closed on any layer path it cannot stat) for advisor signoff before any code. Deferred minors: an absolute-only data-layer lowerdir=/base::/data retained; comm control bytes rendered unescaped.'
-  created_at: 2026-12-09 17:19:39.712958+00:00
-  modified_at: 2026-12-09 17:19:39.712958+00:00
+  created_at: 2026-12-09T17:19:39.712958Z
+  modified_at: 2026-12-09T17:19:39.712958Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25bd2-5fd4-74c2-b33e-edba0e397906
   author: joe
-  content: '## SKETCH: TASK-3793 S1 v2 (layer identity, not layer names). For advisor signoff.
+  content: |-
+    ## SKETCH: TASK-3793 S1 v2 (layer identity, not layer names). For advisor signoff.
 
-
-    Replaces closed #5595 (branch task-3793-s1-uninspectable kept). The text matching on mountinfo there could not prove a live layer is outside the candidate: the kernel reports the *supplied* spelling, so `//`, symlinks and odd escapes evade it (review seq 8, findings 1-2). v2 proves membership by **(dev, ino)**, using the kernel''s own path resolution.
-
+    Replaces closed #5595 (branch task-3793-s1-uninspectable kept). The text matching on mountinfo there could not prove a live layer is outside the candidate: the kernel reports the *supplied* spelling, so `//`, symlinks and odd escapes evade it (review seq 8, findings 1-2). v2 proves membership by **(dev, ino)**, using the kernel's own path resolution.
 
     ### Unchanged from #5595 (reused from the kept branch)
-
-    - `worktree_holders`: only EACCES on a same-UID process''s links counts as "uninspectable". EPERM and other errors still refuse. An unreadable `/proc/<pid>/status` still keeps the cache. `check_cache_removal_in` returns the skipped `(pid, comm)` list.
-
+    - `worktree_holders`: only EACCES on a same-UID process's links counts as "uninspectable". EPERM and other errors still refuse. An unreadable `/proc/<pid>/status` still keeps the cache. `check_cache_removal_in` returns the skipped `(pid, comm)` list.
     - The reason text names the skipped processes. **New: comm is escaped** (control bytes and newlines become `\xNN`), which folds in deferred finding 6.
 
+    ### 1. Public wrapper keeps main's refusal (finding 3)
+    `check_cache_removal(path)` returns main's holder error (`WorktreeInUse`) whenever the scan skipped anything. Only the explicit `check_cache_removal_in` reports skips, and its one caller, `target_verdict`, must run the layer proof below before it treats the candidate as free. Test: a skipped holder makes the wrapper return Err.
 
-    ### 1. Public wrapper keeps main''s refusal (finding 3)
-
-    `check_cache_removal(path)` returns main''s holder error (`WorktreeInUse`) whenever the scan skipped anything. Only the explicit `check_cache_removal_in` reports skips, and its one caller, `target_verdict`, must run the layer proof below before it treats the candidate as free. Test: a skipped holder makes the wrapper return Err.
-
-
-    ### 2. Layer proof, only when a holder was skipped (otherwise main''s path is unchanged)
-
+    ### 2. Layer proof, only when a holder was skipped (otherwise main's path is unchanged)
     For every visible `/proc/<pid>/mountinfo` (own plus each process, deduped by the set of mount IDs):
-
-    - **Unreadable mountinfo of a same-UID process means retain.** It is world-readable in practice, but fail closed anyway. Another user''s EACCES stays skipped, as on main.
-
+    - **Unreadable mountinfo of a same-UID process means retain.** It is world-readable in practice, but fail closed anyway. Another user's EACCES stays skipped, as on main.
     - **Namespace and root:** mount IDs are unique per mount and never shared across namespaces. A mountinfo whose mount-ID set equals our own is our namespace and root, so its layer paths resolve from `/`. Any other mountinfo resolves through `/proc/<pid>/root`; if that is EACCES (non-dumpable) or missing, **retain**.
-
     - **Layers:** for `fs == overlay`, take `upperdir=`, `workdir=`, every `lowerdir+=` and `datadir+=` (one path each), and legacy `lowerdir=`. Decode the mountinfo octal escapes, then the overlay escapes (`\\`, `\:`, `\,`). Split legacy `lowerdir` on unescaped `:` and accept `::` as the data-layer separator, so `/base::/data` is valid and gets no false retention (deferred finding 5). A value that does not parse means **retain**.
+    - **Membership by identity:** open each layer path with `O_PATH` (following symlinks as the kernel did at mount time), then walk `..` with `openat(O_PATH)` up to the root, at most 4096 steps. If any step's `(st_dev, st_ino)` equals the candidate's, **retain**. If the open fails for any reason (ENOENT, a dangling symlink, EACCES, ELOOP), or the walk hits its bound, **retain**. `//`, `.`, symlinks and bind aliases all resolve to the same inode, so findings 1 and 2 are covered by construction.
+    - Main's existing checks stay as they are: a mountpoint under the candidate, and a bind whose dev and root lie inside it.
 
-    - **Membership by identity:** open each layer path with `O_PATH` (following symlinks as the kernel did at mount time), then walk `..` with `openat(O_PATH)` up to the root, at most 4096 steps. If any step''s `(st_dev, st_ino)` equals the candidate''s, **retain**. If the open fails for any reason (ENOENT, a dangling symlink, EACCES, ELOOP), or the walk hits its bound, **retain**. `//`, `.`, symlinks and bind aliases all resolve to the same inode, so findings 1 and 2 are covered by construction.
-
-    - Main''s existing checks stay as they are: a mountpoint under the candidate, and a bind whose dev and root lie inside it.
-
-
-    Residual risk, stated: a skipped (non-dumpable) process''s own cwd and fds stay unverified. The guards are the ended lease, the age guard and same-UID scope, as in #5595. Spec deferrals stay deferred.
-
+    Residual risk, stated: a skipped (non-dumpable) process's own cwd and fds stay unverified. The guards are the ended lease, the age guard and same-UID scope, as in #5595. Spec deferrals stay deferred.
 
     ### 3. Tests go through `target_verdict` and `remove_target` (finding 4)
-
-    One fixture: an ended `lane-overlay/<id>` candidate, a real skipped holder (the existing `NonDumpable` forked child with EACCES links), and a fake proc mountinfo whose overlay names the candidate''s layer only as one of:
-
+    One fixture: an ended `lane-overlay/<id>` candidate, a real skipped holder (the existing `NonDumpable` forked child with EACCES links), and a fake proc mountinfo whose overlay names the candidate's layer only as one of:
     (a) a symlink `/tmp/x/live -> <cand>/lower`; (b) `<parent>//<id>/lower`; (c) a legacy `lowerdir` with an escaped colon in the candidate name; (d) `lowerdir+=`; (e) `datadir+=`; (f) a dangling or unresolvable layer.
-
     Each must be **retained**. Negative controls are **eligible**: unrelated absolute layers, including `/base::/data`, and no overlay at all.
-
-    Must-fails (source mutation, each failing its fixture): the call site passing `false` for skipped; ancestor walk compared by path, not (dev, ino); open error treated as "not a member"; `::` handling removed; the wrapper''s error dropped.
-
+    Must-fails (source mutation, each failing its fixture): the call site passing `false` for skipped; ancestor walk compared by path, not (dev, ino); open error treated as "not a member"; `::` handling removed; the wrapper's error dropped.
 
     ### Size
-
-    One PR into integration, **~280 changed lines** in two commits: holder pieces from the kept branch, then the layer proof and tests. If it exceeds 300, split into S1a (the layer proof plus its unit tests, not wired in, no behaviour change) and S1b (skip, wiring and target_verdict tests), each at most 200. Gate: dell1 targeted gc/core/guards plus must-fails; make check-ci-fast; clean independent review.'
-  created_at: 2026-12-09 17:20:43.225092+00:00
-  modified_at: 2026-12-09 17:20:43.225092+00:00
+    One PR into integration, **~280 changed lines** in two commits: holder pieces from the kept branch, then the layer proof and tests. If it exceeds 300, split into S1a (the layer proof plus its unit tests, not wired in, no behaviour change) and S1b (skip, wiring and target_verdict tests), each at most 200. Gate: dell1 targeted gc/core/guards plus must-fails; make check-ci-fast; clean independent review.
+  created_at: 2026-12-09T17:20:43.225092Z
+  modified_at: 2026-12-09T17:20:43.225092Z
   session_id: 01a25b4e-272d-7ed3-9b26-45a97539817e
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25bd2-bb31-78a1-ae3a-196a832b4912
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 10:26 MST (claude-advisor) on ''SKETCH: TASK-3793 S1 v2'' (17:20Z): SIGNED with one amendment. AMENDMENT: membership must hold in BOTH directions. Retain when a layer is inside the candidate (the walk up from the layer reaches the candidate''s dev/ino), AND when the candidate is inside a layer (the walk up from the candidate reaches a layer''s dev/ino, e.g. lowerdir=/repo/target or upperdir on an ancestor). Add a fixture for the ancestor case with its must-fail. Everything else as sketched: the wrapper keeps main''s WorktreeInUse whenever anything is skipped; the proof runs only when a holder was skipped; any open, parse or walk-bound failure, or EACCES on /proc/<pid>/root, means retain; fixtures go through target_verdict/remove_target with a real NonDumpable holder; the stated residual risk (a skipped process''s own cwd and fds) is accepted. Size: one PR up to 300 lines; else S1a (proof, unwired) and S1b (wiring), each at most 200. Needs a CLEAN independent
-    review (it deletes files). Integration track.'
-  created_at: 2026-12-09 17:21:06.655331+00:00
-  modified_at: 2026-12-09 17:21:06.655331+00:00
+  content: 'ADVISOR SIGNOFF 2026-12-09 10:26 MST (claude-advisor) on ''SKETCH: TASK-3793 S1 v2'' (17:20Z): SIGNED with one amendment. AMENDMENT: membership must hold in BOTH directions. Retain when a layer is inside the candidate (the walk up from the layer reaches the candidate''s dev/ino), AND when the candidate is inside a layer (the walk up from the candidate reaches a layer''s dev/ino, e.g. lowerdir=/repo/target or upperdir on an ancestor). Add a fixture for the ancestor case with its must-fail. Everything else as sketched: the wrapper keeps main''s WorktreeInUse whenever anything is skipped; the proof runs only when a holder was skipped; any open, parse or walk-bound failure, or EACCES on /proc/<pid>/root, means retain; fixtures go through target_verdict/remove_target with a real NonDumpable holder; the stated residual risk (a skipped process''s own cwd and fds) is accepted. Size: one PR up to 300 lines; else S1a (proof, unwired) and S1b (wiring), each at most 200. Needs a CLEAN independent review (it deletes files). Integration track.'
+  created_at: 2026-12-09T17:21:06.655331Z
+  modified_at: 2026-12-09T17:21:06.655331Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25bd5-064f-7fb1-9217-28b4753324e0
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 10:28 MST (claude-advisor) on the S1 v2 refinement (dell1 probe: 40 of 113 overlay layers in 33 mount namespaces are ENOENT under /proc/<pid>/root, because rootless podman reports pre-pivot_root host paths): SIGNED. Resolve each layer in BOTH our root and the process''s root (openat2 RESOLVE_IN_ROOT). Retain if EITHER resolution overlaps the candidate in either direction (the 10:26 amendment), and retain if it resolves in NEITHER; everything else as signed. Fixture: a layer that is ENOENT in the process root but resolves in ours, overlapping -> retained; not overlapping -> eligible. Stated residual risk (put it in the PR body): a mounter whose pre-pivot root was not the host root could name a path that resolves in our root to a different object; this is accepted because the ended lease, the age guard and same-UID still apply. Resume point for the rotated integration seat: S1a branch task-3793-s1a-layers in worktree ../task-3793-s1v2 (not coded yet);
-    holder pieces on task-3793-s1b-wip; the #5601 merge loop and the #5597 push are in its handoff.'
-  created_at: 2026-12-09 17:23:36.960609+00:00
-  modified_at: 2026-12-09 17:23:36.960609+00:00
+  content: 'ADVISOR RULING 2026-12-09 10:28 MST (claude-advisor) on the S1 v2 refinement (dell1 probe: 40 of 113 overlay layers in 33 mount namespaces are ENOENT under /proc/<pid>/root, because rootless podman reports pre-pivot_root host paths): SIGNED. Resolve each layer in BOTH our root and the process''s root (openat2 RESOLVE_IN_ROOT). Retain if EITHER resolution overlaps the candidate in either direction (the 10:26 amendment), and retain if it resolves in NEITHER; everything else as signed. Fixture: a layer that is ENOENT in the process root but resolves in ours, overlapping -> retained; not overlapping -> eligible. Stated residual risk (put it in the PR body): a mounter whose pre-pivot root was not the host root could name a path that resolves in our root to a different object; this is accepted because the ended lease, the age guard and same-UID still apply. Resume point for the rotated integration seat: S1a branch task-3793-s1a-layers in worktree ../task-3793-s1v2 (not coded yet); holder pieces on task-3793-s1b-wip; the #5601 merge loop and the #5597 push are in its handoff.'
+  created_at: 2026-12-09T17:23:36.960609Z
+  modified_at: 2026-12-09T17:23:36.960609Z
   session_id: 01a25b6e-6fa0-7e91-8f14-760f19377ee2
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c02-741a-7013-9e0f-b1acffbfe6ca
   author: joe
-  content: '## Deferred review finding — finding-hash:f09062f9
-
+  content: |-
+    ## Deferred review finding — finding-hash:f09062f9
 
     from-review:PR-5605
-
     Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:163–164, 179–193. The S2 claim is “only the overlay''s empty kernel scratch directory ... still counts as complete.” A mode-000 ext4 <main>/target/lane-overlay/<id>/work/work containing a regular file still has two directory links. empty_dir_links accepts nlink=2 and the estimate returns bytes_complete=true while omitting the file. Require evidence of emptiness and cover a scratch directory containing a regular file. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding ddcae4eb. See https://docs.kernel.org/filesystems/ext4/inodes.html'
-  created_at: 2026-12-09 18:13:14.394677+00:00
-  modified_at: 2026-12-09 18:13:14.394677+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:163–164, 179–193. The S2 claim is “only the overlay's empty kernel scratch directory ... still counts as complete.” A mode-000 ext4 <main>/target/lane-overlay/<id>/work/work containing a regular file still has two directory links. empty_dir_links accepts nlink=2 and the estimate returns bytes_complete=true while omitting the file. Require evidence of emptiness and cover a scratch directory containing a regular file. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding ddcae4eb. See https://docs.kernel.org/filesystems/ext4/inodes.html
+  created_at: 2026-12-09T18:13:14.394677Z
+  modified_at: 2026-12-09T18:13:14.394677Z
   session_id: 01a25bffbeab
 - id: 01a25c02-754a-71b1-835a-eee54af8bd6c
   author: joe
-  content: '## Deferred review finding — finding-hash:2e687cf3
-
+  content: |-
+    ## Deferred review finding — finding-hash:2e687cf3
 
     from-review:PR-5605
-
     Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:179–186. The advisor required scoping the exception to “the real lane-overlay workdir.” A mode-000, two-link directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work matches the same five-component suffix. The expected row is incomplete, while overlay_scratch accepts the nested lookalike. Scope the check relative to the actual top-level lane candidate and add a nested lookalike fixture. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding a6adf3bc.'
-  created_at: 2026-12-09 18:13:14.698362+00:00
-  modified_at: 2026-12-09 18:13:14.698362+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:179–186. The advisor required scoping the exception to “the real lane-overlay workdir.” A mode-000, two-link directory at <main>/target/worktrees/<seat>/target/lane-overlay/fake/work/work matches the same five-component suffix. The expected row is incomplete, while overlay_scratch accepts the nested lookalike. Scope the check relative to the actual top-level lane candidate and add a nested lookalike fixture. Pinned main 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1 already reports this input complete. This is the previously deferred #5601 finding a6adf3bc.
+  created_at: 2026-12-09T18:13:14.698362Z
+  modified_at: 2026-12-09T18:13:14.698362Z
   session_id: 01a25bffbeab
 - id: 01a25c02-76d6-7e62-b23e-5f1aa7bafc6f
   author: joe
-  content: '## Deferred review finding — finding-hash:7dfe3751
-
+  content: |-
+    ## Deferred review finding — finding-hash:7dfe3751
 
     from-review:PR-5605
-
     Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:2752–2795. The fixture omits the real scratch path populated only by regular files and the nested five-component lookalike. Its negative cases also survive deleting the work/work name comparison while retaining the target/lane-overlay comparison. It silently skips permission assertions at euid 0, and the reported broad accept/reject mutations do not establish a must-fail for each predicate at this head. Add fixtures that distinguish each predicate and emit the root skip reason. This covers the reporting test gap previously deferred from #5601 as 8a7a95c0.'
-  created_at: 2026-12-09 18:13:15.094010+00:00
-  modified_at: 2026-12-09 18:13:15.094010+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2752–2795. The fixture omits the real scratch path populated only by regular files and the nested five-component lookalike. Its negative cases also survive deleting the work/work name comparison while retaining the target/lane-overlay comparison. It silently skips permission assertions at euid 0, and the reported broad accept/reject mutations do not establish a must-fail for each predicate at this head. Add fixtures that distinguish each predicate and emit the root skip reason. This covers the reporting test gap previously deferred from #5601 as 8a7a95c0.
+  created_at: 2026-12-09T18:13:15.094010Z
+  modified_at: 2026-12-09T18:13:15.094010Z
   session_id: 01a25bffbeab
 - id: 01a25c02-7842-7831-8ea8-230d60018595
   author: joe
-  content: '## Deferred review finding — finding-hash:d45c30d2
-
+  content: |-
+    ## Deferred review finding — finding-hash:d45c30d2
 
     from-review:PR-5605
-
     Reviewed sha: 943f3d4347ddc1ff902b7f88196e9e49c2300e61
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc.rs:2767–2779. The sibling retention assertion checks only bytes >= 500. On ext4 the unreadable directory''s own metadata length can be 4096, so that assertion can pass if the walk returns only that length and loses the readable 500-byte sibling. Compare the byte totals against known contributions or vary the readable sibling while keeping the unreadable subtree fixed. This covers the byte assertion portion of #5601''s deferred finding 8a7a95c0.'
-  created_at: 2026-12-09 18:13:15.458365+00:00
-  modified_at: 2026-12-09 18:13:15.458365+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:2767–2779. The sibling retention assertion checks only bytes >= 500. On ext4 the unreadable directory's own metadata length can be 4096, so that assertion can pass if the walk returns only that length and loses the readable 500-byte sibling. Compare the byte totals against known contributions or vary the readable sibling while keeping the unreadable subtree fixed. This covers the byte assertion portion of #5601's deferred finding 8a7a95c0.
+  created_at: 2026-12-09T18:13:15.458365Z
+  modified_at: 2026-12-09T18:13:15.458365Z
   session_id: 01a25bffbeab
 - id: 01a25c20-767e-7890-94ed-4f4446493149
   author: joe
-  content: '## Deferred review finding — finding-hash:a0ac663c
-
+  content: |-
+    ## Deferred review finding — finding-hash:a0ac663c
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The signed criterion says "Decode the mountinfo octal escapes, then the overlay escapes" and "Split legacy lowerdir on unescaped :". Linux stores the original legacy lowerdir string and escapes the backslash on output, so a real literal-colon token looks like lowerdir=/tmp/a\134:b:/tmp/base. The helper splits at the escaped colon and rejects the decoded backslash, retaining even an unrelated overlay when all paths are readable and disjoint. The test instead supplies \072 for the colon itself and treats an escaped upperdir colon as invalid. Decode mountinfo first, then apply the option-specific OverlayFS grammar. Legacy lowerdir and string upperdir/workdir use overlay escapes, while lowerdir+/datadir+ take literal path bytes. Use kernel-format fixtures and check both retention and eligibility. Sources https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L214-L295 and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h#L243-L252.'
-  created_at: 2026-12-09 18:46:01.086577+00:00
-  modified_at: 2026-12-09 18:46:01.086577+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The signed criterion says "Decode the mountinfo octal escapes, then the overlay escapes" and "Split legacy lowerdir on unescaped :". Linux stores the original legacy lowerdir string and escapes the backslash on output, so a real literal-colon token looks like lowerdir=/tmp/a\134:b:/tmp/base. The helper splits at the escaped colon and rejects the decoded backslash, retaining even an unrelated overlay when all paths are readable and disjoint. The test instead supplies \072 for the colon itself and treats an escaped upperdir colon as invalid. Decode mountinfo first, then apply the option-specific OverlayFS grammar. Legacy lowerdir and string upperdir/workdir use overlay escapes, while lowerdir+/datadir+ take literal path bytes. Use kernel-format fixtures and check both retention and eligibility. Sources https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L214-L295 and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h#L243-L252.
+  created_at: 2026-12-09T18:46:01.086577Z
+  modified_at: 2026-12-09T18:46:01.086577Z
   session_id: 01a25c1c0a8c
 - id: 01a25c20-76ff-7980-aabf-5aa84c8b16b2
   author: joe
-  content: '## Deferred review finding — finding-hash:52bd8e4c
-
+  content: |-
+    ## Deferred review finding — finding-hash:52bd8e4c
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed criterion says "A value that does not parse means retain". The empty-piece filter accepts invalid forms such as lowerdir=:/tmp/other, lowerdir=/tmp/other:::/tmp/data and lowerdir=/tmp/other:. An overlay row with lowerdir= also produces an empty layer set. Readable disjoint directories, or an empty set, let retains return false where malformed evidence should retain. Validate the single-colon and double-colon grammar, reject leading and trailing separators and transitions back to regular layers after data-only layers, and refuse a layerless overlay row. Add malformed and valid-data-layer controls.'
-  created_at: 2026-12-09 18:46:01.215727+00:00
-  modified_at: 2026-12-09 18:46:01.215727+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed criterion says "A value that does not parse means retain". The empty-piece filter accepts invalid forms such as lowerdir=:/tmp/other, lowerdir=/tmp/other:::/tmp/data and lowerdir=/tmp/other:. An overlay row with lowerdir= also produces an empty layer set. Readable disjoint directories, or an empty set, let retains return false where malformed evidence should retain. Validate the single-colon and double-colon grammar, reject leading and trailing separators and transitions back to regular layers after data-only layers, and refuse a layerless overlay row. Add malformed and valid-data-layer controls.
+  created_at: 2026-12-09T18:46:01.215727Z
+  modified_at: 2026-12-09T18:46:01.215727Z
   session_id: 01a25c1c0a8c
 - id: 01a25c20-777f-7b62-90b9-5a22e59d71fd
   author: joe
-  content: '## Deferred review finding — finding-hash:17632e62
-
+  content: |-
+    ## Deferred review finding — finding-hash:17632e62
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 119–124, 153–189 — The signed criterion requires retention in both directions, and the PR claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the candidate at /repo/target/lane-overlay/id is inside the live layer /source through /source/tree/id. Its visible .. walk goes from the bind root to /repo/target, skipping /source. The /source layer''s own chain does not contain the candidate either, so the helper returns false. The existing bind check does not match a mount rooted strictly above this candidate. In the reverse direction, resolving a lowerdir through a bind of a strict descendant yields the same endpoint but does not walk through the candidate''s original parent. Derive ancestry across bind roots or retain when source ancestry is unproven. Add a real bind fixture that distinguishes inode membership from pathname or endpoint comparisons. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c#L2072-L2099.'
-  created_at: 2026-12-09 18:46:01.343836+00:00
-  modified_at: 2026-12-09 18:46:01.343836+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 119–124, 153–189 — The signed criterion requires retention in both directions, and the PR claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the candidate at /repo/target/lane-overlay/id is inside the live layer /source through /source/tree/id. Its visible .. walk goes from the bind root to /repo/target, skipping /source. The /source layer's own chain does not contain the candidate either, so the helper returns false. The existing bind check does not match a mount rooted strictly above this candidate. In the reverse direction, resolving a lowerdir through a bind of a strict descendant yields the same endpoint but does not walk through the candidate's original parent. Derive ancestry across bind roots or retain when source ancestry is unproven. Add a real bind fixture that distinguishes inode membership from pathname or endpoint comparisons. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c#L2072-L2099.
+  created_at: 2026-12-09T18:46:01.343836Z
+  modified_at: 2026-12-09T18:46:01.343836Z
   session_id: 01a25c1c0a8c
 - id: 01a25c20-780a-7d81-9fb1-7c146f5bc646
   author: joe
-  content: '## Deferred review finding — finding-hash:f3ae7990
-
+  content: |-
+    ## Deferred review finding — finding-hash:f3ae7990
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The PR claims "Doubt retains" and a proof of live layer membership. Mount with lowerdir=/tmp/live while that symlink points to the candidate''s lower directory, then retarget only the symlink to a readable disjoint directory in the same namespace. OverlayFS holds the originally resolved path and mountinfo prints the supplied name. The helper reopens the name, finds the new disjoint directory and returns false despite a live reference to the candidate. The advisor''s accepted pre-pivot root ambiguity concerns another root and does not cover this same-root case. Require stable mount-time evidence or retain when current paths cannot establish the mounted object''s identity. Linux source https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L425-L476 and https://github.com/torvalds/linux/blob/master/fs/overlayfs/super.c#L1180-L1209.'
-  created_at: 2026-12-09 18:46:01.482691+00:00
-  modified_at: 2026-12-09 18:46:01.482691+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The PR claims "Doubt retains" and a proof of live layer membership. Mount with lowerdir=/tmp/live while that symlink points to the candidate's lower directory, then retarget only the symlink to a readable disjoint directory in the same namespace. OverlayFS holds the originally resolved path and mountinfo prints the supplied name. The helper reopens the name, finds the new disjoint directory and returns false despite a live reference to the candidate. The advisor's accepted pre-pivot root ambiguity concerns another root and does not cover this same-root case. Require stable mount-time evidence or retain when current paths cannot establish the mounted object's identity. Linux source https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c#L425-L476 and https://github.com/torvalds/linux/blob/master/fs/overlayfs/super.c#L1180-L1209.
+  created_at: 2026-12-09T18:46:01.482691Z
+  modified_at: 2026-12-09T18:46:01.482691Z
   session_id: 01a25c1c0a8c
 - id: 01a25c20-7895-79e2-bfed-7a558d12cb1a
   author: joe
-  content: '## Deferred review finding — finding-hash:9db24386
-
+  content: |-
+    ## Deferred review finding — finding-hash:9db24386
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule says "any open, parse or walk-bound failure ... means retain", as refined for a layer missing from one root. The helper groups ENOTDIR with lookup absence after chaining open_path and ancestry. For an option /layer that opens as a regular file in our root, the .. walk fails with ENOTDIR, but a successful disjoint directory lookup in the process root makes the helper return false. A successful lookup followed by an ancestry failure is unknown evidence. Require directory handles, recognize the signed missing-path fallback at the layer open boundary only, and retain on ancestry failure.'
-  created_at: 2026-12-09 18:46:01.621134+00:00
-  modified_at: 2026-12-09 18:46:01.621134+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule says "any open, parse or walk-bound failure ... means retain", as refined for a layer missing from one root. The helper groups ENOTDIR with lookup absence after chaining open_path and ancestry. For an option /layer that opens as a regular file in our root, the .. walk fails with ENOTDIR, but a successful disjoint directory lookup in the process root makes the helper return false. A successful lookup followed by an ancestry failure is unknown evidence. Require directory handles, recognize the signed missing-path fallback at the layer open boundary only, and retain on ancestry failure.
+  created_at: 2026-12-09T18:46:01.621134Z
+  modified_at: 2026-12-09T18:46:01.621134Z
   session_id: 01a25c1c0a8c
 - id: 01a25c20-7919-7843-b2be-e9ad7448b526
   author: joe
-  content: '## Deferred review finding — finding-hash:d6116b0f
-
+  content: |-
+    ## Deferred review finding — finding-hash:d6116b0f
 
     from-review:PR-5606
-
     Reviewed sha: 7a6de4409e63d17f42c77c58d60df7b1fa6fc826
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the helper''s signature, but the first successful layer lookup indexes candidate[0] and panics. candidate_chain currently supplies a nonempty slice on success. Encode that invariant in its result type or retain explicitly on empty evidence before the production caller is added.'
-  created_at: 2026-12-09 18:46:01.753888+00:00
-  modified_at: 2026-12-09 18:46:01.753888+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the helper's signature, but the first successful layer lookup indexes candidate[0] and panics. candidate_chain currently supplies a nonempty slice on success. Encode that invariant in its result type or retain explicitly on empty evidence before the production caller is added.
+  created_at: 2026-12-09T18:46:01.753888Z
+  modified_at: 2026-12-09T18:46:01.753888Z
   session_id: 01a25c1c0a8c
 - id: 01a25c23-2171-7221-9b7c-16c71af7103e
   author: joe
   content: 'ADVISOR RULING 2026-12-09 11:50 MST (advisor aida-1b): #5606 (S1a) is approved at 7a6de4409e6 by an independent reviewer (ledger seq 5). The integration seat may merge it into integration. The helper is dead code in this PR (allow(dead_code); no delete path calls it), so its deferred findings cannot cost work yet. Binding on S1b: before the helper is wired into the holder-skip path, S1b must fix the two HIGH deferred findings (a bind alias of a layer must be retained in both directions; a symlinked lowerdir whose target changes must resolve to retain, since doubt retains), the empty-candidate panic, and the ''value that does not parse means retain'' gaps (empty lowerdir pieces, decode order, unescaped '':''), each with a test. S1b needs a CLEAN independent review, because it is the change that lets this code decide deletions.'
-  created_at: 2026-12-09 18:48:55.691030+00:00
-  modified_at: 2026-12-09 18:48:55.691030+00:00
+  created_at: 2026-12-09T18:48:55.691030Z
+  modified_at: 2026-12-09T18:48:55.691030Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c2f-2f99-7ff2-b3d5-b0ebd38fdc05
   author: lane-recovery
   content: Reference merge `a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-09 19:02:05.977681+00:00
-  modified_at: 2026-12-09 19:02:05.977681+00:00
+  created_at: 2026-12-09T19:02:05.977681Z
+  modified_at: 2026-12-09T19:02:05.977681Z
 - id: 01a25c2f-429d-7bd3-8550-b0849b2835dc
   author: aida-auto-bump
-  content: '[aida:refs-landing] a7ab99c3381e
-
-    A reference merge (commit a7ab99c3381e, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-09 19:02:10.845410+00:00
-  modified_at: 2026-12-09 19:02:10.845410+00:00
+  content: |-
+    [aida:refs-landing] a7ab99c3381e
+    A reference merge (commit a7ab99c3381e, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T19:02:10.845410Z
+  modified_at: 2026-12-09T19:02:10.845410Z
 - id: 01a25c6a-eb53-7f20-a581-247552ce5b27
   author: joe
-  content: '## Deferred review finding — finding-hash:61eb59ee
-
+  content: |-
+    ## Deferred review finding — finding-hash:61eb59ee
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The slice claims it decodes every overlay layer option. A valid legacy mount with a literal colon in a layer name is published as lowerdir=/tmp/a\134:b:/tmp/base. Splitting before decoding and rejecting the resulting backslash retains this overlay even when both directories are readable and disjoint. Valid literal backslashes in lowerdir+/datadir+ also retain. Decode the mountinfo layer first and handle the option-specific OverlayFS grammar. Use separate kernel-format legacy and additive fixtures, including escaped delimiters and a disjoint control. The current fixture encodes the colon itself and combines lowerdir= with additive options the kernel does not emit together. Linux references https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h.'
-  created_at: 2026-12-09 20:07:20.659679+00:00
-  modified_at: 2026-12-09 20:07:20.659679+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:20–43, 144–149 — The slice claims it decodes every overlay layer option. A valid legacy mount with a literal colon in a layer name is published as lowerdir=/tmp/a\134:b:/tmp/base. Splitting before decoding and rejecting the resulting backslash retains this overlay even when both directories are readable and disjoint. Valid literal backslashes in lowerdir+/datadir+ also retain. Decode the mountinfo layer first and handle the option-specific OverlayFS grammar. Use separate kernel-format legacy and additive fixtures, including escaped delimiters and a disjoint control. The current fixture encodes the colon itself and combines lowerdir= with additive options the kernel does not emit together. Linux references https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c and https://github.com/torvalds/linux/blob/master/include/linux/seq_file.h.
+  created_at: 2026-12-09T20:07:20.659679Z
+  modified_at: 2026-12-09T20:07:20.659679Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-ebd4-7ef1-9706-dafbd447e284
   author: joe
-  content: '## Deferred review finding — finding-hash:d1e44560
-
+  content: |-
+    ## Deferred review finding — finding-hash:d1e44560
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed rule says “A value that does not parse means retain.” A row with lowerdir=, lowerdir=:/tmp/other, lowerdir=/tmp/other:, or lowerdir=/tmp/other:::/tmp/data can return false when the listed paths are disjoint. An overlay row with no layer options also returns false. Validate the separator grammar, reject a transition back to regular layers after data-only entries, and reject missing layer evidence. Add malformed-input fixtures alongside valid /base::/data controls.'
-  created_at: 2026-12-09 20:07:20.788517+00:00
-  modified_at: 2026-12-09 20:07:20.788517+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:28–46, 101–111 — The signed rule says “A value that does not parse means retain.” A row with lowerdir=, lowerdir=:/tmp/other, lowerdir=/tmp/other:, or lowerdir=/tmp/other:::/tmp/data can return false when the listed paths are disjoint. An overlay row with no layer options also returns false. Validate the separator grammar, reject a transition back to regular layers after data-only entries, and reject missing layer evidence. Add malformed-input fixtures alongside valid /base::/data controls.
+  created_at: 2026-12-09T20:07:20.788517Z
+  modified_at: 2026-12-09T20:07:20.788517Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-ec52-7f83-b142-0a9047f6a477
   author: joe
-  content: '## Deferred review finding — finding-hash:4a9f4d74
-
+  content: |-
+    ## Deferred review finding — finding-hash:4a9f4d74
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 118–122 — The signed rule requires overlap in both directions and the underlying slice claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the walk from the candidate /repo/target/lane-overlay/id skips the live layer /source. In the opposite direction, a layer resolved through a bind of a strict candidate descendant can skip the candidate''s original parent chain. A successful walk can therefore return false in either scenario. Preserve source-side ancestry across bind boundaries or retain if it cannot be established. Test both directions with a real bind alias. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c.'
-  created_at: 2026-12-09 20:07:20.914736+00:00
-  modified_at: 2026-12-09 20:07:20.914736+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:72–88, 118–122 — The signed rule requires overlap in both directions and the underlying slice claims bind aliases are covered. If /source/tree is bound onto /repo/target/lane-overlay, the walk from the candidate /repo/target/lane-overlay/id skips the live layer /source. In the opposite direction, a layer resolved through a bind of a strict candidate descendant can skip the candidate's original parent chain. A successful walk can therefore return false in either scenario. Preserve source-side ancestry across bind boundaries or retain if it cannot be established. Test both directions with a real bind alias. Linux VFS reference https://github.com/torvalds/linux/blob/master/fs/namei.c.
+  created_at: 2026-12-09T20:07:20.914736Z
+  modified_at: 2026-12-09T20:07:20.914736Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-ecd1-7e53-a064-e41ea611f2ef
   author: joe
-  content: '## Deferred review finding — finding-hash:953a990e
-
+  content: |-
+    ## Deferred review finding — finding-hash:953a990e
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The slice promises “Doubt retains.” An overlay created with lowerdir=/tmp/live while that symlink points into the candidate keeps its original resolved layer. If the symlink is later retargeted to a readable disjoint directory, the helper reads the new endpoint and may return false. Renaming and replacing the named directory or overmounting it creates the same stale-name ambiguity. Require mount-time identity evidence or retain when a current path cannot establish the mounted object''s identity. Cover the same-root retarget case, which is outside the advisor''s separate pre-pivot-root exception. Linux OverlayFS reference https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c.'
-  created_at: 2026-12-09 20:07:21.041265+00:00
-  modified_at: 2026-12-09 20:07:21.041265+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:57–69, 111–128 — The slice promises “Doubt retains.” An overlay created with lowerdir=/tmp/live while that symlink points into the candidate keeps its original resolved layer. If the symlink is later retargeted to a readable disjoint directory, the helper reads the new endpoint and may return false. Renaming and replacing the named directory or overmounting it creates the same stale-name ambiguity. Require mount-time identity evidence or retain when a current path cannot establish the mounted object's identity. Cover the same-root retarget case, which is outside the advisor's separate pre-pivot-root exception. Linux OverlayFS reference https://github.com/torvalds/linux/blob/master/fs/overlayfs/params.c.
+  created_at: 2026-12-09T20:07:21.041265Z
+  modified_at: 2026-12-09T20:07:21.041265Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-ed50-7d23-a74d-a8334b7ece2d
   author: joe
-  content: '## Deferred review finding — finding-hash:386e144f
-
+  content: |-
+    ## Deferred review finding — finding-hash:386e144f
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule requires a failed ancestry walk to retain. If /layer opens as a regular file in our root, opening .. on its handle fails with ENOTDIR. When the same option resolves to a disjoint directory under the process root, the combined open-and-walk match treats that failure as a missing lookup and returns false. Require directory handles for layer endpoints, handle missing names only at the lookup boundary, and retain on ancestry failures. Test a wrong-kind host endpoint with a valid disjoint process-root directory.'
-  created_at: 2026-12-09 20:07:21.168432+00:00
-  modified_at: 2026-12-09 20:07:21.168432+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:58–65, 118–125 — The signed rule requires a failed ancestry walk to retain. If /layer opens as a regular file in our root, opening .. on its handle fails with ENOTDIR. When the same option resolves to a disjoint directory under the process root, the combined open-and-walk match treats that failure as a missing lookup and returns false. Require directory handles for layer endpoints, handle missing names only at the lookup boundary, and retain on ancestry failures. Test a wrong-kind host endpoint with a valid disjoint process-root directory.
+  created_at: 2026-12-09T20:07:21.168432Z
+  modified_at: 2026-12-09T20:07:21.168432Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-edd4-7b13-81b2-8b7f5d77af3e
   author: joe
-  content: '## Deferred review finding — finding-hash:224ec4ee
-
+  content: |-
+    ## Deferred review finding — finding-hash:224ec4ee
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the signature and candidate[0] panics at the first successfully resolved layer. Encode the nonempty candidate-chain invariant in the type or explicitly retain empty evidence. Add an empty-evidence regression before adding a production caller.'
-  created_at: 2026-12-09 20:07:21.300603+00:00
-  modified_at: 2026-12-09 20:07:21.300603+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:93–120 — An empty candidate slice is accepted by the signature and candidate[0] panics at the first successfully resolved layer. Encode the nonempty candidate-chain invariant in the type or explicitly retain empty evidence. Add an empty-evidence regression before adding a production caller.
+  created_at: 2026-12-09T20:07:21.300603Z
+  modified_at: 2026-12-09T20:07:21.300603Z
   session_id: 01a25c67c8a9
 - id: 01a25c6a-ee5a-72f1-ad9a-8ac9541d8d61
   author: joe
-  content: '## Deferred review finding — finding-hash:5fb516f7
-
+  content: |-
+    ## Deferred review finding — finding-hash:5fb516f7
 
     from-review:PR-5607
-
     Reviewed sha: 54876654797771f7005bb16860a60418be88c254
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:153–189 — The dual-root fixture exercises cases with only one successful resolution. It would miss a mutation that stops after the first successful disjoint lookup and never checks the other root. Provide a case where the same option resolves to a disjoint host directory and an overlapping process-root directory. Also cover the converse and check the specific error paths added to distinguish a missing lookup from a failed ancestry walk.'
-  created_at: 2026-12-09 20:07:21.434775+00:00
-  modified_at: 2026-12-09 20:07:21.434775+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:153–189 — The dual-root fixture exercises cases with only one successful resolution. It would miss a mutation that stops after the first successful disjoint lookup and never checks the other root. Provide a case where the same option resolves to a disjoint host directory and an overlapping process-root directory. Also cover the converse and check the specific error paths added to distinguish a missing lookup from a failed ancestry walk.
+  created_at: 2026-12-09T20:07:21.434775Z
+  modified_at: 2026-12-09T20:07:21.434775Z
   session_id: 01a25c67c8a9
 - id: 01a25c77-5f33-7941-86d0-a6dbf6063aff
   author: joe
-  content: "## SKETCH: TASK-3793 S1b (harden the S1a helper, then wire it). For advisor signoff.\n\nBinding: advisor 11:50 ruling, plus the deferred findings from #5606/#5607 (a0ac663c, 52bd8e4c, 17632e62, f3ae7990, 9db24386, d6116b0f, 61eb59ee, d1e44560, 4a9f4d74). Over 200 lines in total, so split into two slices.\n\n### S1b-1: helper hardening (still dead code, at most 200 lines, no behaviour change)\n1. **Grammar: decode first, then parse.** Decode the whole option value's mountinfo octal escapes first, then apply the OverlayFS grammar per option:\n   - legacy `lowerdir=`: `\\\\` means `\\`, `\\:` means `:`. Split on unescaped `:`. One `::` begins the data-only layers, and a regular layer after them is invalid.\n   - `lowerdir+=`/`datadir+=`/`upperdir=`/`workdir=`: the decoded value is one literal path.\n   - **Invalid, so retain:** an empty value; a leading, trailing or tripled separator (`lowerdir=`, `:/x`, `/x:`, `/x:::/y`); a dangling `\\`; a relative path; an overlay row with no\
-    \ layer options at all.\n   - Fixtures in kernel format, legacy and additive kept separate: an escaped colon or backslash in a name (with a disjoint control, which is eligible); valid `/base::/data` (eligible); each malformed form (retain).\n2. **Symlinks: retain.** Each layer is opened with `RESOLVE_NO_SYMLINKS`. ELOOP, i.e. any symlink on the path, means retain: the kernel resolved it at mount time, and it may now name another object. Fixture: a symlinked layer pointing at a disjoint directory is retained. The cost is that a host whose layer paths cross a symlink keeps those candidates. I will measure that on dell1 before S1b-2.\n3. **Bind roots: retain unless ancestry is proven.** During each `..` walk (candidate and layer), `statx(STATX_MNT_ID)` detects each mount crossing. If the mount being left is a bind of a subdirectory (its mountinfo root is not `/`, looked up by mount ID in the same mountinfo set), ancestry above that point is unproven, so retain. A mount ID missing from the\
-    \ set also means retain. Fixtures need real binds, which a test can only make with a user+mount namespace (`unshare`). Where that is unavailable, the test is skipped with a printed reason, and a pure unit test of the \"root != / means unproven\" rule over a fake mountinfo set and fake chain is always run.\n4. **Empty candidate:** `candidate_chain` returns `Chain { this, ancestors }`, so it can never be empty. `retains` takes `&Chain`.\nMust-fail per item (source mutation). Gate: dell1 targeted plus `make check-ci-fast`. Clean independent review.\n\n### S1b-2: wiring (at most 200 lines; deletion decisions change)\nAs in the signed v2 sketch: holder pieces from the kept branch `task-3793-s1b-wip`: an EACCES-only same-UID skip, a status uid check on all four fields, and escaped comm in the reason. Plus: the public wrapper keeps main's `WorktreeInUse` whenever a holder was skipped; `target_verdict` runs the proof only when a holder was skipped, over every visible mountinfo (unreadable means\
-    \ retain); and fixtures go through `target_verdict`/`remove_target` with a real `NonDumpable` holder. Clean independent review.\n\nOrder: S1b-1, then S1b-2. Questions for signoff: (a) is retaining on any symlinked layer path acceptable, pending the dell1 measurement? (b) is a namespace-gated real bind fixture plus an always-run unit test acceptable for item 3?"
-  created_at: 2026-12-09 20:20:56.445425+00:00
-  modified_at: 2026-12-09 20:20:56.445425+00:00
+  content: |-
+    ## SKETCH: TASK-3793 S1b (harden the S1a helper, then wire it). For advisor signoff.
+
+    Binding: advisor 11:50 ruling, plus the deferred findings from #5606/#5607 (a0ac663c, 52bd8e4c, 17632e62, f3ae7990, 9db24386, d6116b0f, 61eb59ee, d1e44560, 4a9f4d74). Over 200 lines in total, so split into two slices.
+
+    ### S1b-1: helper hardening (still dead code, at most 200 lines, no behaviour change)
+    1. **Grammar: decode first, then parse.** Decode the whole option value's mountinfo octal escapes first, then apply the OverlayFS grammar per option:
+       - legacy `lowerdir=`: `\\` means `\`, `\:` means `:`. Split on unescaped `:`. One `::` begins the data-only layers, and a regular layer after them is invalid.
+       - `lowerdir+=`/`datadir+=`/`upperdir=`/`workdir=`: the decoded value is one literal path.
+       - **Invalid, so retain:** an empty value; a leading, trailing or tripled separator (`lowerdir=`, `:/x`, `/x:`, `/x:::/y`); a dangling `\`; a relative path; an overlay row with no layer options at all.
+       - Fixtures in kernel format, legacy and additive kept separate: an escaped colon or backslash in a name (with a disjoint control, which is eligible); valid `/base::/data` (eligible); each malformed form (retain).
+    2. **Symlinks: retain.** Each layer is opened with `RESOLVE_NO_SYMLINKS`. ELOOP, i.e. any symlink on the path, means retain: the kernel resolved it at mount time, and it may now name another object. Fixture: a symlinked layer pointing at a disjoint directory is retained. The cost is that a host whose layer paths cross a symlink keeps those candidates. I will measure that on dell1 before S1b-2.
+    3. **Bind roots: retain unless ancestry is proven.** During each `..` walk (candidate and layer), `statx(STATX_MNT_ID)` detects each mount crossing. If the mount being left is a bind of a subdirectory (its mountinfo root is not `/`, looked up by mount ID in the same mountinfo set), ancestry above that point is unproven, so retain. A mount ID missing from the set also means retain. Fixtures need real binds, which a test can only make with a user+mount namespace (`unshare`). Where that is unavailable, the test is skipped with a printed reason, and a pure unit test of the "root != / means unproven" rule over a fake mountinfo set and fake chain is always run.
+    4. **Empty candidate:** `candidate_chain` returns `Chain { this, ancestors }`, so it can never be empty. `retains` takes `&Chain`.
+    Must-fail per item (source mutation). Gate: dell1 targeted plus `make check-ci-fast`. Clean independent review.
+
+    ### S1b-2: wiring (at most 200 lines; deletion decisions change)
+    As in the signed v2 sketch: holder pieces from the kept branch `task-3793-s1b-wip`: an EACCES-only same-UID skip, a status uid check on all four fields, and escaped comm in the reason. Plus: the public wrapper keeps main's `WorktreeInUse` whenever a holder was skipped; `target_verdict` runs the proof only when a holder was skipped, over every visible mountinfo (unreadable means retain); and fixtures go through `target_verdict`/`remove_target` with a real `NonDumpable` holder. Clean independent review.
+
+    Order: S1b-1, then S1b-2. Questions for signoff: (a) is retaining on any symlinked layer path acceptable, pending the dell1 measurement? (b) is a namespace-gated real bind fixture plus an always-run unit test acceptable for item 3?
+  created_at: 2026-12-09T20:20:56.445425Z
+  modified_at: 2026-12-09T20:20:56.445425Z
   session_id: 01a25bd5-7934-7222-aa8b-97732ba640f0
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c77-aefa-7302-965e-5841e9fd8e01
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 13:25 MST (advisor aida-1b) on the S1b split sketch (integration seat): SIGNED. S1b-1 hardens the helper (still dead code, at most 200 lines); S1b-2 wires it in as in the signed v2 sketch. (a) Retaining on any symlinked layer path: YES for S1b-1, since retaining is the safe direction. Before S1b-2 wires it in, record the dell1 measurement on this spec: how many live and ended lane overlays have a symlinked lowerdir/upperdir path. If most do, the GC would reclaim almost nothing and the disk floor breaks; S1b-2 must then resolve symlinks under a proven root instead of retaining. (b) A real bind fixture that skips with a printed reason without a user namespace, plus an always-run unit test: YES, provided the PR records one dell1 run where the bind fixture actually RAN (not skipped) and passed. A fixture that skips everywhere proves nothing. Clean independent review for S1b-2 (deletion); S1b-1 needs a clean review too, since its rules decide deletions once
-    wired.'
-  created_at: 2026-12-09 20:21:16.071413+00:00
-  modified_at: 2026-12-09 20:21:16.071413+00:00
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:25 MST (advisor aida-1b) on the S1b split sketch (integration seat): SIGNED. S1b-1 hardens the helper (still dead code, at most 200 lines); S1b-2 wires it in as in the signed v2 sketch. (a) Retaining on any symlinked layer path: YES for S1b-1, since retaining is the safe direction. Before S1b-2 wires it in, record the dell1 measurement on this spec: how many live and ended lane overlays have a symlinked lowerdir/upperdir path. If most do, the GC would reclaim almost nothing and the disk floor breaks; S1b-2 must then resolve symlinks under a proven root instead of retaining. (b) A real bind fixture that skips with a printed reason without a user namespace, plus an always-run unit test: YES, provided the PR records one dell1 run where the bind fixture actually RAN (not skipped) and passed. A fixture that skips everywhere proves nothing. Clean independent review for S1b-2 (deletion); S1b-1 needs a clean review too, since its rules decide deletions once wired.'
+  created_at: 2026-12-09T20:21:16.071413Z
+  modified_at: 2026-12-09T20:21:16.071413Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c78-3efe-7e20-b526-eef247b652a8
   author: joe
   content: 'DELL1 MEASUREMENT 2026-12-09 13:22 MST (integration seat), as the 13:25 signoff requires: over every readable /proc/*/mountinfo on dell1, 43 distinct overlay layer paths, 32 of them cross a symlink, 0 unresolvable. All 32 are rootless podman short links, ~/.local/share/containers/storage/overlay/l/<ID> -> ../<layer>/diff. So ''any symlinked layer path means retain'' keeps every candidate while podman runs, and gc frees nothing. Proposal for S1b-1 instead: resolve symlinks only under a proven root. Open with RESOLVE_NO_SYMLINKS up to the last symlink''s parent, require that parent''s directory chain to be same-uid and outside the candidate''s tree (checked by dev/ino), then follow the link with RESOLVE_BENEATH from that parent. A link escaping its parent, or a link inside the candidate''s tree, means retain. Residual: a link retargeted after mount time inside the podman storage tree; same-uid, ended lease and age guard apply. Needs advisor signoff before code.'
-  created_at: 2026-12-09 20:21:53.107827+00:00
-  modified_at: 2026-12-09 20:21:53.107827+00:00
+  created_at: 2026-12-09T20:21:53.107827Z
+  modified_at: 2026-12-09T20:21:53.107827Z
   session_id: 01a25bd5-7934-7222-aa8b-97732ba640f0
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c78-904a-7172-a048-65f2eb157ef8
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 13:28 MST (advisor aida-1b), REPLACING (a) of my 13:25 signoff after the dell1 measurement (32 of 43 overlay layer paths cross a symlink, all rootless podman''s storage/overlay/l/<ID> -> ../<layer>/diff): ''any symlink retains'' would make gc free nothing, so S1b-1 resolves symlinks under a proven root instead. SIGNED: resolve each layer path with openat2 RESOLVE_BENEATH (plus RESOLVE_NO_MAGICLINKS) from a same-uid parent directory outside the candidate tree. Any of these means RETAIN: a link that escapes that root, resolution that fails for any reason (including ENOSYS/EPERM from openat2), a different uid, or a resolved path inside the candidate. Tests: the podman short-link shape resolves and is judged correctly; an escaping link retains; a link into the candidate retains; a forced openat2 failure retains. S1b-2 re-runs the membership check right before each deletion, not only at scan time. Other conditions from 13:25 stand: one recorded dell1 run
-    where the bind fixture actually ran, and clean independent reviews for both slices.'
-  created_at: 2026-12-09 20:22:13.879810+00:00
-  modified_at: 2026-12-09 20:22:13.879810+00:00
+  content: 'ADVISOR SIGNOFF 2026-12-09 13:28 MST (advisor aida-1b), REPLACING (a) of my 13:25 signoff after the dell1 measurement (32 of 43 overlay layer paths cross a symlink, all rootless podman''s storage/overlay/l/<ID> -> ../<layer>/diff): ''any symlink retains'' would make gc free nothing, so S1b-1 resolves symlinks under a proven root instead. SIGNED: resolve each layer path with openat2 RESOLVE_BENEATH (plus RESOLVE_NO_MAGICLINKS) from a same-uid parent directory outside the candidate tree. Any of these means RETAIN: a link that escapes that root, resolution that fails for any reason (including ENOSYS/EPERM from openat2), a different uid, or a resolved path inside the candidate. Tests: the podman short-link shape resolves and is judged correctly; an escaping link retains; a link into the candidate retains; a forced openat2 failure retains. S1b-2 re-runs the membership check right before each deletion, not only at scan time. Other conditions from 13:25 stand: one recorded dell1 run where the bind fixture actually ran, and clean independent reviews for both slices.'
+  created_at: 2026-12-09T20:22:13.879810Z
+  modified_at: 2026-12-09T20:22:13.879810Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c9b-d85a-7662-8a57-1acdc28f688c
   author: aida-auto-bump
-  content: '[aida:refs-landing] 16c86697b675
-
-    A reference merge (commit 16c86697b675, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-09 21:00:47.066671+00:00
-  modified_at: 2026-12-09 21:00:47.066671+00:00
+  content: |-
+    [aida:refs-landing] 16c86697b675
+    A reference merge (commit 16c86697b675, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T21:00:47.066671Z
+  modified_at: 2026-12-09T21:00:47.066671Z
 - id: 01a25c9d-1eab-7380-8ae7-33600aba6866
   author: aida-auto-bump
-  content: '[aida:refs-landing] 16c86697b675
-
-    A reference merge (commit 16c86697b675, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-09 21:02:10.603800+00:00
-  modified_at: 2026-12-09 21:02:10.603800+00:00
+  content: |-
+    [aida:refs-landing] 16c86697b675
+    A reference merge (commit 16c86697b675, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-09T21:02:10.603800Z
+  modified_at: 2026-12-09T21:02:10.603800Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25de8-f97a-7aa2-9204-3175e48f15d7
   author: joe
   content: 'ADVISOR SIGNOFF 2026-12-09 20:22 MST on the S1b-1 brief .aida/tmp/brief-TASK-3793-S1b1.md (c366784994f7): SIGNED. Items 1-4 match the 11:50/13:25/13:28 rulings, DOUBT RETAINS, still dead code, with a must-fail per item that checks which test panicked. One clarification: the lane sandbox may not be able to create a bind mount. If it cannot, the real-bind test is marked ignored-with-reason in the lane and the PR says so. The integration seat (or the advisor via the deputy) then runs it ONCE on the dell1 HOST against the PR head, and pastes the output on the PR BEFORE the merge into integration. That one recorded real run is still required. Claude opus, base integration, cap 200, clean independent review, one fix round.'
-  created_at: 2026-12-10 03:04:38.821785+00:00
-  modified_at: 2026-12-10 03:04:38.821785+00:00
+  created_at: 2026-12-10T03:04:38.821785Z
+  modified_at: 2026-12-10T03:04:38.821785Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25de9-3043-7352-aa3c-58b55f97db52
   author: joe
   content: 'INTEGRATION SEAT 2026-12-09 20:25 MST: the S1b-1 brief (brief-TASK-3793-S1b1.md c366784994f7) is signed (advisor 20:22). Clarification: if the lane sandbox can''t create a bind mount, the real-bind test is ignored-with-reason there; the integration seat runs it once on dell1 against the PR head and pastes the output on the PR before merging into integration.'
-  created_at: 2026-12-10 03:04:52.852015+00:00
-  modified_at: 2026-12-10 03:04:52.852015+00:00
+  created_at: 2026-12-10T03:04:52.852015Z
+  modified_at: 2026-12-10T03:04:52.852015Z
   session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e81-7426-7752-8858-1401d9932e45
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: d5a37ff6c77 (PR 5626, base integration). S1b-1 items 1 (decode-first grammar), 2 (symlinks resolved under a proven same-uid root with RESOLVE_BENEATH|NO_MAGICLINKS, EXDEV ascends one ancestor for podman l/<ID>) and 4 (Chain { this, ancestors }) are in; it is still dead code. Item 3 (bind roots via STATX_MNT_ID) is DEFERRED: all four items came to ~410 changed lines against the 200 cap. Item 3 is fully coded, with an always-run fake-mountinfo unit test and an unshare-gated real bind fixture, and passed here (34 passed, the real fixture SKIPPED because this lane gets EPERM from unshare -Urm). The patch is at .aida/tmp/TASK-3793-S1b1-full-with-bind-roots.patch in this seat. The dell1 real-bind run belongs to that slice.
-
     Acceptance evidence: targeted worktree_lifecycle_gc 32 passed; fmt; ratchets --only-set; structural guards; make check-ci-fast (48 gates); aida-ci-guards 56; story_1888/1728 80 passed.
-
-    Must-fail: decode-first mutant fails at the GRAMMAR legacy-escapes assertion; dangling-backslash mutant fails with ''GRAMMAR: lowerdir=/x\134 accepted''; no-BENEATH mutant fails on the /esc row; an empty Chain is unrepresentable.
-
-    Probe findings: (1) a first mutant run was a stale cargo build (same mtime); re-run after touch. (2) A root-run gc treats every ancestor as same-uid, so only BENEATH and the candidate check bound the symlink root; absolute links always retain. (3) ''..'' components in a layer path are left to RESOLVE_BENEATH and the overlap check.
-
-    Residual risks: as listed in the PR body; the 229-line diff is 29 over the cap.'
-  created_at: 2026-12-10 05:51:11.910732+00:00
-  modified_at: 2026-12-10 05:51:11.910732+00:00
+    Must-fail: decode-first mutant fails at the GRAMMAR legacy-escapes assertion; dangling-backslash mutant fails with 'GRAMMAR: lowerdir=/x\134 accepted'; no-BENEATH mutant fails on the /esc row; an empty Chain is unrepresentable.
+    Probe findings: (1) a first mutant run was a stale cargo build (same mtime); re-run after touch. (2) A root-run gc treats every ancestor as same-uid, so only BENEATH and the candidate check bound the symlink root; absolute links always retain. (3) '..' components in a layer path are left to RESOLVE_BENEATH and the overlap check.
+    Residual risks: as listed in the PR body; the 229-line diff is 29 over the cap.
+  created_at: 2026-12-10T05:51:11.910732Z
+  modified_at: 2026-12-10T05:51:11.910732Z
   session_id: 01a25e3d93c5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25e83-3cbd-7491-91f8-ad8ed30617dc
   author: joe
   content: 'AUDIT VERDICT (not a lane instruction): the S1b-1b proposal in the integration seat''s 22:55 comment is NOT for the running S1b-1 lane. That lane finishes items 1, 2 and 4 only, as published in #5626; it does not add item 3 (bind roots). The advisor records the S1b-1b ruling after this lane ends.'
-  created_at: 2026-12-10 05:53:08.564519+00:00
-  modified_at: 2026-12-10 05:53:08.564519+00:00
+  created_at: 2026-12-10T05:53:08.564519Z
+  modified_at: 2026-12-10T05:53:08.564519Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e89-cefa-7fc0-a9af-8bf1153f7ebb
   author: joe
   content: 'ADVISOR RULING 2026-12-09 23:03 MST (claude-advisor), after the S1b-1 lane ended (#5626 final head d5a37ff6c77, base integration): (1) the 229-line size against the 200 cap is ACCEPTED (size is not a correctness gate; keeping item 2''s tests matters more); the PR body states the overrun. Clean independent review dispatched at d5a37ff6c77 (codex, AIDA_TRACK=integration); the integration seat merges it into integration only on a clean verdict and the advisor''s word. (2) S1b-1b SIGNED: item 3 (bind roots) from the saved patch (sha256 75cc93e2a751), a fresh branch from integration AFTER #5626 merges there, Claude, one commit, with the integration seat''s real-bind run on dell1 before its merge. S1b-2 follows S1b-1b.'
-  created_at: 2026-12-10 06:00:19.230064+00:00
-  modified_at: 2026-12-10 06:00:19.230064+00:00
+  created_at: 2026-12-10T06:00:19.230064Z
+  modified_at: 2026-12-10T06:00:19.230064Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e8f-e307-7262-b1d8-8cecc9da25ad
   author: joe
-  content: '## Deferred review finding — finding-hash:537ed401
-
+  content: |-
+    ## Deferred review finding — finding-hash:537ed401
 
     from-review:PR-5626
-
     Reviewed sha: d5a37ff6c772545a5baf4baedc78d36c1f70dfe8
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:144–177, 197–214 — The signed symlink criterion requires retention if resolution fails for any reason. If the host copy of a layer name is a dangling symlink under a same-UID root, the strict lookup finds the symlink and the BENEATH retry returns ENOENT. When the process root contains a readable disjoint directory of the same name, retains treats the failed proof as an absent name and returns false. Pinned main aff3fbc4c07 and integration c0a6b529e73 also return false for this fixture, so this is a claimed-acceptance finding. Distinguish simple absence on the initial lookup from failed symlink proof or ancestry, and test a dangling host link with a disjoint process-root control.'
-  created_at: 2026-12-10 06:06:57.799496+00:00
-  modified_at: 2026-12-10 06:06:57.799496+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:144–177, 197–214 — The signed symlink criterion requires retention if resolution fails for any reason. If the host copy of a layer name is a dangling symlink under a same-UID root, the strict lookup finds the symlink and the BENEATH retry returns ENOENT. When the process root contains a readable disjoint directory of the same name, retains treats the failed proof as an absent name and returns false. Pinned main aff3fbc4c07 and integration c0a6b529e73 also return false for this fixture, so this is a claimed-acceptance finding. Distinguish simple absence on the initial lookup from failed symlink proof or ancestry, and test a dangling host link with a disjoint process-root control.
+  created_at: 2026-12-10T06:06:57.799496Z
+  modified_at: 2026-12-10T06:06:57.799496Z
   session_id: 01a25e8d125d
 - id: 01a25e8f-e307-7262-b1d8-8cf47e9cfd47
   author: joe
-  content: '## Deferred review finding — finding-hash:e24c0444
-
+  content: |-
+    ## Deferred review finding — finding-hash:e24c0444
 
     from-review:PR-5626
-
     Reviewed sha: d5a37ff6c772545a5baf4baedc78d36c1f70dfe8
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:159–164, 251–307 — The new proof-root guards control whether the future removal path can mark an overlay eligible, but the test table never makes either guard decide a case. Dropping the UID comparison still leaves the absolute-escape case blocked by BENEATH. Dropping the candidate-ancestry check still leaves the link-into-candidate case blocked by the final overlap check. Add independent controls for a differently owned root with a readable disjoint endpoint and a link whose proof root is inside the candidate but could resolve to a disjoint endpoint from a wider ancestor. Show the expected test failure for each guard deletion.'
-  created_at: 2026-12-10 06:06:57.799533+00:00
-  modified_at: 2026-12-10 06:06:57.799533+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:159–164, 251–307 — The new proof-root guards control whether the future removal path can mark an overlay eligible, but the test table never makes either guard decide a case. Dropping the UID comparison still leaves the absolute-escape case blocked by BENEATH. Dropping the candidate-ancestry check still leaves the link-into-candidate case blocked by the final overlap check. Add independent controls for a differently owned root with a readable disjoint endpoint and a link whose proof root is inside the candidate but could resolve to a disjoint endpoint from a wider ancestor. Show the expected test failure for each guard deletion.
+  created_at: 2026-12-10T06:06:57.799533Z
+  modified_at: 2026-12-10T06:06:57.799533Z
   session_id: 01a25e8d125d
 - id: 01a25e90-fb53-7ec2-89ad-925fd4b2ea26
   author: joe
   content: 'ADVISOR RULING 2026-12-09 23:10 MST (claude-advisor) on the first review of #5626 at d5a37ff6c77: ONE fix round, the only one (any p1 after it closes #5626, branch kept). Agreed with the integration seat''s recommendation. Fix 1 (537ed401): a failed symlink proof or ancestry retains; only ENOENT on the initial strict lookup is absent; test with a dangling host link plus a disjoint process-root dir. Fix 2 (e24c0444): two single-guard control rows (other-uid root; proof root inside the candidate), each with must-fail. Delete-deciding code, so it needs a clean review. Claude, same branch task-3793-s1b1, base integration, +80, brief-TASK-3793-S1b1-r2.md 77fc2e659535. S1b-1b still waits for #5626 to merge into integration.'
-  created_at: 2026-12-10 06:08:09.371944+00:00
-  modified_at: 2026-12-10 06:08:09.371944+00:00
+  created_at: 2026-12-10T06:08:09.371944Z
+  modified_at: 2026-12-10T06:08:09.371944Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e91-4430-7393-a4b9-fbd9f6606c6d
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #5626):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5626):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: d5a37ff6c772
-
     Recorded: 2026-12-10T06:06:50.268434208+00:00
-
     Findings:
-
     1. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:35–55, 239–243, 277–280 — Kernel string-valued upperdir and workdir also use OverlayFS backslash unescaping before lookup, and mountinfo displays the original escape-bearing string. For example, an upperdir printed as /tmp/ca\134nd/upper refers to /tmp/cand/upper, but this parser opens /tmp/ca\nd/upper literally. If the real layer is inside the candidate and the literal spelling exists elsewhere, the helper marks the candidate eligible. Pinned main aff3fbc4c07 and integration c0a6b529e73 both retain on the decoded backslash. Correct the signed literal-path assumption, preserve the kernel’s per-option semantics or retain on ambiguity, and add kernel-format retention and disjoint controls for upperdir and workdir. Linux v6.18 evidence: https://github.com/torvalds/linux/blob/v6.18/fs/overlayfs/params.c#L235-L257 and https://github.com/torvalds/linux/blob/v6.18/fs/overlayfs/params.c#L361-L407.
-
     2. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:144–177, 197–214 — The signed symlink criterion requires retention if resolution fails for any reason. If the host copy of a layer name is a dangling symlink under a same-UID root, the strict lookup finds the symlink and the BENEATH retry returns ENOENT. When the process root contains a readable disjoint directory of the same name, retains treats the failed proof as an absent name and returns false. Pinned main aff3fbc4c07 and integration c0a6b529e73 also return false for this fixture, so this is a claimed-acceptance finding. Distinguish simple absence on the initial lookup from failed symlink proof or ancestry, and test a dangling host link with a disjoint process-root control.
-
     3. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:44–55, 144–177, 197–214 — The new grammar extends a known mount-time identity ambiguity to paths the pinned bases previously retained. For a legacy lowerdir displayed as /tmp/store/a\134:b outside Podman storage, the bases aff3fbc4c07 and c0a6b529e73 retain on the escape. At this head, if the same-UID link originally named a layer inside the candidate and now names a disjoint directory under its proven root, the helper decodes the colon and returns false. The live mount still holds its original layer. The accepted pre-pivot-root and Podman residuals do not cover this case. Keep the conservative verdict for newly decoded symlink paths whose mount-time identity cannot be proven, and cover the changed case before wiring the helper. Linux v6.18 stores the supplied name separately from the resolved layer path: https://github.com/torvalds/linux/blob/v6.18/fs/overlayfs/params.c#L331-L350.
-
     4. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:159–164, 251–307 — The new proof-root guards control whether the future removal path can mark an overlay eligible, but the test table never makes either guard decide a case. Dropping the UID comparison still leaves the absolute-escape case blocked by BENEATH. Dropping the candidate-ancestry check still leaves the link-into-candidate case blocked by the final overlap check. Add independent controls for a differently owned root with a readable disjoint endpoint and a link whose proof root is inside the candidate but could resolve to a disjoint endpoint from a wider ancestor. Show the expected test failure for each guard deletion.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-10 06:08:28.208672+00:00
-  modified_at: 2026-12-10 06:08:28.208672+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T06:08:28.208672Z
+  modified_at: 2026-12-10T06:08:28.208672Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25eb4-f03c-75d0-b14f-52f058636f9c
   author: joe
-  content: '## Deferred review finding — finding-hash:83178c03
-
+  content: |-
+    ## Deferred review finding — finding-hash:83178c03
 
     from-review:PR-5626
-
     Reviewed sha: a3e9ba15c86c8c288e5929a8642c833ea02b9098
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:349–372 — The foreign-UID control can skip when the test runs as root or the machine has no relative /lib, /bin or /sbin symlink. The candidate-ancestry row exercises its guard independently by inspection. The owner''s control has that property only on a matching host, and the inspected exact-head FAST checks compile tests without executing this fixture. Record the owner-guard deletion''s expected assertion failure on a matching host or make the guard fixture independent of the host root layout.'
-  created_at: 2026-12-10 06:47:26.012871+00:00
-  modified_at: 2026-12-10 06:47:26.012871+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:349–372 — The foreign-UID control can skip when the test runs as root or the machine has no relative /lib, /bin or /sbin symlink. The candidate-ancestry row exercises its guard independently by inspection. The owner's control has that property only on a matching host, and the inspected exact-head FAST checks compile tests without executing this fixture. Record the owner-guard deletion's expected assertion failure on a matching host or make the guard fixture independent of the host root layout.
+  created_at: 2026-12-10T06:47:26.012871Z
+  modified_at: 2026-12-10T06:47:26.012871Z
   session_id: 01a25eb21006
 - id: 01a25ebf-2e99-7390-894a-f9c1e557c464
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: a3e9ba15c86 (PR 5626, round 2 of the review of d5a37ff6c77). The helper is still dead code; nothing in a delete path calls it.
-
     Changes and the evidence for each:
-
     - Finding 2 (failed link proof counted as absent): only ENOENT from the initial strict lookup counts as absent. Errors from follow_link, and ancestry failures, retain. ENOTDIR no longer counts as absent. Covered by the dangling host link row with a disjoint process-root dir: retained.
-
     - Finding 4 (guard coverage): an owner-guard row (/lib under a / owned by another uid, resolving to a disjoint /usr/lib) and an inside-candidate row (cand/sub/up -> ../../../../other). In the must-fail runs, deleting either guard alone failed its own row (output is in the PR body).
-
     - Finding 1 (upperdir/workdir unescaping): a backslash in a decoded upperdir=/workdir= retains as ambiguous. Kernel-format retention rows and disjoint controls added.
-
     - Finding 3 (escape-decoded symlink identity): a legacy lowerdir= value spelled with an overlay escape is never followed through a symlink. The s:l -> other row retains.
-
     Probes: 1/2 cross-format (mountinfo octal, then overlay unescape for each option) covered. 3 multiplicity: the escape flag is set per value, which is conservative. 4/5 fail-open: every new error path retains; no existing row was weakened. Each row keeps its old verdict except upperdir x:y\134z, which was replaced by the i\d rows.
-
     Gates: targeted layers tests 2/2 ok; fmt; ratchets --only-set; structural guards; make check-ci-fast (48 gates) rc=0; aida-ci-guards 56 ok; story_1888/1728 80 ok.
-
-    Residual: the owner-guard row is skipped (it prints a message, it does not fail) when / belongs to the euid (run as root) or the host has no merged-/usr relative link.'
-  created_at: 2026-12-10 06:58:37.336986+00:00
-  modified_at: 2026-12-10 06:58:37.336986+00:00
+    Residual: the owner-guard row is skipped (it prints a message, it does not fail) when / belongs to the euid (run as root) or the host has no merged-/usr relative link.
+  created_at: 2026-12-10T06:58:37.336986Z
+  modified_at: 2026-12-10T06:58:37.336986Z
   session_id: 01a25e934dd7
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25ec7-4799-7312-96ae-bdb233290295
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3793-s1b1` at head `a3e9ba15c86c8c288e5929a8642c833ea02b9098`.'
-  created_at: 2026-12-10 07:07:28.025477+00:00
-  modified_at: 2026-12-10 07:07:28.025477+00:00
+  created_at: 2026-12-10T07:07:28.025477Z
+  modified_at: 2026-12-10T07:07:28.025477Z
   session_id: 01a25e934dd7
 - id: 01a25ec7-b5c9-7ed3-a5e9-9617b17b985f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3793-s1b1` at head `unavailable`.'
-  created_at: 2026-12-10 07:07:56.233160+00:00
-  modified_at: 2026-12-10 07:07:56.233160+00:00
+  created_at: 2026-12-10T07:07:56.233160Z
+  modified_at: 2026-12-10T07:07:56.233160Z
   session_id: 01a25e934dd7
 - id: 01a25edf-b0b3-77a2-8259-9097901df0e8
   author: joe
-  content: '## Deferred review finding — finding-hash:a16a4660
-
+  content: |-
+    ## Deferred review finding — finding-hash:a16a4660
 
     from-review:PR-5626
-
     Reviewed sha: a3e9ba15c86c8c288e5929a8642c833ea02b9098
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:37–46 — The helper claims a malformed layer option retains. A malformed row containing `lowerdir,upperdir=/tmp/other,workdir=/tmp/work` can return false when the two valid paths are disjoint. The parser skips the bare `lowerdir` token before checking the other values. Reject recognized layer keys with missing assignments even when other layer evidence is present. Both pinned bases also skip the bare token.'
-  created_at: 2026-12-10 07:34:07.795823+00:00
-  modified_at: 2026-12-10 07:34:07.795823+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:37–46 — The helper claims a malformed layer option retains. A malformed row containing `lowerdir,upperdir=/tmp/other,workdir=/tmp/work` can return false when the two valid paths are disjoint. The parser skips the bare `lowerdir` token before checking the other values. Reject recognized layer keys with missing assignments even when other layer evidence is present. Both pinned bases also skip the bare token.
+  created_at: 2026-12-10T07:34:07.795823Z
+  modified_at: 2026-12-10T07:34:07.795823Z
   session_id: 01a25edbc5a8
 - id: 01a25edf-b0b3-77a2-8259-90aedfa3a552
   author: joe
-  content: '## Deferred review finding — finding-hash:e4bb3c51
-
+  content: |-
+    ## Deferred review finding — finding-hash:e4bb3c51
 
     from-review:PR-5626
-
     Reviewed sha: a3e9ba15c86c8c288e5929a8642c833ea02b9098
 
-
-    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:320–344 — Add dual-success controls where the host copy is disjoint and the process-root copy overlaps, and the converse. The current alternate-root cases, including the useful dangling-link row, do not catch a mutation that returns false after the first successful disjoint lookup. This extends the already filed TASK-3793 follow-up 5fb516f7.'
-  created_at: 2026-12-10 07:34:07.795875+00:00
-  modified_at: 2026-12-10 07:34:07.795875+00:00
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:320–344 — Add dual-success controls where the host copy is disjoint and the process-root copy overlaps, and the converse. The current alternate-root cases, including the useful dangling-link row, do not catch a mutation that returns false after the first successful disjoint lookup. This extends the already filed TASK-3793 follow-up 5fb516f7.
+  created_at: 2026-12-10T07:34:07.795875Z
+  modified_at: 2026-12-10T07:34:07.795875Z
   session_id: 01a25edbc5a8
 - id: 01a25ee2-379d-7910-acc0-0e5f7ebd77fc
   author: joe
-  content: 'ADVISOR RULING 2026-12-10 00:45 MST (claude-advisor) on the #5626 re-review at a3e9ba15c86 (new findings a16a4660, e4bb3c51; 83178c03 resolved by the host evidence): neither proposal as put. (1) Folding into S1b-1b on #5626''s branch makes one PR of ~490 lines (229 + item 3 + fixes), too large for a reliable clean review. (2) A third round on #5626 breaks the one-fix-round rule. RULING: #5626 does NOT merge. Close it with branch task-3793-s1b1 kept. Re-slice S1b-1'' = a NEW branch task-3793-s1b1p cut from a3e9ba15c86 (#5626''s content), plus ONLY: a16a4660 (a recognized layer key with no ''='' RETAINS, with one grammar row) and e4bb3c51 (the two dual-success controls: host copy disjoint plus process-root copy overlapping, and the converse), each with a must-fail. Cap +50 over #5626 (PR ~280 against integration), Claude, one commit, (Refs TASK-3793), one fresh clean independent review of the whole PR, one fix round. Still dead code. S1b-1b (bind roots, f37e5ab66b09) is unchanged
-    and runs fresh from integration AFTER S1b-1'' merges. S1b-2 (wiring) waits for both.'
-  created_at: 2026-12-10 07:36:53.204302+00:00
-  modified_at: 2026-12-10 07:36:53.204302+00:00
+  content: 'ADVISOR RULING 2026-12-10 00:45 MST (claude-advisor) on the #5626 re-review at a3e9ba15c86 (new findings a16a4660, e4bb3c51; 83178c03 resolved by the host evidence): neither proposal as put. (1) Folding into S1b-1b on #5626''s branch makes one PR of ~490 lines (229 + item 3 + fixes), too large for a reliable clean review. (2) A third round on #5626 breaks the one-fix-round rule. RULING: #5626 does NOT merge. Close it with branch task-3793-s1b1 kept. Re-slice S1b-1'' = a NEW branch task-3793-s1b1p cut from a3e9ba15c86 (#5626''s content), plus ONLY: a16a4660 (a recognized layer key with no ''='' RETAINS, with one grammar row) and e4bb3c51 (the two dual-success controls: host copy disjoint plus process-root copy overlapping, and the converse), each with a must-fail. Cap +50 over #5626 (PR ~280 against integration), Claude, one commit, (Refs TASK-3793), one fresh clean independent review of the whole PR, one fix round. Still dead code. S1b-1b (bind roots, f37e5ab66b09) is unchanged and runs fresh from integration AFTER S1b-1'' merges. S1b-2 (wiring) waits for both.'
+  created_at: 2026-12-10T07:36:53.204302Z
+  modified_at: 2026-12-10T07:36:53.204302Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25ee3-1fa7-7b32-a2d2-a558fbdb122b
   author: joe
   content: 'Advisor ruling: brief-TASK-3793-S1b1p.md 5997d90ef173 is SIGNED and binding for S1b-1'' (branch task-3793-s1b1p from a3e9ba15c86; a16a4660 + e4bb3c51 only, each with a must-fail; +50; Claude; Refs; one fresh clean review of the whole PR, one fix round; still dead code; normal slot, AIDA_TRACK=integration).'
-  created_at: 2026-12-10 07:37:52.604377+00:00
-  modified_at: 2026-12-10 07:37:52.604377+00:00
+  created_at: 2026-12-10T07:37:52.604377Z
+  modified_at: 2026-12-10T07:37:52.604377Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25ee3-782b-7613-955e-a1d860033a95
   author: lane-recovery
   content: Reference merge `16c86697b6755cc2d1427846f0f42b184d737722` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-10 07:38:15.467154+00:00
-  modified_at: 2026-12-10 07:38:15.467154+00:00
+  created_at: 2026-12-10T07:38:15.467154Z
+  modified_at: 2026-12-10T07:38:15.467154Z
+- id: 01a25ee4-51d3-7572-ae38-94236f8ecafe
+  author: lane-recovery
+  content: Reference merge `16c86697b6755cc2d1427846f0f42b184d737722` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T07:39:11.187103565Z
+  modified_at: 2026-12-10T07:39:11.187103565Z
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
-  timestamp: 2026-11-15 20:47:45.856043+00:00
+  timestamp: 2026-11-15T20:47:45.856043Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
   changes:
@@ -878,21 +797,21 @@ history:
     new_value: Approved
 - id: 01a1e0f7-578f-7c90-a53f-73ce3a1ebfb8
   author: joe
-  timestamp: 2026-11-15 20:47:48.623018+00:00
+  timestamp: 2026-11-15T20:47:48.623018Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
   changes: []
 - id: 01a2272f-5a97-7840-8a29-f97557ee4ae8
   author: joe
-  timestamp: 2026-11-29 12:02:24.535937+00:00
+  timestamp: 2026-11-29T12:02:24.535937Z
   changes: []
 - id: 01a22735-63de-7df3-8c01-94b1e00530b4
   author: joe
-  timestamp: 2026-11-29 12:09:00.126890+00:00
+  timestamp: 2026-11-29T12:09:00.126890Z
   changes: []
 - id: 01a25af3-82a2-7eb2-8e91-ab16becc2516
   author: aida-session-start
-  timestamp: 2026-12-09 13:17:17.858087+00:00
+  timestamp: 2026-12-09T13:17:17.858087Z
   session_id: 01a25aea-cdf3-7af0-87b1-ca39d80e83c5
   harness_version: 2.1.340 (Claude Code)
   changes:
@@ -901,21 +820,21 @@ history:
     new_value: InProgress
 - id: 01a25c2f-2f99-7ff2-b3d5-b0f1b3cc44ad
   author: lane-recovery
-  timestamp: 2026-12-09 19:02:05.977686+00:00
+  timestamp: 2026-12-09T19:02:05.977686Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a25e3d-e781-71e2-bc22-a74e0d9308a2
   author: aida-session-start
-  timestamp: 2026-12-10 04:37:24.993012+00:00
+  timestamp: 2026-12-10T04:37:24.993012Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25e91-39cc-7b43-89a0-85799bf080ac
   author: joe
-  timestamp: 2026-12-10 06:08:25.548202+00:00
+  timestamp: 2026-12-10T06:08:25.548202Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -924,14 +843,21 @@ history:
     new_value: Approved
 - id: 01a25e93-8ccb-7493-8a33-519d7e5521ae
   author: aida-session-start
-  timestamp: 2026-12-10 06:10:57.867894+00:00
+  timestamp: 2026-12-10T06:10:57.867894Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25ee3-782b-7613-955e-a1ed2aa23b36
   author: lane-recovery
-  timestamp: 2026-12-10 07:38:15.467162+00:00
+  timestamp: 2026-12-10T07:38:15.467162Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a25ee4-51d3-7572-ae38-9432c1adb776
+  author: lane-recovery
+  timestamp: 2026-12-10T07:39:11.187109282Z
   changes:
   - field_name: status
     old_value: InProgress
