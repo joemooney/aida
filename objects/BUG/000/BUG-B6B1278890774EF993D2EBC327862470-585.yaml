@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-10T19:45:29.454891987Z
+modified_at: 2026-12-10T21:23:49.505817292Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -417,6 +417,35 @@ comments:
   created_at: 2026-12-10T19:45:29.454891987Z
   modified_at: 2026-12-10T19:45:29.454891987Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261d7-4d8a-7961-bb4c-c2477db3d6a3
+  author: joe
+  content: |-
+    SKETCH 2026-12-10 (product #57), for advisor signoff. Not a lane instruction. It replaces the closed #5384 approach with a smaller one.
+
+    CAUSE, read on main cb3da0fa79e and measured on dell1. The process check in `worktree gc` is only the second line of defence. The first one, cleanup when the session ends, never runs on dell1, for two reasons:
+    1. aida-cli-lib/src/session_end.rs:2174 skips `cleanup_ended` whenever `clone_kept` is true. A lane clone that is "left in place" sets it (line 2019). The BUG-2911 lane that ended today at 14:20 took that path: "left in place ... is the primary checkout", then "lease deleted".
+    2. aida-cli-lib/src/seat_target_overlay.rs:519 returns when `overlays_retained_for_salvage` is true. That is true as soon as ONE aida-seat-* clone anywhere has no lease (worktree_lifecycle_gc.rs:634). dell1 has 457 such clone folders, so one leftover clone blocks the cleanup for every lane.
+    Result today: 69 overlays, 11 with a session file and 58 without one. `worktree gc` refuses the ones shown because the cwd of `systemd --user` (pid 1707) is unreadable.
+
+    WHY THE RETENTION RULE CAN GO HERE. BUG-2651 added it because an ended lease has no link to its clone. An overlay is named after the LEASE, not the clone (`lane_overlay_dir(main_target, lease_id)`), and holds only compiler output. A later lane on a kept clone gets a new lease ID and so a new overlay. Source work to salvage is in the clone, which this change does not touch.
+
+    S1 (one PR, main, about 60 changed lines plus tests, at most 200):
+    a. `cleanup_ended` no longer asks `overlays_retained_for_salvage`. Its other conditions stay: valid lease ID, session file proven absent (NotFound only), no symlink in the path, the existing holder check.
+    b. `cleanup_ended` also runs `check_overlay_mounts` and keeps the overlay if it is mounted, backs a mount, or the mounts cannot be read. Today it has no mount check.
+    c. session_end.rs calls `cleanup_ended` after the lease file is removed also when the clone was left in place. An UNREADABLE clone still keeps everything, as its warning says.
+    d. The rule stays as it is in `gc()` (line 584): that function deletes overlays and base generations with no holder check, so there the rule still protects something.
+    PROOF OF OWNERSHIP: the advisor's 12-08 rule asked for a launcher-written "ended" record, because a later scan has to infer who owned a folder. In S1 the caller has just removed that lease itself, for that one ID, so nothing is inferred. `worktree gc` and the disk guard keep main's strict check for every overlay.
+    RISK: an uninspectable process could have a file open directly in the folder. Joe accepted exactly this for the build folder of an ended lane on 2026-12-07 16:07; nothing wider is used here.
+
+    TESTS (through the real session-end path where possible): another clone without a lease exists and the ended lane's overlay is removed; the clone is left in place and the overlay is removed while the clone stays byte for byte; the lease file still exists, the overlay is mounted, the mounts are unreadable, the clone is unreadable: each keeps it; a second live lane's overlay is never touched. Must-fail check: put each old condition back and see its test go red.
+
+    NOT IN S1: the 58 existing overlays (product removes them once by hand under the permanent disk approval) and any exception in `worktree gc`. Three days after S1 is live on dell1, count overlays without a session file. If the count stays near zero, the bug is done; if not, S2 is the launcher-written record.
+
+    QUESTIONS: (1) sign S1? (2) Is the caller's own removal of the lease enough proof in place of the record? Recommended: yes. It deletes folders, so it needs a clean review from another session (Claude or agy until 12-15).
+  created_at: 2026-12-10T21:23:49.505817292Z
+  modified_at: 2026-12-10T21:23:49.505817292Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
