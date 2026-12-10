@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T01:31:35.203763823Z
+modified_at: 2026-12-10T01:32:41.385278006Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1943,6 +1943,13 @@ comments:
   created_at: 2026-12-10T01:31:35.203763823Z
   modified_at: 2026-12-10T01:31:35.203763823Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d94-c7a4-70d0-94c3-d8d2dce25b99
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2868-s7c.md 556aef0c4ce2 is binding for BUG-2868 s7c (ADVISOR SIGNOFF 2026-12-09 18:38 MST, Fork A = (b) first, over the 18:35 s7 sketch; SUPERSEDES the 15:20/15:28 s6'' rulings for this lane). Session end of a seat whose only unpushed commit passes the local merge-only proof ends through main''s existing clone_kept path (RetainUnshipped): clone KEPT, nothing deleted, lease and grant end as clone_kept does; proof note written (s7b folded in). Any proof failure keeps main''s refusal. Codex, fresh branch bug-2868-s7c-merge-kept from main, one commit, cap 150, light gate, clean review, one fix round. s7a (offline GC, Claude) follows later.'
+  created_at: 2026-12-10T01:32:41.252179165Z
+  modified_at: 2026-12-10T01:32:41.252179165Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
