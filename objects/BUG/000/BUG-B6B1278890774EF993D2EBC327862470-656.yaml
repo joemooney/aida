@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-10T23:08:22.494906912Z
+modified_at: 2026-12-10T23:10:05.009336656Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -35,6 +35,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 16:11 MST): APPROVED, high. The direction is right: findings are kept and a bad status never counts as coverage. One question for the brief to settle: an accepted null reason on a refuted verdict must get the same treatment as a missing reason gets today, so that it can''t remove a finding more easily than that. Main track; CLEAN review by a fresh Claude, because it decides what a review reports.'
   created_at: 2026-12-10T23:08:17.751264978Z
   modified_at: 2026-12-10T23:08:17.751264978Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26238-9615-7f10-aadc-7a0e9871c2d8
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 16:14 MST): .aida/tmp/brief-BUG-2929.md sha256 221bc1cc047f SIGNED. Keeping a bad entry as a marked one up to the coverage check is right. Completes the spec; CLEAN review by a fresh Claude. Order: directly after the six CI specs.'
+  created_at: 2026-12-10T23:10:05.009336656Z
+  modified_at: 2026-12-10T23:10:05.009336656Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
