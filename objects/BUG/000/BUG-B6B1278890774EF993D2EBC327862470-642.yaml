@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-10T10:01:09.239797261Z
+modified_at: 2026-12-10T10:29:10.845274147Z
 req_type: Bug
 tags:
 - track:integration
@@ -24,6 +24,13 @@ comments:
   created_at: 2026-12-10T10:01:09.239797261Z
   modified_at: 2026-12-10T10:01:09.239797261Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f7f-f502-7290-b76f-6f68c33ac44b
+  author: joe
+  content: 'PRODUCT 2026-12-10 03:30 (advisor 03:32): same family, second gap. review-watch defers on a live lane only when it can see the lane, and it cannot see lanes on the other host (dell1). At 03:32 it dispatched a review of PR-5631 at cbc1725c75e while the TASK-3793 r1 lane for that PR was still running on dell1. It also reviewed PR-5634 at a rewritten head whose tree was identical and already cleared by a ruling. With codex at 91% until 12-14, each is wasted spend. The fix should check claims/leases in the shared store (which do cross hosts), not local process lists. Also: review-watch has only a global pause, no per-PR skip.'
+  created_at: 2026-12-10T10:29:10.845274147Z
+  modified_at: 2026-12-10T10:29:10.845274147Z
+  session_id: 01a25f55-1deb-7a83-8d28-bccd4bc57d12
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
