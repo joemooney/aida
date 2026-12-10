@@ -13,9 +13,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:30:12.629359276Z
+modified_at: 2026-12-10T08:37:49.873355834Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:578278b8
+- deferred-comment:finding-hash:76f18d2f
+- deferred-comment:finding-hash:85825a04
+- deferred-comment:finding-hash:d5026bf5
+- deferred-comment:finding-hash:f6b8d834
 - doctor
 - review
 - throughput
@@ -332,6 +337,66 @@ comments:
   created_at: 2026-12-10T08:27:55.051445505Z
   modified_at: 2026-12-10T08:27:55.051445505Z
   session_id: 01a25ee40e84
+- id: 01a25f1a-02b1-7521-9184-04989e035abe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:578278b8
+
+    from-review:STORY-3095
+    Reviewed sha: 7d26bd2cb24301ae344a5810d86ff54d5afab0ee
+
+    AC1 requires the approved-but-not-landing list to include 'the blocking reason'. stalled_reviews.rs:45–49 treats the raw statusCheckRollup as landing policy. For example, an approved PR off train with passing required checks and only an informational Cross-platform workflow failure is reported as 'CI red' even though .aida/config.toml:106–110 and ci_gate.rs:305–355 exclude that failure from shipping. Conversely, a ci-gated PR with a green merge-hold-gate but no Build (ubuntu-latest) is labeled 'blocker unknown' after the age threshold, even though landing_policy.rs:111,492 identifies the absent required check. Classify effective gating checks, including absent required checks, or report raw CI explicitly as an observation when the actual blocker cannot be established.
+  created_at: 2026-12-10T08:37:49.873239948Z
+  modified_at: 2026-12-10T08:37:49.873239948Z
+  session_id: 01a25f16e83e
+- id: 01a25f1a-02b1-7521-9184-04a54311df17
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5026bf5
+
+    from-review:STORY-3095
+    Reviewed sha: 7d26bd2cb24301ae344a5810d86ff54d5afab0ee
+
+    AC2 says 'When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role'. At stalled_reviews.rs:284–302, an approved PR that stays draft and off train for 70 minutes is reported while CI is pending but disappears if CI turns green just before the next scheduled scan. The later green timestamp resets the age even though the draft blocker remains, so a scan at minute 60 followed by a scan at minute 80 after green at minute 70 emits no stalled-review alert for that PR. Keep the age anchored to the ongoing stall when the blocker persists and cover the transition.
+  created_at: 2026-12-10T08:37:49.873276408Z
+  modified_at: 2026-12-10T08:37:49.873276408Z
+  session_id: 01a25f16e83e
+- id: 01a25f1a-02b1-7521-9184-04b6fdecbc66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76f18d2f
+
+    from-review:STORY-3095
+    Reviewed sha: 7d26bd2cb24301ae344a5810d86ff54d5afab0ee
+
+    Deferred follow-up for the advisor: aida show STORY-3095 reports Done. Set it back to In Progress before a partial Refs PR lands, because the BUG-2696 reconciliation path in db_reconcile.rs can complete a Done spec from a Refs landing.
+  created_at: 2026-12-10T08:37:49.873302775Z
+  modified_at: 2026-12-10T08:37:49.873302775Z
+  session_id: 01a25f16e83e
+- id: 01a25f1a-02b1-7521-9184-04ccd90cbb54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6b8d834
+
+    from-review:STORY-3095
+    Reviewed sha: 7d26bd2cb24301ae344a5810d86ff54d5afab0ee
+
+    Deferred follow-up for AC1 from the supplied untraced-criteria list: the diff tests sample raw CI strings and passes a train Boolean directly to stall, but has no scan fixture for a real train member or the claimed blocker precedence for draft, hold and conflict. Add scan-level cases for these branches and add the full origin criterion trace to the behavioral tests.
+  created_at: 2026-12-10T08:37:49.873331965Z
+  modified_at: 2026-12-10T08:37:49.873331965Z
+  session_id: 01a25f16e83e
+- id: 01a25f1a-02b1-7521-9184-04d280e71a0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:85825a04
+
+    from-review:STORY-3095
+    Reviewed sha: 7d26bd2cb24301ae344a5810d86ff54d5afab0ee
+
+    Deferred follow-up for AC2 from the supplied untraced-criteria list: the three requested request-changes scenarios and 59/60/61 boundaries are exercised in the diff, but the fixture passes a duration directly to scan_open. It never exercises a configured threshold through the entry point or proves that a qualifying finding makes the configured advisor route due. The BUG-2762 tests check command registration only. Add criterion-traced evidence for override and job-specific alert delivery.
+  created_at: 2026-12-10T08:37:49.873354993Z
+  modified_at: 2026-12-10T08:37:49.873354993Z
+  session_id: 01a25f16e83e
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
