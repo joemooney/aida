@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T00:44:57.668017131Z
+modified_at: 2026-12-10T00:45:55.619130995Z
 req_type: Bug
 tags:
 - containment
@@ -549,6 +549,13 @@ comments:
   created_at: 2026-12-10T00:44:57.668017131Z
   modified_at: 2026-12-10T00:44:57.668017131Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d69-f797-7f23-9a7d-8644888c08c3
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2911-s1p.md 5a7b57d31dee is binding for BUG-2911 slice 1'' (ADVISOR RULING 2026-12-09 17:50 MST re-scope; SUPERSEDES the 16:14 r3 ruling and the 16:08 slice-2 ruling for this lane). FIXED PATHS ONLY: deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets in both layers; any unexpressible target is a NAMED launch refusal, never a grant-set change (assert the allow list unchanged for an unrelated src/ edit); no hook-command parsing. Cap 200, Claude opus, fresh branch bug-2911-s1p-fixed-paths from main, one commit. Must-fails: one per fixed path, one canonical-vs-alias, one refusal.'
+  created_at: 2026-12-10T00:45:55.479711857Z
+  modified_at: 2026-12-10T00:45:55.479711857Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
