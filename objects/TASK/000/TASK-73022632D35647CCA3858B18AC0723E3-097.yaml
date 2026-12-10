@@ -8,13 +8,21 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-01T07:02:28.680459859Z
-modified_at: 2026-12-01T07:02:28.680459859Z
+modified_at: 2026-12-10T22:03:41.559611018Z
 req_type: Task
 tags:
 - from-advisor:TASK-3838
 - kind:followup-suggestion
 - linked:TASK-3838
 - severity:minor
+comments:
+- id: 01a261fb-cd52-7490-8c71-e12163c9f124
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: fixed on main by PR 5015: the scratch folder is probed and has a fallback.'
+  created_at: 2026-12-10T22:03:41.559611018Z
+  modified_at: 2026-12-10T22:03:41.559611018Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a230aa-e85b-7772-ab56-eada7bd6e5e6
   author: joe
