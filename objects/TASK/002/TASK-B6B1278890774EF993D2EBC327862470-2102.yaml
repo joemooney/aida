@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-10T21:31:35.613716380Z
+modified_at: 2026-12-10T21:44:26.847820288Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -153,6 +153,13 @@ comments:
   created_at: 2026-12-10T21:31:35.613711663Z
   modified_at: 2026-12-10T21:31:35.613711663Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ea-2ead-7782-bbcd-004c0f3864b0
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:44 MST): brief-TASK-4277-s3a.md sha256 1395665ce0eb. S3b keeps its own sketch.'
+  created_at: 2026-12-10T21:44:26.847820288Z
+  modified_at: 2026-12-10T21:44:26.847820288Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
