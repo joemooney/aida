@@ -1,0 +1,39 @@
+id: 01a261de-7143-7370-a607-52a7615fe82a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2171
+title: 'Disk guard growth telemetry: recover from a malformed history, name lost samples, no double count, show both details, document the setting'
+description: |
+  The disk guard's growth telemetry (TASK-4310) is on main. Five faults are left in it. All were confirmed by reading the code at cb3da0fa79e; none was reproduced.
+
+  1. A malformed history file stops telemetry for good: `append_growth_sample` reads the old history first and returns its parse error, so no sample is ever saved again until somebody deletes the file (aida-cli-lib/src/disk_emergency.rs, read_growth_history and append_growth_sample).
+  2. If the lock is busy for 2 seconds, the sample is lost and nothing shows that a sample is missing.
+  3. Two overlapping reclaim runs can each count the same freed space, because each compares free space before and after (aida-cli-lib/src/doctor/disk.rs, measure_reclaim). The growth rate is then too high.
+  4. A STUCK finding replaces the growth detail in the failure line instead of standing beside it (aida-cli-lib/src/maintenance_schedule.rs, `stuck.or(growth...)`).
+  5. The setting `growth_warn_gib_per_day` (default 30, 0 turns it off) is in no user documentation.
+
+  ## Acceptance
+  - AC1: with a malformed history file, the next guard run keeps the bad file beside the new one under another name, says so once, starts a new history and saves its sample. An unreadable file (a permission error, or not a regular file) still reports an error and is not replaced.
+  - AC2: a sample that could not be saved because the lock stayed busy is named in the guard's output. The guard's reclaim result and exit code do not change.
+  - AC3: two overlapping runs do not add the same freed bytes twice. If overlap is detected, the growth rate for that interval is shown as unknown, not as a number.
+  - AC4: when both a STUCK and a growth finding exist, the failure line has both details.
+  - AC5: the disk guard documentation describes `growth_warn_gib_per_day`, its default and how to turn it off.
+
+  ## Tests
+  One test per AC1 to AC4 with fixtures in a temporary folder; AC1 also asserts that the next run after the recovery has two samples.
+
+  Nothing here changes what the guard deletes. Estimated size: 100 to 140 changed lines.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T21:31:37.667296971Z
+modified_at: 2026-12-10T21:31:37.667296971Z
+req_type: Task
+filed_at:
+  code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
