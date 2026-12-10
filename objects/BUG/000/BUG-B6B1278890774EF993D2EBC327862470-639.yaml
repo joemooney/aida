@@ -24,12 +24,12 @@ description: |
 
   ## Not part of this
   Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:47:21.990844698Z
+modified_at: 2026-12-10T05:47:41.868410640Z
 req_type: Bug
 tags:
 - codex
@@ -246,6 +246,13 @@ comments:
   modified_at: 2026-12-10T05:47:21.990844698Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e7e-3fac-72e0-9cb9-895ea0581748
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — request changes for BUG-2910. The linked-store regression covers document creation, immediate visibility, and final-ID host persistence. The revised error handling drops recovery guidance on a contained counter-read refusal, and the new counter-write error path lacks a regression. The title and sole commit claim completion while AC5 remains unmet. The spec is Done, so the advisor should return it to In Progress before a partial Refs landing.. No triage reason was given.'
+  created_at: 2026-12-10T05:47:41.868405783Z
+  modified_at: 2026-12-10T05:47:41.868405783Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
@@ -298,6 +305,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25e7e-3fac-72e0-9cb9-894d90c48299
+  author: joe
+  timestamp: 2026-12-10T05:47:41.868390287Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
@@ -307,25 +323,3 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — request changes for BUG-2910. The linked-store regression covers document creation, immediate visibility, and final-ID host persistence. The revised error handling drops recovery guidance on a contained counter-read refusal, and the new counter-write error path lacks a regression. The title and sole commit claim completion while AC5 remains unmet. The spec is Done, so the advisor should return it to In Progress before a partial Refs landing.
-
-    Reviewed original PR head 939e1ecd4a59cd3a378333162d720d50e19ed4c2 as landed tree 1e93054d88c5daffe5dc58eb4f8d6fa07905c36f on protected main aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9. The head is two commits behind. The landed diff matches the merge-base diff. Neither newer main commit changes a path on which a finding depends.
-
-    BUG-2910 (bug protocol): the PR touches at least one test file — met (bug_053_contained_add_tests.rs and bug_2910_doc_add_tests.rs).
-
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac6f025f unverified — The source and reported focused run cover permission-modeled linked-store add, final ID, queue notice, immediate show and reference. There is no run of this command in either actual vendor session in the evidence.
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac8ab79f verified by the new linked host-sweep assertion in `cargo test -p aida-cli-lib bug_2910_linked_doc_add_is_visible_before_and_after_host_sweep` and the existing two-process distinct-ID case in `cargo test -p aida-cli-lib bug_2910_doc_add_uses_the_shared_save_path`.
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac1aebba verified by the single save of the document with its embedded references in doc_cmd.rs:111–122, the new linked YAML assertions, and the success and unwritable-object-shard cases in `cargo test -p aida-cli-lib bug_2910_doc_add_uses_the_shared_save_path`.
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac7a65b0 verified by the existing no-`--about` add, edit and show under read-only Git metadata in `cargo test -p aida-cli-lib bug_2910_doc_add_uses_the_shared_save_path`.
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac885eb1 unverified — The common-directory lock-create scenarios are covered by `cargo test -p aida-cli-lib bug_2910_read_only_common_git_directory_names_host_retry`. The contained counter-read refusal loses its recovery action, and the existing-lock counter-write path lacks coverage.
-    BUG-b6b1278890774ef993d2ebc327862470-639.ac86002c verified by the shared BUG-2370 linked-store fixture and read-only common Git directory in `cargo test -p aida-cli-lib bug_2910_linked_doc_add_is_visible_before_and_after_host_sweep`. The test checks unchanged counter bytes and Git HEAD before the host sweep.
-
-    Evidence is source inspection, the implementer's reported focused run, and the exact-head hosted checks. Hosted FAST gates and compile were pending when checked and FAST skipped test shards. No local tests or builds were run. The separate review-claim command was refused on read-only storage.
-  recovery_hint: address the review findings, move BUG-2910 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-10T05:43:42.851452671Z
