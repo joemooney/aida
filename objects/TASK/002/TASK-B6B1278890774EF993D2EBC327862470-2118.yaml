@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-10T21:32:07.072653936Z
+modified_at: 2026-12-10T21:47:34.823538828Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -217,6 +217,32 @@ comments:
   created_at: 2026-12-10T21:32:07.072653936Z
   modified_at: 2026-12-10T21:32:07.072653936Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ed-0cf3-7e02-8cd7-8c5b422955d0
+  author: joe
+  content: |-
+    SKETCH TASK-4306 (S2a) (product, 2026-12-10 15:00 MST; awaits advisor signoff, not a lane instruction). Start from the module on origin/task-home-2118-lane-credential-posture @50ebedf2ea8 (closed #5259): mode parser and masks stay, the list of names to remove goes.
+
+    TYPES, one new file launch/credential_posture.rs, pure, not connected to any launch:
+    1. Mode: ambient | warn | host-only. No `[lanes]` table or no key means ambient. A value that is present but wrong is an error from the parser, as in #5259.
+    2. `lane_credential_posture(role, vehicle, mode)` takes the mode as `Result<Mode, Error>`, the role and the vehicle as `Option`. An error or `None` gives the strictest posture (the advisor's condition).
+    3. The result has two parts, so that `warn` cannot change a launch by mistake:
+       - `enforce`: the environment policy, masks and Git settings the launcher must apply. Filled for host-only and for the strictest case. EMPTY for ambient and for warn.
+       - `report`: what enforcement would withhold. Filled for warn and host-only. Names only, never values.
+    4. Roles: an implementer is scoped. Integrator, advisor, reviewer, product and operator are named one by one in a match without `_`, so a new role does not compile until someone decides; they keep today's environment.
+
+    ENVIRONMENT, allow list: `lane_env_allowed(vendor, key)` is true only for an exact name: the names in COMMON of vendors/profile.rs MINUS SSH_AUTH_SOCK, GIT_SSH_COMMAND and GIT_CONFIG_GLOBAL; the one vendor's own sign-in names that exist today; and the AIDA_* names the launch itself sets. No prefix rule for AIDA_*, because AIDA_GITHUB_TOKEN and AIDA_GITLAB_TOKEN start the same way. CI_JOB_TOKEN, GLAB_* and every future token name are then withheld without being listed. A name that holds a path for a config directory (XDG_CONFIG_HOME, GH_CONFIG_DIR, GLAB_CONFIG_DIR) is not passed on; the launcher sets it to an empty directory it owns (a requirement in the result; S2c/S2d supply the path).
+    HTTP(S)_PROXY and ALL_PROXY can hold a user name and password: allowed, because without them a lane behind a proxy has no network, and listed as a known remainder in the module text.
+    MASKS: ~/.config/gh, ~/.config/glab-cli, ~/.ssh, ~/.git-credentials, ~/.config/git/credentials, ~/.netrc. A vehicle that cannot mount masks (native Codex, uncontained) gets `masks_unenforceable = true`; the wiring slice must refuse or report it, never drop it silently.
+
+    TESTS: one literal table of the full expected result per mode, not built from the module's own constants; every role x vehicle x mode; unknown role, vehicle and mode each give the strictest result; warn has an empty `enforce`; CI_JOB_TOKEN, GITLAB_TOKEN, GH_TOKEN and an invented FOO_TOKEN are withheld; PATH and the vendor's own sign-in name pass. MUST-FAIL: adding SSH_AUTH_SOCK to the allow list turns a test red; returning `enforce` for warn turns one red.
+    SIZE: at most 300 lines (the old module was 322 with the two long lists). Evidence for the criteria on scope and size: manual inspection, to be declared on the spec.
+    AC2 to be amended to: "one pure function returning what to enforce and what to report; the environment is an allow list".
+    NOT PART: any launch wiring (S2c, S2d), brief templates (S2f), changing the default or switching on enforcement (Joe).
+    QUESTION: the vendor's own sign-in (for example OPENAI_API_KEY) stays with the lane, because the lane cannot run without it. It gives no push or forge rights. Agreed?
+  created_at: 2026-12-10T21:47:34.823538828Z
+  modified_at: 2026-12-10T21:47:34.823538828Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
