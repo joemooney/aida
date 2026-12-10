@@ -593,7 +593,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T06:26:16.813844691Z
+modified_at: 2026-12-10T11:45:18.952709393Z
 req_type: Doc
 tags:
 - benchmark
@@ -608,6 +608,14 @@ relationships:
 - rel_type: References
   target_id: 01a256b2-b643-73b3-aa6c-5ab296e0c74d
   created_at: 2026-12-09T19:40:49.897853853Z
+comments:
+- id: 01a25fc5-a931-76e3-828e-5a116549f1ac
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 04:57 MST: sanitise, then publish in the public repo. gitlab.joemooney.com may stay (already public on main in config, CI, CHANGELOG and the curl install). Remove the work-machine specifics: machine names, employer or work-clone details, private paths, the private inbox repo and the cron bridge. Describe them generically, or move them to the private aida-extensions repo. The review greps the diff for those specifics.'
+  created_at: 2026-12-10T11:45:18.952709393Z
+  modified_at: 2026-12-10T11:45:18.952709393Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
