@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T04:31:33.852659830Z
+modified_at: 2026-12-10T04:32:12.620217670Z
 req_type: Task
 tags:
 - lanes
@@ -77,6 +77,12 @@ comments:
   modified_at: 2026-12-10T03:04:37.011030447Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25e39-234c-7bb0-8432-1cf71a015278
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3870-s1-fold-list` at head `daed1ded15851798405fb87425801f550929041c`.'
+  created_at: 2026-12-10T04:32:12.620213551Z
+  modified_at: 2026-12-10T04:32:12.620213551Z
+  session_id: 01a25e35f85d
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
