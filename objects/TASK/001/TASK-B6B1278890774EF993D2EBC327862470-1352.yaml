@@ -14,19 +14,25 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:17:57.452896687Z
+modified_at: 2026-12-10T18:32:47.637644078Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
 - deferred-comment:finding-hash:13fc8b84
 - deferred-comment:finding-hash:1c3d793f
+- deferred-comment:finding-hash:2f288ff7
 - deferred-comment:finding-hash:31324dcb
 - deferred-comment:finding-hash:3aeca1f0
+- deferred-comment:finding-hash:3fa42e7a
+- deferred-comment:finding-hash:427221f6
 - deferred-comment:finding-hash:54a3d4cc
 - deferred-comment:finding-hash:640acedb
 - deferred-comment:finding-hash:8e482c34
+- deferred-comment:finding-hash:9db38cf1
 - deferred-comment:finding-hash:a53b2663
 - deferred-comment:finding-hash:e058ecda
+- deferred-comment:finding-hash:e3153cc9
+- deferred-comment:finding-hash:f6bf90eb
 - lanes
 - ship
 - small
@@ -381,6 +387,78 @@ comments:
   modified_at: 2026-12-10T18:17:57.452896687Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2613a-b715-7b41-a44a-45eeb0d12fc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:427221f6
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/queue_cmd/work.rs:6904 — Roll back allocations on a late fold refusal with --no-launch. Pass a valid fold list on a fresh, non-pooled linked-worktree pickup and revoke the grant at the existing BEFORE_WRITE hook. The worktree and branch have already been created (session_start.rs:3529–3556), and --no-launch disables the cleanup receipt (:2722 and :2078–2088). The new grant refusal leaves no lease but leaves the new branch checked out, so retry after reauthorization can hit branch occupancy. On trusted main 0c0369891f85 the ordinary pickup reaches the lease write without the new fold refusal. Keep a rollback receipt through the fold-authorized write for setup-only pickups and assert that refusal leaves no fresh worktree or branch and permits a retry.
+  created_at: 2026-12-10T18:32:47.637498386Z
+  modified_at: 2026-12-10T18:32:47.637498386Z
+  session_id: 01a261367876
+- id: 01a2613a-b715-7b41-a44a-45f093950030
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fa42e7a
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/queue_cmd/work.rs:6863 — Check post-sync fold eligibility and the resolved route before mutating pickup state. An otherwise pickable, unqueued Approved lead with a Draft fold target reaches queue_add at :5890 (and opt-in calibration at :5934–5972) before the fold error. For a reclaimable lead, the earlier sweep can also end its existing lease at :6656. The invocation refuses without starting a replacement, even though the ineligible input was already knowable immediately after sync. Move the post-sync fold and scope checks ahead of queue insertion, calibration and retirement. Assert that a bad list leaves pickup state intact.
+  created_at: 2026-12-10T18:32:47.637541950Z
+  modified_at: 2026-12-10T18:32:47.637541950Z
+  session_id: 01a261367876
+- id: 01a2613a-b715-7b41-a44a-46070ce0b5ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e3153cc9
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/queue_cmd/work.rs:11076 — The signed persist-or-refuse criterion says a queue-work exit with Pending still installed refuses. With a valid advisor grant, aida queue work batch:NAME --dry-run --fold TASK-N passes the clap conflicts because the batch is positional. resolve_queue_work_batch converts it to a batch, and the preview returns Ok before the final check at :11170. No lease or fold is written, and the output never mentions the fold. Reject the positional batch form with --fold at route selection or check Pending before the preview returns.
+  created_at: 2026-12-10T18:32:47.637568402Z
+  modified_at: 2026-12-10T18:32:47.637568402Z
+  session_id: 01a261367876
+- id: 01a2613a-b715-7b41-a44a-4617ad18ebe7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6bf90eb
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/queue_cmd/work.rs:6863 — Return the signed '--fold needs a fresh lease for <lead>' refusal for a change selector that resolves to review. With a queued review story and a valid advisor grant, aida queue work PR-N --fold TASK-M can reach fold::admit, which tries to resolve the raw PR-N selector as a spec at fold.rs:94 and reports 'PR-N is not a known spec'. The resolved plan already has review_target, so reject the fold on that route before review setup and report the fresh-lease requirement.
+  created_at: 2026-12-10T18:32:47.637595958Z
+  modified_at: 2026-12-10T18:32:47.637595958Z
+  session_id: 01a261367876
+- id: 01a2613a-b715-7b41-a44a-4624a7cf6900
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f288ff7
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/tests/task_3870_fold_list_tests.rs:175–185 — The byte-budget test proves the size of example JSON, not the claimed worst-case S2 declaration. The fixture flattens the fold list into a stand-alone declaration and assumes a 512-byte subject and 4096-byte body of unescaped ASCII. The existing serializer nests the binding, includes completes_spec, and sets no such subject or body limits before its 16,384-byte serialized check (native_publication.rs:17–29 and :273–301). Model the signed S2 record shape with the binding nested and justify the chosen bounded inputs, or state the fold-list overhead and required headroom explicitly. Keep the verified 8/9 CLI cardinality tests.
+  created_at: 2026-12-10T18:32:47.637619810Z
+  modified_at: 2026-12-10T18:32:47.637619810Z
+  session_id: 01a261367876
+- id: 01a2613a-b715-7b41-a44a-4630b76bfdf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9db38cf1
+
+    from-review:PR-5667
+    Reviewed sha: 74570388c3919f2b8e4845d724ec7cdf95ebb525
+
+    aida-cli-lib/src/session_start.rs:2633–2665 and :3821 — Emit fold and re-entry success messages only when the outcome supports them. The existing-lease branch prints a check-marked re-entry, next steps and a shell export before refusing the fold. On a fresh launching pickup the new fold-recorded line is emitted before run_pickup_launch can roll back the lease on a pre-agent failure (work.rs:8081–8107). Reject a pending fold before the re-entry output, and report recording where the receipt is retained, or explicitly report the fold rollback.
+  created_at: 2026-12-10T18:32:47.637643189Z
+  modified_at: 2026-12-10T18:32:47.637643189Z
+  session_id: 01a261367876
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
