@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: AIDA ships a "stalled review" detector (an `aida doctor` check, plus an advisor-loop or night-shift job) that lists open PRs whose latest verdict is request-changes AT THEIR CURRENT HEAD with no rework lane running or queued for the spec, with the PR, spec, verdict age and finding counts; and an "approved but not landing" list (approved at head, not on a train, with the blocking reason).
   - AC2: When an item stays stalled longer than a configurable threshold (default 60 min), it raises a routed alert to the advisor role, not silently. Tests: a stalled CR is reported; one with a queued rework is not; a re-pushed head clears it.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:37:49.873355834Z
+modified_at: 2026-12-10T08:38:02.335838144Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:578278b8
@@ -397,6 +397,12 @@ comments:
   created_at: 2026-12-10T08:37:49.873354993Z
   modified_at: 2026-12-10T08:37:49.873354993Z
   session_id: 01a25f16e83e
+- id: 01a25f1a-345f-7711-a8e3-054928ac0b0d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-10T08:38:02.591529768Z
+  modified_at: 2026-12-10T08:38:02.591529768Z
+  session_id: 01a25f16e83e
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
   author: joe
@@ -530,6 +536,14 @@ history:
   author: joe
   timestamp: 2026-12-10T08:30:14.848112475Z
   changes: []
+- id: 01a25f1a-345f-7711-a8e3-0535cce33859
+  author: aida-orchestrator
+  timestamp: 2026-12-10T08:38:02.591524106Z
+  session_id: 01a25f16e83e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -538,3 +552,21 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5630 at 7d26bd2cb24301ae344a5810d86ff54d5afab0ee. The completing spec is STORY-3095 (origin STORY-b6b1278890774ef993d2ebc327862470-826). Both changed files were inspected against integration merge base 2282aa411f06b5d1dbf1365bb05498195498c66a and pinned trusted main 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e. Integration tip 9da289ee5505797452c925c4006a8e07be970b05 is one commit ahead of the merge base and changes only docs/internal/testing/task-3872-review-engine-audit.md. No finding depends on that intervening commit.
+
+    STORY-b6b1278890774ef993d2ebc327862470-826.AC1 unverified
+    STORY-b6b1278890774ef993d2ebc327862470-826.AC2 unverified
+
+    AC1 evidence: cargo test -p aida-cli-lib story_3095_read_only_scan exercises the report row and counts, current-head matching, repush, queued and retained implementer work, and missing/pending/red rollups. cargo test -p aida-cli-lib story_3095_stalled_review_cases exercises the classifier, including the train exclusion. The mixed-PR train-read regression and incorrect blocker labels prevent full verification.
+
+    AC2 evidence: the same scan fixture exercises the three required request-changes scenarios and 59/60/61 minutes. stalled_reviews.rs:54–64 reads the positive configurable threshold with default 60. doctor_cmd.rs:151–163, .aida/config.toml:252–264 and maintenance_schedule.rs:3774–3787 wire the 20-minute job and its CronJobFailed route to the advisor. cargo test -p aida-cli-lib bug_2762_stalled_reviews_is_a_scheduler_only_gate covers scheduler command registration. The continuous-stall timing case fails by source inspection and job-specific routed delivery remains untested in this diff. The launch supplied both criteria as untraced. The diff adds behavioral evidence for portions of both with a story-level trace.
+
+    Completing trailer confirmed in the full forge title and the sole PR commit subject. The spec is Done. A partial Refs landing needs the advisor to put the spec back In Progress before landing under BUG-2696. The signed closeout brief was verified by its published SHA-256 prefix. The implementer reports four focused tests passed and a mutation of the prior green-only rule failed. No local tests or builds were run during review. At the last exact-head CI observation, FAST gates had passed and FAST compile was pending.
+  recovery_hint: address the review findings, move STORY-3095 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-10T08:38:02.335838144Z
