@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:55:46.293898454Z
-modified_at: 2026-12-10T19:55:46.293898454Z
+modified_at: 2026-12-10T22:22:15.181586927Z
 req_type: Spike
 tags:
 - mail-wake
@@ -31,6 +31,15 @@ relationships:
 - rel_type: Child
   target_id: 01a1e337-091c-7790-8327-45e6e7ea6d94
   created_at: 2026-12-10T19:56:16.356413486Z
+comments:
+- id: 01a2620c-cb16-77e0-9ab2-557664db9c40
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: OPEN. mail_wake.rs knows only Codex and Unsupported. Needs a recorded exchange between two sessions and a go/no-go comment, no code; redact any token. Probably needs Joe's help.
+  created_at: 2026-12-10T22:22:15.181586927Z
+  modified_at: 2026-12-10T22:22:15.181586927Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26187-3716-7181-8140-0660e77858cb
   author: joe

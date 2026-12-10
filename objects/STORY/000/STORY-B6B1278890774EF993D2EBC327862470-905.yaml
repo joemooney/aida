@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-05T23:38:51.940608639Z
+modified_at: 2026-12-10T22:22:16.598785331Z
 req_type: Story
 tags:
 - spec-hygiene
@@ -21,6 +21,14 @@ comments:
   modified_at: 2026-12-05T23:38:51.940608639Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2620c-d097-7a73-98cd-93e3581fc692
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: OPEN. Only High/Medium/Low exist; no tag rank in burndown.rs or backlog.rs. Needs Joe: the tag order, and whether it ranks above priority or only inside one. First slice: a tie-break setting, 120-180 lines.
+  created_at: 2026-12-10T22:22:16.598785331Z
+  modified_at: 2026-12-10T22:22:16.598785331Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
   author: joe

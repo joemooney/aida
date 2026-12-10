@@ -19,10 +19,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:00:00.423639376Z
-modified_at: 2026-12-08T06:00:00.423639376Z
+modified_at: 2026-12-10T22:22:44.870496288Z
 req_type: Story
 tags:
 - area:review-workbench
+comments:
+- id: 01a2620d-3f05-76a0-8b5f-5a1b43c94b87
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: PARTLY DONE (CLI lists active playbooks). Settle one profile design with STORY-3861 first. After STORY-HOME-924 and 936. First slice: a read-only Rules panel, 100-150 lines.
+  created_at: 2026-12-10T22:22:44.870496288Z
+  modified_at: 2026-12-10T22:22:44.870496288Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25443-b3cd-7993-b413-401fe1b9af87
   author: joe

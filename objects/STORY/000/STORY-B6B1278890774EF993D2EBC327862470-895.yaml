@@ -8,8 +8,17 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
-modified_at: 2026-12-05T13:18:28.556240764Z
+modified_at: 2026-12-10T22:22:15.873404141Z
 req_type: Story
+comments:
+- id: 01a2620c-cdcb-7261-9fba-1aca26fffd18
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: PARTLY DONE. AC2 is on main in substance (relay_grant.rs, BUG-2585, BUG-2661, TASK-3820). Left: AC4, a warning that names mandate or delegated grant and the right command (about 100 lines, gate/, Joe merges). AC1 would revive an expired grant: needs a signed sketch. See TASK-3143 first.
+  created_at: 2026-12-10T22:22:15.873404141Z
+  modified_at: 2026-12-10T22:22:15.873404141Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24661-59f4-7dd2-8726-7e125d71ba07
   author: joe

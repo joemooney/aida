@@ -8,11 +8,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:46:45.019296525Z
-modified_at: 2026-12-05T23:46:45.019296525Z
+modified_at: 2026-12-10T22:22:18.231729275Z
 req_type: Story
 tags:
 - mailbox
 - user-facing
+comments:
+- id: 01a2620c-d6fd-7a50-864a-1d2c8f454d70
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: OPEN. Needs Joe: EPIC-22 records the 2026-06 decision to defer cross-project work. Smallest useful slice: whoami prints the address AND send accepts it on the same machine, 250-300 lines.
+  created_at: 2026-12-10T22:22:18.231729275Z
+  modified_at: 2026-12-10T22:22:18.231729275Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-398d-72c2-bd9b-1e41d511e9df
   author: joe
