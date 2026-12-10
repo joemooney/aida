@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-10T18:24:35.378100734Z
+modified_at: 2026-12-10T18:30:10.164298113Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -402,6 +402,13 @@ comments:
   content: 'advisor-126 11:28: STILL LIVE. dell1 target/ is 657G, 494G of it in 125 lane overlays, 82 of them older than 24h (oldest 12-06 00:31): worktree gc is not reaping ended overlays on dell1. Product seat reaps by hand under Joe''s permanent disk approval meanwhile. This bug moves up: next hard main-track slot after BUG-2911 r3 and TASK-4367 S2, sketch first (how gc proves ''no live process'' on the lane host).'
   created_at: 2026-12-10T18:24:35.378100734Z
   modified_at: 2026-12-10T18:24:35.378100734Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26138-50ef-7732-8b26-1b81daa21089
+  author: joe
+  content: 'advisor-126 11:36: manual reap by the product seat under Joe''s permanent disk approval: 65 of 82 overlays older than 24h deleted (281G freed; dell1 now 415G free). 17 kept because their id appears in a lease file; the lease directory keeps ENDED leases too (2173 files), so ''id in a lease file'' is too conservative a liveness test, and the gc fix should test live leases only.'
+  created_at: 2026-12-10T18:30:10.164298113Z
+  modified_at: 2026-12-10T18:30:10.164298113Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
