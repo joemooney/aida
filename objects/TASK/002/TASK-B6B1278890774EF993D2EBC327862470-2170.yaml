@@ -1,0 +1,23 @@
+id: 01a2618f-5a7e-7b71-854f-d68542f47195
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2170
+title: Operator escalation after N consecutive tripped throughput or landing-drought runs
+description: 'STORY-3502 AC2, part 3. The advisor ruled 12-10 that STORY-3502 owns escalation, and STORY-3321 re-slices without it. After N consecutive tripped runs (default 3, configurable), notify the operator once per episode through the existing notification or mailbox path. Reset the count on a clean run. Needs a short sketch: which channel, the dedupe key, and where the count lives. Track: main.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T20:05:14.494288296Z
+modified_at: 2026-12-10T20:05:14.494288296Z
+req_type: Task
+tags:
+- STORY-3502
+- throughput
+filed_at:
+  code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
