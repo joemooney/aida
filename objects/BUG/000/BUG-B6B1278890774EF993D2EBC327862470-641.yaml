@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T10:56:35.343603775Z
+modified_at: 2026-12-10T11:04:19.178856816Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -388,6 +388,13 @@ comments:
   content: 'ADVISOR 2026-12-10 04:00: #5637 @1fee705b7303 (sync-branch round, 3 Refs commits, +291 over 10 files) adds aida-cli-lib/src/gate/lease_holder.rs, the lease-holder refusal moved verbatim into gate/ as an orchestrator. Routing: a cross-vendor CODEX review (the codex reserve, for Claude-authored authority code), STRICT. Reviewer: confirm the move is verbatim (no behaviour change in the refusal) and that the orchestrator classification is the one line allowed at 00:58. JOE MERGES this one (gate/; on Joe''s merge list) after a clean verdict; the integration seat does not self-merge it, and its promotion is a FLOOR promotion.'
   created_at: 2026-12-10T10:57:21.990383196Z
   modified_at: 2026-12-10T10:57:21.990383196Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25fa0-20a4-71e1-862c-2ac64dbce52c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 04:10 on #5637 @1fee705b730: fast CI is red on the PR''s own change. bug_1502_format_json_audit fails because the new ''aida session sync-branch'' command is missing from the checked-in audit (docs/internal/cli-format-json-audit.md). FIX: one docs-only commit made by running scripts/generate-format-json-audit.py on bug-2912-sync-branch (Refs BUG-2912), changing nothing else. TIMING: no push while the codex STRICT review of 1fee705b730 runs (it covers the code). After its verdict, the integration seat pushes the fix commit; a delta review of that commit alone follows. If the code verdict has blocking findings, they go into the same round instead. Joe still merges (gate/).'
+  created_at: 2026-12-10T11:04:19.178856816Z
+  modified_at: 2026-12-10T11:04:19.178856816Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
