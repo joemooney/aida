@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T10:30:44.886445028Z
+modified_at: 2026-12-10T10:56:34.357127590Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -847,6 +847,20 @@ comments:
   modified_at: 2026-12-10T10:30:44.886445028Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f99-0835-78b3-83ad-d7f5b4a7030e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cbc1725c75e (PR 5631, round 3: the review of eae83166f39).
+    Acceptance evidence: [behavioral-test] Both findings now have rows in retains_layers_that_overlap_the_candidate_by_identity. (1) lowerdir+=/datadir+= with {p}/l\134ink, a same-UID link to a disjoint sibling, is retained. The direct disjoint lowerdir+= control returns false. (2) Raw lowerdir={p}/other\777 with a real disjoint other777 is retained. The well-formed other\06777 control returns false. The grammar test adds malformed-escape rows.
+    Must-fail: the targeted rows failed under mutations (a), (a') and (b). The controls failed under over-broad mutations (c) and (d). The file was restored byte for byte. Pastes are in the PR body.
+    Probes: decoding stays in one place: octal_escaped checks the same \[0-3][0-7][0-7] grammar that decode_mount_path accepts. The flag now covers legacy and additive values. upper/workdir with a backslash were already None. Multiplicity: a legacy value flags every piece it contains, as before. Fail-open: none found. Every new path returns None or ELOOP, and both of those retain. Still dead code (#[allow(dead_code)], no caller).
+    Gates: layers::tests ok 2/2; fmt; ratchets --only-set; make check-ci-fast rc=0; aida-ci-guards 56 ok; story_1888/1728 80 ok; structural guards OK.
+    Residual: a backslash-bearing additive layer that hits a symlink is always retained. This is deliberate (doubt retains).
+  created_at: 2026-12-10T10:56:34.357127590Z
+  modified_at: 2026-12-10T10:56:34.357127590Z
+  session_id: 01a25f5fcdeb
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
