@@ -867,6 +867,13 @@ comments:
   created_at: 2026-12-10T11:03:53.504012603Z
   modified_at: 2026-12-10T11:03:53.504012603Z
   session_id: 01a25f5fcdeb
+- id: 01a25fa1-41aa-7611-a6db-aeb24791077a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 04:14: #5631 CLOSED with the branch kept (task-3793-s1b1p @cbc1725c75e). Its one fix round left a data-loss-class gap open: a backslash-bearing additive spelling is retained only when the lookup must follow a symlink, and the round''s own table keeps lowerdir+=<p>/a:b\134c (direct, non-symlink) returning FALSE. A link replaced by a real disjoint directory therefore still returns false, where main/integration retain. The malformed-escape half (\777) is done. NEXT: a fresh slice S1b-1'''' from current integration that carries cbc1725c75e''s code (cherry-pick) and flips ONE rule: retain on ANY decoded backslash in an additive or legacy layer value, before and regardless of the lookup, as main does. The a:b\134c row becomes RETAIN, plus a replaced-link row (a symlink at mount, a real disjoint dir now) that must retain. Must-fail for both. Claude, cap 60 over cbc1725c75e, still dead code, Refs TASK-3793. Review: codex reserve (cross-vendor, deletion-safety).'
+  created_at: 2026-12-10T11:05:33.157005847Z
+  modified_at: 2026-12-10T11:05:33.157005847Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
