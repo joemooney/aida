@@ -3,12 +3,12 @@ spec_id: BUG-73022632d35647cca3858b18ac0723e3-005
 agreed_id: BUG-2795
 title: Create atomic mode-preserving staging files exclusively
 description: During STORY-2838 self-review, aida-core/src/fs_atomic.rs write_atomic_mode_owner was found to reuse an existing staging path with create and truncate. Refuse collisions before modifying an existing entry, and clean up only a staging file created by this invocation. Cover retained files and links. Shared helper work was explicitly excluded from the review slice.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-12-10T22:35:54.897547842Z
+modified_at: 2026-12-10T22:36:06.794398926Z
 req_type: Bug
 comments:
 - id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
@@ -32,6 +32,16 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a26219-7b0a-7872-abaa-127ae4fe1897
+  author: joe
+  timestamp: 2026-12-10T22:36:06.794390203Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: f2fc3173df
