@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-05T10:15:11.995324426Z
+modified_at: 2026-12-10T21:24:45.563069199Z
 req_type: Task
 tags:
 - strict
@@ -353,6 +353,13 @@ comments:
   modified_at: 2026-12-05T10:15:11.995324426Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261d8-2898-7cc3-8597-43c76b62560d
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: REAL, remainder only. AC1 is on main (#5163). AC2 missing: --check reads gates at the fetched tip of the train base, the live train at the operator''s gate_branches entry or origin/main. AC3 partial. BLOCKER: scope after closed #5101. PROPOSED RULING: limit this spec to AC2+AC3 (one resolver for the gate branch, 80-120 lines) and move ''a live recheck ejects a member on an unreadable config'' to its own spec.'
+  created_at: 2026-12-10T21:24:45.563069199Z
+  modified_at: 2026-12-10T21:24:45.563069199Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
