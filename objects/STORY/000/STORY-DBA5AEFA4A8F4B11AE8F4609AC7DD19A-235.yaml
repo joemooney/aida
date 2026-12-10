@@ -1,5 +1,6 @@
 id: 01a25f66-bc33-7091-80f8-7007f24f5a31
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-235
+agreed_id: STORY-3886
 title: 'Review PR-5634: [AI:codex] fix(review-ui): show comment availability and preserve sort focus (STORY-3673)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25f4c`) for branch `story-3673-closeout`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T10:02:08.656786208Z
   session_id: 01a25f4c4e2d
+  changes: []
+- id: 01a25f79-74d5-7c40-bbf9-6939b5efc684
+  author: joe
+  timestamp: 2026-12-10T10:22:05.013728963Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e

@@ -1,5 +1,6 @@
 id: 01a25f6c-d58b-75c3-b74d-17553df5455d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-237
+agreed_id: STORY-3887
 title: 'Review PR-5636: [AI:codex] fix(review): a Challenger chunk''s repair and split share its original deadline (Refs BUG-2904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25f3f`) for branch `bug-2904-s2s-deadline`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T10:09:00.469442180Z
   session_id: 01a25f3f4231
+  changes: []
+- id: 01a25f79-7560-7fa0-bc3f-0e73ddef7d94
+  author: joe
+  timestamp: 2026-12-10T10:22:05.152963248Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e
