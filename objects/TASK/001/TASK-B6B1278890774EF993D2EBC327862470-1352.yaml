@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T22:20:40.170748911Z
+modified_at: 2026-12-10T22:28:04.948455929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -664,6 +664,13 @@ comments:
   modified_at: 2026-12-10T22:20:40.170748911Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26212-21af-72f3-b04c-5c649ae08e37
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:32 MST): .aida/tmp/brief-TASK-3870-S1b1a.md sha256 c4e5989e853e SIGNED as written, including the one narrowing of the sketch: a match counts only if at least one side matched through a fold list, so lead against lead keeps today''s behaviour and its native/agreed ID gap stays open (recorded here; not part of this spec''s promise). fold_ownership = true is refused by name until S1b-1b. Launch only after PR 5667 has merged to integration.'
+  created_at: 2026-12-10T22:28:04.948455929Z
+  modified_at: 2026-12-10T22:28:04.948455929Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
