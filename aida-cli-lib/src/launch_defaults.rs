@@ -301,14 +301,7 @@ pub(crate) fn apply_agent_default_flags(
     }
     config.default_args.extend(flag_options.extra_flags);
     if let Some((vendor, level)) = effort {
-        let mut args = Vec::new();
-        vendor.append_effort_args(&mut args, level);
-        let defaults = &mut config.default_args;
-        let at = defaults
-            .iter()
-            .position(|arg| arg == "--")
-            .unwrap_or(defaults.len());
-        defaults.splice(at..at, args);
+        vendor.insert_effort_args(&mut config.default_args, level);
     }
     // BUG-2007: the codex launcher injects `--no-daemon`; an operator who also
     // passes it (extra flag or config default) must not get a doubled flag.

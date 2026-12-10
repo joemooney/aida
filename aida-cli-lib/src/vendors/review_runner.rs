@@ -197,6 +197,15 @@ impl ReviewVendor {
         }
     }
 
+    /// Add the effort setting before any `--` in an assembled launch argv.
+    // trace:STORY-3801 | ai:claude
+    pub(crate) fn insert_effort_args(&self, args: &mut Vec<String>, effort: &str) {
+        let at = args.iter().position(|a| a == "--").unwrap_or(args.len());
+        let mut setting = Vec::new();
+        self.append_effort_args(&mut setting, effort);
+        args.splice(at..at, setting);
+    }
+
     /// Number of arguments occupied by an existing effort setting at this position.
     // trace:STORY-3801 | ai:codex
     pub(crate) fn effort_arg_count(&self, args: &[String]) -> usize {

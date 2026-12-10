@@ -405,7 +405,10 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
             delegate_seats,
             git_read_only,
         } => {
+            use crate::vendors::vendor_question as vq;
             let mut resolved;
+            let mut vendor_asked = false;
+            let vendor_typed = command.is_some();
             let command = if let Some(command) = command {
                 anyhow::ensure!(
                     role.is_none() && spec.is_none() && delegate_seats.is_empty(),
@@ -416,7 +419,6 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 let root = find_main_worktree_root().unwrap_or(std::env::current_dir()?);
                 let configured = aida_core::agents_config::resolve_default_vendor(&root);
                 // trace:STORY-3801 | ai:codex
-                use crate::vendors::vendor_question as vq;
                 let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
                 let rows = tty
                     .then(|| vq::installed_vendor_rows(&root))
@@ -425,7 +427,10 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                     vq::VendorDecision::Use(vendor) => vendor,
                     vq::VendorDecision::Ask { options, default } => {
                         match pick_vendor_interactively(&options, default)? {
-                            Some(token) => Some(token.to_string()),
+                            Some(token) => {
+                                vendor_asked = true;
+                                Some(token.to_string())
+                            }
                             None => return Ok(()),
                         }
                     }
@@ -456,6 +461,13 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
             let options = command.options();
             let root = child_role_project_root(options.cwd.as_deref())?;
             crate::launch_permission_profile::validate_recipe(&root)?;
+            // The launcher asks after its refusals. trace:STORY-3801 | ai:claude
+            vq::set_open_questions(vq::OpenQuestions {
+                vendor_typed,
+                vendor_asked,
+                role_typed: options.role.is_some(),
+                effort: vq::effort_open(options, interactive_agent_new()),
+            });
             dispatch_agent_new(command, *git_read_only)
         }
         AgentCommand::Register {
@@ -1194,6 +1206,75 @@ fn pick_vendor_interactively(
         | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
         Err(e) => Err(anyhow::anyhow!("vendor picker failed: {e}")),
     }
+}
+
+/// STORY-3801: the reasoning-level question; the default is listed first, so
+/// Enter takes it.
+// trace:STORY-3801 | ai:claude
+fn pick_effort_interactively(options: &[String], default: &str) -> Result<Option<String>> {
+    let message = format!("Which reasoning level? Enter takes {default}:");
+    let select = crate::prompt_select::select(&message, options.to_vec())
+        .with_help_message("Use arrow keys to move, Enter to select, Esc to cancel");
+    match select.prompt() {
+        Ok(choice) => Ok(Some(choice)),
+        Err(inquire::InquireError::OperationCanceled)
+        | Err(inquire::InquireError::OperationInterrupted) => Ok(None),
+        Err(e) => Err(anyhow::anyhow!("reasoning-level picker failed: {e}")),
+    }
+}
+
+/// A person is at this terminal: both ends are a TTY and no headless run or
+/// agent harness drives it.
+// trace:STORY-3801 | ai:claude
+fn interactive_agent_new() -> bool {
+    std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+        && !aida_core::exec_context::Environment::capture()
+            .to_pairs()
+            .iter()
+            .any(|(name, value)| {
+                !value.is_empty() && inline_grant_blocking_env(&name.to_string_lossy())
+            })
+}
+
+/// Ask for the reasoning level `aida agent new` left open and print the
+/// command that repeats the answers. `false` when the question was cancelled.
+// trace:STORY-3801 | ai:claude
+fn ask_open_questions(
+    project_root: &std::path::Path,
+    config: &mut AgentLaunchConfig,
+    role: Option<&str>,
+    uncontained: bool,
+) -> Result<bool> {
+    use crate::vendors::vendor_question as vq;
+    let open = vq::take_open_questions();
+    let levels = (open.effort && !uncontained)
+        .then(|| vq::launch_effort_levels(config.agent_type, &config.default_args))
+        .flatten();
+    let configured = levels.and_then(|_| vq::configured_effort(project_root, config, role));
+    let decision = vq::decide_effort(None, open.effort, levels, configured.as_deref());
+    let mut level = None;
+    let asked = matches!(decision, vq::EffortDecision::Ask { .. });
+    if let vq::EffortDecision::Ask { options, default } = decision {
+        let Some(choice) = pick_effort_interactively(&options, &default)? else {
+            return Ok(false);
+        };
+        level = vq::effort_for_choice(&choice);
+        if let Some(level) = &level {
+            crate::vendors::review_runner::review_vendor(config.agent_type)?
+                .insert_effort_args(&mut config.default_args, level);
+        }
+    }
+    if open.vendor_asked || asked {
+        let mut args: Vec<String> = std::env::args().skip(1).collect();
+        if let (false, Some(role)) = (open.role_typed, role) {
+            args.extend(["--role".to_string(), role.to_string()]);
+        }
+        let vendor = (!open.vendor_typed).then_some(config.agent_type);
+        let line = vq::repeat_command(&args, vendor, level.as_deref());
+        eprintln!("To start this again without questions: {line}");
+    }
+    Ok(true)
 }
 
 /// TASK-837: dispatch a resolved `AgentNewCommand` to its launcher. Factored
@@ -3413,6 +3494,16 @@ pub(crate) fn agent_new_with_config_wake(
 
     // trace:STORY-2254 | ai:claude
     refuse_detached_scope_owner(&project_root, role.as_deref(), spec.as_deref())?;
+    // After every refusal and before the lease and worktree exist.
+    // trace:STORY-3801 | ai:claude
+    if !ask_open_questions(
+        &project_root,
+        &mut config,
+        role.as_deref(),
+        operator.is_some(),
+    )? {
+        return Ok(());
+    }
     // A launch that fails before its child spawns releases its handle.
     // trace:STORY-1843 | ai:claude
     let mut handle_guard = crate::agent_handle::LaunchReservationGuard::new(&project_root);
