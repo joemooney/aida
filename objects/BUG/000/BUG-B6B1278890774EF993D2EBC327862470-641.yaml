@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T03:35:24.364763634Z
+modified_at: 2026-12-10T06:21:35.542281934Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -304,6 +304,13 @@ comments:
   created_at: 2026-12-10T03:31:37.570709598Z
   modified_at: 2026-12-10T03:31:37.570709598Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e9d-4876-7550-b731-a10f6e564ef6
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-09 23:25 MST: the 21:26 launch of the gate/ round failed because dell1''s primary had no origin/bug-2912-sync-branch ref. The advisor fetched that one ref there at 23:24 (one-shot, no autobuild running): origin/bug-2912-sync-branch = e5d204bbcfd. Relaunch with brief 9f5903a3d679, --branch bug-2912-sync-branch, AIDA_TRACK=integration.'
+  created_at: 2026-12-10T06:21:35.542281934Z
+  modified_at: 2026-12-10T06:21:35.542281934Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
