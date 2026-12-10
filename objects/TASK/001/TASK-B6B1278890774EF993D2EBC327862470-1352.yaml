@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T15:02:03.588173428Z
+modified_at: 2026-12-10T15:43:39.864184250Z
 req_type: Task
 tags:
 - lanes
@@ -110,6 +110,19 @@ comments:
   modified_at: 2026-12-10T12:16:05.336414365Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2609f-df58-7b62-9207-9209c8e10a8b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7adacdc3b00 (S1, Refs only). Diff vs origin/integration: 58 files, +419/-5.
+    Acceptance evidence: 6 tests in aida-cli-lib/src/tests/task_3870_fold_list_tests.rs (round-trip lease+binding, v1 reads empty + old deny_unknown_fields reader parses, each refusal by name, advisor/dispatch-only grant, claimed until lease removal, pending scope). All 6 FAIL under source mutations, all pass clean. help golden, story_1888/1728, aida-ci-guards and make check-ci-fast (48 gates) pass.
+    Mixed binaries: binding parser has deny_unknown_fields and version==1, so version stays 1 and folded is optional, skipped when empty. Lease TOML ignores unknown fields.
+    Probe findings fixed: display-ID ratchet (marked canonical-id), JSON help golden.
+    Residual risks: (1) a TOCTOU window between --fold validation and the lease write (session start re-checks only the scope); (2) if session start reuses an existing lease instead of writing one, the fold list is not recorded (--resume is refused with --fold); (3) old binaries ignore folded on leases, so their typed lease rewrites drop it, and they refuse a binding with a non-empty fold list (fails closed). Restart the deputy runners after promotion; (4) the diff is over the 200-line cap: 55 one-line SessionLease literals + 9 golden lines are mechanical.
+  created_at: 2026-12-10T15:43:39.864184250Z
+  modified_at: 2026-12-10T15:43:39.864184250Z
+  session_id: 01a2607936cf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
