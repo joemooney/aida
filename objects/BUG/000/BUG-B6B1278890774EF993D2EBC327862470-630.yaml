@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-10T19:50:59.434057768Z
+modified_at: 2026-12-10T21:46:39.435900931Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -394,6 +394,21 @@ comments:
   created_at: 2026-12-10T19:50:59.434057768Z
   modified_at: 2026-12-10T19:50:59.434057768Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261ec-34b8-7493-8f33-813537c7d566
+  author: joe
+  content: |-
+    SKETCH BUG-2896 (product, 2026-12-10 14:50 MST; awaits advisor ruling, not a lane instruction). From the audit of 2026-12-10 04:17 on this spec and the code on main.
+
+    WHAT IS LEFT: the case this bug reports is on main. `aida agent new codex --rotate`, `session new` and `session start --launch` capture the terminal before the start and restore it after a signal, before the countdown. Open are (a) one warning that can be printed before the restore, (b) routes without a restore, (c) no test through the real launch path.
+    (a) The warning is the one in `append_authorship_as` (gate/review_authority.rs), printed only when the authorship ledger cannot be written. In a raw terminal that gives one badly placed line. It loses nothing and the restore still follows. Not worth a change under gate/.
+    (b) `session resume` replaces the AIDA process with Codex (exec), so no AIDA launcher is left that could restore anything, and no countdown follows. That is the same as starting Codex by hand. For the implementer and reviewer queue routes there is a waiting launcher, but no relaunch countdown either; nobody has reported a broken terminal there.
+
+    PROPOSAL: no gate/ change and no gate/ sketch. Limit the spec to launches that AIDA relaunches or waits for in `agent new` / `session new` / `session start --launch`. One last slice, tests only, at most 100 lines, no gate/ code: through the real launch path, a child ended by SIGTERM leaves the terminal restored before the countdown line; an ordinary exit and a launch without a terminal write nothing. It completes the spec, and the notes of the earlier reviews stay here as notes. It needs a stand-in child, not Codex, so the pause on Codex until 12-15 does not matter.
+    If the advisor wants (b) for the queue routes, I would file it as its own Draft with low priority.
+  created_at: 2026-12-10T21:46:39.435900931Z
+  modified_at: 2026-12-10T21:46:39.435900931Z
+  session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
