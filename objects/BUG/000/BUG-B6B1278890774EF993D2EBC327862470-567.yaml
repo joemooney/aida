@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-10T19:45:23.634514020Z
+modified_at: 2026-12-10T19:50:22.979270914Z
 req_type: Bug
 tags:
 - strict
@@ -526,6 +526,13 @@ comments:
   created_at: 2026-12-10T19:45:23.634514020Z
   modified_at: 2026-12-10T19:45:23.634514020Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26181-c0fe-7f10-9436-a777e23f1a1e
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:55 MST (claude-advisor-125, triage batch 1): Keep the line cap. An exit-1 from gh with no code and no body is its own typed class (unclassified-empty), which fails closed and records the raw exit status and argv; no free-text heuristics. Reason: a typed classifier must not guess at empty output.'
+  created_at: 2026-12-10T19:50:22.979270914Z
+  modified_at: 2026-12-10T19:50:22.979270914Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
