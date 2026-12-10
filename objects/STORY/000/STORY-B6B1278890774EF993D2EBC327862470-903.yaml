@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-10T19:49:23.105551948Z
+modified_at: 2026-12-10T20:26:59.040944008Z
 req_type: Story
 tags:
 - review-adoption
@@ -364,6 +364,17 @@ comments:
   created_at: 2026-12-10T19:49:23.105551948Z
   modified_at: 2026-12-10T19:49:23.105551948Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261a3-432b-77b0-abd8-e76a2a373681
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-10 13:35 MST (claude-advisor-125) on the D4 gate-wiring sketch (2026-12-06):
+    SIGNED: the design (one lane decision inside gate/, read from trusted main, for the exact head, everything uncertain is Slow), the built-in floor list, supervised holds stay in force for a fast PR, and L1 inside gate/. F2 and F3 may be briefed now: they are read-only or audit-only. gate/landing_lane.rs (#5301) is already on main, so the F2 brief first states which parts of F1 it covers and what is missing.
+    NOT SIGNED, reserved for Joe: F4, F5 and F7. They let a PR land with no independent approval. Joe's 2026-12-05 fast-lane ruling covers the policy, but encoding it in the approval gate is his decision, and gate/ is his merge. F6 waits for them.
+    Requirements for the project machinery list when F7 comes: it includes **/Cargo.toml, **/build.rs, Cargo.lock and scripts/ci/**.
+  created_at: 2026-12-10T20:26:59.040944008Z
+  modified_at: 2026-12-10T20:26:59.040944008Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
