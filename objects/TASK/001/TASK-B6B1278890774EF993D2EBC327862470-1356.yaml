@@ -8,17 +8,23 @@ description: |
   ## Acceptance
   - AC1: Robustness/perf in aida-core/src/review_engine.rs: globs compiled ONCE with bounded brace expansion; CRLF-normalised trimming; resolved anchor coordinates kept separate from submitted hints; a LINEAR line-anchoring matcher.
   - AC2: Same-stem batching scoped to the directory/package; Rust facets keyed on LANGUAGE, not ID prefix. ONE test per item, and a PR body mapping each item to its test.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:00:31.801480938Z
-modified_at: 2026-12-10T07:39:42.748038342Z
+modified_at: 2026-12-10T08:03:04.075177206Z
 req_type: Task
 tags:
 - review
 - story-3076
 - track:integration
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25ef8-76dc-7721-964f-d1c3e6be3308
+  created_at: 2026-12-10T08:01:25.449692008Z
+  created_by: dirtlab
 comments:
 - id: 01a20e15-ede2-7001-ba4f-c41b57c9afdc
   author: joe
@@ -246,6 +252,24 @@ comments:
   modified_at: 2026-12-10T07:39:42.748038342Z
   session_id: 01a25edf22af
   harness_version: codex-cli 0.167.0
+- id: 01a25ef8-0e32-7750-999d-0758d046bb81
+  author: aida-publication-done
+  content: Implementer push 4d8773f967d3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T08:00:44.594154032Z
+  modified_at: 2026-12-10T08:00:44.594154032Z
+  session_id: 01a25edf22af
+- id: 01a25ef9-df12-7df0-a2e4-358b9db3067f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3872-closeout` at head `4d8773f967d3882f7355d47cdfe2f23b434e96e1`.'
+  created_at: 2026-12-10T08:02:43.602297397Z
+  modified_at: 2026-12-10T08:02:43.602297397Z
+  session_id: 01a25edf22af
+- id: 01a25efa-2f0b-7510-b509-2cd07469bb38
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3872-closeout` at head `unavailable`.'
+  created_at: 2026-12-10T08:03:04.075173066Z
+  modified_at: 2026-12-10T08:03:04.075173066Z
+  session_id: 01a25edf22af
 history:
 - id: 01a20e13-15d8-7192-8c48-006617c031fe
   author: joe
@@ -349,6 +373,19 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ef8-0e32-7750-999d-07452d06dd39
+  author: aida-publication-done
+  timestamp: 2026-12-10T08:00:44.594151516Z
+  session_id: 01a25edf22af
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
+- id: 01a25ef8-b880-7192-8291-4bf2d13bbd82
+  author: dirtlab
+  timestamp: 2026-12-10T08:01:28.192073322Z
+  session_id: 01a25edf22af
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 9cc76437f4f2054f6c97da341ed1b482c60c221d
