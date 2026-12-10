@@ -1,0 +1,34 @@
+id: 01a26196-9454-76c2-9d87-67f54cc56bdd
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-260
+title: 'Review PR-5674: [AI:claude] feat(landing): release and dev release refuse a Git environment that selects another repository (Refs TASK-4367)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26157`) for branch `task-4367-s2-release`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5674>
+  - Branch: `task-4367-s2-release` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4367
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5674` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T20:13:08.052450578Z
+modified_at: 2026-12-10T20:13:08.052450578Z
+req_type: Story
+filed_at:
+  code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  session: 01a2615743c0
