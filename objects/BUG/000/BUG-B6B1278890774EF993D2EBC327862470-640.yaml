@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T22:33:56.261336994Z
+modified_at: 2026-12-10T22:38:05.153240694Z
 req_type: Bug
 tags:
 - containment
@@ -1175,6 +1175,13 @@ comments:
   created_at: 2026-12-10T22:33:56.261333131Z
   modified_at: 2026-12-10T22:33:56.261333131Z
   session_id: 01a262135be8
+- id: 01a2621b-4a38-79b1-bb0c-8224ee329fb7
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:43 MST) on the round 2 verdict of PR 5680 at 74ef0505acb: one more round, TEST ROWS ONLY. Reason: this is containment code, so it needs a clean verdict (Joe, 12-06 and 12-07), the reviewer calls the production code correct, and the missing tests are about 40 lines. This is cheaper than an exception. Binding: .aida/tmp/brief-BUG-2911-s2r-r2.md. If the next review finds only further missing test rows, they become follow-up notes and I ask Joe to decide the PR.'
+  created_at: 2026-12-10T22:38:05.153240694Z
+  modified_at: 2026-12-10T22:38:05.153240694Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
