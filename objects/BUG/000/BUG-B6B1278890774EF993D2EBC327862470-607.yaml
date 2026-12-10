@@ -8,12 +8,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:00:23.134380661Z
-modified_at: 2026-12-06T07:00:23.134380661Z
+modified_at: 2026-12-10T22:03:05.221286128Z
 req_type: Bug
 tags:
 - review-adoption
 - train
 - usability
+comments:
+- id: 01a261fb-4216-79c2-8242-c040626a28ae
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: same incident as BUG-2852, which has the better cause. The wish that shipping warns when a stacked PR''s title repeats its base PR''s spec is carried there.'
+  created_at: 2026-12-10T22:03:05.221286128Z
+  modified_at: 2026-12-10T22:03:05.221286128Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: fc1104580d65f631faa40344458e488e11e5c415
   branch: main
