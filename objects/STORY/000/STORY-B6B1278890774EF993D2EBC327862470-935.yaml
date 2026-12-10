@@ -14,12 +14,12 @@ description: |
   - AC2: Default sort places hotspots first (Confirmed findings desc -> High findings desc -> Total churn desc -> Path asc); clicking column headers toggles sorting by File, Findings, Added, Deleted, or Churn.
   - AC3: Includes a summary header (`N files · +X / -Y · A added · M modified · D deleted · R renamed`) and a Totals footer row, respecting the active search and "With Findings" filters.
   - AC4: Clicking any row opens that file's diff in the right pane; all file paths and rename labels are safely HTML-escaped.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T09:38:17.466712045Z
+modified_at: 2026-12-10T10:01:18.001394146Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -112,6 +112,12 @@ comments:
   modified_at: 2026-12-10T09:38:17.466712045Z
   session_id: 01a25f4c4e2d
   harness_version: codex-cli 0.167.0
+- id: 01a25f66-6db1-7bd1-81e7-fe1192d97403
+  author: aida-publication-done
+  content: Implementer push c15683521cff declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T10:01:18.001393619Z
+  modified_at: 2026-12-10T10:01:18.001393619Z
+  session_id: 01a25f4c4e2d
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
@@ -179,6 +185,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25f66-6db1-7bd1-81e7-fe053a7b5df9
+  author: aida-publication-done
+  timestamp: 2026-12-10T10:01:18.001392042Z
+  session_id: 01a25f4c4e2d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
