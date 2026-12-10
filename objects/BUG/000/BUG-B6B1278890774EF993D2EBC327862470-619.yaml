@@ -26,13 +26,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T10:10:33.826220926Z
+modified_at: 2026-12-10T10:15:19.355063709Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
 - deferred-comment:finding-hash:37a27334
 - deferred-comment:finding-hash:4c43ac54
 - deferred-comment:finding-hash:8a1a039c
+- deferred-comment:finding-hash:a90401b7
+- deferred-comment:finding-hash:bc337575
 - deferred-comment:finding-hash:ca34bba4
 relationships:
 - rel_type:
@@ -444,6 +446,30 @@ comments:
   created_at: 2026-12-10T10:10:33.826217609Z
   modified_at: 2026-12-10T10:10:33.826217609Z
   session_id: 01a25f4ce27b
+- id: 01a25f73-43b8-7162-a1e3-c593e9c62b21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a90401b7
+
+    from-review:BUG-2871
+    Reviewed sha: 2d67169d1e4881b2bff36cd5701362815daf30de
+
+    Deferred follow-up if this lands as a Refs slice. AC2 requires that “when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.” The new clock at .github/workflows/ci.yml:179–182 starts after GitHub's Set up job and action preparation. A 90-second setup followed by 19 minutes between the clock and Ratchet set leaves 19m30s under the 40-minute job limit, but lines 219–227 give the watchdog 20 minutes, so a stalled command can still be cancelled first. Pinned main's fixed 22-minute limit also misses this case. Use the actual job start or bound the earlier setup against the watchdog budget, and test a case with time consumed before the clock step. GitHub runner preparation: https://github.com/actions/runner/blob/main/src/Runner.Worker/JobExtension.cs#L2674.
+  created_at: 2026-12-10T10:15:19.224518688Z
+  modified_at: 2026-12-10T10:15:19.224518688Z
+  session_id: 01a25f703c55
+- id: 01a25f73-443b-77b3-9c50-f967196eb6b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc337575
+
+    from-review:BUG-2871
+    Reviewed sha: 2d67169d1e4881b2bff36cd5701362815daf30de
+
+    Deferred follow-up for the advisor. BUG-2871 is currently Done, as confirmed by aida show BUG-2871. If the next head remains partial and uses `(Refs BUG-2871)`, move the spec to In Progress before landing. The BUG-2696 rule in aida-cli-lib/src/db_reconcile.rs can complete a Done spec on a Refs landing.
+  created_at: 2026-12-10T10:15:19.355059603Z
+  modified_at: 2026-12-10T10:15:19.355059603Z
+  session_id: 01a25f703c55
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
