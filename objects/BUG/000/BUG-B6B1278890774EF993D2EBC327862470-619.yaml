@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T07:41:03.706079344Z
+modified_at: 2026-12-10T07:54:18.137880384Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -249,6 +249,24 @@ comments:
   modified_at: 2026-12-10T06:24:48.065406609Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ef2-28eb-78e2-99f9-057ba561bdda
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7c13c71378ac76f297a371e1f10aa63053caacd4 and the native lane's pending diff, including the untracked shared module. This HEAD equals the lane's origin/main. The host will assign a commit SHA on publication.
+
+    AC1: [evidence: behavioral-test] PASS. Slice A (PR 5291) sets line tables for the fast-compile job at .github/workflows/ci.yml:176. The existing test at tests/test_ratchet_set.py:272 passes and fails when the line-tables setting is removed.
+
+    AC2: [evidence: behavioral-test] PASS. tests/test_ratchet_set.py:45 exercises the actual command runner against three low-memory samples and a clock past 1320 seconds. Both cases exit 1 and log the command and cause. Forcing the watch off makes both cases fail. The unset/zero cases at tests/test_ratchet_set.py:63 preserve the terminal process group and send no signals. The existing shard tests cover recovered spikes, empty settings and the original shard refusal.
+
+    AC2 workflow: [evidence: configuration-validation] PASS. .github/workflows/ci.yml:209 copies the shard memory-floor expression (768 MiB on hosted runners) and sets a 1320-second deadline under the 25-minute step limit. Removing either value individually fails test_ratchet_step_arms_hosted_memory_floor_and_early_deadline.
+
+    Deep pass: Workflow and reader agree on exact env keys, quoted seconds and empty values on self-hosted runners. The watchdog is shared across all commands, and the output parser still distinguishes cargo's exact diff skip, zero executed tests, and ordinary child failures. Unset and zero controls, memory recovery, and both refusal paths were exercised. The first fast gate found one more fixture that loads the script by file path. Scoped its import path at tests/test_bug_2782_ccf_no_build.py:24 and reran 150 Python tests successfully. No authority grants changed. An unresponsive runner can still prevent the process from sampling or logging. Compare cancellation rates over the following days.
+  created_at: 2026-12-10T07:54:18.137880384Z
+  modified_at: 2026-12-10T07:54:18.137880384Z
+  session_id: 01a25ee5cd3a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
