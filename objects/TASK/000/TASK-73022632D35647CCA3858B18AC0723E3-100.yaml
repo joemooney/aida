@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-10T21:24:58.351585933Z
+modified_at: 2026-12-10T21:31:25.047516562Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -53,6 +53,13 @@ comments:
   created_at: 2026-12-10T21:24:58.351585933Z
   modified_at: 2026-12-10T21:24:58.351585933Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-41e2-73c0-a2b0-d14785fbf6fc
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: YES. The TASK-4017 blocker is dropped; fix today''s loss: union failure_trips by trip_id under the existing cap, keep due_failure with its matching due_since. One added condition: a job marked done in one clone must not come back as due from the other clone''s older state, with a test for it. Cap 130 lines. The pending_mail part moves to the STORY-3321 re-slice.'
+  created_at: 2026-12-10T21:31:25.047516562Z
+  modified_at: 2026-12-10T21:31:25.047516562Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
