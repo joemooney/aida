@@ -21,12 +21,12 @@ description: |
   - AC1: the fast-compile job builds with line tables only, and a CI guard fails if that setting is removed.
   - AC2: when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.
   One green run does not prove AC1 fixed the stall, because the failure is intermittent. Compare the cancellation rate over the following days.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:35:51.770930801Z
+modified_at: 2026-12-10T09:31:26.481981583Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -391,6 +391,11 @@ comments:
   modified_at: 2026-12-10T08:35:51.770930801Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f4b-1791-76a0-97a2-5ada9958f3c3
+  author: lane-recovery
+  content: Reference merge `8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-10T09:31:26.481975718Z
+  modified_at: 2026-12-10T09:31:26.481975718Z
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
@@ -501,6 +506,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a25f4b-1791-76a0-97a2-5ae105bf4790
+  author: lane-recovery
+  timestamp: 2026-12-10T09:31:26.481981468Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
