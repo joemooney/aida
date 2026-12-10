@@ -1,0 +1,20 @@
+{
+  "id": "bd505acd-88b2-4136-9afa-a869430b70dd",
+  "thread_id": "bd505acd-88b2-4136-9afa-a869430b70dd",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796900736399,
+  "body": "pushed: #5631 @cbc1725c75e: TASK-3793 S1b-1' r1 (integ, fast gate pass, Refs, still dead code). The lane has ended. Codex-reserve review is due (deletion code). Same head review-watch saw at 03:32, so check for an existing verdict first.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}

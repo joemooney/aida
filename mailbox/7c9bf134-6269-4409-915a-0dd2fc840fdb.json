@@ -1,0 +1,20 @@
+{
+  "id": "7c9bf134-6269-4409-915a-0dd2fc840fdb",
+  "thread_id": "7c9bf134-6269-4409-915a-0dd2fc840fdb",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796900602379,
+  "body": "pushed: #5633 @73bdd0bcf97: STORY-2767 F7 r1 (integ, fast gate pass, targeted rc=0, Refs, partial F7; findings 1, 2, 4 and part of 8 done, the rest deferred per the brief). TASK-4331 has started in slot 4 on Claude.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
