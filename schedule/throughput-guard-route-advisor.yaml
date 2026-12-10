@@ -1,20 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T09:18:45.239152330Z
+last_run: 2026-12-10T12:47:35.144284594Z
 last_by:
   seat: advisor
-  session: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  session: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  land #5640 (the reconciler shows STALE-CI-BASE: update branch from base) (#5640 is approved at 1b51b1b3 and has not landed for 40 min (approved at 1b51b1b3b481))
-due_since: 2026-12-10T12:41:22.799120605Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-10T12:41:22Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    land #5640 (the reconciler shows STALE-CI-BASE: update branch from base) (#5640 is approved at 1b51b1b3 and has not landed for 40 min (approved at 1b51b1b3b481))
