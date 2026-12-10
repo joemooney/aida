@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T20:24:59.402451205Z
+modified_at: 2026-12-10T20:34:58.689458390Z
 req_type: Story
 tags:
 - agent-new
@@ -386,6 +386,13 @@ comments:
   created_at: 2026-12-10T19:57:11.787624246Z
   modified_at: 2026-12-10T19:57:11.787624246Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261aa-9401-7ae2-8a8a-f2438a98624f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3801-effort-question` at head `6e76ad2fd02c30e88d81d6f759038e45a0afd4e7`.'
+  created_at: 2026-12-10T20:34:58.689453891Z
+  modified_at: 2026-12-10T20:34:58.689453891Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
