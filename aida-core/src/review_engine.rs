@@ -2178,8 +2178,12 @@ pub struct ReviewTelemetryRecord {
     pub total_elapsed_ms: u64,
     pub finder_prompt_bytes: usize,
     pub finder_response_bytes: usize,
+    /// Estimate of bytes charged for prepared Challenger prompts.
     pub challenger_prompt_bytes: usize,
+    /// Estimate of Challenger output bytes, excluding stdout lost on runner errors.
     pub challenger_response_bytes: usize,
+    #[serde(default = "challenger_byte_counts_are_estimates")]
+    pub challenger_byte_counts_are_estimates: bool,
     pub estimated_input_tokens: usize,
     pub estimated_output_tokens: usize,
     pub estimated_cost_usd: f64,
@@ -2208,6 +2212,10 @@ pub struct ReviewTelemetryRecord {
     pub addressed_findings: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub addressed_rate_pct: Option<u8>,
+}
+
+fn challenger_byte_counts_are_estimates() -> bool {
+    true
 }
 
 /// One external caller or callee edge discovered in the operator's trusted CodeGraph index.
@@ -3981,6 +3989,7 @@ pub fn format_review_telemetry_report_markdown(records: &[ReviewTelemetryRecord]
 
     let summaries = summarize_review_telemetry_by_arm(records);
     out.push_str("## A/B Arm Summary\n\n");
+    out.push_str("Challenger prompt and response byte figures are estimates.\n\n");
     out.push_str("| A/B Arm | Runs | Avg Total (ms) | Avg Finder / Challenger (ms) | Avg Tokens (in/out) | Avg Cost ($) | Candidates → Confirmed (Dismissed %) | Sev-Weighted Score | Addressed Rate | F0.5 / F1 / F2 | Exact Anchor % | Avg Coverage % |\n");
     out.push_str("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
     for s in &summaries {
