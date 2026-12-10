@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T18:45:23.648275745Z
+modified_at: 2026-12-10T18:45:51.930267873Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:5fb516f7
 - deferred-comment:finding-hash:601683e9
 - deferred-comment:finding-hash:61eb59ee
+- deferred-comment:finding-hash:6d2ba562
 - deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:7dfe3751
 - deferred-comment:finding-hash:83178c03
@@ -45,6 +46,7 @@ tags:
 - deferred-comment:finding-hash:ddcae4eb
 - deferred-comment:finding-hash:e24c0444
 - deferred-comment:finding-hash:e4bb3c51
+- deferred-comment:finding-hash:eecd0243
 - deferred-comment:finding-hash:f09062f9
 - deferred-comment:finding-hash:f136577c
 - deferred-comment:finding-hash:f3ae7990
@@ -1151,6 +1153,30 @@ comments:
   modified_at: 2026-12-10T18:45:23.648275745Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26146-ae2c-71e2-b494-efddcc1db1cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eecd0243
+
+    from-review:PR-5669
+    Reviewed sha: 649f04ddc9412879a80baac87d8199d19b361416
+
+    Follow-up (once wired, S1b): prove() treats every mount whose mountinfo root is not '/' as a subdirectory bind. Btrfs subvolume mounts are shown that way, for example /home mounted from subvol '/@home' on Ubuntu btrfs installs, and so are container volume binds. So every candidate whose `..` walk leaves such a mount gets an unproven chain and is always retained. This fails closed, so nothing is lost, but GC would silently reclaim nothing on those hosts. Before wiring, consider recognising a whole-subvolume mount (e.g. the mount root equals the subvolume root of a mount of the same dev that is itself proven), or at least report 'unproven chain' distinctly in the GC output. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs prove().
+  created_at: 2026-12-10T18:45:51.788910545Z
+  modified_at: 2026-12-10T18:45:51.788910545Z
+  session_id: 01a26144ca95
+- id: 01a26146-aeba-7702-a07e-82369952d4ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d2ba562
+
+    from-review:PR-5669
+    Reviewed sha: 649f04ddc9412879a80baac87d8199d19b361416
+
+    Follow-up (test robustness): bind_fixture calls candidate_chain(t/src).expect("CHAIN: src unproven") on a tempdir that tempfile places under TMPDIR. On a host where that path's `..` walk leaves a mount with a non-'/' root, the outer test fails instead of skipping. Examples are TMPDIR on a btrfs subvolume, or a bubblewrap/container sandbox that bind-mounts a subdirectory onto /tmp and still allows unshare -Urm. Consider skipping, with a SKIPPED line, when the src chain cannot be proven before the bind is made. aida-cli-lib/src/worktree_lifecycle_gc_layers.rs bind_fixture.
+  created_at: 2026-12-10T18:45:51.930263850Z
+  modified_at: 2026-12-10T18:45:51.930263850Z
+  session_id: 01a26144ca95
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
