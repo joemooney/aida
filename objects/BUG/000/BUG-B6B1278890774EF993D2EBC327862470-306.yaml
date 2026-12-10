@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-12T21:48:37.083633477Z
-modified_at: 2026-12-10T19:50:37.288713533Z
+modified_at: 2026-12-10T21:31:04.052866004Z
 req_type: Bug
 tags:
 - track:dell1
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-10T19:50:37.288713533Z
   modified_at: 2026-12-10T19:50:37.288713533Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-ef8f-7f20-96e2-1679de867a44
+  author: joe
+  content: 'TRIAGE CORRECTION 2026-12-10 (product #57): this looks DELIVERED, no sketch is needed. #4632 (BUG-2755, d5fbdaf671c, 2026-11-26, after this bug was filed) added the operator path asked for here: `aida doctor heal stale-leases --id <lease> --attest ''<reason>''` (aida-cli-lib/src/doctor/worktrees.rs:1428, attest_clone_lease). It accepts exactly a clone lease WITHOUT a verified host binding, needs a stale holder and a typed confirmation, moves the whole clone, mail included, to ~/salvage/reaped, writes an audit record and ends the lease. The ordinary heal names that command when it refuses. My 12:45 triage comment missed it. None of dell1''s lane logs since 2026-11-20 shows this refusal. NOT DONE: I read the code and did not run the command on such a clone. Left over, optional: the refusal text of `aida session end` (aida-core/src/mailbox_lifecycle/guard.rs:197) does not name the command. PROPOSED RULING: complete on #4632.'
+  created_at: 2026-12-10T21:31:04.052866004Z
+  modified_at: 2026-12-10T21:31:04.052866004Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1d364-8aff-7251-bcf2-0b673b7f7620
