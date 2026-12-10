@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T19:28:14.597265491Z
+modified_at: 2026-12-10T20:10:15.990952112Z
 req_type: Bug
 tags:
 - ci
@@ -35,6 +35,32 @@ comments:
   modified_at: 2026-12-10T19:28:14.597265491Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26193-f436-7582-acfb-8dd674d9645f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6ae95e5b66b (branch bug-2916-apt-retry, base integration)
+
+    Acceptance evidence:
+    - AC1 [evidence: behavioral-test]: scripts/ci/apt-install.sh retries update+install as a unit, 3 attempts with 10/30 s backoff. A fetch warning or failed update only re-runs the update; the last attempt installs regardless (advisor amendment). Tests: AptInstallRetry.test_fetch_warning_updates_again_then_installs and test_fetch_warning_on_every_attempt_still_passes_when_install_succeeds (tests/test_ci_structural_guards.py).
+    - AC2 [evidence: behavioral-test]: after 3 failed installs, an ::error:: names the packages from "Unable to locate package" lines (the full list when none were parsed), then exit 1. Test: test_install_failing_three_times_names_the_missing_packages.
+    - AC3 [evidence: behavioral-test]: all six apt sites in ci.yml (~132, ~207, ~432, zsh, awk, release protoc) go through the one helper. Structural test: test_every_apt_get_install_in_ci_goes_through_the_retry_helper. The existing BUG-2903 step-body tests (tests/test_self_hosted_runner.py) were updated to run the helper.
+    - AC4 [evidence: manual-inspection]: the diff leaves the package lists, cache keys, the userns/bwrap setup and timeout-minutes unchanged.
+
+    Probes:
+    - Mismatch between detection and output: the update output is captured 2>&1, so W: lines are seen.
+    - 0 packages: exit 2.
+    - mktemp failure is now fatal. The first test run showed that a silent failure there disables warning detection.
+    - The zsh step now runs an update first.
+
+    Residual risks:
+    - Warning detection assumes English apt output. A non-English runner falls back to plain install-retry semantics.
+    - The diff is over the 120-line cap: two store-writer inventory rows plus the updated BUG-2903 tests.
+    - test_dell1_controller socket tests error in the lane sandbox (AF_UNIX denied); that is unrelated.
+  created_at: 2026-12-10T20:10:15.990952112Z
+  modified_at: 2026-12-10T20:10:15.990952112Z
+  session_id: 01a2616936b5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
