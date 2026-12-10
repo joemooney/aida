@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:36:53.380516060Z
+modified_at: 2026-12-10T05:38:18.292211483Z
 req_type: Bug
 tags:
 - codex
@@ -181,6 +181,12 @@ comments:
   content: Implementer push 939e1ecd4a59 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-10T05:35:59.140087225Z
   modified_at: 2026-12-10T05:35:59.140087225Z
+  session_id: 01a25e401e94
+- id: 01a25e75-a634-7771-9b0f-67baeff4db4b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2910-closeout` at head `939e1ecd4a59cd3a378333162d720d50e19ed4c2`.'
+  created_at: 2026-12-10T05:38:18.292208379Z
+  modified_at: 2026-12-10T05:38:18.292208379Z
   session_id: 01a25e401e94
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
