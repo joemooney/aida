@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-07T01:42:03.903389950Z
+modified_at: 2026-12-10T19:45:20.844944550Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -340,6 +340,13 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2803-fast-gate-bind` at head `53cb9159b60a521885608b892a1ee9b6322b4bb7`.'
   created_at: 2026-12-07T01:42:03.903386694Z
   modified_at: 2026-12-07T01:42:03.903386694Z
+- id: 01a2617d-248e-7900-80f0-95eef8700b95
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: signed short sketch for the two points in the 12-07 closure (typed fresh/resumed drain handoff; settle/rebind only for the matching generation). lane_fast_gate.rs:553 still bails. Branch bug-2803-fast-gate-bind kept. Unblocks: sketch + advisor signoff.'
+  created_at: 2026-12-10T19:45:20.844944550Z
+  modified_at: 2026-12-10T19:45:20.844944550Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
