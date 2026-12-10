@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T01:40:12.193812725Z
+modified_at: 2026-12-10T01:45:44.372423907Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -638,6 +638,13 @@ comments:
   created_at: 2026-12-10T01:40:12.193808941Z
   modified_at: 2026-12-10T01:40:12.193808941Z
   session_id: 01a25d996e90
+- id: 01a25da0-bb72-7f12-a37d-ca92a36c1918
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 18:52 MST (advisor): #5615 r2 at 2df0e401092 (final round) still has 2 p1s, and BOTH come from the 812940c5 part: continuing to dispatch after a malformed probe. (1) It treats a chunk-local stdout-cap refusal as terminal, so healthy queued waves go unchallenged where main runs them. (2) A pipe-thread spawn failure after a continuation launch leaks the runner child. Per the one-round rule: SHRINK, not a third round. Closing #5615 with its branch kept. s2-shrink (fresh branch from main, cap 120, codex, light gate): ONLY 3f4e3bde (repair and split share the original chunk deadline) plus the 733d2b86 telemetry ''estimate'' label. Keep main''s behaviour after a malformed probe exactly: no continuation dispatch. 812940c5 moves to its own later slice s2b, which needs a sketch covering terminal-vs-chunk-local error classification and spawn-failure cleanup. s3a (already queued) is independent and stays queued.'
+  created_at: 2026-12-10T01:45:44.372423907Z
+  modified_at: 2026-12-10T01:45:44.372423907Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
