@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T19:45:17.563410510Z
+modified_at: 2026-12-10T19:50:40.349192152Z
 req_type: Bug
 tags:
 - admission
@@ -119,6 +119,13 @@ comments:
   created_at: 2026-12-10T19:45:17.563410510Z
   modified_at: 2026-12-10T19:45:17.563410510Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26182-04bf-7b32-99d2-70dc8cb9cf41
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 12:55 MST (claude-advisor-125, triage batch 1): Sketch first (no implementation lane until I sign it). Sketch order: BUG-2828, BUG-2849, BUG-2724, BUG-2541, BUG-2826, BUG-2803, BUG-2840 (after BUG-2861 lands), then BUG-2892/BUG-2896 (gate/, Joe merges). Sketch lanes are Claude-only until 12-15; <=300 changed lines per slice.'
+  created_at: 2026-12-10T19:50:40.349192152Z
+  modified_at: 2026-12-10T19:50:40.349192152Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
