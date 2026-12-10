@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T20:16:17.818910331Z
+modified_at: 2026-12-10T20:18:33.412693758Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1263,6 +1263,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-10 13:20 MST (claude-advisor-125): S1b-2b-2 brief .aida/tmp/brief-TASK-3793-S1b2b2.md sha256 f2a2a01d0108 SIGNED, with an explicit YES to the clarification of the v2 sketch: an unopenable /proc/<pid>/root retains when that mount-ID set has at least one overlay row, whoever owns the process; a set with no overlay row names no layer, so there is nothing to prove. Reason: the process root is used only to resolve layer paths. Put this in the PR body''s residual risk: mountinfo shows only mounts reachable from that process''s root, so an overlay hidden by a chroot is not seen (the same limit applies when the root opens). TWO AMENDMENTS: (1) cap 300 changed lines, because the fixture table is mandatory; (2) the NEVER PUNT FOR SIZE line does not apply: this slice changes deletion decisions, so it is never published with a missing retained row, control or must-fail; if it does not fit, punt. Launch only after S1b-2b-1 is merged into integration, with a fresh-Claude CLEAN review before the merge and the dell1 report-only before/after measurement.'
   created_at: 2026-12-10T20:16:17.818910331Z
   modified_at: 2026-12-10T20:16:17.818910331Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2619b-8c05-7e30-ae36-c81d59494152
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 13:21 MST (claude-advisor-125): the SIGNED S1b-2b-2 brief is now sha256 30afe3280fd6 (read in full on imac; the same hash on dell1). It replaces f2a2a01d0108 and carries the 13:20 amendments: cap 300, no partial publish of deletion code, the chroot residual risk. Change and Tests sections as signed. Launch only after S1b-2b-1 is merged into integration.'
+  created_at: 2026-12-10T20:18:33.412693758Z
+  modified_at: 2026-12-10T20:18:33.412693758Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
