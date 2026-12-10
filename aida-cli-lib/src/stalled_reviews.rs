@@ -15,7 +15,6 @@ fn stall(
     reviewed: Option<&str>,
     head: &str,
     reworking: bool,
-    green: bool,
     on_train: bool,
     overdue: bool,
 ) -> Option<&'static str> {
@@ -24,8 +23,31 @@ fn stall(
     }
     match kind {
         VerdictKind::RequestChanges if !reworking => Some("request-changes without rework"),
-        VerdictKind::Approved if green && !on_train => Some("approved but not landing"),
+        VerdictKind::Approved if !on_train => Some("approved but not landing"),
         _ => None,
+    }
+}
+
+// trace:STORY-3095 | ai:codex
+fn approval_blocker(pr: &serde_json::Value) -> String {
+    use crate::land::Ci;
+    if pr["isDraft"] == true {
+        "draft".into()
+    } else if pr["labels"].as_array().is_some_and(|labels| {
+        labels
+            .iter()
+            .any(|label| label["name"] == crate::merge_hold::HOLD_LABEL)
+    }) {
+        "merge hold".into()
+    } else if pr["mergeable"] == "CONFLICTING" {
+        "merge conflict".into()
+    } else {
+        match crate::land::ci_of_rollup(&pr["statusCheckRollup"]) {
+            Ci::None => "CI missing".into(),
+            Ci::Pending => "CI pending".into(),
+            Ci::Red(checks) => format!("CI red: {checks}"),
+            _ => "blocker unknown".into(),
+        }
     }
 }
 
@@ -262,9 +284,17 @@ fn scan_open(
         let green_at = approved
             .then(|| crate::land::green_rollup_at(&pr["statusCheckRollup"]))
             .flatten();
-        let green = green_at.is_some();
         let since = green_at.map_or(at, |ci| at.max(ci));
-        let on_train = green && !crate::pr_train::pr_head_pins(root, number)?.is_empty();
+        let overdue = now.signed_duration_since(since) > threshold;
+        // trace:STORY-3095 | ai:codex
+        let (on_train, blocker) = if approved && overdue {
+            match crate::pr_train::pr_head_pins(root, number) {
+                Ok(pins) => (!pins.is_empty(), format!(" ({})", approval_blocker(&pr))),
+                Err(error) => (false, format!(" (unknown: train pins: {error:#})")),
+            }
+        } else {
+            (false, String::new())
+        };
         for spec in specs {
             let reworking = lanes.covers(&store, &spec, branch);
             let Some(reason) = stall(
@@ -272,23 +302,10 @@ fn scan_open(
                 verdict.reviewed_sha.as_deref(),
                 head,
                 reworking,
-                green,
                 on_train,
-                now.signed_duration_since(since) > threshold,
+                overdue,
             ) else {
                 continue;
-            };
-            let blocker = if approved && pr["isDraft"] == true {
-                " (draft)"
-            } else if approved
-                && pr["labels"].as_array().is_some_and(|ls| {
-                    ls.iter()
-                        .any(|l| l["name"] == crate::merge_hold::HOLD_LABEL)
-                })
-            {
-                " (merge hold)"
-            } else {
-                ""
             };
             let summary = format!(
                 "PR-{number} {spec}: {reason}{blocker}, verdict age {}m, {} findings",
