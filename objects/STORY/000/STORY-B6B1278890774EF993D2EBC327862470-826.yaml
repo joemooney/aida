@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:34:19.419008267Z
-modified_at: 2026-12-10T08:27:34.009843220Z
+modified_at: 2026-12-10T08:27:55.051450385Z
 req_type: Story
 tags:
 - doctor
@@ -320,6 +320,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3095-closeout` at head `7d26bd2cb24301ae344a5810d86ff54d5afab0ee`.'
   created_at: 2026-12-10T08:27:34.009839640Z
   modified_at: 2026-12-10T08:27:34.009839640Z
+  session_id: 01a25ee40e84
+- id: 01a25f10-ef2b-7991-a8ea-d6ecb8f8dc77
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3095-closeout` at head `unavailable`.'
+  created_at: 2026-12-10T08:27:55.051445505Z
+  modified_at: 2026-12-10T08:27:55.051445505Z
   session_id: 01a25ee40e84
 history:
 - id: 01a20dfc-7b1d-73b3-8d32-ccc70a313cfb
