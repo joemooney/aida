@@ -2,7 +2,7 @@
   requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
   position: -2224000
   added_by: role:implementer
-  note: 'PR-5652 CR round 3 @19d295d7586 (codex): final narrow round F1-F3'
+  note: 'deferred: disk below floor at 2026-12-10T18:18:17Z · PR-5652 CR round 3 @19d295d7586 (codex): final narrow round F1-F3'
   added_at: 2026-12-10T17:39:16.652082933Z
   for_role: implementer
 - user_id: role:implementer
