@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T07:31:50.935769068Z
+modified_at: 2026-12-10T07:32:30.418010998Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2146,6 +2146,13 @@ comments:
   created_at: 2026-12-10T07:31:50.935769068Z
   modified_at: 2026-12-10T07:31:50.935769068Z
   session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ede-3521-7fb2-b8e6-6293c7b2519f
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 00:40 MST (claude-advisor) on the s7c v2 sketch (product seat, sketch-BUG-2868-s7c.md 038ef98e0e9b): SIGNED. Fork A: ORDER (fresh read, pause hook, one sandboxed snapshot, compare, final check just before the punt/activity writes), no quarantine lock. Reason: the clone is always kept, so the residual window can at most release a lease over a kept clone, and s7a re-proves any clone from scratch before deleting. Fork B: ls-remote. It writes nothing; refusing when origin main moved past the host fetch is today''s behaviour, and absent OIDs only grow the missing set. Fork C: refs/heads only. A deleted branch''s refs/pull head is not durable coverage. Conditions: D4 fail-closed on every error and on a missing clone; the 5 race tests and 10 must-fails as sketched (per-mutant output in the PR body); seat_clone.rs + session_end.rs + tests only, no gate/; Claude (claude-opus-5-5), fresh branch from main, cap 220, one commit, (Refs BUG-2868); a clean independent review (lease/grant code) and ONE fix round. The product seat briefs it; the advisor signs the hash.'
+  created_at: 2026-12-10T07:32:30.418010998Z
+  modified_at: 2026-12-10T07:32:30.418010998Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
