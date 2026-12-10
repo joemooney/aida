@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T20:15:25.182434394Z
+modified_at: 2026-12-10T21:10:24.406901166Z
 req_type: Bug
 tags:
 - containment
@@ -1102,6 +1102,19 @@ comments:
   modified_at: 2026-12-10T19:34:53.973684912Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261cb-0396-7612-ad77-dade8836d6d9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5a86e775cac (branch bug-2911-s2r, re-slice of PR 5652).
+    Acceptance evidence [behavioral-test]: T1 bug_2911_hook_with_argument_accepted_under_either_write_root_spelling (red when per-root membership is restored, with the PR 5652 refusal text); T2 bug_2911_hook_with_argument_resolving_outside_every_root_refuses_launch (red when the canonical-target check is dropped). Carried test bodies unchanged and green.
+    Gates: bug_2911 + contained_boundary + story_1888 + story_1728 184 passed, rc=0, with bug_2381_unpinned_contained_cwd skipped by name (lane-sandbox failure); aida-ci-guards 56 ok; check-ci-fast 48 gates, exit 0; ratchets --only-set ok; fmt clean.
+    Probe findings and fixes: the launch test helper composed settings twice without the env lock, so existing allow-list comparisons failed at random when parallel tests changed XDG_RUNTIME_DIR; it now holds the lock. No path turns an error into an accept: literal and canonical checks must both pass when arguments follow, and unreadable or oversized settings refuse.
+    Residual risks: a '..' spelling without arguments is denied only by its launch-time target; a missing script is checked and denied by literal path only. Deferred: IFS whitespace in an unquoted root, unquoted '#', the stale size-bound note. Carried mutants were not re-run.
+  created_at: 2026-12-10T21:10:24.406901166Z
+  modified_at: 2026-12-10T21:10:24.406901166Z
+  session_id: 01a2619871a9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
