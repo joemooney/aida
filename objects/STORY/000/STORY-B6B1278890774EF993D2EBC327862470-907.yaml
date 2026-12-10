@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-10T22:22:17.337011053Z
+modified_at: 2026-12-10T22:32:07.356406662Z
 req_type: Story
 tags:
 - adoption
@@ -21,6 +21,13 @@ comments:
   created_at: 2026-12-10T22:22:17.337011053Z
   modified_at: 2026-12-10T22:22:17.337011053Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26215-d52b-7dc1-aa8d-b1322b38ae29
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:34 MST): approved, and .aida/tmp/brief-STORY-3529-s1.md sha256 26a6719f112a SIGNED (slice 1, Refs only; three read-only reports, output unchanged on main). Later slices each need their own brief; the ratchet of AC1 comes after the burn-down has started.'
+  created_at: 2026-12-10T22:32:07.356406662Z
+  modified_at: 2026-12-10T22:32:07.356406662Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
