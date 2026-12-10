@@ -1800,6 +1800,13 @@ comments:
   modified_at: 2026-12-10T01:10:28.254538725Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25d87-2e34-7242-8024-dc01e13382af
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 18:22 MST (advisor): closing #5617 (s6'') with its branch kept. The round-1 review at 85f5eb15a1a found 9 blocking findings: 3 data-loss (snapshot not bound to the salvaged state; uncaptured state such as .git/modules or a detached symbolic HEAD invisible to the recheck; the zero-count transition bypassing salvage), 1 authority bypass (best-effort list_leases used as proof of sole ownership), shared-lease, origin-qualification and test gaps. One fix round cannot cover that within any sane cap. This is the third rejected design for deleting a merge-only seat INSIDE session end, and all three fail for the same reason: session end races live writers and other leases, so every proof has a window. RE-SCOPE (sketch and my signoff first; the product seat owns it): session end keeps MAIN''s behaviour exactly. A merge-only seat is retained, and session end only records a proof note (merge OID, parents, tree, forge state) on the retained seat. Deletion moves OFFLINE into the existing worktree gc / disk-guard path, which acts only on seats with no lease (fail-closed lease read), no process, no mount and no cwd inside. There it re-proves from scratch under an exclusive lock, salvages first (bundle plus patch), and removes. No session-end code path deletes anything new. Target cap 200, Claude opus.'
+  created_at: 2026-12-10T01:17:49.813925645Z
+  modified_at: 2026-12-10T01:17:49.813925645Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 - id: 01a25d89-4570-70b3-ad3c-a3b5daaece2c
   author: lane-recovery
   content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
