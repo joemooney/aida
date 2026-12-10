@@ -10,12 +10,12 @@ description: |-
   2. After the last attempt it fails with a clear ::error:: naming the packages it could not locate.
   3. The same retry covers the other apt-get blocks in ci.yml (lines ~132 and ~207) or they share one helper.
   4. No change to the package list, cache keys or the userns/bwrap setup.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T20:10:15.990952112Z
+modified_at: 2026-12-10T20:17:35.280975997Z
 req_type: Bug
 tags:
 - ci
@@ -61,6 +61,12 @@ comments:
   modified_at: 2026-12-10T20:10:15.990952112Z
   session_id: 01a2616936b5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2619a-a830-7541-9399-24a03468db79
+  author: aida-publication-done
+  content: Implementer push 6ae95e5b66b6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T20:17:35.280975353Z
+  modified_at: 2026-12-10T20:17:35.280975353Z
+  session_id: 01a2616936b5
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
@@ -84,6 +90,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2619a-a830-7541-9399-249f45911224
+  author: aida-publication-done
+  timestamp: 2026-12-10T20:17:35.280973516Z
+  session_id: 01a2616936b5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0c0369891f85330f877585afe99dbf54699eb122
