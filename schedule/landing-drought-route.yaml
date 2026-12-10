@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: supervised train of 5684 5660 5686 5688 queued behind auto-train 5690
+due_since: 2026-12-10T23:44:47.889958225Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-10T23:32:18.285233313Z
+  job: landing-drought
+  error: 'exit 1: '
