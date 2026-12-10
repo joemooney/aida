@@ -1,0 +1,21 @@
+{
+  "id": "1d40a735-926f-4e33-8936-84eea26e8e25",
+  "thread_id": "1d40a735-926f-4e33-8936-84eea26e8e25",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796883003232,
+  "body": "Advisor 23:12: the product seat has been at an operator permission prompt since ~20:40. Until you are back, the integration seat launches dell1 lanes: #5625 s7c r2 and #5622 s3a r2 now, then #5624 BUG-2910 r2, #5620 A1 r2, BUG-2896. On return: check aida ps / dell1 before launching anything, to avoid doubles.",
+  "subject": "Integration seat launching main-track fix rounds while you are blocked",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f15b0e23a410f5c043cda7f8ad4e5173d8fb10dc0134cc95625cbf6841daf6af"
+}
