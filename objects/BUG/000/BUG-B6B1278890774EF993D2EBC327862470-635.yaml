@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T12:13:03.858219370Z
+modified_at: 2026-12-10T13:13:53.123190819Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -917,6 +917,23 @@ comments:
     A reference merge (commit 0b784fd36b97, `(Refs BUG-2904)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T11:31:12.360685058Z
   modified_at: 2026-12-10T11:31:12.360685058Z
+- id: 01a26016-bee3-7650-9d29-b7c8900b3170
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 75195a5548a (merge-base diff vs origin/main: 3 files, +111/-27 = 138 changed lines, cap 200).
+
+    - Item 1: [evidence: behavioral-test] The Challenger closure (review_prepare.rs ~5569) gives the chunk's first call `pass.deadline` with no cutoff (AGY print-timeout back to 870 s). Its retry, the repair and the splits get the remaining time and `Some(deadline)`. The test `bug2904_repair_and_split_use_remaining_chunk_deadline` asserts [30000, 29100, 28650, 28200]. Mutant (a), which subtracts setup from the first call again, gives [29550, …] and FAILS.
+    - Item 2: [evidence: behavioral-test] `RunnerCall::run_until(prompt, cutoff)` (review_runner.rs) refuses to spawn once the cutoff has passed. Polling uses min(relative, cutoff), and a result observed after the cutoff is not accepted. `bug2904_repair_not_spawned_once_preparation_passes_the_cutoff` keeps time on the fake clock while the real cutoff has already passed: one call, all 8 rows unresolved, and the cause is "deadline". Mutant (b), where the runner ignores the cutoff and counts down after preparation, lets the repair spawn and resolve the rows, and the test FAILS.
+    - Item 3: [evidence: behavioral-test] `bug2904_transient_retry_spends_remaining_chunk_time` covers both cases on the bounded path. With 900 ms and a retryable exit 3 it launches once and leaves the rows unresolved. With time left, the retry gets 29100 ms against 30000 ms for the first call. Mutant (c), where the retry ignores the remaining time, launches twice and the test FAILS.
+    - Item 4: [evidence: behavioral-test] Real children now run on allowances of 28 s or more. The fake-clock arithmetic is unchanged: repair = D-2 steps, splits = D-3 and D-4 steps.
+    - Item 5: [evidence: behavioral-test] `DeadlineExceeded` holds a Duration and prints it with `{:?}`, giving "200ms". Mutant (d), which truncates to whole seconds, prints "0s" and FAILS.
+    Deep pass: The runner's cutoff check falls between preparation and spawn. A child that exits after the cutoff is rejected. The first call (cutoff None) and all other callers (`run`/`run_with_program` delegate with None) keep main's behaviour. The malformed probe/leaf paths are untouched, and their existing tests pass.
+    Residual risk: The item-2 fixture simulates "preparation outlives the allowance" with a fake-clock origin in the past rather than a slow preparation. The cutoff check and the spawn are not atomic; there are microseconds between them.
+  created_at: 2026-12-10T13:13:53.123190819Z
+  modified_at: 2026-12-10T13:13:53.123190819Z
+  session_id: 01a25fded237
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
