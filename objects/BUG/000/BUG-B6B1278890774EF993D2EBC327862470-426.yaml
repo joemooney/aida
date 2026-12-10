@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:55:38.467134Z
-modified_at: 2026-11-23T02:10:12.558965826Z
+modified_at: 2026-12-10T18:28:07.189128710Z
 req_type: Bug
 tags:
 - from-advisor:BUG-2564
@@ -674,6 +674,13 @@ comments:
   modified_at: 2026-11-23T02:09:22.747103912Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a26136-7092-79b2-b403-bb12e0d87d4f
+  author: joe
+  content: 'advisor-126 11:33: recurred on PR-5665 (TASK-3793) 2026-12-10 ~18:24Z: one codex reviewer wrote 4 verdict records in 18 s alternating request-changes/approved (last approved), each with the same 4 deferred findings. The integration seat could not tell the verdict and held the merge.'
+  created_at: 2026-12-10T18:28:07.189128710Z
+  modified_at: 2026-12-10T18:28:07.189128710Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1ebd7-f8f5-7cd3-b1d7-7dcbeca8491b
   author: joe
