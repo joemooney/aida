@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T09:37:35.016772764Z
+modified_at: 2026-12-10T09:43:10.435381217Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -410,15 +410,15 @@ comments:
 
     Reviewed HEAD: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e. The merge-base diff against origin/main is empty. Reviewed the entire native-seat diff and checked for untracked additions. The host will assign the publication SHA.
 
-    - AC1: [evidence: behavioral-test] PASS. The fast-compile job sets line tables for both cargo check and the ratchets at .github/workflows/ci.yml:176. The existing assertion in tests/test_ratchet_set.py:316 verifies the job setting and rejects step overrides.
-    - AC2: [evidence: behavioral-test] PASS. tests/test_ratchet_set.py:337 executes the workflow budget steps with a synthetic uptime clock. Nineteen minutes of setup leaves a 1,200-second budget, and a depleted budget refuses with a named diagnostic. The late-completion test at line 70 advances the clock past the deadline while the guard is still waiting. The counter-delta test at line 88 covers bare SIGKILL, a corroborated SIGKILL, and a corroborated wrapped build failure. The existing memory and deadline breach test at line 49 now requires signal delivery to finish both runs in under two seconds.
+    - AC1: [evidence: behavioral-test] PASS. The fast-compile job sets line tables for both cargo check and the ratchets at .github/workflows/ci.yml:176. The existing assertion in tests/test_ratchet_set.py:315 verifies the job setting and rejects step overrides.
+    - AC2: [evidence: behavioral-test] PASS. tests/test_ratchet_set.py:336 executes the workflow budget steps with a synthetic uptime clock. Nineteen minutes of setup leaves a 1,200-second budget, and a depleted budget refuses with a named diagnostic. The late-completion test at line 69 advances the clock past the deadline while the guard is still waiting. The counter-delta test at line 87 covers bare SIGKILL, a corroborated SIGKILL, and a corroborated wrapped build failure. The existing memory and deadline breach test at line 48 now requires signal delivery to finish both runs in under two seconds.
     - Each source mutation failed its corresponding test with rc=1. The fixed deadline returned 1,320 in place of 1,200 seconds. The completion-check removal lost the timeout cause. The bare-SIGKILL mutation falsely named OOM. Omitting signals made both termination cases run for about four seconds. The source was restored byte for byte.
 
-    The cross-reference probe checked the environment handoff, exact ratchet command, and command labels. The format probe ran the YAML step bodies as shell and parsed Linux vmstat counter fixtures. The multiplicity probe covered an unarmed watch, zero budget, positive capped and reduced budgets, three low-memory samples, and failures with and without a counter increase. The adversarial probe exercised the poll/completion race, exhaustion before ratchet launch, bare SIGKILL, and a positive Cargo-style exit after a descendant kill. The watchdog uses existing process-group authority. The tests verify refusal for a depleted budget, a late completion, and resource breaches. Existing checks remain active.
+    The cross-reference probe checked the environment handoff, exact ratchet command, and command labels. The format probe ran the YAML step bodies as shell and parsed Linux vmstat counter fixtures. The multiplicity probe covered an unarmed watch, zero budget, positive capped and reduced budgets, three low-memory samples, and failures with and without a counter increase. The adversarial probe exercised the poll/completion race, exhaustion before ratchet launch, bare SIGKILL, and a positive Cargo-style exit after a descendant kill. The watchdog uses existing process-group authority. The tests verify refusal for a depleted budget, a late completion, and resource breaches. Existing checks remain active. The first fast gate found that the workflow test inherited the ambient environment. The fixture now passes only PATH, GITHUB_ENV, and the synthetic uptime, and the four mutation checks were repeated.
 
     The OOM counter corroborates pressure on the hosted runner during the failed command. It has runner-wide scope. The job budget begins at the first executable step and reserves a minute for runner setup and watch cleanup. Hosted CI and post-landing cancellation trends require a published head.
   created_at: 2026-12-10T09:37:35.016772764Z
-  modified_at: 2026-12-10T09:37:35.016772764Z
+  modified_at: 2026-12-10T09:43:10.435381131Z
   session_id: 01a25f4ce27b
   harness_version: codex-cli 0.167.0
 history:
@@ -545,6 +545,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25f55-dbb4-72c0-b010-f24b8a9dc4d8
+  author: dirtlab
+  timestamp: 2026-12-10T09:43:12.052904005Z
+  session_id: 01a25f4ce27b
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
