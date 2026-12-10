@@ -20,12 +20,12 @@ description: |
   - Every head-mutation path goes through the boundary (a ratchet test enumerates them).
   - A regression where updating PR A whose branch also backs protected PR B is refused.
   - A raw `git push` to a protected PR's head is detected within one reconcile interval, invalidates its approval durably and posts exactly one notice.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-10T20:42:19.653223701Z
+modified_at: 2026-12-10T20:42:23.985180123Z
 req_type: Story
 tags:
 - architecture
@@ -239,6 +239,13 @@ comments:
   modified_at: 2026-12-10T20:42:19.653223701Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261b1-5f71-7612-9458-25ddedb2d1a8
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: sketch posted for advisor signoff: head-mutation coordination boundary (comment on STORY-2902). No code, no PR, nothing pushed. Three decisions are flagged in the sketch: where the raw-head reconciler runs, whether head moves from a second host are accepted as raw, and refuse-versus-wait when a live review blocks a rework.. No triage reason was given.'
+  created_at: 2026-12-10T20:42:23.985172284Z
+  modified_at: 2026-12-10T20:42:23.985172284Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
@@ -271,6 +278,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261b1-5f71-7612-9458-25c72b3fac6e
+  author: joe
+  timestamp: 2026-12-10T20:42:23.985142134Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
@@ -280,9 +296,3 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'sketch posted for advisor signoff: head-mutation coordination boundary (comment on STORY-2902). No code, no PR, nothing pushed. Three decisions are flagged in the sketch: where the raw-head reconciler runs, whether head moves from a second host are accepted as raw, and refuse-versus-wait when a live review blocks a rework.'
-  lean: Reconciler in the review-watch pass with land run as backstop; accept second-host moves as raw (safe, noisy); refuse and re-queue under a live review.
-  raised_by: implementer
-  raised_at: 2026-12-06T11:43:01.703115932Z
