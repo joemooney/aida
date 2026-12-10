@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-06T08:01:14.746312395Z
+modified_at: 2026-12-10T22:03:20.170964943Z
 req_type: Bug
 tags:
 - machinery
@@ -24,6 +24,14 @@ relationships:
   target_id: 01a24a4e-72b2-75d0-866c-2c16aa343268
   created_at: 2026-12-06T08:00:38.747998147Z
   created_by: joe
+comments:
+- id: 01a261fb-79c5-7973-8723-1149ddd92fc7
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL. The duplicate guard matches any ID in a title or branch (pr_lookup.rs pr_references_spec_ids) and then commit headlines; only riders are exempt (gate/ledger open_change_bound_with_riders). Bodies no longer count. Smallest fix, 60-80 lines: skip a PR whose base is another open PR''s branch, and ask for a claim in the title trailer for this guard only. Carried from BUG-2850: aida ship warns when a stacked PR''s title repeats its base PR''s spec. Touches gate/, so a signed sketch first and Joe merges.'
+  created_at: 2026-12-10T22:03:20.170964943Z
+  modified_at: 2026-12-10T22:03:20.170964943Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
