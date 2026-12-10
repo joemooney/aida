@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-10T19:49:14.733187360Z
+modified_at: 2026-12-10T19:52:55.739560041Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -331,6 +331,13 @@ comments:
   created_at: 2026-12-10T19:49:14.733187360Z
   modified_at: 2026-12-10T19:49:14.733187360Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26184-1597-7633-b381-299d6a968b63
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:00 MST (claude-advisor-125, triage batch 2): The prerequisite exists: STORY-HOME-919 (direct merging as a per-project setting, Joe 12-06). STORY-3181 waits on it; do not file another.'
+  created_at: 2026-12-10T19:52:55.739560041Z
+  modified_at: 2026-12-10T19:52:55.739560041Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
