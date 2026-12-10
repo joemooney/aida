@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2587b-96b6-7a22-8b78-a7778ab81d2f
+  position: -2226000
+  added_by: role:implementer
+  note: PR-5670 full CI red on own change (reasoning picker blocks launcher tests)
+  added_at: 2026-12-10T19:18:57.445299276Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
   position: -2225000
   added_by: role:implementer
