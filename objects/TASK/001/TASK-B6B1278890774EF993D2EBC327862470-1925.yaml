@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
 
   TASK-3701's authoritative R2 brief limits rework to 60 changed lines. The R2 commit includes 115 insertions and 27 deletions, as the implementer also reported. Reduce the dispatch and writer delta or get an explicit scope amendment.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:40:46.983595235Z
-modified_at: 2026-12-10T22:02:10.520047500Z
+modified_at: 2026-12-10T22:02:12.655203228Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a261fa-712f-7a71-a9f5-d4d76cfa1245
+  author: joe
+  timestamp: 2026-12-10T22:02:12.655195829Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
   branch: pr-5026
