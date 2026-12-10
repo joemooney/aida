@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T07:16:37.276889429Z
-modified_at: 2026-12-10T19:49:11.010463490Z
+modified_at: 2026-12-10T19:52:35.824338345Z
 req_type: Story
 tags:
 - area:mailbox
@@ -74,6 +74,13 @@ comments:
   created_at: 2026-12-10T19:49:11.010463490Z
   modified_at: 2026-12-10T19:49:11.010463490Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26183-c7c7-74c1-8be2-272995c055c8
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:00 MST (claude-advisor-125, triage batch 2): Probe authorised as a SPIKE: file SPIKE-N for the Claude socket wire-format probe first (read-only capture, Claude lane), then the sketch.'
+  created_at: 2026-12-10T19:52:35.824338345Z
+  modified_at: 2026-12-10T19:52:35.824338345Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e33b-15f1-7153-b843-257d0209cf3f
