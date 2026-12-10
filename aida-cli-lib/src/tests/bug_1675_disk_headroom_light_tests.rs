@@ -240,6 +240,7 @@ fn story_1916_manual_light_check_makes_no_gh_call_and_no_cache_walk() {
         || panic!("a manual check must not run the emergency tier"),
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
         Vec::new,
+        Vec::new,
         || panic!("a manual check must not reclaim"),
         |_, _| panic!("a manual check must not run the reclaim scan (gh, cache walk)"),
     );
@@ -268,6 +269,7 @@ fn story_1916_substrate_run_scans_and_marks_a_stuck_floor() {
             0
         },
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
+        Vec::new,
         Vec::new,
         || 0,
         |_, _| {
@@ -331,6 +333,7 @@ fn story_1916_toon_report_carries_the_disk_status() {
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(100 * GIB), None),
         Vec::new,
+        Vec::new,
         || panic!("no floor breach, nothing to reclaim"),
         |_, _| (0, Vec::new()),
     );
@@ -364,6 +367,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(free.get()), None),
         Vec::new,
+        Vec::new,
         || {
             reclaims.set(reclaims.get() + 1);
             free.set(100 * GIB);
@@ -382,6 +386,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         true,
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
+        Vec::new,
         Vec::new,
         || 3 * GIB,
         |_, _| (0, Vec::new()),
@@ -426,6 +431,7 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
             )
         },
         Vec::new,
+        Vec::new,
         || floor_reclaim(root),
         |_, _| (0, Vec::new()),
     );
@@ -451,6 +457,7 @@ fn story_2351_manual_check_never_reclaims() {
         false,
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
+        Vec::new,
         Vec::new,
         || panic!("a manual check must not reclaim"),
         |_, _| panic!("a manual check must not scan"),
@@ -531,6 +538,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
                     .map(|(role, path, fs)| (role, path.join("unavailable"), fs))
                     .collect()
             },
+            || de::probe_paths(root, stats),
             || {
                 if let Some(path) = &artifact {
                     std::fs::remove_file(path).unwrap();
@@ -580,6 +588,7 @@ fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
         true,
         || 0,
         || disk_headroom_light_report_with(root, |_| Some(90 * GIB), None),
+        Vec::new,
         || {
             vec![(
                 "project",

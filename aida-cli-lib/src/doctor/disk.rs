@@ -29,6 +29,8 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
         },
         || disk_headroom_light_report_with(project_root, free, cargo_slot_dir()),
         || de::probe_paths(project_root, de::fs_stats),
+        // trace:TASK-4331 | ai:claude
+        || de::probe_paths(project_root, de::growth_fs_stats),
         // trace:STORY-2351 | ai:claude
         || floor_reclaim(project_root),
         |dev, _role| {
@@ -118,6 +120,7 @@ pub(super) fn disk_headroom_light_report_finish(
     emergency_run: impl FnOnce() -> u64,
     build_report: impl Fn() -> DoctorReport,
     probe_monitored: impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
+    probe_growth: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
     floor_reclaim: impl FnOnce() -> u64,
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
@@ -164,7 +167,7 @@ pub(super) fn disk_headroom_light_report_finish(
         scheduled,
         reclaimed,
         &mut report,
-        probe_monitored,
+        probe_growth,
     );
     let mut status = crate::disk_emergency::status(
         project_root,
@@ -202,20 +205,21 @@ fn report_disk_growth(
     scheduled: bool,
     reclaimed_bytes: u64,
     report: &mut DoctorReport,
-    probe_monitored: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
+    probe_growth: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
 ) -> Option<f64> {
     let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
     let now = chrono::Utc::now();
     let sample = report.disk_free_bytes.filter(|_| scheduled).and_then(|_| {
-        let monitored = probe_monitored();
+        // One open handle per filesystem; `total` is already the growth capacity.
+        let monitored = probe_growth();
         if !monitored.iter().any(|(role, _, _)| *role == "project") {
             return None;
         }
         let mut free_bytes = 0u64;
         let mut filesystems = Vec::with_capacity(monitored.len());
-        for (_, path, fs) in monitored {
+        for (_, _, fs) in monitored {
             free_bytes = free_bytes.saturating_add(fs.avail);
-            filesystems.push((fs.dev, de::growth_capacity(&path, fs)?));
+            filesystems.push((fs.dev, fs.total));
         }
         filesystems.sort_unstable();
         Some(de::GrowthSample {
