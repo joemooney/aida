@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-10T22:42:29.107196193Z
+modified_at: 2026-12-10T22:47:49.082011979Z
 req_type: Bug
 comments:
 - id: 01a261fd-0ec6-72c1-8a32-e529406fa539
@@ -23,6 +23,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:46 MST): APPROVED, part 2 only as the next slice (train code, at most 40 lines, Refs): an open train whose members have all merged must not hold train admission. Part 1 (gate/) waits.'
   created_at: 2026-12-10T22:42:10.431381634Z
   modified_at: 2026-12-10T22:42:10.431381634Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26224-337f-7070-b608-7a2628c7df98
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:50 MST): .aida/tmp/brief-BUG-2847-p2.md sha256 2f9da8599487 SIGNED (Refs). One forge read per member is enough for ''all merged'', because merged is a final state and the train''s head, branch, base and its close are still checked. Integration slot 4.'
+  created_at: 2026-12-10T22:47:49.082011979Z
+  modified_at: 2026-12-10T22:47:49.082011979Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
 history:
