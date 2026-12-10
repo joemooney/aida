@@ -24,12 +24,12 @@ description: |
 
   ## Not part of this
   Publishing an entry outside the project, for example as a blog post. That stays a step of the operator.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T07:34:20.948651373Z
+modified_at: 2026-12-10T07:34:31.175321051Z
 req_type: Bug
 tags:
 - codex
@@ -363,6 +363,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ee0-0c59-7e12-b92a-e8f5cb1fe116
+  author: dirtlab
+  timestamp: 2026-12-10T07:34:31.257551265Z
+  session_id: 01a25ec03995
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
@@ -372,3 +381,8 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'Finding 3 requires a host-side history edit before publication. The existing commit 939e1ecd4a59 still has the completing trailer. The native seat has read-only Git metadata, and its publisher only adds the new commit and can align the PR title. On the host, reword the old subject to end in (Refs BUG-2910) while retaining the launcher merge, commit the validated pending edits once with a Refs subject, then update the title and body of PR 5624 and publish the same branch. PR body draft: /tmp/bug-2910-pr-5624-body.1EDQhB.md. The read and staging cases passed, and the staging test failed as required when only the next_above mapping was removed.'
+  raised_by: implementer
+  raised_at: 2026-12-10T07:34:31.175321051Z
