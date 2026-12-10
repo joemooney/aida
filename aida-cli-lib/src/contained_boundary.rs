@@ -204,11 +204,25 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                          grammar in {shown}: {command}: {why}"
                     )
                 })?;
-                let Some(script) = script else { continue };
+                let Some((script, args)) = script else {
+                    continue;
+                };
                 let why = format!("hook command in {shown} runs a directory: {command}");
                 anyhow::ensure!(!script.is_dir(), "contained launch refused: {why}");
                 let target = real(&script)?;
                 let inside = |p: &PathBuf| write_roots.iter().any(|r| p.starts_with(r));
+                // What the program resolves to decides: an interpreter, or a
+                // program outside every root given arguments, refuses.
+                // trace:BUG-2911 | ai:claude
+                let resolved = target.as_ref().unwrap_or(&script);
+                let name = resolved.file_name().unwrap_or_default().to_string_lossy();
+                anyhow::ensure!(
+                    !interpreter_name(&name) && (!args || inside(resolved)),
+                    "contained launch refused: hook command outside the accepted grammar \
+                     in {shown}: {command}: it runs {} as an interpreter or with \
+                     arguments outside the project directory",
+                    resolved.display()
+                );
                 if inside(&script) || target.as_ref().is_some_and(inside) {
                     // The alias only when expressible, unless it is all there is.
                     if target.is_none() || root_rule_path(&script).is_some() {
@@ -260,9 +274,15 @@ struct HookEntry {
 /// is outside it. Accepted: `<rooted script> [args]` and `bash|sh|python3
 /// <rooted script> [args]`, where a rooted path starts with `/` or with
 /// `$CLAUDE_PROJECT_DIR` (substituted by `root`, quoted or not, only at the
-/// start of a word), and every argument is a literal without `/`.
+/// start of a word), and every argument is a literal without `/`. A rooted
+/// script named like an interpreter ([`interpreter_name`]) refuses, and so does
+/// one outside `root` (or through `..`) given arguments: it would run a
+/// working-directory-relative file. The flag says whether arguments follow.
 /// trace:BUG-2911 | ai:claude
-pub(crate) fn hook_command_script(command: &str, root: &Path) -> Result<Option<PathBuf>, String> {
+pub(crate) fn hook_command_script(
+    command: &str,
+    root: &Path,
+) -> Result<Option<(PathBuf, bool)>, String> {
     let root = root.to_str().ok_or("the project directory is not UTF-8")?;
     let (mut words, mut word, mut quote, mut open) = (Vec::new(), String::new(), None, false);
     let mut rest = command;
@@ -309,11 +329,35 @@ pub(crate) fn hook_command_script(command: &str, root: &Path) -> Result<Option<P
         return Ok(None);
     }
     match words.get(at) {
-        Some(script) if script.starts_with('/') => Ok(Some(PathBuf::from(script))),
+        Some(script) if script.starts_with('/') => {
+            // trace:BUG-2911 | ai:claude
+            let (script, args) = (PathBuf::from(script), words.len() > at + 1);
+            let name = script.file_name().unwrap_or_default().to_string_lossy();
+            if interpreter_name(&name) {
+                return Err(format!("the interpreter `{name}` as a rooted program"));
+            }
+            let up = script
+                .components()
+                .any(|c| c == std::path::Component::ParentDir);
+            if args && (up || !script.starts_with(root)) {
+                return Err("arguments to a program outside $CLAUDE_PROJECT_DIR".into());
+            }
+            Ok(Some((script, args)))
+        }
         Some(w) if w.starts_with('-') => Err("an interpreter option".into()),
         Some(_) => Err("a script not rooted at $CLAUDE_PROJECT_DIR or /".into()),
         None => Err("an interpreter without a script".into()),
     }
+}
+
+/// A program name that runs code from its arguments, stdin or environment
+/// (`python3.12` counts as `python`). trace:BUG-2911 | ai:claude
+fn interpreter_name(name: &str) -> bool {
+    let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    let names = [
+        "bash", "sh", "dash", "zsh", "python", "env", "node", "perl", "ruby",
+    ];
+    names.contains(&base)
 }
 
 /// BUG-1929: the main checkout's AIDA store and cache, which a contained

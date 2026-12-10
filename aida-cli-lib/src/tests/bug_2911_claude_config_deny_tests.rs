@@ -271,6 +271,15 @@ fn bug_2911_grammar_refuses_every_other_form() {
         "/a/x.sh\n/b.sh",
         "node /a/x.js",
         "aida x > /a/y",
+        // Review r6: an absolute interpreter is not a rooted script.
+        "/bin/bash x.sh",
+        "/usr/bin/env bash x.sh",
+        "/usr/bin/python3 x.py",
+        "/bin/sh -c 'sh x.sh'",
+        "/usr/bin/env",
+        "/usr/local/bin/tool x",
+        "$CLAUDE_PROJECT_DIR/../tool x",
+        "bash /usr/local/bin/tool x",
     ] {
         let result = hook_command_script(command, root);
         assert!(result.is_err(), "{command:?} accepted: {result:?}");
@@ -308,4 +317,22 @@ fn bug_2911_hook_running_a_directory_or_malformed_settings_refuses_launch() {
             "{error}"
         );
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_resolving_to_an_interpreter_refuses_launch() {
+    let (_tmp, main) = fixture(|main| {
+        let link = main.join(".claude/hooks/run.sh");
+        std::os::unix::fs::symlink("/usr/bin/env", link).unwrap();
+        write_hooks(
+            main,
+            &["$CLAUDE_PROJECT_DIR/.claude/hooks/run.sh bash x.sh"],
+        );
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    assert!(
+        error.contains("as an interpreter or with arguments"),
+        "{error}"
+    );
 }
