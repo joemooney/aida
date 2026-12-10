@@ -16,6 +16,8 @@ For a new Git project, `aida init` establishes the default git-canonical store a
 
 Before creating specs in a fresh clone of an existing AIDA project, run `aida init` (or `aida node acquire`) in that clone to establish its local identity. Cloning the code and shared store alone is not sufficient for allocation. Follow the project's setup guidance and inspect existing adoption settings before changing scaffolding.
 
+If the main checkout of a project is lost and cloned again, its local identity is gone with the old `.git` folder. Creating a spec then stops with "this clone has no AIDA node binding yet". Run `aida node acquire` once. The clone gets a new identity, and new local spec numbers start again under it. Existing specs keep their IDs, and the new numbers cannot collide with the old ones. Do not copy or edit the old counter file by hand: a counter that is too low can issue an ID twice.
+
 An existing project may use the adoption plane instead of tracked product-branch scaffolding. `aida adoption status` inspects the projected revision and `aida adoption inventory` is a dry-run migration inventory. Shared non-executable settings and guidance live under `adoption/` on the store branch and project into git-ignored `.aida/`; executable settings retain their separate trust rules. Do not replace an adopted projection with a scaffold dump.
 
 For a multi-repository workspace, `aida init --sibling` creates a separate sibling store repository. `--store-path` selects a path and `--attach` joins an existing sibling store without reseeding its content. Linked code worktrees share their clone's common Git directory; separate clones do not gain the same clone-local authority merely by copying store content.
