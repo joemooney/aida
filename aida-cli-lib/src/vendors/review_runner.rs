@@ -198,6 +198,7 @@ impl ReviewVendor {
     }
 
     /// Number of arguments occupied by an existing effort setting at this position.
+    // trace:STORY-3801 | ai:codex
     pub(crate) fn effort_arg_count(&self, args: &[String]) -> usize {
         let Some(arg) = args.first().map(String::as_str) else {
             return 0;
@@ -208,11 +209,20 @@ impl ReviewVendor {
         if arg.starts_with("--effort=") {
             return 1;
         }
-        if self.effort_as_config && matches!(arg, "-c" | "--config") {
-            if let Some((key, _)) = args.get(1).and_then(|value| value.split_once('=')) {
-                if key.trim() == "model_reasoning_effort" {
-                    return 2;
-                }
+        if !self.effort_as_config {
+            return 0;
+        }
+        let (value, count) = match arg {
+            "-c" | "--config" => (args.get(1).map(String::as_str), 2),
+            _ => (
+                arg.strip_prefix("--config=")
+                    .or_else(|| arg.strip_prefix("-c=").or_else(|| arg.strip_prefix("-c"))),
+                1,
+            ),
+        };
+        if let Some((key, _)) = value.and_then(|value| value.split_once('=')) {
+            if key.trim() == "model_reasoning_effort" {
+                return count;
             }
         }
         0

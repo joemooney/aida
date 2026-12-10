@@ -908,6 +908,79 @@ fn story_985_agent_launcher_effort_argv() {
 }
 
 #[test]
+fn story_3801_long_attached_effort() {
+    check_attached_effort("--config=model_reasoning_effort='low'");
+}
+
+#[test]
+fn story_3801_short_attached_effort() {
+    check_attached_effort("-cmodel_reasoning_effort=low");
+}
+
+#[test]
+fn story_3801_short_equals_effort() {
+    check_attached_effort("-c=model_reasoning_effort = 'low'");
+}
+
+fn check_attached_effort(setting: &str) {
+    let command = AgentNewCommand::Codex {
+        common: AgentNewOptions {
+            effort: Some("high".into()),
+            extra_flags: vec![setting.into(), "--".into()],
+            ..Default::default()
+        },
+        spec_positional: None,
+    };
+    let conflict = crate::vendors::validate_agent_new_options(&command);
+
+    let fx = fixture("exit 99");
+    let home = fx.project.to_str().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home), ("CODEX_HOME", home)]);
+    let defaults = [setting, "-cmodel=keep", "--config=personality=none"];
+    std::fs::write(
+        fx.project.join(".aida/agents.toml"),
+        format!("[agents]\nmcp = 'native'\n[agents.codex]\ndefault_flags = {defaults:?}\n"),
+    )
+    .unwrap();
+    let profile = aida_core::vendors::profile(aida_core::vendors::LaunchVendor::Codex);
+    let mut config = AgentLaunchConfig {
+        agent_type: profile.launch_name,
+        binary: profile.executable,
+        prompt_style: profile.interactive_prompt,
+        ..claude_config(None)
+    };
+    let flags = AgentDefaultFlagOptions::new(true, vec![], None).with_effort(Some("high".into()));
+    apply_agent_default_flags(&mut config, &fx.project, flags, false).unwrap();
+    let refused = conflict.is_err_and(|error| error.to_string().contains("give only one"));
+    let expected = [
+        "-cmodel=keep",
+        "--config=personality=none",
+        "-c",
+        "model_reasoning_effort=high",
+    ];
+    assert!(
+        config.default_args == expected && refused,
+        "{setting}: argv={:?}, conflict refused={refused}",
+        config.default_args
+    );
+}
+
+#[test]
+fn story_3801_effort_lookalikes_after_delimiter() {
+    for positional in ["--effort=low", "--config=model_reasoning_effort=low"] {
+        let command = AgentNewCommand::Codex {
+            common: AgentNewOptions {
+                effort: Some("high".into()),
+                extra_flags: vec!["--".into(), positional.into()],
+                ..Default::default()
+            },
+            spec_positional: None,
+        };
+        crate::vendors::validate_agent_new_options(&command).unwrap();
+    }
+}
+
+#[test]
 fn story_985_rotation_retains_effort() {
     let _serial = crate::agent_rotation::supervisor_test_lock();
     let fx = fixture(
