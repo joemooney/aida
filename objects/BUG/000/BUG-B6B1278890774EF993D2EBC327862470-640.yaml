@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T02:27:22.811682793Z
+modified_at: 2026-12-10T02:28:20.703755631Z
 req_type: Bug
 tags:
 - containment
@@ -595,6 +595,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `32e2063972a929c847f939b65ea4ab95be56743c`.'
   created_at: 2026-12-10T02:27:22.811678107Z
   modified_at: 2026-12-10T02:27:22.811678107Z
+  session_id: 01a25d8042e7
+- id: 01a25dc7-bc5f-7381-ae71-dcb86505ca78
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `unavailable`.'
+  created_at: 2026-12-10T02:28:20.703752318Z
+  modified_at: 2026-12-10T02:28:20.703752318Z
   session_id: 01a25d8042e7
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
