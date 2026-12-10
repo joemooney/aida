@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T01:20:07.024611601Z
+modified_at: 2026-12-10T01:31:06.203711284Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1817,6 +1817,126 @@ comments:
   content: Reference merge `b62a66369a882ea54e34d7ef782cbd26f0531a94` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T01:21:26.655779978Z
   modified_at: 2026-12-10T01:21:26.655779978Z
+- id: 01a25d93-5514-70f1-86a5-7309e1708144
+  author: joe
+  content: |
+    (product seat claude-product-20 #51, 2026-12-09 18:35 MST) DESIGN SKETCH BUG-2868 s7 (offline merge-only seat GC), for ADVISOR RULING 2026-12-09 18:22. Anchors are origin/main 21811bf5a9b. Text only; needs signoff before any lane.
+
+    0. ONE FACT THAT SHAPES EVERYTHING (see fork A)
+    On main, `session end` REFUSES a merge-only seat and keeps the lease. guard_remote_commits (session_end.rs:2770, called at ~1231 and ~1719) counts the merge as 1 commit no remote has, and --force does not override it. force_cleanup_lease (leases.rs:3631, RetainUnshipped) and reap_one_clone (session_reap.rs:1586, KeepUnshipped) also keep the lease when the clone is kept. So "retained forever" means lease AND seat. An offline GC that acts only on seats with NO lease never sees these seats until something else removes the lease.
+
+    1. SESSION-END PROOF NOTE (no change to behaviour)
+    - Where: at the first guard_remote_commits call (session_end.rs ~1231). Only for is_clone, facts.unpushed == 1 and facts.dirty empty. The note is written best-effort just before main's own bail. The error text, exit status, lease, grant and clone are unchanged. A note write failure is ignored.
+    - File: host-owned <main>/.aida/salvage/<clone dir>/merge-only-note.toml. The salvage dir is host-written, keyed by clone dir name and outlives the lease. identical_salvage reads only *.patch, so it does not interfere.
+    - Fields: merge, parents [2], tree, branch, lease_id, forge = { pr, state, head } or "unknown", recorded_at. Values come from one sandboxed `git log -1 --format='%H %T %P'` (probe_run) plus the existing merged_pr_heads/forge read. No new network beyond what session end already does.
+    - Never trusted: GC uses the note only to pick candidates and print "note disagrees" in the report. Every value is re-derived (section 4). A seat with no note is still eligible (an older seat), so the note cannot widen anything.
+
+    2. GC CANDIDATE SELECTION: worktree_lifecycle_gc.rs (`aida worktree gc`, scheduled scan)
+    The clone arm of inspect_full (~400-570) already does the following, in order, fail-closed:
+    - dir_identity; protected_identity; is_seat_clone_location; the marker's main, pin == marker.base_sha and an alternates line pointing at main's objects;
+    - protected branch names;
+    - ownership_clear (~237): list_leases_strict_all (any read error refuses; any lease naming the path OR the branch keeps), a pool reservation or live owner keeps, an `aida lock` entry keeps;
+    - seat_clone::probe: dirty work or submodule evidence (including .git/modules) keeps;
+    - origin_missing_commits == 0 (seat_clone.rs:1858). This is host-corroborated origin coverage. The seat's refs/remotes/* are POSITIVE roots, never subtracted;
+    - the forge closed(branch, head) check;
+    - check_worktree_removal: a process with its cwd or an open file inside keeps.
+    New, only when origin_missing_commits == 1 (everything else unchanged):
+    - Origin qualified first: crate::forge::origin_url(main) must be https://github.com/ (the #5617 github_repo_slug check). Anything else keeps, before any mutation.
+    - Local proof (sandboxed, from #5617 MERGE_PROOF_SCRIPT, extended): symbolic-ref HEAD == refs/heads/<branch>; exactly 2 parents; no grafts, shallow, logs/refs/stash, refs/replace or $GIT_DIR/worktrees; `rev-list --exclude=refs/remotes/* --all --not P1 P2` == HEAD; `for-each-ref --contains HEAD` == refs/heads/<branch>.
+    - The merge itself is the one uncovered commit: M is absent from main's object store (`cat-file -e` fails) and is not in remote_heads(). Without this, count == 1 could be some other commit X while M sits on origin.
+    - Forge: closed(main, branch, P_source), the existing observe_gc_branch_closed at the SOURCE parent, not at HEAD (fork B).
+    - Mount: check_overlay_mounts (~674, used for overlays today) on the clone path.
+    - The row gets a new field `merge: Option<String>` (M) and the reason "only the clean automatic merge is unpushed".
+
+    3. EXCLUSIVE LOCK
+    - fs2 try_lock_exclusive on a new <main>/.aida/worktree-gc.lock, the same pattern as worktree_pool::with_state_lock. It is held in remove_with for a merge row from the fresh inspect through remove_checkout. If busy, the seat is kept ("another GC holds the lock").
+    - It excludes a second `aida worktree gc --apply`, a scheduled GC, and any future disk-guard caller of this path.
+    - It does NOT exclude lease writers; no existing lock does. Those are covered in three ways:
+      (i) launches never reuse a directory (seat_clone::clone_path picks a name that does not exist);
+      (ii) a relaunch on the same branch writes a lease with that branch, and ownership_clear's branch match keeps the old seat;
+      (iii) strict ownership, holders and mounts are re-read inside the removal closure (section 5).
+    - Fork C offers a stronger fence (a quarantine rename).
+
+    4. RE-PROOF FROM SCRATCH, BOUND TO THE SALVAGED STATE
+    remove_with already calls inspect_with again from scratch (strict leases, probe, count, local proof, forge) and compares head, branch and identity. For a merge row it then retires mail (unchanged) and calls a new seat_clone::destroy_merge_only(main, clone, M, retired, boundary). That goes through destroy_inner with one new Option guard param. The single other caller, destroy_retained_policy, passes None. shipped is always EMPTY: M is never counted as published.
+    Inside destroy_inner with the guard, in this order:
+    a. Probe and the expect_head == M check (unchanged). If facts.unshipped() is false, KEEP ("merge no longer counts as unpushed"). A zero count never takes the clean path.
+    b. F0 = snapshot plus the local proof conditions, in ONE sandboxed call (a non-zero exit refuses). The snapshot is MERGE_SNAPSHOT_SCRIPT extended with:
+       - symbolic-ref -q HEAD (a detached HEAD at the same OID differs);
+       - SUBMODULE_EVIDENCE_SCRIPT output and `ls -A $GIT_DIR/modules`;
+       - existence of grafts, shallow, replace, worktrees and alternates;
+       - status -z --untracked-files=all --ignore-submodules=none, stash entries, and unfiltered for-each-ref.
+    c. Salvage (the existing seat_clone::salvage: patch plus bundle). A failure or truncation keeps. No bundle (unpushed == 0) keeps.
+    d. F1 = snapshot again, which must be byte-equal to F0. The salvage ran between two identical states, so it holds exactly F0.
+    e. Host proof against the SALVAGED objects. A scratch bare repo with the #5617 isolated env: env_clear, GIT_CONFIG_NOSYSTEM, GLOBAL=/dev/null, empty attributes, so no merge drivers run. Its alternates point at main's objects (read-only).
+       - Fresh fetch of refs/heads/<branch> and main from main's origin URL.
+       - `git fetch <bundle> refs/heads/<branch>:refs/salvaged`, which must equal M.
+       - The parents of the salvaged M are {fresh source tip, X}, with X an ancestor of the fresh main.
+       - merge-tree --write-tree P1 P2 exits 0 and equals the salvaged M^{tree}.
+       Any failure keeps.
+    f. Mail retirement as today. Inside the remove_retired closure, immediately before remove_checkout:
+       - F2 == F0 (this re-runs the local proof conditions, so .git/modules, detached HEAD, a new branch, an untracked file or a stash all refuse);
+       - then boundary(): ownership_clear, check_worktree_removal, check_overlay_mounts and closed(P_source) again.
+       A failure means settle reopens the retirement and the seat is kept.
+    Residual: a revert-back write (same refs, same status) between F0 and F2 leaves only unreachable objects and reflogs. Main's teardown already ignores those.
+
+    5. REMOVAL AND LOGGING
+    - remove_checkout, then the existing target, pin and trust cleanup. preserving_target stays as in GC today.
+    - The report row and the --json reason name M, P_source, the PR, and the salvage patch and bundle paths.
+    - Refusal text says exactly what remains: "kept: <reason>; salvage <path or none>". It never claims "unchanged" after the closure has run (the deferred p3 finding 0f27f471).
+    - No lease or grant exists on this path, so fork (b)'s stamp and revoke semantics do not arise.
+
+    6. TESTS: worktree_lifecycle_gc.rs tests, one table-driven test
+    It reuses fixture(), seat_clone::create, lease() and the injectable `closed` closure (inspect_with and remove_with take it). That closure is the deterministic write hook inside the scan and at the boundary.
+    | case | finding | expect | must-fail mutation |
+    |---|---|---|---|
+    | positive: clean merge, PR closed at P_source | - | removed; patch+bundle exist; bundle head == M | merge proof returns None |
+    | closure writes an untracked file and a branch at the boundary | F1 snapshot binding | kept | F2 compare -> Ok |
+    | a branch written between the count and F0 | F1 | kept | drop the rev-list line from the F0 script |
+    | boundary moves a repo into .git/modules; separately detaches HEAD at M | F2 uncaptured state | kept | drop the modules / symbolic-ref lines from the snapshot |
+    | seat sets refs/remotes/origin/<branch> = M | F3 zero count | kept or salvaged-then-proven, never removed without a bundle | let !unshipped fall through in the guard |
+    | an unreadable .aida/sessions/x.toml; and two leases naming the clone | F4 shared lease, F5 authority | kept, no mail retired | list_leases_strict_all -> list_leases |
+    | a lease for the same branch appears in the boundary closure | F5 | kept | drop ownership_clear from boundary() |
+    | SSH origin, and non-GitHub https | F6 origin | not eligible; mailbox untouched | drop the origin qualification |
+    | merge amended with an extra file, conflict-free | F7 tree | kept | drop the tree equality |
+    | `closed` asserts a bundle with M exists when called at the boundary; the salvage dir made a file | F8 salvage-first | kept on failed salvage; proof never runs | move the proof ahead of salvage |
+    | a late mail entry after retirement | F9 late refusal | kept, mail reopened | ignore the remove_retired refusal |
+    | a side commit only on a stale refs/remotes/origin/side | advisor 18:14 | kept (count 2) | count with seat-local --remotes |
+    | a forged note (wrong M) on an ineligible seat | note never trusted | kept | eligibility read from the note |
+    | session end on a merge-only seat | ruling: main unchanged | same error, lease+grant intact, note written | skip guard_remote_commits |
+    F4 here is the shared lease. It is closed structurally: GC requires zero leases.
+
+    7. SIZE (cap 200, tests included)
+    | part | lines |
+    |---|---|
+    | session_end note call | ~5 |
+    | seat_clone note writer | ~15 |
+    | seat_clone proof/snapshot scripts | ~20 |
+    | seat_clone scratch proof | ~35 |
+    | seat_clone destroy guard | ~20 |
+    | GC inspect arm + field | ~20 |
+    | GC lock + remove_with arm | ~20 |
+    | tests | ~95 |
+    | Total | ~230, over the cap |
+    Split line:
+    - s7a (~185): sections 2-6 without the note. GC deletes only lease-less merge seats.
+    - s7b (~40): the session-end note + its test + the note-agnostic GC test.
+    Both are independent of fork A.
+
+    8. OPEN FORKS FOR THE ADVISOR
+    A. Lease release (decides whether this fixes anything on lane hosts).
+       (a) Strict ruling: GC handles only seats that already have no lease. Merge seats keep their leases as on main; the disk win needs a separate decision.
+       (b) Session end for a noted, origin-qualified merge-only seat ends the session but KEEPS the clone: it takes main's existing clone_kept path (RetainUnshipped salvages and keeps), deleting nothing. That changes main's refusal into "ended, seat retained" (+~12 lines, its own slice).
+       Recommend (a) now and (b) as s7c, signed separately.
+    B. Forge rule: (a) closed or merged at P_source, the same evidence GC requires today (recommended); (b) also an OPEN PR whose head == P_source (faster reclaim, more forge surface).
+    C. Fence: (a) lock + strict re-read + F0==F2 inside the closure (recommended, fits the cap); (b) also rename the clone to a quarantine name under the lock before F2, so no new opener can reach it (+~20 lines; the pin, salvage name and rename-back on refusal all need care).
+    D. Scratch alternates to main's objects for the bundle fetch: (a) yes (recommended; read-only, needed for bundle prerequisites); (b) no, and refuse whenever a prerequisite is missing (more seats kept).
+    E. gate/: untouched; nothing here needs it.
+    F. Lane: Claude opus, fresh branch from main, s7a first; light gate is one targeted worktree_lifecycle_gc test run on dell1 plus check-ci-fast.
+  created_at: 2026-12-10T01:31:06.203711284Z
+  modified_at: 2026-12-10T01:31:06.203711284Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
