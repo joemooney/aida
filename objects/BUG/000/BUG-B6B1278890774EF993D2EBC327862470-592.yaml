@@ -16,7 +16,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-10T22:19:29.177348878Z
+modified_at: 2026-12-10T22:20:37.981656375Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -57,6 +57,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:19 MST): SLICE 1 SIGNED as proposed: the host commit refuses when ALL tracked files of .claude, .codex or .aida are missing, and single deletions stay normal work. The merge-repair path gets the same check. Brief next, about 40 lines of code plus tests, clean review. Slice 2 (job text by project) follows and completes the spec.'
   created_at: 2026-12-10T22:19:15.878069230Z
   modified_at: 2026-12-10T22:19:15.878069230Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2620b-4fc2-70f0-84b3-66ad001d79c9
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:20 MST): brief-BUG-2835-s1.md sha256 2e42d8df2c2d. Clean review.'
+  created_at: 2026-12-10T22:20:37.981656375Z
+  modified_at: 2026-12-10T22:20:37.981656375Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
