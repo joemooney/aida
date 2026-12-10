@@ -3331,8 +3331,10 @@ async function loadLineComments(forceReload) {
   try {
     const res = await explorerApi("GET", "/api/line-comments");
     if (seq !== app.lineCommentsSeq) return;
-    app.lineComments = Array.isArray(res.comments) ? res.comments : [];
-    app.lineCommentsWarning = res.warning || null;
+    // trace:STORY-3673.AC1 | ai:claude — a reply without a comments array is unknown, not zero.
+    const ok = res && Array.isArray(res.comments);
+    app.lineComments = ok ? res.comments : [];
+    app.lineCommentsWarning = ok ? (res.warning || null) : "Could not load line comments: malformed response";
   } catch (err) {
     if (seq !== app.lineCommentsSeq) return;
     app.lineCommentsWarning = `Could not load line comments: ${err.message}`;
@@ -3344,7 +3346,9 @@ async function loadLineComments(forceReload) {
 
 async function submitLineComment(composer, body) {
   const { draftId, path, side, line, baseRef, headRef } = composer;
-  const seq = ++app.lineCommentsSeq;
+  // trace:STORY-3673.AC1 | ai:claude — only a successful save bumps the read sequence,
+  // so a failed POST cannot discard a valid pending GET.
+  const seq = app.lineCommentsSeq;
   const author = (app.reviewerName || app.defaultAuthor || "reviewer").trim();
   const base_sha = baseRef || (app.prDiff && app.prDiff.base_ref) || undefined;
   const head_sha = headRef || (app.prDiff && app.prDiff.head_ref) || undefined;
@@ -3354,8 +3358,10 @@ async function submitLineComment(composer, body) {
   }
   try {
     const res = await explorerApi("POST", "/api/line-comment", { path, side, line, body, author, base_sha, head_sha });
-    if (seq === app.lineCommentsSeq) {
-      app.lineComments = Array.isArray(res.comments) ? res.comments : [];
+    if (seq === app.lineCommentsSeq && res && Array.isArray(res.comments)) {
+      app.lineCommentsSeq += 1; // the post-write list supersedes a GET sent before the save
+      app.lineCommentsLoadingSeq = null;
+      app.lineComments = res.comments;
       app.lineCommentsWarning = res.warning || null;
       app.lineCommentsLoaded = true;
     } else {

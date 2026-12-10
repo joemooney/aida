@@ -171,8 +171,17 @@ pub(crate) fn load_line_comments(project_root: &Path, sarif_path: &Path) -> Line
     let Ok(names) = sidecar_names_for_sarif(sarif_path) else {
         return LineCommentsLoadResult::default();
     };
-    let Ok(dir) = crate::review_prepare::open_confined_output_dir(project_root, sarif_path) else {
-        return LineCommentsLoadResult::default();
+    // trace:STORY-3673.AC1 | ai:claude — only a missing report directory means "no
+    // comments"; any other open failure (lost permission, refusal) is unavailable.
+    let dir = match crate::review_prepare::open_confined_output_dir(project_root, sarif_path) {
+        Ok(dir) => dir,
+        Err(e)
+            if e.downcast_ref::<std::io::Error>()
+                .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
+        {
+            return LineCommentsLoadResult::default();
+        }
+        Err(_) => return warn_res("report directory could not be opened"),
     };
     let open_res = {
         if dir.verify_confined().is_err() {
@@ -711,6 +720,36 @@ mod tests {
             .unwrap_err();
             assert!(matches!(non_git_err, LineCommentWriteError::Refused(_)));
         }
+    }
+
+    // trace:STORY-3673.AC1 | ai:claude
+    #[test]
+    fn story_3673_unreadable_report_parent_is_unavailable_but_missing_parent_is_zero() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        init_git_repo(&repo);
+        let missing = load_line_comments(&repo, &repo.join(".aida/none/run.sarif"));
+        assert!(missing.comments.is_empty() && missing.warning.is_none() && !missing.incomplete);
+        let reviews = repo.join(".aida/reviews");
+        std::fs::create_dir_all(&reviews).unwrap();
+        let sarif = reviews.join("run.sarif");
+        let row = serde_json::to_string(&sample_comment("lc-1", "hi")).unwrap();
+        std::fs::write(reviews.join("run.sarif.line-comments.jsonl"), row + "\n").unwrap();
+        assert_eq!(load_line_comments(&repo, &sarif).comments.len(), 1);
+        std::fs::set_permissions(&reviews, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let denied = std::fs::read_dir(&reviews).is_err(); // false when run as root
+        let lost = load_line_comments(&repo, &sarif);
+        std::fs::set_permissions(&reviews, std::fs::Permissions::from_mode(0o755)).unwrap();
+        if denied {
+            assert!(lost.comments.is_empty() && lost.incomplete);
+            assert!(lost.warning.unwrap().contains("could not be opened"));
+        }
+        let outside = tmp.path().join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::os::unix::fs::symlink(&outside, repo.join(".aida/esc")).unwrap();
+        let refused = load_line_comments(&repo, &repo.join(".aida/esc/run.sarif"));
+        assert!(refused.comments.is_empty() && refused.warning.is_some());
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
