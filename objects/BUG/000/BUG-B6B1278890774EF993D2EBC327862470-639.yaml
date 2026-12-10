@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T05:35:59.140087865Z
+modified_at: 2026-12-10T05:36:53.380516060Z
 req_type: Bug
 tags:
 - codex
@@ -37,6 +37,12 @@ tags:
 - deferred-comment:finding-hash:41a20084
 - deferred-comment:finding-hash:c369409e
 - docs
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25e73-f272-7f03-9e9f-96f508510bbd
+  created_at: 2026-12-10T05:36:53.380494127Z
+  created_by: dirtlab
 comments:
 - id: 01a2588e-fd4d-7bc0-891a-41a3baf36348
   author: joe
@@ -215,6 +221,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25e74-8179-75b0-8469-57ece3fae24e
+  author: dirtlab
+  timestamp: 2026-12-10T05:37:03.353788941Z
+  session_id: 01a25e401e94
+  changes: []
 filed_at:
   code_sha: b31978706c8b83743a7e9f9acc52f4d1bdc89ce7
   branch: main
