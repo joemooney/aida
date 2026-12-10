@@ -2,49 +2,59 @@ id: 01a2619b-3135-7c43-ac93-d3bd62b76ddc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-261
 agreed_id: STORY-3920
 title: 'Review PR-5676: [AI:claude] fix(ci): the Linux dependency install retries apt update and install together and names the packages it could not find (BUG-2916)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a26169`) for branch `bug-2916-apt-retry`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26169`) for branch `bug-2916-apt-retry`.
 
   - PR: <https://github.com/joemooney/aida/pull/5676>
-
   - Branch: `bug-2916-apt-retry` → `integration`
-
 
   ## Covers
 
-
   - BUG-2916
-
 
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 5676` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 5676` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-10 20:18:10.357847+00:00
-modified_at: 2026-12-10 20:18:10.357847+00:00
+created_at: 2026-12-10T20:18:10.357847Z
+modified_at: 2026-12-10T20:59:26.640026462Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a26149-1b91-7893-a857-a4609f771f67
+  created_at: 2026-12-10T20:18:48.372121Z
+  created_by: dirtlab
+comments:
+- id: 01a261c0-fa30-7a12-9fad-4740d3485810
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5676 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-10T20:59:26.640575101Z
+  modified_at: 2026-12-10T20:59:26.640575101Z
 history:
 - id: 01a2619b-d06b-7fb2-934e-d1d1a4b1596a
   author: dirtlab
-  timestamp: 2026-12-10 20:18:51.115802+00:00
+  timestamp: 2026-12-10T20:18:51.115802Z
   session_id: 01a2616936b5
   changes: []
 - id: 01a2619b-d8e4-7d10-8263-04f0b3bd6d2b
   author: joe
-  timestamp: 2026-12-10 20:18:53.284410+00:00
+  timestamp: 2026-12-10T20:18:53.284410Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a261c0-fa30-7a12-9fad-475ac887b42c
+  author: aida-auto-bump
+  timestamp: 2026-12-10T20:59:26.640579857Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
@@ -52,9 +62,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 251614e16d4
   session: 01a2616936b5
-relationships:
-- rel_type:
-    custom: implements
-  target_id: 01a26149-1b91-7893-a857-a4609f771f67
-  created_at: 2026-12-10 20:18:48.372121+00:00
-  created_by: dirtlab
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T20:59:26.640572991Z
