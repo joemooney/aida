@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T11:05:49.296668515Z
+modified_at: 2026-12-10T11:10:25.022894154Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -436,6 +436,13 @@ comments:
   created_at: 2026-12-10T11:05:49.296667661Z
   modified_at: 2026-12-10T11:05:49.296667661Z
   session_id: 01a25f9d3366
+- id: 01a25fa5-b5d1-7470-b429-fa5b58417d50
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 04:20 MST on #5637 @1fee705b730 codex STRICT request-changes (ledger PR-5637 seq 2). Under the 12-06 rules this is the ONE fix round. BLOCKING, fix in this round: F1 (sync-branch must not discard the only record of a branch whose local tip is unpublished: refuse, fail closed, when the recorded branch''s tip is not on its upstream), F4+F5 (bind HEAD to the leased checkout: take the lease lock first, then read HEAD with git -C <leased worktree path> and require toplevel == leased path), F6 (read the full ref, git symbolic-ref HEAD, and strip only a leading refs/heads/), F3 (regenerated format-json audit doc, the integration seat''s prepared docs fix rides this round), F8 (tests for the fail-closed holder paths). PRECONDITION F2: the lane first checks whether sync-branch can run from a real harness lease (HolderRecord::capture refusing a non-self PID). If it cannot be made to work within the small-PR cap, the lane does NOT code the round: it posts a shrink sketch on this spec (checker-side: the reviewer pickup reads the leased worktree''s current HEAD and treats the lease as not holding a branch that no checkout is on and whose tip is published), #5637 closes with its branch kept, and the spec is re-scoped. DEFERRED as notes, not this round: F7 (audit append recoverability), F9 (line cap). Lane: claude-opus-5-5, integration track, gate/ so Joe still merges. Reason: F1/F4 are data-loss and authority findings on lease code; F2 decides whether the round is worth coding at all.'
+  created_at: 2026-12-10T11:10:25.022894154Z
+  modified_at: 2026-12-10T11:10:25.022894154Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
   author: joe
