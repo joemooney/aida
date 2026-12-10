@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T06:22:08.865873526Z
+modified_at: 2026-12-10T06:51:13.027653274Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2029,6 +2029,28 @@ comments:
   content: PR 5625 s7c follow-up deferred by the advisor. Update session end reporting to distinguish deliberate clone retention after publication, a moved clone, a missing clone, and unverified state. Write the advisory merge note only when the retention result supports the proved snapshot.
   created_at: 2026-12-10T06:22:08.865873526Z
   modified_at: 2026-12-10T06:22:08.865873526Z
+  session_id: 01a25e95fee7
+  harness_version: codex-cli 0.167.0
+- id: 01a25eb8-6757-75b3-a4f1-6c221e654f88
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 32e006070a8136d6033020e79cc66da6d5d401ff and native pending patch 474725f42204a07987489fba039546ecb986ecc315f7192b90a85bab6ea11752.
+
+    AC1: [evidence: behavioral-test] The lifecycle fixture builds a clean automatic merge with a host-local-only parent and checks that session end preserves its clone, lease, and grant. In the admitted case, remote-only coverage leaves the merge as its sole uncovered commit.
+
+    AC2: [evidence: behavioral-test] The fixture adds an independent branch or detaches HEAD at the teardown pause. Both retain ownership. A publication at that pause still retains the clone, base pin, and Cargo target while releasing ownership.
+
+    AC3: [evidence: behavioral-test] A clean two-parent merge with a different committed tree refuses despite a successful automatic recomputation and remote coverage for both parents.
+
+    The deep pass checked Git ref matching, output shape for zero, one, and multiple missing commits, local ref changes with unchanged HEAD, and error handling at both late checks. The disposable Git fixture caught a Git 2.43 ref-exclusion behavior that retained remote-tracking refs in the snapshot. An anchored filter now excludes those rows while the normal coverage guard still evaluates publication. Revalidation observes Git state at the release boundary. The requested reporting changes remain the advisor's follow-up.
+
+    The fast gate caught hand-built TOML quoting in the previous note writer. It now uses the repository's TOML quoting helper for every string.
+
+    Behavioral evidence is at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:18. The final-source launcher run passed 203 tests, including the gate-path and command-registry suites. All 56 CI guards passed. The broader launcher pass exposed six unrelated shell signal failures under bubblewrap. All 14 tests in the shell module passed using the same executable directly in the native sandbox. Formatting, structural checks, portability, and the ratchet manifest checks passed.
+  created_at: 2026-12-10T06:51:13.027653274Z
+  modified_at: 2026-12-10T06:51:13.027653274Z
   session_id: 01a25e95fee7
   harness_version: codex-cli 0.167.0
 history:
