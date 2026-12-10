@@ -1,5 +1,6 @@
 id: 01a2622b-5d26-7d20-a06d-a20996fd2597
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2176
+agreed_id: TASK-4380
 title: 'GitLab CI adapter: an optional step guard, debug profile and temp directory, so a deployment need not patch it'
 description: |
   ci/gdma/run-upstream.py runs the steps of the GitHub workflow under GitLab. A deployment with a small disk needs to stop a step that uses too much space, and to fix the cargo debug profile that the steps use. Today it has to patch this file for that, and the patch conflicts with every later change.
@@ -30,6 +31,13 @@ req_type: Task
 tags:
 - ci
 - gitlab
+history:
+- id: 01a2622d-0f28-7b43-bb11-38b92463dd8c
+  author: joe
+  timestamp: 2026-12-10T22:57:29.896557682Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
