@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-10T19:49:16.265804792Z
+modified_at: 2026-12-10T19:52:39.421044665Z
 req_type: Story
 relationships:
 - rel_type:
@@ -163,6 +163,13 @@ comments:
   created_at: 2026-12-10T19:49:16.265804792Z
   modified_at: 2026-12-10T19:49:16.265804792Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26183-d603-7041-9e4d-63b33b84a1fa
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:00 MST (claude-advisor-125, triage batch 2): Escalation moves to STORY-3502 (single owner). Re-slice STORY-3321 without it; TASK-4017 reopened and joins this re-slice.'
+  created_at: 2026-12-10T19:52:39.421044665Z
+  modified_at: 2026-12-10T19:52:39.421044665Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
