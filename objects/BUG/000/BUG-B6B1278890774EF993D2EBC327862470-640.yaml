@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T21:41:31.876540122Z
+modified_at: 2026-12-10T22:33:56.261336994Z
 req_type: Bug
 tags:
 - containment
@@ -37,6 +37,7 @@ tags:
 - deferred-comment:finding-hash:a3c440ba
 - deferred-comment:finding-hash:a4f2b542
 - deferred-comment:finding-hash:aaa7befb
+- deferred-comment:finding-hash:b44c6415
 - deferred-comment:finding-hash:bf46c292
 - deferred-comment:finding-hash:c671bfe2
 - deferred-comment:finding-hash:d038d031
@@ -1162,6 +1163,18 @@ comments:
   modified_at: 2026-12-10T21:23:39.966579233Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26217-7d25-7c71-afc4-a17b7fe4cc5f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b44c6415
+
+    from-review:PR-5680
+    Reviewed sha: 74ef0505acb9ce05b971b95a39fe37f9da5ca22d
+
+    The PR body was not updated for the fix commit 74ef0505acb. The round 1 ruling (advisor-125, 14:26) asked for the three must-fail mutants and the check that aida-core/templates/settings.json uses neither `args` nor `shell` to be pasted there. The body has none of them, and its gates section still names 5a86e775cac. By source reading each of the three new tests fails under its named mutant, and the template uses neither field, so only the record is missing. Add both, and the gate results at the new head.
+  created_at: 2026-12-10T22:33:56.261333131Z
+  modified_at: 2026-12-10T22:33:56.261333131Z
+  session_id: 01a262135be8
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
