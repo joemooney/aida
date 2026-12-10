@@ -16,12 +16,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T08:05:56.389961704Z
-modified_at: 2026-12-06T08:05:56.389961704Z
+modified_at: 2026-12-10T22:24:43.100845051Z
 req_type: Task
 tags:
 - from-implementer:BUG-2849
 - kind:deviation
 - severity:major
+comments:
+- id: 01a2620f-0cf5-7ae1-a920-dd31134bd603
+  author: joe
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REJECTED. Moot: the mirror is not on main (#5238 closed); a lost binding means a new node, see PR 5686.
+  created_at: 2026-12-10T22:24:43.100845051Z
+  modified_at: 2026-12-10T22:24:43.100845051Z
+  session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24a6e-0dda-7c52-8808-17cf1fcca9ef
   author: joe
