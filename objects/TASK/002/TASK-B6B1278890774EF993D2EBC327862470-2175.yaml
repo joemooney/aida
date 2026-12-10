@@ -13,12 +13,12 @@ description: |
   - [ ] With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
   - [ ] One sentence in the Docker documentation names the argument.
   - [ ] No address other than the public registry appears in the files.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-10T22:56:59.193651539Z
+modified_at: 2026-12-10T22:57:17.492468588Z
 req_type: Task
 tags:
 - ci
@@ -38,6 +38,15 @@ history:
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a2622c-deb4-7d50-ad1b-2d9f85c18eca
+  author: joe
+  timestamp: 2026-12-10T22:57:17.492459556Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
