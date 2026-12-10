@@ -8,11 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:11:39.875061128Z
-modified_at: 2026-12-10T11:44:13.986476972Z
+modified_at: 2026-12-10T11:50:17.467911408Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:01526b32
 - deferred-comment:finding-hash:88b266d5
+- deferred-comment:finding-hash:d2ad9405
 - from-advisor:TASK-4310
 - kind:bug
 - linked:TASK-4310
@@ -288,6 +289,18 @@ comments:
   modified_at: 2026-12-10T11:43:45.405207546Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25fca-367b-7dc3-a39b-f7e5119548de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2ad9405
+
+    from-review:TASK-4331
+    Reviewed sha: 008cbd8583a30995db7524faf7fc8b6e2b7afbcc
+
+    Deferred follow-up: the signed brief asks for an injected transition shown failing without the change. In aida-cli-lib/src/tests/story_1916_disk_emergency_tests.rs:1756 the by-path comparison switches device once and omits the old trailing device check; actual base fs_stats_with would reject that single switch. The test would also keep passing if the production adapter started re-resolving the path, since the simulated readers are supplied entirely by the test and the real-directory test never changes identity. Exercise the adapter seam with an away-and-back transition that passes the old device checks, and show the regression failing on the old behavior or a production-facing mutation.
+  created_at: 2026-12-10T11:50:17.467907292Z
+  modified_at: 2026-12-10T11:50:17.467907292Z
+  session_id: 01a25fc79112
 history:
 - id: 01a24cb4-b276-7b83-b7a2-d07114ac2836
   author: joe
