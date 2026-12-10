@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T15:12:58.713996119Z
+modified_at: 2026-12-10T15:48:24.093467265Z
 req_type: Bug
 tags:
 - containment
@@ -797,6 +797,15 @@ comments:
   modified_at: 2026-12-10T15:07:08.546557508Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260a4-359d-7722-83f3-5ba8cad78719
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1a17aece7cb (PR 5652 fix round r6). Acceptance evidence: the refusal rows /bin/bash x.sh, /usr/bin/env bash x.sh, /usr/bin/python3 x.py and /bin/sh -c 'sh x.sh' all refuse in bug_2911_grammar_refuses_every_other_form. The canonical-target check is tested by bug_2911_hook_resolving_to_an_interpreter_refuses_launch. The template forms stay green (bug_2911_grammar_accepts_template_forms_and_denies_canonical_scripts). Must-fail: restoring the old G1 branch turns the refusal test red on '/bin/bash x.sh'. Probes: (1) the grammar's in-root check is lexical against the iterated root, which is stricter than the caller's all-roots canonical check and therefore fail-safe; (4) '..' in a rooted path counts as outside, and an in-root symlink to an interpreter refuses through the canonical check. Residual risk: an out-of-root, no-argument program that is not on the interpreter list but reads a script from stdin (ksh, fish, lua, php, tclsh) is still accepted. Deferred per the ruling: finding 2 (IFS characters in an unquoted root). Gates: targeted bug_2911 tests ok (the only failure is the known bug_2381 sandbox test), fmt ok, ci-guards ok, story_1888/1728 ok, check-ci-fast exit 0.
+  created_at: 2026-12-10T15:48:24.093467265Z
+  modified_at: 2026-12-10T15:48:24.093467265Z
+  session_id: 01a260835889
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
