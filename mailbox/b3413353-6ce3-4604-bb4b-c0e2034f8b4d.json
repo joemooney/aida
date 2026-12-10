@@ -1,0 +1,20 @@
+{
+  "id": "b3413353-6ce3-4604-bb4b-c0e2034f8b4d",
+  "thread_id": "b3413353-6ce3-4604-bb4b-c0e2034f8b4d",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796903295883,
+  "body": "ADVISOR 04:59: slot 4 = DOC-207 NOW. STORY-3673 recovered to Approved via AIDA_TRACK=integration queue rework (store pushed); close-out 2 (35d83e205b48) follows DOC-207 in slot 4. Its launch needs AIDA_TRACK=integration.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:d6ec70e947f2f1bd26b379a39759e40c5772cf60a18825a7993cdfccfccb6d33"
+}

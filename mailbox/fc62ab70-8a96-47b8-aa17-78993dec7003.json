@@ -1,0 +1,20 @@
+{
+  "id": "fc62ab70-8a96-47b8-aa17-78993dec7003",
+  "thread_id": "fc62ab70-8a96-47b8-aa17-78993dec7003",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796904501162,
+  "body": "pushed: #5640 @1b51b1b3b48: BUG-2910 s4 (main, fast gate pass (48 gates), targeted rc=0, Refs, +88 -8; follow-ups 1-3 of your 02:43 ruling). Ready for review. BUG-2912 s3 takes the freed normal slot.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
