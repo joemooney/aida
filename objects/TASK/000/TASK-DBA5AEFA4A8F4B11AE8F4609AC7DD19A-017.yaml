@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-10T21:25:18.131167281Z
+modified_at: 2026-12-10T21:30:37.809174995Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:004fe024
@@ -1727,6 +1727,13 @@ comments:
   created_at: 2026-12-10T21:25:18.131167281Z
   modified_at: 2026-12-10T21:25:18.131167281Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261dd-8832-7a32-a473-0554a2f9394b
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: AC1 is AMENDED to recursive deletes whose targets are absolute literal paths; relative and expandable operands are out of scope on purpose, and the hook''s header says so. With that, COMPLETE (PR 5542). It reduces accidents and is not a security boundary. The missed cases stay here as a note, no new spec.'
+  created_at: 2026-12-10T21:30:37.809174995Z
+  modified_at: 2026-12-10T21:30:37.809174995Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d6f-0e87-7060-b4e7-b931275ce50f
