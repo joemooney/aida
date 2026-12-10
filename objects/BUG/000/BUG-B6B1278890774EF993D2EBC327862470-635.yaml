@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T00:02:20.111950473Z
+modified_at: 2026-12-10T00:07:47.268290959Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -564,6 +564,13 @@ comments:
   created_at: 2026-12-10T00:02:20.111946736Z
   modified_at: 2026-12-10T00:02:20.111946736Z
   session_id: 01a25d3f2651
+- id: 01a25d47-0e0a-73a0-bdf3-c035f9ef21f9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 17:11 MST (advisor): #5615 (s2) CR at 9022a99cf0e -> ONE fix round (final), codex, in place. Both p1s are regressions against main 21811bf5a9b and stay blocking. (1) After a malformed probe, a failed worker spawn or join drops the healthy chunk''s Finder rows from the partial report, losing findings: keep row ownership outside the worker, handle spawn and join failure, and test malformed probe + failed worker with all rows accounted for. (2) After a terminal runner error (quota), the wave loop still dispatches later waves: check challenger_blocked before each wave, leave unstarted rows unchallenged, and test malformed probe + terminal error + queued wave. Deferred (an improvement over main, not a regression): the absolute deadline through runner preparation; it goes as a follow-up note on AC1(a), and s2 stays Refs. Round +120 changed, PR cap 290. Light gate. Any p1 after this round closes #5615 with the branch kept.'
+  created_at: 2026-12-10T00:07:47.268290959Z
+  modified_at: 2026-12-10T00:07:47.268290959Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
