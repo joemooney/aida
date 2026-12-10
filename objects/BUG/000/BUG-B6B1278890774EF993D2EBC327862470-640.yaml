@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T17:39:11.431105783Z
+modified_at: 2026-12-10T17:39:14.646694132Z
 req_type: Bug
 tags:
 - containment
@@ -935,6 +935,24 @@ comments:
     If r3 cannot get a clean codex review, the PR closes with its branch kept and the spec is re-sliced. Vendor claude-opus-5-5; codex clean re-review after the push.
   created_at: 2026-12-10T17:38:59.650729096Z
   modified_at: 2026-12-10T17:38:59.650729096Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26109-af8b-7c13-a3d5-8d3337e822be
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5652):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 19d295d75869
+    Recorded: 2026-12-10T17:38:09.204573278+00:00
+    Findings:
+    1. aida-cli-lib/src/contained_boundary.rs:165–198 unconditionally reads the contents of both fixed settings files with read_to_string after separate filesystem checks. An oversized regular settings file that contributes no hook deny rules can exhaust launcher memory before the rule budget is evaluated. Separate path checks also do not guarantee the type or identity of the eventual open. Pinned main f4a013922895bf633431fcdf95dbbf1fde05663f only inventories metadata and does not consume the file body in the launcher. Require an explicit input cap, nonblocking open, regular-file and identity checks on the same handle used to read, and a refusal naming the file. Add boundary evidence that an oversized file is refused before its contents are buffered. Previous head 1a17aece7cb9e3fb6a6b84ee07594eaeb3e02e85: yes, identical production source.
+    2. aida-cli-lib/src/contained_boundary.rs:191–199 adds hook discovery from .claude/settings.local.json, but write_hooks at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:203–210 writes only .claude/settings.json. The existing local-settings test covers denying the config filename itself and leaves that file absent. Removing the local-settings read therefore leaves all BUG-2911 hook tests green and silently loses both hook-script denies for local-only declarations. Add a local-only launch fixture and assert the script gets both denies. Pinned main f4a013922895bf633431fcdf95dbbf1fde05663f has no hook extraction from either file. Previous head 1a17aece7cb9e3fb6a6b84ee07594eaeb3e02e85: yes, same reader and the same project-only fixture.
+    3. aida-cli-lib/src/contained_boundary.rs:226–231 claims both canonical and expressible lexical hook-script paths. The positive fixture at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:215–243 places every alias under the already-denied .claude/hooks directory and checks only the canonical files. Deleting denied.push(script) leaves the tests green. Add an expressible alias outside that pre-existing directory deny and assert both aliases' exact rules in both layers. Also cover the claimed canonical-only result for an existing unexpressible parent-directory spelling, which the PR description says is covered but the test inputs never use. Pinned main f4a013922895bf633431fcdf95dbbf1fde05663f has no per-script deny branch. Previous head 1a17aece7cb9e3fb6a6b84ee07594eaeb3e02e85: yes, identical production branch and positive fixture.
+    4. Deferred follow-up already recorded on BUG-2911: an unquoted project-directory expansion containing IFS whitespace can be split by the shell while hook_command_script treats it as one word. Reject whitespace in an unquoted expanded root or require quoting for that case. The existing advisor deferral applies.
+    5. Deferred follow-up for the signed grammar rule ‘Args must be literal and contain no /.’ At aida-cli-lib/src/contained_boundary.rs:299–312 an unquoted # at the start of an argument is accepted into a word, though it starts a comment for the hook shell. A rooted in-project script followed by an unquoted shell comment with no slash is accepted, although the comment is shell syntax outside the declared literal-argument grammar. Reject an unquoted comment introducer at a token boundary while retaining a quoted literal #. Pinned main performs no command parsing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T17:39:14.443580118Z
+  modified_at: 2026-12-10T17:39:14.443580118Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
