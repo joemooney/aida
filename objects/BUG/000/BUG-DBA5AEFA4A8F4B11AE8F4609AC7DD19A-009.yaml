@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T05:57:35.679531486Z
+modified_at: 2026-12-10T05:57:38.908681441Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2004,6 +2004,24 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 23:00 MST (claude-advisor) on the first review of #5625 at 8f7db30c367 (s7c, lane ended): ONE fix round, the only one (any p1 after it closes #5625, branch kept). Lease/grant release code, so it needs a clean review. Blocking (lost work): (1) the merge-only proof does not prove both parents are on the remote, (2) the late release boundary compares only HEAD. In-round: the modified-tree refusal and the publication-between-proof-and-teardown case, each with must-fail. Deferred follow-up: p3 reason text. Codex, same branch, +120, brief-BUG-2868-s7c-r2.md f462b8d4f433. s7a waits for this.'
   created_at: 2026-12-10T05:57:20.857692816Z
   modified_at: 2026-12-10T05:57:20.857692816Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e87-5b0f-7cb3-ac1f-fa5dc2a3abd1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5625):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8f7db30c367b
+    Recorded: 2026-12-10T05:52:15.489216925+00:00
+    Findings:
+    1. Prove that the merge is the sole commit missing from remote coverage. The signed rule admits a seat whose “only unpublished commit passes the merge-only proof.” Consider a clean automatic merge M of a parent P reachable from a host-local ref or the seat base pin only and a published parent Q, with no other ref containing M. The normal source-checkout shape is enough for this scenario. session_end.rs:1226–1236 uses ProbeFacts.unpushed, whose salvage-oriented count subtracts host-local commits and the base pin (seat_clone.rs:2268–2306). MERGE_ONLY_PROOF then subtracts both parents without proving their remote coverage (seat_clone.rs:1664–1668). The result is one counted commit and a passing tree proof, so the PR releases the lease and grant while P is also unpublished. Pinned main aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9 applies guard_remote_commits, whose remote coverage deliberately excludes host-local refs and the base pin, and retains the lease. Use that coverage boundary and establish that its exact missing set is M. Add an unpublished-parent refusal fixture with the clone, lease and grant preserved.
+    2. Revalidate the signed “only unpublished commit” condition at the late release boundary. A valid merge M can pass the initial proof, then gain an independent unpublished local branch after confirmation with HEAD still at M. session_end.rs:1724 skips the late remote check, and seat_clone.rs:6717 and :6772 compare only HEAD and return Kept even when the fresh probe finds additional unpublished work. The kept path then revokes the grant and unlinks the lease. Pinned main aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9 refuses that multi-commit state and retains ownership via its remote guard. Bind dirty, symbolic HEAD, refs and commit coverage to the release decision, and preserve the lease and grant on a changed or unreadable snapshot. Exercise the existing before-teardown pause with a late independent branch, plus dirty or detached state at the same HEAD.
+    3. Report the current reason for keeping the clone. If M is published after proof, RetainUnshipped deliberately keeps it anyway, but calls unshipped_reason even when the final facts are clean and fully covered (seat_clone.rs:6772–6777). The report at session_end.rs:2163–2164 and :2795 also says the automatic merge is unpushed. If the path instead disappears before destroy, its Unknown result is also treated as Kept and the same line announces that the clone was kept. Distinguish deliberately pinned, moved, missing and unverified outcomes. Write an advisory note describing the proved snapshot only when the retention outcome supports that statement.
+    4. Exercise the new recomputed-tree equality check independently under ADR-76. The lifecycle fixtures never supply a clean two-parent commit with both parents covered, a conflict-free recomputation and a modified committed tree. Removing the tree comparison at seat_clone.rs:1674 leaves every current fixture and every reported mutation satisfied, since the conflict fixture fails on merge-tree exit status. Add a modified-tree case that proves refusal and preservation of the lease and grant.
+    5. Cover the pinned RetainUnshipped path when publication lands between proof and teardown under ADR-76. The reported mutation switches to SalvageUnshipped while M is still unpublished. It does not detect removal of the new retain_expected conditions in seat_clone.rs:6694–6776 because facts.unshipped() is still true in the positive fixture. Stage publication during the end and assert that the clone, base pin and cargo target survive while ownership ends as intended.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T05:57:38.703239336Z
+  modified_at: 2026-12-10T05:57:38.703239336Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
