@@ -1,0 +1,39 @@
+id: 01a26186-aef5-7b01-b489-9b4cdf620e79
+spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-014
+agreed_id: SPIKE-718
+title: Probe the Claude Code cross-session socket wire format so STORY-2854 can decide on a Claude mail-wake adapter
+description: |
+  Parent: STORY-2854 (wake an idle Claude session when AIDA mail arrives). That story's sketch stopped because the wire format of Claude Code's cross-session socket is undocumented. mail_wake.rs has only Codex and Unsupported adapters.
+
+  ## Question
+  What exact bytes does a peer write to a Claude Code session socket to deliver a message, and what comes back? Is that format stable enough for AIDA to depend on?
+
+  ## Method
+  - On one machine, record one real cross-session send between two of the operator's own sessions: request, response, framing and any auth or nonce.
+  - Repeat across one Claude Code version bump if one becomes available.
+  - Do not inject messages into sessions you don't own. Do not ship code.
+
+  ## Output (posted on STORY-2854)
+  - The recorded format and its version dependence.
+  - A go or no-go for a Claude adapter.
+  - If go, the flush owner and a sketch outline.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T19:55:46.293898454Z
+modified_at: 2026-12-10T19:55:46.293898454Z
+req_type: Spike
+tags:
+- mail-wake
+- spike
+filed_at:
+  code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 251614e16d4
+  vendor: claude
+  session: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+human_only: true
