@@ -34,7 +34,7 @@ priority: High
 owner: agy-implementer-01
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T21:20:03.665088791Z
+modified_at: 2026-12-10T21:52:00.251835402Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2620,6 +2620,13 @@ comments:
     - Residual risks: deferred review findings 2-6 (00a2bb32, aee5ce13, deee94b6, ea937b6f, 1e447f6b) remain out of scope for this inspect/retain-only slice and must be resolved before any removal authority is added; historical commit 4aad7c171e2 keeps its original subject due to the operator no-force-push directive.
   created_at: 2026-12-10T21:20:03.665088791Z
   modified_at: 2026-12-10T21:20:03.665088791Z
+- id: 01a261f1-18fb-7323-9a60-6d1d7aeb4c6e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-s7a-merge-gc` at head `c1f4dafb2f30fd4cc839bc406090f4934c4da3f7`.'
+  created_at: 2026-12-10T21:52:00.251830460Z
+  modified_at: 2026-12-10T21:52:00.251830460Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
