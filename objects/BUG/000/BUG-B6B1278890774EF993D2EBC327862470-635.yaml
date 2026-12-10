@@ -21,6 +21,7 @@ modified_at: 2026-12-10T17:27:59.119259353Z
 req_type: Bug
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:031b4c1b
 - deferred-comment:finding-hash:0c015d7d
 - deferred-comment:finding-hash:12c5dfeb
 - deferred-comment:finding-hash:167ec257
@@ -41,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
 - deferred-comment:finding-hash:812940c5
+- deferred-comment:finding-hash:8b35c619
 - deferred-comment:finding-hash:9a811021
 - deferred-comment:finding-hash:bc45d74e
 - deferred-comment:finding-hash:c52d25b1
@@ -1023,6 +1025,30 @@ comments:
   modified_at: 2026-12-10T17:18:19.803955172Z
   session_id: 01a260af0df2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a260fb-d69e-74e2-9fc5-0326aa56433c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b35c619
+
+    from-review:PR-5664
+    Reviewed sha: b56c732a66512d8960a2a2b87440cc66d8924473
+
+    BUG-2904 s3a' follow-up: review_finder_bundle.rs redact() uses only RunnerCall::redact_credentials_in_env (env *_TOKEN/_KEY/... values). It omits the per-call extra secrets that redact_credentials_with (review_runner.rs ~349) also strips, for example a keyring-staged OAuth token. A confined runner that echoes such a token into a finding would leave it in the .finder.json. This is not a regression: the sibling auto-saved SARIF holds the same finding text with no redaction at all, on main and in this PR, so the bundle is strictly more redacted than the file beside it (advisor 12-09 15:34: same material as the SARIF). Hardening: carry the staged-secret list out of the runner, or redact the SARIF and bundle with the same full set.
+  created_at: 2026-12-10T17:24:06.942647388Z
+  modified_at: 2026-12-10T17:24:06.942647388Z
+  session_id: 01a260f95b72
+- id: 01a260fb-d71f-79f1-843b-711da97b4c7b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:031b4c1b
+
+    from-review:PR-5664
+    Reviewed sha: b56c732a66512d8960a2a2b87440cc66d8924473
+
+    BUG-2904 s3a' follow-up (test robustness, review_prepare.rs tests): bug2904_finder_bundle_redacted_exact_exclude_and_warn_only makes the save fail by chmod 0444 on .git/info/exclude. As root (some container lanes), the append still succeeds, the bundle is written, and the broken=true arm fails with bundles.len()==1. Use a failure that does not depend on file permissions (for example, pre-create the .finder.json leaf, or make info/exclude a directory).
+  created_at: 2026-12-10T17:24:07.071057466Z
+  modified_at: 2026-12-10T17:24:07.071057466Z
+  session_id: 01a260f95b72
 - id: 01a260fd-ef0b-7c63-99d2-00678a2b03ce
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2904-s3a2-finder-bundle` at head `b56c732a66512d8960a2a2b87440cc66d8924473`.'
