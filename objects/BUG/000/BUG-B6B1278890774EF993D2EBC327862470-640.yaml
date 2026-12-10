@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T16:11:14.697349689Z
+modified_at: 2026-12-10T16:11:17.910119200Z
 req_type: Bug
 tags:
 - containment
@@ -831,6 +831,21 @@ comments:
   created_at: 2026-12-10T16:07:16.025097728Z
   modified_at: 2026-12-10T16:07:16.025097728Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260b9-2b4b-7ff0-9df7-4e1c0585fd59
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5652):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1a17aece7cb9
+    Recorded: 2026-12-10T15:48:47.719993311+00:00
+    Findings:
+    1. mutation-kill gap in containment code (aida-cli-lib/src/contained_boundary.rs, claude_config_deny_paths, the new `anyhow::ensure!(!interpreter_name(&name) && (!args || inside(resolved)), ...)` added by 4e4d02f7d2c). The only test of this resolved-program refusal, bug_2911_hook_resolving_to_an_interpreter_refuses_launch, symlinks .claude/hooks/run.sh -> /usr/bin/env and passes arguments, so BOTH halves of the conjunction fail at once: env is an interpreter name AND it is outside every root with arguments. Deleting either `!interpreter_name(&name)` or `(!args || inside(resolved))` alone leaves the test green, so neither new refusal is proven. Concrete unproven scenarios: (a) an in-root hook symlinked to an interpreter with NO arguments (e.g. run.sh -> /usr/bin/python3, which then reads the hook's stdin as code) must refuse; (b) an in-root hook symlinked to a non-interpreter program outside the roots WITH arguments (e.g. run.sh -> /usr/local/bin/tool, command `$CLAUDE_PROJECT_DIR/.claude/hooks/run.sh x`) must refuse. Fix: split the test (or add cases) so each condition is the sole reason for a refusal, with a must-fail per condition. Introduced by this PR (main 72a4eee9 has no such check); ADR-76 untested refusal path in containment code.
+    2. Unquoted $CLAUDE_PROJECT_DIR is parsed as one word, but the shell word-splits (and IFS-splits) an unquoted expansion: with a project directory containing whitespace, `$CLAUDE_PROJECT_DIR/x.sh` runs a different program (the prefix before the space) than the one hook_command_script returns and denies (aida-cli-lib/src/contained_boundary.rs hook_command_script, placeholder substitution). Not seat-exploitable today (the split-off prefix lies outside every write root, AIDA worktree paths contain no spaces, and main denies no hook scripts at all), so it is not worse than main; follow-up: refuse an unquoted placeholder when the root contains IFS whitespace.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T16:11:17.707706274Z
+  modified_at: 2026-12-10T16:11:17.707706274Z
+  session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
