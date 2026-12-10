@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
 
   Diagnostic head availability (pr_train.rs LiveChecks::fetch_head, diagnostic branch): in watchdog diagnosis mode fetch_head only rev-parses the expected head in the main worktree and never fetches. If the PR head was never fetched into the primary, the per-PR diagnosis reads 'observed head <sha> unavailable locally' rather than the real train refusal. This is explicit, not silent, but it weakens AC2's value in exactly the case where heads arrive only on the forge. Follow-up: perform a read-only fetch of the exact SHA into a scratch ref (or report the probe as unverifiable rather than as a refusal), and measure it against a live forge.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T10:05:03.466520818Z
-modified_at: 2026-12-10T22:01:03.480809425Z
+modified_at: 2026-12-10T22:01:05.816440604Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -37,6 +37,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a261f9-6c18-71d0-91dc-c5a9e9514490
+  author: joe
+  timestamp: 2026-12-10T22:01:05.816432536Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
   branch: pr-4931
