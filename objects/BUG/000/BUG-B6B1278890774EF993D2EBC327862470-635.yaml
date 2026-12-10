@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T13:37:43.061900624Z
+modified_at: 2026-12-10T14:14:57.713710587Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -966,6 +966,13 @@ comments:
   created_at: 2026-12-10T13:37:43.061897849Z
   modified_at: 2026-12-10T13:37:43.061897849Z
   session_id: 01a25fded237
+- id: 01a2604e-aa77-74a3-b689-9d3adf082c23
+  author: joe
+  content: 'LANDED 2026-12-10 07:14 MST: #5648 (s2f, Refs) merged to main as 1cf853c06c8 after an approving Claude review at 3eaacbbe57ea and green full run 48559345817 (store-writers.toml overlap with #5647 checked: disjoint hunks).'
+  created_at: 2026-12-10T14:14:57.713710587Z
+  modified_at: 2026-12-10T14:14:57.713710587Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
