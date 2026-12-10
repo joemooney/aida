@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-07T21:25:41.384586277Z
+modified_at: 2026-12-10T19:49:19.478496574Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5b5cc7da
@@ -131,6 +131,13 @@ comments:
   modified_at: 2026-12-07T21:25:41.384586277Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26180-c8bc-7aa2-a7bc-39be362d9251
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: AC1 mostly on main (throughput-guard). Remaining slices never filed: timeout routing of read PRs, init/doctor seeding of throughput + landing-drought jobs, product route, operator escalation (shared with STORY-3321). Unblocks: file those slices (product/advisor).'
+  created_at: 2026-12-10T19:49:19.478496574Z
+  modified_at: 2026-12-10T19:49:19.478496574Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2478a-b814-71b0-9bc1-5d4282ae18e3
   author: joe
