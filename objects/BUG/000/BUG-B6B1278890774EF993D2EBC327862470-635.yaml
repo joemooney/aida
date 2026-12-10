@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T04:37:33.243649470Z
+modified_at: 2026-12-10T04:37:36.439088348Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -704,6 +704,25 @@ comments:
   content: 'ADVISOR RULING 2026-12-09 21:40 MST (claude-advisor) on the first review of #5622 at d537a10ca33 (s3a): ONE fix round, the only one (any p1 after it closes #5622, branch kept). Blocking: (1) ratchet red from current_exe() in the fixture; (2) bundle save failure masks the review outcome/exit 4 and the PR comment; make it a warning; (3) an ignored *.sarif leaves .finder.json untracked; check both paths. In-round: nlink refusal fixture with must-fail. Deferred follow-ups: nested provenance deny_unknown_fields; non-empty batch/stream fixtures. Codex, same branch, +80, brief-BUG-2904-s3a-r2.md 24ce4ceef716. The s2-shrink ruling is recorded separately once this lane ends.'
   created_at: 2026-12-10T04:37:18.811370022Z
   modified_at: 2026-12-10T04:37:18.811370022Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25e3e-1367-7b90-9171-9d3502651e83
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5622):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d537a10ca339
+    Recorded: 2026-12-10T04:32:30.530086035+00:00
+    Findings:
+    1. BUG-2904 — Fix the exact-head FAST ratchet failure at review_finder_bundle.rs:148. CI (fast compile), Ratchet set, failed because the new watchdog fixture calls std::env::current_exe(). The unchanged pinned-base 21811bf5a9b5 guard scans inline tests along with production code and expects zero raw lookups in this module. Use the existing test executable resolution pattern and retain the bounded child watchdog. Evidence: https://github.com/joemooney/aida/actions/runs/48471733125/job/148897424575.
+    2. BUG-2904 — Keep automatic Finder archive failures from replacing the review outcome at review_prepare.rs:1485–1490 and review_finder_bundle.rs:70–95. A large review can return valid batch responses within the 4 MiB per-call cap and exceed the 16 MiB aggregate cap, including through extra JSON escaping. After SARIF succeeds, save(...)? aborts before requested PR comment publication and masks the ordinary success result or the typed partial-review exit 4. Pinned base 21811bf5a9b5 publishes the comment and reaches the review gates for the same input. Report that the optional bundle could not be saved, preserve the existing review outcome, and cover overflow and bundle write failure.
+    3. BUG-2904 — Apply automatic archive Git-ignore handling to the Finder bundle at review_prepare.rs:1443–1453 and :1485–1489. With an existing *.sarif ignore rule, the current check returns early because the SARIF is ignored, and the new sibling .finder.json becomes a visible untracked file containing raw Finder stdout. Pinned base 21811bf5a9b5 leaves the checkout free of untracked review artifacts for this configuration. Check both paths before publication, retaining the existing warning for a re-included archive. Add a regression using an extension-specific ignore rule.
+    4. BUG-2904 — Cover the new hard-link confinement refusal at review_finder_bundle.rs:106–108. The fixture at :142–203 exercises symlinks and a FIFO but never exercises a regular file with multiple links. Removing the nlink check leaves the supplied fixture green. Pinned base 21811bf5a9b5 has no Finder bundle importer. Add a refusal fixture that distinguishes a valid, singly linked bundle from the same bundle with a second link.
+    5. Deferred follow-up — BUG-2904 s3a trust item 2 specifies 'serde_json::from_slice with deny_unknown_fields'. At review_finder_bundle.rs:25–33 and :114, the nested finder value is deserialized as the permissive FinderProvenance from review_prepare.rs:343–349. A v1 bundle with finder containing an extra member is accepted and the extra member is dropped. Close the Finder bundle's nested provenance schema and add a nested unknown-field refusal check.
+    6. Deferred follow-up — Exercise the new loader's batch and stream validation at review_finder_bundle.rs:117–136 with nonempty data. The checked-in round trip always sets count to zero and outputs to an empty array. Add representative primary and secondary output, a missing or duplicate batch index, a stream over STDOUT_CAP but under the total cap, and mismatches for the binding fields currently covered by inspection only.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T04:37:36.231431404Z
+  modified_at: 2026-12-10T04:37:36.231431404Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
