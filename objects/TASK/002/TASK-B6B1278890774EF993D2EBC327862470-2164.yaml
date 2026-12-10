@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T01:26:09.458779383Z
+modified_at: 2026-12-10T01:27:50.029117724Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -1687,6 +1687,13 @@ comments:
   created_at: 2026-12-10T01:26:09.458775788Z
   modified_at: 2026-12-10T01:26:09.458775788Z
   session_id: 01a25d8b89e2
+- id: 01a25d90-56cd-7523-b9de-47953f2f7b62
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 18:32 MST (advisor): closing #5613 (S1b) with its branch kept, as ruled 16:24 (r2 was final). The r2 review at 544797f1270 still finds 2 regressions against main 21811bf5a9b, both caused by the NEW forced --file on the post-landing pull: (1) an authority bypass, because a symlinked .aida-store canonicalizes to another project''s store and pull derives that project''s code root, which is then pulled unverified; (2) it overrides an explicit AIDA_STORE, so the pull writes the real configured store. The PR also grew to 690 lines against the 600 cap. RE-SLICE (the product seat plans it; each slice at most 250 lines, fresh from main, reusing the #5613 branch as reference): S1b-1 admission preflight rows plus the BUG-2750 single budget (r2 item 3) plus the legacy-preview fix (item 4). S1b-2 the burndown residual single-store rule (item 2). S1b-3 the post-landing and reconcile roots (item 1). S1b-3 must NOT change how the post-landing pull chooses its store: keep main''s plain pull and its discovery (AIDA_STORE first), and verify THAT effective store and its code root, or refuse before landing. Defer the timeout-text p3 to S1b-1. A sketch is needed for S1b-3 only; S1b-1 and S1b-2 are subsets of signed work.'
+  created_at: 2026-12-10T01:27:50.029117724Z
+  modified_at: 2026-12-10T01:27:50.029117724Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
