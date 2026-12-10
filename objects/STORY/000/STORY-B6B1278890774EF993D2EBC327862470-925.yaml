@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:17:44.419379646Z
+modified_at: 2026-12-10T07:32:36.954684121Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -229,6 +229,22 @@ comments:
   modified_at: 2026-12-10T07:07:31.648044853Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ede-4f2d-7670-87fb-b5357dbb16c9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 0e4d5122a51c8df4fa1779f0499b25e4ec51a5a8, its merge-base diff against origin/main, and the pending round-two tree (launcher snapshot 3652d4dc9c4c4b7da7321059d08ad08f64ac7f4a).
+
+    - AC1 [evidence: behavioral-test] review_ui.rs validates the exact decoded spelling on load and revalidation. The fixture distinguishes the files with and without a trailing space, refuses a trailing encoded newline, and exercises encoded traversal, exclusions, symlinks, and a hidden move.
+    - AC2 [evidence: behavioral-test] review_workbench.html selects the primary finding before a cold summary resolves. The Python-driven JS regression clicks Full PR Diff and then Files Changed with both summary requests delayed. It reproduces the failure on 33604a4b409 and passes on the pending tree. The harness also exercises chip scrolling after render, editor fallback, and clean skips with Node absent.
+    - AC3 [evidence: behavioral-test] the Rust test compares the complete exported relatedLocations array with the source. The review_ui run on the frozen tree returned test result: ok. 24 passed; 0 failed.
+
+    Probed exact path matching across parser, diff request and editor URI, encoded whitespace and controls, empty and multiple locations, and pending navigation. The source review found no further behavioral defect. Independent review is still required after host publication.
+  created_at: 2026-12-10T07:32:36.954684121Z
+  modified_at: 2026-12-10T07:32:36.954684121Z
+  session_id: 01a25ed07485
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
