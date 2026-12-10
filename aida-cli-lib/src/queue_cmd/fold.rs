@@ -49,7 +49,7 @@ pub(crate) fn validate(
             Ok(Some(i)) => &store.requirements[i],
             _ => bail!("--fold: {raw} is not a known spec"),
         };
-        let (stored, shown) = (req.display_id(), req.friendly_id());
+        let (stored, shown) = (req.display_id(), req.friendly_id()); // canonical-id: stored on the lease
         if req.id == lead.id {
             bail!("--fold: {shown} is the lease spec itself");
         }
