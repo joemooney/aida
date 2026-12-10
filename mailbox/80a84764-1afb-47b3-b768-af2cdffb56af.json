@@ -1,0 +1,18 @@
+{
+  "id": "80a84764-1afb-47b3-b768-af2cdffb56af",
+  "thread_id": "80a84764-1afb-47b3-b768-af2cdffb56af",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796929877622,
+  "body": "This run did not read every open change.\n\n- [STUCK-MERGE] #5669 is approved at 649f04dd and has not landed for 25 min (approved at 649f04ddc941)\n  -> land #5669 (the reconciler shows STALE-CI-BASE: wait)\n- [STUCK-REWORK] #5667 has changes requested at 74570388 (round 1) and no lane or session on it for 38 min\n  -> route rework of #5667 to a lane\n\n2 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
