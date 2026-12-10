@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T11:10:48.581628927Z
+modified_at: 2026-12-10T13:26:28.089326875Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -2166,6 +2166,25 @@ comments:
   modified_at: 2026-12-10T07:33:24.472417041Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26022-43f9-7591-a077-39b79076e0ac
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ac7286684929124ec722027e9ae798bce706dcbf (s7c v2, branch bug-2868-s7c-v2).
+
+    D1 [evidence: behavioral-test] fresh_origin_heads (seat_clone.rs) wraps origin_head_oids (ls-remote --heads, refs/heads only); empty/failed/capped = Err. No refs/remotes read for coverage. stale-parent and no-origin cases refuse.
+    D2 [evidence: behavioral-test] MERGE_ONLY_PROOF takes the fresh OIDs; adds status -z (untracked all, submodules none, host marker excluded), cat-file present filter, missing = rev-list HEAD <non-remote tips> --not <present>; snapshot hash covers symbolic HEAD, HEAD, status, non-remote refs. Output cap 512 bytes, so a long missing list fails closed.
+    D3 [evidence: behavioral-test] check_merge_only: read -> pause -> one proof -> compare; used at the initial decision, before teardown and at FINAL (moved after the retention bail, before the punt append/activity merge).
+    D4 [evidence: behavioral-test] Every refusal case asserts the clone, base pin, cargo target, lease and unrevoked grant are kept and no note is written (17 cases).
+    D5 [evidence: behavioral-test] Note has published = true|false from the final check; the Published line names the merge. The published case asserts published = true.
+    Must-fails: MF1-MF10 each one source mutation, each killed by the listed case (stale-parent, forced-during-end, no-origin, edit-during-read x2, ref-during-read, detached, modified-tree, stale-parent, published). Case order was arranged so the listed case is the first to fail.
+    Deep pass: multiplicity of missing (0/1/N) handled by the match; rev-list errors (tag of tree, bad object) exit non-zero under set -e = refusal; cat-file pipeline failure only shrinks present (fail closed); NUL bytes in status only matter for emptiness.
+    Residual: window between the final read and the release (accepted by signoff Fork A); the clone is always kept. Initial check adds one ls-remote (<=15 s) to clean clone ends with unpushed > 0. Diff is 330 lines, over the 220 cap (reference base was already 229); nothing dropped.
+    Gates: targeted lib run green for bug_2868 (9 sandbox-only failures elsewhere: 6 bash trap tests under bwrap, 3 cwd/EROFS bwrap fixtures; 2 of the 3 pass on rerun, task_2053_bwrap_probe is the known EROFS cause); aida-ci-guards 56/56; gate-path + command-registry ok; fmt ok; check-ci-fast rc=0 (48 gates).
+  created_at: 2026-12-10T13:26:28.089326875Z
+  modified_at: 2026-12-10T13:26:28.089326875Z
+  session_id: 01a25fa5d9ae
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
