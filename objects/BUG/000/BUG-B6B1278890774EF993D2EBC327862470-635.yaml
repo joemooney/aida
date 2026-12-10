@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T06:43:14.556726735Z
+modified_at: 2026-12-10T06:58:19.596439944Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -731,13 +731,17 @@ comments:
     ## Implementer self-review
     Reviewed HEAD: ee479d12c0a, its merge-base diff against origin/main, and the native worktree changes intended for the host commit.
 
-    AC2 (s3a archive slice): [evidence: behavioral-test] The bounded Finder bundle watchdog uses the running test's executable argument. Its fixture loads the singly linked bundle, creates a second link, and requires the loader's hard-link refusal. The archive regression drives a mock GitLab PR review with a tracked *.sarif rule. A competing bundle leaf must preserve exit 4 and the comment; three valid sub-4 MiB responses whose escaped archive exceeds 16 MiB must preserve exit 0 and the comment. The regression checks the warnings and the untracked-file list.
+    AC2 (s3a archive slice): [evidence: behavioral-test] The five-second Finder bundle watchdog resolves the executable from the test's argv. The loader fixture accepts a singly linked bundle and requires the hard-link refusal once a second link exists. Removing only the nlink check made that fixture fail because the multiply linked bundle loaded successfully (lane job j20261210T065212643-4-0, rc=101). The check is restored.
 
-    Deep-pass: SARIF and Finder targets share the same stem and local exclude policy. The bundle's independent ignore check keeps a failure in that optional check from masking the review. Empty captures skip the sidecar; over-cap or colliding writes warn before the existing comment and exit gates. Both existing Rust guard groups and the strengthened loader fixture passed in the first lane snapshot. That snapshot exposed a stale PR-head fixture, corrected in the final worktree. Formatting, ratchet selection (388 tests), and seven structural guard tests passed. The final Rust snapshot, CI guard retry, FAST gate, and hard-link mutation validation remain publication checks.
+    AC2 (automatic archive regression): [evidence: behavioral-test] The mock GitLab review uses a tracked *.sarif rule. A competing bundle leaf preserves exit 4 and the comment. Three valid sub-4 MiB responses whose escaped archive exceeds 16 MiB preserve exit 0 and the comment. The regression checks for both warnings and for a clean untracked-file list under the archive directory.
+
+    Deep-pass: The SARIF and Finder targets use the same archive stem and local exclude policy. The Finder ignore check is inside the optional archive error path. Empty captures skip the sidecar, oversized archives and write collisions warn before the existing comment and exit gates, and the existing no-overwrite and re-inclusion checks still apply.
+
+    Validation on the final worktree: 83 targeted Rust tests passed (including both guard modules), 56 CI guard tests passed, and check-ci-fast passed 48 gates. Formatting, the 388-test ratchet manifest, seven structural guard tests, and the writer inventory passed. The separate restored hard-link confirmation run follows the expected mutation failure.
 
     Deferred by the advisor: nested provenance strictness and nonempty loader batch/stream fixtures. Challenger-only resume remains outside s3a.
   created_at: 2026-12-10T06:43:14.556726735Z
-  modified_at: 2026-12-10T06:43:14.556726735Z
+  modified_at: 2026-12-10T06:58:19.596439897Z
   session_id: 01a25e97c91f
   harness_version: codex-cli 0.167.0
 history:
@@ -837,6 +841,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ebe-eed4-7b61-b1b8-0c34e87bca36
+  author: dirtlab
+  timestamp: 2026-12-10T06:58:21.012334365Z
+  session_id: 01a25e97c91f
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
   branch: main
