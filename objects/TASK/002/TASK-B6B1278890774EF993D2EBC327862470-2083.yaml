@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-10T21:24:45.563069199Z
+modified_at: 2026-12-10T21:31:17.310592676Z
 req_type: Task
 tags:
 - strict
@@ -359,6 +359,13 @@ comments:
   created_at: 2026-12-10T21:24:45.563069199Z
   modified_at: 2026-12-10T21:24:45.563069199Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-22a7-7c71-bc3a-96dc45886227
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: YES. Limited to AC2 and AC3: one resolver for the gate branch, used by both train --check and the live train. Cap 130 lines. If the gate branch or its config cannot be read, both must give the same not-eligible answer. ''A live recheck ejects a member on an unreadable config'' becomes its own Draft spec.'
+  created_at: 2026-12-10T21:31:17.310592676Z
+  modified_at: 2026-12-10T21:31:17.310592676Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
