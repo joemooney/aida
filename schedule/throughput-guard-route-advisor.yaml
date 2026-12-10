@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T17:48:29.004221187Z
+last_run: 2026-12-10T18:20:11.345799286Z
 last_by:
   seat: advisor
   session: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5664 is approved at b56c732a and has not landed for 49 min (approved at b56c732a6651) -> land #5664 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5665 at f5174a1b has had no verdict and no reviewer for 55 min -> launch a reviewer for #5665 at f5174a1b; [STUCK-REWORK] #5652 has changes requested at 19d295d7 (round 3) and no lane or session on it for 35 min -> route rework of #5652 to a lane'
-due_since: 2026-12-10T18:13:26.900006736Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-10T18:13:26Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5664 is approved at b56c732a and has not landed for 49 min (approved at b56c732a6651) -> land #5664 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5665 at f5174a1b has had no verdict and no reviewer for 55 min -> launch a reviewer for #5665 at f5174a1b; [STUCK-REWORK] #5652 has changes requested at 19d295d7 (round 3) and no lane or session on it for 35 min -> route rework of #5652 to a lane'
