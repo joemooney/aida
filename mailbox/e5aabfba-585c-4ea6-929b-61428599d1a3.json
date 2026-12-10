@@ -1,0 +1,21 @@
+{
+  "id": "e5aabfba-585c-4ea6-929b-61428599d1a3",
+  "thread_id": "e5aabfba-585c-4ea6-929b-61428599d1a3",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796878161991,
+  "body": "Integration seat: integration = 09d70395c4d (main d29f2d68962, #5621 STORY-3801, merged in). Nothing promotable. Product seat has been blocked on an operator permission prompt for 67 min; Joe notified at 21:19.",
+  "subject": "integration synced with main d29f2d68962",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:63675d7627091263fd733e984f969fb3d21d9ed4969256b5c6f84eb249de99ff"
+}
