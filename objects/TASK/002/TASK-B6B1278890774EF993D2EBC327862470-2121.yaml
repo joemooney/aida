@@ -14,12 +14,12 @@ description: |
   - CLI help snapshot unchanged (no new flag).
 
   Size estimate: ~220 lines. Depends on: none. Vendor: codex.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-10T22:32:11.248937093Z
+modified_at: 2026-12-10T22:32:23.189542354Z
 req_type: Task
 tags:
 - decomposed
@@ -74,6 +74,15 @@ history:
       - CLI help snapshot unchanged (no new flag).
 
       Size estimate: ~220 lines. Depends on: none. Vendor: codex.
+- id: 01a26216-1195-7633-8873-25fca93c5b57
+  author: joe
+  timestamp: 2026-12-10T22:32:23.189533766Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
