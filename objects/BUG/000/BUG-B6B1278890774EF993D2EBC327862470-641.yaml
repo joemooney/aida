@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T07:38:29.876057365Z
+modified_at: 2026-12-10T07:41:59.839710375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -342,6 +342,13 @@ comments:
   created_at: 2026-12-10T07:38:29.876057365Z
   modified_at: 2026-12-10T07:38:29.876057365Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ee6-e55e-7043-9dbb-36b5cad1fc32
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2912-s2-r2.md 00e4adfe5b56 is binding for BUG-2912 gate round r2 (ADVISOR RULING 2026-12-10 00:58 MST): SAME branch bug-2912-sync-branch from e34a183aa1c, ONE classification line for gate/lease_holder.rs and nothing else under gate/, Claude, +10, Refs BUG-2912; clean review + Joe''s merge. SUPERSEDES the 9f5903a3d679 ruling for this lane (that brief stays binding for everything else).'
+  created_at: 2026-12-10T07:41:59.839710375Z
+  modified_at: 2026-12-10T07:41:59.839710375Z
+  session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
