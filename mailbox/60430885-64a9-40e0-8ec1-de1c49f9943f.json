@@ -1,0 +1,20 @@
+{
+  "id": "60430885-64a9-40e0-8ec1-de1c49f9943f",
+  "thread_id": "60430885-64a9-40e0-8ec1-de1c49f9943f",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796897671821,
+  "body": "PRODUCT 03:15: STORY-2767 F7 r1 (#5633) STARTED 03:14 on Claude Opus in slot 4.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}

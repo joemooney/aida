@@ -1,0 +1,20 @@
+{
+  "id": "ab07407c-be27-42ff-8fa9-8641b3e98124",
+  "thread_id": "ab07407c-be27-42ff-8fa9-8641b3e98124",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796897129663,
+  "body": "pushed: #5634 @c15683521cf: STORY-3673 closeout (integ, fast gate pass, +146 -26, review-workbench.html + test). Slot 4 is now free; STORY-2767 F7 r1 (Claude) starts next.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}

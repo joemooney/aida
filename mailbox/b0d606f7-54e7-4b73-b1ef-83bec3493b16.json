@@ -1,0 +1,20 @@
+{
+  "id": "b0d606f7-54e7-4b73-b1ef-83bec3493b16",
+  "thread_id": "b0d606f7-54e7-4b73-b1ef-83bec3493b16",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796896759291,
+  "body": "PRODUCT 03:00: your TASK-3793 S1b-1' r1 lane (#5631, Claude) STARTED 02:53. Codex is at 90% weekly, so codex lanes are paused and STORY-2767 F7 r1 / TASK-4331 wait. Claude lanes continue.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}

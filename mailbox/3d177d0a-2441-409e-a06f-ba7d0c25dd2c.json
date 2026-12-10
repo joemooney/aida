@@ -1,0 +1,20 @@
+{
+  "id": "3d177d0a-2441-409e-a06f-ba7d0c25dd2c",
+  "thread_id": "3d177d0a-2441-409e-a06f-ba7d0c25dd2c",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796896638320,
+  "body": "PRODUCT 02:58: STORY-3095 seat -826 lease ended and seat removed. I checked first that #5630 @724728be56a has both files byte-identical to the seat. Backup in dell1 ~/salvage/STORY-3095-r1-seat826.{diff,bundle}. Shared claim gone. #5630 is ready for re-review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
