@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-09T23:55:24.324036232Z
+modified_at: 2026-12-10T00:35:39.835788794Z
 req_type: Bug
 tags:
 - containment
@@ -524,6 +524,19 @@ comments:
   created_at: 2026-12-09T23:55:24.324032931Z
   modified_at: 2026-12-09T23:55:24.324032931Z
   session_id: 01a25d3962b7
+- id: 01a25d60-92bb-7ca2-9cc6-3d66350a9a08
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 755453556a3 (PR 5610, round 3, Refs slice 1).
+    Acceptance evidence: F2 directory operands are skipped (contained_boundary.rs claude_config_deny_paths is_dir check), with the fixture bug_2911_project_dir_data_argument_is_not_denied. F1 denies the canonical spelling first, adds the alias only when representable and refuses only when neither is, with the fixture bug_2911_unexpressible_alias_denied_by_canonical_target. F4: the FIFO test runs under a 30s recv_timeout watchdog, and 7 per-mutant must-fails are in the PR body (M1 fixed, M2 config real, M3 canonical, M4 alias, M5 dir skip, M6 O_NONBLOCK gives a bounded 30s Timeout, M7 alias-only refusal). Each failed its named tests and was restored.
+    Probes: (1) under_root uses both the lexical and canonical roots, as before. (3) multiplicity: when lexical == real, the duplicate is deduplicated by push. (4) a missing '..' hook still refuses (existing test). (5) no deny was weakened, beyond the directory skip the ruling required; no test was removed or weakened.
+    Gates: bug_2911 9/9 ok; fmt ok; make check-ci-fast exit 0 (48 gates); aida-ci-guards 56 ok; story_1888, story_1728 and bug_2911: 89 ok.
+    Residual risks: skipping a directory operand means a hook that executes a directory-shaped path is not denied (not executable as a program). The identity race (slice 3), the closed grammar and missing-leaf resolution (slice 2), and script content and statusLine/MCP dependencies (STORY-HOME-1010) are deferred.
+  created_at: 2026-12-10T00:35:39.835788794Z
+  modified_at: 2026-12-10T00:35:39.835788794Z
+  session_id: 01a25d1aff54
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
