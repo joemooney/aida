@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ffd614dbc31b0e08ec74797f1cd764cdca2c8fe3
 
   TASK-4014.AC1/AC2 — The rendered-guidance regression at aida-cli-lib/src/review_blocking.rs:329 passes if the changed-code requirement or own-claim exception is deleted. Its AC1 assertion stops before the changed-code condition, and its AC2 assertion stops before the own-claim exception. Assert those clauses so template churn cannot silently remove either operative condition.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T14:36:22.947481914Z
-modified_at: 2026-12-10T22:00:25.263302622Z
+modified_at: 2026-12-10T22:00:27.570666259Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a261f8-d6b2-7a53-b455-6c39fd57ec32
+  author: joe
+  timestamp: 2026-12-10T22:00:27.570653485Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: ffd614dbc31b0e08ec74797f1cd764cdca2c8fe3
   branch: pr-5043
