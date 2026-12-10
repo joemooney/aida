@@ -20,12 +20,12 @@ description: |
   6. Tests drive `tick` through partial, complete, partial, and through a role count that falls and rises.
 
   Suggested slices: 1 to 4 and 6 together, then 5. Related: BUG-2892 (read receipts with a partial view).
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-10T14:29:11.537882736Z
+modified_at: 2026-12-10T14:32:59.631617006Z
 req_type: Bug
 tags:
 - codex
@@ -782,6 +782,19 @@ history:
   author: joe
   timestamp: 2026-12-10T13:54:54.063446841Z
   changes: []
+- id: 01a2605f-2be5-7333-9843-cca2dc043eb2
+  author: aida-auto-bump
+  timestamp: 2026-12-10T14:32:59.621371341Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2605f-2bef-71a2-aacc-30a64bbaf161
+  timestamp: 2026-12-10T14:32:59.631613789Z
+  agent: aida
+  commit_sha: 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1
+  summary: Completed via merge 5f6fbdae
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
@@ -792,3 +805,7 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T14:32:59.621362616Z
+  completion_sha: 5f6fbdae3df8382d3af1efb91f23e7078f38aaa1
