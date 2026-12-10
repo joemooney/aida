@@ -34,7 +34,7 @@ priority: High
 owner: agy-implementer-01
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T20:42:34.283350584Z
+modified_at: 2026-12-10T21:20:03.665088791Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2597,6 +2597,29 @@ comments:
   modified_at: 2026-12-10T20:42:34.283350584Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261d3-dcb2-78a1-b15b-b158ec077a74
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c1f4dafb2f30fd4cc839bc406090f4934c4da3f7 (Refs-only slice PR 5660 r2, test-only).
+
+    ### Acceptance evidence (declared Refs-only slice, T1-T2)
+    - T1 [evidence: behavioral-test]: PASS — aida-cli-lib/src/worktree_lifecycle_gc.rs:3323-3352 deletes refs/heads/feature directly in bare origin.git via update-ref -d (never touching host refs/remotes/origin/feature), asserts stale host coverage at ids[1], fresh origin absence (show-ref and fresh_origin_heads), and pre-filter origin_missing_commits == 1 before calling inspect_with. One-check MUST-FAIL mutant (deleting missing == [merge.clone()] && at line 621) flipped only 'origin dropped the source' red; restored verbatim.
+    - T2 [evidence: manual-inspection]: PASS (with no-force-push constraint) — PR 5660 retitled to inspection and retention while keeping (Refs BUG-2868); per operator directive not to force-push, commit 4aad7c171e2 was left untouched and the r2 commit c1f4dafb2f3 was added fast-forward on 7641e68558c.
+    - Gates at c1f4dafb2f3: bug_2868 worktree_lifecycle_gc (40 passed, 0 failed), cargo fmt --all -- --check (rc=0), make check-ci-fast (48/48 passed), aida-ci-guards (56 passed), story_1888_gate_paths_tests + story_1728_command_registry_tests (80 passed), check-ratchets.py --only-set (392 matched), test_ci_structural_guards.py (7/7 OK).
+
+    ### Adversarial probes (Probes 1-5 on git diff origin/main...HEAD)
+    - Probe 1 (cross-reference): rev-parse --verify refs/remotes/origin/feature, fresh_origin_heads(&main), and origin_missing_commits(&main, c, 'feature') all compare exact 40-hex OIDs / exact branch name matching inspect_full.
+    - Probe 2 (format-spec): update-ref -d / show-ref --verify / rev-parse --verify all use fully-qualified refs (refs/heads/feature, refs/remotes/origin/feature), avoiding insteadOf push-pruning ambiguity.
+    - Probe 3 (multiplicity): origin_missing_commits asserted == 1; fresh_origin_heads remains non-empty (origin/main present) while missing ids[1].
+    - Probe 4 (adversarial inputs): bare origin.git is isolated from main's ref store; preconditions fail fast before GC if fixture state drifts.
+    - Probe 5 (authority/gates/containment): zero production code changes in r2; inspect_full keeps merge-only seats unconditionally (eligible=false) and remove_with remains refused; no test weakened/ignored.
+
+    ### Fixes & residual risks
+    - Fixed formatting wrap in worktree_lifecycle_gc.rs:3329 caught by cargo fmt.
+    - Residual risks: deferred review findings 2-6 (00a2bb32, aee5ce13, deee94b6, ea937b6f, 1e447f6b) remain out of scope for this inspect/retain-only slice and must be resolved before any removal authority is added; historical commit 4aad7c171e2 keeps its original subject due to the operator no-force-push directive.
+  created_at: 2026-12-10T21:20:03.665088791Z
+  modified_at: 2026-12-10T21:20:03.665088791Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
