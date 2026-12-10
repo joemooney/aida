@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-07T04:04:07.840317091Z
+modified_at: 2026-12-10T21:25:00.713853395Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -173,6 +173,13 @@ comments:
   modified_at: 2026-12-07T04:04:07.840303519Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261d8-6378-72d3-ba42-146e42bce7ed
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: DELIVERED by #5147 (landed with Refs): the cap is enforced in the shared rework transition in land.rs, with table tests for conflict, request-changes and red CI. Advisor to complete. Three small follow-ups go into one task: show the unpushed-work stop before the cap, make the red-CI stall advice follow the cap, test a configured and a malformed cap on the production path.'
+  created_at: 2026-12-10T21:25:00.713853395Z
+  modified_at: 2026-12-10T21:25:00.713853395Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
   author: joe
