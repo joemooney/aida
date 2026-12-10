@@ -19,11 +19,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T10:05:20.786453491Z
+modified_at: 2026-12-10T10:12:36.067837679Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:22986dcb
 - deferred-comment:finding-hash:26996058
+- deferred-comment:finding-hash:738157c8
+- deferred-comment:finding-hash:789e0d12
+- deferred-comment:finding-hash:84484c2c
+- deferred-comment:finding-hash:b61a129b
 - deferred-comment:finding-hash:bb4f043a
 - deferred-comment:finding-hash:f1b4a989
 - track:integration
@@ -143,6 +148,66 @@ comments:
   modified_at: 2026-12-10T10:05:20.786453491Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f70-c663-7b63-bd1d-c9905b1bff92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:84484c2c
+
+    from-review:STORY-3673
+    Reviewed sha: c15683521cff1a99f36a97a171c977feadc56fd3
+
+    STORY-3673.AC1 / bb4f043a. The criterion requires a human line-comments count. In aida-cli-lib/src/review_workbench.html:3328–3342, :3347–3374 and :3808–3812, let the initial comment GET remain pending while the PR and selected file diffs finish. Save a comment and let the POST fail, for example with a sidecar lock timeout. The POST increments the shared sequence, so the GET subsequently discards even a valid response. The POST failure updates only the composer. Back in All Files, Loading line comments stays visible after both requests have settled, with every count hidden until a manual reload. After a forced GET over previously loaded data, the same supersession can expose stale counts as current. Keep a valid read in flight through a failed save or start a replacement read, and cover GET/failed-POST overlap. The discarded read also exists at pinned main 29198a71807, where the overview omits the badges instead of claiming ongoing loading. This is a miss in the new availability UI.
+  created_at: 2026-12-10T10:12:36.067721814Z
+  modified_at: 2026-12-10T10:12:36.067721814Z
+  session_id: 01a25f6d030e
+- id: 01a25f70-c663-7b63-bd1d-c9a132e6f4a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:789e0d12
+
+    from-review:STORY-3673
+    Reviewed sha: c15683521cff1a99f36a97a171c977feadc56fd3
+
+    STORY-3673.AC1 / bb4f043a. The criterion requires a human line-comments count. The new badges in aida-cli-lib/src/review_workbench.html:3663 and :3702 show explicit zeros for any warning-free result. If a report's parent cannot be opened, for example when traversal permission is lost after the report was loaded, review_line_comments.rs:174–175 returns a default empty result and review_ui.rs:1726–1737 serializes it as a successful empty response. An existing sidecar can therefore be unreadable while the overview states zero on every row and in Totals. The GET handler also normalizes a decoded response without a comments array to empty at review_workbench.html:3334–3335. The prior main behavior omitted the badges in these cases. Preserve the difference between a verified empty result and an unavailable one across the API boundary. Keep confinement refusals in place, and assert that genuine absence still produces zero.
+  created_at: 2026-12-10T10:12:36.067758675Z
+  modified_at: 2026-12-10T10:12:36.067758675Z
+  session_id: 01a25f6d030e
+- id: 01a25f70-c663-7b63-bd1d-c9bd2b5ac1f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:738157c8
+
+    from-review:STORY-3673
+    Reviewed sha: c15683521cff1a99f36a97a171c977feadc56fd3
+
+    Deferred follow-up for the advisor if this lands as a Refs slice. aida show STORY-3673 reports Done. Before landing partial work, return it to In Progress so the BUG-2696 reconcile rule cannot complete it from the Refs landing.
+  created_at: 2026-12-10T10:12:36.067784443Z
+  modified_at: 2026-12-10T10:12:36.067784443Z
+  session_id: 01a25f6d030e
+- id: 01a25f70-c663-7b63-bd1d-c9c79a51936d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b61a129b
+
+    from-review:STORY-3673
+    Reviewed sha: c15683521cff1a99f36a97a171c977feadc56fd3
+
+    Deferred test follow-up. tests/test_story_home935_pr_files_table.py:105–111 searches for HOTSPOT while With Findings is on. Search alone leaves that one row, so the assertion would pass if With Findings were ignored by the summary. The +10 and -5 checks scan the entire markup and match the body cells even if the header or footer uses unfiltered churn. Assert the header and footer separately and use a search matching both a findings row and a clean row, then toggle the filter.
+  created_at: 2026-12-10T10:12:36.067808610Z
+  modified_at: 2026-12-10T10:12:36.067808610Z
+  session_id: 01a25f6d030e
+- id: 01a25f70-c663-7b63-bd1d-c9dfbcf96585
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:22986dcb
+
+    from-review:STORY-3673
+    Reviewed sha: c15683521cff1a99f36a97a171c977feadc56fd3
+
+    Deferred trace follow-up. The supplied aida criteria list identifies AC1, AC2, AC3 and AC4 as untraced. tests/test_story_home935_pr_files_table.py has story-level comments but does not attach the criterion-qualified IDs to the corresponding test methods. Add those markers to the row and count, sorting, filtered totals and row/escaping fixtures so AIDA can attribute their evidence to all four criteria.
+  created_at: 2026-12-10T10:12:36.067836798Z
+  modified_at: 2026-12-10T10:12:36.067836798Z
+  session_id: 01a25f6d030e
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
