@@ -10,12 +10,12 @@ description: |
   ## Acceptance criteria
   - [ ] The adapter refuses an unmapped step that runs scripts/ci/apt-install.sh, with the same "Unmapped upstream image installation step" error.
   - [ ] test_every_current_package_install_is_mapped also checks the steps that call the helper, and fails if it finds no such step.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-10T22:41:55.346715921Z
+modified_at: 2026-12-10T22:49:36.630141898Z
 req_type: Bug
 tags:
 - ci
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-12-10T22:41:55.346715921Z
   session_id: 01a2621715b4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26225-d676-7861-948a-672a73f64951
+  author: aida-publication-done
+  content: Implementer push d4e985355bbd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-10T22:49:36.630141271Z
+  modified_at: 2026-12-10T22:49:36.630141271Z
+  session_id: 01a2621715b4
 history:
 - id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
   author: joe
@@ -63,6 +69,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26225-d676-7861-948a-671bcf8c3dd2
+  author: aida-publication-done
+  timestamp: 2026-12-10T22:49:36.630138545Z
+  session_id: 01a2621715b4
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: d6b65513654c234ce07d8fdacf4578c2904b08b7
