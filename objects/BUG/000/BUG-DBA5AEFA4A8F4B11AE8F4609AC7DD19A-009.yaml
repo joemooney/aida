@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T17:54:28.700108163Z
+modified_at: 2026-12-10T18:18:01.825172153Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -49,6 +49,7 @@ tags:
 - deferred-comment:finding-hash:76d8f475
 - deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:84ced9fd
+- deferred-comment:finding-hash:9457988f
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
@@ -2418,6 +2419,18 @@ comments:
   created_at: 2026-12-10T17:54:28.700101333Z
   modified_at: 2026-12-10T17:54:28.700101333Z
   session_id: 01a2611650dd
+- id: 01a2612d-32e1-7581-8166-af23aea3bb12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9457988f
+
+    from-review:PR-5660
+    Reviewed sha: 7641e68558c2494971b552aa9721e4ed4e2369f6
+
+    PR body is stale at 7641e6855: the 'Departures' section says MERGE_ONLY_PROOF gets the $GIT_DIR/worktrees check and that s7c session end becomes stricter, but this head leaves MERGE_ONLY_PROOF unchanged and puts the check in GC-only merge_candidate (worktree_lifecycle_gc.rs ~line 174); the s7c empty-worktrees test row asserts session end still ends. Update the PR description so the landed record matches the code.
+  created_at: 2026-12-10T18:18:01.825168398Z
+  modified_at: 2026-12-10T18:18:01.825168398Z
+  session_id: 01a2612b7c7b
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
