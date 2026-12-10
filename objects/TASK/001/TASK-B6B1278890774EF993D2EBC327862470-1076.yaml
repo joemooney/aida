@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T23:10:21.842677143Z
+modified_at: 2026-12-10T23:23:48.969645188Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:6d2ba562
 - deferred-comment:finding-hash:6d38afb0
 - deferred-comment:finding-hash:7dfe3751
+- deferred-comment:finding-hash:811862f9
 - deferred-comment:finding-hash:83178c03
 - deferred-comment:finding-hash:8a7a95c0
 - deferred-comment:finding-hash:8d12f95a
@@ -1413,6 +1414,18 @@ comments:
     A reference merge (commit 1f1283cad465, `(Refs TASK-3793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T23:10:21.842665662Z
   modified_at: 2026-12-10T23:10:21.842665662Z
+- id: 01a26245-2769-78f0-9b03-b69ec436dfdb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:811862f9
+
+    from-review:PR-5691
+    Reviewed sha: a1725d76716d08015edbe047f41ee2c590b6d226
+
+    comm_of (aida-core/src/worktree_holders.rs) escapes control and non-ASCII bytes but not parentheses or commas, so a comm such as `x), pid 1 (init` (15 bytes) makes uninspectable_reason read as two list entries on one line. It only affects the displayed reason: the overlay is retained either way and no line can be forged. Already recorded on TASK-3793 from PR 5678 (finding-hash ba89a953) and deferred by the advisor.
+  created_at: 2026-12-10T23:23:48.969641771Z
+  modified_at: 2026-12-10T23:23:48.969641771Z
+  session_id: 01a2624381bf
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
