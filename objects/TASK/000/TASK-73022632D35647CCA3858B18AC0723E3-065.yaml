@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-05T06:16:35.332031272Z
+modified_at: 2026-12-10T19:49:32.540238832Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -319,6 +319,13 @@ comments:
   modified_at: 2026-12-05T06:16:35.332031272Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26180-fc06-7ba2-b123-66bdbffc9e2b
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: advisor sketch + signoff per Joe 12-01 (comment 28): one invariant, Dead only on two-way proof for that checkout, no borrowing across levels, cover the leftovers scanner; fold TASK-4050/4126 findings. agent_registry_root.rs:658 still matches by basename.'
+  created_at: 2026-12-10T19:49:32.540238832Z
+  modified_at: 2026-12-10T19:49:32.540238832Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
