@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T16:00:29.245570562Z
+modified_at: 2026-12-10T17:13:46.096107995Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -999,6 +999,23 @@ comments:
   modified_at: 2026-12-10T15:20:32.204210356Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a260f2-5d70-74a3-a611-33949c6d3b7f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b56c732a665 (s3a', merge-base diff vs origin/main: 4 files, +245; over the 200 cap, noted in the PR body).
+
+    - Save side: [evidence: behavioral-test] Only the parsed, checked Finder rows are saved (RunnerExecutionMetrics::finder_outputs, captured after the merge and only when the Challenger runs). Every string goes through RunnerCall::redact_credentials_in_env. bug2904_finder_bundle_redacted_exact_exclude_and_warn_only shows the env secret absent and 'leaks [REDACTED]' present. Mutant M1 (no redact call) FAILS it.
+    - Exact exclude: [evidence: behavioral-test] The rule is '/<escaped exact path>', skipped when check-ignore already ignores the path, with line breaks refused. The SARIF's own check is unchanged. An unrelated .aida/reviews/notes.txt stays visible; mutant M2 (directory rule) FAILS on it.
+    - Warn only: [evidence: behavioral-test] With a read-only info/exclude the save fails, no bundle is written, and the run still exits 4 and posts the comment.
+    - load_bound trust 1-3: [evidence: behavioral-test] Confined NOFOLLOW/NONBLOCK open, regular file, nlink==1, 16 MiB cap, deny_unknown_fields, then mode/head/merge base/base ref/inventory/excludes compared in that order. bug2904_finder_bundle_binds_and_refuses_a_hard_link covers head, merge base and exclusions changes and a hard link. Mutant M3 (no nlink check) FAILS it.
+    Probes: Gitignore metacharacters in AIDA_REVIEW_SARIF_DIR are escaped, and a newline that could inject an exclude line is refused. With 0 batches or a non-adversarial run there are no rows and no save. Every batch is captured once, including batches with zero rows. The no-overwrite linkat write keeps a pre-existing leaf.
+    Residual: runner-staged keyring secrets (extra_secrets) are not reachable at save time. The check-then-append race is the SARIF's existing pattern. The batch-plan binding moved to s3b.
+    Gates: 179 targeted tests ok, aida-ci-guards 56 ok, check-ci-fast 48 gates passed, fmt clean.
+  created_at: 2026-12-10T17:13:46.096107995Z
+  modified_at: 2026-12-10T17:13:46.096107995Z
+  session_id: 01a260af0df2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
