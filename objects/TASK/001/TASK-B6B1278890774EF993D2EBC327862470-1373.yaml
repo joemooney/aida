@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-05T06:20:13.036720989Z
+modified_at: 2026-12-10T21:27:56.352154477Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -315,6 +315,13 @@ comments:
   modified_at: 2026-12-05T06:20:13.036720989Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261db-1176-7bf2-93c6-138c77183e57
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: PARTLY SUPERSEDED. AC1 (keep the whole failure text) belongs to STORY-3291; F4 is delivered (#4550). STILL REAL: F3, a pickup that reached its cap is not shown as exhausted, and STORY-3291 does not cover it. PROPOSED RULING: narrow this spec to F3 (40-70 lines; a later conclusive verdict must win). The brief can follow at once.'
+  created_at: 2026-12-10T21:27:56.352154477Z
+  modified_at: 2026-12-10T21:27:56.352154477Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
