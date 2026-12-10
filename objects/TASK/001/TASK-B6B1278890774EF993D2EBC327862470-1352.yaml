@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T17:49:45.260274233Z
+modified_at: 2026-12-10T18:08:34.623701159Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -353,6 +353,13 @@ comments:
     Residual risks: (1) the session_start existing-lease return refusal is not reached through queue work in the fixture (queue work's ownership-reclaim check refuses first), so that call site is not directly tested; the shared refuse_unconsumed is (mutant c). (2) Pending is thread-local: a session_start on another thread would write no list, and the queue-work exit check would refuse only after setup. (3) The diff is 348 real lines (implementation about 185, tests about 164), over the 200 cap. (4) An older binary's rewrite drops `folded` (fail-closed by design; deputy runners need a restart after promotion).
   created_at: 2026-12-10T17:49:45.260274233Z
   modified_at: 2026-12-10T17:49:45.260274233Z
+  session_id: 01a260d783f1
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26124-8b3f-7d32-a0ef-a887a4f69902
+  author: dirtlab
+  content: 'S1a published: PR 5667 (base integration, head 74570388c39). Record-only fold list on the lease; all 5 new tests, mutants a-d, CI guards and make check-ci-fast pass. Over the 200-line cap: 348 real lines, about 164 of them tests; listed in the PR body for the advisor. Deputy runners need a restart after promotion.'
+  created_at: 2026-12-10T18:08:34.623701159Z
+  modified_at: 2026-12-10T18:08:34.623701159Z
   session_id: 01a260d783f1
   harness_version: 2.1.337 (Claude Code)
 history:
