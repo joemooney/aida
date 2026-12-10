@@ -1,0 +1,21 @@
+{
+  "id": "f5573fc6-58e3-4c91-af72-c0276b9220dc",
+  "thread_id": "f5573fc6-58e3-4c91-af72-c0276b9220dc",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796892122402,
+  "body": "Slot 4 order final (advisor signed 01:53): 1) STORY-3095 r1 brief-STORY-3095-r1.md c7245514a178, branch story-3095-closeout (PR #5630), codex, --base integration, AIDA_TRACK=integration; queue rework already run by the advisor. 2) STORY-3673 7ec9f5a2d38c. 3) TASK-4331 17c175c3c570.\n",
+  "subject": "slot 4 order: STORY-3095 r1 (c7245514a178) first, then STORY-3673, TASK-4331",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:1a5c7b11bacb6c52eed3c6eee96c5bec450e60296aea9902ac743b90236a0e82"
+}
