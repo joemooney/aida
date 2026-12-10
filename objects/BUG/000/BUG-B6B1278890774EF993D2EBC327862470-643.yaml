@@ -18,8 +18,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-10T16:29:06.875060395Z
+modified_at: 2026-12-10T16:29:09.773317553Z
 req_type: Bug
+comments:
+- id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-10 09:32 MST: APPROVED, high, integration track (AIDA completion/authority mechanics). The override advice names a grant no command can produce, so the documented human path is dead. It''s authority code, so a SKETCH on this spec comes first: which human proof counts (a direct-TTY operator role grant from `aida role enter operator`, or the mandate owner''s own TTY), and the fix must not let any agent seat or advisor grant satisfy it. CLEAN review with a CODEX reserve reviewer; Joe merges any gate/ change.'
+  created_at: 2026-12-10T16:29:09.773317553Z
+  modified_at: 2026-12-10T16:29:09.773317553Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
