@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-10T22:20:44.580605540Z
+modified_at: 2026-12-10T22:23:44.888551020Z
 req_type: Bug
 tags:
 - lanes
@@ -1007,6 +1007,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:20 MST): SLICE 1 SIGNED as cut (the ended record only). Answer to point 5: yes, the second read directly before the push is enough, because the host pushes without force and the remote refuses the loser; do not hold the journal lock across the push. Two conditions: (a) a test with a real remote where the other round has pushed first: the late push is refused and nothing is overwritten; (b) if any publication path behind this function can use --force or --force-with-lease, stop and report. The sandbox proof on the journal stays the first test. Clean review by a fresh Claude; it lands through the train unless it touches gate/. This replaces the launcher-identity part of my signoff of 2026-12-06 for slice 1.'
   created_at: 2026-12-10T22:20:44.580605540Z
   modified_at: 2026-12-10T22:20:44.580605540Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2620e-29bf-76a1-abe8-b6a9338c66e4
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:23 MST): brief-BUG-2761-s1-ended.md sha256 3cdb7ec93b45. Clean review by a fresh Claude; it lands through the train.'
+  created_at: 2026-12-10T22:23:44.888551020Z
+  modified_at: 2026-12-10T22:23:44.888551020Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
