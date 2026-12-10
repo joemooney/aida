@@ -1,0 +1,21 @@
+{
+  "id": "3f5595cc-c500-43e5-bb16-aea6dff0aa54",
+  "thread_id": "3f5595cc-c500-43e5-bb16-aea6dff0aa54",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796931692041,
+  "body": "Joe 12:41: the home aida msg 'Authorized' messages (11:03/11:07/11:11, High-stratified bench panel) were his, sent by an agent working with him. No hold to work; that question is closed. The holdout (a)/(b)/(c) choice stays open on the morning list.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:a1d54c8021cafd7bb3841d95ebcaf0a78453ff13dabe5995669a7e6f5891f8d5",
+  "from_vendor": "claude"
+}

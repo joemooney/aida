@@ -1,0 +1,21 @@
+{
+  "id": "54e027ef-78e9-4ef3-99f7-23f77832a9b7",
+  "thread_id": "54e027ef-78e9-4ef3-99f7-23f77832a9b7",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796931401977,
+  "body": "product #56 back after rotation: cron + lane watch re-armed; launcher extended to 18:00, Q = BUG-2868 s7a r2, STORY-3801 s3 r1, BUG-2911 s2r (all signed). dell1 4/4: BUG-2916, TASK-3793 S1b-2a, TASK-3870 r1, TASK-4367 S2. Pending Joe: Draft+NeedsAttention cull proposal; home msg authorization question.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:a1d54c8021cafd7bb3841d95ebcaf0a78453ff13dabe5995669a7e6f5891f8d5",
+  "from_vendor": "claude"
+}
