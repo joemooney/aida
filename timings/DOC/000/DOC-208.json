@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "DOC-208",
+  "publishes": [
+    {
+      "at": "2026-12-10T15:40:42.004318989Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-10T13:34:38.487491424Z",
+      "spec": "DOC-208",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5646,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "27c8e1017bbeaf86a69c3baa35d086880d64b5fc"
+      }
+    },
+    {
+      "ts": "2026-12-10T13:34:52.491431947Z",
+      "spec": "DOC-208",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "DOC-208 (docs-only, 1 file, +587, base=integration, 4 commits behind): the guide matches the spec body and passes the 04:57 sanitise grep. The only hits are gitlab.joemooney.com (allowed) and $HOME/$AIDA_BENCH_DIR/$GITLAB_TOKEN placeholders. The review-prepare flags and install.sh claims check out against source. One blocking defect: the Step 8c unsalted nwo#pr SHA-256 fingerprints are reversible against the public 219-entry ReviewBench manifest. They would publish the sealed baseline-14 holdout and blind-four identities in this public repo, which contradicts the doc's own sealing rules (p1, new versus base). Four p3 doc follow-ups: count inconsistencies (176 vs 173; baseline-14 7 vs 14), the judge model mismatch in 8d, the undefined provenance.json schema that makes the hash/mode checks vacuous, and the missing source for run_exp_v2.py and the roster. AC walk: the spec has no enumerated criteria beyond 'publish sanitised spec body' [evidence: documentation-inspection], which is verified by the grep. Title and commit carry a completing (DOC-208); status done is appropriate if it lands complete. CI pending at review time; no finding depends on base changes.",
+        "recovery_hint": "address the review findings, move DOC-208 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-10T13:53:31.300705683Z",
+      "spec": "DOC-208",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5646,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ba2c3369ad97bf4085ef55615ed2d0d8e27da15f"
+      }
+    },
+    {
+      "ts": "2026-12-10T14:27:24.578420371Z",
+      "spec": "DOC-208",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5650,
+        "verdict": "APPROVED",
+        "reviewed_sha": "97768d31a8a928fa037daa4298dec79165e68b99"
+      }
+    },
+    {
+      "ts": "2026-12-10T15:38:39.959778240Z",
+      "spec": "DOC-208",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5650
+      }
+    },
+    {
+      "ts": "2026-12-10T15:40:41.648558534Z",
+      "spec": "DOC-208",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "15e70572eb807b5f5597579d24d8505ceed7b7dd",
+        "pr": 5650,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
