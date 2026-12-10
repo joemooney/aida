@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T07:13:21.883386968Z
+modified_at: 2026-12-10T07:19:19.787659861Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -36,6 +36,8 @@ tags:
 - deferred-comment:finding-hash:733d2b86
 - deferred-comment:finding-hash:80d21d49
 - deferred-comment:finding-hash:812940c5
+- deferred-comment:finding-hash:9a811021
+- deferred-comment:finding-hash:bc45d74e
 - deferred-comment:finding-hash:c52d25b1
 - deferred-comment:finding-hash:c984c9f5
 - deferred-comment:finding-hash:cb166754
@@ -750,6 +752,30 @@ comments:
   created_at: 2026-12-10T07:13:21.883382774Z
   modified_at: 2026-12-10T07:13:21.883382774Z
   session_id: 01a25e97c91f
+- id: 01a25ed2-236b-7fd0-b116-69a5ce57b053
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc45d74e
+
+    from-review:PR-5622
+    Reviewed sha: 18d839e1c74ff4e57b51f5deba75f2e3f404005b
+
+    Deferred follow-up — The approved BUG-2904 s3a save-side brief includes an explicit --save-finder <PATH> entry point. At aida-cli-lib/src/review_prepare.rs:1486–1493 the only save target is derived from the automatic SARIF destination. A caller who needs an explicit confined path cannot provide one. The PR body documents the omission and the verified Refs trailers keep the spec open.
+  created_at: 2026-12-10T07:19:19.659757940Z
+  modified_at: 2026-12-10T07:19:19.659757940Z
+  session_id: 01a25ecf770d
+- id: 01a25ed2-23eb-7c60-8bd7-7a082b7f1756
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a811021
+
+    from-review:PR-5622
+    Reviewed sha: 18d839e1c74ff4e57b51f5deba75f2e3f404005b
+
+    Deferred follow-up — The round-two advisor ruling on BUG-2904 set a +80 changed-line budget. The exact round delta from its first-parent baseline ee479d12c0a is 84 insertions and 5 deletions. Record the budget overrun on the spec.
+  created_at: 2026-12-10T07:19:19.787656124Z
+  modified_at: 2026-12-10T07:19:19.787656124Z
+  session_id: 01a25ecf770d
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
