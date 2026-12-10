@@ -15092,6 +15092,7 @@ Commands:
                  scope (an EPIC, SPEC-ID, or path glob). v1 leases are advisory — `aida edit` /
                  `aida-pickup` don't enforce them yet, but multiple sessions running concurrently
                  can use the lease list to coordinate
+  sync-branch    Record the branch your worktree has checked out on your own session lease
   end            End a scoped session: remove the worktree, delete the lease, leave the branch alone
                  (merge/discard is up to the user). When `id` is omitted, ends the session whose
                  lease names this cwd's worktree
@@ -15445,6 +15446,31 @@ Options:
       --no-pool
           Force a fresh `git worktree add` even when `[worktree_pool] enabled` is on — the opt-out
           counterpart to `--pool`
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida session sync-branch
+Record the branch your worktree has checked out on your own session lease
+
+Usage: aida session sync-branch [OPTIONS]
+
+Options:
+      --lease <LEASE>
+          The lease to update when several cover this directory
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -h, --help
           Print help (see a summary with '-h')
@@ -49214,6 +49240,37 @@ Working on aida itself
         "name": "title",
         "takes_value": true,
         "help": "Title for the launched session (only used with --launch). Shown in `aida session list`. Prompted interactively when omitted; pass an empty string to skip the prompt"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "session",
+      "sync-branch"
+    ],
+    "about": "Record the branch your worktree has checked out on your own session lease",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "lease",
+        "takes_value": true,
+        "help": "The lease to update when several cover this directory"
       }
     ],
     "hidden": false

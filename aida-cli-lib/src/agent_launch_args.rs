@@ -345,6 +345,13 @@ pub enum SessionCommand {
         no_pool: bool,
     },
 
+    /// Record the branch your worktree has checked out on your own session lease
+    // trace:BUG-2912 | ai:claude
+    SyncBranch {
+        #[clap(long, help = "The lease to update when several cover this directory")]
+        lease: Option<String>,
+    },
+
     /// Register an existing Claude harness worktree lease from a SubagentStart hook.
     #[clap(hide = true)]
     HarnessWorktreeRegister {

@@ -231,6 +231,10 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
                 start()
             }
         }
+        // trace:BUG-2912 | ai:claude
+        SessionCommand::SyncBranch { lease } => {
+            crate::session::session_sync_branch(lease.as_deref())
+        }
         SessionCommand::HarnessWorktreeRegister {
             agent_id,
             cwd,

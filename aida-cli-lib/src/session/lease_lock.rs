@@ -386,3 +386,102 @@ pub(crate) fn stamp_lease_detached_worker_with_holder_at(
         Ok(())
     })
 }
+
+/// BUG-2912: the lease holder records the branch its worktree has checked out.
+// trace:BUG-2912 | ai:claude
+pub(crate) fn session_sync_branch(lease: Option<&str>) -> Result<()> {
+    let root = crate::find_main_worktree_root()?;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let (cwd, pid) = (std::env::current_dir()?, std::process::id());
+    match sync_lease_branch_at(&root, &cwd, pid, lease, deadline, &holder_observed_alive)? {
+        Some((old, new)) => println!("lease branch updated: {old} -> {new}"),
+        None => println!("lease branch already current"),
+    }
+    Ok(())
+}
+
+// trace:BUG-2912 | ai:claude
+pub(crate) fn sync_lease_branch_at(
+    root: &Path,
+    cwd: &Path,
+    caller: u32,
+    lease_id: Option<&str>,
+    deadline: std::time::Instant,
+    alive: &dyn Fn(&aida_core::proc_identity::HolderRecord) -> bool,
+) -> Result<Option<(String, String)>> {
+    let cwd = cwd.canonicalize()?;
+    let picked = |l: &crate::SessionLease| lease_id.is_none_or(|id| l.id.starts_with(id));
+    let mut found = crate::leases::list_leases(root);
+    found.retain(|l| crate::leases::lease_covers_cwd(l, &cwd) && picked(l));
+    let ids: Vec<_> = found.iter().map(|l| l.id.as_str()).collect();
+    if ids.len() > 1 {
+        anyhow::bail!(
+            "leases {} cover this directory; pass --lease",
+            ids.join(", ")
+        );
+    }
+    let lease = found
+        .pop()
+        .context("no session lease covers this directory")?;
+    let git = |args: &[&str]| {
+        let mut cmd = aida_core::git_ops::host_git_command(&cwd);
+        cmd.env_remove("GIT_DIR").env_remove("GIT_WORK_TREE");
+        let out = cmd.args(args).output().ok()?;
+        let text = String::from_utf8(out.stdout).ok()?.trim().to_string();
+        (out.status.success() && !text.is_empty()).then_some(text)
+    };
+    let top = git(&["rev-parse", "--show-toplevel"]).map(|t| Path::new(&t).canonicalize());
+    let (id, wt) = (&lease.id, lease.worktree_path.display());
+    anyhow::ensure!(
+        matches!((top, lease.worktree_path.canonicalize()), (Some(Ok(a)), Ok(b)) if a == b),
+        "this directory is not the top of lease {id}'s worktree {wt}; run this there"
+    );
+    let branch = git(&["symbolic-ref", "--quiet", "--short", "HEAD"])
+        .with_context(|| format!("detached or unknown HEAD; lease left on {}", lease.branch))?;
+    crate::git_arg_guard::reject_option_like("branch", &branch)?;
+    let path = crate::leases::lease_path(root, id);
+    with_lease_write_lock_until(root, Some(deadline), || {
+        let body = std::fs::read_to_string(&path)?;
+        let fresh: crate::SessionLease = toml::from_str(&body)?;
+        if let Some(why) = sync_holder_refusal(&fresh, caller, alive) {
+            anyhow::bail!(why);
+        }
+        if fresh.branch == branch {
+            return Ok(None);
+        }
+        let mut doc = body.parse::<toml_edit::DocumentMut>()?;
+        doc["branch"] = toml_edit::value(branch.as_str());
+        aida_core::write_atomic(&path, doc.to_string())?;
+        let (role, old) = (fresh.role.as_deref().unwrap_or(""), &fresh.branch);
+        let note = format!("branch-sync {old} -> {branch} by pid {caller}");
+        crate::leases::append_session_activity(root, id, role, &fresh.scope, &note)?;
+        Ok(Some((old.clone(), branch.clone())))
+    })
+}
+
+// trace:BUG-2912 | ai:claude
+pub(crate) fn holder_observed_alive(r: &aida_core::proc_identity::HolderRecord) -> bool {
+    matches!(r.observe(), Ok(aida_core::proc_identity::Verdict::Alive))
+}
+
+/// BUG-2912: `None` when `caller` is (a descendant of) the live recorded holder
+/// with its recorded start time. No holder record refuses (no creator_pid).
+// trace:BUG-2912 | ai:claude
+pub(crate) fn sync_holder_refusal(
+    l: &crate::SessionLease,
+    caller: u32,
+    alive: &dyn Fn(&aida_core::proc_identity::HolderRecord) -> bool,
+) -> Option<String> {
+    let record = crate::leases::lease_holder_record(l);
+    let id = record.as_ref().and_then(|r| r.identity());
+    let live = record.as_ref().is_some_and(|r| alive(r));
+    let ok = id.filter(|_| live).is_some_and(|id| {
+        let now = aida_core::proc_identity::ProcIdentity::capture(id.pid);
+        crate::agent_registry::ancestor_depth(caller, id.pid).is_some()
+            && now.is_ok_and(|now| now == *id)
+            && aida_core::pid_observer::PidObserver::current().can_observe(l.pid_namespace)
+    });
+    let pid = id.map_or("unrecorded".into(), |id| id.pid.to_string());
+    let lid = &l.id;
+    (!ok).then(|| format!("not the holder of lease {lid} (holder pid {pid}); only that session can run this; otherwise use `aida session end {lid}`"))
+}

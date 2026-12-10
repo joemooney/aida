@@ -1607,6 +1607,10 @@ mod flow_runtime;
 #[path = "tests/bug_1638_race_seam_tests.rs"]
 mod bug_1638_race_seam_tests;
 
+#[cfg(test)]
+#[path = "tests/bug_2912_sync_branch_tests.rs"]
+mod bug_2912_sync_branch_tests;
+
 // Shared stale-cache fixture for the BUG-1664 / BUG-1670 / BUG-1606 suites.
 // trace:TASK-1526 | ai:claude
 #[cfg(test)]
