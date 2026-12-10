@@ -224,11 +224,13 @@ Verify these tools are installed and signed in on the machine:
 
 There are three distinct PR sets — **keep their boundaries strictly separate**:
 
+> **Files not in this repository:** `historical-showcase-roster.reconstructed.json` (`$ROSTER_JSON`) and the batch runner `run_exp_v2.py` (Sections 5 and 8) are reference-machine artifacts. Obtain both from the reference-machine operator through a private channel and copy them to the second machine; Sections 3, 5 and 6 cannot run as written without them.
+
 | Dataset | Size | Purpose | Visibility / Rule |
 |---|---:|---|---|
 | **Showcase regression suite (`showcase`)** | 32 PRs | Non-regression verification across public GitHub PRs | Public GitHub PRs (`historical-showcase-roster.reconstructed.json`). Safe to clone on demand from GitHub. |
 | **Diagnostic set (`blind-four`)** | 4 PRs | Recall/error-analysis iteration | **Identities sealed** — never print repo names, PR numbers, URLs, or file snippets in docs, commits, or public logs. Transfer roster/mirrors privately if running on a second machine. |
-| **Sealed holdout (`baseline-14`)** | 7 PRs | Final blinded evaluation only | **NEVER inspect or iterate on these PRs.** |
+| **Baseline set (`baseline-14`)** | 14 PRs (7 sealed holdout + 7 diagnostic) | The 7 holdout PRs: final blinded evaluation only | **NEVER inspect or iterate on the 7 sealed holdout PRs.** |
 
 ### Populating Local Repo Mirrors for the 32 Public Showcase PRs
 
@@ -308,7 +310,7 @@ Verify the run is clean before scoring:
 - Parse the JSON object from `review.raw.out` into `review.json`.
 - Confirm `base_ref == $BASE_SHA`, `head_ref == $HEAD_SHA`.
 - Confirm `adversarial.unchallenged` is empty (`unchallenged_count == 0`) and `codegraph_context.total_touched_symbols` is populated when CodeGraph is ON.
-- Record `aida --version`, `sha256sum "$AIDA_BIN"`, and `sha256sum "$CASE_DIR/mirror/.codegraph/codegraph.db"` in `provenance.json`.
+- Write `provenance.json` with exactly these keys, which the Section 6 aggregator and the Section 7 checklist read: `aida_version` (`aida --version`), `aida_sha256` (`sha256sum "$AIDA_BIN"`), `codegraph_db_sha256` (`sha256sum "$CASE_DIR/mirror/.codegraph/codegraph.db"`; required when CodeGraph is ON), `finders` (`single` or `dual`), `challenger` (e.g. `codex`), `codegraph_mode` (`on` or `off`), `anchored_findings` (count of anchored findings in `review.json`) and `unchallenged_count`. A case missing any of them fails the Section 7 checklist: without them the `len(hashes) == 1` and `len(modes) == 1` checks pass vacuously.
 
 ### Step 3 — Normalize Findings & Run Strict Official Judge (Codex/OpenAI-Only, No Claude)
 
@@ -468,7 +470,7 @@ PY
 
 ## 8. Second-Machine Blind Oracle Protocol (Out-of-Sample A/B Verification)
 
-`ReviewBench/corpus/manifest.json` contains **219 PRs** total. After excluding the 32 public showcase PRs, the 4 diagnostic PRs, and the 7 sealed `baseline-14` holdout PRs, **~176 completely unseen PRs** remain. Running a fixed, pinned **10–15 PR blind panel** on a second machine provides true out-of-sample A/B validation with zero overfitting risk and zero token spend on the reference machine.
+`ReviewBench/corpus/manifest.json` contains **219 PRs** total. After excluding the **46 unique previously used PRs** (the 32 showcase PRs, the 4 `blind-four` PRs, all 14 `baseline-14` PRs and 3 earlier historical PRs; the sets overlap, so their sizes do not add up to 46; see Step 8c), **173 completely unseen PRs** remain. Running a fixed, pinned **10–15 PR blind panel** on a second machine provides true out-of-sample A/B validation with zero overfitting risk and zero token spend on the reference machine.
 
 ### Strict Blindness Rules (Give Directly to the Agent on the Second Machine)
 - **Keep the blind panel roster strictly private on the second machine** (`$HOME/aida-bench/blind-panel/roster.json`; never commit it or paste it into reference-machine conversations).
@@ -499,67 +501,17 @@ sha256sum "$HOME/aida-bench/bin/aida-baseline" "$HOME/aida-bench/bin/aida-candid
 
 Install `codegraph` (`v1.6.0` or current release) on the second machine and verify `codegraph --version`. Run `codegraph init -y` in each PR checkout before `aida review prepare`, and confirm `.codegraph/codegraph.db` exists and `codegraph_context.total_touched_symbols` is populated in `review.json`. (Never omit `--codegraph` in one arm and enable it in the other.)
 
-### Step 8c — Complete Blind Exclusion Fingerprints (All 46 Previously Used PRs, Zero Identities Disclosed)
+### Step 8c — Blind Exclusion List (Kept Private)
 
-To guarantee **strict zero overlap** with all 32 showcase PRs, all 4 `blind-four` diagnostic PRs, all 14 `baseline-14` PRs (7 sealed holdout + 7 diagnostic), and 3 earlier historical PRs (**46 unique PRs total**, leaving **173 completely unseen PRs** in `corpus/manifest.json`) without disclosing any sealed identity, exclude any `corpus/manifest.json` entry whose SHA-256 fingerprint matches the 46-entry list below:
+To guarantee **strict zero overlap** with all 32 showcase PRs, all 4 `blind-four` diagnostic PRs, all 14 `baseline-14` PRs (7 sealed holdout + 7 diagnostic) and 3 earlier historical PRs (**46 unique PRs total**, leaving **173 completely unseen PRs** in `corpus/manifest.json`), exclude every `corpus/manifest.json` entry whose SHA-256 fingerprint is on the 46-entry exclusion list.
 
 - **Canonical fingerprint formula:** `hashlib.sha256(f"{entry['nwo'].strip().lower()}#{int(entry['pr_number'])}".encode()).hexdigest()`
-- **Verification check:** On `ReviewBench/corpus/manifest.json` (`86b8fd6`, 219 entries), exactly **46** entries match and **173** remain eligible.
-
-```json
-[
-  "037fc61c0f373446f5c529fd1243246f1ce81af82deefb7795b60ebb98baf362",
-  "03e5758567163a6dc49939905a39a08ea795e82bb91dea890c4e2876a3e50b99",
-  "03efab2958667246461921db55c2b02132a30c651b4094376310bc3365c15c87",
-  "107e8d0edce03f8e6df2d7e67c7f9e411926f0bf9714442226a3dfafab5bcc31",
-  "14febb04477b29f8b684bf3674b5aa9552de09e66436649d2fabecbfad30c824",
-  "1631853e1f9bb977965b22f03422c514e73ed680c47edec51b2d4d4f0c969a7b",
-  "1845818f6cd501103f2372fe8487c2b6ea729573fca0c6f6761da20ed173e031",
-  "18fbb8ddcacfc8464129fe8671de89c691555deca068453b6c938127d6aa4d09",
-  "216bb655cf6a8a06363afa45a1c8c27a7b236b9fca84a65a0a00461a09bbf94e",
-  "2204197777f1455b9dba3c6ae99a4deda10b61036b25a780b7bdbb7b3ea5ceed",
-  "2aa5fbc942c370b8bac41777cb3abc67ee3874ec1e2a3b7a66b61af206b8acf3",
-  "31ff14086c944032b711e2c2175013c37e45e2f8d9fbcca495ab5fad61ba0124",
-  "47596df76b89c20ce8f24da0f47b900b3a06b754b502e03ceb4b78cc35c6b6f5",
-  "4d9a95758737e0d717785f17b12069b40b234b338dd28400c94edd1ca2d729fb",
-  "55b7aac6beb12b7c4a2a767081dded73b0ed070052f163fbaa2c00b992e2625c",
-  "589f01539b09cafa55240990dcdf56c84c607efeaaf3e46ffdddfaa99fab537b",
-  "5c33afe3bb8ce7de0d97d55b76744fe419fe70709ef12b35800e505c04a9e249",
-  "5d0ed62dee5e68829b7b64389882203f2e52185d608cfffd95aeec2867ee2e26",
-  "6a26ca8f5e476b9d12a77a2f398f9b2289b725ca694be42ce4c53ca2697cb4c1",
-  "757404966526b58df30b5d51eb9447ce7ff2fc3b511e27fc762e43014e4ff7b9",
-  "7c6d885af217252af90ab54c7028af55727ced51587cbc37351c9f0e58589131",
-  "7d85f80fca35f928a01ce3e920954f310bbdc11d60418fc16f6744fb9125a058",
-  "8afff95dd283020be5c3e795012a4382fb484ac102db9820baca7ba36d0eacf1",
-  "8bf8391f8ed87edc14a7acf91c1cc27c09b72dc0bbbe7d970efb5b8f9659eddf",
-  "8e4878b21131b6fc0d137fad4c99c3241374853076b8ae99bad5935c10feb586",
-  "9358f19028a81d2b5f6fc625a4215f6fbf5c858d6ec787b96884e063da2513dd",
-  "9eccc54115323859e5c39b3bbd169ddaf8a0182c1243cffc90e151888378f360",
-  "a0e109a75e76ae406035054651d8bc852207af2350d5ba47b416b0f92b0ed9b8",
-  "a0e303234fb4f120fae4d83d29ef256a5e8019888d11e3823d445814bab29d2a",
-  "a1938a08eb1ccc79854b0bd0e74aecc864b56a1e0f8ff0a0be4842dfc1b4f3fd",
-  "a7ce7b929692049ea374b5b9d7e30b3cf8d76959546b671bb28748f020e2e38e",
-  "ae0835727b2f7743932fbdaf33fb8fe1b3deba561822354dbd53c06a831c2129",
-  "bcb219d9759078629c5d56d459a65f11b52a74312fc4c5e4d0640b12f7195b21",
-  "c4e152eb56fabe4e61d28a2abadd9aa7e147e7320b547189e3faa4cc8bdbbd3c",
-  "c55d57641ad18332d2cb7a3208fd1fabdca67bde5b44121799d7c9e83487086e",
-  "c6736537eb510b00ce9459ee7a9241831006965011d2178bda792910b9b0170c",
-  "ca50deaec33dbe8d0307af651f486a6c1fc986f4ad9dd28ec80bab9824ed582e",
-  "d16bf1bddedd2d91c77f570d3890035bd4e9083343d1ad98b37518264bc725c4",
-  "d19868886f7d7a531b602df30010fd502d3ea910e21d9d7a22b08afc6dcc2b17",
-  "dc5bd4653158a34781bbf63fe7f71a3c424cbbf1808ba798f9f0cf7275c015bf",
-  "dffbd5e6e6e5381f670753652eb5ef5f2571376b013ee53ed7e7a5c120448ec9",
-  "e56939396bcde634bab7f0b39b81e4b20fc7733e90b808b14bbfbbd1f1bcf88a",
-  "e782823ca8a7f6ff42406570be626158d59e21d467691fb3d5a9e1566a85c799",
-  "ea35e9b42f89e4a0842f12124b1c5c8b8559b54f984c3cbb74b6e114254bb284",
-  "fda094b81ad98dcad5a10d63f32578ac3010190b719c970929a94c3251a3170e",
-  "fe2700bb2aa0142a3802ed9faf739140ddfe2b43f32d8ed8767f781626d16c29"
-]
-```
+- **The list itself is not published here.** An unsalted hash over the public 219-entry manifest is reversible: anyone can hash every entry and recover which PRs are the sealed holdout and the diagnostic set. Transfer the 46-entry list privately, together with the `blind-four` roster (Section 3), and keep it out of commits and public logs.
+- **Verification check:** On `ReviewBench/corpus/manifest.json` (`86b8fd6`, 219 entries), exactly **46** entries match the private list and **173** remain eligible.
 
 ### Step 8d — Paired A/B Flags & Blind Report Template
 
-Run **both** `aida-baseline` and `aida-candidate-v3` on the exact same blind panel with identical flags (`--agent codex --effort high --adversarial --challenger-agent codex --challenger-effort high --follow-up --no-save-sarif --json`), CodeGraph ON, and the exact same judge model (e.g., `gpt-6.1-terra-aws`).
+Run **both** `aida-baseline` and `aida-candidate-v3` on the exact same blind panel with identical flags (`--agent codex --effort high --adversarial --challenger-agent codex --challenger-effort high --follow-up --no-save-sarif --json`), CodeGraph ON, and the exact same judge (`--provider openai-codex --model gpt-6.2-sol`). The judge provider and model must match the ones used for the baseline run, or the scores are not comparable.
 
 Return **only** this blind report format back to the reference-machine development session:
 
