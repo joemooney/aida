@@ -1,0 +1,31 @@
+id: 01a260c5-ee52-7901-a40c-eb196cf513a0
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-643
+agreed_id: BUG-2914
+title: Completion override for unchecked acceptance criteria names an operator grant no command can produce
+description: |
+  ## Problem
+  When a spec has unchecked acceptance criteria, `aida edit <ID> --status completed` prints "completion withheld ... To override, run `aida edit <ID> --status completed` with an operator grant at a direct TTY." The operator cannot follow that advice. `completion::caller_authority` (aida-cli-lib/src/completion.rs ~42-63) accepts only a grant whose seat is exactly "operator" with no parent grant, but this project defines no "operator" role (`aida role show operator`: "No such role"). The roles that exist are advisor, product, implementer, reviewer, integrator and the stakeholder personas, so no command produces such a grant. The override is unreachable.
+
+  Seen 2026-12-10: Joe ran the command at his own terminal to close STORY-3586, after his 03:05 decision retired 14 acceptance criteria, and got the same refusal.
+
+  ## Acceptance
+  1. A human at a direct terminal has a documented way to get the authority the override needs: either a role or grant that `caller_authority` accepts, or `caller_authority` accepting the human principal's own top-level grant.
+  2. The refusal text names that exact command or steps.
+  3. Agents and headless sessions still cannot override; the existing environment and TTY checks stay.
+  4. A test drives the documented path end to end: the refusal, then the documented step, then completion with the `completion_override` change recorded.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T16:25:14.066552313Z
+modified_at: 2026-12-10T16:25:14.066552313Z
+req_type: Bug
+filed_at:
+  code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4fec03fb427
+  vendor: claude
+  session: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
