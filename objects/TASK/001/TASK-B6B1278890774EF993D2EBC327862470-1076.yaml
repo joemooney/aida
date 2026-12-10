@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T08:19:24.424039614Z
+modified_at: 2026-12-10T09:07:48.862203555Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -785,6 +785,20 @@ comments:
   content: Reference merge `16c86697b6755cc2d1427846f0f42b184d737722` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T07:39:11.187103565Z
   modified_at: 2026-12-10T07:39:11.187103565Z
+- id: 01a25f35-75fe-7563-b941-27cb3ceb22b0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eae83166f39 (PR 5631, S1b-1', supersedes the closed PR 5626). Still dead code; no delete path calls the helper.
+    - a16a4660: layers() returns None when an option is exactly lowerdir, lowerdir+, datadir+, upperdir or workdir, whatever the other options say. GRAMMAR bad rows were added for lowerdir,upperdir=/tmp/other,workdir=/tmp/work and for bare upperdir, workdir, lowerdir+ and datadir+. Must-fail (bare-key check removed): GRAMMAR: lowerdir,upperdir=/tmp/other,workdir=/tmp/work accepted.
+    - e4bb3c51: two dual-success rows. Host copy disjoint with the process-root copy (<cand>/pr) inside -> retain; and the converse (process root <tmp>/pr disjoint) -> retain. Must-fail (Ok(_) => return false): the host-disjoint-first row fails ('workdir=…/other in Some(…/id/pr)', left false, right true). No earlier row caught it.
+    Probes: 1/2 the match is on exact bytes, and mountinfo options contain no spaces; an empty option from a trailing comma is still ignored. 3: a bare key anywhere in the list retains the whole mount. 4/5: the change only adds retention; no existing row was weakened.
+    Gates: layers 2/2 ok; fmt; ratchets --only-set; structural guards 7 OK; make check-ci-fast rc=0 (48 gates); aida-ci-guards 56 ok; story_1888/1728 80 ok.
+    Residual: the converse dual row is not independently must-failed. Under the order reversed, the earlier dang row fails first.
+  created_at: 2026-12-10T09:07:48.862203555Z
+  modified_at: 2026-12-10T09:07:48.862203555Z
+  session_id: 01a25f08ea68
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
