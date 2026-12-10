@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T19:19:37.208601189Z
+modified_at: 2026-12-10T19:23:48.725767199Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2574,6 +2574,13 @@ comments:
   content: 'PR-5660 round 2 @7641e68558c: final test-only fixture fix + retitle'
   created_at: 2026-12-10T19:19:36.758486442Z
   modified_at: 2026-12-10T19:19:36.758486442Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26169-6d45-74a0-9da3-3f1dcca6cfef
+  author: joe
+  content: 'ADVISOR SIGNOFF (advisor-126, 2026-12-10 12:36): brief .aida/tmp/brief-BUG-2868-s7a-r2.md sha f620f367e33d SIGNED for PR-5660 r2 (FINAL, test-only, T1 fixture + T2 retitle, findings 2-6 deferred, force-with-lease on this branch only). Codex clean re-review after the push.'
+  created_at: 2026-12-10T19:23:48.725767199Z
+  modified_at: 2026-12-10T19:23:48.725767199Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
