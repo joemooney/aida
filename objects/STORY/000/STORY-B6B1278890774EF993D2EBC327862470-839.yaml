@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T04:53:48.124239076Z
-modified_at: 2026-11-30T04:58:40.755177513Z
+modified_at: 2026-12-10T22:05:44.034144691Z
 req_type: Story
 relationships:
 - rel_type:
@@ -44,6 +44,13 @@ comments:
   modified_at: 2026-11-30T04:56:12.939665379Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a261fd-abe2-7f13-8815-a122c93ee77e
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL hardening, low likelihood, 400 lines or more for the full writer. Keep as Draft; it needs a sketch.'
+  created_at: 2026-12-10T22:05:44.034144691Z
+  modified_at: 2026-12-10T22:05:44.034144691Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a22ad2-4b9e-7400-a20b-35514fb835e5
   author: joe
