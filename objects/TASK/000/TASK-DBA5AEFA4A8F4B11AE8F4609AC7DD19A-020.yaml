@@ -8,9 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T14:49:34.017113558Z
-modified_at: 2026-12-10T23:54:48.300790172Z
+modified_at: 2026-12-10T23:59:47.030601191Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:b4f35c9a
+- deferred-comment:finding-hash:bc7bba71
 - from-advisor:general
 - kind:observation
 - severity:minor
@@ -43,6 +45,30 @@ comments:
   modified_at: 2026-12-10T23:54:48.300790172Z
   session_id: 01a2622469a6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26266-14d4-7ff0-b288-538e13f27abf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc7bba71
+
+    from-review:TASK-4370
+    Reviewed sha: b079da11ba6e50a9148073f825d7ab0280ad56a1
+
+    aida-cli-lib/src/lane_job.rs (start_with_admission / Runner::halt): records-taken is never removed when a recording runner stops. If a runner of a pre-PR binary is later started on the same lease while the seat's waiter is the new binary, a job that runner has taken but not yet opened output for (target seeding) is reported as never submitted. The job itself is unaffected, and a later wait finds it once its output opens. The scenario needs mixed binaries on one lease; with one binary on both sides it cannot occur. The PR body discloses it. Suggested follow-up: remove records-taken in Runner::halt, or tie it to the runner's start identity.
+  created_at: 2026-12-10T23:59:46.900250672Z
+  modified_at: 2026-12-10T23:59:46.900250672Z
+  session_id: 01a262641d83
+- id: 01a26266-1556-70f2-aba6-5dbb66a62392
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4f35c9a
+
+    from-review:TASK-4370
+    Reviewed sha: b079da11ba6e50a9148073f825d7ab0280ad56a1
+
+    docs/cli/03-work-autonomy.md:315-318 describes `aida lane job wait <id>` only as 'keeps waiting'. It does not mention that an ID never submitted in the lane now fails at once with an error rather than exit 75. Suggested follow-up: add one sentence.
+  created_at: 2026-12-10T23:59:47.030590086Z
+  modified_at: 2026-12-10T23:59:47.030590086Z
+  session_id: 01a262641d83
 history:
 - id: 01a2609d-83c1-7863-96ec-8cd9e91e4d38
   author: joe
