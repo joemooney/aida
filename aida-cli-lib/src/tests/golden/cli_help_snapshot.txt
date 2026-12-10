@@ -61251,6 +61251,11 @@ Working on aida itself
         "help": "Under `--no-human=both`: when the headless advisor escalates a design-fork, resume the implementer to ship the defensible default rather than parking the spec, and file a needs-human finding for post-hoc review. For mechanical batches where throughput beats per-spec correctness. Only meaningful with `--no-human=both`"
       },
       {
+        "name": "fold",
+        "takes_value": true,
+        "help": "Fold these specs into this one lane (comma-separated). Needs an advisor or dispatch grant; the lane's session claims each of them until it ends"
+      },
+      {
         "name": "force",
         "takes_value": false,
         "help": "Override the focus-scope drift guard: start work on a spec outside the active `aida focus` subtree even when `[focus] out_of_scope = \"block\"` would refuse, and silence the `warn` nudge. Always overrides regardless of the configured policy"
