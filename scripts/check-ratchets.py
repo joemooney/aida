@@ -12,8 +12,11 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from functools import partial
 import importlib.util
 import tomllib
+
+from ci_resource_watch import ResourceWatch, run_watched
 
 ROOT = Path(__file__).resolve().parents[1]
 _mask_spec = importlib.util.spec_from_file_location('store_writer_mask', ROOT / 'scripts/check-store-writers.py')
@@ -203,27 +206,34 @@ def manual_reason(mode, paths):
     return None
 
 
-def run(command, env=None, require_tests=False, expected_tests=None, why=None):
+# trace:BUG-2871 | ai:codex
+def run(command, env=None, require_tests=False, expected_tests=None, why=None, *, watch=None):
     if why:
         print(f'ratchets: step: {why}', flush=True)
     print('+ ' + ' '.join(command), flush=True)
     start = time.monotonic()
-    # Stream compiler output while tracking test results and the wrapper's diff skip.
-    child = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, text=True)
     passed = 0
     saw_test_result = False
     cargo_diff_skip = False
-    for line in child.stdout:
-        print(line, end='', flush=True)
-        match = re.search(r'test result: ok\. (\d+) passed;', line)
-        if match:
-            saw_test_result = True
-            passed += int(match[1])
-        if CARGO_DIFF_SKIP.fullmatch(line.rstrip('\n')):
-            cargo_diff_skip = True
-    child.stdout.close()
-    code = child.wait()
+
+    def stream(output):
+        nonlocal passed, saw_test_result, cargo_diff_skip
+        with output:
+            for line in output:
+                print(line, end='', flush=True)
+                match = re.search(r'test result: ok\. (\d+) passed;', line)
+                if match:
+                    saw_test_result = True
+                    passed += int(match[1])
+                if CARGO_DIFF_SKIP.fullmatch(line.rstrip('\n')):
+                    cargo_diff_skip = True
+
+    watch = watch or ResourceWatch('Ratchet set')
+    code, _, cause = run_watched(command, ROOT, watch, stream=stream,
+                                 label=f'{watch.shard}: {" ".join(command)}',
+                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if cause:
+        raise SystemExit(1)
     if code == 0 and command[:2] == ['cargo', 'test'] and cargo_diff_skip and not saw_test_result:
         print(f'ratchets: skipped {" ".join(command)} (cargo wrapper diff skip)', flush=True)
         return
@@ -249,6 +259,10 @@ def main():
     manifest = json.loads((ROOT / 'scripts/ratchet-set.json').read_text())
     if args.only_set:
         return only_set(manifest)
+    return run_set(args, manifest, partial(run, watch=ResourceWatch('Ratchet set')))
+
+
+def run_set(args, manifest, run):
     run([sys.executable, '-m', 'unittest', 'tests/test_ratchet_set.py',
          'tests/test_ci_structural_guards.py', 'tests/test_store_writer_inventory.py',
          'tests/test_verify_manual.py'], why='ratchet-set unit tests (no build)')
