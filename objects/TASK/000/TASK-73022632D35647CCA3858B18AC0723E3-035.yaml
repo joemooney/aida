@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-10T22:21:44.253607005Z
+modified_at: 2026-12-10T22:30:12.149233550Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -136,6 +136,13 @@ comments:
   modified_at: 2026-12-10T22:21:44.253598999Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a26214-127e-7f92-a78e-1c517a6f72a8
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-10 15:34 MST): .aida/tmp/brief-TASK-3143-key-retime.md sha256 69174c1ad398 SIGNED. All three choices accepted: the cache name carries the session keyring ID; the audit is a local JSON line and not an EventKind; remaining time is rounded down and never raised to 1. This PR completes the spec, so its title ends in (TASK-3143); the general Refs paragraph does not apply.'
+  created_at: 2026-12-10T22:30:12.149233550Z
+  modified_at: 2026-12-10T22:30:12.149233550Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
