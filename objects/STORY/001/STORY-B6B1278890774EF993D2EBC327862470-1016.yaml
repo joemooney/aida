@@ -1,0 +1,41 @@
+id: 01a25f92-a7fa-7b51-8bba-d2f3cf6834bf
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1016
+title: 'Review PR-5638: [AI:claude] chore(integration): H2b criteria documented, stalled-review CI blockers, workbench files-table comment availability [promotion 141] (Refs TASK-3872 STORY-3095 STORY-3673)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-141`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5638>
+  - Branch: `promote/integration-141` → `main`
+
+  ## Covers
+
+  - TASK-3872
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3673
+  - STORY-3095
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5638` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T10:49:36.506377998Z
+modified_at: 2026-12-10T10:49:36.506377998Z
+req_type: Story
+filed_at:
+  code_sha: 1cff1a8861b678dcf33ef83b1131f9b54a3c363b
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29198a71807
+  vendor: claude
+  session: 01a25f17-efc4-70b0-9383-fea5ec2b65a4
+  harness_version: 2.1.341 (Claude Code)
