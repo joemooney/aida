@@ -72,7 +72,7 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
             entries.extend(snapshot(&path));
             entries.insert(path, None);
         } else {
-            entries.insert(path.clone(), Some(fs::read(path).unwrap()));
+            entries.insert(path.clone(), fs::read(path).ok());
         }
     }
     entries
@@ -286,4 +286,114 @@ fn landing_preflight_checks_linked_backlink_as_path_bytes() {
     let decoy = project.join("decoy/.git");
     fs::write(admin.join("gitdir"), decoy.as_os_str().as_bytes()).unwrap();
     refuses(run(), "Git worktree backlink does not match its checkout");
+}
+
+// The coordinator advances the store remote (and, on request, reconfigures the
+// store); the forge lists one open wave change for the ready member.
+const WAVE: &str = r##"use std::fs;
+    let exe = std::env::current_exe().unwrap();
+    let home = exe.parent().unwrap();
+    let args = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
+    if exe.ends_with("claude") {
+        if home.join("change-store").exists() {
+            fs::write(".aida/config.toml", "store_path = 'alternate'\n").unwrap();
+        }
+        fs::copy(home.join("next"), home.join("origin.git/refs/heads/aida-store")).unwrap();
+    } else if args == "--version" {
+        println!("gh version 2.75.0");
+    } else if args.starts_with("pr list") {
+        println!("{}", r#"[{"number":1,"title":"Ready wave member (TASK-0-1)","headRefName":"wave-TASK-0-1","headRefOid":"1111111111111111111111111111111111111111","baseRefName":"main","state":"OPEN","mergeable":"MERGEABLE","reviewDecision":"APPROVED","statusCheckRollup":[],"labels":[],"isDraft":false,"createdAt":"2026-01-01T00:00:00Z"}]"#);
+    } else {
+        println!("[]");
+    }"##;
+
+#[test]
+fn task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store() {
+    use aida_core::{ExecutionMode, Requirement, RequirementStatus, RequirementType};
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let (project, origin) = (home.join("project"), home.join("origin.git"));
+    let (store, alternate) = (project.join(".aida-store"), project.join("alternate"));
+    repo(home);
+    repo(&project);
+    let init = "init --no-skills --no-hooks --no-roles --no-post-hooks";
+    let out = clean(aida().args(init.split_whitespace()), &project, home);
+    assert!(out.status.success(), "{out:?}");
+    let mut req = Requirement::new("Ready wave member".into(), String::new());
+    req.spec_id = Some("TASK-0-1".into());
+    req.status = RequirementStatus::Approved;
+    req.req_type = RequirementType::Task;
+    req.execution_mode = Some(ExecutionMode::Drain);
+    let object = store.join("objects/TASK/000/TASK-0-1.yaml");
+    fs::create_dir_all(object.parent().unwrap()).unwrap();
+    fs::create_dir_all(store.join("registry/queues")).unwrap();
+    let entry = "position: 0\n  added_by: t\n  added_at: 2026-01-01T00:00:00Z";
+    let queue = format!("- user_id: t\n  requirement_id: {}\n  {entry}\n", req.id);
+    fs::write(store.join("registry/queues/t.yaml"), queue).unwrap();
+    let head = |repo: &Path| git(repo, &["rev-parse", "HEAD"]).trim().to_owned();
+    let routing = "store_path = '.aida-store'\n[forge]\nprovider = 'github'\n";
+    let mut commit = |req: &Requirement, routing: String| {
+        fs::write(&object, serde_json::to_vec(req).unwrap()).unwrap();
+        fs::write(store.join("routing.toml"), routing).unwrap();
+        git(&store, &["add", "-A"]);
+        git(&store, &["commit", "-qm", "wave"]);
+        head(&store)
+    };
+    let base = commit(&req, routing.into());
+    // Only the remote holds the change and later reroutes the configuration.
+    req.tags.insert("review:draft-only".into());
+    let next = commit(&req, routing.replace(".aida-store", "alternate"));
+    git(&store, &["reset", "-q", "--hard", &base]);
+    git(&project, &["branch", "next", &next]);
+    git(home, &["clone", "-q", "--bare", "project", "origin.git"]);
+    let url = format!("file://github.com{}", origin.display()); // Local Git transport.
+    git(&project, &["remote", "add", "origin", &url]);
+    let config = project.join(".aida/config.toml");
+    fs::remove_file(&config).unwrap();
+    std::os::unix::fs::symlink(store.join("routing.toml"), &config).unwrap();
+    repo(&alternate);
+    let alternate_head = head(&alternate);
+    fs::write(home.join("next"), &next).unwrap();
+    let path = shim(home, "gh", WAVE);
+    fs::hard_link(home.join("gh"), home.join("claude")).unwrap();
+    let run = |args: &[&str], env: &[(&str, &OsStr)]| {
+        let wave = ["burndown", "run", "--force", "--max", "1"];
+        let mut cmd = aida();
+        cmd.env("PATH", &path).args(wave).args(args);
+        clean(cmd.envs(env.iter().copied()), &project, home)
+    };
+    let text = |out: &Output| {
+        String::from_utf8_lossy(&[&out.stdout[..], &out.stderr].concat()).into_owned()
+    };
+
+    let out = text(&run(&["--dry-run"], &[]));
+    assert!(out.contains("1 blessed spec(s) will drain"), "{out}");
+    std::os::unix::fs::symlink(&project, project.join("route")).unwrap();
+    std::os::unix::fs::symlink(home, store.join("route")).unwrap();
+    let before = snapshot(home);
+    // The selector names the code checkout at the main root, another repository at the store.
+    let at_store = [("GIT_DIR", OsStr::new("route/.git"))];
+    refuses(run(&[], &at_store), ".aida-store");
+    refuses(run(&["--dry-run"], &at_store), ".aida-store");
+    assert_eq!(snapshot(home), before);
+
+    let armed = [("GIT_CONFIG_COUNT", OsStr::new("0"))];
+    fs::write(home.join("change-store"), []).unwrap();
+    let out = text(&run(&[], &armed));
+    assert!(out.contains("alternate. Nothing was refreshed."), "{out}");
+    let held = || {
+        fs::read_to_string(&object)
+            .unwrap()
+            .contains("review:draft-only")
+    };
+    assert!(!held(), "the remote-only hold arrived without a refresh");
+    assert_eq!(head(&alternate), alternate_head);
+    git(&store, &["checkout", "--", "routing.toml"]);
+    fs::remove_file(home.join("change-store")).unwrap();
+    fs::write(origin.join("refs/heads/aida-store"), &base).unwrap();
+
+    let out = run(&[], &armed);
+    assert!(out.status.success(), "{out:?}");
+    assert!(!text(&out).contains("integrating"), "{out:?}");
+    assert!(held(), "{out:?}");
 }

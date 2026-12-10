@@ -615,7 +615,7 @@ pub(crate) fn handle_advisor_dashboard(
 
     // --- Burndown readiness (reuses the exact `aida burndown plan` resolver)
     let (ready, awaiting_signoff, _serialize_held, parked, _supervised, _titles) =
-        resolve_burndown_sets("approved", None, None, None).unwrap_or_else(|_| {
+        resolve_burndown_sets("approved", None, None, None, None).unwrap_or_else(|_| {
             (
                 Vec::new(),
                 Vec::new(),
