@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:8b1c1043
 - deferred-comment:finding-hash:94a67d2f
 - deferred-comment:finding-hash:a0b7d416
+- deferred-comment:finding-hash:a3c440ba
 - deferred-comment:finding-hash:a4f2b542
 - deferred-comment:finding-hash:aaa7befb
 - deferred-comment:finding-hash:bf46c292
@@ -806,6 +807,18 @@ comments:
   modified_at: 2026-12-10T15:48:24.093467265Z
   session_id: 01a260835889
   harness_version: 2.1.337 (Claude Code)
+- id: 01a260a4-ada6-7de3-8a5c-8529c94e819e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a3c440ba
+
+    from-review:PR-5652
+    Reviewed sha: 1a17aece7cb9e3fb6a6b84ee07594eaeb3e02e85
+
+    Unquoted $CLAUDE_PROJECT_DIR is parsed as one word, but the shell word-splits (and IFS-splits) an unquoted expansion: with a project directory containing whitespace, `$CLAUDE_PROJECT_DIR/x.sh` runs a different program (the prefix before the space) than the one hook_command_script returns and denies (aida-cli-lib/src/contained_boundary.rs hook_command_script, placeholder substitution). Not seat-exploitable today (the split-off prefix lies outside every write root, AIDA worktree paths contain no spaces, and main denies no hook scripts at all), so it is not worse than main; follow-up: refuse an unquoted placeholder when the root contains IFS whitespace.
+  created_at: 2026-12-10T15:48:54.822268639Z
+  modified_at: 2026-12-10T15:48:54.822268639Z
+  session_id: 01a260a1f0d6
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
