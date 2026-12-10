@@ -1,0 +1,20 @@
+{
+  "id": "52bc34c4-3e5d-41e3-a22e-f2de390a6cc9",
+  "thread_id": "52bc34c4-3e5d-41e3-a22e-f2de390a6cc9",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1796905232011,
+  "body": "pushed: #5641 @d027a538b2d: DOC-207 flywheel doc (integ, fast gate pass, docs-only +75, completing (DOC-207)). STORY-3673 close-out 2 started in slot 4 and is admitted. DOC-208 is next in slot 4.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:16d961e8a8e0b93930895df50bfa283f92765b99642020e907a784af7f26efee"
+}
