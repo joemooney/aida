@@ -22,15 +22,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:00:36.306799512Z
+modified_at: 2026-12-10T07:01:53.025124217Z
 req_type: Story
 tags:
 - area:review-workbench
 - batch:shift-20261210-0455
+- deferred-comment:finding-hash:1132a730
 - deferred-comment:finding-hash:55081406
 - deferred-comment:finding-hash:72247b22
 - deferred-comment:finding-hash:814ce3b0
+- deferred-comment:finding-hash:84d2f4f1
 - deferred-comment:finding-hash:c15d43e2
+- deferred-comment:finding-hash:c2dcaa4d
 - review-adoption
 relationships:
 - rel_type:
@@ -151,6 +154,42 @@ comments:
   modified_at: 2026-12-10T07:00:36.306799512Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25ec2-2a04-7270-88ce-75bdaa99eaba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2dcaa4d
+
+    from-review:STORY-3625
+    Reviewed sha: 33604a4b4090c177ef92f8efbc527ecdb1d9e900
+
+    aida-cli-lib/src/review_ui.rs:789,891–892 — AC1 says UiFinding parses the related location's path and AC2 says the chip jumps to the referenced file/line. With distinct files `src/callee.rs` and `src/callee.rs `, SARIF URI `src/callee.rs%20` should identify the latter. The new decoder hands the decoded filename to raw.trim(), which finds `src/callee.rs` and emits a chip for the wrong file. A trailing encoded control character is likewise removed before the validator can reject it. Pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 looks up the encoded spelling and omits this input when no literal `%20` file exists. Preserve exact decoded path spelling through both validation passes and test distinct filenames with and without the trailing space.
+  created_at: 2026-12-10T07:01:52.772073544Z
+  modified_at: 2026-12-10T07:01:52.772073544Z
+  session_id: 01a25ebf46f4
+- id: 01a25ec2-2a82-7523-b11e-37f1de90819e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:84d2f4f1
+
+    from-review:STORY-3625
+    Reviewed sha: 33604a4b4090c177ef92f8efbc527ecdb1d9e900
+
+    aida-cli-lib/src/review_ui.rs:7562–7573 — AC3 asks for unit tests that verify round-trip preservation of relatedLocations on SARIF export. The changed export assertion passes if the exporter strips the related entry's region and message, because it checks only that some item retains the URI. The pre-export equality assertion cannot catch this loss. The exporter currently preserves the raw array and the pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 had the same narrow URI-only assertion. Compare the exported related locations with the source array or assert the full accepted entry, including its coordinates and message.
+  created_at: 2026-12-10T07:01:52.898741292Z
+  modified_at: 2026-12-10T07:01:52.898741292Z
+  session_id: 01a25ebf46f4
+- id: 01a25ec2-2b01-7171-b8b7-02a34b27c583
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1132a730
+
+    from-review:STORY-3625
+    Reviewed sha: 33604a4b4090c177ef92f8efbc527ecdb1d9e900
+
+    Deferred follow-up for the advisor if the next publication remains partial — `aida show STORY-3625` reports Done. Set it back to In Progress before a Refs-only landing, since BUG-2696 can complete a Done spec from a Refs commit.
+  created_at: 2026-12-10T07:01:53.025120660Z
+  modified_at: 2026-12-10T07:01:53.025120660Z
+  session_id: 01a25ebf46f4
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
   author: joe
