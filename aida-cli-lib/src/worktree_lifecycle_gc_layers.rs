@@ -59,7 +59,9 @@ pub(super) fn layers(options: &[u8]) -> Option<Vec<(PathBuf, bool)>> {
             return None;
         }
         let value = super::decode_mount_path(raw).into_os_string().into_vec();
-        let escaped = value.contains(&b'\\');
+        // trace:TASK-3793 | ai:claude
+        // An encoded colon (`\072`) is no legacy separator: it keeps its doubt.
+        let escaped = value.contains(&b'\\') || raw.windows(4).any(|w| w == b"\\072");
         let upper = option.starts_with(b"upperdir=") || option.starts_with(b"workdir=");
         let pieces = if legacy.is_some() {
             lowerdirs(&value)?
@@ -336,6 +338,13 @@ mod tests {
         link(cand.join("lower"), t.join("r\\ep")).unwrap(); // REPLACED below by a real dir
         std::fs::remove_file(t.join("r\\ep")).unwrap();
         std::fs::create_dir(t.join("r\\ep")).unwrap();
+        // trace:TASK-3793 | ai:claude
+        // OCTAL COLON: the one layer `c:<t>/k` leads into the candidate, while
+        // `c` and `k` (its colon-split misreading) are disjoint.
+        for dir in [t.join("c"), t.join("k"), t.join("c:").join(rel)] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        link(cand.join("lower"), t.join("c:").join(rel).join("k")).unwrap();
         let chain = candidate_chain(&cand).unwrap();
         let inside = kernel(&cand.join("lower/x:y\\z"));
         let apart = kernel(&t.join("a:b\\c"));
@@ -358,6 +367,7 @@ mod tests {
             // MALFORMED: a bare `\7` is no mountinfo escape; `other777` exists.
             (format!("lowerdir={p}/other\\777"), None, true),
             (format!("lowerdir={p}/other\\06777"), None, false), // \067 = 7 control
+            (format!("lowerdir={p}/c\\072{p}/k"), None, true),   // OCTAL COLON: one layer
             // The kernel unescapes these to the candidate's `id/lower`; the
             // literal `i\d/lower` is disjoint.
             (format!("upperdir={lo}/i\\134d/lower"), None, true),
