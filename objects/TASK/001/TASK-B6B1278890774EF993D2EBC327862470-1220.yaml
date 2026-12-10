@@ -9,12 +9,12 @@ description: |
   - AC1: A shared test_env.rs helper allocates disposable fixture scratch outside CARGO_TARGET_DIR and outside the ambient /tmp write grant (e.g. /var/tmp), and the bwrap fixtures use it.
   - AC2: Under CI=true the helper refuses to fall back into CARGO_TARGET_DIR, with a clear error.
   - AC3: After the affected tests run, a scan finds no fixture directories left under target/.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-10T21:30:34.226764820Z
+modified_at: 2026-12-10T21:36:36.786609300Z
 req_type: Task
 tags:
 - containment
@@ -528,6 +528,13 @@ comments:
   modified_at: 2026-12-10T21:30:34.226764820Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261e3-01b2-71d0-b8c8-c5e2c0240fcb
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: FAIL (completion). Reviewed the full two-file diff against the pinned integration base 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7 and the generated worksheet. The completing PR title and earlier completing commit take precedence over the last commit''s Refs trailer. The supplied untraced list has three entries. Each now has relevant behavioral assertions in the diff, but the evidence leaves the cases in the findings open.. No triage reason was given.'
+  created_at: 2026-12-10T21:36:36.786602501Z
+  modified_at: 2026-12-10T21:36:36.786602501Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
@@ -709,6 +716,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261e3-01b2-71d0-b8c8-c5daccf06658
+  author: joe
+  timestamp: 2026-12-10T21:36:36.786577411Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
@@ -717,18 +733,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: aa567732958
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    FAIL (completion). Reviewed the full two-file diff against the pinned integration base 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7 and the generated worksheet. The completing PR title and earlier completing commit take precedence over the last commit's Refs trailer. The supplied untraced list has three entries. Each now has relevant behavioral assertions in the diff, but the evidence leaves the cases in the findings open.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1220.AC1 — unverified. Source inspection confirms the shared allocator is wired into BUG-2169 and both BUG-2383 fixture callers. The task_3838_ ratchet checks candidate selection, ordinary /tmp rejection and masked device parents. The configured-target and legacy /tmp cases can still select invalid fixture locations.
-    TASK-b6b1278890774ef993d2ebc327862470-1220.AC2 — unverified. The task_3838_ ratchet directly checks CI refusal, an empty relative target and a missing child beneath an existing alias. Dangling links and external invocation cwd are untested and the relative-target test needs writable sources.
-    TASK-b6b1278890774ef993d2ebc327862470-1220.AC3 — unverified. The task_3838_ ratchet now plants a nested leftover and checks cleanup of the original fixture. Source confirms same-process teardown in all three callers. The recursive scan can fail on an unrelated live fixture, and the exact-head forced-live run has no results in the FAST tier.
-
-    The advisor's existing deferrals for a tmpfs overmount on /dev/pts, host-environment transport, and operator path spelling remain deferred. Exact-head FAST source gates passed, FAST compile and its ratchet were pending, and FULL shards were skipped. git diff --check passed. No local tests were run under reviewer policy. Focused regression command is cargo test -p aida-testkit --lib task_3838_.
-  recovery_hint: address the review findings, move TASK-3838 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T17:04:28.745640720Z
