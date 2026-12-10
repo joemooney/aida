@@ -1,5 +1,6 @@
 id: 01a25e89-c79b-72a3-8f6d-b03c92f47344
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1014
+agreed_id: STORY-3875
 title: 'Review PR-5626: [AI:claude] chore(integration): overlay layer rules retain on malformed options and unproven symlinks, not wired in yet (Refs TASK-3793)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3793-s1b1`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-10T06:00:17.563915150Z
 modified_at: 2026-12-10T06:00:17.563915150Z
 req_type: Story
+history:
+- id: 01a25e8a-3cc7-79d2-bbbb-823f4dd4de72
+  author: joe
+  timestamp: 2026-12-10T06:00:47.559751120Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aff3fbc4c072c6c9d2e818a2266dd1e55baf91b9
   branch: main
