@@ -1223,11 +1223,17 @@ pub(crate) fn session_end_with_discard_unpushed(
     } else {
         crate::lane_recovery::exit_head(&project_root, &target.branch, &leases)?
     };
+    let merge_only = clone_facts
+        .as_ref()
+        .filter(|facts| !discard_unpushed && facts.dirty.is_empty() && facts.unpushed > 0)
+        .and_then(|_| check_merge_only(&project_root, &target, None, "merge-only-initial").ok())
+        .filter(|(ids, published)| !published && Some(&ids[0]) == recovery_head.as_ref())
+        .map(|(ids, _)| ids);
 
     // --force concerns uncommitted files only. Never destroy the only copy
     // of a commit, including side branches with no upstream configured.
     // trace:BUG-2450 | ai:codex
-    if !target.worktree_path.as_os_str().is_empty() && target.worktree_path.exists() {
+    if merge_only.is_none() && target.worktree_path.exists() {
         guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
@@ -1580,7 +1586,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     // only in the clone, so commits origin lacks are lost with it as surely
     // as uncommitted files: they need `--force` too (both are salvaged).
     // trace:TASK-2053 | ai:claude
-    let dirty_entries = if let Some(facts) = &clone_facts {
+    let clone_dirty = clone_facts.as_ref().filter(|_| merge_only.is_none());
+    let dirty_entries = if let Some(facts) = clone_dirty {
         // BUG-2224 / BUG-051: name every changed path and every ref holding
         // commits origin lacks, so a refusal is never an empty list.
         // trace:BUG-2224 trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
@@ -1715,7 +1722,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-2325 | ai:codex
     let tree_missing = std::fs::symlink_metadata(&target.worktree_path)
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
-    if has_worktree && !tree_missing {
+    if let Some(ids) = &merge_only {
+        check_merge_only(&project_root, &target, Some(ids), "merge-only-teardown")?;
+    } else if has_worktree && !tree_missing {
         guard_remote_commits(&project_root, &target, discard_unpushed)?;
     }
 
@@ -1923,6 +1932,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             "→".dimmed()
         );
     } else if let Some(peer) = shared_peer {
+        clone_kept = merge_only.is_some();
         // Skip the removal; this lease/registry entry is removed below, so the
         // session ends — we just leave the shared worktree standing.
         eprintln!(
@@ -1960,7 +1970,7 @@ pub(crate) fn session_end_with_discard_unpushed(
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            None,
+            merge_only.as_ref().map(|proof| proof[0].as_str()),
             &[],
             retirement.take(),
         ) {
@@ -2120,6 +2130,10 @@ pub(crate) fn session_end_with_discard_unpushed(
         anyhow::bail!("{}", lines.join("\n"));
     }
 
+    // FINAL: only the punt append and the activity merge run between this
+    // fresh check and the release. trace:BUG-2868 | ai:claude
+    let final_check = |ids| check_merge_only(&project_root, &target, Some(ids), "merge-only-final");
+    let merge_end = merge_only.as_ref().map(final_check).transpose()?;
     // R4-F2: the punt record and the role activity merge run only once the
     // session really ends, after every refusal above: a kept session never
     // claims it ended, and a retried end appends no second record.
@@ -2153,6 +2167,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:BUG-56 | ai:claude
     match std::fs::remove_file(lease_target) {
         Ok(_) => {
+            if let Some((ids, published)) = merge_end.filter(|_| clone_kept) {
+                report_merge_only_end(&project_root, &target, &ids, published);
+            }
             // trace:BUG-2651 | ai:codex
             if !clone_kept {
                 crate::seat_target_overlay::cleanup_ended(&project_root, &target.id);
@@ -2508,11 +2525,11 @@ pub(crate) fn finish_session_end_store_and_shell_cleanup(
 
 /// Test-only pause inside `session end`, so an integration test can start a
 /// process in the worktree between two steps and prove the in-flow holder
-/// rechecks catch it. Active only in debug builds, and only when
+/// rechecks catch it. Active only in debug builds or unit tests, and only when
 /// `AIDA_TEST_SESSION_END_PAUSE_AT` names `stage`: it then creates `paused`
 /// in `AIDA_TEST_SESSION_END_PAUSE_DIR` and waits (up to 60s) for `resume`.
 // trace:BUG-1986 | ai:claude
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 fn session_end_test_pause(stage: &str) {
     if std::env::var("AIDA_TEST_SESSION_END_PAUSE_AT")
         .ok()
@@ -2534,7 +2551,7 @@ fn session_end_test_pause(stage: &str) {
 }
 
 // trace:BUG-1986 | ai:claude
-#[cfg(not(debug_assertions))]
+#[cfg(not(any(debug_assertions, test)))]
 fn session_end_test_pause(_stage: &str) {}
 
 /// Drop the session's own runtime symlinks (`.aida-store` and the links
@@ -2763,6 +2780,63 @@ pub(crate) fn leaked_to_terminate_targets(
 #[cfg(test)]
 #[path = "tests/bug_1986_teardown_recheck_tests.rs"]
 mod bug_1986_teardown_recheck_tests;
+
+/// Fresh read of origin, then (test pause) one proof of the clone; the
+/// result is (ids, published). Every doubt is an error. trace:BUG-2868 | ai:claude
+fn check_merge_only(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    expect: Option<&[String; 5]>,
+    stage: &str,
+) -> Result<([String; 5], bool)> {
+    use anyhow::Context as _;
+    let refused =
+        "The session was NOT ended: the merge-only snapshot changed or could not be verified.";
+    let heads = crate::seat_clone::fresh_origin_heads(main).context(refused)?;
+    session_end_test_pause(stage);
+    let proof = crate::seat_clone::merge_only_proof(main, lease, &heads);
+    let (ids, missing) = proof
+        .filter(|(ids, _)| expect.is_none_or(|e| e == ids))
+        .context(refused)?;
+    match missing.as_slice() {
+        [merge] if *merge == ids[0] => Ok((ids, false)),
+        [] => Ok((ids, true)),
+        _ => anyhow::bail!(refused),
+    }
+}
+
+fn report_merge_only_end(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    proof: &[String; 5],
+    published: bool,
+) {
+    use aida_core::toml_quote::toml_string as quote;
+    let [merge, tree, first, second, _] = proof.each_ref().map(|id| quote(id));
+    let clone = lease.worktree_path.display();
+    let Some(name) = lease.worktree_path.file_name() else {
+        return;
+    };
+    let dir = main.join(".aida/salvage").join(name);
+    let note = dir.join("merge-only-note.toml");
+    let body = format!(
+        "merge = {merge}\nparents = [{first}, {second}]\ntree = {tree}\npublished = {published}\nbranch = {}\nlease_id = {}\nrecorded_at = {}\n",
+        quote(&lease.branch), quote(&lease.id), quote(&chrono::Utc::now().to_rfc3339())
+    );
+    let result = std::fs::create_dir_all(dir).and_then(|()| aida_core::write_atomic(&note, body));
+    let detail = match result {
+        Ok(()) => format!("note {}", note.display()),
+        Err(error) => format!("warning: could not write note {}: {error}", note.display()),
+    };
+    let why = match published {
+        true => format!(
+            "deliberately: its automatic merge {} reached origin during the end",
+            proof[0]
+        ),
+        false => "(only the automatic merge is unpushed)".into(),
+    };
+    eprintln!("ended; seat clone {clone} kept {why}; {detail}");
+}
 
 /// Explicit discard is independent of --force and live-process overrides.
 // trace:BUG-2450 | ai:codex
