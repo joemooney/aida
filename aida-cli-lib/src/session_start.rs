@@ -164,7 +164,8 @@ pub(crate) fn preflight_review_source_leases(
     };
     for lease in list_leases(root)
         .into_iter()
-        .filter(|l| l.branch == source || l.branch == branch)
+        // trace:BUG-2912 | ai:claude
+        .filter(|l| lease_holds_branch(l, &source) || lease_holds_branch(l, branch))
     {
         let decision = review_pickup_conflict_decision(
             // Admission cannot prompt or end ownership before refreshed gates.
@@ -972,6 +973,51 @@ pub(crate) fn pickup_worktree_path(
     ))
 }
 
+/// Whether `lease` holds `branch` for a review branch-conflict check. The
+/// leased worktree's actual HEAD (full ref) decides; a missing worktree, a
+/// detached HEAD or a git error falls back to the recorded branch. A recorded
+/// branch the worktree has since left still holds only while its local tip is
+/// unpublished (not an ancestor of `origin/<branch>`); git errors fail closed.
+// trace:BUG-2912 | ai:claude
+pub(crate) fn lease_holds_branch(lease: &SessionLease, branch: &str) -> bool {
+    let wt = lease.worktree_path.as_path();
+    let recorded = lease.branch == branch;
+    // A path that is not itself a checkout must not resolve a parent repo.
+    if !wt.join(".git").exists() {
+        return recorded;
+    }
+    let git = |args: &[&str]| aida_core::git_ops::host_git_command(wt).args(args).output();
+    let head = match git(&["symbolic-ref", "-q", "HEAD"]) {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        _ => return recorded,
+    };
+    let Some(head) = head.strip_prefix("refs/heads/") else {
+        return recorded;
+    };
+    if head == branch {
+        return true;
+    }
+    if !recorded {
+        return false;
+    }
+    let local = format!("refs/heads/{branch}");
+    match git(&["rev-parse", "--verify", "-q", &local]) {
+        Ok(o) if o.status.success() => {}
+        Ok(o) if o.status.code() == Some(1) => return false,
+        _ => return true,
+    }
+    let remote = format!("refs/remotes/origin/{branch}");
+    match git(&["rev-parse", "--verify", "-q", &remote]) {
+        Ok(o) if o.status.success() => {}
+        _ => return true,
+    }
+    // Exit 0: the local tip is published; 1: unpublished; anything else: error.
+    !matches!(
+        git(&["merge-base", "--is-ancestor", &local, &remote]),
+        Ok(o) if o.status.success()
+    )
+}
+
 /// The leases that block a review of the PR whose source branch is
 /// `source_branch`. A dead lease whose tree was deleted by hand leaves
 /// nothing for `session end`'s dirty check to protect, so it is released
@@ -986,7 +1032,8 @@ pub(crate) fn review_branch_conflicts(
         project_root,
         list_leases(project_root)
             .into_iter()
-            .filter(|l| l.branch == source_branch)
+            // trace:BUG-2912 | ai:claude
+            .filter(|l| lease_holds_branch(l, source_branch))
             .collect(),
     );
     for l in &released {
@@ -4331,3 +4378,7 @@ mod claim_rollback_tests;
 #[cfg(test)]
 #[path = "tests/bug_2379_session_next_block_tests.rs"]
 mod bug_2379_session_next_block_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_2912_head_check_tests.rs"]
+mod bug_2912_head_check_tests;
