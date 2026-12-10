@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-10T19:49:21.245880936Z
+modified_at: 2026-12-10T19:52:32.963574578Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -58,6 +58,13 @@ comments:
   created_at: 2026-12-10T19:49:21.245880936Z
   modified_at: 2026-12-10T19:49:21.245880936Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26183-bcd8-7120-95c6-3abda9ebbce0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:00 MST (claude-advisor-125, triage batch 2): Mode changed drain -> normal (S1 lane-job provenance is machinery). Sketch first; I sign before any lane.'
+  created_at: 2026-12-10T19:52:32.963574578Z
+  modified_at: 2026-12-10T19:52:32.963574578Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24780-8882-7c91-9611-6d09d0d42293
