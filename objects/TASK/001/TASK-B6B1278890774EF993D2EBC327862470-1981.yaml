@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
 
   The authoritative rework brief sets a 150-changed-line bound. The final rework commit changes 342 lines relative to its first parent, and the pinned landing diff changes 288 lines. Bring the rework within the authorized bound or have the owner revise the limit.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:29:49.750118091Z
-modified_at: 2026-12-10T22:02:14.674328370Z
+modified_at: 2026-12-10T22:02:17.178291340Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a261fa-82da-7d53-aff4-eed3e08e3a8e
+  author: joe
+  timestamp: 2026-12-10T22:02:17.178282139Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
   branch: pr-5042
