@@ -1,5 +1,6 @@
 id: 01a26263-e68b-7000-a151-d8f023081db1
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
+agreed_id: TASK-4381
 title: 'Intermittent test: task_4346_linked_thread_lock_works_while_its_file_is_free'
 description: 'mailbox_wake_run::tests::task_4346_linked_thread_lock_works_while_its_file_is_free fails intermittently when the mailbox tests run in parallel: 1 of 5 runs on origin/main cac1b2778fa, 5 of 8 on the branch of PR 5695. A loop on main found the lock busy 25 times in 460257 right after WatchLock was dropped. Likely cause: a child process forked by a parallel test holds the flock descriptor until exec, and ThreadState::open_beside tries the lock only once before it reports the hard link.'
 status: Draft
@@ -13,6 +14,13 @@ tags:
 - from-advisor:TASK-4346
 - kind:observation
 - linked:TASK-4346
+history:
+- id: 01a26265-0719-76f1-be0f-18cfa88fa4fa
+  author: joe
+  timestamp: 2026-12-10T23:58:37.849036096Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
   branch: bug-2921-mail-file-mode
