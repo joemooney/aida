@@ -19,6 +19,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::leases::SessionLease;
 use aida_core::primary_checkout::{refuse_primary_checkout, remove_checkout};
 use anyhow::{Context, Result};
 
@@ -1654,6 +1655,83 @@ fn probe_run(
         .map_err(|failure| failure.to_string())
 }
 
+// Status, HEAD, refs, tree and coverage by origin's freshly read heads, in one
+// process. trace:BUG-2868 | ai:claude
+const MERGE_ONLY_PROOF: &str = r#"set -eu
+branch=$(git symbolic-ref --no-recurse HEAD); test "$branch" = "$1"
+status=$(git status -z --untracked-files=all --ignore-submodules=none -- . ":(exclude)$2")
+test -z "$status"; shift 2
+for path in info/grafts shallow logs/refs/stash; do
+    test ! -e "$GIT_DIR/$path" && test ! -L "$GIT_DIR/$path" || exit 1
+done
+refs=$(git for-each-ref refs/stash refs/replace); test -z "$refs"
+present=$(printf '%s\n' "$@" | git cat-file --batch-check='%(objectname) %(objecttype)' | sed -n 's/ commit$//p')
+tips=$(git for-each-ref --format='%(refname) %(objectname)' | sed '/^refs\/remotes\//d; s/.* //')
+missing=$(git rev-list HEAD $tips --not $present --)
+commit=$(git log -1 --format='%H %T %P' HEAD --)
+set -- $commit; test "$#" -eq 4 && test "$3" != "$4" || exit 1
+extra=$(git rev-list --exclude='refs/remotes/*' --all --not "$3" "$4"); test "$extra" = "$1"
+contains=$(git for-each-ref --contains "$1" --format='%(refname)')
+test "$(printf '%s\n' "$contains" | sed '/^refs\/remotes\//d')" = "$branch"
+refs=$(git for-each-ref --format='%(refname) %(objectname) %(symref)' | sed '/^refs\/remotes\//d')
+snapshot=$(printf '%s\n' "$branch" "$1" "$status" "$refs" | git hash-object --stdin)
+format=$(git rev-parse --show-object-format); ln -s "$GIT_DIR/objects" /tmp/merge-proof-input
+unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE; git init -q --bare --template= --object-format="$format" /tmp/merge-proof
+GIT_ATTR_SOURCE=$(git -C /tmp/merge-proof hash-object -w -t tree /dev/null)
+export GIT_ATTR_SOURCE GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/merge-proof-input GIT_ATTR_NOSYSTEM=1
+if ! merged=$(git -C /tmp/merge-proof -c core.attributesFile=/dev/null merge-tree --write-tree "$3" "$4"); then exit 1; fi
+test "$(printf '%s\n' "$merged" | sed -n '1p')" = "$2"
+printf '%s %s\n%s\n' "$commit" "$snapshot" "$missing"
+"#;
+/// The proof's ids (merge, tree, parents, snapshot) and the commits that
+/// `heads` (a fresh read of origin) do not cover. trace:BUG-2868 | ai:claude
+pub(crate) fn merge_only_proof(
+    main: &Path,
+    seat: &SessionLease,
+    heads: &[String],
+) -> Option<([String; 5], Vec<String>)> {
+    let branch = format!("refs/heads/{}", seat.branch);
+    let fixed = [
+        "-c",
+        MERGE_ONLY_PROOF,
+        "aida-merge-proof",
+        &branch,
+        MARKER_RELATIVE,
+    ];
+    let args: Vec<_> = fixed
+        .into_iter()
+        .chain(heads.iter().map(String::as_str))
+        .map(std::ffi::OsStr::new)
+        .collect();
+    let bytes = run_sandboxed_until(
+        &seat.worktree_path,
+        main,
+        "sh",
+        &args,
+        512,
+        ship_cleanup_cap(None),
+    )
+    .ok()?;
+    let mut ids: Vec<String> = String::from_utf8(bytes)
+        .ok()?
+        .split_whitespace()
+        .map(String::from)
+        .collect();
+    let missing = ids.split_off(ids.len().min(5));
+    ids.iter()
+        .chain(&missing)
+        .all(|id| is_full_oid(id))
+        .then_some(())?;
+    Some((ids.try_into().ok()?, missing))
+}
+
+/// Origin's branch tips from a fresh `ls-remote`, never tracking refs; empty,
+/// failed or capped output is an error. trace:BUG-2868 | ai:claude
+pub(crate) fn fresh_origin_heads(main: &Path) -> Result<Vec<String>> {
+    let heads = origin_head_oids(main, std::time::Duration::from_secs(15));
+    anyhow::ensure!(!heads.is_empty(), "origin's branches could not be read");
+    Ok(heads)
+}
 // trace:BUG-2821 | ai:codex
 pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> {
     let args = ["rev-parse".as_ref(), "--verify".as_ref(), "HEAD".as_ref()];
@@ -6659,7 +6737,9 @@ fn destroy_inner(
         );
     }
     let mut salvaged = None;
-    if std::fs::symlink_metadata(clone).is_ok() {
+    // A pinned retain keeps the clone even if publication moves. trace:BUG-2868 | ai:codex
+    let retain_expected = mode == DestroyMode::RetainUnshipped && expect_head.is_some();
+    if retain_expected || std::fs::symlink_metadata(clone).is_ok() {
         // Recheck publication against origin, including explicit refspec pushes
         // that left no tracking ref. Keep fresh dirty/unpublished work protected.
         // trace:BUG-2630 | ai:codex
@@ -6722,7 +6802,7 @@ fn destroy_inner(
                 })
             }
         };
-        if facts.unshipped() || checkpoints {
+        if retain_expected || facts.unshipped() || checkpoints {
             // A salvage that failed or was cut off keeps the clone: removing
             // it would lose what the patch does not hold.
             // trace:TASK-2053 | ai:claude
@@ -6736,7 +6816,7 @@ fn destroy_inner(
                     })
                 }
             }
-            if mode != DestroyMode::SalvageUnshipped && facts.unshipped() {
+            if retain_expected || mode != DestroyMode::SalvageUnshipped && facts.unshipped() {
                 return Ok(Destroyed::Kept {
                     reason: unshipped_reason(&facts),
                     salvage: salvaged,
