@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T20:18:53.530436535Z
+modified_at: 2026-12-10T20:19:05.626650633Z
 req_type: Bug
 tags:
 - ci
@@ -78,6 +78,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2916-apt-retry` at head `6ae95e5b66b62819b33f5898ab3f38a7e54ffc9a`.'
   created_at: 2026-12-10T20:17:58.913583496Z
   modified_at: 2026-12-10T20:17:58.913583496Z
+  session_id: 01a2616936b5
+- id: 01a2619c-091a-7612-af41-ecb04572641b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2916-apt-retry` at head `unavailable`.'
+  created_at: 2026-12-10T20:19:05.626647224Z
+  modified_at: 2026-12-10T20:19:05.626647224Z
   session_id: 01a2616936b5
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
