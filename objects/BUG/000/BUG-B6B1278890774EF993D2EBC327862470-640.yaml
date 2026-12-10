@@ -19,6 +19,7 @@ modified_at: 2026-12-10T03:29:54.428103756Z
 req_type: Bug
 tags:
 - containment
+- deferred-comment:finding-hash:00c499de
 - deferred-comment:finding-hash:2a454255
 - deferred-comment:finding-hash:32977e01
 - deferred-comment:finding-hash:3beab985
@@ -33,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:bf46c292
 - deferred-comment:finding-hash:de9f7eb4
 - deferred-comment:finding-hash:e1a28024
+- deferred-comment:finding-hash:e402715c
 - deferred-comment:finding-hash:e547ee33
 - deferred-comment:finding-hash:f0d35536
 - deferred-comment:finding-hash:fc7b83ff
@@ -641,6 +643,30 @@ comments:
   modified_at: 2026-12-10T02:48:46.429360358Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25dfa-bf63-7ce1-afe1-550eade39ebc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00c499de
+
+    from-review:PR-5618
+    Reviewed sha: 7608f8870a7788415e8835b262254be5c918067e
+
+    Deferred follow-up for BUG-2911. The signed final ruling requires the PR body to state that Bash denyWrite on absent paths remains unverified against the shipped Claude Code binary. The live body still claims both layers cover absent paths without that qualification. The changed fixtures at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:39–88 establish modeled tool denial and denyWrite entry presence. Update the PR body to reflect that evidence and keep the version-pinned Bash check in follow-up scope.
+  created_at: 2026-12-10T03:24:03.811933912Z
+  modified_at: 2026-12-10T03:24:03.811933912Z
+  session_id: 01a25df869aa
+- id: 01a25dfa-bfe3-7181-85f3-0f9bb7dbb755
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e402715c
+
+    from-review:PR-5618
+    Reviewed sha: 7608f8870a7788415e8835b262254be5c918067e
+
+    Deferred follow-up for BUG-2911. The final-round ruling specifies at most 100 changed lines and a total PR cap of 320. The diff from 32e2063972a929c847f939b65ea4ab95be56743c to the reviewed head has 118 additions and 7 deletions, or 125 changed lines. The complete PR has 311 changed lines. Record the round-cap overage with the advisor.
+  created_at: 2026-12-10T03:24:03.939992705Z
+  modified_at: 2026-12-10T03:24:03.939992705Z
+  session_id: 01a25df869aa
 - id: 01a25e00-18fc-79c2-a22d-39470a713fb4
   author: dirtlab
   content: |-
