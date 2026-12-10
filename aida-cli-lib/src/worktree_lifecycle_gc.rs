@@ -1123,7 +1123,10 @@ fn target_verdict(
             }
         };
         let proc_root = test_proc::root();
-        aida_core::worktree_holders::check_cache_removal_in(&proc_root, path, std::process::id())?;
+        // trace:TASK-3793 | ai:claude
+        use aida_core::worktree_holders::{check_cache_removal_in, uninspectable_reason};
+        let skipped = check_cache_removal_in(&proc_root, path, std::process::id())?;
+        anyhow::ensure!(skipped.is_empty(), uninspectable_reason(&skipped));
         check_overlay_mounts(&proc_root, path)?;
         return match lease_path {
             Some(lease_path) if !absent(&lease_path)? => Ok(None),
@@ -2688,6 +2691,60 @@ mod tests {
                 assert!(overlays.join(id).is_dir(), "{id} was removed");
             }
         }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn task_3793_uninspectable_process_is_named_and_keeps_the_overlay() {
+        use aida_core::worktree_holders as holders;
+        let _env = crate::test_env::EnvVarGuard::set(holders::TRUST_PID_NAMESPACE_ENV, "1");
+        let (_tmp, main) = fixture();
+        let overlay = main.join("target/lane-overlay/ended");
+        std::fs::create_dir_all(&overlay).unwrap();
+        let owners = target_owners(&main).unwrap();
+        // SAFETY: until it is killed, the child makes only raw system calls.
+        let child = unsafe { libc::fork() };
+        if child == 0 {
+            unsafe {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                libc::syscall(libc::SYS_close_range, 3, libc::c_uint::MAX, 0);
+                libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0);
+                libc::prctl(libc::PR_SET_NAME, c"forged\npid 1".as_ptr());
+                loop {
+                    libc::pause();
+                }
+            }
+        }
+        assert!(child > 0, "fork: {}", std::io::Error::last_os_error());
+        let (pid, proc) = (child as u32, PathBuf::from(format!("/proc/{child}")));
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while std::fs::read(proc.join("comm")).unwrap() != b"forged\npid 1\n" {
+            assert!(Instant::now() < deadline, "child never became ready");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let cwd = std::fs::read_link(proc.join("cwd")).map_err(|e| e.raw_os_error());
+        let _view = test_proc::fixture_processes(Some(pid));
+        let (root, me) = (test_proc::root(), std::process::id());
+        let skipped = holders::check_cache_removal_in(&root, &overlay, me);
+        let wrapper = holders::check_cache_unheld_in(&root, &overlay, me);
+        let public = holders::check_cache_removal(&overlay);
+        let verdict = target_verdict(LANE_OVERLAY, &overlay, &owners, UNKNOWN_OWNER_GRACE);
+        // SAFETY: our own unreaped child.
+        unsafe { (libc::kill(child, 9), libc::waitpid(child, &mut 0, 0)) };
+        if cwd != Err(Some(libc::EACCES)) {
+            println!("SKIPPED non-dumpable holder: no EACCES on its cwd here: {cwd:?}");
+            return;
+        }
+        let comm = r"forged\x0apid 1".to_string();
+        let reason = format!("holder uninspectable: pid {pid} ({comm}); retained");
+        assert_eq!(skipped.unwrap(), [(pid, comm)]);
+        let wrapper = wrapper.expect_err("WRAPPER: cache freed on a skip");
+        assert_eq!(wrapper.unverified.as_ref(), Some(&reason));
+        assert!(public.is_err(), "WRAPPER: public check freed on a skip");
+        let kept = verdict.expect_err("VERDICT: overlay eligible on a skip");
+        assert_eq!(kept.to_string(), reason, "VERDICT");
+        println!("RAN non-dumpable holder: {reason}");
     }
 
     // trace:BUG-2684 | ai:codex
