@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T19:19:32.615837301Z
+modified_at: 2026-12-10T19:19:35.835078699Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2547,6 +2547,26 @@ comments:
     Gate: the bug_2868/worktree_lifecycle_gc targeted run, fmt, check-ci-fast; then ci:full. If this round does not come back clean, the PR closes with the branch kept and the spec is re-sliced.
   created_at: 2026-12-10T19:19:25.416807960Z
   modified_at: 2026-12-10T19:19:25.416807960Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26165-8fc8-78a0-90e1-ee374cf78c57
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5660):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7641e68558c2
+    Recorded: 2026-12-10T19:16:27.519099617+00:00
+    Findings:
+    1. F3(a) requires a negative fixture in which only the fresh-coverage comparison decides the result. In worktree_lifecycle_gc.rs:3325-3329, the fixture fetches origin/feature and deletes the server branch with a push from the same main checkout to its origin path, without asserting that host refs/remotes/origin/feature survives. Exact-head FULL CI job 149411018346 reaches the assertion at line 3410 with 'origin dropped the source: seat clone has commits missing from origin'. The expected inner 'the merge is not the one commit origin lacks' diagnostic is absent, which source at 515-523 shows means the pre-filter never entered merge_candidate. Pinned main 251614e16d48cbc27e5fb767571ace61aabc3be1 has the generic retention path and no new test or fresh comparison. This PR adds the path but its deciding fixture does not exercise it on CI. Delete the ref directly in the bare origin (or restore the host ref explicitly), assert both stale host coverage and fresh origin absence plus a pre-filter count of one, and show the normal row and its one-check mutant on the resulting head.
+    2. Deferred follow-up 00a2bb32. The signed 'coverage ONLY from a fresh ls-remote' can still be reported incorrectly. If a seat has an extra side commit only in refs/remotes/origin/side and the host still has the same stale tracking ref after origin deletes side, the pre-filter at worktree_lifecycle_gc.rs:515 can excuse it using the host ref. The fresh proof called at line 613 excludes refs/remotes from positive roots at seat_clone.rs:1669-1670. It can report that only M is unpushed even though fresh origin has neither object. Pinned main 251614e16d4 keeps the seat with a generic refusal. Include protected tracking-ref roots in the GC-specific fresh proof and exercise matching stale host and seat refs.
+    3. Deferred follow-up aee5ce13. The signed criterion requires forge::origin_url(main) to be HTTPS GitHub. The raw-config prefix at worktree_lifecycle_gc.rs:606-610 still qualifies a GitHub URL rewritten via insteadOf to GitLab. Fresh Git evidence then comes from the rewritten origin and the terminal lookup resolves the provider independently. With both parents advertised and a closed GitLab MR at the source head, the PR can emit the GitHub-only kept classification. Pinned main 251614e16d4 keeps the seat generically. Bind the check, origin evidence and terminal lookup to the same resolved GitHub repository and give fixtures an independent transport seam.
+    4. Deferred follow-up deee94b6. The signed rule requires a terminal PR at P_source. worktree_lifecycle_gc.rs:615 assumes parent one is the source. For a clean merge made with main checked out, then placed on the feature ref, the true source can be parent two. Even with fresh coverage of both parents and a closed PR at parent two, the probe queries parent one. A historical terminal row at parent one can also satisfy this wrong query. Pinned main 251614e16d4 keeps the seat generically. Bind the source to branch and forge evidence, or explicitly constrain and verify the supported orientation, with a reversed-parent case.
+    5. Deferred follow-up ea937b6f. The signed report specifies optional string M, and the PR claims omission from other rows. Candidate.merge is an array, set at worktree_lifecycle_gc.rs:518 before the terminal-PR, holder and mount checks. An open PR or mounted seat serializes merge=[M,P_source] on the refusal row, behavior the new fixture explicitly expects. Pinned main 251614e16d4 has no merge field. Keep the proof local until all reporting gates pass and publish the signed field shape.
+    6. Deferred follow-up 1e447f6b. worktree_lifecycle_gc.rs:612 treats all symlink_metadata errors as absent metadata. If stat fails with EACCES or EIO, GC can issue the ordinary positive kept report despite the unresolved linked-worktree check. Pinned main 251614e16d4 retains the clone with a generic diagnostic. Accept only NotFound as absence and preserve genuine inspection errors before using this proof for removal.
+    7. Deferred editorial follow-up. The PR title still says GC removes the clone after salvage and fresh proof, and the first commit subject repeats that claim. The body and the unconditional kept branch at worktree_lifecycle_gc.rs:561-571 establish that this slice only reports those clones. Use a title that describes inspection and retention while preserving (Refs BUG-2868), with the advisor's agreement given the original brief title.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T19:19:35.624334753Z
+  modified_at: 2026-12-10T19:19:35.624334753Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
