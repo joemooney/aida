@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T22:25:50.366855860Z
-modified_at: 2026-12-10T02:53:29.573549196Z
+modified_at: 2026-12-10T03:00:38.597906912Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:009d501e
@@ -34,12 +34,15 @@ tags:
 - deferred-comment:finding-hash:2c840e86
 - deferred-comment:finding-hash:3446c915
 - deferred-comment:finding-hash:4a52cb1c
+- deferred-comment:finding-hash:4e512921
 - deferred-comment:finding-hash:51876545
+- deferred-comment:finding-hash:5780c558
 - deferred-comment:finding-hash:57972089
 - deferred-comment:finding-hash:57a02b18
 - deferred-comment:finding-hash:5ab9c789
 - deferred-comment:finding-hash:5b9f551e
 - deferred-comment:finding-hash:78d2542c
+- deferred-comment:finding-hash:790fec33
 - deferred-comment:finding-hash:82b7db30
 - deferred-comment:finding-hash:887c9fec
 - deferred-comment:finding-hash:89d14224
@@ -1757,6 +1760,42 @@ comments:
   created_at: 2026-12-10T02:53:29.573544584Z
   modified_at: 2026-12-10T02:53:29.573544584Z
   session_id: 01a25d99dc09
+- id: 01a25de5-4d41-72f2-a2a1-4a9b9b898314
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e512921
+
+    from-review:PR-5619
+    Reviewed sha: ca66f179319c9ae66a760db641fa63c981d88c0a
+
+    Keep the armed check inside one wall-clock deadline through dispatch. Signed item 2 calls for one wall-clock deadline across preflight and CI prediction, with Git stopped at expiry. Use a matching selector, a configured store path missing from the checkout, and a slow Git response to the alias resolver's common-directory probe. After landing_preflight.rs:103–148 returns successfully, pr_cmd/mod.rs:3365–3369 initializes the alias map before pr_train_check.rs:351–382 reinstates the deadline. aida-cmdkit/src/spec_arg.rs:13–22 can run store discovery, which calls the Git fallback in aida-core/src/store_locate.rs:238–250 and :385–393. aida-core/src/store_hooks.rs:16–33 uses an unbounded Command::output when the scoped deadline is absent. Thus --timeout 3 can spend more than three seconds waiting for Git even though the stored deadline expires on time. This dispatch lookup was already unbounded at 21811bf5a9b5c991eb70989bdbed74bb6770c72a, before an armed check made the shared-deadline promise. Carry the deadline through the check's dispatch lookup or avoid that lookup on this route.
+  created_at: 2026-12-10T03:00:38.337215693Z
+  modified_at: 2026-12-10T03:00:38.337215693Z
+  session_id: 01a25ddff21a
+- id: 01a25de5-4dc3-70b0-8e37-83904c63bfda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:790fec33
+
+    from-review:PR-5619
+    Reviewed sha: ca66f179319c9ae66a760db641fa63c981d88c0a
+
+    Make the claimed registry audit classify landing command routes. Signed item 1 requires the test to map every registered route that reaches landing to a row or explicit deferral. landing_preflight.rs:316–353 discards everything after the first word in each deferral, checks top-level names against the generated help snapshot, and compares top-level handler addresses. Adding a nested route under pr that delegates to the existing ship path, then updating the required help snapshot, should fail pending classification but leaves every assertion unchanged. The reported away-handler mutation tests only an identical top-level function pointer. 21811bf5a9b5c991eb70989bdbed74bb6770c72a had no equivalent registry test, and this is a gap in the new claimed guard. Check actual nested route classifications and demonstrate rejection of an unclassified nested landing route.
+  created_at: 2026-12-10T03:00:38.467377701Z
+  modified_at: 2026-12-10T03:00:38.467377701Z
+  session_id: 01a25ddff21a
+- id: 01a25de5-4e45-71b3-92ca-01b84af75a19
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5780c558
+
+    from-review:PR-5619
+    Reviewed sha: ca66f179319c9ae66a760db641fa63c981d88c0a
+
+    Document the effective check timeout in CLI help and the lifecycle guide. docs/cli/04-git-lifecycle.md:521–526 and aida-cli-lib/src/pr_cmd_args.rs:410–414 describe --timeout as the discovery and member budget, as it was at 21811bf5a9b5c991eb70989bdbed74bb6770c72a. landing_preflight.rs:99–103 now intentionally caps an armed check at ten seconds even when the caller requests 45. Explain when the cap applies, what shares it, and how an early repository refusal is reported.
+  created_at: 2026-12-10T03:00:38.597903245Z
+  modified_at: 2026-12-10T03:00:38.597903245Z
+  session_id: 01a25ddff21a
 history:
 - id: 01a257c4-6ec5-7b90-8a96-22e598ea5e80
   author: joe
