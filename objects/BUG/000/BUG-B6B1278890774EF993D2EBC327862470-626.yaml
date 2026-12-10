@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185Z
-modified_at: 2026-12-10T04:29:35.938590252Z
+modified_at: 2026-12-10T06:21:32.927654395Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -749,6 +749,13 @@ comments:
   created_at: 2026-12-10T04:29:35.938586999Z
   modified_at: 2026-12-10T04:29:35.938586999Z
   session_id: 01a25e34eed9
+- id: 01a25e9d-3e35-7100-b002-10ba061489d4
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 23:25 MST (claude-advisor) on the punt (the brief''s STOP clause hit: the fix needs authority code under gate/ (BUG-2892)): OUT of the easy slot. Before any relaunch, a sketch on this spec must name the exact gate/ function to change, why a non-gate path cannot do it, and the test that proves it; the advisor signs it. If signed, it runs in a normal slot as a Claude lane, with a clean review and Joe''s own merge (gate/ path). No lane until then.'
+  created_at: 2026-12-10T06:21:32.927654395Z
+  modified_at: 2026-12-10T06:21:32.927654395Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
