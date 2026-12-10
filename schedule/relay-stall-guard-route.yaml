@@ -1,13 +1,8 @@
 job: relay-stall-guard-route
-last_run: 2026-12-10T22:58:07.835836885Z
+last_run: 2026-12-10T23:25:07.389235200Z
 last_by:
   seat: advisor
-  session: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-due_since: 2026-12-10T23:10:47.620127462Z
-due_reason: on CronJobFailed:relay-stall-guard
-due_failure:
-  trip_id: relay-stall-guard@2026-12-10T23:18:34.490278372Z
-  job: relay-stall-guard
-  error: 'exit 1: '
+note: product seat is live as claude-product-21; stale fault, gap recorded on BUG-2639
