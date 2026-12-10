@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128617Z
-modified_at: 2026-12-10T00:46:06.623626744Z
+modified_at: 2026-12-10T00:46:09.718088246Z
 req_type: Bug
 tags:
 - containment
@@ -555,6 +555,27 @@ comments:
   content: 'Advisor ruling: brief-BUG-2911-s1p.md 5a7b57d31dee is binding for BUG-2911 slice 1'' (ADVISOR RULING 2026-12-09 17:50 MST re-scope; SUPERSEDES the 16:14 r3 ruling and the 16:08 slice-2 ruling for this lane). FIXED PATHS ONLY: deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets in both layers; any unexpressible target is a NAMED launch refusal, never a grant-set change (assert the allow list unchanged for an unrelated src/ edit); no hook-command parsing. Cap 200, Claude opus, fresh branch bug-2911-s1p-fixed-paths from main, one commit. Must-fails: one per fixed path, one canonical-vs-alias, one refusal.'
   created_at: 2026-12-10T00:45:55.479711857Z
   modified_at: 2026-12-10T00:45:55.479711857Z
+  session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d6a-2e75-7261-b48f-ed601e979bc4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5610):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 755453556a33
+    Recorded: 2026-12-09T23:55:16.578197003+00:00
+    Findings:
+    1. Fixed Claude config with an unrepresentable canonical target silently removes ordinary worktree grants. The signed scope calls for the resolved target deny with a named fail-closed refusal. With a normal .claude/settings.json symlink to valid settings in a filename containing literal brackets, aida-cli-lib/src/contained_boundary.rs:155–171 appends the canonical target without checking rule syntax. aida-cli-lib/src/session/containment.rs:1090–1100 passes it to :1474–1484, which clears both grant sets, and :1569–1589 returns a successful settings document with an empty launcher allow list. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a never adds the config target to extra_deny and retains the launcher grant for an unrelated src/a.rs edit. Validate the fixed-path targets before composition and return a named refusal for a target that cannot be protected. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes. The fixed-path loop and the fallback that empties both grant sets are unchanged.
+    2. The signed F2 ruling says “only executable/script operands become denies.” An existing plain-text file used solely as an input argument to a project hook should remain editable. With a project hook script taking an ordinary ./src/input.txt data operand, aida-cli-lib/src/contained_boundary.rs:176–207 and :248–281 treat the input file as a hook program path, emitting both tool and sandbox denies. The new fixture covers directories only at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:230–244. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a grants edits to that ordinary data file. Preserve ordinary data-file edits while still denying the actual script and add a fixture covering both paths. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes. It used the same slash-word rule and denied the same regular file.
+    3. The signed F4 ruling requires independent must-fails for the fixed denies and each resolved-target branch, reported per mutant in the PR body. The live body includes independent results for 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479, using the old hook-path insertion order, and has no results for 755453556a33197114aebe106f4584c6f59857f8. The current canonical-versus-alias selection at aida-cli-lib/src/contained_boundary.rs:190–207 and its new fixture at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:246–259 therefore lack current mutation execution evidence. The FIFO test now has a 30-second watchdog at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:219–226, but the published regular-file and cap mutants do not exercise that watchdog against a blocking open. Publish results for the current fixed and resolved-target branches and for the blocking-open mutant. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has no such discovery or reader branches. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes for the overall signed evidence gap at its review. The live body now has separate results tied to that older implementation, but its source directly called launch on a FIFO with no independent watchdog, and it predates the new alias-selection branch.
+    4. Deferred follow-up for BUG-2911 slice 3. The signed earlier criterion requires reading “the same file identity that was resolved.” At aida-cli-lib/src/contained_boundary.rs:160–169 and :220–236, pathname resolution and the later open are separate. A concurrent ordinary replacement can result in the reader accepting a different regular file. Bind the read to the resolved identity and refuse mismatches.
+    5. Deferred follow-up for BUG-2911 slice 2. Replace the slash-word classification at aida-cli-lib/src/contained_boundary.rs:248–281 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
+    6. Deferred follow-up for BUG-2911 slice 2. In aida-cli-lib/src/contained_boundary.rs:160–164 and :179–182, resolve missing leaves through existing ancestors and distinguish genuine absence from metadata failure.
+    7. Deferred follow-up for BUG-2911 slice 2. scripts/check-template-hooks.py:44–50 labels every OSError a containment denial. Retain the path and OS error and use containment guidance for permission and read-only filesystem errors.
+    8. Deferred follow-up beyond this slice. Track dependencies of host-executed status-line and MCP commands, which the current hook discovery does not inventory.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T00:46:09.525975800Z
+  modified_at: 2026-12-10T00:46:09.525975800Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 history:
