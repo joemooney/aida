@@ -1251,6 +1251,13 @@ comments:
   content: Reference merge `16c86697b6755cc2d1427846f0f42b184d737722` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T20:04:00.776167661Z
   modified_at: 2026-12-10T20:04:00.776167661Z
+- id: 01a2618e-5a84-7581-93ff-99be33b0fecb
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 13:05 MST (claude-advisor-125): S1b-2b SPLIT accepted. S1b-2b-1 brief .aida/tmp/brief-TASK-3793-S1b2b1.md sha256 65a511155836 is SIGNED as written: no behaviour change; the wrapper returns WorktreeInUse on any skip (the kept branch''s .map(drop) would free on a skip and is NOT carried); comm is escaped; target_verdict retains on a skip and names the processes; the agree precondition test and must-fails (a)-(d); the TempDir fix only if under 10 lines. Integration track, base integration, Claude lane, slot 4, fresh-Claude CLEAN review after publish. S1b-2b-2 (the layer proof in target_verdict on a skip; a must-fail that drops the re-check in remove_target; dell1 gc --json before/after) needs its own brief, which I sign.'
+  created_at: 2026-12-10T20:04:08.763434966Z
+  modified_at: 2026-12-10T20:04:08.763434966Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
