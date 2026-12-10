@@ -1,0 +1,18 @@
+{
+  "id": "79501bf2-86c2-43bf-b849-b57fa17edd5b",
+  "thread_id": "79501bf2-86c2-43bf-b849-b57fa17edd5b",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796938634211,
+  "body": "pushed: #5684 @bbcd0b1602c, replaces #5671",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
