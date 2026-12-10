@@ -17,12 +17,12 @@ description: |-
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench`.
   - Independent small slice (<200 lines) touching `review_ui.rs` + `review_workbench.html`.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T07:56:44.793216080Z
+modified_at: 2026-12-10T09:02:24.333510969Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -330,6 +330,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25f30-822a-7b41-bf7f-7a41f901e0a1
+  author: aida-auto-bump
+  timestamp: 2026-12-10T09:02:24.298492860Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a25f30-824d-7263-8821-bd731d413ca6
+  timestamp: 2026-12-10T09:02:24.333507024Z
+  agent: aida
+  commit_sha: 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e
+  summary: 'APPROVED. Round 2 for STORY-3625 in PR #5627. Reviewed head 34dd52306f4884b2c31af7784e79502189dd23c5 against protected main 7c13c71378ac76f297a371e1f10aa63053caacd4 and verified landed tree f59b5a4b0ea5adaaa2961b76293a5894e33aa129. AC1 PASS. The related-location extractor percent-decodes the URI before validating the exact spelling. Initial extraction and API revalidation check exclusions, traversal and symlinks. The Rust fixture distinguishes the trailing-space path from the plain path, rejects the encoded newline and rechecks changed base exclusions. AC2 PASS. Full PR Diff selects the primary file and opens Files Changed before the summary request resolves. Secondary chips await the file diff, scroll and highlight the rendered row, and use the configured editor URI when the file or row is absent. The Node harness covers these paths and skips cleanly when Node is unavailable. AC3 PASS. The Rust fixture compares the complete exported relatedLocations array with the input, including coordinates and messages. It also checks filtering in the UI projections. The PR title and both implementation commit subjects use the completing STORY-3625 trailer, consistent with the passing acceptance rows. The published head names launcher job j20261210T073644792-2-0 as evidence for 24 passing review_ui tests on this landing tree, along with two passing related-location Python tests. This review used source and existing evidence. The Node harness verifies the editor URI assignment. Desktop editor launch depends on the browser and its registered protocol handler. CI pending at review time with no failed checks reported at the reviewed head.'
+  punted:
+  - 'punted: REQUEST CHANGES. Round 1 completing review for STORY-3625 (origin STORY-b6b1278890774ef993d2ebc327862470-925). STORY-b6b1278890774ef993d2ebc327862470-925.AC1 unverified. The changed Rust fixture verifies the encoded # filename, coordinates, message, exclusions and traversal. Decoding followed by trimming can silently substitute a different repo-relative filename. STORY-b6b1278890774ef993d2ebc327862470-925.AC2 unverified. The Node fixture verifies a delayed file response, scrolling and highlighting, and the editor routes for an out-of-hunk line and an unchanged file. The decoded filename alias from AC1 makes the related chip jump to the wrong file. STORY-b6b1278890774ef993d2ebc327862470-925.AC3 unverified. The Rust fixture checks extraction, exclusion and traversal and asserts that the URI appears in the exported array. Its export assertion does not check coordinates or message preservation. All three criteria listed as untraced were checked against the actual diff. Both fixture files contain story-traced evidence, with the uncovered scenarios above. The completing title and sole commit subject were checked at the reviewed head. AIDA reports Done, so an incomplete Refs-only revision also needs the advisor to return the spec to In Progress before landing. Reviewed the complete landed diff from pinned main 7c13c71378ac76f297a371e1f10aa63053caacd4 to tree 5e43c0acd9286e7bb989fe0a15bd02761f926353 and attributed findings to the PR commit via the merge base. The one-commit base advance changes containment files outside all three PR files. No finding depends on that base change. Exact-head CI was pending at review time and showed no failed jobs. The PR reports passing focused runs and also records a targeted host job exit 101 without its logs. The findings are based on source and fixture inspection. No local test/build commands were run. Blocking findings are Full PR Diff losing its selected path, unittest failing when Node is absent, and premature completion. Additional findings cover filename identity, export assertion coverage and the Done status of a partial publication.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
@@ -338,3 +354,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 29535c05060
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-10T09:02:24.298485949Z
+  completion_sha: 5d896a79dcf9329ea0fcbf1a49bcc0d5d202617e
