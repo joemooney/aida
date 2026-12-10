@@ -1,7 +1,7 @@
 //! Overlay layer membership by (dev, ino): a layer inside the candidate, or the
 //! candidate inside a layer, keeps it. Layers resolve in our root and in the
 //! mounter's root (rootless mounters report pre-`pivot_root` paths). Doubt retains:
-//! a malformed option, a backslash-spelled symlink, or a failed symlink proof.
+//! a malformed option, any backslash-spelled layer, or a failed symlink proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
 use std::ffi::{CString, OsString};
@@ -30,9 +30,9 @@ impl Chain {
 }
 
 /// The layer paths of an overlay's super options, each flagged when its decoded
-/// value holds a backslash (an escape or an ambiguous literal spelled it, so a
-/// symlink on it is unprovable); `None` when there are none or any value is
-/// malformed. Values are mountinfo-decoded first; the kernel octal-escapes a
+/// value holds a backslash (an escape or an ambiguous literal spelled it, so its
+/// mount-time identity is unprovable and it retains); `None` when there are
+/// none or any value is malformed. Values are mountinfo-decoded first; the kernel octal-escapes a
 /// backslash there, so a bare one is malformed. `lowerdir+=`/`datadir+=` are
 /// literal; the kernel unescapes `upperdir=`/`workdir=` (mountinfo shows the
 /// escaped spelling), so a backslash there is doubt and retains. A layer key
@@ -170,19 +170,13 @@ pub(super) fn candidate_chain(candidate: &Path) -> io::Result<Chain> {
     ancestry(open_path(libc::AT_FDCWD, candidate, 0)?)
 }
 
-/// Opens `layer` with no symlink on its path. Else, unless a backslash spelled
-/// it (its mount-time identity is unprovable), follows the link (`follow_link`);
-/// any failure there is doubt, never ENOENT, so only a plain absence is absent.
-fn open_layer(
-    dir: libc::c_int,
-    base: u64,
-    layer: &Path,
-    escaped: bool,
-    cand: &Chain,
-) -> io::Result<OwnedFd> {
+/// Opens `layer` with no symlink on its path, else follows the link
+/// (`follow_link`); any failure there is doubt, never ENOENT, so only a plain
+/// absence is absent.
+fn open_layer(dir: libc::c_int, base: u64, layer: &Path, cand: &Chain) -> io::Result<OwnedFd> {
     let strict = base | libc::RESOLVE_NO_SYMLINKS;
     match open_path(dir, layer, strict) {
-        Err(e) if e.raw_os_error() == Some(libc::ELOOP) && !escaped => {}
+        Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {}
         other => return other,
     }
     follow_link(dir, strict, layer, cand).map_err(|e| io::Error::other(format!("link proof: {e}")))
@@ -232,6 +226,12 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
     let Some(layers) = layers(&mount.options) else {
         return true;
     };
+    // A backslash-spelled layer retains before any lookup: a link there at mount
+    // time may since have been replaced by a real disjoint directory.
+    // trace:TASK-3793 | ai:claude
+    if layers.iter().any(|(_, escaped)| *escaped) {
+        return true;
+    }
     let root = match process_root
         .map(|r| open_path(libc::AT_FDCWD, r, 0))
         .transpose()
@@ -239,7 +239,7 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
         Ok(root) => root,
         Err(_) => return true,
     };
-    layers.iter().any(|(layer, escaped)| {
+    layers.iter().any(|(layer, _)| {
         let mut resolved = false;
         let roots = [
             Some((libc::AT_FDCWD, 0)),
@@ -249,7 +249,7 @@ pub(super) fn retains(mount: &MountEntry, candidate: &Chain, process_root: Optio
         for (dir, resolve) in roots.into_iter().flatten() {
             // Only the initial strict lookup's ENOENT is absent; a failed
             // link proof or ancestry walk retains.
-            let chain = match open_layer(dir, resolve, layer, *escaped, candidate) {
+            let chain = match open_layer(dir, resolve, layer, candidate) {
                 Err(e) if e.raw_os_error() == Some(libc::ENOENT) => continue,
                 opened => opened.and_then(ancestry),
             };
@@ -333,18 +333,24 @@ mod tests {
         link("../../../../other", cand.join("sub/up")).unwrap(); // proof root inside, disjoint end
         link("other", t.join("s:l")).unwrap(); // reached only through an escape
         link("other", t.join("l\\ink")).unwrap(); // a backslash-spelled additive link
+        link(cand.join("lower"), t.join("r\\ep")).unwrap(); // REPLACED below by a real dir
+        std::fs::remove_file(t.join("r\\ep")).unwrap();
+        std::fs::create_dir(t.join("r\\ep")).unwrap();
         let chain = candidate_chain(&cand).unwrap();
         let inside = kernel(&cand.join("lower/x:y\\z"));
         let apart = kernel(&t.join("a:b\\c"));
         let lo = format!("{p}/ns/lane-overlay");
-        for (opts, root, keep) in [
+        let wrong = [
             (format!("lowerdir={p}/live"), None, true),
             (format!("lowerdir={p}/esc"), None, true), // SYMLINK: escaping link followed
             (format!("lowerdir={p}/ns/in"), None, true),
             (format!("lowerdir={p}/st/l/ID"), None, false), // SYMLINK: podman link
             (format!("lowerdir={inside}"), None, true),     // escaped colon and backslash
-            (format!("lowerdir={apart}"), None, false),     // disjoint control
-            (format!("lowerdir+={p}/a:b\\134c"), None, false), // direct disjoint control
+            (format!("lowerdir={apart}"), None, true),      // BACKSLASH: direct, disjoint
+            (format!("lowerdir+={p}/a:b\\134c"), None, true), // BACKSLASH: direct, disjoint
+            (format!("lowerdir+={p}/r\\134ep"), None, true), // REPLACED: link now a dir
+            (format!("datadir+={p}/r\\134ep"), None, true),
+            (format!("lowerdir+={p}/other"), None, false), // backslash-free control
             // ADDITIVE: a backslash-spelled link is unprovable, though it now
             // names the disjoint `other`.
             (format!("lowerdir+={p}/l\\134ink"), None, true),
@@ -378,11 +384,15 @@ mod tests {
             // DUAL: both roots resolve; one copy overlaps, the other is disjoint.
             (format!("workdir={p}/other"), Some(&cpr), true), // host disjoint first
             (format!("workdir={lo}/id/lower"), Some(&pr), true), // process root disjoint
-        ] {
+        ]
+        .into_iter()
+        .filter_map(|(opts, root, keep)| {
             let root = root.map(PathBuf::as_path);
             let got = retains(&overlay(&opts), &chain, root);
-            assert_eq!(got, keep, "{opts} in {root:?}");
-        }
+            (got != keep).then(|| format!("{opts} in {root:?}: got {got}"))
+        })
+        .collect::<Vec<_>>();
+        assert!(wrong.is_empty(), "WRONG ROWS: {wrong:#?}");
         for errno in [libc::ENOSYS, libc::EPERM] {
             FAIL_BENEATH.set(Some(errno));
             let got = retains(&overlay(&format!("lowerdir={p}/st/l/ID")), &chain, None);
