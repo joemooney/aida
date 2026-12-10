@@ -4,6 +4,7 @@ pub(crate) mod profile;
 pub(crate) mod review_runner;
 pub(crate) mod terminal_quote;
 pub(crate) mod usage_limit; // trace:STORY-3134 | ai:claude
+pub(crate) mod vendor_question; // trace:STORY-3801 | ai:codex
 
 use crate::agent_launch::{AgentNewCommand, AgentNewOptions};
 use aida_core::vendors::{Background, SkillSyntax, VendorProfile};

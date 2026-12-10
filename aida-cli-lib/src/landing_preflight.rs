@@ -27,6 +27,8 @@ struct Verified {
     main: PathBuf,
     roots: Vec<PathBuf>,
     check_deadline: Option<Instant>,
+    // The store a burndown run verified at launch; its residual pass refreshes it.
+    store: Option<PathBuf>,
 }
 
 thread_local! {
@@ -40,12 +42,14 @@ enum Route {
     Train,
     TrainPreview,
     Check(Duration),
+    Burndown,
 }
 
 fn route(name: &str, sub: &str, args: &clap::ArgMatches) -> Option<Route> {
     let train = match (name, sub) {
         ("land", "run") => false,
         ("pr", "train") => true,
+        ("burndown", "run") => return Some(Route::Burndown),
         _ => return None,
     };
     if train
@@ -131,6 +135,22 @@ pub(crate) fn run(command: &crate::Command) {
                 }
             }
         }
+        // Burndown, dry-run included, pulls the configured store of the source
+        // checkout at startup and of the main checkout in its residual pass. An
+        // unconfigured .aida-store is never discovered here.
+        let mut store = None;
+        if route == Route::Burndown {
+            let [at_main, at_source] = [&main, &project].map(|root| {
+                let found = store_locate::detect_distributed_store_from(root);
+                found.map(|path| path.canonicalize()).transpose()
+            });
+            store = at_main?;
+            for path in store.iter().chain(&at_source?) {
+                if !roots.contains(path) {
+                    roots.push(path.clone());
+                }
+            }
+        }
         if selector.is_some() {
             for root in &roots {
                 probe.check_identity(root).with_context(|| {
@@ -143,6 +163,7 @@ pub(crate) fn run(command: &crate::Command) {
             main,
             roots,
             check_deadline: matches!(route, Route::Check(_)).then_some(deadline),
+            store,
         })
     });
     let reason = match result {
@@ -168,6 +189,30 @@ pub(crate) fn require(root: &Path) -> Result<()> {
             );
         }
         Ok(())
+    })
+}
+
+pub(crate) fn armed() -> bool {
+    VERIFIED.with_borrow(Option::is_some)
+}
+
+/// The store one burndown residual pass refreshes and reads: the store discovered
+/// now, refused when it is not the one verified at launch.
+pub(crate) fn residual_store(root: &Path) -> Result<Option<PathBuf>> {
+    let current = store_locate::detect_distributed_store_from(root);
+    VERIFIED.with_borrow(|verified| {
+        let Some(verified) = verified else {
+            return Ok(current);
+        };
+        let now = current.as_deref().map(Path::canonicalize).transpose()?;
+        let show = |path: &Option<PathBuf>| path.clone().unwrap_or("no store".into());
+        ensure!(
+            now == verified.store,
+            "Burndown store changed since launch: verified {}, now {}. Nothing was refreshed.",
+            show(&verified.store).display(),
+            show(&now).display()
+        );
+        Ok(current)
     })
 }
 
@@ -300,8 +345,51 @@ fn require_refuses_a_root_outside_the_verified_set() {
         main: main.clone(),
         roots: vec![main.clone()],
         check_deadline: None,
+        store: None,
     }));
     assert!(require(main.parent().unwrap()).is_err());
+}
+
+// trace:TASK-4367 | ai:codex
+#[cfg(test)]
+#[test]
+fn task_4367_burndown_require_precedes_startup_pull() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::test_git::submodule::git;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let (project, store, origin) = (
+        root.join("project"),
+        root.join("project/store"),
+        root.join("origin"),
+    );
+    git(&root, &["init", "-q", "origin"]);
+    for message in ["one", "two"] {
+        crate::test_git::submodule::git(&origin, &["commit", "-qm", message, "--allow-empty"]);
+    }
+    git(&root, &["clone", "-q", "origin", "project/store"]);
+    git(&store, &["reset", "-q", "--hard", "HEAD~1"]);
+    let before = git(&store, &["rev-parse", "HEAD"]);
+    git(&project, &["init", "-q"]);
+    std::fs::create_dir(project.join(".aida")).unwrap();
+    std::fs::write(project.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
+    std::env::set_current_dir(&project).unwrap();
+    // The store was verified but the main checkout was not.
+    let (main, roots, check_deadline) = (project.clone(), vec![store.clone()], None);
+    VERIFIED.set(Some(Verified {
+        project,
+        main,
+        roots,
+        check_deadline,
+        store: None,
+    }));
+    let refused = crate::burndown_run::handle_burndown_run(
+        "approved", None, None, None, None, None, true, false, false, true, None, None, false,
+    );
+    assert!(format!("{:#}", refused.unwrap_err()).contains("not verified"));
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), before);
 }
 
 #[test]
@@ -309,8 +397,8 @@ fn task_4367_every_landing_command_has_a_row() {
     use crate::cmdkit::Handler;
     use crate::command_registry::REGISTRY;
 
-    let covered = ["land run", "pr train 1", "pr train --check 1"];
-    for shape in covered {
+    let covered = "land run|pr train 1|pr train --check 1|burndown run".split('|');
+    for shape in covered.clone() {
         let args = std::iter::once("aida").chain(shape.split_whitespace());
         let crate::Command::Registered(invocation) =
             crate::TEST_CLI.try_parse_from(args).unwrap().command;
@@ -318,8 +406,7 @@ fn task_4367_every_landing_command_has_a_row() {
         assert!(route(invocation.reg.name, sub, args).is_some(), "{shape}");
     }
 
-    // S1b-2: burndown wave admission. S1b-3: train post-landing and reconcile roots.
-    let pending_wave = ["burndown run"];
+    // S1b-3: train and burndown post-landing and reconcile roots.
     // S2: release (including --check and --after-pr) and the two dev forms.
     let s2 = ["release", "dev release", "dev release patch", "dev patch"];
     // S3: other landing routes from the audit, including the train worker.
@@ -334,7 +421,6 @@ queue work | ship | solo run | solo --watch";
         .filter_map(|line| line.strip_prefix("===== aida "));
     let landing = covered
         .into_iter()
-        .chain(pending_wave)
         .chain(s2)
         .chain(s3.split('|').map(str::trim));
     let families: Vec<_> = landing
