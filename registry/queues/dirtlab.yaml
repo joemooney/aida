@@ -221,14 +221,6 @@
   added_at: 2026-12-09T06:46:44.411976010Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a25f6c-b808-7f32-81d4-d393c44d33b6
-  position: 3070000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-10T11:28:14.082094419Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a25fc2-9d72-7653-a68e-f0c5887ac265
   position: 3071000
   added_by: dirtlab
