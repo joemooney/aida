@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T13:55:36.423114334Z
+modified_at: 2026-12-10T14:49:06.742215218Z
 req_type: Story
 tags:
 - agent-new
@@ -193,6 +193,19 @@ comments:
   modified_at: 2026-12-10T06:30:31.045653449Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2606d-edb6-7171-b2e3-36a4ea3b38b0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4e3c1df02fb (slice 2: AC1 plus its AC4/AC5 parts; Refs only).
+    Acceptance evidence: AC1 [evidence: behavioral-test] decide_vendor in aida-cli-lib/src/vendors/vendor_question.rs. Tests story_3801_two_installed_tty_asks_with_configured_default_first and story_3801_blocked_vendor_shows_reason_and_is_not_default. AC4 (part) [behavioral-test] a given vendor returns Use(given). Also structural: handle_agent_command only consults the question when no vendor subcommand was given. AC5 (part) [behavioral-test] without a tty the result is Use(configured), and the caller then runs today's match unchanged. Tested in story_3801_given_vendor_or_no_tty_or_one_installed_never_asks.
+    Probes: the configured value is normalized through LaunchVendor::parse only to pick the default, so 'agy' matches antigravity. Use keeps the raw value, as today. Zero or one startable vendor never asks. A blocked configured vendor falls back to claude, else the first startable one. Esc cancels quietly, like the type picker.
+    Behaviour change to note: at a terminal with exactly one startable vendor and none configured, that vendor is used, not claude/picker.
+    Residual risks: the 'cannot start' reasons cover not on PATH and disabled by [agents] enabled. The Codex pinned-binary refusal is not used as a block because it is about containment. The 49 sandbox ENOENT failures in the broad agent_launch filter are lane artefacts (isolated re-exec cwd, private-clone marker). They are not reached here because tests are never at a tty.
+  created_at: 2026-12-10T14:49:06.742215218Z
+  modified_at: 2026-12-10T14:49:06.742215218Z
+  session_id: 01a2603cb972
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
