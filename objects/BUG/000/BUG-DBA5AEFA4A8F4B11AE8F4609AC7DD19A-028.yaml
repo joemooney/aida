@@ -13,8 +13,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T20:23:12.252577610Z
-modified_at: 2026-12-08T20:23:12.252577610Z
+modified_at: 2026-12-10T22:04:10.358409965Z
 req_type: Bug
+comments:
+- id: 01a261fc-3ddc-7370-b0e6-daf8414b0ff4
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: real but not reachable: launch_sequence.rs has no production caller. Carried to TASK-4345 as a condition before it is wired in.'
+  created_at: 2026-12-10T22:04:10.358409965Z
+  modified_at: 2026-12-10T22:04:10.358409965Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2579f-a1dc-7510-bbec-814d3bf59a6b
   author: joe
