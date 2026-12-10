@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T19:18:11.846986162Z
+modified_at: 2026-12-10T19:27:02.387116136Z
 req_type: Bug
 tags:
 - containment
@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:3beab985
 - deferred-comment:finding-hash:40b4b095
 - deferred-comment:finding-hash:43c4660d
+- deferred-comment:finding-hash:4ec91480
 - deferred-comment:finding-hash:5e48cf5a
 - deferred-comment:finding-hash:5e7fbc67
 - deferred-comment:finding-hash:71d512c3
@@ -36,7 +37,9 @@ tags:
 - deferred-comment:finding-hash:a4f2b542
 - deferred-comment:finding-hash:aaa7befb
 - deferred-comment:finding-hash:bf46c292
+- deferred-comment:finding-hash:c671bfe2
 - deferred-comment:finding-hash:d038d031
+- deferred-comment:finding-hash:d24c9c69
 - deferred-comment:finding-hash:de9f7eb4
 - deferred-comment:finding-hash:e1a28024
 - deferred-comment:finding-hash:e1ee8afd
@@ -997,6 +1000,42 @@ comments:
   created_at: 2026-12-10T19:18:11.846982265Z
   modified_at: 2026-12-10T19:18:11.846982265Z
   session_id: 01a26133a24e
+- id: 01a2616c-60f3-7b50-a10f-aa2345b9d6e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c671bfe2
+
+    from-review:PR-5652
+    Reviewed sha: f63f8b9cbca695305ec097178a2e9cd5cc7b7775
+
+    Deferred follow-up already recorded on BUG-2911. At contained_boundary.rs:304–312, unquoted project-directory expansion assumes a single word even when the root contains shell field separators. Require quoting in that case or refuse the unquoted spelling.
+  created_at: 2026-12-10T19:27:02.387048974Z
+  modified_at: 2026-12-10T19:27:02.387048974Z
+  session_id: 01a261698b67
+- id: 01a2616c-60f3-7b50-a10f-aa398dddbaf0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d24c9c69
+
+    from-review:PR-5652
+    Reviewed sha: f63f8b9cbca695305ec097178a2e9cd5cc7b7775
+
+    Deferred follow-up already recorded on BUG-2911. The signed grammar requires literal arguments. At contained_boundary.rs:315–327, an unquoted shell comment introducer at the start of a word is treated as literal text. Refuse unquoted comment syntax while preserving a quoted literal #.
+  created_at: 2026-12-10T19:27:02.387084714Z
+  modified_at: 2026-12-10T19:27:02.387084714Z
+  session_id: 01a261698b67
+- id: 01a2616c-60f3-7b50-a10f-aa418ae45b76
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ec91480
+
+    from-review:PR-5652
+    Reviewed sha: f63f8b9cbca695305ec097178a2e9cd5cc7b7775
+
+    Deferred follow-up. The PR body's older 'Residual risks seen in self-review' section still says the settings files have no size bound. Mark that note as superseded by the 1 MiB reader so it does not contradict the round 4 evidence.
+  created_at: 2026-12-10T19:27:02.387115257Z
+  modified_at: 2026-12-10T19:27:02.387115257Z
+  session_id: 01a261698b67
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
