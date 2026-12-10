@@ -1,0 +1,31 @@
+id: 01a2613a-1d45-7722-bcaf-c7861db4b598
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-644
+agreed_id: BUG-2915
+title: aida msg send records no sender seat, so a message cannot be traced to the session that sent it
+description: |-
+  ## Problem
+  On 2026-12-10 three messages sent from the home machine authorised a benchmark run, and neither the product nor the advisor seat had sent them. `aida msg log` shows only the machine name, so nobody could tell which session (the operator, or which seat) sent them.
+
+  ## Acceptance criteria
+  - [ ] `aida msg send` records the sending session's seat and handle when it runs inside a seat, and "operator" (or no seat) for a plain terminal, in the message metadata.
+  - [ ] `aida msg log`, `aida msg read` and `aida msg show` print that sender field.
+  - [ ] Messages without the field (older ones) still display, with the sender shown as unknown.
+  - [ ] Test: a send from a session with a seat records it; a send without one records the fallback.
+
+  Note: aida msg lives in the private extensions repository; the change lands there. Filed by the product seat on advisor request (advisor-126, 11:31).
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T18:32:08.261889453Z
+modified_at: 2026-12-10T18:32:08.261889453Z
+req_type: Bug
+filed_at:
+  code_sha: 0c0369891f85330f877585afe99dbf54699eb122
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 72a4eee9531
+  vendor: claude
+  session: 01a260cb-3220-7891-8cda-3ec1367398ff
+  harness_version: 2.1.341 (Claude Code)
