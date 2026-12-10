@@ -5,12 +5,12 @@ title: Grant renewal cannot extend session keys held in other terminals' keyring
 description: |
   `aida mandate renew` (TASK-3820, PR-4280) extends grant records in place, but a grant's session key (used by sandboxed presenters such as agent tool calls) lives in the holder's session keyring with a TTL set at issue time. The renew process can only move the key expiry for keys it possesses (grant_keyring::extend); keys held by other terminals keep the old expiry, and the table prints a note. Follow-up: let a holder adopt the extension (e.g. a hook/statusline tick that re-times its own key when its grant's expires_at moved), so sandboxed tool calls in other terminals survive the old deadline.
   Raised by the implementer while working TASK-3820. Commit d790cb075a.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-10T22:21:41.549730197Z
+modified_at: 2026-12-10T22:21:44.253607005Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -129,6 +129,13 @@ comments:
   modified_at: 2026-12-10T22:21:41.549730197Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2620c-51bd-7d22-ab6b-763ddbaf1ed5
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Design sketch posted. Advisor sign-off required before code; confirm holder-side listener and 200-line feasibility.. No triage reason was given.'
+  created_at: 2026-12-10T22:21:44.253598999Z
+  modified_at: 2026-12-10T22:21:44.253598999Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
@@ -176,6 +183,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2620c-51bd-7d22-ab6b-76249ad07e2b
+  author: joe
+  timestamp: 2026-12-10T22:21:44.253591136Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d790cb075a4eaedd9e914fb037265c1e7c0e409f
@@ -186,8 +202,3 @@ filed_at:
   vendor: claude
   session: 01a1f1c9322b
   harness_version: 2.1.319 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Design sketch posted. Advisor sign-off required before code; confirm holder-side listener and 200-line feasibility.
-  raised_by: implementer
-  raised_at: 2026-11-24T17:49:00.947074881Z
