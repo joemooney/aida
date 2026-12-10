@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T06:06:57.799534367Z
+modified_at: 2026-12-10T06:08:09.371944666Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -669,6 +669,13 @@ comments:
   created_at: 2026-12-10T06:06:57.799533410Z
   modified_at: 2026-12-10T06:06:57.799533410Z
   session_id: 01a25e8d125d
+- id: 01a25e90-fb53-7ec2-89ad-925fd4b2ea26
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 23:10 MST (claude-advisor) on the first review of #5626 at d5a37ff6c77: ONE fix round, the only one (any p1 after it closes #5626, branch kept). Agreed with the integration seat''s recommendation. Fix 1 (537ed401): a failed symlink proof or ancestry retains; only ENOENT on the initial strict lookup is absent; test with a dangling host link plus a disjoint process-root dir. Fix 2 (e24c0444): two single-guard control rows (other-uid root; proof root inside the candidate), each with must-fail. Delete-deciding code, so it needs a clean review. Claude, same branch task-3793-s1b1, base integration, +80, brief-TASK-3793-S1b1-r2.md 77fc2e659535. S1b-1b still waits for #5626 to merge into integration.'
+  created_at: 2026-12-10T06:08:09.371944666Z
+  modified_at: 2026-12-10T06:08:09.371944666Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
