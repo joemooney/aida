@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-12-10T07:07:56.233163942Z
+modified_at: 2026-12-10T07:34:07.795881764Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:98510d39
 - deferred-comment:finding-hash:9db24386
 - deferred-comment:finding-hash:a0ac663c
+- deferred-comment:finding-hash:a16a4660
 - deferred-comment:finding-hash:a6adf3bc
 - deferred-comment:finding-hash:adfb9528
 - deferred-comment:finding-hash:b9f99412
@@ -38,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:d6116b0f
 - deferred-comment:finding-hash:ddcae4eb
 - deferred-comment:finding-hash:e24c0444
+- deferred-comment:finding-hash:e4bb3c51
 - deferred-comment:finding-hash:f09062f9
 - deferred-comment:finding-hash:f136577c
 - deferred-comment:finding-hash:f3ae7990
@@ -735,6 +737,30 @@ comments:
   created_at: 2026-12-10T07:07:56.233160454Z
   modified_at: 2026-12-10T07:07:56.233160454Z
   session_id: 01a25e934dd7
+- id: 01a25edf-b0b3-77a2-8259-9097901df0e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a16a4660
+
+    from-review:PR-5626
+    Reviewed sha: a3e9ba15c86c8c288e5929a8642c833ea02b9098
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:37–46 — The helper claims a malformed layer option retains. A malformed row containing `lowerdir,upperdir=/tmp/other,workdir=/tmp/work` can return false when the two valid paths are disjoint. The parser skips the bare `lowerdir` token before checking the other values. Reject recognized layer keys with missing assignments even when other layer evidence is present. Both pinned bases also skip the bare token.
+  created_at: 2026-12-10T07:34:07.795823428Z
+  modified_at: 2026-12-10T07:34:07.795823428Z
+  session_id: 01a25edbc5a8
+- id: 01a25edf-b0b3-77a2-8259-90aedfa3a552
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4bb3c51
+
+    from-review:PR-5626
+    Reviewed sha: a3e9ba15c86c8c288e5929a8642c833ea02b9098
+
+    aida-cli-lib/src/worktree_lifecycle_gc_layers.rs:320–344 — Add dual-success controls where the host copy is disjoint and the process-root copy overlaps, and the converse. The current alternate-root cases, including the useful dangling-link row, do not catch a mutation that returns false after the first successful disjoint lookup. This extends the already filed TASK-3793 follow-up 5fb516f7.
+  created_at: 2026-12-10T07:34:07.795875604Z
+  modified_at: 2026-12-10T07:34:07.795875604Z
+  session_id: 01a25edbc5a8
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
