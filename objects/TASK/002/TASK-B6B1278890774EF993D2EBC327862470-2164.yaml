@@ -1876,6 +1876,13 @@ comments:
   content: Reference merge `b644f7fef0632256b4a419c95886529aa5889946` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T05:28:13.353615706Z
   modified_at: 2026-12-10T05:28:13.353615706Z
+- id: 01a25e8c-2561-71d0-a6e8-859d345dabcd
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] aff3fbc4c072
+    A reference merge (commit aff3fbc4c072, `(Refs TASK-4367)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-10T06:02:52.641845217Z
+  modified_at: 2026-12-10T06:02:52.641845217Z
 - id: 01a25e8c-296b-7a10-929c-4cdeab539af0
   author: aida-auto-bump
   content: |-
