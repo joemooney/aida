@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-10T21:25:03.145506019Z
+modified_at: 2026-12-10T21:31:32.598470746Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-10T21:25:03.145506019Z
   modified_at: 2026-12-10T21:25:03.145506019Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-5e66-7b83-835b-cd07209e09c2
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:40 MST) on the 2026-12-10 triage: YES to the split. S3a: the tag trigger at PR opening only, cap 130 lines. If the store cannot be read, the path trigger still works and the output says that tags were not checked; it never reports ''no match''. S3b (escalation from recorded verdicts, not comments) needs its own sketch.'
+  created_at: 2026-12-10T21:31:32.598470746Z
+  modified_at: 2026-12-10T21:31:32.598470746Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
