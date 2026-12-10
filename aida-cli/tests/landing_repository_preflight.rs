@@ -135,6 +135,14 @@ fn landing_preflight_relative_selector_checks_main_and_store() {
         clean(aida().env("GIT_DIR", selector).args(args), cwd, home)
     };
     refuses(run(&linked, "../.git", LAND), "GIT_DIR");
+    let out = clean(
+        aida()
+            .env("GIT_INDEX_FILE", project.join(".git/index"))
+            .args(CHECK),
+        &linked,
+        home,
+    );
+    refuses(out, "Git path differs for --git-path index");
     let store = project.join(".aida-store");
     repo(&store);
     std::os::unix::fs::symlink(home, store.join("route")).unwrap();
@@ -172,10 +180,33 @@ fn task_4367_stray_store_ignored_by_modes_that_never_refresh() {
     let out = preview(&["land", "run", "--dry-run"]);
     assert!(out.status.success(), "{out:?}");
     assert!(String::from_utf8_lossy(&out.stdout).contains("0 open change(s): none"));
-    assert_ne!(
-        preview(&["pr", "train", "--dry-run", "1"]).status.code(),
-        Some(78)
+    let preview_args = ["pr", "train", "--dry-run", "1"];
+    assert_ne!(preview(&preview_args).status.code(), Some(78));
+
+    let store = home.join("configured-store");
+    repo(&store);
+    fs::create_dir(store.join("objects")).unwrap();
+    let before = snapshot(&project);
+    refuses(
+        clean(
+            aida()
+                .env("PATH", &path)
+                .env("GIT_DIR", project.join(".git"))
+                .env("AIDA_STORE", &store)
+                .args(preview_args),
+            &project,
+            home,
+        ),
+        "configured-store",
     );
+    assert_eq!(snapshot(&project), before);
+    fs::create_dir_all(project.join(".aida")).unwrap();
+    fs::write(
+        project.join(".aida/config.toml"),
+        "store_path = '../configured-store'\n",
+    )
+    .unwrap();
+    refuses(preview(&preview_args), "configured-store");
 }
 
 #[test]

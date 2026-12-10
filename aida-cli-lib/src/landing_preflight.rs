@@ -113,12 +113,17 @@ pub(crate) fn run(command: &crate::Command) {
         if route != Route::Land && project != main {
             roots.push(project.clone());
         }
-        if route == Route::Train && selector.is_some() {
+        if matches!(route, Route::Train | Route::TrainPreview) && selector.is_some() {
             let attached = main.join(".aida-store");
+            // A preview can read configured mandate evidence. Only a live train
+            // also checks the unconfigured attachment used by store refresh.
             for store in store_locate::detect_distributed_store_from(&main)
                 .into_iter()
+                .chain(store_locate::detect_distributed_store_from(&project))
                 .chain(store_locate::detect_distributed_store())
-                .chain(attached.join(".git").exists().then_some(attached))
+                .chain(
+                    (route == Route::Train && attached.join(".git").exists()).then_some(attached),
+                )
             {
                 let store = store.canonicalize()?;
                 if !roots.contains(&store) {

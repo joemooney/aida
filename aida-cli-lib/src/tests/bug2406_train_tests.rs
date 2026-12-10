@@ -2722,6 +2722,39 @@ exec '@B@/@T@' "$@"
     );
 }
 
+// trace:TASK-4367 | ai:codex
+#[test]
+fn pr_train_check_dispatch_bounds_ci_prediction_after_linked_preflight() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(stdout.contains("proof: read deadline expired"), "{stdout}");
+        return;
+    }
+    let mut fixture = Fixture::new(true);
+    let root = fixture.root().to_path_buf();
+    g(&root, &["worktree", "add", "-q", "--detach", "linked"]);
+    let linked = root.join("linked");
+    std::os::unix::fs::symlink(root.join("transport.json"), linked.join("transport.json")).unwrap();
+    crate::test_exec::write_executable(
+        &root.join("bin/gh"),
+        GH.replace(
+            "if '/actions/runs?head_sha=' in endpoint: emit",
+            "if '/actions/runs?head_sha=' in endpoint: __import__('time').sleep(15); emit",
+        ),
+    );
+    fixture.reenv(&[("GIT_DISCOVERY_ACROSS_FILESYSTEM", Some("1"))]);
+    std::env::set_current_dir(&linked).unwrap();
+    let cli = crate::command_registry::parse_from(
+        "aida pr train --check 11 --timeout 45".split_whitespace(),
+    );
+    let start = std::time::Instant::now();
+    crate::landing_preflight::run(&cli.command);
+    let crate::Command::Registered(invocation) = cli.command;
+    assert!(invocation.run_early(&cli.globals).unwrap() == crate::cmdkit::Flow::Return);
+    let elapsed = start.elapsed();
+    assert!(elapsed < std::time::Duration::from_secs(13), "{elapsed:?}");
+}
+
 /// BUG-2584: a long history expands into many bodies with one verdict; the
 /// evidence pass asks the approval policy once per distinct verdict.
 // trace:BUG-2584 | ai:claude
