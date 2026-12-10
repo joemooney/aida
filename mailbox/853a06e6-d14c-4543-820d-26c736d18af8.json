@@ -1,0 +1,21 @@
+{
+  "id": "853a06e6-d14c-4543-820d-26c736d18af8",
+  "thread_id": "853a06e6-d14c-4543-820d-26c736d18af8",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796874103463,
+  "body": "#5618 final head 7608f8870a7 = reviewed head; CR stands (finding 1 regression, fails closed). Containment code: only Joe may waive the clean review. PR stays open+held, no new round. (A) land as-is w/ follow-ups (advisor rec) or (B) close+re-slice; default (B) at 08:00 MST. Ruling on BUG-2911.",
+  "subject": "#5618 waits for Joe: (A) land as-is or (B) close+re-slice",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f15b0e23a410f5c043cda7f8ad4e5173d8fb10dc0134cc95625cbf6841daf6af"
+}
