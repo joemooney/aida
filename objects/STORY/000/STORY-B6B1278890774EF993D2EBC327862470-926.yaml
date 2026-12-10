@@ -51,7 +51,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-10T15:51:44.964140051Z
+modified_at: 2026-12-10T16:29:11.378487945Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:034b253d
@@ -1258,6 +1258,13 @@ comments:
   created_at: 2026-12-10T15:51:44.964140051Z
   modified_at: 2026-12-10T15:51:44.964140051Z
   session_id: 01a26002-77fc-7d81-9b04-aed61dd15689
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a260c9-8e0a-7ef2-9605-0ba35d1fabce
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 09:33 MST: option (b). Joe decided at 03:05 and then tried to close the spec himself at 09:22 (refused only by BUG-2914: the override path is unreachable). So the operator''s intent to retire the 14 automatic-publication ACs is on record twice. The product seat moves those 14 ACs, UNCHECKED and word for word, under a heading ''Retired by JOE DECISION 2026-12-10 03:05 (close attempted by Joe 09:22; override blocked by BUG-2914)'', checks only the delivered ACs with evidence (#5385, #5364, the route doc #5658 once it lands), and sets the status. Nothing is deleted or rewritten; the retired criteria stay readable. Do the edit AFTER #5658 lands, so every checked AC has landed evidence.'
+  created_at: 2026-12-10T16:29:11.378487945Z
+  modified_at: 2026-12-10T16:29:11.378487945Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24f71-83ac-78e3-aabd-9e6f37b90fb6
