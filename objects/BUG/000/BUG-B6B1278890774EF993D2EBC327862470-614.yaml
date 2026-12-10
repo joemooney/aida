@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-614
 agreed_id: BUG-2858
 title: Keyring-dependent tests fail noisily on hosts without keyctl (ENOSYS) instead of skipping
 description: 'On the GitLab imac-docker runner (Docker default seccomp blocks keyctl/add_key), nightly #434 had ~350 test failures, dominated by ''cannot add the grant key (errno 38)'' in launch::contained, seat_clone::seat_publish, agent_launch::bug_2385, seat_clone::pickup_launch_rollback, bug_777_stale_lease and session_reap. AC1: one shared probe detects ENOSYS from the session keyring; dependent tests skip with an explicit reason, never pass silently. AC2: production paths still fail closed when the keyring is unavailable (no behaviour change outside tests). The operator fix (a runner seccomp profile allowing keyctl/add_key/request_key) is tracked separately; this bug only removes the confusing noise.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-10T20:20:52.578488516Z
+modified_at: 2026-12-10T20:30:42.373763214Z
 req_type: Bug
 comments:
 - id: 01a24c04-08ed-7f30-932a-430174b51842
@@ -114,6 +114,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a261a6-aac5-7bd3-82e1-3aa23b414580
+  author: aida-session-start
+  timestamp: 2026-12-10T20:30:42.373760506Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
