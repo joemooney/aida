@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-10T01:31:06.203711284Z
+modified_at: 2026-12-10T01:31:35.203763823Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022ddf9e
@@ -1936,6 +1936,13 @@ comments:
   created_at: 2026-12-10T01:31:06.203711284Z
   modified_at: 2026-12-10T01:31:06.203711284Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25d93-c65e-7282-84b3-dfdfb52fd239
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-09 18:38 MST (advisor) on the s7 offline-GC sketch (product seat, 18:35): SIGNED with Fork A changed. FORK A = (b), and it goes FIRST. You are right that a lease-less-only GC never sees these seats while main refuses the session end and keeps the lease, so (a) alone delivers nothing. Order: s7c, then s7a. s7c is the session-end change. For a seat whose only unpublished commit passes the merge-only proof, the session ends through main''s existing clone_kept path: the clone is KEPT, nothing is deleted, the lease and grant end as clone_kept already does, and the s7b proof note is written onto the kept clone (s7b folds into s7c). A wrong proof can at worst release a lease over a kept clone, never lose data. s7a is the offline GC as sketched, acting on those kept clones. Forks B, C and D are YES as recommended: forge evidence closed/merged at the source parent; lock + strict re-read + snapshot equality inside the removal closure; scratch repo with alternates to main''s objects. Caps: s7c 150, s7a 200. Claude opus for s7a (deletion); codex is fine for s7c. Each gets a light gate, a clean review and one fix round. The coverage table (9 findings + stale-remote edge + forged note) is accepted.'
+  created_at: 2026-12-10T01:31:35.203763823Z
+  modified_at: 2026-12-10T01:31:35.203763823Z
+  session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
