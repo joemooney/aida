@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T14:43:48.407570798Z
+modified_at: 2026-12-10T14:50:59.354310706Z
 req_type: Bug
 tags:
 - containment
@@ -743,6 +743,12 @@ comments:
   modified_at: 2026-12-10T14:43:48.407570798Z
   session_id: 01a2602e2841
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2606f-a59a-77e3-b9f4-cf35e2eb8f5d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2911-s2-hook-grammar` at head `3543b98e5400c551a2c3af5112279f3b7f4a9a55`.'
+  created_at: 2026-12-10T14:50:59.354307490Z
+  modified_at: 2026-12-10T14:50:59.354307490Z
+  session_id: 01a2602e2841
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
