@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:27:52.309348085Z
-modified_at: 2026-12-02T02:20:10.619946741Z
+modified_at: 2026-12-10T21:27:50.746283821Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -103,6 +103,13 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `task-b6b1278890774ef993d2ebc327862470-1839` at head `ab298b870030f8a313b1115caf1c378bbea35883`.'
   created_at: 2026-12-02T02:20:10.619943109Z
   modified_at: 2026-12-02T02:20:10.619943109Z
+- id: 01a261da-fb92-7a32-9ce6-16d7b0b2cf48
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cb3da0fa79e by reading code: SUPERSEDED by BUG-2740 (#4951; advisor ruling 12-02, #5078 closed). Left over: one pickup can be deferred although the pull freed disk, and the next pickup admits it. The 12-02 ruling does not name the duplicate-claim half; the advisor should accept or keep that part when closing.'
+  created_at: 2026-12-10T21:27:50.746283821Z
+  modified_at: 2026-12-10T21:27:50.746283821Z
+  session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
   author: joe
