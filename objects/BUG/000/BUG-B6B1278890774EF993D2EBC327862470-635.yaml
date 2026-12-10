@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T17:27:59.119259353Z
+modified_at: 2026-12-10T17:32:06.478453148Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1061,6 +1061,13 @@ comments:
   created_at: 2026-12-10T17:27:59.119254048Z
   modified_at: 2026-12-10T17:27:59.119254048Z
   session_id: 01a260af0df2
+- id: 01a26103-2889-7240-9ebd-cb99c0e2303a
+  author: joe
+  content: 'advisor-126 10:31: #5664 s3a'' @b56c732a665 APPROVED by review-watch (Claude). No codex review added: the diff (review_finder_bundle.rs +163, review_prepare.rs +80, two manifest lines) touches no deletion, permission, credential or authority code, so the 03:36 codex-reserve order does not apply; this replaces the ''codex review'' note on the signed s3a'' brief. +245 over the 200 cap is accepted (Joe 12-06: size alone does not block). ci:full added.'
+  created_at: 2026-12-10T17:32:06.478453148Z
+  modified_at: 2026-12-10T17:32:06.478453148Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
