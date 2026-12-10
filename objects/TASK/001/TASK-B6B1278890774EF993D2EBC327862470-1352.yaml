@@ -14,9 +14,19 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T15:53:47.671550211Z
+modified_at: 2026-12-10T16:02:54.877847082Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:08291f41
+- deferred-comment:finding-hash:13fc8b84
+- deferred-comment:finding-hash:1c3d793f
+- deferred-comment:finding-hash:31324dcb
+- deferred-comment:finding-hash:3aeca1f0
+- deferred-comment:finding-hash:54a3d4cc
+- deferred-comment:finding-hash:640acedb
+- deferred-comment:finding-hash:8e482c34
+- deferred-comment:finding-hash:a53b2663
+- deferred-comment:finding-hash:e058ecda
 - lanes
 - ship
 - small
@@ -135,6 +145,126 @@ comments:
   created_at: 2026-12-10T15:53:47.671546533Z
   modified_at: 2026-12-10T15:53:47.671546533Z
   session_id: 01a2607936cf
+- id: 01a260b1-7f1d-70a3-88b7-085eb117b278
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:08291f41
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/session_start.rs:3789 — Make same-clone folded admission exclusive. The claim is 'held by another live lease' refuses and 'no other lane or reviewer can start a folded spec meanwhile.' A folding B and C folding B can each see B free in work.rs:10043, then both write leases because session_start.rs:2880 and :3802 check only their different lead scopes. An ordinary B pickup can also win after fold validation. The same early snapshot precedes queue sync at work.rs:5801, so even a newly pulled disallowed B status can be ignored. Check current eligibility at admission and synchronize owner checks and reservation across the full set with competing routes. Exercise the interleaving at the actual write boundary.
+  created_at: 2026-12-10T16:02:54.877574537Z
+  modified_at: 2026-12-10T16:02:54.877574537Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-086bb718d3c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54a3d4cc
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/session_start.rs:2744 — Include folded IDs in shared coordination. The brief requires 'the same claim mechanism as the lease spec.' With shared coordination reachable, launch A folding B in checkout 1, then pick up approved B in checkout 2. A creates only the shared A claim and leaves B's status alone. Checkout 2 cannot see checkout 1's local lease and acquires B. The pinned base reserves B across clones when B is an ordinary primary scope. Bind all folded claims to the same lease generation and release or roll them back together without touching successors.
+  created_at: 2026-12-10T16:02:54.877614293Z
+  modified_at: 2026-12-10T16:02:54.877614293Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-0876bbc92102
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e058ecda
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/queue_cmd/fold.rs:52 — Match folded ownership by spec identity across aliases. The claim is 'no other lane ... can start a folded spec meanwhile.' For a distributed B with an agreed ID, validate stores display_id(), which chooses the agreed ID. Ordinary queue pickup derives the lease scope from spec_id first in work.rs:2379, and session_start.rs:2880 checks only that spelling against the ASCII string equality in leases.rs:314. A later ordinary pickup of B can therefore miss the active fold even in the same checkout. Resolve both native and agreed spellings and exercise this two-ID case through ordinary pickup.
+  created_at: 2026-12-10T16:02:54.877644305Z
+  modified_at: 2026-12-10T16:02:54.877644305Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-0884ae3ed7ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:640acedb
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/leases.rs:4670 — Apply folded ownership to the reviewer and direct launch admission paths. The brief says 'No other lane or reviewer can start a folded spec meanwhile.' With A's local lease folding B, the spec-scoped review path calls find_scope_lease_conflict in review_commands.rs:461, which only matches the lead scope. Direct agent launch preflight at agent_launch.rs:4748 also filters only the lead scope, and the session-start implementer gate exempts reviews at session_start.rs:2870. These routes protect an ordinary B lease on the pinned base where they match B's scope. Add folded-aware refusals at the actual launch boundaries without treating A's tree as B's re-entry tree or automatically ending A to free B.
+  created_at: 2026-12-10T16:02:54.877673372Z
+  modified_at: 2026-12-10T16:02:54.877673372Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-089a60e64ada
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3aeca1f0
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/queue_cmd/fold.rs:108 — Refuse or explicitly handle pickups that cannot persist the approved list. The claim is 'Record folded = [A, B] on the lease and on the native publication binding.' A queued lead with a different for_scope or a review-story title can resolve to a different lease scope (work.rs:2333), for which pending_for returns empty. Session start also has a successful existing-lease return at session_start.rs:2665 before the only fold write, and the interactive picker can select Resume even with no --resume argument (session_misc.rs:2084). Bind the list to the resolved fresh implementer admission and reject unsupported routes before mutation. Cover the successful re-entry and redirected-scope cases.
+  created_at: 2026-12-10T16:02:54.877705758Z
+  modified_at: 2026-12-10T16:02:54.877705758Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-08a980fe5b5f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1c3d793f
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/queue_cmd/work.rs:10049 — Check the actual forge for B's open change. The PR claims an ID 'already [having] an open PR naming it' refuses, and eligible available IDs may be folded. The newly wired helper reaches GitHub gh directly through pr_lookup.rs:1204 and :1021. On a GitLab checkout with working glab, Approved B and no open MR, the normal forge lookup can establish absence but this pickup fails with a generic forge error. Use the configured open-change adapter (forge.rs:4464 already has GitLab enumeration) and preserve typed unknown evidence.
+  created_at: 2026-12-10T16:02:54.877734523Z
+  modified_at: 2026-12-10T16:02:54.877734523Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-08b84d056505
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31324dcb
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/queue_cmd/work.rs:10049 — Cover explicit PR body references in the open-change refusal. The brief says a folded ID 'already [having] an open PR naming it' must be refused. A GitHub PR with a neutral title, branch and commit subjects, but an explicit (Refs B) group in its body, can appear in the search rows and still be discarded. pr_lookup.rs:147 does not request body and :336 matches only title and branch before commit matching. Use explicit body association evidence and test this case without granting completion credit.
+  created_at: 2026-12-10T16:02:54.877761178Z
+  modified_at: 2026-12-10T16:02:54.877761178Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-08c921982eb5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a53b2663
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/native_publication.rs:11 — Make the mixed-binary rollout preserve folded ownership and normal publication. The signed brief requires an optional extension old readers can ignore if versioning would be refused. A nonempty populated binding is rejected by the current-main Binding parser's deny_unknown_fields. More seriously, current-main typed lease rewrites ignore and then drop the fold list, allowing B to become claimable while A remains live. The supplied old-reader fixture covers only a never-folded record. Make the populated format compatible, or gate activation on confirmed reader and writer promotion and runner restart. Verify populated legacy read/rewrite behavior or the activation refusal. Existing unfolded bytes remain compatible.
+  created_at: 2026-12-10T16:02:54.877790962Z
+  modified_at: 2026-12-10T16:02:54.877790962Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-08dc2605fbf5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13fc8b84
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/native_publication.rs:173 — Bound the newly accepted fold payload before reserving work. The claim is 'Record folded ... on the native publication binding.' There is no input or serialized-byte cap on the list. A large list of eligible IDs can produce a binding above 16 KiB that prepare writes successfully but binding/read_json rejects at :47 and :177, preventing even the lead's normal declaration. Bound the serialized binding and declaration overhead before lease acquisition, and verify the maximum and just-over-limit cases.
+  created_at: 2026-12-10T16:02:54.877818715Z
+  modified_at: 2026-12-10T16:02:54.877818715Z
+  session_id: 01a260ad1e2c
+- id: 01a260b1-7f1d-70a3-88b7-08e2b0f1ec0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e482c34
+
+    from-review:PR-5657
+    Reviewed sha: 7adacdc3b00c534cd36711a1158974f971c277cc
+
+    aida-cli-lib/src/queue_cmd/fold.rs:1 — Deferred follow-up for the advisor. The signed brief sets a 200-changed-line cap including tests and asks for one commit. This slice is +419/-5 in three commits. The PR discloses the overage and the squash plan. Record explicit disposition of the cap variance as part of rework. This finding does not affect the substantive verdict.
+  created_at: 2026-12-10T16:02:54.877846220Z
+  modified_at: 2026-12-10T16:02:54.877846220Z
+  session_id: 01a260ad1e2c
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
