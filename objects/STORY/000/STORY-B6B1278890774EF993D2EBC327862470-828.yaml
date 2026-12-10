@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T02:24:44.814524472Z
-modified_at: 2026-11-25T05:20:28.348640488Z
+modified_at: 2026-12-10T19:49:07.336545367Z
 req_type: Story
 tags:
 - backlog
@@ -101,6 +101,13 @@ comments:
   created_at: 2026-11-25T05:20:28.348634229Z
   modified_at: 2026-11-25T05:20:28.348634229Z
   session_id: 01a210fda3e9
+- id: 01a26180-9965-7853-a79e-f3a12ffc25a2
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): superseded. TASK-4029 (Completed, 231c3d252d4, #5084) records deferred findings as comments on the source spec under a project setting (findings_gate.rs:2229), per the advisor''s 12-01 ''deferrals as parent-spec comments'' ruling; 229 follow-up drafts were folded back by hand on 12-01. This spec''s lane never opened a PR. Rejecting as superseded by TASK-4029.'
+  created_at: 2026-12-10T19:49:07.336545367Z
+  modified_at: 2026-12-10T19:49:07.336545367Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a21087-762e-7253-a4ae-33628f3dae2c
   author: joe
