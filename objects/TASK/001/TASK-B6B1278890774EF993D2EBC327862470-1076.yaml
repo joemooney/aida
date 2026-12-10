@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-10T13:08:42.807617712Z
+modified_at: 2026-12-10T13:11:31.921751611Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:17632e62
@@ -954,6 +954,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 06:12 MST on #5642 @92afba22cbc, codex round 2 request-changes. The octal-colon fix is VERIFIED. New blocking finding (deletion-safety regression against main 283e3a140c3, worktree_lifecycle_gc_layers.rs:247-266): when the host lookup returns ENOENT (the host name is gone) and the process root resolves a disjoint decoy, the helper returns not-overlapping, where main keeps the candidate. The one fix round is spent, so this is a SHRINK, not a new fix: restore main''s behaviour for that direction (a host ENOENT/ENOTDIR keeps the candidate unless mount-time root or layer identity is established independently, which this PR does not do), and keep the signed host-success/process-ENOENT fallback. Add one row with the host name gone plus a disjoint process-root decoy that asserts it is kept, with must-fail. Cap +25. If the next review is not clean, #5642 closes with its branch kept, and S1b-1 goes to Joe''s design list. Deferred note, unchanged: 28784b5a. Delta review from the codex reserve.'
   created_at: 2026-12-10T13:08:42.807617712Z
   modified_at: 2026-12-10T13:08:42.807617712Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26014-981d-7bd1-9fe2-c1d661b52b56
+  author: joe
+  content: 'ADVISOR CORRECTION 2026-12-10 06:24 MST to the 06:12 ruling: the round-2 finding is a PRE-EXISTING gap, not a regression against main. On main 523faed/283e3a1, worktree_lifecycle_gc_layers.rs:124 reads ''Err(e) if matches!(e.raw_os_error(), Some(libc::ENOENT | libc::ENOTDIR)) => {}''. That is a Rust or-pattern, so a host ENOENT is skipped there too, and a disjoint process-root result returns not-retained (the integration seat''s note, checked by the advisor). The fix at 6d175739c63 stands as a deliberate STRICTER rule: a host ENOENT/ENOTDIR now keeps the candidate, the signed host-success/process-ENOENT fallback is unchanged, and the /elsewhere row flips to true. Accepted as the safe direction for deletion code. The next reviewer judges it as a design tightening, not as a restoration of main.'
+  created_at: 2026-12-10T13:11:31.921751611Z
+  modified_at: 2026-12-10T13:11:31.921751611Z
   session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
   harness_version: 2.1.341 (Claude Code)
 history:
