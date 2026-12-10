@@ -965,30 +965,60 @@ pub(crate) struct GrowthSample {
     pub filesystems: Vec<(u64, u64)>,
 }
 
-pub(crate) fn growth_capacity(path: &Path, fs: FsStats) -> Option<u64> {
-    growth_capacity_with(fs, || path_device(path), || filesystem_type(path))
-}
-
-fn growth_capacity_with(
-    fs: FsStats,
-    device: impl FnOnce() -> Option<u64>,
-    fs_type: impl FnOnce() -> Option<i64>,
-) -> Option<u64> {
-    Some(
-        read_on_device(fs.dev, fs_type, device)?
-            .map_or(fs.total, |kind| capacity_for_fs_type(kind, fs.total)),
+/// The growth sample's reading of one filesystem: device, space and type all
+/// come through one open handle, so a mount change between the reads cannot
+/// mix two filesystems. `total` is the growth capacity (0 on ZFS).
+// trace:TASK-4331 | ai:claude
+pub(crate) fn growth_fs_stats(path: &Path) -> Option<FsStats> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    use std::os::unix::io::AsRawFd;
+    growth_stats_from(
+        || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                // O_PATH needs only search permission, like the path-based
+                // reads it replaced, so an execute-only directory still reads.
+                .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC)
+                .open(path)
+                .ok()
+        },
+        |dir| Some(dir.metadata().ok()?.dev()),
+        |dir| {
+            let mut buf: libc::statvfs = unsafe { std::mem::zeroed() };
+            // SAFETY: the fd is open for this call and `buf` is writable.
+            if unsafe { libc::fstatvfs(dir.as_raw_fd(), &mut buf) } != 0 {
+                return None;
+            }
+            let frsize = buf.f_frsize as u64;
+            Some((
+                (buf.f_blocks as u64).saturating_mul(frsize),
+                (buf.f_bavail as u64).saturating_mul(frsize),
+            ))
+        },
+        |dir| {
+            let mut buf: libc::statfs = unsafe { std::mem::zeroed() };
+            // SAFETY: the fd is open for this call and `buf` is writable.
+            if unsafe { libc::fstatfs(dir.as_raw_fd(), &mut buf) } != 0 {
+                return None;
+            }
+            Some(buf.f_type as i64)
+        },
     )
 }
 
-fn filesystem_type(path: &Path) -> Option<i64> {
-    use std::os::unix::ffi::OsStrExt;
-    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-    let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
-    // SAFETY: path is NUL-terminated and stats is writable.
-    if unsafe { libc::statfs(path.as_ptr(), &mut stats) } != 0 {
-        return None;
-    }
-    Some(stats.f_type as i64)
+// trace:TASK-4331 | ai:claude
+fn growth_stats_from<H>(
+    open: impl FnOnce() -> Option<H>,
+    device: impl FnOnce(&H) -> Option<u64>,
+    space: impl FnOnce(&H) -> Option<(u64, u64)>,
+    fs_type: impl FnOnce(&H) -> Option<i64>,
+) -> Option<FsStats> {
+    let handle = open()?;
+    let dev = device(&handle)?;
+    let (total, avail) = space(&handle)?;
+    // An unavailable type read keeps the measured capacity.
+    let total = fs_type(&handle).map_or(total, |kind| capacity_for_fs_type(kind, total));
+    Some(FsStats { total, avail, dev })
 }
 
 fn capacity_for_fs_type(fs_type: i64, capacity: u64) -> u64 {
