@@ -10,12 +10,12 @@ description: |-
   2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
   3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
   4. ≤300 changed lines.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-10T22:00:28.229698826Z
+modified_at: 2026-12-10T22:00:35.579882643Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -258,6 +258,13 @@ comments:
   modified_at: 2026-12-10T22:00:28.229698826Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261f8-f5fb-7f92-8e78-3997c551d06a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 3 request changes for PR #5259 at 50ebedf2ea826dad58c1a7155adfac76f2c7b2dd. Reviewed the entire landed diff on pinned main d59399faf948dd8e95a47774b80d59eeccf56f05 (landed tree 73095d7141679b01f393367830ad11fd0cae5617). The checkout is ten commits behind the pinned base; neither blocking finding depends on a base change. The diff matches the supplied evidence byte-for-byte and git diff --check passed.. No triage reason was given.'
+  created_at: 2026-12-10T22:00:35.579868927Z
+  modified_at: 2026-12-10T22:00:35.579868927Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
@@ -342,6 +349,15 @@ history:
   session_id: 01a24e257eaa
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a261f8-f5fb-7f92-8e78-39835d7884fb
+  author: joe
+  timestamp: 2026-12-10T22:00:35.579844114Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
@@ -351,31 +367,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 3 request changes for PR #5259 at 50ebedf2ea826dad58c1a7155adfac76f2c7b2dd. Reviewed the entire landed diff on pinned main d59399faf948dd8e95a47774b80d59eeccf56f05 (landed tree 73095d7141679b01f393367830ad11fd0cae5617). The checkout is ten commits behind the pinned base; neither blocking finding depends on a base change. The diff matches the supplied evidence byte-for-byte and git diff --check passed.
-
-    TASK-4306 (completing S2a) — FAIL
-    TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by source inspection of the two criterion-traced credential_mode_* unit tests. They cover the three accepted values, absent table/key defaulting to ambient, and typed errors for malformed values. Enabling host-only and the 48-hour rollout condition are outside S2a.
-    TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The criterion-traced role × vehicle × mode matrix independently checks 54 literal policy expectations and covers the named masks, token/prompt removals, overrides and empty ambient result. The matrix and policy both omit the GitLab CI job-token case described below.
-    TASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by inspecting both files in the pinned landed diff and searching production call sites. The new code is a pure policy module and unit tests, with module registration as the only other change. The parser and posture have no production callers, and templates are untouched.
-    TASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — unverified. The landed diff and original merge-base diff each add 322 lines against the 300-line maximum.
-
-    Previous head ab68cf71377d56879987fab38652b9eee268e94f: line cap failure no (298 changed lines); GitLab job-token omission yes (CI_JOB_TOKEN absent from its scoped removals).
-    The supplied untraced list repeated four IDs. The two behavioral criteria now carry criterion-qualified unit-test traces. The scope and size criteria have direct inspection evidence, with the missing evidence-type declarations retained as a deferred finding.
-
-    BUG-2633 (Refs, parent acceptance outside S2a)
-    AC1 — not-applicable-because S2a defines policy and defers push refusal and owner diagnostics to the enforcement slices.
-    AC2 — not-applicable-because S2a defines policy and defers enforcement of PR edit ownership.
-    AC3 — not-applicable-because the change does not cover rework brief routing.
-    AC4 — not-applicable-because the parent integration scenarios belong to enforcement and rework brief changes.
-
-    S2c/S2d wiring handoff to the advisor: verify glab config isolation against system and repository-local config as well as relocated XDG paths. GitLab documents a system-config fallback when a user config file is absent and a separate repository-local config path. https://docs.gitlab.com/cli/config/path/ This requires wiring evidence and adds no runtime regression in this policy-only diff.
-
-    Exact-head FAST gates passed and FAST compilation was still running at the last check. The PR reports three passing focused unit tests. Reviewer verification used source and existing evidence without running local builds or tests.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T01:44:12.718485150Z
