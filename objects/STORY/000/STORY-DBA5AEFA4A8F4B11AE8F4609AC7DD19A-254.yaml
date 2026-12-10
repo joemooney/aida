@@ -1,5 +1,6 @@
 id: 01a260d4-492c-7702-aeb1-218b6cad0784
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-254
+agreed_id: STORY-3911
 title: 'Review PR-5662: [AI:claude] test(doc): doc add on the linked store layout allocates distinct IDs, rolls back a failed write and shows an edit at once (Refs BUG-2910)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a260ab`) for branch `bug-2910-linked-tests`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-10T16:40:54.828988914Z
 modified_at: 2026-12-10T16:40:54.828988914Z
 req_type: Story
+history:
+- id: 01a260da-b741-78a3-af93-bd3c040a9763
+  author: joe
+  timestamp: 2026-12-10T16:47:56.225419432Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
   branch: main

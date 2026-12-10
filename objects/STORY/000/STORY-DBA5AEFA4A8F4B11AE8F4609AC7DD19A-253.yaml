@@ -1,5 +1,6 @@
 id: 01a260c3-0619-7921-b33d-794d96689791
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-253
+agreed_id: STORY-3912
 title: 'Review PR-5660: [AI:claude] fix(worktree): GC removes a kept merge-only seat clone only after salvage and a fresh re-proof (Refs BUG-2868)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26071`) for branch `bug-2868-s7a-merge-gc`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-10T16:22:13.512436208Z
   session_id: 01a26071e971
+  changes: []
+- id: 01a260da-b8fa-7c31-afa4-3e7eaa94a1d8
+  author: joe
+  timestamp: 2026-12-10T16:47:56.666641028Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4fec03fb427d9eb5b05fa873928242b3f3ed6c7d

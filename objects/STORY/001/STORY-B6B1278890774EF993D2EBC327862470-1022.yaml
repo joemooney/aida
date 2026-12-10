@@ -1,5 +1,6 @@
 id: 01a260b4-f924-7f43-98ea-18699da70a24
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1022
+agreed_id: STORY-3909
 title: 'Review PR-5658: [AI:claude] docs(session-communication): messages from another machine reach seats as body-less notices and become specs only through a seat (Refs STORY-3586)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `docs-work-home-route`.
@@ -35,6 +36,12 @@ history:
 - id: 01a260b5-3fcf-7180-81c1-3a7d9813c21d
   author: joe
   timestamp: 2026-12-10T16:07:00.815833972Z
+  changes: []
+- id: 01a260da-b5d2-7932-a06d-40897d6e6ee2
+  author: joe
+  timestamp: 2026-12-10T16:47:55.858758297Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
