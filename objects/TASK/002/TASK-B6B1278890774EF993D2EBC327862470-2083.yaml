@@ -10,12 +10,12 @@ description: |
   - AC2: --check and the live train resolve the gate-policy base ref ONCE, from the same source (test with a master-default fixture).
   - AC3: an agreement test: for the same inputs (readable and unreadable config), --check's eligibility matches what the train would admit.
   - The real admission paths stay fail-closed (mandate_ship refusal; LiveTrainForge Transient).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-10T21:31:17.310592676Z
+modified_at: 2026-12-10T21:31:21.026292135Z
 req_type: Task
 tags:
 - strict
@@ -367,6 +367,13 @@ comments:
   modified_at: 2026-12-10T21:31:17.310592676Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261de-3042-7bf0-a846-2a52896ee922
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Joe’s binding 2026-12-02 16:45 UTC ruling parks PR #5101 at round 4 (04accde3) for Joe, morning-list item 0af. Finding 1 (combined unreadable gate config plus early forge metadata or trace collection failure): round 4 already retains the member through typed transient evidence. The narrower request to preserve GateConfigUnreadable itself across those early exits would require a fifth round. Finding 2 (mandate-ship GateHeld event and mandate-drive refusal row): the existing recording adapter emits both before transient classification. The ruling leaves SpecsUnresolved ejections, final merge verification, and label/ledger/history test gaps for Joe’s disposition and subsequent work.. No triage reason was given.'
+  created_at: 2026-12-10T21:31:21.026287154Z
+  modified_at: 2026-12-10T21:31:21.026287154Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
@@ -486,6 +493,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a261de-3042-7bf0-a846-2a4d627c1162
+  author: joe
+  timestamp: 2026-12-10T21:31:21.026258947Z
+  session_id: 01a261c0-b0e5-7043-9167-7033187f9449
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
@@ -496,8 +512,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Joe’s binding 2026-12-02 16:45 UTC ruling parks PR #5101 at round 4 (04accde3) for Joe, morning-list item 0af. Finding 1 (combined unreadable gate config plus early forge metadata or trace collection failure): round 4 already retains the member through typed transient evidence. The narrower request to preserve GateConfigUnreadable itself across those early exits would require a fifth round. Finding 2 (mandate-ship GateHeld event and mandate-drive refusal row): the existing recording adapter emits both before transient classification. The ruling leaves SpecsUnresolved ejections, final merge verification, and label/ledger/history test gaps for Joe’s disposition and subsequent work.'
-  raised_by: implementer
-  raised_at: 2026-12-05T01:06:16.810003663Z
