@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d6c4b6264e01dd86fc30b4c26c33c518da513dd
 
   Suppressing billed API keys whenever a subscription credential file merely exists and is non-empty (~/.codex/auth.json, ~/.claude/.credentials.json, the agy token) silently overrides an explicitly exported OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY. An operator with an expired or stale subscription file can no longer fall back to an API key, and nothing tells them the key was dropped. No TASK-3972 acceptance criterion asks for this behaviour (AC1-AC3 cover binary resolution, attestation and shim refusal). Per the project's process-policy convention it should be a per-project knob or an explicit flag, or at minimum emit a one-line note when a set key is dropped, and be split into its own spec.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T20:19:06.456683323Z
-modified_at: 2026-12-10T22:00:17.180471863Z
+modified_at: 2026-12-10T22:00:19.433870950Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -37,6 +37,15 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a261f8-b6e9-7853-a1ed-2eed7493b756
+  author: joe
+  timestamp: 2026-12-10T22:00:19.433863259Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 0d6c4b6264e01dd86fc30b4c26c33c518da513dd
   branch: pr-4870
