@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T15:39:15.141070572Z
-modified_at: 2026-11-27T06:42:01.741173065Z
+modified_at: 2026-12-10T19:45:48.022790634Z
 req_type: Story
 tags:
 - area:containment
@@ -223,6 +223,13 @@ comments:
   content: 'dell1 agy HEADLESS AUTH FIXED (product-15 2026-11-26 23:42): agy chooses token storage by session type: a desktop (Remmina/Wayland) session uses the GNOME keyring; an SSH session uses FILE-based storage (cli.log: "Using file-based token storage because SSH session detected"). Joe''s first sign-in was in a desktop terminal (keyring only), so every lane / ssh run failed ("authentication required", later "authentication timed out" after a 60s OAuth wait). Joe then signed in from an ssh -t session, which wrote ~/.gemini/antigravity-cli/antigravity-oauth-token. VERIFIED: `ssh -n dell1 ''agy -p "Reply with exactly: OK" < /dev/null''` → OK in 7s. For STORY-3202 AC(B) (the lane-host doctor auth probe): detect this exact split and name the fix ("sign in once from an ssh session: ssh -t <host> agy").'
   created_at: 2026-11-27T06:42:01.741173065Z
   modified_at: 2026-11-27T06:42:01.741173065Z
+- id: 01a2617d-8eb2-7fd0-9e6f-ec8bc7b00371
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: child TASK-3048: three harness changes so C0-C4 can pass (attest vendor file-tool denials, allowed net route for C3, C4 checks), then an advisor ruling that conformance evidence suffices; agy.rs:14 still refuses. Unblocks: TASK-3048 + advisor.'
+  created_at: 2026-12-10T19:45:48.022790634Z
+  modified_at: 2026-12-10T19:45:48.022790634Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1a739-849a-7023-b534-bbe543e4ef1f
   author: joe
