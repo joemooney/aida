@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-10T21:55:24.602499915Z
+modified_at: 2026-12-10T22:00:31.058906498Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -415,6 +415,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:55 MST): AGREED. No gate/ change. The spec is limited to launches that AIDA relaunches or waits for in agent new, session new and session start --launch. One last slice, tests only, at most 100 lines, with a stand-in child; it completes the spec. The queue routes stay a note here, no new Draft.'
   created_at: 2026-12-10T21:55:24.602499915Z
   modified_at: 2026-12-10T21:55:24.602499915Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f8-e51a-7163-8fae-5da2fb3c12b9
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 15:00 MST): brief-BUG-2896-tests.md sha256 f594f87acc2a. Tests only; it completes the spec.'
+  created_at: 2026-12-10T22:00:31.058906498Z
+  modified_at: 2026-12-10T22:00:31.058906498Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
