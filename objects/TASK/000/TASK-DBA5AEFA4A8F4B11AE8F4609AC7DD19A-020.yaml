@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T14:49:34.017113558Z
-modified_at: 2026-12-10T22:48:18.434326219Z
+modified_at: 2026-12-10T23:54:48.300790172Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -30,6 +30,19 @@ comments:
   modified_at: 2026-12-10T22:31:03.374768280Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26261-866c-7d30-a1d7-073186b62457
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b079da11ba6e50a9148073f825d7ab0280ad56a1 (PR 5694)
+    Acceptance evidence: tests a-f in bug_2383_lane_job_tests.rs (task_4370_*), 83 passed with the gate-path and registry guards; aida-ci-guards 56 passed; make check-ci-fast exit 0. The three must-fail removals each turned the named test red; output in the PR body.
+    Probe findings: the write order (record, then removal) and the read order (inbox, then record) agree; records-taken is removed before the job file, so a failed record is never read as unknown. Only NotFound counts as absent, so an unreadable path never gives 'unknown'. No grant, lease or gate code touched; no test weakened.
+    Fixes: record_taken limited to unix like its caller; store-writers.toml regenerated (6 additions).
+    Residual risks: (1) an older binary's runner started on a lease where a newer one ran finds records-taken still there, so a job it took could be called unknown until its output opens. (2) 12 bubblewrap/overlay/repair tests could not run in this lane (read-only /var/tmp) and one needs a prebuilt aida; CI must cover them. task_2155_fast_gate_job_ends_on_blocked_signals fails in this lane with main's sources too.
+  created_at: 2026-12-10T23:54:48.300790172Z
+  modified_at: 2026-12-10T23:54:48.300790172Z
+  session_id: 01a2622469a6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2609d-83c1-7863-96ec-8cd9e91e4d38
   author: joe
