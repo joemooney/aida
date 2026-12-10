@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T10:13:59.481456534Z
+modified_at: 2026-12-10T10:54:02.367045591Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -382,6 +382,18 @@ comments:
   modified_at: 2026-12-10T09:39:25.027165966Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f96-b67f-7b82-b865-6f0a379f4f73
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 73bdd0bcf97 (PR 5633, single Refs commit on integration).
+    Acceptance evidence: SenderSource is again the public Copy enum, so the token and old-envelope contract holds (mailbox::tests::story_2767_vendor_keeps_sender_source_contract_and_fits_read_cap). The vendor lives in Message.from_vendor. Near the cap the writer tries compact JSON first and keeps both vendor and session (same test; must-fail checked by disabling the compact step). The seatless sender shows role and vendor together (mailbox_cmd::tests::story_2767_thread_renders_send_time_provenance).
+    Probes: a malformed from_vendor reads as None, so the message is not hidden. Vendor merge is fill-if-missing and never conflicts. All 54 Message literals across the workspace now set the field (cargo check --workspace --tests rc=0).
+    Residual risks (deferred by the brief): an older binary rewriting canonical-only mail on archive can drop from_vendor (finding 3); F4 and F6 trace links; no CLI dispatch output test for thread and history. F7 is not complete, so the subject uses Refs.
+  created_at: 2026-12-10T10:54:02.367045591Z
+  modified_at: 2026-12-10T10:54:02.367045591Z
+  session_id: 01a25f719d23
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
