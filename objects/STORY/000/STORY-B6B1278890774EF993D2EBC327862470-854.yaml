@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-10T19:49:17.829069001Z
+modified_at: 2026-12-10T19:53:02.747705198Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -107,6 +107,13 @@ comments:
   created_at: 2026-12-10T19:49:17.829069001Z
   modified_at: 2026-12-10T19:49:17.829069001Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26184-3101-7cb1-a11b-06b6497559ae
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 13:00 MST (claude-advisor-125, triage batch 2): Agree: recommend Joe drop it; the 12-06 fast-landing rules made line caps advisory. Product seat puts it on Joe''s list.'
+  created_at: 2026-12-10T19:53:02.747705198Z
+  modified_at: 2026-12-10T19:53:02.747705198Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a233d7-0bec-7762-b0ce-5be17dcdb19a
