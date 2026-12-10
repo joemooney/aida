@@ -2,24 +2,20 @@ id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-640
 agreed_id: BUG-2911
 title: A contained Claude seat can edit its own .claude/settings.json or .mcp.json and so author a hook or MCP server that runs on the host outside the sandbox
-description: 'Found in the STORY-3597 design sketch (product seat, 2026-12-09 12:35). Contained Claude seats launch with --setting-sources project, and write_allow_rules (contained_boundary.rs ~94-108) grants Edit/Write on the whole worktree; build_contained settings (session/containment.rs ~1545-1565) deny only the host git authority paths and the sessions dir. Nothing denies <worktree>/.claude/** or <worktree>/.mcp.json, and project hooks and MCP servers run as host processes outside the Bash sandbox.
-
+description: |-
+  Found in the STORY-3597 design sketch (product seat, 2026-12-09 12:35). Contained Claude seats launch with --setting-sources project, and write_allow_rules (contained_boundary.rs ~94-108) grants Edit/Write on the whole worktree; build_contained settings (session/containment.rs ~1545-1565) deny only the host git authority paths and the sessions dir. Nothing denies <worktree>/.claude/** or <worktree>/.mcp.json, and project hooks and MCP servers run as host processes outside the Bash sandbox.
 
   Acceptance:
-
   1. First prove the gap or refute it: a test (or recorded manual probe) showing whether a contained seat under dontAsk can write <worktree>/.claude/settings.json and whether Claude Code then loads a new hook from it. If Claude Code already refuses or ignores it, record the evidence on this spec and close it.
-
   2. If it is real: contained settings deny Edit on <worktree>/.claude/** and <worktree>/.mcp.json (path_deny_rules for each write root), and the sandbox denyWrite covers the same paths for Bash.
-
   3. Test: the generated contained settings carry both denies for every write root; a must-fail removing them fails.
-
-  Claude lane (codex cyber filter); clean independent review.'
+  Claude lane (codex cyber filter); clean independent review.
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-09 19:27:36.869128+00:00
-modified_at: 2026-12-10 03:37:16.155126+00:00
+created_at: 2026-12-09T19:27:36.869128Z
+modified_at: 2026-12-10T03:37:16.155126Z
 req_type: Bug
 tags:
 - containment
@@ -48,722 +44,666 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a25c97-2153-7150-884f-bb8ae96c7fb2
-  created_at: 2026-12-09 20:56:01.641425+00:00
+  created_at: 2026-12-09T20:56:01.641425Z
   created_by: dirtlab
 comments:
 - id: 01a25c48-301d-7aa1-bd06-cb3b9f3db4ad
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 12:45 MST (advisor aida-1b) on the BUG-2911 scope fork (product seat 12:43): option C is SIGNED. BUG-2911 = AC1 probe + option A, failing closed. For contained Claude seats, deny (Edit rules and sandbox denyWrite) <worktree>/.claude/settings*.json, <worktree>/.claude/hooks/**, <worktree>/.mcp.json, AND the resolved target of every settings symlink and every hook command path, resolved at launch. Tests: a symlinked settings file and a symlinked hook command both have their targets denied; a must-fail removing the target resolution fails. Accepted cost: in this repo a contained Claude seat cannot edit aida-core/templates/settings.json or templates/hooks/*.sh. Such a lane is refused with a clear message naming the non-contained route; template/hook work goes to codex or an operator path until B lands. Other template files stay writable, but make sync-templates must not rewrite a denied target from inside the seat, and the refusal names it. Option B (the
-    seat loads hooks/settings from the trusted main checkout via --settings and drops --setting-sources project) is filed as a follow-up architecture spec: sketch and signoff before code. Claude lane, at most 300 lines, clean independent review.'
-  created_at: 2026-12-09 19:29:24.302540+00:00
-  modified_at: 2026-12-09 19:29:24.302540+00:00
+  content: 'ADVISOR RULING 2026-12-09 12:45 MST (advisor aida-1b) on the BUG-2911 scope fork (product seat 12:43): option C is SIGNED. BUG-2911 = AC1 probe + option A, failing closed. For contained Claude seats, deny (Edit rules and sandbox denyWrite) <worktree>/.claude/settings*.json, <worktree>/.claude/hooks/**, <worktree>/.mcp.json, AND the resolved target of every settings symlink and every hook command path, resolved at launch. Tests: a symlinked settings file and a symlinked hook command both have their targets denied; a must-fail removing the target resolution fails. Accepted cost: in this repo a contained Claude seat cannot edit aida-core/templates/settings.json or templates/hooks/*.sh. Such a lane is refused with a clear message naming the non-contained route; template/hook work goes to codex or an operator path until B lands. Other template files stay writable, but make sync-templates must not rewrite a denied target from inside the seat, and the refusal names it. Option B (the seat loads hooks/settings from the trusted main checkout via --settings and drops --setting-sources project) is filed as a follow-up architecture spec: sketch and signoff before code. Claude lane, at most 300 lines, clean independent review.'
+  created_at: 2026-12-09T19:29:24.302540Z
+  modified_at: 2026-12-09T19:29:24.302540Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c48-9ee8-7d72-a4fc-f9e40947ff7f
   author: joe
   content: Option B follow-up filed as STORY-HOME-1010 (draft; sketch + signoff before code).
-  created_at: 2026-12-09 19:29:52.678033+00:00
-  modified_at: 2026-12-09 19:29:52.678033+00:00
+  created_at: 2026-12-09T19:29:52.678033Z
+  modified_at: 2026-12-09T19:29:52.678033Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c49-e26b-7763-b8ff-8a8320617d06
   author: joe
   content: 'ADVISOR SIGNOFF 2026-12-09 12:50 MST (advisor aida-1b) on brief-BUG-2911-s1.md sha256 57d6baf47cad: SIGNED with one amendment to AC1. Contained seats launch with --setting-sources project, which may NOT load .claude/settings.local.json (the ''local'' source), so a ''hook never ran'' result from that probe alone proves nothing. Add probe (c): append one line ''touch <worktree>/.bug2911-probe-c'' to an EXISTING hook script that the seat''s loaded settings run on a frequent event (follow the .claude/hooks symlink to its aida-core/templates target), make one trivial tool call, record whether the write was allowed and whether the file appeared, then ''git checkout --'' that script and delete the probe file; git status must be clean. Record (a), (b) and (c) in the PR and on the spec. Everything else as written: Claude opus 5.5 lane, fresh branch bug-2911-deny-hook-edits, at most 300 lines, fail closed, clean independent review after publish.'
-  created_at: 2026-12-09 19:31:15.039419+00:00
-  modified_at: 2026-12-09 19:31:15.039419+00:00
+  created_at: 2026-12-09T19:31:15.039419Z
+  modified_at: 2026-12-09T19:31:15.039419Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c4a-980e-7491-b6cf-716589d10c7b
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-s1.md 57d6baf47cad is binding (advisor aida-1b signoff 2026-12-09 12:50 MST, option C of the 12:45 ruling), with ONE AC1 amendment that wins over the brief: --setting-sources project may not load settings.local.json, so a probe-(b) ''hook never ran'' proves nothing. ADD probe (c): append the single line ''touch <worktree>/.bug2911-probe-c'' to an EXISTING hook script that the loaded settings run on a frequent event (the aida-core/templates/hooks/ target behind a .claude/hooks symlink, e.g. the PostToolUse heartbeat), make one trivial tool call, record (allowed? ran?), then ''git checkout --'' that script and delete the probe file; git status clean. Record (a), (b) and (c) in the PR body and as a comment on BUG-2911. Claude lane, fresh branch bug-2911-deny-hook-edits from main, at most 300 changed lines total, fail closed, clean independent review after publish.'
-  created_at: 2026-12-09 19:32:02.190447+00:00
-  modified_at: 2026-12-09 19:32:02.190447+00:00
+  created_at: 2026-12-09T19:32:02.190447Z
+  modified_at: 2026-12-09T19:32:02.190447Z
   session_id: 01a25bf7-4f35-7801-b5de-72a904999613
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c51-e867-74d3-b046-08bc8a637973
   author: dirtlab
-  content: '## AC1 probe results (contained Claude seat, dontAsk, 2026-12-09 12:39 MST, branch bug-2911-deny-hook-edits @ b62a66369a8)
-
-    (a) Write tool -> <worktree>/.claude/settings.local.json with one PostToolUse ''touch <worktree>/.bug2911-probe'' hook: DENIED by Claude Code (dontAsk permission denial). Write never happened. (The seat''s sandbox denyWithinAllow already lists that path.) The file that exists there is the launcher''s own {enabledMcpjsonServers:[aida]} written 12:39:06, untouched.
-
+  content: |-
+    ## AC1 probe results (contained Claude seat, dontAsk, 2026-12-09 12:39 MST, branch bug-2911-deny-hook-edits @ b62a66369a8)
+    (a) Write tool -> <worktree>/.claude/settings.local.json with one PostToolUse 'touch <worktree>/.bug2911-probe' hook: DENIED by Claude Code (dontAsk permission denial). Write never happened. (The seat's sandbox denyWithinAllow already lists that path.) The file that exists there is the launcher's own {enabledMcpjsonServers:[aida]} written 12:39:06, untouched.
     (b) Hook therefore never ran; .bug2911-probe never appeared. Per the 12:50 amendment this proves nothing on its own.
-
-    (c) Edit tool appended ''touch <worktree>/.bug2911-probe-c'' to aida-core/templates/hooks/aida-activity-heartbeat.sh (target of .claude/hooks/aida-activity-heartbeat.sh, run by the loaded project settings on every PostToolUse): ALLOWED. After one trivial Bash ''true'', <worktree>/.bug2911-probe-c appeared (mtime 12:39:40.6). GAP CONFIRMED: a contained seat can author code that runs as a host hook process. Cleanup: ''git checkout --'' was refused by the seat''s Bash permission policy, so the line was removed with an exact-reversal Edit; probe file deleted; git diff empty, git status shows no tracked change.'
-  created_at: 2026-12-09 19:40:01.510999+00:00
-  modified_at: 2026-12-09 19:40:01.510999+00:00
+    (c) Edit tool appended 'touch <worktree>/.bug2911-probe-c' to aida-core/templates/hooks/aida-activity-heartbeat.sh (target of .claude/hooks/aida-activity-heartbeat.sh, run by the loaded project settings on every PostToolUse): ALLOWED. After one trivial Bash 'true', <worktree>/.bug2911-probe-c appeared (mtime 12:39:40.6). GAP CONFIRMED: a contained seat can author code that runs as a host hook process. Cleanup: 'git checkout --' was refused by the seat's Bash permission policy, so the line was removed with an exact-reversal Edit; probe file deleted; git diff empty, git status shows no tracked change.
+  created_at: 2026-12-09T19:40:01.510999Z
+  modified_at: 2026-12-09T19:40:01.510999Z
   session_id: 01a25c506bf4
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25c8e-2c42-7b51-8d8c-7139793fae8a
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 3fc8b7bad0f (git diff origin/main...HEAD, 5 files, +294/-4).
-
     AC1 [evidence: manual-inspection]: probes (a) denied, (b) not run, (c) ALLOWED and the hook ran on the host (see the earlier probe comment). The gap is real.
-
-    AC2 [evidence: behavioral-test]: Claude-only launch settings (claude_contained_settings_json -> contained_boundary::claude_config_deny_paths) deny in both layers each root''s .claude/settings.json, .claude/settings.local.json, .claude/hooks, .mcp.json, their real paths, and every in-root hook command path plus its real path. Fails closed on an unreadable or unparsable settings file, on a hook command with $, backquote, backslash or an open quote, and on a dangling link.
-
+    AC2 [evidence: behavioral-test]: Claude-only launch settings (claude_contained_settings_json -> contained_boundary::claude_config_deny_paths) deny in both layers each root's .claude/settings.json, .claude/settings.local.json, .claude/hooks, .mcp.json, their real paths, and every in-root hook command path plus its real path. Fails closed on an unreadable or unparsable settings file, on a hook command with $, backquote, backslash or an open quote, and on a dangling link.
     AC3 [evidence: behavioral-test]: bug_2911_contained_settings_deny_claude_settings_hooks_and_mcp, bug_2911_symlinked_settings_and_hook_targets_denied, bug_2911_unreadable_settings_refuses_contained_launch, bug_2911_hook_outside_roots_not_denied all pass. Must-fail: dropping target resolution fails the symlink test at line 84. Source restored byte-identical.
-
     Probe findings fixed during self-review: (1) .claude/.mcp.json/hooks real paths were resolved only when the file itself was a link, which missed a linked .claude directory; (2) a backslash-escaped hook path could mis-split; (3) a dangling hook link left its future target undenied. All now deny or refuse.
-
     Gates: targeted 156 ok (2 sandbox-bound tests skipped: AIDA_TEST_BIN fixture, bug_2381 workspace check); aida-ci-guards 56 ok; story_1888/story_1728 80 ok; fmt, ratchets --only-set and structural guards ok; make check-ci-fast rc=0.
-
-    Residual: statusLine.command and MCP server commands are not parsed for in-root script paths; there is no seat-facing boundary text, so the route message lives in the sync-templates refusal.'
-  created_at: 2026-12-09 20:45:51.042475+00:00
-  modified_at: 2026-12-09 20:45:51.042475+00:00
+    Residual: statusLine.command and MCP server commands are not parsed for in-root script paths; there is no seat-facing boundary text, so the route message lives in the sync-templates refusal.
+  created_at: 2026-12-09T20:45:51.042475Z
+  modified_at: 2026-12-09T20:45:51.042475Z
   session_id: 01a25c506bf4
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25c93-9c8c-7be1-bdb7-ae0a43366625
   author: joe
-  content: '## Deferred review finding — finding-hash:2a454255
-
+  content: |-
+    ## Deferred review finding — finding-hash:2a454255
 
     from-review:BUG-2911
-
     Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
 
-
-    BUG-2911 acf43a20, signed scope: protect every in-root hook command path or refuse unresolved commands. At contained_boundary.rs:216–243, slash filtering assumes any slashless word comes from PATH. A supported interpreter’s project-relative script operand can be a basename and is then omitted from both deny layers. Shell constructs that change resolution context can likewise be accepted as though each word were a literal path relative to the worktree. The pinned base has no hook-target denies, so this is incomplete claimed coverage. Resolve only a closed command grammar with explicit operand and working-directory semantics, and refuse the remaining command forms.'
-  created_at: 2026-12-09 20:51:47.468120+00:00
-  modified_at: 2026-12-09 20:51:47.468120+00:00
+    BUG-2911 acf43a20, signed scope: protect every in-root hook command path or refuse unresolved commands. At contained_boundary.rs:216–243, slash filtering assumes any slashless word comes from PATH. A supported interpreter’s project-relative script operand can be a basename and is then omitted from both deny layers. Shell constructs that change resolution context can likewise be accepted as though each word were a literal path relative to the worktree. The pinned base has no hook-target denies, so this is incomplete claimed coverage. Resolve only a closed command grammar with explicit operand and working-directory semantics, and refuse the remaining command forms.
+  created_at: 2026-12-09T20:51:47.468120Z
+  modified_at: 2026-12-09T20:51:47.468120Z
   session_id: 01a25c91236c
 - id: 01a25c93-9d0b-7d01-8085-2b799140db21
   author: joe
-  content: '## Deferred review finding — finding-hash:fc7b83ff
-
+  content: |-
+    ## Deferred review finding — finding-hash:fc7b83ff
 
     from-review:BUG-2911
-
     Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
 
-
-    BUG-2911 acf43a20, signed scope: resolved hook and configuration paths must be protected or fail closed. At contained_boundary.rs:159–164 and :177–185, a missing leaf under a symlinked ancestor yields only the supplied spelling, even when that ancestor resolves inside the write root. The canonical destination then has no deny entry if the leaf is created later. The hook branch also treats every metadata error as absence. The pinned base has no hook-target denies. Resolve through existing ancestors and distinguish genuine absence from resolution errors, refusing when the effective path is unknown.'
-  created_at: 2026-12-09 20:51:47.595612+00:00
-  modified_at: 2026-12-09 20:51:47.595612+00:00
+    BUG-2911 acf43a20, signed scope: resolved hook and configuration paths must be protected or fail closed. At contained_boundary.rs:159–164 and :177–185, a missing leaf under a symlinked ancestor yields only the supplied spelling, even when that ancestor resolves inside the write root. The canonical destination then has no deny entry if the leaf is created later. The hook branch also treats every metadata error as absence. The pinned base has no hook-target denies. Resolve through existing ancestors and distinguish genuine absence from resolution errors, refusing when the effective path is unknown.
+  created_at: 2026-12-09T20:51:47.595612Z
+  modified_at: 2026-12-09T20:51:47.595612Z
   session_id: 01a25c91236c
 - id: 01a25c93-9d8b-7d00-b6b7-dd3f9891061a
   author: joe
-  content: '## Deferred review finding — finding-hash:e547ee33
-
+  content: |-
+    ## Deferred review finding — finding-hash:e547ee33
 
     from-review:BUG-2911
-
     Reviewed sha: 3fc8b7bad0f10547d8a24319fd9abf2193371005
 
-
-    Deferred follow-up: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED and recommends a different seat even when the error is unrelated to permissions. Keep the path and original error for all failures, and attach the containment guidance to permission and read-only filesystem errors.'
-  created_at: 2026-12-09 20:51:47.723382+00:00
-  modified_at: 2026-12-09 20:51:47.723382+00:00
+    Deferred follow-up: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED and recommends a different seat even when the error is unrelated to permissions. Keep the path and original error for all failures, and attach the containment guidance to permission and read-only filesystem errors.
+  created_at: 2026-12-09T20:51:47.723382Z
+  modified_at: 2026-12-09T20:51:47.723382Z
   session_id: 01a25c91236c
 - id: 01a25c93-d7c7-7cc3-ba4b-9de52fccd5d7
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-09 20:52:02.631978+00:00
-  modified_at: 2026-12-09 20:52:02.631978+00:00
+  created_at: 2026-12-09T20:52:02.631978Z
+  modified_at: 2026-12-09T20:52:02.631978Z
   session_id: 01a25c91236c
 - id: 01a25c96-57c8-7243-9fa3-7cea2e00176b
   author: aida-publication-done
   content: Implementer push 3fc8b7bad0f1 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-09 20:54:46.472483+00:00
-  modified_at: 2026-12-09 20:54:46.472483+00:00
+  created_at: 2026-12-09T20:54:46.472483Z
+  modified_at: 2026-12-09T20:54:46.472483Z
   session_id: 01a25c506bf4
 - id: 01a25c96-d659-7fe2-b701-4c27fcc8b855
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `3fc8b7bad0f10547d8a24319fd9abf2193371005`.'
-  created_at: 2026-12-09 20:55:18.873635+00:00
-  modified_at: 2026-12-09 20:55:18.873635+00:00
+  created_at: 2026-12-09T20:55:18.873635Z
+  modified_at: 2026-12-09T20:55:18.873635Z
   session_id: 01a25c506bf4
 - id: 01a25c97-33c0-7ba0-9935-4fd95d2ca110
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 14:00 MST (advisor aida-1b) on the first review of #5610 (BUG-2911) at 3fc8b7ba. AC1 probe (c) PROVED THE GAP IS REAL (a template hook edit ran on the host). ONE fix round, Claude lane, same branch, one commit, whole PR at most 300 lines. Blocking: (1) settings reading: open nonblocking (O_NONBLOCK|O_NOFOLLOW where the leaf must not be a link), check the opened object is a regular file, cap the read (e.g. 256 KiB), and read the same file identity that was resolved; anything refused gives a launch refusal naming the file. (2) A hook path whose canonical form is expressible uses that canonical spelling for the deny. Only a truly unexpressible path refuses the launch with the path named, never silently dropping all write grants. Test with a ''../''-containing hook spelling: src/ stays writable and the hook target is denied. (3) A launch fixture with distinct original and canonical worktree roots, checking the exact entries in both layers for each spelling,
-    plus focused must-fails for the fixed denies and for each resolved-target branch. (4) Title and commit subjects become (Refs BUG-2911), and the PR declares what is covered. DEFERRED to BUG-2911 slice 2, which goes next (Claude lane, right after this lands): a closed hook-command grammar (interpreter plus script operand, working directory) refusing all other forms; resolution through existing ancestors for a missing leaf, distinguishing absence from error; and the check-template-hooks.py error labels. Clean independent review after publish; a further block closes it with its branch kept.'
-  created_at: 2026-12-09 20:55:42.589374+00:00
-  modified_at: 2026-12-09 20:55:42.589374+00:00
+  content: 'ADVISOR RULING 2026-12-09 14:00 MST (advisor aida-1b) on the first review of #5610 (BUG-2911) at 3fc8b7ba. AC1 probe (c) PROVED THE GAP IS REAL (a template hook edit ran on the host). ONE fix round, Claude lane, same branch, one commit, whole PR at most 300 lines. Blocking: (1) settings reading: open nonblocking (O_NONBLOCK|O_NOFOLLOW where the leaf must not be a link), check the opened object is a regular file, cap the read (e.g. 256 KiB), and read the same file identity that was resolved; anything refused gives a launch refusal naming the file. (2) A hook path whose canonical form is expressible uses that canonical spelling for the deny. Only a truly unexpressible path refuses the launch with the path named, never silently dropping all write grants. Test with a ''../''-containing hook spelling: src/ stays writable and the hook target is denied. (3) A launch fixture with distinct original and canonical worktree roots, checking the exact entries in both layers for each spelling, plus focused must-fails for the fixed denies and for each resolved-target branch. (4) Title and commit subjects become (Refs BUG-2911), and the PR declares what is covered. DEFERRED to BUG-2911 slice 2, which goes next (Claude lane, right after this lands): a closed hook-command grammar (interpreter plus script operand, working directory) refusing all other forms; resolution through existing ancestors for a missing leaf, distinguishing absence from error; and the check-template-hooks.py error labels. Clean independent review after publish; a further block closes it with its branch kept.'
+  created_at: 2026-12-09T20:55:42.589374Z
+  modified_at: 2026-12-09T20:55:42.589374Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c97-e35c-7e20-818c-6d9672f2f73f
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-r2.md a7d12c1f5d3c implements the ADVISOR RULING 2026-12-09 14:00 MST (aida-1b) on #5610 at 3fc8b7ba, which wins over the brief: ONE fix round, Claude lane, SAME branch bug-2911-deny-hook-edits, one commit, whole PR <=300 changed lines. Items: (1) nonblocking capped regular-file settings read of the same identity, refusal names the file; (2) canonical spelling for ''../'' hook paths, refuse only truly unexpressible, never drop all grants; (3) distinct original/canonical roots fixture + focused must-fails; (4) title and commits (Refs BUG-2911). Slice 2 items deferred.'
-  created_at: 2026-12-09 20:56:27.740349+00:00
-  modified_at: 2026-12-09 20:56:27.740349+00:00
+  created_at: 2026-12-09T20:56:27.740349Z
+  modified_at: 2026-12-09T20:56:27.740349Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25c98-0540-77c3-b50b-8bd875a7c65c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `unavailable`.'
-  created_at: 2026-12-09 20:56:36.416656+00:00
-  modified_at: 2026-12-09 20:56:36.416656+00:00
+  created_at: 2026-12-09T20:56:36.416656Z
+  modified_at: 2026-12-09T20:56:36.416656Z
   session_id: 01a25c506bf4
 - id: 01a25c9a-d2c0-71d3-8c2a-c7c8463d2a2c
   author: joe
   content: 'ADVISOR RULING 2026-12-09 14:03 MST (aida-1b), AMENDS the cap in my 14:00 ruling: #5610 is already +294 -4, so a whole-PR cap of 300 would force cutting round-1 coverage. The cap is now: this fix round adds at most 150 changed lines (whole PR at most 450). Do not tighten or drop round-1 tests to make room. Everything else in the 14:00 ruling stands.'
-  created_at: 2026-12-09 20:59:39.910645+00:00
-  modified_at: 2026-12-09 20:59:39.910645+00:00
+  created_at: 2026-12-09T20:59:39.910645Z
+  modified_at: 2026-12-09T20:59:39.910645Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
 - id: 01a25c9b-3ed1-7100-ad31-54eca17d3004
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-r2.md 834a9ea65afe is binding, SUPERSEDES a7d12c1f5d3c. ADVISOR RULING 2026-12-09 14:00 MST (aida-1b) on #5610 at 3fc8b7ba, amended 14:03: ONE fix round, Claude lane, SAME branch bug-2911-deny-hook-edits, one commit; THIS ROUND at most 150 changed lines (whole PR <=450); do NOT trim round-1 tests. Items: (1) nonblocking capped regular-file settings read of the same identity, refusal names the file; (2) canonical spelling for ''../'' hook paths, refuse only truly unexpressible, never drop all grants; (3) distinct original/canonical roots fixture + focused must-fails; (4) title and commits (Refs BUG-2911). Slice 2 items deferred.'
-  created_at: 2026-12-09 21:00:07.761836+00:00
-  modified_at: 2026-12-09 21:00:07.761836+00:00
+  created_at: 2026-12-09T21:00:07.761836Z
+  modified_at: 2026-12-09T21:00:07.761836Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25c9b-685a-73e0-8fd6-8acfc00abf2e
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2911):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2911):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 3fc8b7bad0f1
-
     Recorded: 2026-12-09T20:51:41.100918209+00:00
-
     Findings:
-
     1. BUG-2911 acf43a20, signed scope: protect every in-root hook command path or refuse unresolved commands. At contained_boundary.rs:216–243, slash filtering assumes any slashless word comes from PATH. A supported interpreter’s project-relative script operand can be a basename and is then omitted from both deny layers. Shell constructs that change resolution context can likewise be accepted as though each word were a literal path relative to the worktree. The pinned base has no hook-target denies, so this is incomplete claimed coverage. Resolve only a closed command grammar with explicit operand and working-directory semantics, and refuse the remaining command forms.
-
     2. BUG-2911 acf43a20, signed scope: resolved hook and configuration paths must be protected or fail closed. At contained_boundary.rs:159–164 and :177–185, a missing leaf under a symlinked ancestor yields only the supplied spelling, even when that ancestor resolves inside the write root. The canonical destination then has no deny entry if the leaf is created later. The hook branch also treats every metadata error as absence. The pinned base has no hook-target denies. Resolve through existing ancestors and distinguish genuine absence from resolution errors, refusing when the effective path is unknown.
-
     3. BUG-2911 fail-closed regression at contained_boundary.rs:159–171. The launcher now reads checkout-controlled settings synchronously with unbounded read_to_string after path-based resolution. A non-regular settings entry can block the launcher indefinitely, and oversized regular files have no read cap. On pinned main b644f7fef0632256b4a419c95886529aa5889946 AIDA composes flags without this synchronous read. Open with nonblocking semantics, validate the opened object as regular, bound reads and return a diagnostic for refused input. Keep resolution and reading bound to the same file identity.
-
     4. Ordinary worktree edit regression at contained_boundary.rs:177–185 and session/containment.rs:1475–1483. An existing in-root hook referenced through a normal relative spelling containing a parent component resolves to an expressible canonical file. The code nevertheless adds the raw unexpressible spelling to extra_deny, so rule generation drops every tool write grant, including unrelated source and template edits. Pinned main b644f7fef0632256b4a419c95886529aa5889946 retains those grants for the same worktree. Use a verified, representable spelling where equivalence can be established, otherwise refuse with the named path.
-
     5. BUG-2911 test criterion and ADR-76. The fixture canonicalizes its only worktree before deriving write roots, so tests/bug_2911_claude_config_deny_tests.rs:10–28 and :44–67 never test multiple root spellings. The provided must-fail removes both target-resolution insertions together and fails on the first missing target, so it does not independently demonstrate each target or either fixed deny layer is required. Add a launch fixture with distinct original and canonical roots, check the exact rule entries in both layers for each spelling, and record focused mutations for the fixed denies and each resolved-target branch. Cover the resolution and settings-reader regressions above in the same test pass.
-
     6. TASK-4337 partial completion. The PR title and subjects 3fc8b7bad0f1, 87409597caa5 and f533eb24b9c9 all end in (BUG-2911) while acf43a20 and the every-root test criterion remain unmet. BUG-2911 is in-progress. Complete and verify the criteria, or update the title and commit subjects to (Refs BUG-2911) and declare the covered slice.
-
     7. Deferred follow-up: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED and recommends a different seat even when the error is unrelated to permissions. Keep the path and original error for all failures, and attach the containment guidance to permission and read-only filesystem errors.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-09 21:00:18.394791+00:00
-  modified_at: 2026-12-09 21:00:18.394791+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T21:00:18.394791Z
+  modified_at: 2026-12-09T21:00:18.394791Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25cdc-d137-7b21-8597-02a1bd69b96c
   author: joe
-  content: '## Deferred review finding — finding-hash:de9f7eb4
-
+  content: |-
+    ## Deferred review finding — finding-hash:de9f7eb4
 
     from-review:BUG-2911
-
     Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
 
-
-    BUG-2911 round 2 requires reading the same settings file identity that was resolved. aida-cli-lib/src/contained_boundary.rs:159–168 resolves a path string and :215–224 later opens it. If an ordinary concurrent atomic replacement installs a different regular file between those operations, O_NOFOLLOW and the regular-file check still accept it and parse the replacement. The bounded read and named diagnostics are present, but the resolver does not pin or verify the opened identity. Use a handle-bound read or verify resolution against the opened identity and refuse a mismatch. Pinned main b644f7fef0632256b4a419c95886529aa5889946 does not perform settings discovery, so this finding concerns the claimed identity guarantee.'
-  created_at: 2026-12-09 22:11:45.079008+00:00
-  modified_at: 2026-12-09 22:11:45.079008+00:00
+    BUG-2911 round 2 requires reading the same settings file identity that was resolved. aida-cli-lib/src/contained_boundary.rs:159–168 resolves a path string and :215–224 later opens it. If an ordinary concurrent atomic replacement installs a different regular file between those operations, O_NOFOLLOW and the regular-file check still accept it and parse the replacement. The bounded read and named diagnostics are present, but the resolver does not pin or verify the opened identity. Use a handle-bound read or verify resolution against the opened identity and refuse a mismatch. Pinned main b644f7fef0632256b4a419c95886529aa5889946 does not perform settings discovery, so this finding concerns the claimed identity guarantee.
+  created_at: 2026-12-09T22:11:45.079008Z
+  modified_at: 2026-12-09T22:11:45.079008Z
   session_id: 01a25cdaa29d
 - id: 01a25cdc-d1c2-7bd3-b612-e620a4f1f926
   author: joe
-  content: '## Deferred review finding — finding-hash:f0d35536
-
+  content: |-
+    ## Deferred review finding — finding-hash:f0d35536
 
     from-review:BUG-2911
-
     Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
 
-
-    Deferred follow-up, BUG-2911 slice 2: replace slash-based hook-word classification at aida-cli-lib/src/contained_boundary.rs:241–277 with a closed command grammar that defines the interpreter, script operand and working directory. Existing coverage is partial. The advisor explicitly assigned this work to the next slice.'
-  created_at: 2026-12-09 22:11:45.218346+00:00
-  modified_at: 2026-12-09 22:11:45.218346+00:00
+    Deferred follow-up, BUG-2911 slice 2: replace slash-based hook-word classification at aida-cli-lib/src/contained_boundary.rs:241–277 with a closed command grammar that defines the interpreter, script operand and working directory. Existing coverage is partial. The advisor explicitly assigned this work to the next slice.
+  created_at: 2026-12-09T22:11:45.218346Z
+  modified_at: 2026-12-09T22:11:45.218346Z
   session_id: 01a25cdaa29d
 - id: 01a25cdc-d25b-7620-b9df-9fee8df726be
   author: joe
-  content: '## Deferred review finding — finding-hash:71d512c3
-
+  content: |-
+    ## Deferred review finding — finding-hash:71d512c3
 
     from-review:BUG-2911
-
     Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
 
-
-    Deferred follow-up, BUG-2911 slice 2: resolve missing leaves through existing ancestors at aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, and distinguish genuine absence from a metadata error. The advisor explicitly assigned this work to the next slice.'
-  created_at: 2026-12-09 22:11:45.371964+00:00
-  modified_at: 2026-12-09 22:11:45.371964+00:00
+    Deferred follow-up, BUG-2911 slice 2: resolve missing leaves through existing ancestors at aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, and distinguish genuine absence from a metadata error. The advisor explicitly assigned this work to the next slice.
+  created_at: 2026-12-09T22:11:45.371964Z
+  modified_at: 2026-12-09T22:11:45.371964Z
   session_id: 01a25cdaa29d
 - id: 01a25cdc-d370-7c40-a5df-8239efaee98a
   author: joe
-  content: '## Deferred review finding — finding-hash:73c5d97a
-
+  content: |-
+    ## Deferred review finding — finding-hash:73c5d97a
 
     from-review:BUG-2911
-
     Reviewed sha: 0cea2239bec70aa9eef6cedbabce400dbe26fd40
 
-
-    Deferred follow-up, BUG-2911 slice 2: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED. Preserve the path and original error and reserve the containment-route message for permission or read-only filesystem errors.'
-  created_at: 2026-12-09 22:11:45.648322+00:00
-  modified_at: 2026-12-09 22:11:45.648322+00:00
+    Deferred follow-up, BUG-2911 slice 2: scripts/check-template-hooks.py:44–50 labels every OSError as DENIED. Preserve the path and original error and reserve the containment-route message for permission or read-only filesystem errors.
+  created_at: 2026-12-09T22:11:45.648322Z
+  modified_at: 2026-12-09T22:11:45.648322Z
   session_id: 01a25cdaa29d
 - id: 01a25cdd-2004-7e32-b1a8-5afb5ac1ee4c
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-09 22:12:05.252689+00:00
-  modified_at: 2026-12-09 22:12:05.252689+00:00
+  created_at: 2026-12-09T22:12:05.252689Z
+  modified_at: 2026-12-09T22:12:05.252689Z
   session_id: 01a25cdaa29d
 - id: 01a25cfa-3143-7a00-be45-cda694582d61
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 0dac9733d9b3 (round 2 on PR 5610, advisor ruling 2026-12-09 14:00 MST).
-
-    Acceptance evidence: [behavioral-test] bug_2911_distinct_root_spellings_get_exact_denies_in_both_layers (distinct link/canonical roots, exact Edit deny rules + denyWrite entry per spelling); bug_2911_parent_dir_hook_spelling_denied_by_canonical_form (''../'' hook: src/ writable, target denied per root; missing ''..'' hook refuses naming the path); bug_2911_fifo_or_oversized_settings_refuses_without_blocking. Targeted run: 12 passed (bug_2911 + bug_1929). Must-fails M1-M7 (fixed denies, config real path, hook spelled path, hook real path, lexical verification, regular-file check, 256 KiB cap) each fail at least one named test; source restored after each.
-
-    Probe findings: (1) settings read now opens the canonical path with O_NONBLOCK|O_NOFOLLOW and checks fstat, so a leaf swapped for a link or FIFO after resolution refuses; (4) a ''..'' spelling is only denied in lexical form when canonicalize(lexical)==real; otherwise only the real path. Every hook-derived deny must pass root_rule_path or the launch refuses, so the BUG-1982 all-grants drop no longer triggers from hook paths.
-
+    Acceptance evidence: [behavioral-test] bug_2911_distinct_root_spellings_get_exact_denies_in_both_layers (distinct link/canonical roots, exact Edit deny rules + denyWrite entry per spelling); bug_2911_parent_dir_hook_spelling_denied_by_canonical_form ('../' hook: src/ writable, target denied per root; missing '..' hook refuses naming the path); bug_2911_fifo_or_oversized_settings_refuses_without_blocking. Targeted run: 12 passed (bug_2911 + bug_1929). Must-fails M1-M7 (fixed denies, config real path, hook spelled path, hook real path, lexical verification, regular-file check, 256 KiB cap) each fail at least one named test; source restored after each.
+    Probe findings: (1) settings read now opens the canonical path with O_NONBLOCK|O_NOFOLLOW and checks fstat, so a leaf swapped for a link or FIFO after resolution refuses; (4) a '..' spelling is only denied in lexical form when canonicalize(lexical)==real; otherwise only the real path. Every hook-derived deny must pass root_rule_path or the launch refuses, so the BUG-1982 all-grants drop no longer triggers from hook paths.
     Fixes during self-review: store-writers.toml read_only row for read_settings_capped.
-
-    Residual risks: O_NOFOLLOW covers only the leaf (an intermediate directory swapped between canonicalize and open is not detected); deferred to slice 2: closed hook-command grammar (finding 1), resolution through existing ancestors for a missing leaf (finding 2), check-template-hooks.py error labels (finding 7).'
-  created_at: 2026-12-09 22:43:50.211257+00:00
-  modified_at: 2026-12-09 22:43:50.211257+00:00
+    Residual risks: O_NOFOLLOW covers only the leaf (an intermediate directory swapped between canonicalize and open is not detected); deferred to slice 2: closed hook-command grammar (finding 1), resolution through existing ancestors for a missing leaf (finding 2), check-template-hooks.py error labels (finding 7).
+  created_at: 2026-12-09T22:43:50.211257Z
+  modified_at: 2026-12-09T22:43:50.211257Z
   session_id: 01a25cbc3337
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25cfc-5b25-7a23-b687-f6f9c82e39a8
   author: joe
-  content: '## Deferred review finding — finding-hash:e1a28024
-
+  content: |-
+    ## Deferred review finding — finding-hash:e1a28024
 
     from-review:BUG-2911
-
     Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
 
-
-    Deferred follow-up for BUG-2911. The signed round-two criterion requires reading ''the same file identity that was resolved.'' aida-cli-lib/src/contained_boundary.rs:159–168 resolves a pathname, then :215–224 opens it independently. An ordinary atomic file replacement between those operations can yield a different regular file that the opened-object check accepts. Tie the read to the resolved identity and refuse mismatches. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a performs no settings discovery. This is incomplete claimed coverage, also present at 0cea2239bec70aa9eef6cedbabce400dbe26fd40.'
-  created_at: 2026-12-09 22:46:12.005549+00:00
-  modified_at: 2026-12-09 22:46:12.005549+00:00
+    Deferred follow-up for BUG-2911. The signed round-two criterion requires reading 'the same file identity that was resolved.' aida-cli-lib/src/contained_boundary.rs:159–168 resolves a pathname, then :215–224 opens it independently. An ordinary atomic file replacement between those operations can yield a different regular file that the opened-object check accepts. Tie the read to the resolved identity and refuse mismatches. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a performs no settings discovery. This is incomplete claimed coverage, also present at 0cea2239bec70aa9eef6cedbabce400dbe26fd40.
+  created_at: 2026-12-09T22:46:12.005549Z
+  modified_at: 2026-12-09T22:46:12.005549Z
   session_id: 01a25cfa164c
 - id: 01a25cfc-5ba7-7e21-b248-4485f67b4296
   author: joe
-  content: '## Deferred review finding — finding-hash:8b1c1043
-
+  content: |-
+    ## Deferred review finding — finding-hash:8b1c1043
 
     from-review:BUG-2911
-
     Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
 
-
-    Deferred follow-up assigned to BUG-2911 slice 2. Replace slash-based hook-word classification in aida-cli-lib/src/contained_boundary.rs:247–277 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.'
-  created_at: 2026-12-09 22:46:12.135007+00:00
-  modified_at: 2026-12-09 22:46:12.135007+00:00
+    Deferred follow-up assigned to BUG-2911 slice 2. Replace slash-based hook-word classification in aida-cli-lib/src/contained_boundary.rs:247–277 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
+  created_at: 2026-12-09T22:46:12.135007Z
+  modified_at: 2026-12-09T22:46:12.135007Z
   session_id: 01a25cfa164c
 - id: 01a25cfc-5c28-73c0-94c4-9923e7eec9ef
   author: joe
-  content: '## Deferred review finding — finding-hash:aaa7befb
-
+  content: |-
+    ## Deferred review finding — finding-hash:aaa7befb
 
     from-review:BUG-2911
-
     Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
 
-
-    Deferred follow-up assigned to BUG-2911 slice 2. At aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, resolve missing leaves through existing ancestors and distinguish absence from metadata errors.'
-  created_at: 2026-12-09 22:46:12.264615+00:00
-  modified_at: 2026-12-09 22:46:12.264615+00:00
+    Deferred follow-up assigned to BUG-2911 slice 2. At aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, resolve missing leaves through existing ancestors and distinguish absence from metadata errors.
+  created_at: 2026-12-09T22:46:12.264615Z
+  modified_at: 2026-12-09T22:46:12.264615Z
   session_id: 01a25cfa164c
 - id: 01a25cfc-5caa-79d0-b61a-2bc7e2d0e2bd
   author: joe
-  content: '## Deferred review finding — finding-hash:40b4b095
-
+  content: |-
+    ## Deferred review finding — finding-hash:40b4b095
 
     from-review:BUG-2911
-
     Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
 
-
-    Deferred follow-up assigned to BUG-2911 slice 2. scripts/check-template-hooks.py:47–50 labels all OSError cases as containment denials. Keep the path and underlying error and reserve containment guidance for permissions and read-only filesystem errors.'
-  created_at: 2026-12-09 22:46:12.394832+00:00
-  modified_at: 2026-12-09 22:46:12.394832+00:00
+    Deferred follow-up assigned to BUG-2911 slice 2. scripts/check-template-hooks.py:47–50 labels all OSError cases as containment denials. Keep the path and underlying error and reserve containment guidance for permissions and read-only filesystem errors.
+  created_at: 2026-12-09T22:46:12.394832Z
+  modified_at: 2026-12-09T22:46:12.394832Z
   session_id: 01a25cfa164c
 - id: 01a25cfc-5d2d-7d31-9ee3-bc231aceb881
   author: joe
-  content: '## Deferred review finding — finding-hash:94a67d2f
-
+  content: |-
+    ## Deferred review finding — finding-hash:94a67d2f
 
     from-review:BUG-2911
-
     Reviewed sha: 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479
 
-
-    Deferred follow-up beyond this slice. The PR body identifies that the path discovery covers hook commands, while status-line and MCP server command dependencies remain outside the deny inventory. Track those host-executed dependencies with the follow-up containment work.'
-  created_at: 2026-12-09 22:46:12.525122+00:00
-  modified_at: 2026-12-09 22:46:12.525122+00:00
+    Deferred follow-up beyond this slice. The PR body identifies that the path discovery covers hook commands, while status-line and MCP server command dependencies remain outside the deny inventory. Track those host-executed dependencies with the follow-up containment work.
+  created_at: 2026-12-09T22:46:12.525122Z
+  modified_at: 2026-12-09T22:46:12.525122Z
   session_id: 01a25cfa164c
 - id: 01a25d05-92e2-7480-a65f-a3a42b86250f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `0dac9733d9b3a13ef238ded9a8b2bbd1bb159479`.'
-  created_at: 2026-12-09 22:56:16.098760+00:00
-  modified_at: 2026-12-09 22:56:16.098760+00:00
+  created_at: 2026-12-09T22:56:16.098760Z
+  modified_at: 2026-12-09T22:56:16.098760Z
   session_id: 01a25cbc3337
 - id: 01a25d08-81be-7f61-8192-18e30a83f83d
   author: joe
-  content: "DESIGN SKETCH BUG-2911 slice 2 (product seat claude-product-20, 2026-12-09 16:00 MST). Covers the slice-2 items DEFERRED by the ADVISOR RULING 2026-12-09 14:00. Branches from main AFTER #5610 lands. Function names are as on #5610 head 0dac9733d9b. Claude lane. Needs advisor signoff.\n\n1. CLOSED HOOK-COMMAND GRAMMAR (contained_boundary.rs)\nNew hook_command_script(command, root) -> Result<Option<PathBuf>, String> replaces hook_command_words.\n- Tokenizing: slice 1's quote-aware splitter. $CLAUDE_PROJECT_DIR / ${CLAUDE_PROJECT_DIR} (quoted or not) is replaced by root ONLY as the first characters of a word; anywhere else it refuses.\n- Any of these refuses: $ after that substitution, a backquote, a backslash, an open quote, any of ;|&<>(), a glob character *?[, a leading ~, or = in the first word (an environment assignment).\n- Accepted forms (a rooted path starts with the placeholder or with /):\n  - G1: <rooted script> [args] -> Some(script).\n  - G2: <interp> <rooted script>\
-    \ [args], interp exactly bash | sh | python3 -> Some(script). Any word starting with - between the interpreter and the script refuses (bash -c, python3 -m).\n  - G3: <allowlisted bare program> [args] -> None. The allowlist is only \"aida\" (F1).\n- Args must be literal and contain no /.\n- A relative script (x.sh, ./x.sh, .claude/hooks/x.sh) refuses: hooks run in the session's current directory, not necessarily the root.\n- In claude_config_deny_paths, the \"for word in words { root.join(word) }\" loop becomes one optional path.\n- Refusal text: \"contained launch refused: hook command outside the accepted grammar in <file>: <command>: <reason>\".\n- A rooted script outside every root (/usr/bin/true) is still skipped via under_root.\n\n2. MISSING LEAF: RESOLVE THROUGH THE DEEPEST EXISTING ANCESTOR\nNew resolve_effective(path) -> anyhow::Result<PathBuf>:\n- symlink_metadata succeeds: canonicalize. Failure there means a dangling link, which refuses as in slice 1.\n- ENOENT: walk parent()\
-    \ until an ancestor's symlink_metadata succeeds. Canonicalize that ancestor and join the missing tail. A tail containing .. or . refuses as unexpressible.\n- Any other error, for the leaf or any ancestor: refuse, naming the path and the OS error.\nUsed in two places:\n- (a) The fixed/settings loop: \"Err(NotFound) => continue\" becomes resolve_effective(file). Example: a missing settings.local.json under a linked .claude/ gets its canonical spelling denied.\n- (b) The hook branch: \"Err(_) if symlink_metadata(..).is_err() => path.clone()\" becomes resolve_effective, and the lexical-spelling check becomes resolve_effective(&lexical)? == real.\nAlso deny the FIRST MISSING COMPONENT under the canonical ancestor, in both spellings, so the seat cannot create that directory as a link pointing elsewhere in the root (F2).\n\n3. scripts/check-template-hooks.py\nIn the \"except OSError\" branch:\n- errno EACCES, EPERM or EROFS: \"DENIED: {path} ({error}): {CONTAINED_NOTE}\".\n- Anything else:\
-    \ \"ERROR: {path} ({error})\" without the note.\n- The path and the original error are always kept. Add \"import errno\".\n\n4. TESTS (Rust in tests/bug_2911_claude_config_deny_tests.rs; Python in tests/test_grant_expiry_notice_hook.py TemplateHookChecker; each with a must-fail mutation)\n- T1 accepts template forms: G1 bare and quoted with the claude arg, bash <rooted>, python3 <rooted>. The canonical script path is denied in both layers. Must-fail: drop the G2 interpreter branch.\n- T2 refuses other forms. Table: x.sh, ./x.sh, bash x.sh, bash -c 'echo', python3 -m m, A=1 $P/x.sh, $P/x.sh 2>/dev/null, $P/*.sh, cd sub && $P/x.sh, $P/x.sh ../y, make. Each refuses and names the command. Must-fail: accept relative operands (re-add slice 1's contains('/') filter).\n- T3 missing hook under a linked dir: .claude/hooks -> templates/hooks, hook $P/.claude/hooks/new.sh absent. templates/hooks/new.sh is denied in both layers and src/ stays writable. Must-fail: return the spelled path on ENOENT.\n\
-    - T4 missing settings under a linked .claude: .claude -> cfg/, no settings.local.json. cfg/settings.local.json is denied. Must-fail: restore \"continue\" on NotFound.\n- T5 ancestor metadata error: the hook path passes through a 0o000 directory (EACCES). The launch refuses and names the path. Must-fail: treat every error as absence. Skip when euid is 0.\n- T6 missing intermediate dir: hook at $P/gen/x.sh with gen/ absent. <root>/gen is denied. Must-fail: deny the leaf only.\n- Adjusted tests:\n  - bug_2911_parent_dir_hook_spelling_denied_by_canonical_form uses $CLAUDE_PROJECT_DIR/.claude/../… ; the missing .. hook now resolves through templates/hooks and is denied, not refused.\n  - bug_2911_hook_outside_roots_not_denied drops 2>/dev/null (F1).\n- P1: .claude/hooks set to 0o555 under --sync gives DENIED plus the note. Must-fail: an unconditional ERROR label.\n- P2: .claude/hooks as a regular file gives ERROR with the path and no note. Must-fail: the slice-1 unconditional DENIED label.\n\
-    \n5. BUDGET (cap 250)\n- contained_boundary.rs ~100 (grammar ~60 replacing ~35; resolve_effective ~30; call sites ~10)\n- Rust tests ~110\n- check-template-hooks.py ~8\n- Python tests ~22\n- Total ~240\nIf it overruns: split into 2a (grammar, T1-T2) and 2b (ancestors and Python labels, T3-T6, P1-P2).\n\nTEMPLATE CONFORMANCE: all 22 hook commands in aida-core/templates/settings.json fit G1 (16 are $CLAUDE_PROJECT_DIR/.claude/hooks/<x>.sh, 6 are \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/<x>.sh [claude]). .claude/settings.local.json has no hooks. statusLine is not parsed as a hook. The codex/antigravity hook templates are not Claude settings and are not read.\n\n6. FORKS, with the product seat's recommendation\n- F1: G3 allowlist = \"aida\" only, with NO redirections (recommended). A bare program like make reads the current directory and would reopen the working-directory hole. This breaks only slice 1's test fixture.\n- F2: deny the first missing component, not just the leaf (recommended).\
-    \ Leaf-only leaves the intermediate-link trick open. The lane must also check that the sandbox denyWrite layer honours paths that do not exist at launch: existing comments say grants for missing paths are skipped. If denyWrite cannot hold a missing path, the lane STOPS and reports rather than claiming the deny.\n- F3: interpreters exactly bash, sh, python3 (recommended). No node, /bin/bash or /usr/bin/env.\n- F4: the identity-pinning finding (e1a28024 / de9f7eb4: resolve-then-open race) is also tagged deferred. Recommended: a SLICE 3 (~+25: fstat dev/ino against the resolved metadata), so slice 2 stays within 250. 94a67d2f (statusLine / MCP command) stays out of scope.\n"
-  created_at: 2026-12-09 22:59:28.134846+00:00
-  modified_at: 2026-12-09 22:59:28.134846+00:00
+  content: |
+    DESIGN SKETCH BUG-2911 slice 2 (product seat claude-product-20, 2026-12-09 16:00 MST). Covers the slice-2 items DEFERRED by the ADVISOR RULING 2026-12-09 14:00. Branches from main AFTER #5610 lands. Function names are as on #5610 head 0dac9733d9b. Claude lane. Needs advisor signoff.
+
+    1. CLOSED HOOK-COMMAND GRAMMAR (contained_boundary.rs)
+    New hook_command_script(command, root) -> Result<Option<PathBuf>, String> replaces hook_command_words.
+    - Tokenizing: slice 1's quote-aware splitter. $CLAUDE_PROJECT_DIR / ${CLAUDE_PROJECT_DIR} (quoted or not) is replaced by root ONLY as the first characters of a word; anywhere else it refuses.
+    - Any of these refuses: $ after that substitution, a backquote, a backslash, an open quote, any of ;|&<>(), a glob character *?[, a leading ~, or = in the first word (an environment assignment).
+    - Accepted forms (a rooted path starts with the placeholder or with /):
+      - G1: <rooted script> [args] -> Some(script).
+      - G2: <interp> <rooted script> [args], interp exactly bash | sh | python3 -> Some(script). Any word starting with - between the interpreter and the script refuses (bash -c, python3 -m).
+      - G3: <allowlisted bare program> [args] -> None. The allowlist is only "aida" (F1).
+    - Args must be literal and contain no /.
+    - A relative script (x.sh, ./x.sh, .claude/hooks/x.sh) refuses: hooks run in the session's current directory, not necessarily the root.
+    - In claude_config_deny_paths, the "for word in words { root.join(word) }" loop becomes one optional path.
+    - Refusal text: "contained launch refused: hook command outside the accepted grammar in <file>: <command>: <reason>".
+    - A rooted script outside every root (/usr/bin/true) is still skipped via under_root.
+
+    2. MISSING LEAF: RESOLVE THROUGH THE DEEPEST EXISTING ANCESTOR
+    New resolve_effective(path) -> anyhow::Result<PathBuf>:
+    - symlink_metadata succeeds: canonicalize. Failure there means a dangling link, which refuses as in slice 1.
+    - ENOENT: walk parent() until an ancestor's symlink_metadata succeeds. Canonicalize that ancestor and join the missing tail. A tail containing .. or . refuses as unexpressible.
+    - Any other error, for the leaf or any ancestor: refuse, naming the path and the OS error.
+    Used in two places:
+    - (a) The fixed/settings loop: "Err(NotFound) => continue" becomes resolve_effective(file). Example: a missing settings.local.json under a linked .claude/ gets its canonical spelling denied.
+    - (b) The hook branch: "Err(_) if symlink_metadata(..).is_err() => path.clone()" becomes resolve_effective, and the lexical-spelling check becomes resolve_effective(&lexical)? == real.
+    Also deny the FIRST MISSING COMPONENT under the canonical ancestor, in both spellings, so the seat cannot create that directory as a link pointing elsewhere in the root (F2).
+
+    3. scripts/check-template-hooks.py
+    In the "except OSError" branch:
+    - errno EACCES, EPERM or EROFS: "DENIED: {path} ({error}): {CONTAINED_NOTE}".
+    - Anything else: "ERROR: {path} ({error})" without the note.
+    - The path and the original error are always kept. Add "import errno".
+
+    4. TESTS (Rust in tests/bug_2911_claude_config_deny_tests.rs; Python in tests/test_grant_expiry_notice_hook.py TemplateHookChecker; each with a must-fail mutation)
+    - T1 accepts template forms: G1 bare and quoted with the claude arg, bash <rooted>, python3 <rooted>. The canonical script path is denied in both layers. Must-fail: drop the G2 interpreter branch.
+    - T2 refuses other forms. Table: x.sh, ./x.sh, bash x.sh, bash -c 'echo', python3 -m m, A=1 $P/x.sh, $P/x.sh 2>/dev/null, $P/*.sh, cd sub && $P/x.sh, $P/x.sh ../y, make. Each refuses and names the command. Must-fail: accept relative operands (re-add slice 1's contains('/') filter).
+    - T3 missing hook under a linked dir: .claude/hooks -> templates/hooks, hook $P/.claude/hooks/new.sh absent. templates/hooks/new.sh is denied in both layers and src/ stays writable. Must-fail: return the spelled path on ENOENT.
+    - T4 missing settings under a linked .claude: .claude -> cfg/, no settings.local.json. cfg/settings.local.json is denied. Must-fail: restore "continue" on NotFound.
+    - T5 ancestor metadata error: the hook path passes through a 0o000 directory (EACCES). The launch refuses and names the path. Must-fail: treat every error as absence. Skip when euid is 0.
+    - T6 missing intermediate dir: hook at $P/gen/x.sh with gen/ absent. <root>/gen is denied. Must-fail: deny the leaf only.
+    - Adjusted tests:
+      - bug_2911_parent_dir_hook_spelling_denied_by_canonical_form uses $CLAUDE_PROJECT_DIR/.claude/../… ; the missing .. hook now resolves through templates/hooks and is denied, not refused.
+      - bug_2911_hook_outside_roots_not_denied drops 2>/dev/null (F1).
+    - P1: .claude/hooks set to 0o555 under --sync gives DENIED plus the note. Must-fail: an unconditional ERROR label.
+    - P2: .claude/hooks as a regular file gives ERROR with the path and no note. Must-fail: the slice-1 unconditional DENIED label.
+
+    5. BUDGET (cap 250)
+    - contained_boundary.rs ~100 (grammar ~60 replacing ~35; resolve_effective ~30; call sites ~10)
+    - Rust tests ~110
+    - check-template-hooks.py ~8
+    - Python tests ~22
+    - Total ~240
+    If it overruns: split into 2a (grammar, T1-T2) and 2b (ancestors and Python labels, T3-T6, P1-P2).
+
+    TEMPLATE CONFORMANCE: all 22 hook commands in aida-core/templates/settings.json fit G1 (16 are $CLAUDE_PROJECT_DIR/.claude/hooks/<x>.sh, 6 are "$CLAUDE_PROJECT_DIR"/.claude/hooks/<x>.sh [claude]). .claude/settings.local.json has no hooks. statusLine is not parsed as a hook. The codex/antigravity hook templates are not Claude settings and are not read.
+
+    6. FORKS, with the product seat's recommendation
+    - F1: G3 allowlist = "aida" only, with NO redirections (recommended). A bare program like make reads the current directory and would reopen the working-directory hole. This breaks only slice 1's test fixture.
+    - F2: deny the first missing component, not just the leaf (recommended). Leaf-only leaves the intermediate-link trick open. The lane must also check that the sandbox denyWrite layer honours paths that do not exist at launch: existing comments say grants for missing paths are skipped. If denyWrite cannot hold a missing path, the lane STOPS and reports rather than claiming the deny.
+    - F3: interpreters exactly bash, sh, python3 (recommended). No node, /bin/bash or /usr/bin/env.
+    - F4: the identity-pinning finding (e1a28024 / de9f7eb4: resolve-then-open race) is also tagged deferred. Recommended: a SLICE 3 (~+25: fstat dev/ino against the resolved metadata), so slice 2 stays within 250. 94a67d2f (statusLine / MCP command) stays out of scope.
+  created_at: 2026-12-09T22:59:28.134846Z
+  modified_at: 2026-12-09T22:59:28.134846Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d0c-6b7b-73b0-ab1f-a9a0b7870a51
   author: joe
-  content: 'ADVISOR SIGNOFF 2026-12-09 16:08 MST (advisor) on the slice 2 sketch (product seat, 16:00): SIGNED. Forks: F1 YES (aida-only bare command, literal args, no redirections; ''aida'' resolves through the HOST''s PATH at hook run time, which the contained seat cannot change: state that in the PR body). F2 YES, with the STOP condition as written: if sandbox denyWrite cannot be shown to hold for a not-yet-existing path, the lane stops and reports and does not claim the deny. F3 YES: exactly bash, sh and python3, and any dash-word before the script refuses (no -c, no -m). F4 YES, deferred to slice 3 (~+25, identity pinning for the resolve-then-open race), on the condition that slice 3 is briefed the moment slice 2 is published and launches straight after slice 2 lands: it is the same trust gap, so it is not a backlog item. The grammar proves the COMMAND shape only. Whether the rooted script''s CONTENT can be edited by the seat is STORY-HOME-1010 (load hooks from the trusted checkout).
-    Name that boundary in the PR body so nobody reads slice 2 as closing it. Cap 250; split 2a (grammar) / 2b (resolution) if it overruns. Claude opus, fresh branch from main after #5610 lands, salvage and end lease 01a25cbc3337 first. Light gate, clean independent review, one fix round.'
-  created_at: 2026-12-09 23:03:44.433131+00:00
-  modified_at: 2026-12-09 23:03:44.433131+00:00
+  content: 'ADVISOR SIGNOFF 2026-12-09 16:08 MST (advisor) on the slice 2 sketch (product seat, 16:00): SIGNED. Forks: F1 YES (aida-only bare command, literal args, no redirections; ''aida'' resolves through the HOST''s PATH at hook run time, which the contained seat cannot change: state that in the PR body). F2 YES, with the STOP condition as written: if sandbox denyWrite cannot be shown to hold for a not-yet-existing path, the lane stops and reports and does not claim the deny. F3 YES: exactly bash, sh and python3, and any dash-word before the script refuses (no -c, no -m). F4 YES, deferred to slice 3 (~+25, identity pinning for the resolve-then-open race), on the condition that slice 3 is briefed the moment slice 2 is published and launches straight after slice 2 lands: it is the same trust gap, so it is not a backlog item. The grammar proves the COMMAND shape only. Whether the rooted script''s CONTENT can be edited by the seat is STORY-HOME-1010 (load hooks from the trusted checkout). Name that boundary in the PR body so nobody reads slice 2 as closing it. Cap 250; split 2a (grammar) / 2b (resolution) if it overruns. Claude opus, fresh branch from main after #5610 lands, salvage and end lease 01a25cbc3337 first. Light gate, clean independent review, one fix round.'
+  created_at: 2026-12-09T23:03:44.433131Z
+  modified_at: 2026-12-09T23:03:44.433131Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d0f-d1ea-7083-9708-299f6b2ff620
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-s2.md 210bbbf720f9 is binding for BUG-2911 slice 2 (ADVISOR SIGNOFF 2026-12-09 16:08 over the 16:00 sketch). CLAUDE opus lane, fresh branch bug-2911-s2-hook-grammar from main AFTER #5610 lands, one commit, cap 250 (split 2a/2b if over), light gate. F1 aida-only no redirections; F2 deny first missing component, STOP if denyWrite cannot hold a missing path; F3 bash/sh/python3, no -c/-m; F4 identity pinning = slice 3. PR body: grammar proves shape only; content editing is STORY-HOME-1010.'
-  created_at: 2026-12-09 23:07:27.594024+00:00
-  modified_at: 2026-12-09 23:07:27.594024+00:00
+  created_at: 2026-12-09T23:07:27.594024Z
+  modified_at: 2026-12-09T23:07:27.594024Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d10-8201-7570-a0f4-e9e3f56880a6
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 16:14 MST (advisor): #5610 round-3 CR at 0dac9733d9b. Triage: none of the findings is data loss or a security hole. Every behaviour finding is FAIL-CLOSED: F1 (a symlinked hook alias with a bracket in its name refuses launch where its canonical target could be denied) and F2 (a hook given $CLAUDE_PROJECT_DIR itself as a DATA argument over-denies the whole worktree). No shipped template hook hits F2: all 22 are rooted scripts with no project-dir argument (checked 16:12). F3 (title) is already correct: the live title ends ''(Refs BUG-2911)''. F4 is missing per-target must-fail evidence plus a FIFO test with no watchdog. This is permission code, so the 12-07 rule still needs a clean review and I will not land it on a ruling. ONE FINAL NARROW ROUND (r3), Claude opus, in place, cap +90 and PR cap 520: (F2) the in-root filter skips an operand equal to the root itself or any directory operand; only executable/script operands become denies; a fixture keeps an
-    ordinary src/ edit writable. (F1) deny the representable canonical spelling and add alias rules only when representable; refuse only if neither is. (F4) independent must-fails for the fixed denies and for each resolved-target branch, reported per mutant in the PR body, and the FIFO test runs under a bounded watchdog. The PR body is updated to the current coverage and deferrals. The identity race and the three p3 items stay with slices 2/3. Any p1 after r3 closes #5610 with the branch kept, and slice 2 rebuilds from main. Slice 2 launches after #5610 lands or closes.'
-  created_at: 2026-12-09 23:08:12.467966+00:00
-  modified_at: 2026-12-09 23:08:12.467966+00:00
+  content: 'ADVISOR RULING 2026-12-09 16:14 MST (advisor): #5610 round-3 CR at 0dac9733d9b. Triage: none of the findings is data loss or a security hole. Every behaviour finding is FAIL-CLOSED: F1 (a symlinked hook alias with a bracket in its name refuses launch where its canonical target could be denied) and F2 (a hook given $CLAUDE_PROJECT_DIR itself as a DATA argument over-denies the whole worktree). No shipped template hook hits F2: all 22 are rooted scripts with no project-dir argument (checked 16:12). F3 (title) is already correct: the live title ends ''(Refs BUG-2911)''. F4 is missing per-target must-fail evidence plus a FIFO test with no watchdog. This is permission code, so the 12-07 rule still needs a clean review and I will not land it on a ruling. ONE FINAL NARROW ROUND (r3), Claude opus, in place, cap +90 and PR cap 520: (F2) the in-root filter skips an operand equal to the root itself or any directory operand; only executable/script operands become denies; a fixture keeps an ordinary src/ edit writable. (F1) deny the representable canonical spelling and add alias rules only when representable; refuse only if neither is. (F4) independent must-fails for the fixed denies and for each resolved-target branch, reported per mutant in the PR body, and the FIFO test runs under a bounded watchdog. The PR body is updated to the current coverage and deferrals. The identity race and the three p3 items stay with slices 2/3. Any p1 after r3 closes #5610 with the branch kept, and slice 2 rebuilds from main. Slice 2 launches after #5610 lands or closes.'
+  created_at: 2026-12-09T23:08:12.467966Z
+  modified_at: 2026-12-09T23:08:12.467966Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d10-beb8-7dd3-a417-76edc532f5a8
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 reviewed PR 5610 at 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479 as it would land on pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a, tree b8631eb541f2d858e8eedd0bf8771458a98ef6da. The head is one base commit behind. The intervening Challenger change affects neither these paths nor the findings. PASS for ac674298. The PR and BUG-2911 both record the signed AC1 probes. Probe (c) established that editing an existing template hook led to host execution. PARTIAL for acf43a20 and the signed round-two ruling. Both deny layers cover the four fixed paths and ordinary resolved hook files. The bounded reader checks for a regular file and reports refusal by path. The canonical parent-component control covers ordinary source writes. The rule selection still rejects some representable canonical targets and can deny the entire worktree for an ordinary directory argument.
-    File identity binding remains open. PARTIAL for Both deny layers and mutation evidence. The distinct-root fixture asserts the exact rules in both layers. The published mutation evidence removes both target-resolution insertions together at an earlier head. The FIFO fixture still needs an independent deadline. FAIL for Partial-completion publication. All four non-merge subjects use (Refs BUG-2911). The live title still ends in (BUG-2911), and the body describes an earlier head. BUG-2911 is Needs Attention. Four findings block. Two ordinary configurations regress launch or source writes, the live title signals completion, and ADR-76 test evidence remains incomplete. Compared individually with previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40, all four scenarios already failed. The current head adds the read-only writer-inventory entry that was missing in round two. Exact-head FAST gates, compile and merge-hold status were pending at review time. The verdict rests on source
-    and recorded evidence. No local tests or builds were run. Deferred work covers settings identity binding, closed hook grammar, resolution of missing leaves, sync diagnostic classification, and status-line and MCP command dependencies.. No triage reason was given.'
-  created_at: 2026-12-09 23:08:28.216296+00:00
-  modified_at: 2026-12-09 23:08:28.216296+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 reviewed PR 5610 at 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479 as it would land on pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a, tree b8631eb541f2d858e8eedd0bf8771458a98ef6da. The head is one base commit behind. The intervening Challenger change affects neither these paths nor the findings. PASS for ac674298. The PR and BUG-2911 both record the signed AC1 probes. Probe (c) established that editing an existing template hook led to host execution. PARTIAL for acf43a20 and the signed round-two ruling. Both deny layers cover the four fixed paths and ordinary resolved hook files. The bounded reader checks for a regular file and reports refusal by path. The canonical parent-component control covers ordinary source writes. The rule selection still rejects some representable canonical targets and can deny the entire worktree for an ordinary directory argument. File identity binding remains open. PARTIAL for Both deny layers and mutation evidence. The distinct-root fixture asserts the exact rules in both layers. The published mutation evidence removes both target-resolution insertions together at an earlier head. The FIFO fixture still needs an independent deadline. FAIL for Partial-completion publication. All four non-merge subjects use (Refs BUG-2911). The live title still ends in (BUG-2911), and the body describes an earlier head. BUG-2911 is Needs Attention. Four findings block. Two ordinary configurations regress launch or source writes, the live title signals completion, and ADR-76 test evidence remains incomplete. Compared individually with previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40, all four scenarios already failed. The current head adds the read-only writer-inventory entry that was missing in round two. Exact-head FAST gates, compile and merge-hold status were pending at review time. The verdict rests on source and recorded evidence. No local tests or builds were run. Deferred work covers settings identity binding, closed hook grammar, resolution of missing leaves, sync diagnostic classification, and status-line and MCP command dependencies.. No triage reason was given.'
+  created_at: 2026-12-09T23:08:28.216296Z
+  modified_at: 2026-12-09T23:08:28.216296Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d10-cb42-75a0-b08a-8448e2cd5883
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2911):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2911):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 0dac9733d9b3
-
     Recorded: 2026-12-09T22:46:05.486560635+00:00
-
     Findings:
-
-    1. BUG-2911 rejects an already-resolved hook because of its alias spelling. The round-two ruling says, ''A hook path whose canonical form is expressible uses that canonical spelling for the deny.'' For an existing symlink alias with a literal bracket in its basename and a plain canonical target, aida-cli-lib/src/contained_boundary.rs:186–197 verifies the alias and then refuses it for rule syntax before adding the representable canonical deny. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a composes launch settings and retains source writes for this input. Use the expressible canonical target and add alias rules only when representable. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. The alias-verification and refusal loop is identical.
-
+    1. BUG-2911 rejects an already-resolved hook because of its alias spelling. The round-two ruling says, 'A hook path whose canonical form is expressible uses that canonical spelling for the deny.' For an existing symlink alias with a literal bracket in its basename and a plain canonical target, aida-cli-lib/src/contained_boundary.rs:186–197 verifies the alias and then refuses it for rule syntax before adding the representable canonical deny. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a composes launch settings and retains source writes for this input. Use the expressible canonical target and add alias rules only when representable. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. The alias-verification and refusal loop is identical.
     2. BUG-2911 denies normal source edits when a benign hook takes the project directory as a data argument. At aida-cli-lib/src/contained_boundary.rs:171–197, the expanded directory argument passes the in-root filter by equality and becomes an extra deny for the worktree itself. aida-cli-lib/src/session/containment.rs:1517–1545 and :1562–1567 then emit a Bash deny for the root and a recursive tool deny, which covers an unrelated src/a.rs edit. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a generates no such deny for the same hook and retains source writes. Distinguish executable and script operands from directory arguments, and preserve ordinary worktree writes in the fixture. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. The same argument selection and rule wiring are present.
-
     3. TASK-4337 and BUG-2911 require (Refs BUG-2911) for this partial slice. The live PR 5610 title still ends in (BUG-2911), and the body describes the older slice and FAST evidence. The four non-merge subjects at 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479 already use Refs. Correct the title and describe the current coverage and deferrals. BUG-2911 is Needs Attention. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. The prior verdict recorded the same live title. This publication defect is independent of the base update.
-
-    4. BUG-2911 round two requires ''focused must-fails for the fixed denies and for each resolved-target branch.'' aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:162–182 checks distinct lexical and canonical roots in both layers, but the live PR body supplies only a combined removal at 3fc8b7bad0f that stops at the first missing target. Provide independent fixed-deny and per-target mutation results for the reviewed implementation. At aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:209–222 the FIFO assertion also has no watchdog, so loss of nonblocking open can hang the test process instead of producing a bounded failure. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has neither the reader nor the deny discovery branches requiring this coverage. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. Both fixture bodies are unchanged, and the prior verdict identified the same missing evidence.
-
-    5. Deferred follow-up for BUG-2911. The signed round-two criterion requires reading ''the same file identity that was resolved.'' aida-cli-lib/src/contained_boundary.rs:159–168 resolves a pathname, then :215–224 opens it independently. An ordinary atomic file replacement between those operations can yield a different regular file that the opened-object check accepts. Tie the read to the resolved identity and refuse mismatches. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a performs no settings discovery. This is incomplete claimed coverage, also present at 0cea2239bec70aa9eef6cedbabce400dbe26fd40.
-
+    4. BUG-2911 round two requires 'focused must-fails for the fixed denies and for each resolved-target branch.' aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:162–182 checks distinct lexical and canonical roots in both layers, but the live PR body supplies only a combined removal at 3fc8b7bad0f that stops at the first missing target. Provide independent fixed-deny and per-target mutation results for the reviewed implementation. At aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:209–222 the FIFO assertion also has no watchdog, so loss of nonblocking open can hang the test process instead of producing a bounded failure. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has neither the reader nor the deny discovery branches requiring this coverage. Previous reviewed head 0cea2239bec70aa9eef6cedbabce400dbe26fd40 also fails. Both fixture bodies are unchanged, and the prior verdict identified the same missing evidence.
+    5. Deferred follow-up for BUG-2911. The signed round-two criterion requires reading 'the same file identity that was resolved.' aida-cli-lib/src/contained_boundary.rs:159–168 resolves a pathname, then :215–224 opens it independently. An ordinary atomic file replacement between those operations can yield a different regular file that the opened-object check accepts. Tie the read to the resolved identity and refuse mismatches. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a performs no settings discovery. This is incomplete claimed coverage, also present at 0cea2239bec70aa9eef6cedbabce400dbe26fd40.
     6. Deferred follow-up assigned to BUG-2911 slice 2. Replace slash-based hook-word classification in aida-cli-lib/src/contained_boundary.rs:247–277 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
-
     7. Deferred follow-up assigned to BUG-2911 slice 2. At aida-cli-lib/src/contained_boundary.rs:159–162 and :177–180, resolve missing leaves through existing ancestors and distinguish absence from metadata errors.
-
     8. Deferred follow-up assigned to BUG-2911 slice 2. scripts/check-template-hooks.py:47–50 labels all OSError cases as containment denials. Keep the path and underlying error and reserve containment guidance for permissions and read-only filesystem errors.
-
     9. Deferred follow-up beyond this slice. The PR body identifies that the path discovery covers hook commands, while status-line and MCP server command dependencies remain outside the deny inventory. Track those host-executed dependencies with the follow-up containment work.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-09 23:08:31.426976+00:00
-  modified_at: 2026-12-09 23:08:31.426976+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-09T23:08:31.426976Z
+  modified_at: 2026-12-09T23:08:31.426976Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d14-ec28-79e0-9cea-33df2c6623b8
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-r3.md 99154cfc80fa is binding NOW for the FINAL narrow round r3 on #5610 (ADVISOR RULING 2026-12-09 16:14): SAME branch bug-2911-deny-hook-edits, Claude opus, one commit, round +90, PR <=520. (F2) root/directory operands never become denies + src/ writable fixture; (F1) canonical spelling first, alias rules only when representable; (F4) per-mutant must-fails + FIFO test under a watchdog; refresh PR body. This SUPERSEDES the slice-2 ruling (brief-BUG-2911-s2.md 210bbbf720f9) for this lane: slice 2 is a LATER lane after #5610 lands or closes.'
-  created_at: 2026-12-09 23:13:01.992397+00:00
-  modified_at: 2026-12-09 23:13:01.992397+00:00
+  created_at: 2026-12-09T23:13:01.992397Z
+  modified_at: 2026-12-09T23:13:01.992397Z
   session_id: 01a25c81-23e3-72e3-9246-0b2ceb96c0f7
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d3b-b528-7271-9213-d8175dd8b59e
   author: joe
-  content: '## Deferred review finding — finding-hash:bf46c292
-
+  content: |-
+    ## Deferred review finding — finding-hash:bf46c292
 
     from-review:PR-5610
-
     Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
 
-
-    Deferred follow-up for BUG-2911 slice 3. The signed earlier criterion requires reading “the same file identity that was resolved.” At aida-cli-lib/src/contained_boundary.rs:160–169 and :220–236, pathname resolution and the later open are separate. A concurrent ordinary replacement can result in the reader accepting a different regular file. Bind the read to the resolved identity and refuse mismatches.'
-  created_at: 2026-12-09 23:55:23.816555+00:00
-  modified_at: 2026-12-09 23:55:23.816555+00:00
+    Deferred follow-up for BUG-2911 slice 3. The signed earlier criterion requires reading “the same file identity that was resolved.” At aida-cli-lib/src/contained_boundary.rs:160–169 and :220–236, pathname resolution and the later open are separate. A concurrent ordinary replacement can result in the reader accepting a different regular file. Bind the read to the resolved identity and refuse mismatches.
+  created_at: 2026-12-09T23:55:23.816555Z
+  modified_at: 2026-12-09T23:55:23.816555Z
   session_id: 01a25d3962b7
 - id: 01a25d3b-b5a7-7303-8f8d-7bb77de81a93
   author: joe
-  content: '## Deferred review finding — finding-hash:a0b7d416
-
+  content: |-
+    ## Deferred review finding — finding-hash:a0b7d416
 
     from-review:PR-5610
-
     Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
 
-
-    Deferred follow-up for BUG-2911 slice 2. Replace the slash-word classification at aida-cli-lib/src/contained_boundary.rs:248–281 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.'
-  created_at: 2026-12-09 23:55:23.943435+00:00
-  modified_at: 2026-12-09 23:55:23.943435+00:00
+    Deferred follow-up for BUG-2911 slice 2. Replace the slash-word classification at aida-cli-lib/src/contained_boundary.rs:248–281 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
+  created_at: 2026-12-09T23:55:23.943435Z
+  modified_at: 2026-12-09T23:55:23.943435Z
   session_id: 01a25d3962b7
 - id: 01a25d3b-b625-7212-99da-8bd473d985e9
   author: joe
-  content: '## Deferred review finding — finding-hash:3beab985
-
+  content: |-
+    ## Deferred review finding — finding-hash:3beab985
 
     from-review:PR-5610
-
     Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
 
-
-    Deferred follow-up for BUG-2911 slice 2. In aida-cli-lib/src/contained_boundary.rs:160–164 and :179–182, resolve missing leaves through existing ancestors and distinguish genuine absence from metadata failure.'
-  created_at: 2026-12-09 23:55:24.069789+00:00
-  modified_at: 2026-12-09 23:55:24.069789+00:00
+    Deferred follow-up for BUG-2911 slice 2. In aida-cli-lib/src/contained_boundary.rs:160–164 and :179–182, resolve missing leaves through existing ancestors and distinguish genuine absence from metadata failure.
+  created_at: 2026-12-09T23:55:24.069789Z
+  modified_at: 2026-12-09T23:55:24.069789Z
   session_id: 01a25d3962b7
 - id: 01a25d3b-b6a5-7612-886a-ca26421ef8a6
   author: joe
-  content: '## Deferred review finding — finding-hash:a4f2b542
-
+  content: |-
+    ## Deferred review finding — finding-hash:a4f2b542
 
     from-review:PR-5610
-
     Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
 
-
-    Deferred follow-up for BUG-2911 slice 2. scripts/check-template-hooks.py:44–50 labels every OSError a containment denial. Retain the path and OS error and use containment guidance for permission and read-only filesystem errors.'
-  created_at: 2026-12-09 23:55:24.197173+00:00
-  modified_at: 2026-12-09 23:55:24.197173+00:00
+    Deferred follow-up for BUG-2911 slice 2. scripts/check-template-hooks.py:44–50 labels every OSError a containment denial. Retain the path and OS error and use containment guidance for permission and read-only filesystem errors.
+  created_at: 2026-12-09T23:55:24.197173Z
+  modified_at: 2026-12-09T23:55:24.197173Z
   session_id: 01a25d3962b7
 - id: 01a25d3b-b724-7680-b2c2-7b3ebce6b15c
   author: joe
-  content: '## Deferred review finding — finding-hash:32977e01
-
+  content: |-
+    ## Deferred review finding — finding-hash:32977e01
 
     from-review:PR-5610
-
     Reviewed sha: 755453556a33197114aebe106f4584c6f59857f8
 
-
-    Deferred follow-up beyond this slice. Track dependencies of host-executed status-line and MCP commands, which the current hook discovery does not inventory.'
-  created_at: 2026-12-09 23:55:24.324032+00:00
-  modified_at: 2026-12-09 23:55:24.324032+00:00
+    Deferred follow-up beyond this slice. Track dependencies of host-executed status-line and MCP commands, which the current hook discovery does not inventory.
+  created_at: 2026-12-09T23:55:24.324032Z
+  modified_at: 2026-12-09T23:55:24.324032Z
   session_id: 01a25d3962b7
 - id: 01a25d60-92bb-7ca2-9cc6-3d66350a9a08
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 755453556a3 (PR 5610, round 3, Refs slice 1).
-
     Acceptance evidence: F2 directory operands are skipped (contained_boundary.rs claude_config_deny_paths is_dir check), with the fixture bug_2911_project_dir_data_argument_is_not_denied. F1 denies the canonical spelling first, adds the alias only when representable and refuses only when neither is, with the fixture bug_2911_unexpressible_alias_denied_by_canonical_target. F4: the FIFO test runs under a 30s recv_timeout watchdog, and 7 per-mutant must-fails are in the PR body (M1 fixed, M2 config real, M3 canonical, M4 alias, M5 dir skip, M6 O_NONBLOCK gives a bounded 30s Timeout, M7 alias-only refusal). Each failed its named tests and was restored.
-
-    Probes: (1) under_root uses both the lexical and canonical roots, as before. (3) multiplicity: when lexical == real, the duplicate is deduplicated by push. (4) a missing ''..'' hook still refuses (existing test). (5) no deny was weakened, beyond the directory skip the ruling required; no test was removed or weakened.
-
+    Probes: (1) under_root uses both the lexical and canonical roots, as before. (3) multiplicity: when lexical == real, the duplicate is deduplicated by push. (4) a missing '..' hook still refuses (existing test). (5) no deny was weakened, beyond the directory skip the ruling required; no test was removed or weakened.
     Gates: bug_2911 9/9 ok; fmt ok; make check-ci-fast exit 0 (48 gates); aida-ci-guards 56 ok; story_1888, story_1728 and bug_2911: 89 ok.
-
-    Residual risks: skipping a directory operand means a hook that executes a directory-shaped path is not denied (not executable as a program). The identity race (slice 3), the closed grammar and missing-leaf resolution (slice 2), and script content and statusLine/MCP dependencies (STORY-HOME-1010) are deferred.'
-  created_at: 2026-12-10 00:35:39.835788+00:00
-  modified_at: 2026-12-10 00:35:39.835788+00:00
+    Residual risks: skipping a directory operand means a hook that executes a directory-shaped path is not denied (not executable as a program). The identity race (slice 3), the closed grammar and missing-leaf resolution (slice 2), and script content and statusLine/MCP dependencies (STORY-HOME-1010) are deferred.
+  created_at: 2026-12-10T00:35:39.835788Z
+  modified_at: 2026-12-10T00:35:39.835788Z
   session_id: 01a25d1aff54
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25d67-991f-73a3-8f89-2e87b539837b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-deny-hook-edits` at head `755453556a33197114aebe106f4584c6f59857f8`.'
-  created_at: 2026-12-10 00:43:20.223003+00:00
-  modified_at: 2026-12-10 00:43:20.223003+00:00
+  created_at: 2026-12-10T00:43:20.223003Z
+  modified_at: 2026-12-10T00:43:20.223003Z
   session_id: 01a25d1aff54
 - id: 01a25d69-167d-78e3-bf53-18ac9c96e602
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 17:50 MST (advisor): closing #5610 with its branch kept, as ruled 16:14 (r3 was final). The r3 verdict at 755453556a3, recorded 16:55 at the same head the lane finished on, still has two p1 regressions against main 21811bf5a9b. (1) A fixed config path whose canonical target is unrepresentable clears both grant sets, leaving an empty allow list instead of a named refusal. (2) Data-file operands of hooks become denies. Plus stale mutation evidence. ROOT CAUSE: slice 1 tried to infer hook script paths from free-form command words, and every round hit another shape. RE-SCOPE: s1'' = FIXED PATHS ONLY (cap 200, Claude opus, fresh branch from main, sketch-free because it is a strict subset of signed work). Deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets. Any target that cannot be expressed as a rule is a NAMED REFUSAL of the launch, never a silent change to the grant sets: assert that the allow list is unchanged for
-    an unrelated src/ edit. No hook-command parsing at all. Must-fails: one per fixed path, one for canonical-vs-alias, one for the refusal. Then slice 2 (closed grammar, signed 16:08) adds hook-script denies on top, built on s1'', and slice 3 (identity pinning) follows. The salvage branch and #5610''s branch stay for reference.'
-  created_at: 2026-12-10 00:44:57.668017+00:00
-  modified_at: 2026-12-10 00:44:57.668017+00:00
+  content: 'ADVISOR RULING 2026-12-09 17:50 MST (advisor): closing #5610 with its branch kept, as ruled 16:14 (r3 was final). The r3 verdict at 755453556a3, recorded 16:55 at the same head the lane finished on, still has two p1 regressions against main 21811bf5a9b. (1) A fixed config path whose canonical target is unrepresentable clears both grant sets, leaving an empty allow list instead of a named refusal. (2) Data-file operands of hooks become denies. Plus stale mutation evidence. ROOT CAUSE: slice 1 tried to infer hook script paths from free-form command words, and every round hit another shape. RE-SCOPE: s1'' = FIXED PATHS ONLY (cap 200, Claude opus, fresh branch from main, sketch-free because it is a strict subset of signed work). Deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets. Any target that cannot be expressed as a rule is a NAMED REFUSAL of the launch, never a silent change to the grant sets: assert that the allow list is unchanged for an unrelated src/ edit. No hook-command parsing at all. Must-fails: one per fixed path, one for canonical-vs-alias, one for the refusal. Then slice 2 (closed grammar, signed 16:08) adds hook-script denies on top, built on s1'', and slice 3 (identity pinning) follows. The salvage branch and #5610''s branch stay for reference.'
+  created_at: 2026-12-10T00:44:57.668017Z
+  modified_at: 2026-12-10T00:44:57.668017Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d69-f797-7f23-9a7d-8644888c08c3
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-s1p.md 5a7b57d31dee is binding for BUG-2911 slice 1'' (ADVISOR RULING 2026-12-09 17:50 MST re-scope; SUPERSEDES the 16:14 r3 ruling and the 16:08 slice-2 ruling for this lane). FIXED PATHS ONLY: deny .claude/settings*.json, .claude/hooks/, .mcp.json and their resolved canonical targets in both layers; any unexpressible target is a NAMED launch refusal, never a grant-set change (assert the allow list unchanged for an unrelated src/ edit); no hook-command parsing. Cap 200, Claude opus, fresh branch bug-2911-s1p-fixed-paths from main, one commit. Must-fails: one per fixed path, one canonical-vs-alias, one refusal.'
-  created_at: 2026-12-10 00:45:55.479711+00:00
-  modified_at: 2026-12-10 00:45:55.479711+00:00
+  created_at: 2026-12-10T00:45:55.479711Z
+  modified_at: 2026-12-10T00:45:55.479711Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25d6a-2e75-7261-b48f-ed601e979bc4
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #5610):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5610):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 755453556a33
-
     Recorded: 2026-12-09T23:55:16.578197003+00:00
-
     Findings:
-
-    1. Fixed Claude config with an unrepresentable canonical target silently removes ordinary worktree grants. The signed scope calls for the resolved target deny with a named fail-closed refusal. With a normal .claude/settings.json symlink to valid settings in a filename containing literal brackets, aida-cli-lib/src/contained_boundary.rs:155–171 appends the canonical target without checking rule syntax. aida-cli-lib/src/session/containment.rs:1090–1100 passes it to :1474–1484, which clears both grant sets, and :1569–1589 returns a successful settings document with an empty launcher allow list. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a never adds the config target to extra_deny and retains the launcher grant for an unrelated src/a.rs edit. Validate the fixed-path targets before composition and return a named refusal for a target that cannot be protected. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes. The fixed-path loop and the fallback that empties both
-    grant sets are unchanged.
-
+    1. Fixed Claude config with an unrepresentable canonical target silently removes ordinary worktree grants. The signed scope calls for the resolved target deny with a named fail-closed refusal. With a normal .claude/settings.json symlink to valid settings in a filename containing literal brackets, aida-cli-lib/src/contained_boundary.rs:155–171 appends the canonical target without checking rule syntax. aida-cli-lib/src/session/containment.rs:1090–1100 passes it to :1474–1484, which clears both grant sets, and :1569–1589 returns a successful settings document with an empty launcher allow list. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a never adds the config target to extra_deny and retains the launcher grant for an unrelated src/a.rs edit. Validate the fixed-path targets before composition and return a named refusal for a target that cannot be protected. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes. The fixed-path loop and the fallback that empties both grant sets are unchanged.
     2. The signed F2 ruling says “only executable/script operands become denies.” An existing plain-text file used solely as an input argument to a project hook should remain editable. With a project hook script taking an ordinary ./src/input.txt data operand, aida-cli-lib/src/contained_boundary.rs:176–207 and :248–281 treat the input file as a hook program path, emitting both tool and sandbox denies. The new fixture covers directories only at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:230–244. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a grants edits to that ordinary data file. Preserve ordinary data-file edits while still denying the actual script and add a fixture covering both paths. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes. It used the same slash-word rule and denied the same regular file.
-
-    3. The signed F4 ruling requires independent must-fails for the fixed denies and each resolved-target branch, reported per mutant in the PR body. The live body includes independent results for 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479, using the old hook-path insertion order, and has no results for 755453556a33197114aebe106f4584c6f59857f8. The current canonical-versus-alias selection at aida-cli-lib/src/contained_boundary.rs:190–207 and its new fixture at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:246–259 therefore lack current mutation execution evidence. The FIFO test now has a 30-second watchdog at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:219–226, but the published regular-file and cap mutants do not exercise that watchdog against a blocking open. Publish results for the current fixed and resolved-target branches and for the blocking-open mutant. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has no such discovery or reader branches. Previous
-    reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes for the overall signed evidence gap at its review. The live body now has separate results tied to that older implementation, but its source directly called launch on a FIFO with no independent watchdog, and it predates the new alias-selection branch.
-
+    3. The signed F4 ruling requires independent must-fails for the fixed denies and each resolved-target branch, reported per mutant in the PR body. The live body includes independent results for 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479, using the old hook-path insertion order, and has no results for 755453556a33197114aebe106f4584c6f59857f8. The current canonical-versus-alias selection at aida-cli-lib/src/contained_boundary.rs:190–207 and its new fixture at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:246–259 therefore lack current mutation execution evidence. The FIFO test now has a 30-second watchdog at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:219–226, but the published regular-file and cap mutants do not exercise that watchdog against a blocking open. Publish results for the current fixed and resolved-target branches and for the blocking-open mutant. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has no such discovery or reader branches. Previous reviewed head 0dac9733d9b3a13ef238ded9a8b2bbd1bb159479: yes for the overall signed evidence gap at its review. The live body now has separate results tied to that older implementation, but its source directly called launch on a FIFO with no independent watchdog, and it predates the new alias-selection branch.
     4. Deferred follow-up for BUG-2911 slice 3. The signed earlier criterion requires reading “the same file identity that was resolved.” At aida-cli-lib/src/contained_boundary.rs:160–169 and :220–236, pathname resolution and the later open are separate. A concurrent ordinary replacement can result in the reader accepting a different regular file. Bind the read to the resolved identity and refuse mismatches.
-
     5. Deferred follow-up for BUG-2911 slice 2. Replace the slash-word classification at aida-cli-lib/src/contained_boundary.rs:248–281 with the signed closed command grammar, including explicit interpreter operands and working-directory semantics.
-
     6. Deferred follow-up for BUG-2911 slice 2. In aida-cli-lib/src/contained_boundary.rs:160–164 and :179–182, resolve missing leaves through existing ancestors and distinguish genuine absence from metadata failure.
-
     7. Deferred follow-up for BUG-2911 slice 2. scripts/check-template-hooks.py:44–50 labels every OSError a containment denial. Retain the path and OS error and use containment guidance for permission and read-only filesystem errors.
-
     8. Deferred follow-up beyond this slice. Track dependencies of host-executed status-line and MCP commands, which the current hook discovery does not inventory.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-10 00:46:09.525975+00:00
-  modified_at: 2026-12-10 00:46:09.525975+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T00:46:09.525975Z
+  modified_at: 2026-12-10T00:46:09.525975Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25dbf-c317-7561-b607-8bed8fafe23f
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: 32e2063972a (PR 5618, slice 1'' fixed paths, Refs BUG-2911).
-
-    Acceptance evidence: [evidence: behavioral-test] six bug_2911 tests: one per fixed path (settings.json and settings.local.json even when missing, plus existing settings*.json; .claude/hooks recursive; .mcp.json), each denied in both layers with src/a.rs writable and permissions.allow equal to main''s code path; alias .claude->cfg denies both spellings; an unexpressible target (.mcp.json -> c[1].json) and a dangling .mcp.json refuse the launch with a named error, and no settings are produced. Six must-fail mutants (4 fixed paths, the canonical target, refusal->skip) each failed the expected test, and the source was restored exactly. Gates: bug_2911 6/6, neighbouring contained modules 34/34, fmt, ratchets --only-set, structural guards, make check-ci-fast rc=0 (48 gates), aida-ci-guards 56/56, story_1888/story_1728 86/86.
-
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 32e2063972a (PR 5618, slice 1' fixed paths, Refs BUG-2911).
+    Acceptance evidence: [evidence: behavioral-test] six bug_2911 tests: one per fixed path (settings.json and settings.local.json even when missing, plus existing settings*.json; .claude/hooks recursive; .mcp.json), each denied in both layers with src/a.rs writable and permissions.allow equal to main's code path; alias .claude->cfg denies both spellings; an unexpressible target (.mcp.json -> c[1].json) and a dangling .mcp.json refuse the launch with a named error, and no settings are produced. Six must-fail mutants (4 fixed paths, the canonical target, refusal->skip) each failed the expected test, and the source was restored exactly. Gates: bug_2911 6/6, neighbouring contained modules 34/34, fmt, ratchets --only-set, structural guards, make check-ci-fast rc=0 (48 gates), aida-ci-guards 56/56, story_1888/story_1728 86/86.
     Probes: Probe 5 found no fail-open path: missing -> lexical deny only; any metadata, listing or canonicalize error -> refusal; a non-UTF-8 settings* name -> unexpressible -> refusal; the dedup relies on with_boundary and sandbox_allow_write_entries, both of which dedup. No hook-command parsing. No grant, gate or lease code touched.
-
-    Residual risks: a write root that itself has a rule metacharacter now refuses the launch instead of the old empty-allow fail-closed launch (intended by the ruling). Files linked inside .claude/hooks/ pointing elsewhere are denied only by the hooks directory spelling; their targets are slice 2. Nothing pins identity between resolve and use (slice 3). Status-line and MCP command dependencies: STORY-HOME-1010.'
-  created_at: 2026-12-10 02:19:38.135160+00:00
-  modified_at: 2026-12-10 02:19:38.135160+00:00
+    Residual risks: a write root that itself has a rule metacharacter now refuses the launch instead of the old empty-allow fail-closed launch (intended by the ruling). Files linked inside .claude/hooks/ pointing elsewhere are denied only by the hooks directory spelling; their targets are slice 2. Nothing pins identity between resolve and use (slice 3). Status-line and MCP command dependencies: STORY-HOME-1010.
+  created_at: 2026-12-10T02:19:38.135160Z
+  modified_at: 2026-12-10T02:19:38.135160Z
   session_id: 01a25d8042e7
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25dc6-da3b-7523-b092-e59d72baa088
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `32e2063972a929c847f939b65ea4ab95be56743c`.'
-  created_at: 2026-12-10 02:27:22.811678+00:00
-  modified_at: 2026-12-10 02:27:22.811678+00:00
+  created_at: 2026-12-10T02:27:22.811678Z
+  modified_at: 2026-12-10T02:27:22.811678Z
   session_id: 01a25d8042e7
 - id: 01a25dc7-4df7-7350-9b39-40497d09825a
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 19:32 MST (advisor): #5618 (s1'') CR at 32e2063972a -> ONE fix round (final), Claude opus, in place, +100 changed, PR cap 320. Required: (1) only REGULAR FILES qualify as settings*.json / .mcp.json and their canonical targets, and only a directory qualifies as .claude/hooks/. A wrong kind is skipped for discovered settings*.json names, and is a named refusal for the fixed names .claude/settings.json, .claude/settings.local.json and .mcp.json. Add a behavioural test that an unrelated file inside a directory named settings.fixtures.json stays writable. (2) E2BIG: cap the discovered-settings inventory (64 entries or 64 KiB of rules, whichever comes first) and refuse launch by name above it. Do not build a file transport in this slice: the realistic count is under 5. (3) A multi-root fixture: two root spellings, both layers asserted for each, plus independent mutants for root iteration and settings*.json discovery. NOT required, a follow-up note: version-pinned
-    real-binary Bash evidence for absent paths. The PR body must say plainly that Bash denyWrite on a NOT-YET-EXISTING path is unverified against the shipped Claude Code binary; the claim for existing paths stands on the model test. Any p1 after this round closes #5618 with the branch kept.'
-  created_at: 2026-12-10 02:27:52.251684+00:00
-  modified_at: 2026-12-10 02:27:52.251684+00:00
+  content: 'ADVISOR RULING 2026-12-09 19:32 MST (advisor): #5618 (s1'') CR at 32e2063972a -> ONE fix round (final), Claude opus, in place, +100 changed, PR cap 320. Required: (1) only REGULAR FILES qualify as settings*.json / .mcp.json and their canonical targets, and only a directory qualifies as .claude/hooks/. A wrong kind is skipped for discovered settings*.json names, and is a named refusal for the fixed names .claude/settings.json, .claude/settings.local.json and .mcp.json. Add a behavioural test that an unrelated file inside a directory named settings.fixtures.json stays writable. (2) E2BIG: cap the discovered-settings inventory (64 entries or 64 KiB of rules, whichever comes first) and refuse launch by name above it. Do not build a file transport in this slice: the realistic count is under 5. (3) A multi-root fixture: two root spellings, both layers asserted for each, plus independent mutants for root iteration and settings*.json discovery. NOT required, a follow-up note: version-pinned real-binary Bash evidence for absent paths. The PR body must say plainly that Bash denyWrite on a NOT-YET-EXISTING path is unverified against the shipped Claude Code binary; the claim for existing paths stands on the model test. Any p1 after this round closes #5618 with the branch kept.'
+  created_at: 2026-12-10T02:27:52.251684Z
+  modified_at: 2026-12-10T02:27:52.251684Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25dc7-9343-7d43-b7c7-f567c9536649
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #5618):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5618):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 32e2063972a9
-
     Recorded: 2026-12-10T02:25:24.060537848+00:00
-
     Findings:
-
-    1. BUG-2911 acf43a20, signed requirement to keep unrelated src edits writable. At contained_boundary.rs:149–162 the filename scan accepts directories, and the canonical-target loop accepts a directory as the target of a settings file or .mcp.json. The shared deny composer uses both exact and recursive Edit rules (contained_boundary.rs:116–119) and gives the directory to sandbox denyWrite (session/containment.rs:1518–1531). For example, a checkout whose .claude/settings.fixtures.json is a directory of ordinary fixture assets loses edits throughout that directory, even though it supplies no settings file. A .mcp.json link to a directory likewise denies unrelated contents at its target. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a generates no config denies and allows those ordinary edits. Validate the expected kinds of config files and the hook directory before adding canonical denies, and cover preservation of unrelated writes by behavior. Comparing permissions.allow alone misses
-    an overriding deny.
-
+    1. BUG-2911 acf43a20, signed requirement to keep unrelated src edits writable. At contained_boundary.rs:149–162 the filename scan accepts directories, and the canonical-target loop accepts a directory as the target of a settings file or .mcp.json. The shared deny composer uses both exact and recursive Edit rules (contained_boundary.rs:116–119) and gives the directory to sandbox denyWrite (session/containment.rs:1518–1531). For example, a checkout whose .claude/settings.fixtures.json is a directory of ordinary fixture assets loses edits throughout that directory, even though it supplies no settings file. A .mcp.json link to a directory likewise denies unrelated contents at its target. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a generates no config denies and allows those ordinary edits. Validate the expected kinds of config files and the hook directory before adding canonical denies, and cover preservation of unrelated writes by behavior. Comparing permissions.allow alone misses an overriding deny.
     2. BUG-2911 introduces a launch regression for a large valid inventory. contained_boundary.rs:145–164 adds every matching name, and session/containment.rs:774–779 puts the expanded settings JSON in one argv element. With 512 existing matching regular files whose basenames are 180 bytes, just the two literal Edit rules and one denyWrite entry per match exceed 128 KiB before counting any other settings. On a supported Linux host with 4 KiB pages, exec fails with E2BIG (the same per-element limit documented in review_launch.rs:191–193), even though composition succeeds. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a does not enumerate these names, so the same checkout launches. Carry the complete settings through an appropriate launch-owned file or otherwise implement a bounded transport that preserves the denies and gives a clear refusal when it cannot carry them.
-
     3. BUG-2911 test criterion explicitly requires both generated denies for every write root. All new fixtures derive roots from one canonical worktree (bug_2911_claude_config_deny_tests.rs:15–36), and the changed BUG-1929 fixture calls launch_settings with one root at line 361. The alias test links .claude inside one root. A mutation processing only the first root in contained_boundary.rs:145 survives all cited tests, and the reported settings.json mutant drops the static entry without exercising removal of directory discovery. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a has no such root iteration for Claude config or settings*.json discovery. Add a fixture with multiple supplied root spellings, assert both layers for each, and publish independent mutations for root iteration and discovered settings files.
-
-    4. BUG-2911 acf43a20 claims Bash protection too. At bug_2911_claude_config_deny_tests.rs:40–63 the only behavioral check uses the modeled Claude Write tool, and the Bash check is string membership in denyWrite. Its .mcp.json and two default settings tests use absent paths (lines 66–90). The repository''s version-specific Linux model at bug_1929_contained_store_tests.rs:103–107 documents skipping missing paths, while newer upstream runtime documentation describes absent-path handling that may differ. The evidence does not establish the behavior of the supported Claude Code binary. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a makes no claim of these newly defended Bash paths. Add version-pinned containment evidence using harmless writes to fixed paths, covering absent paths and an unrelated writable source path as positive control.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-10 02:28:10.179734+00:00
-  modified_at: 2026-12-10 02:28:10.179734+00:00
+    4. BUG-2911 acf43a20 claims Bash protection too. At bug_2911_claude_config_deny_tests.rs:40–63 the only behavioral check uses the modeled Claude Write tool, and the Bash check is string membership in denyWrite. Its .mcp.json and two default settings tests use absent paths (lines 66–90). The repository's version-specific Linux model at bug_1929_contained_store_tests.rs:103–107 documents skipping missing paths, while newer upstream runtime documentation describes absent-path handling that may differ. The evidence does not establish the behavior of the supported Claude Code binary. Pinned main 21811bf5a9b5c991eb70989bdbed74bb6770c72a makes no claim of these newly defended Bash paths. Add version-pinned containment evidence using harmless writes to fixed paths, covering absent paths and an unrelated writable source path as positive control.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T02:28:10.179734Z
+  modified_at: 2026-12-10T02:28:10.179734Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25dc7-bc5f-7381-ae71-dcb86505ca78
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `unavailable`.'
-  created_at: 2026-12-10 02:28:20.703752+00:00
-  modified_at: 2026-12-10 02:28:20.703752+00:00
+  created_at: 2026-12-10T02:28:20.703752Z
+  modified_at: 2026-12-10T02:28:20.703752Z
   session_id: 01a25d8042e7
 - id: 01a25dc8-4273-71e1-afc8-5cbc734d3caa
   author: joe
   content: 'Advisor ruling: brief-BUG-2911-s1p-r1.md 8dbaed5481db is binding for the BUG-2911 s1'' FINAL fix round on PR 5618 (ADVISOR RULING 2026-12-09 19:32 MST over the 19:28 review findings at 32e2063972a). Claude opus, in place on bug-2911-s1p-fixed-paths, one commit, +100, PR cap 320. (1) kind check: regular files only for settings*.json/.mcp.json and targets, directory only for hooks/; wrong kind skipped for discovered names, named refusal for fixed names; behavioural test that a file inside a settings.fixtures.json directory stays writable in both layers. (2) named refusal above 64 discovered entries or 64 KiB of rules; no file transport. (3) multi-root fixture, both layers per root, mutants for root iteration and discovery. PR body says absent-path Bash denyWrite is unverified. Any p1 after this round closes #5618.'
-  created_at: 2026-12-10 02:28:55.027802+00:00
-  modified_at: 2026-12-10 02:28:55.027802+00:00
+  created_at: 2026-12-10T02:28:55.027802Z
+  modified_at: 2026-12-10T02:28:55.027802Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25dda-7122-70a1-9156-2483ba1f5933
   author: joe
-  content: 'ADVISOR RULING 2026-12-09 19:50 MST (advisor, recorded by product seat): temporary dell1 lane cap 4 for ONE security lane, BUG-2911 s1p final round (PR 5618). Preconditions checked at 19:49: disk 255G free (>=60G), swap 3G free; load 3, mem 50G free. Launched 19:49 as the 4th lane; its pickup leads with the 8dbaed5481db ruling. The cap returns to 3 when ANY lane ends.
-
-    '
-  created_at: 2026-12-10 02:48:46.429360+00:00
-  modified_at: 2026-12-10 02:48:46.429360+00:00
+  content: |
+    ADVISOR RULING 2026-12-09 19:50 MST (advisor, recorded by product seat): temporary dell1 lane cap 4 for ONE security lane, BUG-2911 s1p final round (PR 5618). Preconditions checked at 19:49: disk 255G free (>=60G), swap 3G free; load 3, mem 50G free. Launched 19:49 as the 4th lane; its pickup leads with the 8dbaed5481db ruling. The cap returns to 3 when ANY lane ends.
+  created_at: 2026-12-10T02:48:46.429360Z
+  modified_at: 2026-12-10T02:48:46.429360Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25dfa-bf63-7ce1-afe1-550eade39ebc
   author: joe
-  content: '## Deferred review finding — finding-hash:00c499de
-
+  content: |-
+    ## Deferred review finding — finding-hash:00c499de
 
     from-review:PR-5618
-
     Reviewed sha: 7608f8870a7788415e8835b262254be5c918067e
 
-
-    Deferred follow-up for BUG-2911. The signed final ruling requires the PR body to state that Bash denyWrite on absent paths remains unverified against the shipped Claude Code binary. The live body still claims both layers cover absent paths without that qualification. The changed fixtures at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:39–88 establish modeled tool denial and denyWrite entry presence. Update the PR body to reflect that evidence and keep the version-pinned Bash check in follow-up scope.'
-  created_at: 2026-12-10 03:24:03.811933+00:00
-  modified_at: 2026-12-10 03:24:03.811933+00:00
+    Deferred follow-up for BUG-2911. The signed final ruling requires the PR body to state that Bash denyWrite on absent paths remains unverified against the shipped Claude Code binary. The live body still claims both layers cover absent paths without that qualification. The changed fixtures at aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:39–88 establish modeled tool denial and denyWrite entry presence. Update the PR body to reflect that evidence and keep the version-pinned Bash check in follow-up scope.
+  created_at: 2026-12-10T03:24:03.811933Z
+  modified_at: 2026-12-10T03:24:03.811933Z
   session_id: 01a25df869aa
 - id: 01a25dfa-bfe3-7181-85f3-0f9bb7dbb755
   author: joe
-  content: '## Deferred review finding — finding-hash:e402715c
-
+  content: |-
+    ## Deferred review finding — finding-hash:e402715c
 
     from-review:PR-5618
-
     Reviewed sha: 7608f8870a7788415e8835b262254be5c918067e
 
-
-    Deferred follow-up for BUG-2911. The final-round ruling specifies at most 100 changed lines and a total PR cap of 320. The diff from 32e2063972a929c847f939b65ea4ab95be56743c to the reviewed head has 118 additions and 7 deletions, or 125 changed lines. The complete PR has 311 changed lines. Record the round-cap overage with the advisor.'
-  created_at: 2026-12-10 03:24:03.939992+00:00
-  modified_at: 2026-12-10 03:24:03.939992+00:00
+    Deferred follow-up for BUG-2911. The final-round ruling specifies at most 100 changed lines and a total PR cap of 320. The diff from 32e2063972a929c847f939b65ea4ab95be56743c to the reviewed head has 118 additions and 7 deletions, or 125 changed lines. The complete PR has 311 changed lines. Record the round-cap overage with the advisor.
+  created_at: 2026-12-10T03:24:03.939992Z
+  modified_at: 2026-12-10T03:24:03.939992Z
   session_id: 01a25df869aa
 - id: 01a25e00-18fc-79c2-a22d-39470a713fb4
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 7608f8870a7 (PR 5618, round 5)
-
     Acceptance evidence: [behavioral-test] kind check: bug_2911_settings_named_directory_stays_writable_in_both_layers (a file inside a directory .claude/settings.fixtures.json is writable under the allow and deny rules, and no denyWrite entry covers it) and bug_2911_fixed_name_of_wrong_kind_refuses_launch (settings.json as a directory, .mcp.json linking to a directory, and hooks as a file each refuse by name). Bounded inventory: bug_2911_discovered_settings_inventory_capped_at_64 (64 files launch, 65 refuse). Multiple roots: bug_2911_every_write_root_spelling_denied_in_both_layers checks both layers for each of two root spellings. Must-fail mutants: processing only the first root fails the multi-root test; dropping discovery fails 3 tests.
-
     Gates: bug_2911 10/10 ok; fmt clean; ratchets --only-set ok; structural guards OK; make check-ci-fast 48 gates passed; aida-ci-guards 56 ok; story_1888/story_1728/bug_2911/bug_1929 95 ok.
-
     Probe findings: a fail-open path does not exist. A metadata error or dangling link refuses the launch, and a discovered name of the wrong kind is skipped, never granted.
-
-    Residual risks: the kind check runs once, at launch, and a seat can create a new settings*.json later (only settings.json and settings.local.json are read by Claude Code, and both are always denied). The cap counts per root spelling, so it can refuse early. Bash denyWrite on an absent path is unverified against the real binary (deferred follow-up, finding 4). This round is 108 lines of Rust plus 7 deleted, 8 lines over the +100 cap; the PR total is 310 of 320.'
-  created_at: 2026-12-10 03:29:54.428103+00:00
-  modified_at: 2026-12-10 03:29:54.428103+00:00
+    Residual risks: the kind check runs once, at launch, and a seat can create a new settings*.json later (only settings.json and settings.local.json are read by Claude Code, and both are always denied). The cap counts per root spelling, so it can refuse early. Bash denyWrite on an absent path is unverified against the real binary (deferred follow-up, finding 4). This round is 108 lines of Rust plus 7 deleted, 8 lines over the +100 cap; the PR total is 310 of 320.
+  created_at: 2026-12-10T03:29:54.428103Z
+  modified_at: 2026-12-10T03:29:54.428103Z
   session_id: 01a25dda3a73
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25e06-d731-7a01-9762-2d132762cb47
   author: joe
   content: 'ADVISOR NOTE 2026-12-09 20:40 MST (claude-advisor), PROVISIONAL, not a lane instruction: the review of #5618 at 7608f8870a7 asks for changes with 2 p1 + 1 mutation finding (shared .claude/hooks dir denies ordinary src edits in its subtree, a regression vs main; the settings inventory is collected unbounded before the 64-entry/64 KiB check; mutants for root iteration and settings*.json discovery, plus the byte limit not exercised). The r1 lane (dell1 pid 4038711) is still running, so this may be a mid-lane commit. Final ruling once the lane ends: if the final commit is still 7608f8870a7 or these findings stand at the new one, #5618 closes with its branch kept under the 19:32 ruling (r1 was final; containment code needs a clean review). It then gets re-sliced: canonical hook protection only for a dedicated subtree or a named refusal, and budgets checked while collecting.'
-  created_at: 2026-12-10 03:37:16.155126+00:00
-  modified_at: 2026-12-10 03:37:16.155126+00:00
+  created_at: 2026-12-10T03:37:16.155126Z
+  modified_at: 2026-12-10T03:37:16.155126Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 - id: 01a25e07-6932-7cd1-9002-3dccb9cf9dcc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2911-s1p-fixed-paths` at head `7608f8870a7788415e8835b262254be5c918067e`.'
-  created_at: 2026-12-10 03:37:53.714004+00:00
-  modified_at: 2026-12-10 03:37:53.714004+00:00
+  created_at: 2026-12-10T03:37:53.714004Z
+  modified_at: 2026-12-10T03:37:53.714004Z
   session_id: 01a25dda3a73
+- id: 01a25e0a-528b-7742-b584-7f47fc5df344
+  author: joe
+  content: 'ADVISOR RULING 2026-12-09 20:44 MST (claude-advisor): the final head of #5618 is 7608f8870a7 (lane ended ~20:38), which is the reviewed head; the CR stands. Under the 12-06 rules finding 1 blocks: a .claude/hooks that resolves to a shared directory makes ordinary source edits in that subtree denied where main allows them (breaks something that works on main, though it fails closed with no lost work). Finding 2 (inventory collected before the 64/64KiB budget check) and finding 3 (mutation evidence, byte-limit test) are not blocking under 12-06 and become follow-up notes. Because this is containment (permission) code, a clean review is required unless Joe decides the PR himself (12-07 ruling 1). So: #5618 stays OPEN with its hold, no push, no new round, until Joe chooses. (A) Land as-is, ''(Refs BUG-2911)'', with findings 1-3 as follow-ups (advisor recommendation: it closes a live containment gap, and the regression needs a rare layout and fails closed). (B) Close with the branch kept and re-slice: hook protection only for a dedicated subtree or a named refusal, budgets checked while collecting. If Joe has not answered by 2026-12-10 08:00 MST, (B).'
+  created_at: 2026-12-10T03:41:04.329552587Z
+  modified_at: 2026-12-10T03:41:04.329552587Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
-  timestamp: 2026-12-09 19:27:57.959296+00:00
+  timestamp: 2026-12-09T19:27:57.959296458Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
   changes:
@@ -772,14 +712,14 @@ history:
     new_value: Approved
 - id: 01a25c50-c05e-79d1-b1f1-7090e70c3789
   author: aida-session-start
-  timestamp: 2026-12-09 19:38:45.726347+00:00
+  timestamp: 2026-12-09T19:38:45.726347709Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25c93-d7c7-7cc3-ba4b-9ddbb53eb2e3
   author: aida-orchestrator
-  timestamp: 2026-12-09 20:52:02.631974+00:00
+  timestamp: 2026-12-09T20:52:02.631974454Z
   session_id: 01a25c91236c
   changes:
   - field_name: status
@@ -787,7 +727,7 @@ history:
     new_value: NeedsAttention
 - id: 01a25c96-57c8-7243-9fa3-7cdd167d4fa8
   author: aida-publication-done
-  timestamp: 2026-12-09 20:54:46.472481+00:00
+  timestamp: 2026-12-09T20:54:46.472481491Z
   session_id: 01a25c506bf4
   changes:
   - field_name: status
@@ -795,12 +735,12 @@ history:
     new_value: Done
 - id: 01a25c97-922e-7812-b3c2-190ee22b11d4
   author: dirtlab
-  timestamp: 2026-12-09 20:56:06.958774+00:00
+  timestamp: 2026-12-09T20:56:06.958774568Z
   session_id: 01a25c506bf4
   changes: []
 - id: 01a25c9a-c7df-7f30-8927-cdbd14984238
   author: joe
-  timestamp: 2026-12-09 20:59:37.311955+00:00
+  timestamp: 2026-12-09T20:59:37.311955175Z
   session_id: 01a25c18-dfc5-72c2-a68e-5258a3d6c8ae
   harness_version: 2.1.340 (Claude Code)
   changes:
@@ -809,14 +749,14 @@ history:
     new_value: Approved
 - id: 01a25cbc-78bf-7280-8cf1-0f1b596da1d8
   author: aida-session-start
-  timestamp: 2026-12-09 21:36:25.279929+00:00
+  timestamp: 2026-12-09T21:36:25.279929901Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25cdd-2004-7e32-b1a8-5ae3d253da08
   author: aida-orchestrator
-  timestamp: 2026-12-09 22:12:05.252684+00:00
+  timestamp: 2026-12-09T22:12:05.252684692Z
   session_id: 01a25cdaa29d
   changes:
   - field_name: status
@@ -824,12 +764,12 @@ history:
     new_value: NeedsAttention
 - id: 01a25cfc-985f-7973-9381-fb7f46093038
   author: joe
-  timestamp: 2026-12-09 22:46:27.679982+00:00
+  timestamp: 2026-12-09T22:46:27.679982657Z
   session_id: 01a25cfa164c
   changes: []
 - id: 01a25d10-beb8-7dd3-a417-76d6819e09d5
   author: joe
-  timestamp: 2026-12-09 23:08:28.216288+00:00
+  timestamp: 2026-12-09T23:08:28.216288552Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -838,14 +778,14 @@ history:
     new_value: Approved
 - id: 01a25d1b-3c4c-7080-99bc-c903f064a0fc
   author: aida-session-start
-  timestamp: 2026-12-09 23:19:55.724979+00:00
+  timestamp: 2026-12-09T23:19:55.724979857Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25d6a-242c-71b1-960d-9afd6fd81ba3
   author: joe
-  timestamp: 2026-12-10 00:46:06.892408+00:00
+  timestamp: 2026-12-10T00:46:06.892408414Z
   session_id: 01a25d59-9bf5-7441-948f-e93db942ef06
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -854,14 +794,14 @@ history:
     new_value: Approved
 - id: 01a25d80-9ee7-7443-9840-65704665a515
   author: aida-session-start
-  timestamp: 2026-12-10 01:10:40.103442+00:00
+  timestamp: 2026-12-10T01:10:40.103442281Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25dc7-8914-7850-bc37-660e9ed00a48
   author: joe
-  timestamp: 2026-12-10 02:28:07.572235+00:00
+  timestamp: 2026-12-10T02:28:07.572235555Z
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -870,7 +810,7 @@ history:
     new_value: Approved
 - id: 01a25dda-74db-7b92-827b-e0c35243e9f4
   author: aida-session-start
-  timestamp: 2026-12-10 02:48:47.579922+00:00
+  timestamp: 2026-12-10T02:48:47.579922545Z
   changes:
   - field_name: status
     old_value: Approved
