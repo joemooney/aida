@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-10T19:51:07.727496163Z
+modified_at: 2026-12-10T20:20:52.578488516Z
 req_type: Bug
 comments:
 - id: 01a24c04-08ed-7f30-932a-430174b51842
@@ -80,6 +80,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for BUG-2858 (completing). Reviewed original head e80eefd80e0534bc9cd53737f60566e2671f5326 as landed in tree db3e0ef657edc5088558a4569848b0f0e2551d63 on pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4. Reviewed all eight files and checked attribution against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. The head is four commits behind the pinned base. No finding depends on code changed by those four commits.. No triage reason was given.'
   created_at: 2026-12-10T19:51:07.727486129Z
   modified_at: 2026-12-10T19:51:07.727486129Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a2619d-aba7-7173-850c-3cf7ec2e6380
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 13:25 MST (claude-advisor-125): brief .aida/tmp/brief-BUG-2858.md sha256 08caa755cf45 SIGNED as written. Claude lane, base main, tests only. A normal Claude review is enough.'
+  created_at: 2026-12-10T20:20:52.578488516Z
+  modified_at: 2026-12-10T20:20:52.578488516Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
