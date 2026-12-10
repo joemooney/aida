@@ -8,8 +8,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-06T04:35:29.181107755Z
+modified_at: 2026-12-10T22:05:03.879391921Z
 req_type: Bug
+comments:
+- id: 01a261fd-0ec6-72c1-8a32-e529406fa539
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: REAL, rare. Part 2 first (train code only, about 40 lines): an open train whose members are all merged makes recovery stop and holds train admission. Part 1 (gate/, about 15 lines): riders are not read again directly before the PR is created.'
+  created_at: 2026-12-10T22:05:03.879391921Z
+  modified_at: 2026-12-10T22:05:03.879391921Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
