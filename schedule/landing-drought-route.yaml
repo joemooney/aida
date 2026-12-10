@@ -1,13 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-10T23:21:26.925314936Z
+last_run: 2026-12-10T23:24:40.867051238Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-due_since: 2026-12-10T23:22:21.368526735Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-10T23:18:34.490278372Z
-  job: landing-drought
-  error: 'exit 1: '
+note: supervised train of 5684 5660 5686 5688 queued behind auto-train 5690
