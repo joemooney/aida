@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:52:08.660631529Z
-modified_at: 2026-12-10T06:24:56.889278414Z
+modified_at: 2026-12-10T06:29:04.056569267Z
 req_type: Bug
 tags:
 - codex
@@ -562,6 +562,13 @@ comments:
   content: 'Advisor ruling: brief-BUG-2909-followups.md 0e56a2d9adcd is SIGNED and binding for the three deferred follow-ups (retry-release intent across restart, retired-thread role_fallbacks, displaced mark on rotation during an Uncertain attempt). Easy slot, codex, base main, branch bug-2909-followups, cap 150, mailbox_wake_run.rs (+ its tests) only, no notice-text change. Mode drain.'
   created_at: 2026-12-10T06:24:53.720979825Z
   modified_at: 2026-12-10T06:24:53.720979825Z
+  session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25ea4-207a-75b3-81ac-e8c7ed6d6737
+  author: joe
+  content: 'Advisor ruling: brief-BUG-2909-followups.md ee9fbb375857 SUPERSEDES 0e56a2d9adcd (branch line only: fresh branch bug-2909-retry-followups from main; bug-2909-followups belongs to the merged #5586). Signed; otherwise unchanged.'
+  created_at: 2026-12-10T06:29:04.056569267Z
+  modified_at: 2026-12-10T06:29:04.056569267Z
   session_id: 01a25dec-0088-7710-9efc-c69c0a931cd4
   harness_version: 2.1.341 (Claude Code)
 history:
