@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-10T09:18:44.976823563Z
+modified_at: 2026-12-10T10:00:24.549274689Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -800,6 +800,26 @@ comments:
   content: Reference merge `21811bf5a9b5c991eb70989bdbed74bb6770c72a` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-10T07:29:22.852121046Z
   modified_at: 2026-12-10T07:29:22.852121046Z
+- id: 01a25f65-9d36-75f3-9167-798eae725ff4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e. The merge-base range against origin/main is empty in the native lane. I reviewed the four pending files in `git diff HEAD` and checked for untracked additions. The pending tree has 100 changed lines.
+
+    - AC1(a): [evidence: behavioral-test] The Challenger dispatch at aida-cli-lib/src/review_prepare.rs:5554–5585 computes the remaining time from one root deadline. The fake clock fixture at :10372 verifies the allowances for the repair and both splits. Resetting the repair independently produced 2,000 ms against 1,100 ms expected. Resetting the splits independently produced [2,000, 2,000] ms against [650, 200] ms expected. Both mutants failed the targeted test and the source was restored byte-for-byte.
+    - AC1(b) and AC3(a,b): [evidence: behavioral-test] Existing tests cover strict-JSON repair and bisection with usable sibling verdicts. The timeout test at aida-cli-lib/src/review_prepare.rs:10358 leaves the pending half unchallenged after the root allowance expires. The malformed probe regression at :10389 verifies that the later two queued chunks never dispatch and that all 24 rows remain unchallenged. The initial fixture expectation omitted the right half's two splits. I corrected the expected call sequence.
+    - 733d2b86: [evidence: documentation-inspection] The telemetry report at aida-core/src/review_engine.rs:3992 labels Challenger byte figures as estimates. JSON adds a marker at :2186, with old records defaulting to the same marker. docs/review-process.md:352 describes the limitations of the existing byte counters.
+
+    Deep pass covered consistent remaining-time checks for initial, repair and split dispatch, the unchanged strict-JSON parser contract, and zero, one and multiple pending splits. An exhausted chunk retains each pending row. Ordinary runner errors still take the same handling path. Parallel chunks each get their own deadline. The runner receives a relative timeout at dispatch, so process setup and teardown can add elapsed time.
+
+    The advisor deferred 812940c5 and AC2/AC3(c). The separately ruled Finder sidecar slice follows s2-shrink.
+
+    Final validation passed on the restored tree. The focused suite ran 94 tests and the Rust guard suites ran 56 and 80 tests. FAST passed all 48 gates. Formatting, diff hygiene, the 389-test ratchet manifest and all seven structural tests passed.
+  created_at: 2026-12-10T10:00:24.549274689Z
+  modified_at: 2026-12-10T10:00:24.549274689Z
+  session_id: 01a25f3f4231
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
