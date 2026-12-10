@@ -12,15 +12,15 @@ description: |
   5. task_1335 quick-exit test: it counts forge calls but shows nothing when the count is wrong. Record the calls and compare them exactly.
 
   Acceptance:
-  - [ ] The worktree GC test asserts the refusal on every host, with no condition around it.
-  - [ ] The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
-  - [ ] No non-test code changes.
+  AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
+  AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
+  AC3. No non-test code changes.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-10T22:57:05.150546409Z
+modified_at: 2026-12-10T22:58:23.447070026Z
 req_type: Bug
 tags:
 - ci
@@ -43,6 +43,39 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2622d-e057-7d21-959c-f8fbcf66fa96
+  author: joe
+  timestamp: 2026-12-10T22:58:23.447069199Z
+  session_id: 01a26222-f8a4-7422-8b64-4479ce41a2ea
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Six test fixtures depend on process or disk state of the host and fail on some CI runners. Only test code changes.
+
+      1. launch_sequence: the Python driver inherits signals 32 and 33 as ignored or blocked when the test runner started it through posix_spawn, so its children do not die from the signal they send themselves. Restore the default action and unblock both signals in the driver, in a test-only helper.
+      2. bug_044 headless tests: four tests use the fresh-start fixture, which measures the free disk space of the real host. Use the rework fixture, as the neighbouring tests do, and a low fixture floor in the one test that writes its own config.
+      3. worktree_lifecycle_gc: the check that an unverifiable scan keeps the overlay runs only when the host happens to have an unreadable process. Give the scan an empty process directory, so that the refusal is tested every time.
+      4. landing_repository_preflight: the burndown run takes its concurrency from the host. Pass --concurrency 1.
+      5. task_1335 quick-exit test: it counts forge calls but shows nothing when the count is wrong. Record the calls and compare them exactly.
+
+      Acceptance:
+      - [ ] The worktree GC test asserts the refusal on every host, with no condition around it.
+      - [ ] The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
+      - [ ] No non-test code changes.
+    new_value: |
+      Six test fixtures depend on process or disk state of the host and fail on some CI runners. Only test code changes.
+
+      1. launch_sequence: the Python driver inherits signals 32 and 33 as ignored or blocked when the test runner started it through posix_spawn, so its children do not die from the signal they send themselves. Restore the default action and unblock both signals in the driver, in a test-only helper.
+      2. bug_044 headless tests: four tests use the fresh-start fixture, which measures the free disk space of the real host. Use the rework fixture, as the neighbouring tests do, and a low fixture floor in the one test that writes its own config.
+      3. worktree_lifecycle_gc: the check that an unverifiable scan keeps the overlay runs only when the host happens to have an unreadable process. Give the scan an empty process directory, so that the refusal is tested every time.
+      4. landing_repository_preflight: the burndown run takes its concurrency from the host. Pass --concurrency 1.
+      5. task_1335 quick-exit test: it counts forge calls but shows nothing when the count is wrong. Record the calls and compare them exactly.
+
+      Acceptance:
+      AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
+      AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
+      AC3. No non-test code changes.
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
