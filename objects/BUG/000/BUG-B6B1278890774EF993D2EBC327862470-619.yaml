@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:28:45.074509062Z
+modified_at: 2026-12-10T08:35:51.770930801Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:377fe7fe
@@ -382,6 +382,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-10 01:32 on #5629 @594a715c296 (slice B): lands as a PARTIAL slice under Joe''s 12-06 rules, retitled (Refs BUG-2871); the spec stays in-progress. The review''s only blocking item was the completing title. Open AC2 gaps (follow-up slice C, not blocking): (1) the 22-min ratchet watchdog starts inside the step, but the 40-min fast-compile job budget starts before checkout/install/cargo check, so a slow early job can hit the job cutoff before the watchdog names the command: bound the earlier steps or derive the watchdog from the remaining job budget; (2) scripts/ci_resource_watch.py: a child that crosses the deadline and exits within the first 5 s poll is treated as success: schedule the first poll against the remaining budget and check expiry on completion; (3) an OOM kill between polls gives fewer than 3 low-memory samples and reports a generic exit: detect corroborated OOM evidence for that path (bare SIGKILL alone is ambiguous). Minor test gap: tests/test_ratchet_set.py:45-61 should bound elapsed time so removing signal delivery fails the test.'
   created_at: 2026-12-10T08:28:45.074509062Z
   modified_at: 2026-12-10T08:28:45.074509062Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a25f18-362c-7672-b73d-b60e44a773d2
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-10 01:40: brief-BUG-2871-sliceC.md 9be59583e544 SIGNED (codex, fresh bug-2871-slice-c from main after slice B lands, cap 250, four must-fails, light python gate). Queue after BUG-2904 s2s.'
+  created_at: 2026-12-10T08:35:51.770930801Z
+  modified_at: 2026-12-10T08:35:51.770930801Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
 history:
