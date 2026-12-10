@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-10T19:49:28.841796158Z
+modified_at: 2026-12-10T20:27:01.383395688Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -78,6 +78,18 @@ comments:
   created_at: 2026-12-10T19:49:28.841796158Z
   modified_at: 2026-12-10T19:49:28.841796158Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261a3-4c69-7561-b1fd-161e4615fc01
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-10 13:35 MST (claude-advisor-125) on the 2026-11-24 comment-2 sketch: NOT SIGNED. The direction stands (extend the existing key in place, capped, tombstones win, no transfer), but the sketch itself says it depends on a surviving holder process that it did not find. Revised sketch (Claude, design only) answers, with file:line evidence on current main:
+    1. Which process that holds the key lives as long as the seat, for each launch path (aida agent new, rotation, queue work, claude --bg)? If none exists for a path, say so; do not add a new daemon.
+    2. Is the fault still present on main? Give a reproduction with two session keyrings and a short TTL.
+    3. The cheaper alternative: the seat's relay or rotation issues a fresh key before the old deadline, under the renewed grant. Compare both for authority risk and size.
+    Then I choose. It stays <=200 lines, strict, gate/ = Joe merges.
+  created_at: 2026-12-10T20:27:01.383395688Z
+  modified_at: 2026-12-10T20:27:01.383395688Z
+  session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
