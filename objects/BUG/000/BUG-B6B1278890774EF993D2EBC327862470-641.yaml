@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:48:13.791502866Z
-modified_at: 2026-12-10T13:11:13.862430302Z
+modified_at: 2026-12-10T13:11:48.752875116Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:42c06712
@@ -474,6 +474,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2912-s3-head-check` at head `8886aa4c683cb7147b55485c1e902e6d1e3c80fb`.'
   created_at: 2026-12-10T13:11:13.862426436Z
   modified_at: 2026-12-10T13:11:13.862426436Z
+  session_id: 01a25fecd149
+- id: 01a26014-d910-7513-a00a-ecd3977bf650
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2912-s3-head-check` at head `unavailable`.'
+  created_at: 2026-12-10T13:11:48.752869716Z
+  modified_at: 2026-12-10T13:11:48.752869716Z
   session_id: 01a25fecd149
 history:
 - id: 01a25c59-b494-7292-921b-c31d6574ef55
