@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T18:41:45.941803792Z
+modified_at: 2026-12-10T18:41:49.212694809Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -502,6 +502,29 @@ comments:
     Size: the round may exceed the cap if tests need it (never punt for size). Vendor claude-opus-5-5. Codex clean re-review after the push; then Joe merges (gate/ literals).
   created_at: 2026-12-10T18:41:36.444807308Z
   modified_at: 2026-12-10T18:41:36.444807308Z
+  session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a26142-f9d1-78e2-872e-64d9a434c1d0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5667):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 74570388c391
+    Recorded: 2026-12-10T18:32:37.132907396+00:00
+    Findings:
+    1. aida-cli-lib/src/session_start.rs:3815 — Validate the same grant at the actual lease publication boundary. Signed S1a says the grant must still be valid immediately before the atomic rename and that a revoked or expired grant writes no lease. The new check runs before write_atomic opens and writes its staging file (aida-core/src/fs_atomic.rs:84–91). A revocation or expiry during staging still leaves a folded lease after rename. The scope-entry lock does not coordinate with grant revocation, which uses the grant-record lock (seat_authority.rs:157–200 and :3482). Trusted main 0c0369891f85 and integration base 90f4a711b5e contain no advisor-approved fold records. Stage the bytes before the final validation and make publication respect the ordering of revocation. Exercise revocation after staging at the actual publication boundary.
+    2. aida-cli-lib/src/queue_cmd/work.rs:6904 — Roll back allocations on a late fold refusal with --no-launch. Pass a valid fold list on a fresh, non-pooled linked-worktree pickup and revoke the grant at the existing BEFORE_WRITE hook. The worktree and branch have already been created (session_start.rs:3529–3556), and --no-launch disables the cleanup receipt (:2722 and :2078–2088). The new grant refusal leaves no lease but leaves the new branch checked out, so retry after reauthorization can hit branch occupancy. On trusted main 0c0369891f85 the ordinary pickup reaches the lease write without the new fold refusal. Keep a rollback receipt through the fold-authorized write for setup-only pickups and assert that refusal leaves no fresh worktree or branch and permits a retry.
+    3. aida-cli-lib/src/queue_cmd/work.rs:6863 — Check post-sync fold eligibility and the resolved route before mutating pickup state. An otherwise pickable, unqueued Approved lead with a Draft fold target reaches queue_add at :5890 (and opt-in calibration at :5934–5972) before the fold error. For a reclaimable lead, the earlier sweep can also end its existing lease at :6656. The invocation refuses without starting a replacement, even though the ineligible input was already knowable immediately after sync. Move the post-sync fold and scope checks ahead of queue insertion, calibration and retirement. Assert that a bad list leaves pickup state intact.
+    4. aida-cli-lib/src/queue_cmd/work.rs:11076 — The signed persist-or-refuse criterion says a queue-work exit with Pending still installed refuses. With a valid advisor grant, aida queue work batch:NAME --dry-run --fold TASK-N passes the clap conflicts because the batch is positional. resolve_queue_work_batch converts it to a batch, and the preview returns Ok before the final check at :11170. No lease or fold is written, and the output never mentions the fold. Reject the positional batch form with --fold at route selection or check Pending before the preview returns.
+    5. aida-cli-lib/src/queue_cmd/work.rs:6863 — Return the signed '--fold needs a fresh lease for <lead>' refusal for a change selector that resolves to review. With a queued review story and a valid advisor grant, aida queue work PR-N --fold TASK-M can reach fold::admit, which tries to resolve the raw PR-N selector as a spec at fold.rs:94 and reports 'PR-N is not a known spec'. The resolved plan already has review_target, so reject the fold on that route before review setup and report the fresh-lease requirement.
+    6. aida-cli-lib/src/tests/task_3870_fold_list_tests.rs:81–84 and :144–157 — Cover the changed lease refusal branches through real entry points, as required by signed S1a. The second-pickup test is refused by the queue reclaim check before session_start's existing-lease branch, and the other-scope test calls take_for directly. The reported resume mutant covers the explicit flag only and does not prove the interactive resume arm. Exercise existing-session re-entry and a real route whose resolved scope differs or is a review, and cover a picked resume. Assert the fold-specific refusal and that no replacement lease is written. The current fixtures would accept removal of the relevant entry-point guards while their helper assertions still passed.
+    7. aida-cli-lib/src/tests/task_3870_fold_list_tests.rs:118–142 — The grant test proves revoked-grant refusal but cannot detect removing the same-ID comparison. No test changes the presented grant to a different valid advisor or dispatch grant before final admission. Add a real-pickup replacement case that would fail if the ID comparison were removed, plus a successful dispatch-grant pickup so the supported second seat is exercised.
+    8. aida-cli-lib/src/tests/task_3870_fold_list_tests.rs:159–174 — The signed old-reader fixture is missing. The test sends a synthetic future_field to the new SessionLease type, then sends folded to that same new type. Neither case feeds the emitted lease to a pre-change reader. Exercise a pinned old reader or an explicit pre-change schema fixture against real emitted TOML with a fold list, and verify ordinary fields survive the read and an old typed rewrite only drops the fold list. Source comparison confirms the old Serde type has no deny_unknown_fields and publication bindings are untouched.
+    9. aida-cli-lib/src/tests/task_3870_fold_list_tests.rs:175–185 — The byte-budget test proves the size of example JSON, not the claimed worst-case S2 declaration. The fixture flattens the fold list into a stand-alone declaration and assumes a 512-byte subject and 4096-byte body of unescaped ASCII. The existing serializer nests the binding, includes completes_spec, and sets no such subject or body limits before its 16,384-byte serialized check (native_publication.rs:17–29 and :273–301). Model the signed S2 record shape with the binding nested and justify the chosen bounded inputs, or state the fold-list overhead and required headroom explicitly. Keep the verified 8/9 CLI cardinality tests.
+    10. aida-cli-lib/src/session_start.rs:2633–2665 and :3821 — Emit fold and re-entry success messages only when the outcome supports them. The existing-lease branch prints a check-marked re-entry, next steps and a shell export before refusing the fold. On a fresh launching pickup the new fold-recorded line is emitted before run_pickup_launch can roll back the lease on a pre-agent failure (work.rs:8081–8107). Reject a pending fold before the re-entry output, and report recording where the receipt is retained, or explicitly report the fold rollback.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-10T18:41:49.009027322Z
+  modified_at: 2026-12-10T18:41:49.009027322Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
 history:
