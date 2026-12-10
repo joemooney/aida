@@ -331,6 +331,8 @@ pub(crate) fn pr_train_check_handler(opts: &CheckOptions<'_>) -> Result<()> {
         check_report(opts, || {
             let project_root = crate::find_project_root()?;
             let main_worktree = crate::main_worktree_root_from(&project_root);
+            crate::landing_preflight::require(&project_root)?;
+            crate::landing_preflight::require(&main_worktree)?;
             Ok((project_root, main_worktree))
         })
     })
@@ -350,7 +352,12 @@ fn check_report(
     opts: &CheckOptions<'_>,
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
 ) -> Result<()> {
-    let (output, result) = check_output(opts, roots, train_policy_read)?;
+    let (output, result) = check_output(
+        opts,
+        roots,
+        crate::landing_preflight::check_deadline(),
+        train_policy_read,
+    )?;
     print!("{output}");
     result
 }
@@ -359,16 +366,20 @@ fn check_report(
 fn check_output(
     opts: &CheckOptions<'_>,
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
+    deadline: Option<Instant>,
     api: impl FnMut(&Path, &str) -> Result<std::process::Output> + Send + 'static,
 ) -> Result<(String, Result<()>)> {
-    let started = Instant::now();
+    let deadline = deadline.or_else(|| Instant::now().checked_add(opts.timeout));
     let mut main = None;
     let capture_root = || {
         let roots = roots()?;
         main = Some(roots.1.clone());
         Ok(roots)
     };
-    let (base, rows, (_, stack)) = collect_checks(opts, capture_root, false)?;
+    let (base, rows, (_, stack)) =
+        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+            collect_checks(opts, capture_root, false)
+        })?;
     // Manual trains the auto-train yields its next train to.
     // trace:BUG-2771 TASK-3924 | ai:claude
     let waiters = main
@@ -382,7 +393,7 @@ fn check_output(
                 main.unwrap(),
                 (base.unwrap().into(), stack),
                 (row.pr, row.head.clone()),
-                opts.timeout.saturating_sub(started.elapsed()),
+                deadline,
                 api,
             ))
         }
@@ -1086,7 +1097,7 @@ mod task3924_waiter_tests {
             temp.path().into(),
             ("main".into(), StackProof::default()),
             (4464, None),
-            Duration::ZERO,
+            Some(Instant::now()),
             |_, _| panic!("display read after deadline"),
         );
         let output = render_check(None, &[], &waiters, false, Some(&display)).unwrap();
@@ -1156,7 +1167,7 @@ mod task3964_stacked_tests {
 
     // trace:TASK-4347 | ai:codex
     #[test]
-    fn task_4347_recorded_check_output() {
+    fn task_4347_recorded_check_output_task_4367_shared_deadline() {
         use crate::forge::{tier_runs::fixture, CI_AGGREGATOR_CHECK};
         use serde_json::{json, Value};
         use std::{os::unix::process::ExitStatusExt, process::Output, sync::mpsc};
@@ -1303,7 +1314,7 @@ mod task3964_stacked_tests {
                     all_open: case == "all-open",
                     json,
                     skip_full_check: false,
-                    timeout: Duration::from_secs(if case == "deadline" { 3 } else { 20 }),
+                    timeout: Duration::from_secs(if case == "deadline" { 5 } else { 20 }),
                 };
                 let replies = json!({
                     "actions/runs": runs(pr.clone()),
@@ -1342,7 +1353,12 @@ mod task3964_stacked_tests {
                     _ => "",
                 };
                 let start = Instant::now();
-                let (output, result) = check_output(&opts, roots, move |_, endpoint| {
+                let deadline = (case == "deadline").then(|| start + opts.timeout);
+                if deadline.is_some() {
+                    // Model time already spent in successful preflight discovery.
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+                let (output, result) = check_output(&opts, roots, deadline, move |_, endpoint| {
                     sent.send(()).unwrap();
                     if case == "deadline" {
                         // Outlasts the bound below; the test releases it.
@@ -1369,7 +1385,7 @@ mod task3964_stacked_tests {
                     continue;
                 }
                 if case == "deadline" {
-                    assert!(requested == 1 && start.elapsed() < Duration::from_secs(15));
+                    assert!(requested == 1 && start.elapsed() < Duration::from_secs(6));
                 }
                 let reason = match case {
                     "wrong head" => "proof: second parent differs".into(),

@@ -55,6 +55,12 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
             vendor.efforts.join(", ")
         );
         let extra = &options.extra_flags;
+        // trace:STORY-3801 | ai:codex
+        let flags_end = extra
+            .iter()
+            .position(|arg| arg == "--")
+            .unwrap_or(extra.len());
+        let extra = &extra[..flags_end];
         anyhow::ensure!(
             !(0..extra.len()).any(|i| vendor.effort_arg_count(&extra[i..]) > 0),
             "--effort conflicts with an effort setting in --extra-flag; give only one"
