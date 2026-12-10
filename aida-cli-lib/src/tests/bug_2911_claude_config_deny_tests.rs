@@ -202,12 +202,105 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
 
 /// Slice 2: `.claude/settings.json` running `commands` as hooks.
 fn write_hooks(main: &Path, commands: &[&str]) {
+    write_hooks_in(main, "settings.json", commands);
+}
+
+/// `.claude/<file>` running `commands` as hooks. trace:BUG-2911 | ai:claude
+fn write_hooks_in(main: &Path, file: &str, commands: &[&str]) {
     let hooks: Vec<Json> = commands
         .iter()
         .map(|c| serde_json::json!({"command": c}))
         .collect();
     let settings = serde_json::json!({"hooks": {"PreToolUse": [{"hooks": hooks}]}});
-    std::fs::write(main.join(".claude/settings.json"), settings.to_string()).unwrap();
+    std::fs::write(main.join(".claude").join(file), settings.to_string()).unwrap();
+}
+
+/// `path` carries exactly its own `Edit` deny rules and its own sandbox
+/// `denyWrite` entry (both layers). trace:BUG-2911 | ai:claude
+fn assert_exact_denies(settings: &Json, main: &Path, path: &Path) {
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    let rules = crate::contained_boundary::path_deny_rules(path);
+    assert_eq!(rules.len(), 2, "{path:?}");
+    for rule in rules {
+        assert!(
+            deny.contains(&Json::String(rule.clone())),
+            "{rule}: {settings:#}"
+        );
+    }
+    assert_denied(settings, main, path, path);
+}
+
+#[test]
+fn bug_2911_hooks_declared_only_in_settings_local_json_are_denied() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::fs::write(main.join("tools/local.sh"), "").unwrap();
+        write_hooks_in(
+            main,
+            "settings.local.json",
+            &["$CLAUDE_PROJECT_DIR/tools/local.sh"],
+        );
+    });
+    assert!(!main.join(".claude/settings.json").exists());
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/local.sh"));
+    assert!(writable(&settings, &main, &main.join("tools/other.sh")));
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_alias_outside_hooks_directory_denied_with_its_target() {
+    let (_tmp, main) = fixture(|main| {
+        for dir in ["tmpl", "bin", "sub", "tools"] {
+            std::fs::create_dir(main.join(dir)).unwrap();
+        }
+        std::fs::write(main.join("tmpl/run.sh"), "").unwrap();
+        std::os::unix::fs::symlink("../tmpl/run.sh", main.join("bin/run.sh")).unwrap();
+        std::fs::write(main.join("tools/up.sh"), "").unwrap();
+        let commands = [
+            "$CLAUDE_PROJECT_DIR/bin/run.sh",
+            // An existing parent-directory spelling: no rule can express it.
+            "$CLAUDE_PROJECT_DIR/sub/../tools/up.sh",
+        ];
+        write_hooks(main, &commands);
+    });
+    let (settings, main_allow) = launch(&main);
+    let settings = settings.unwrap();
+    // The expressible alias and its canonical target: both, in both layers.
+    assert_exact_denies(&settings, &main, &main.join("bin/run.sh"));
+    assert_exact_denies(&settings, &main, &main.join("tmpl/run.sh"));
+    // The `..` spelling: only its canonical target is denied.
+    assert_exact_denies(&settings, &main, &main.join("tools/up.sh"));
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    let dotted = deny
+        .iter()
+        .filter_map(Json::as_str)
+        .any(|r| r.contains(".."));
+    assert!(!dotted, "{settings:#}");
+    assert!(writable(&settings, &main, &main.join("sub/a.sh")));
+    assert_eq!(settings["permissions"]["allow"], main_allow);
+}
+
+#[test]
+fn bug_2911_oversized_settings_file_refused_before_it_is_read() {
+    let (_tmp, main) = fixture(|main| {
+        // Sparse, so only a read that buffers it would cost the bytes.
+        let file = std::fs::File::create(main.join(".claude/settings.local.json")).unwrap();
+        file.set_len(1 << 36).unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let file = main
+        .join(".claude/settings.local.json")
+        .display()
+        .to_string();
+    let named = format!("contained launch refused: cannot read {file} as a regular file");
+    assert!(error.contains(&named), "{error}");
+    let cap = crate::contained_boundary::HOOK_SETTINGS_MAX_READ;
+    let (_tmp, main) = fixture(|main| {
+        let pad = " ".repeat(cap as usize - 2);
+        std::fs::write(main.join(".claude/settings.json"), format!("{{{pad}}}")).unwrap();
+    });
+    assert!(launch(&main).0.is_ok(), "a file at the cap is read");
 }
 
 #[cfg(unix)]

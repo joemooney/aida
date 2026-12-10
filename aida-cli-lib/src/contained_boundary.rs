@@ -24,6 +24,7 @@
 //! worktree, pool or named), never from a requested path the warm pool may have
 //! replaced. trace:BUG-1928 | ai:claude
 
+use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
 use std::path::{Component, Path, PathBuf};
 
 /// The built-in Claude Code tools that write files. All use the Read/Edit path
@@ -119,6 +120,11 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The largest settings file whose hooks the launcher reads; a bigger one
+/// refuses the launch before its contents are buffered.
+// trace:BUG-2911 | ai:claude
+pub(crate) const HOOK_SETTINGS_MAX_READ: u64 = 1024 * 1024;
+
 /// BUG-2911: the host-run Claude Code config under each write root:
 /// `.claude/settings.json`, `.claude/settings.local.json`, every existing
 /// `.claude/settings*.json`, `.claude/hooks`, `.mcp.json`, and the script each
@@ -126,7 +132,8 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
 /// plus the canonical target of each that exists. A path that cannot be
 /// expressed as a rule or resolved, a fixed name of the wrong kind, a hook
 /// command outside the grammar, or more than 64 discovered files refuses the
-/// launch; no grant is ever changed instead.
+/// launch; no grant is ever changed instead. A settings file whose hooks are
+/// read must be a regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
     let refused = |p: &Path, e: std::io::Error| {
@@ -189,11 +196,20 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
         // Slice 2: the script each accepted hook command runs, in its canonical
         // spelling (and its alias when expressible). trace:BUG-2911 | ai:claude
         for file in ["settings.json", "settings.local.json"].map(|n| dir.join(n)) {
-            if !file.is_file() {
+            let Some(target) = real(&file)? else {
                 continue;
-            }
+            };
             let shown = file.display();
-            let text = std::fs::read_to_string(&file).map_err(|e| refused(&file, e))?;
+            // One no-follow, nonblocking open of the canonical target: the
+            // regular-file and size checks apply to the handle that is read.
+            // trace:BUG-2911 | ai:claude
+            let text = read_regular_file_result_with_limit(&target, HOOK_SETTINGS_MAX_READ)
+                .map_err(|e| {
+                    anyhow::anyhow!(
+                        "contained launch refused: cannot read {shown} as a regular \
+                         file of at most 1 MiB ({e})"
+                    )
+                })?;
             let settings: HookSettings = serde_json::from_str(&text)
                 .map_err(|e| anyhow::anyhow!("contained launch refused: {shown}: {e}"))?;
             let commands = settings.hooks.into_values().flatten().flat_map(|m| m.hooks);
