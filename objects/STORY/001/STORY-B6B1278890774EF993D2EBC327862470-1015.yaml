@@ -1,0 +1,32 @@
+id: 01a25f12-7db5-78c0-9f23-778f090a307c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1015
+title: 'Review PR-5630: [AI:codex] fix(doctor): report CI blockers on stalled approvals (STORY-3095)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-3095-closeout`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5630>
+  - Branch: `story-3095-closeout` → `integration`
+
+  ## Covers
+
+  - STORY-3095
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5630` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-10T08:29:37.077305638Z
+modified_at: 2026-12-10T08:29:37.077305638Z
+req_type: Story
+filed_at:
+  code_sha: 7c13c71378ac76f297a371e1f10aa63053caacd4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7c13c71378a
+  vendor: claude
