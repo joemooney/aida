@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-09T19:35:26.834361015Z
+modified_at: 2026-12-10T19:42:03.563608035Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -69,6 +69,7 @@ tags:
 - deferred-comment:finding-hash:7d33a907
 - deferred-comment:finding-hash:7eb2702a
 - deferred-comment:finding-hash:801ff576
+- deferred-comment:finding-hash:900cde20
 - deferred-comment:finding-hash:906d0231
 - deferred-comment:finding-hash:9115b531
 - deferred-comment:finding-hash:93406567
@@ -102,6 +103,7 @@ tags:
 - deferred-comment:finding-hash:d2f8b487
 - deferred-comment:finding-hash:d60abacd
 - deferred-comment:finding-hash:d8564b78
+- deferred-comment:finding-hash:d961e6f8
 - deferred-comment:finding-hash:dcee2c0c
 - deferred-comment:finding-hash:e452101f
 - deferred-comment:finding-hash:e539f32e
@@ -2181,6 +2183,30 @@ comments:
     Awaiting Advisor sign-off (or assignment to STORY-HOME-962 Slice 1a / STORY-HOME-936 PR C1).
   created_at: 2026-12-09T19:35:26.834361015Z
   modified_at: 2026-12-09T19:35:26.834361015Z
+- id: 01a2617a-20a9-7760-a41f-77618cfd057c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d961e6f8
+
+    from-review:PR-5671
+    Reviewed sha: 7d7b118b11dd7acef86c362a01007d8da9fcf55e
+
+    Test gap. append_synced_lc (review_line_comments.rs:89-94) creates .aida/reviews/.synced-scopes on the first scoped save (create_parents=true). That is the normal first-use path, and the test never exercises it: story_home924_pr2b2a2_single_file_atomic_synced_scopes runs fs::create_dir_all(&sd) before the first add (review_ui.rs:8693), so changing create_parents to false would still pass. The earlier ruling (spec comments[154] item 4) asked for this must-fail. Add a scoped save with no .synced-scopes dir that asserts the directory and headered sidecar are created and the comment reloads. Also add one assertion that scope B still saves after the scope-A collision.
+  created_at: 2026-12-10T19:42:03.433121797Z
+  modified_at: 2026-12-10T19:42:03.433121797Z
+  session_id: 01a26176fe4f
+- id: 01a2617a-212b-7fc1-8a54-1a4010a0c5fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:900cde20
+
+    from-review:PR-5671
+    Reviewed sha: 7d7b118b11dd7acef86c362a01007d8da9fcf55e
+
+    Process follow-up for the advisor. The PR implements the re-scope sketch in STORY-HOME-924 comments[160], which ends 'Awaiting Advisor sign-off'. No advisor signoff on that sketch is recorded on the spec; the last signoff (comments[148]) covered the closed #5602 design with a separate marker file. Confirm the signoff and record it on the spec before landing.
+  created_at: 2026-12-10T19:42:03.563604246Z
+  modified_at: 2026-12-10T19:42:03.563604246Z
+  session_id: 01a26176fe4f
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
