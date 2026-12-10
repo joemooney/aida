@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Robustness/perf in aida-core/src/review_engine.rs: globs compiled ONCE with bounded brace expansion; CRLF-normalised trimming; resolved anchor coordinates kept separate from submitted hints; a LINEAR line-anchoring matcher.
   - AC2: Same-stem batching scoped to the directory/package; Rust facets keyed on LANGUAGE, not ID prefix. ONE test per item, and a PR body mapping each item to its test.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:00:31.801480938Z
-modified_at: 2026-12-10T07:08:08.947632314Z
+modified_at: 2026-12-10T07:14:19.871219585Z
 req_type: Task
 tags:
 - review
@@ -313,6 +313,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25ecd-905f-7620-9ed7-0c286279b352
+  author: joe
+  timestamp: 2026-12-10T07:14:19.871212087Z
+  session_id: 01a25e9c-c96a-7c50-8645-6d5075d8ba31
+  harness_version: 2.1.341 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 9cc76437f4f2054f6c97da341ed1b482c60c221d
