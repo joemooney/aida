@@ -8,12 +8,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:06:20.674775979Z
-modified_at: 2026-12-06T07:06:20.674775979Z
+modified_at: 2026-12-10T22:03:13.062737013Z
 req_type: Bug
 tags:
 - review-adoption
 - train
 - usability
+comments:
+- id: 01a261fb-5df2-7be2-b171-c2e7f5594201
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by reading code: identical to BUG-2850, filed six minutes later; BUG-2852 carries both.'
+  created_at: 2026-12-10T22:03:13.062737013Z
+  modified_at: 2026-12-10T22:03:13.062737013Z
+  session_id: 01a261f4-2efe-7643-93c9-11438751acb0
+  harness_version: 2.1.341 (Claude Code)
 filed_at:
   code_sha: fc1104580d65f631faa40344458e488e11e5c415
   branch: main
