@@ -1745,17 +1745,69 @@ fn task_4331_split_read_mount_transition() {
         );
         (stats, calls.get())
     };
-    let device = Cell::new(1);
-    let capacity = growth_capacity_with(
-        expected.unwrap(),
-        || Some(device.get()),
-        || {
-            device.set(2);
-            Some(0x2fc12fc1)
-        },
-    );
+    assert_eq!((probe(2), probe(1)), ((None, 1), (expected, 1)));
+}
+
+/// A growth reading binds device, space and type to the object opened once:
+/// remounting the path between reads cannot mix two filesystems. Reading
+/// through the path on each call (the pre-fix shape) mixes them.
+// trace:TASK-4331 | ai:claude
+#[test]
+fn task_4331_growth_probe_reads_one_opened_filesystem() {
+    // Filesystem 1 is a ZFS cache with 150 GiB free; 2 is ext4 with 80 GiB free.
+    let (free, kind) = ([150 * GIB, 80 * GIB], [0x2fc12fc1, 0xef53]);
+    let mounted = Cell::new(1usize);
+    let read = |by_path: bool| {
+        mounted.set(1);
+        let fs = |handle: &usize| if by_path { mounted.get() } else { *handle } - 1;
+        growth_stats_from(
+            || Some(mounted.get()),
+            |h| Some((fs(h) as u64 + 1, mounted.set(2)).0), // unmounted after this read
+            |h| Some((200 * GIB, free[fs(h)])),
+            |h| Some(kind[fs(h)]),
+        )
+        .map(|s| (s.dev, s.total, s.avail))
+    };
+    let (one, mixed) = ((1, 0, 150 * GIB), (1, 200 * GIB, 80 * GIB));
+    assert_eq!((read(false), read(true)), (Some(one), Some(mixed)));
     assert_eq!(
-        (probe(2), probe(1), capacity),
-        ((None, 1), (expected, 1), None)
+        growth_stats_from(|| None::<u8>, |_| Some(1), |_| None, |_| None),
+        None
     );
+}
+
+#[test]
+fn task_4331_growth_fs_stats_reads_a_real_directory_only() {
+    use std::os::unix::fs::MetadataExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let stats = growth_fs_stats(tmp.path()).expect("an open directory reads");
+    assert_eq!(stats.dev, std::fs::metadata(tmp.path()).unwrap().dev());
+    assert!(stats.avail > 0);
+    let file = tmp.path().join("file");
+    std::fs::write(&file, b"").unwrap();
+    assert_eq!(
+        (
+            growth_fs_stats(&file),
+            growth_fs_stats(&tmp.path().join("gone"))
+        ),
+        (None, None)
+    );
+}
+
+// trace:TASK-4331 | ai:claude
+#[test]
+fn task_4331_growth_fs_stats_reads_an_execute_only_directory() {
+    use std::os::unix::fs::DirBuilderExt;
+    // Root bypasses the read-permission check this test needs.
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("search-only");
+    // A search-only directory: a permission fixture, not an executable file.
+    std::fs::DirBuilder::new().mode(0o111).create(&dir).unwrap();
+    let stats = growth_fs_stats(&dir);
+    // Removing the empty directory needs only the parent's permissions.
+    std::fs::remove_dir(&dir).unwrap();
+    assert!(stats.is_some(), "an execute-only directory still samples");
 }
