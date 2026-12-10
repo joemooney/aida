@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T20:26:35.600695248Z
+modified_at: 2026-12-10T21:16:56.386200075Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -623,6 +623,20 @@ comments:
   modified_at: 2026-12-10T20:17:00.749356788Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261d0-fec2-7f90-889e-ea6b16df2a63
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 54d7cff11c8 (PR 5667, fix round r2: tests only; the round's commit touches two test files, 70 insertions, no production code).
+    Acceptance evidence: [behavioral-test] lock held across the act: gate/tests/seat_authority_tests.rs task_3870_with_live_grant_locked_holds_the_revocation_lock_across_the_act (exclusive and shared non-blocking probes refused as contended inside act, act ran, lock free after return). [behavioral-test] non-lifetime rejection: tests/task_3870_fold_list_tests.rs task_3870_fold_refuses_a_grant_unbound_before_the_lease_write (real pickup, same grant unbound, refusal names Unbound, no lease, no staging file).
+    Mutants, one build each, restored (tree == commit): (a) early drop(lock), (b) shared lock, (c) other lock file => only the lock test red; (d) widened Rejected arm => only the unbound test red.
+    Probes: an exclusive probe alone would miss (b), so a shared probe was added. The release check retries up to 2s because a concurrently forked child can hold the closed descriptor's flock until exec. No existing test weakened.
+    Gates: task_3870 14 passed; gate-path/registry set 94 passed; ci-guards 56 passed; fmt clean; check-ci-fast 48 gates passed.
+    Residual risks: fold.rs:173 staging-write litter (finding-hash 584d7f78) and the six r1 findings stay deferred. The binding case stands in for all non-lifetime rejections; roster denial at the write has no test of its own.
+  created_at: 2026-12-10T21:16:56.386200075Z
+  modified_at: 2026-12-10T21:16:56.386200075Z
+  session_id: 01a261a29a7c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
