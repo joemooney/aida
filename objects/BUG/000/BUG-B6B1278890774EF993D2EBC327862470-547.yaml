@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-05T13:24:04.087883719Z
+modified_at: 2026-12-10T15:27:34.323418067Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -230,6 +230,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-05T13:24:03.902870112Z
   modified_at: 2026-12-05T13:24:03.902870112Z
+- id: 01a26091-2473-7db0-8322-3c3bec33f11f
+  author: joe
+  content: 'OBSERVED 2026-12-10 08:28 MST (advisor): stalled-reviews flags train PR #5655 (''[train] land #5650'': no verdict at head, age unknown). A train PR has no reviewer by design; its members are reviewed at their heads. The check should skip train/* heads. Operational note; no lane requested.'
+  created_at: 2026-12-10T15:27:34.323418067Z
+  modified_at: 2026-12-10T15:27:34.323418067Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
   author: joe
