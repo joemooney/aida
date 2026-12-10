@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-10T22:25:52.536455512Z
+modified_at: 2026-12-10T22:32:14.426846915Z
 req_type: Task
 tags:
 - machinery
@@ -36,6 +36,34 @@ comments:
   created_at: 2026-12-10T22:25:52.536455512Z
   modified_at: 2026-12-10T22:25:52.536455512Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26215-f0b9-7a10-876d-f973c1e7bcb8
+  author: joe
+  content: |-
+    SKETCH TASK-4361 (product, 2026-12-10; design only, awaits the advisor's signoff, not a lane instruction). Read on main 66e3e07ab82. TASK-HOME-2155 is on main (exit_step.rs, forwarded_signals.rs), so the precondition holds.
+
+    CAUSE. `run_foreground_agent_generation` in agent_launch.rs waits in `supervise_spawned_child`. `install_child_signal_forwarder` (agent_registry_root.rs about 1056) catches SIGINT and SIGTERM only, so SIGHUP ends the launcher with its default action. `exit_step::run` (agent_launch.rs about 7471), which protects the commit, is installed only after the child has ended. It is reached only for a native Codex implementer with a spec (`native_post_exit_spec`).
+
+    NOT PROVED YET: nobody has reproduced it, and this reading does not show whether Codex itself ends on the hangup. The lane starts with a test on a real pseudo-terminal with a fake codex: close the terminal while it runs, and show that the seat stays uncommitted on main. If that test is green on main, the lane stops and reports.
+
+    PROPOSAL. Only where `native_post_exit_spec` returns a spec:
+    1. Install a `Forwarding` guard BEFORE the child is spawned and keep it until `exit_step::run` has taken over, so there is no moment at which SIGHUP has its default action. `Forwarding` already leaves an ignored SIGHUP alone (nohup, acceptance 3), and a caught signal returns to its default in the child at exec.
+    2. SIGHUP while the child runs: redirect the launcher's stdout and stderr to /dev/null if they were the terminal (exit_step's `drain` does this already; a print to a closed terminal would otherwise panic), pass SIGHUP to the child, after 10 s SIGTERM, after 10 s more SIGKILL. Signal only the child this launcher spawned and has not yet reaped, so a reused process ID is never hit. SIGINT and SIGTERM stay with today's forwarder.
+    3. The normal path follows: registry entry ended, then the same commit step. `exit_step::run` gets the signals already seen as its starting point, so it knows that SIGHUP came, keeps its 300 s limit, and at the end raises SIGHUP. The launcher then ends as it would have. The status is not a success, so the commit gets `(Refs SPEC)`, as today.
+    4. `--rotate`: after a SIGHUP no next generation starts.
+
+    RISK. Everything that ends the launcher today by closing the terminal now takes up to 20 s plus the commit. I accept that for this one kind of session; no other launch changes.
+
+    OUT OF SCOPE. Claude and agy sessions (no commit step), contained launches, the registry.
+
+    TESTS. The pseudo-terminal test above, then green; child ignores SIGHUP: ended after the limits, work committed, no process left; SIGHUP ignored at the start: launcher and child run on; SIGHUP between the child's end and the step; rotation starts nothing after it; SIGINT as today. MUST-FAIL: installing the guard after the spawn, and dropping it before the step.
+
+    FILES: agent_launch.rs, exit_step.rs, forwarded_signals.rs, one test file. SIZE: 70 to 90 lines of code plus 110 of tests, at most 200. Clean review, because it kills processes.
+
+    QUESTION FOR THE ADVISOR: sign this, or wait until somebody has seen the loss? I recommend signing, with the reproduction as a stop condition, because closing a terminal is ordinary use and the cost of a miss is unsaved work. Low order.
+  created_at: 2026-12-10T22:32:14.426846915Z
+  modified_at: 2026-12-10T22:32:14.426846915Z
+  session_id: 01a26211-b0db-7d63-8239-d5e2816a8c75
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
