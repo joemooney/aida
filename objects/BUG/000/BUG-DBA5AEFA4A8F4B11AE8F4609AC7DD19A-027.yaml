@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T15:49:33.710838277Z
-modified_at: 2026-12-10T22:05:31.674706944Z
+modified_at: 2026-12-10T22:42:25.584422671Z
 req_type: Bug
 comments:
 - id: 01a261fd-7b63-77c0-98c8-f13c34e757bb
@@ -23,6 +23,13 @@ comments:
   modified_at: 2026-12-10T22:05:31.674706944Z
   session_id: 01a261f4-2efe-7643-93c9-11438751acb0
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2621f-43ae-7cc3-b514-a87ff422bfaa
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 15:46 MST): REJECTED. It needs three rare events at once (early server exit, failed stop, reused PID within seconds), nobody has seen it, and it is in the lane''s own job script. Reopen with an observed case.'
+  created_at: 2026-12-10T22:42:25.584422671Z
+  modified_at: 2026-12-10T22:42:25.584422671Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2579f-a27f-7033-b6d3-131be8286529
   author: joe
