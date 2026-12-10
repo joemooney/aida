@@ -19,7 +19,8 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('ci_shards', ROOT / 'scripts/ci-test-shards.py')
 shards = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(shards)
+with patch.object(sys, 'path', [str(ROOT / 'scripts'), *sys.path]):
+    spec.loader.exec_module(shards)
 spec = importlib.util.spec_from_file_location('ci_gates', ROOT / 'scripts/check-ci-gates.py')
 gates = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gates)

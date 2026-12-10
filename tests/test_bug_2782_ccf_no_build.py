@@ -20,7 +20,8 @@ CARGO_STEP = re.compile(r'\bcargo\s+(?:\+\S+\s+)?(?:build|test|check|nextest|run
 def load(name, relative):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    with mock.patch.object(sys, 'path', [str(Path(spec.origin).parent), *sys.path]):
+        spec.loader.exec_module(module)
     return module
 
 
