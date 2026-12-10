@@ -19,18 +19,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T23:47:21.693520056Z
-modified_at: 2026-12-10T10:19:23.266237954Z
+modified_at: 2026-12-10T10:27:48.063709558Z
 req_type: Story
 tags:
 - area:review-workbench
 - deferred-comment:finding-hash:22986dcb
 - deferred-comment:finding-hash:26996058
+- deferred-comment:finding-hash:71456da4
 - deferred-comment:finding-hash:738157c8
 - deferred-comment:finding-hash:789e0d12
 - deferred-comment:finding-hash:84484c2c
+- deferred-comment:finding-hash:8b76e7c1
 - deferred-comment:finding-hash:b61a129b
 - deferred-comment:finding-hash:bb4f043a
+- deferred-comment:finding-hash:e9786c85
 - deferred-comment:finding-hash:f1b4a989
+- deferred-comment:finding-hash:fa4a2d87
 - track:integration
 relationships:
 - rel_type:
@@ -228,6 +232,54 @@ comments:
   modified_at: 2026-12-10T10:19:23.266237954Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a25f7e-af59-77c3-8774-f6f14b59618e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71456da4
+
+    from-review:PR-5634
+    Reviewed sha: 6e38f9589bd1cb937d6498fc49950003549ed66d
+
+    Deferred follow-up for STORY-3673.AC1 / bb4f043a. AC1 requires a “human line-comments count.” In aida-cli-lib/src/review_workbench.html:3326–3343, :3345–3375 and :3808–3812, leave the initial comments GET pending while the PR and a file diff load, then save a comment and let the POST fail. The POST advances the shared sequence, the valid GET is discarded, and All Files keeps showing Loading after both settle. After a forced GET over previously loaded data a failed POST can instead expose stale counts as current. The count should settle from the still-valid GET or a replacement read. Pinned main 29198a71807 also discards that GET, so it cannot supply the initial count either. Add coverage for GET overlap with a failed save.
+  created_at: 2026-12-10T10:27:47.673760773Z
+  modified_at: 2026-12-10T10:27:47.673760773Z
+  session_id: 01a25f7ca884
+- id: 01a25f7e-afda-7181-8d03-19797e8ee1af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b76e7c1
+
+    from-review:PR-5634
+    Reviewed sha: 6e38f9589bd1cb937d6498fc49950003549ed66d
+
+    Deferred follow-up for STORY-3673.AC1 / bb4f043a. AC1 requires a “human line-comments count.” With an existing sidecar and unreadable report parent, aida-cli-lib/src/review_line_comments.rs:174–175 returns an empty default and review_ui.rs:1726–1737 serves an empty list without a warning. review_workbench.html:3663 and :3702 display that result as zero for each row and the total, although the count is unverified. The GET at :3335 similarly normalizes a missing comments array to empty. Pinned main 29198a71807 has the same unavailable count and omits its badges. Preserve unknown versus readable absence across the API and UI, retain confinement refusals, and test both cases.
+  created_at: 2026-12-10T10:27:47.802696453Z
+  modified_at: 2026-12-10T10:27:47.802696453Z
+  session_id: 01a25f7ca884
+- id: 01a25f7e-b05d-72f0-a7df-04d28285d1d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9786c85
+
+    from-review:PR-5634
+    Reviewed sha: 6e38f9589bd1cb937d6498fc49950003549ed66d
+
+    Deferred test follow-up for STORY-3673.AC3. tests/test_story_home935_pr_files_table.py:105–111 searches HOTSPOT while With Findings is active. Search alone leaves the same row, and the churn checks can match the body even if the header or footer is wrong. Use a search matching both a findings row and a clean row, toggle the filter, and assert the header and footer counts and churn separately.
+  created_at: 2026-12-10T10:27:47.933317769Z
+  modified_at: 2026-12-10T10:27:47.933317769Z
+  session_id: 01a25f7ca884
+- id: 01a25f7e-b0df-7b71-bbb5-b1ad407003ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa4a2d87
+
+    from-review:PR-5634
+    Reviewed sha: 6e38f9589bd1cb937d6498fc49950003549ed66d
+
+    Deferred trace follow-up for STORY-3673. tests/test_story_home935_pr_files_table.py:78–227 has story-level trace markers. Attach criterion-qualified markers to the count, sort, filtered totals and row/path fixtures so AIDA can attribute the evidence to AC1 through AC4.
+  created_at: 2026-12-10T10:27:48.063705947Z
+  modified_at: 2026-12-10T10:27:48.063705947Z
+  session_id: 01a25f7ca884
 history:
 - id: 01a252e8-3ada-7840-9505-5c4bed7bd789
   author: joe
