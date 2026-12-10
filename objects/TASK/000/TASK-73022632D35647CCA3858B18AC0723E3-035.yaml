@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-11-28T00:43:41.803633979Z
+modified_at: 2026-12-10T19:49:28.841796158Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -72,6 +72,13 @@ comments:
   content: 'ESCALATE ruling (advisor aida-d3 2026-11-27 17:58; applied by product-15): DESIGN. Keep open as NEEDS SKETCH; no lane until a sketch is signed.'
   created_at: 2026-11-28T00:43:41.803633979Z
   modified_at: 2026-11-28T00:43:41.803633979Z
+- id: 01a26180-ed7c-73e1-b9d1-85681bde95f5
+  author: joe
+  content: 'TRIAGE 2026-12-10 (product): still needed on main. BLOCKER: advisor signoff on the comment-2 sketch (branch @289cc394) or a revised one (ESCALATE ruling 11-27); then a <=200-line strict slice.'
+  created_at: 2026-12-10T19:49:28.841796158Z
+  modified_at: 2026-12-10T19:49:28.841796158Z
+  session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
