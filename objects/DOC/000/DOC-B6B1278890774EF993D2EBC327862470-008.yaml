@@ -593,7 +593,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T13:34:51.204327231Z
+modified_at: 2026-12-10T13:36:52.711271792Z
 req_type: Doc
 tags:
 - benchmark
@@ -713,6 +713,13 @@ comments:
   created_at: 2026-12-10T13:34:51.484092496Z
   modified_at: 2026-12-10T13:34:51.484092496Z
   session_id: 01a260272fd6
+- id: 01a2602b-ccae-7e30-a8a1-3f116090083d
+  author: joe
+  content: 'ADVISOR RULING 2026-12-10 06:50 MST (PR #5646 CR at 27c8e1017bb, 12-06 fast-landing rules): ONE fix round, integration seat. Blocking: 807f1108 (judge model id gpt-6.1-terra-aws is a wrong fact and a work-environment residue; use gpt-6.2-sol and state the judge must match the baseline) and 5eac6e05 (contradictory PR counts; reconcile to one set). In the same round, cheap and doc-only: c36faa88 (list the exact provenance.json keys) and 9bbbd525 (say where run_exp_v2.py and the roster json come from, or mark them as reference-machine-only). After that round it lands on an approving delta review; no second round.'
+  created_at: 2026-12-10T13:36:52.711271792Z
+  modified_at: 2026-12-10T13:36:52.711271792Z
+  session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a25c54-1744-7ed3-ab23-6a6503d80622
   author: joe
