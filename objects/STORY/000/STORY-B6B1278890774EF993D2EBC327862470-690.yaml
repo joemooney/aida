@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T16:35:54.395394278Z
-modified_at: 2026-12-10T11:01:20.297591007Z
+modified_at: 2026-12-10T11:20:33.283462172Z
 req_type: Story
 tags:
 - batch:shift-20261126-0733
@@ -400,6 +400,13 @@ comments:
   created_at: 2026-12-10T11:01:20.297587874Z
   modified_at: 2026-12-10T11:01:20.297587874Z
   session_id: 01a25f719d23
+- id: 01a25fae-fdc4-7b02-b38d-119a1a6ea326
+  author: joe
+  content: 'ADVISOR 2026-12-10 04:20 MST: the 04:05 fresh review of #5633 @73bdd0bcf97 never started. Stale reviewer worktree aida-pr-5633 (branch pr-5633 at the pre-rework head 16f187302088, clean, nothing unpublished) held the branch, so pickup refused with ''recorded review head is not covered''. I backed up the head as refs/backup/pr-5633-r0, removed the worktree and relaunched; the Claude reviewer is live since 04:19:44. The integration seat merges if the review is clean.'
+  created_at: 2026-12-10T11:20:33.283462172Z
+  modified_at: 2026-12-10T11:20:33.283462172Z
+  session_id: 01a25fa3-7ae8-7f41-b586-c5aaf4b18a30
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-a8a4-7ca2-bd96-9443fc5daf0f
   author: joe
