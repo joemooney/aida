@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-10T19:28:07.299094004Z
+modified_at: 2026-12-10T19:47:50.055680577Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -548,6 +548,19 @@ comments:
   modified_at: 2026-12-10T19:28:07.299094004Z
   session_id: 01a260cd-0dea-7283-806e-0a9d7a0ee07b
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2617f-6aa7-73c1-ba7e-dd9b20d85e62
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a507fd7a389 (PR 5667, fix round r1: F1-F4 only).
+    Acceptance evidence: F1 fold::publish stages the lease bytes, checks the presented grant is the admitted ID, then renames under gate::seat_authority::with_live_grant_locked (grant-record lock; refuses revoked/expired/wrong-seat; act never runs); refusal removes the staging file. Tests: task_3870_fold_needs_the_same_advisor_grant_at_the_lease_write (revoke after staging => no lease, no staging file) and the gate unit test task_3870_with_live_grant_locked_refuses_a_revoked_grant_without_acting. F2 real queue-work entry points: existing-session re-entry, a queue entry routed to another scope, explicit --resume, picked resume (picker stood in for by a test hook in work.rs). F3 replaced advisor grant refused + successful dispatch pickup. F4 pinned pre-change SessionLease reads real emitted TOML; typed rewrite drops only folded.
+    Mutants (two batches of three independent mutations, restored exactly, tree == commit): batch A (drop locked revalidation; drop re-entry guard; drop picked-resume arm) => exactly those 3 tests red; batch B (drop same-ID compare; drop take_for scope guard; drop explicit --resume arm) => those tests red (+ the direct take_for unit test).
+    Probes: revocation racing the presented-ID check is caught under the lock (presented Revoked/Expired of the same ID defers to the locked check; every other rejection refuses). No fail-open: absent grant, unreadable record, bad handle all refuse. Replaced-grant message discloses only 8-char prefixes.
+    Residual risks: deferred review findings 2,3,4,5,9,10 (per brief). Observed live: a refused --no-launch fold pickup leaves its fresh branch, so a retry hits branch occupancy (finding 2) — the dispatch success test uses its own project for that reason. with_live_grant_locked is 42 lines incl. docs (ruling said ~40). Local bug_2385 process fixtures fail only because the lane has no built CLI binary.
+  created_at: 2026-12-10T19:47:50.055680577Z
+  modified_at: 2026-12-10T19:47:50.055680577Z
+  session_id: 01a2614af653
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
