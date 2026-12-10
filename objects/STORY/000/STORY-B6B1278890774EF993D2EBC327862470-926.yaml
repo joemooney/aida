@@ -56,6 +56,7 @@ req_type: Story
 tags:
 - deferred-comment:finding-hash:07409908
 - deferred-comment:finding-hash:136b1f87
+- deferred-comment:finding-hash:21e449c3
 - deferred-comment:finding-hash:284f7842
 - deferred-comment:finding-hash:291a1254
 - deferred-comment:finding-hash:378e28bd
@@ -63,10 +64,12 @@ tags:
 - deferred-comment:finding-hash:56cbad16
 - deferred-comment:finding-hash:6d85befb
 - deferred-comment:finding-hash:74f09138
+- deferred-comment:finding-hash:7d6538ab
 - deferred-comment:finding-hash:80773ebb
 - deferred-comment:finding-hash:8c97f8ee
 - deferred-comment:finding-hash:8d8f0b09
 - deferred-comment:finding-hash:9e5c61d8
+- deferred-comment:finding-hash:aade9033
 - deferred-comment:finding-hash:ae9087f0
 - deferred-comment:finding-hash:b4ee4eb6
 - deferred-comment:finding-hash:bfccd3f4
@@ -77,6 +80,7 @@ tags:
 - deferred-comment:finding-hash:e61d4e98
 - deferred-comment:finding-hash:e7db14fa
 - deferred-comment:finding-hash:f24a72d5
+- deferred-comment:finding-hash:f280786c
 - deferred-comment:finding-hash:f833af20
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -944,6 +948,54 @@ comments:
   modified_at: 2026-12-10T04:03:47.834774192Z
   session_id: 01a25dca51b8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25e2b-e36d-7992-9b1b-bf63846b1403
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d6538ab
+
+    from-review:PR-5620
+    Reviewed sha: b50c3dcc104c5cebdea40fd1efa8c7130c7d6a6e
+
+    The new third check leaves the actual destination mutable. The criterion says “The push goes to the checked URL, not to a remote name.” aida-cli-lib/src/intent_intake.rs:1315 checks the routes in the parent and discards the resolved URLs. The publish child then runs aida-cli-lib/src/store_push_pull.rs:719–748, which resolves origin or named hubs again. A route change after the parent check can send the post-receipt publication to a URL the check never approved. Bind the actual push to the verified destination and its route policy. Pinned main already had a by-name resolution window, so this is the remaining claimed acceptance gap in the new publication path.
+  created_at: 2026-12-10T04:17:44.301269643Z
+  modified_at: 2026-12-10T04:17:44.301269643Z
+  session_id: 01a25e288f4f
+- id: 01a25e2b-e3eb-7d41-ae73-36a9bd3fefbb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f280786c
+
+    from-review:PR-5620
+    Reviewed sha: b50c3dcc104c5cebdea40fd1efa8c7130c7d6a6e
+
+    The store’s write child can still push before the receipt. The PR says the writer keeps its store commit local and publishes the store only after the receipt. Deferral at aida-cli-lib/src/store_push_pull.rs:708 covers the per-write tail only. A marked inbox create that hits ID-block auto-claim takes requirements_cli.rs:3292 to db_block.rs:1160, which pushes the store ref directly before the receipt exists. This path also existed on pinned main. Define and enforce the claimed ordering for that internal create path without dispensing globally allocated IDs before the required remote claim is confirmed. Cover the block-refill topology.
+  created_at: 2026-12-10T04:17:44.427683939Z
+  modified_at: 2026-12-10T04:17:44.427683939Z
+  session_id: 01a25e288f4f
+- id: 01a25e2b-e46b-71d1-a2c9-b34865419bad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21e449c3
+
+    from-review:PR-5620
+    Reviewed sha: b50c3dcc104c5cebdea40fd1efa8c7130c7d6a6e
+
+    The flag is retained by the contained Git builder. aida-core/src/git_ops.rs:169 returns contained_seat_git_command before the new env removal at line 194. The separate builder at line 306 starts from inherited environment, contrary to F3’s claim that grandchildren have the flag stripped. The added test in launch_policy.rs covers normal host Git and the background helper only. Strip the flag in every Git builder that can execute and verify the contained route.
+  created_at: 2026-12-10T04:17:44.555297911Z
+  modified_at: 2026-12-10T04:17:44.555297911Z
+  session_id: 01a25e288f4f
+- id: 01a25e2b-e4e9-73e0-9bfb-a091424082a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aade9033
+
+    from-review:PR-5620
+    Reviewed sha: b50c3dcc104c5cebdea40fd1efa8c7130c7d6a6e
+
+    A per-write publication can be silently cleared after a mode change. The PR promises a failed push leaves a retryable v3 journal. If the first push fails and auto_push is then changed to manual, aida-cli-lib/src/store_push_pull.rs:1003 returns success without publishing. intent_intake.rs:1517 removes the journal and reports success, and restoring per-write gives later retries no publication record. Record whether the original operation owed a push, and retain it on a policy change unless the operator explicitly acknowledges abandoning it. Fresh writes made in manual mode can still complete with a receipt alone.
+  created_at: 2026-12-10T04:17:44.681977348Z
+  modified_at: 2026-12-10T04:17:44.681977348Z
+  session_id: 01a25e288f4f
 - id: 01a25e2c-7442-7b03-8df3-a67867ce13f3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3586-a1v5-publish-after-receipt` at head `b50c3dcc104c5cebdea40fd1efa8c7130c7d6a6e`.'
