@@ -15,11 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T18:48:30.865092399Z
-modified_at: 2026-12-10T21:17:41.740528190Z
+modified_at: 2026-12-10T21:26:16.046411280Z
 req_type: Bug
 tags:
 - ci
 - deferred-comment:finding-hash:2f7236fd
+- deferred-comment:finding-hash:988bf512
 - track:integration
 relationships:
 - rel_type:
@@ -110,6 +111,18 @@ comments:
   created_at: 2026-12-10T20:56:27.294661850Z
   modified_at: 2026-12-10T20:56:27.294661850Z
   session_id: 01a261bbcf98
+- id: 01a261d9-88ee-7e61-8cc3-8390a2beebc4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:988bf512
+
+    from-review:BUG-2916
+    Reviewed sha: de8aa36321ffff191590a327de6f8b13bce75e68
+
+    The lint that keeps network timeouts on apt calls no longer covers the installs. tests/test_self_hosted_runner.py test_every_apt_call_sets_fetch_timeouts checks only ci.yml lines containing apt-get, which after this PR is just the autoclean line. The Acquire::Retries and http/https Timeout options now live in scripts/ci/apt-install.sh:13 and no test checks their names or values (the ripgrep fixture only shifts past six arguments). The options are present today. Fix: assert the three options in the helper's recorded apt-get arguments.
+  created_at: 2026-12-10T21:26:16.046402717Z
+  modified_at: 2026-12-10T21:26:16.046402717Z
+  session_id: 01a261d77d38
 history:
 - id: 01a26149-8634-7961-9d5e-f93e6032a0fc
   author: joe
