@@ -24,11 +24,12 @@ use std::time::{Duration, Instant};
 /// The runner was killed at its deadline; typed so callers never match text.
 // trace:STORY-3202 | ai:claude
 #[derive(Debug)]
-pub(crate) struct DeadlineExceeded(pub u64);
+pub(crate) struct DeadlineExceeded(pub Duration);
 
 impl std::fmt::Display for DeadlineExceeded {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "review runner exceeded its {}s deadline", self.0)
+        // Keeps fractions, so a 200 ms allowance reads "200ms". trace:BUG-2904 | ai:claude
+        write!(f, "review runner exceeded its {:?} deadline", self.0)
     }
 }
 
@@ -674,6 +675,14 @@ impl RunnerCall<'_> {
     /// 64 KiB); a runner that exits before reading a smaller prompt fails only
     /// on its own exit status or output.
     pub(crate) fn run(&self, prompt: &str) -> Result<String> {
+        self.run_until(prompt, None)
+    }
+
+    /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
+    /// result then: the countdown starts before preparation, not after it.
+    // trace:BUG-2904 | ai:claude
+    pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
+        let expired = || cutoff.is_some_and(|end| Instant::now() >= end);
         let program = self.program()?;
         let vendor = self.vendor();
         let workdir = tempfile::tempdir()?;
@@ -775,6 +784,9 @@ impl RunnerCall<'_> {
             }
             argv
         }));
+        if expired() {
+            return Err(DeadlineExceeded(self.deadline).into());
+        }
         let mut child = cmd
             .spawn()
             .with_context(|| format!("spawn {}", program.display()))?;
@@ -817,6 +829,7 @@ impl RunnerCall<'_> {
             stdin.write_all(body.as_bytes())
         });
         let deadline = Instant::now() + self.deadline;
+        let deadline = cutoff.map_or(deadline, |end| end.min(deadline));
         let finished = loop {
             // Peek without reaping, so the group id cannot be reused before the kill.
             // SAFETY: waitid writes only into `info`; WNOWAIT leaves the child unreaped.
@@ -834,6 +847,7 @@ impl RunnerCall<'_> {
             }
             std::thread::sleep(Duration::from_millis(20));
         };
+        let finished = finished && !expired();
         // Kill the whole group: stragglers would hold the pipes open.
         // SAFETY: kill(2) on the runner's own, still unreaped, process group.
         unsafe { libc::kill(-group, libc::SIGKILL) };
@@ -883,7 +897,7 @@ impl RunnerCall<'_> {
             "review runner output exceeded its cap ({out_cap} bytes stdout, {err_cap} stderr)"
         );
         if !finished {
-            return Err(DeadlineExceeded(self.deadline.as_secs()).into());
+            return Err(DeadlineExceeded(self.deadline).into());
         }
         // trace:STORY-3202 | ai:claude
         // A signed-out claude says so on stdout, with stderr empty; stdout is
@@ -943,8 +957,16 @@ impl RunnerCall<'_> {
     /// the exact executable path passed to `spawn` (TASK-3972 AC2).
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn run_with_program(&self, prompt: &str) -> Result<(String, PathBuf)> {
+        self.run_with_program_until(prompt, None)
+    }
+
+    pub(crate) fn run_with_program_until(
+        &self,
+        prompt: &str,
+        cutoff: Option<Instant>,
+    ) -> Result<(String, PathBuf)> {
         LAST_EXECUTED_PROGRAM.with(|slot| *slot.borrow_mut() = None);
-        let out = self.run(prompt)?;
+        let out = self.run_until(prompt, cutoff)?;
         let program = LAST_EXECUTED_PROGRAM
             .with(|slot| slot.borrow_mut().take())
             .context("executed runner program path was not recorded")?;
