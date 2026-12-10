@@ -629,6 +629,13 @@ comments:
   modified_at: 2026-12-10T05:51:11.910732079Z
   session_id: 01a25e3d93c5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25e82-ad72-7021-a0e7-0e186510434e
+  author: joe
+  content: 'INTEGRATION SEAT 2026-12-09 22:55 MST: S1b-1 published as #5626 @d5a37ff6c77 against integration (lane still finishing). It has items 1, 2 and 4: 229 changed lines, 29 over the cap. Item 3 (bind roots) was deferred for size and is fully coded; the lane''s patch with item 3 is saved at dell1:/var/tmp/int-2841/TASK-3793-S1b1-full-with-bind-roots.patch and /home/joe/ai/aida/.aida/tmp/ (sha256 75cc93e2a751). The lane cannot unshare (EPERM), so the real-bind run on dell1 belongs to the item-3 slice (S1b-1b), not #5626. Proposal: #5626 gets its clean independent review now; S1b-1b = item 3 from the saved patch, then the dell1 bind run, then S1b-2 wiring.'
+  created_at: 2026-12-10T05:52:31.916784079Z
+  modified_at: 2026-12-10T05:52:31.916784079Z
+  session_id: 01a25de6-d25c-7bb2-b967-4f34c529218e
+  harness_version: 2.1.341 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
