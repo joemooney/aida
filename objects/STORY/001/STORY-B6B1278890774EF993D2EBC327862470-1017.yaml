@@ -1,5 +1,6 @@
 id: 01a25f99-c5cd-78b1-b6e1-c42a9a324f94
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1017
+agreed_id: STORY-3890
 title: 'Review PR-5637: [AI:claude] fix(session): a lease holder records its new branch with aida session sync-branch (Refs BUG-2912)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2912-sync-branch`.
@@ -35,6 +36,12 @@ history:
 - id: 01a25f9a-313f-75c0-b3b1-c5219b0dc41f
   author: joe
   timestamp: 2026-12-10T10:57:50.399148813Z
+  changes: []
+- id: 01a25fa2-ab49-79c0-813d-fb365913af07
+  author: joe
+  timestamp: 2026-12-10T11:07:05.929620661Z
+  session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
+  harness_version: 2.1.341 (Claude Code)
   changes: []
 filed_at:
   code_sha: 29198a71807c731ec233a2136b23bfae2d5ffbe3
