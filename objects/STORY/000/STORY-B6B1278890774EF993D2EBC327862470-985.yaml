@@ -28,13 +28,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-10T21:20:43.717930939Z
+modified_at: 2026-12-10T21:54:55.757518282Z
 req_type: Story
 tags:
 - agent-new
+- deferred-comment:finding-hash:14da5cea
 - deferred-comment:finding-hash:348836a1
 - deferred-comment:finding-hash:57d1e2fc
+- deferred-comment:finding-hash:75ca0a28
 - deferred-comment:finding-hash:82499bd9
+- deferred-comment:finding-hash:a4fadeb8
 - deferred-comment:finding-hash:cd5beeee
 - deferred-comment:finding-hash:e42fddc8
 - deferred-comment:finding-hash:ff043156
@@ -394,6 +397,42 @@ comments:
   modified_at: 2026-12-10T20:34:58.689453891Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
+- id: 01a261f3-c546-78f2-95e7-b2612d98a0ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14da5cea
+
+    from-review:PR-5670
+    Reviewed sha: da8876967406c1045d01acc29f8c1e8906e3828e
+
+    STORY-3801 AC6 ('Before the start, one line shows the full command for the same choice, so that it can be repeated without questions'): the repeat line is still invalid for the bare `aida agent` alias. ask_open_questions (aida-cli-lib/src/agent_launch.rs:1245-1272) builds it from std::env::args(), which is the argv before argv_rewrite::rewrite_agent_default_new inserts `new`, and appends --role before the vendor. repeat_command (aida-cli-lib/src/vendors/vendor_question.rs) finds no `agent new` pair, so it puts the vendor at the end. Input: `aida agent` at a terminal, pick codex, implementer, high. Expected: `aida agent new codex --effort high --role implementer`. Result by reading the code: `aida agent --role implementer codex --effort high`, which handle_agent_command refuses with 'place --role, --spec and --delegate-seat after the explicit vendor subcommand'. `aida agent --role implementer` with the vendor question fails the same way. The explicit `aida agent new` forms, including an implicitly resolved vendor, are correct at this head. This is the alias part of deferred finding ff043156 and does not exist on main. Build the line from the rewritten argv and test the alias.
+  created_at: 2026-12-10T21:54:55.430662650Z
+  modified_at: 2026-12-10T21:54:55.430662650Z
+  session_id: 01a261f1954b
+- id: 01a261f3-c5f0-7701-a2c8-1870131dd5d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4fadeb8
+
+    from-review:PR-5670
+    Reviewed sha: da8876967406c1045d01acc29f8c1e8906e3828e
+
+    Test gap in the launch question (not gate or authority code). vendor_question::configured_effort (picked role to seat to configured level) and launch_effort_levels (an effort already set by --extra-flag or default_flags, the stop at `--`, a vendor without an effort option) have no test; the decide_effort tests pass levels and the configured value in directly. The PTY test covers the unconfigured claude path only. The uncontained exclusion and Esc at the reasoning question, which must return before a lease or worktree exists, are untested too. This is the remaining part of deferred finding 348836a1.
+  created_at: 2026-12-10T21:54:55.600917092Z
+  modified_at: 2026-12-10T21:54:55.600917092Z
+  session_id: 01a261f1954b
+- id: 01a261f3-c68d-7ff3-9988-25dab672a56e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75ca0a28
+
+    from-review:PR-5670
+    Reviewed sha: da8876967406c1045d01acc29f8c1e8906e3828e
+
+    The PR description is out of date for this head. It says the level is asked whenever no --effort is given at a terminal, but effort_open also skips the question for --role, --model, --resume and --bg, as the advisor ruling of 2026-12-10 12:24 directs. So `aida agent new codex --role implementer` never asks, which narrows AC2 and AC4 as written. The description also names the removed with_effort helper, says the picked role cannot supply the default and is missing from the repeat line (both now work), and lists gates for the previous head 692ce8a. Update the description and record the narrowed AC2 on STORY-3801.
+  created_at: 2026-12-10T21:54:55.757514429Z
+  modified_at: 2026-12-10T21:54:55.757514429Z
+  session_id: 01a261f1954b
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
