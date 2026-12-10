@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-10T22:50:30.396105476Z
+modified_at: 2026-12-10T22:50:43.356950037Z
 req_type: Bug
 tags:
 - ci
@@ -63,6 +63,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2922-apt-helper-guard` at head `d4e985355bbdd5b9a206d9a5ae7f2f8bc62f35d4`.'
   created_at: 2026-12-10T22:50:00.501873188Z
   modified_at: 2026-12-10T22:50:00.501873188Z
+  session_id: 01a2621715b4
+- id: 01a26226-db1c-7c73-a3dd-0264ca011729
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2922-apt-helper-guard` at head `unavailable`.'
+  created_at: 2026-12-10T22:50:43.356944366Z
+  modified_at: 2026-12-10T22:50:43.356944366Z
   session_id: 01a2621715b4
 history:
 - id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
