@@ -26,8 +26,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T08:15:35.834664564Z
+modified_at: 2026-12-10T08:16:07.513613452Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a25f05-f1bb-7dd0-8c27-841f43635d79
+  created_at: 2026-12-10T08:16:07.513591746Z
+  created_by: dirtlab
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
   author: aida-auto-bump
@@ -361,6 +367,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a25f06-4534-7c72-ac84-736719bccae9
+  author: dirtlab
+  timestamp: 2026-12-10T08:16:16.180674151Z
+  session_id: 01a25ee5cd3a
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
