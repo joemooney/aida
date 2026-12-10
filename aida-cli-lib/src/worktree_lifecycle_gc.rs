@@ -19,6 +19,10 @@ struct Candidate {
     /// `worktree`, `seat-clone`, `lane-overlay` or `seat-target`.
     // trace:BUG-2587 | ai:claude
     kind: &'static str,
+    /// A kept merge-only seat: its unpushed automatic merge and source parent.
+    // trace:BUG-2868 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    merge: Option<[String; 2]>,
     #[serde(skip)]
     identity: Option<(u64, u64)>,
 }
@@ -416,6 +420,7 @@ fn inspect_full(
         reason: String::new(),
         removed: false,
         kind: if is_clone { "seat-clone" } else { "worktree" },
+        merge: None,
         identity: None,
     };
     let result = (|| -> Result<()> {
@@ -506,16 +511,23 @@ fn inspect_full(
                     bail!("seat inspection refused: {why}")
                 }
             }
+            let branch = branch.as_deref().unwrap_or_default();
+            let missing = crate::seat_clone::origin_missing_commits(main, path, branch)?;
+            if missing == 1 {
+                let merge = merge_candidate(main, path, branch, row.head.as_deref());
+                row.merge = Some(merge.context("seat clone has commits missing from origin")?);
+            }
             anyhow::ensure!(
-                crate::seat_clone::origin_missing_commits(
-                    main,
-                    path,
-                    branch.as_deref().unwrap_or_default()
-                )? == 0,
+                missing == 0 || row.merge.is_some(),
                 "seat clone has commits missing from origin"
             );
         }
-        let head = row.head.as_deref().context("missing HEAD")?;
+        // A merge-only seat's PR is proven at the merge's source parent.
+        // trace:BUG-2868 | ai:claude
+        let head = match &row.merge {
+            Some([_, source]) => source.as_str(),
+            None => row.head.as_deref().context("missing HEAD")?,
+        };
         // Linked ancestry needs no network. Squashes/closed PRs require the
         // forge's exact head, never just a reused branch name.
         let ancestor = !is_clone
@@ -546,6 +558,17 @@ fn inspect_full(
             );
         }
         aida_core::worktree_holders::check_worktree_removal(path)?;
+        if let Some([merge, source]) = &row.merge {
+            check_overlay_mounts(&test_proc::root(), path)?;
+            // Removal (lock, salvage, re-proof on the salvaged objects) is
+            // not enabled: the proven seat is reported and kept.
+            // trace:BUG-2868 | ai:claude
+            bail!(
+                "kept: merge-only GC not enabled; only the clean automatic merge is unpushed \
+                 (merge {merge}, source {source}){}; salvage none",
+                note_disagrees(main, path, merge)
+            );
+        }
         estimate_bytes(&mut row, bytes(path));
         row.reason = match (branch.is_some(), ancestor) {
             (true, true) => "branch merged into default branch",
@@ -567,6 +590,55 @@ fn inspect_full(
         }
     }
     row
+}
+
+/// The merge and source parent of a seat whose one commit origin lacks is a
+/// clean automatic merge: GitHub origin, the sandboxed proof against a fresh
+/// read of origin's branches, and the merge absent from main's objects.
+// trace:BUG-2868 | ai:claude
+fn merge_candidate(
+    main: &Path,
+    path: &Path,
+    branch: &str,
+    head: Option<&str>,
+) -> Result<[String; 2]> {
+    let url = git(main, &["config", "--get", "remote.origin.url"])?;
+    anyhow::ensure!(
+        url.starts_with("https://github.com/"),
+        "origin is not an https://github.com/ repository"
+    );
+    let heads = crate::seat_clone::fresh_origin_heads(main)?;
+    let (ids, missing) = crate::seat_clone::merge_only_proof(main, path, branch, &heads)
+        .context("the one unpushed commit is not a proven clean automatic merge")?;
+    let [merge, _, source, ..] = ids;
+    anyhow::ensure!(
+        missing == [merge.clone()] && head == Some(merge.as_str()),
+        "the merge is not the one commit origin lacks"
+    );
+    let local = git_output(main, &["cat-file", "-e", &merge])?;
+    anyhow::ensure!(
+        local.status.code() == Some(1) && local.stderr.is_empty(),
+        "the merge is in main's object store"
+    );
+    Ok([merge, source])
+}
+
+/// The session-end note is only a hint: a different recorded merge is reported.
+// trace:BUG-2868 | ai:claude
+fn note_disagrees(main: &Path, path: &Path, merge: &str) -> &'static str {
+    let note = path.file_name().map(|name| {
+        main.join(".aida/salvage")
+            .join(name)
+            .join("merge-only-note.toml")
+    });
+    let recorded = note
+        .and_then(|note| std::fs::read_to_string(note).ok())
+        .and_then(|body| toml::from_str::<toml::Table>(&body).ok())
+        .and_then(|note| note.get("merge")?.as_str().map(str::to_owned));
+    match recorded {
+        Some(recorded) if recorded != merge => "; note disagrees",
+        _ => "",
+    }
 }
 
 // Accounting is informational: incomplete walks must never veto safe cleanup.
@@ -1157,6 +1229,7 @@ fn scan_targets(
                 reason,
                 removed: false,
                 kind,
+                merge: None,
                 identity: Some(identity),
             };
             let budget = Instant::now() + Duration::from_secs(15);
@@ -1731,6 +1804,7 @@ mod tests {
                 eligible: true,
                 reason: String::new(),
                 removed: false,
+                merge: None,
                 kind: if component == "target/lane-overlay" {
                     LANE_OVERLAY
                 } else {
@@ -3127,6 +3201,152 @@ mod tests {
             "{}",
             row.reason
         );
+    }
+
+    /// A seat whose one unpushed commit is the clean automatic merge of
+    /// origin's main into its published branch, behind a GitHub origin URL.
+    // trace:BUG-2868 | ai:claude
+    fn merge_seat() -> (tempfile::TempDir, PathBuf, PathBuf, [String; 2]) {
+        let (tmp, main) = fixture();
+        let clone = main.parent().unwrap().join("aida-seat-project-merge");
+        crate::seat_clone::create(&main, &clone, "feature", "origin/main").unwrap();
+        git_ok(&clone, &["config", "user.email", "test@example.com"]);
+        git_ok(&clone, &["config", "user.name", "Test"]);
+        let source = commit(&clone, "work");
+        git_ok(&clone, &["push", "-q", "origin", "HEAD:refs/heads/feature"]);
+        commit(&main, "upstream");
+        git_ok(&main, &["push", "-q", "origin", "main"]);
+        git_ok(&clone, &["fetch", "-q", "origin"]);
+        git_ok(&clone, &["merge", "-q", "--no-edit", "origin/main"]);
+        let merge = git_ok(&clone, &["rev-parse", "HEAD"]);
+        github_origin(&main, "https://github.com/aida/fixture.git");
+        (tmp, main, clone, [merge, source])
+    }
+    fn github_origin(main: &Path, url: &str) {
+        let origin = main.parent().unwrap().join("origin.git");
+        let key = format!("url.{}.insteadOf", origin.display());
+        git_ok(main, &["config", "--add", &key, url]);
+        git_ok(main, &["remote", "set-url", "origin", url]);
+    }
+
+    fn note(main: &Path, clone: &Path, merge: &str) {
+        let dir = main.join(".aida/salvage").join(clone.file_name().unwrap());
+        std::fs::create_dir_all(&dir).unwrap();
+        let body = format!("merge = '{merge}'\n");
+        std::fs::write(dir.join("merge-only-note.toml"), body).unwrap();
+    }
+
+    #[test]
+    fn bug_2868_merge_only_seat_is_proven_reported_and_kept() {
+        // trace:BUG-2868 | ai:claude
+        let _writers = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        let not_github = "not an https://github.com/";
+        for (case, proven, expect) in [
+            (
+                "positive",
+                true,
+                "only the clean automatic merge is unpushed (merge ",
+            ),
+            (
+                "seat-local origin ref at the merge",
+                true,
+                "merge-only GC not enabled",
+            ),
+            ("note disagrees", true, "; note disagrees; salvage none"),
+            ("PR closed only at the merge", true, "PR is open"),
+            (
+                "amended merge, forged note",
+                false,
+                "not a proven clean automatic merge",
+            ),
+            ("SSH origin", false, not_github),
+            ("GitLab origin", false, not_github),
+            ("unparseable lease", false, "x.toml"),
+            ("two leases", false, "session lease still exists"),
+            (
+                "stale remote-tracking side commit",
+                false,
+                "missing from origin",
+            ),
+            ("detached at the merge", false, "detached"),
+            (".git/modules", false, "seat inspection refused"),
+            ("merge in main's objects", false, "in main's object store"),
+        ] {
+            let (_tmp, main, clone, ids) = merge_seat();
+            let c = clone.as_path();
+            match case {
+                "seat-local origin ref at the merge" => {
+                    git_ok(c, &["update-ref", "refs/remotes/origin/feature", &ids[0]]);
+                }
+                "note disagrees" => note(&main, c, &ids[1]),
+                "amended merge, forged note" => {
+                    std::fs::write(c.join("extra"), "conflict-free").unwrap();
+                    git_ok(c, &["add", "extra"]);
+                    git_ok(c, &["commit", "-q", "--amend", "--no-edit"]);
+                    note(&main, c, &git_ok(c, &["rev-parse", "HEAD"]));
+                }
+                "SSH origin" => github_origin(&main, "git@github.com:aida/fixture.git"),
+                "GitLab origin" => github_origin(&main, "https://gitlab.com/aida/fixture.git"),
+                "unparseable lease" => {
+                    let dir = aida_core::liveness::leases_dir(&main);
+                    std::fs::create_dir_all(&dir).unwrap();
+                    std::fs::write(dir.join("x.toml"), "not = = toml").unwrap();
+                }
+                "two leases" => {
+                    lease(&main, "first", c);
+                    lease(&main, "second", c);
+                }
+                "stale remote-tracking side commit" => {
+                    git_ok(c, &["checkout", "-qb", "side"]);
+                    git_ok(
+                        c,
+                        &["update-ref", "refs/remotes/origin/side", &commit(c, "s")],
+                    );
+                    git_ok(c, &["checkout", "-q", "feature"]);
+                    git_ok(c, &["branch", "-qD", "side"]);
+                }
+                "detached at the merge" => drop(git_ok(c, &["checkout", "-q", "--detach"])),
+                ".git/modules" => std::fs::create_dir_all(c.join(".git/modules/x")).unwrap(),
+                "merge in main's objects" => {
+                    let from = format!("HEAD:refs/aida/{}", ids[0]);
+                    git_ok(&main, &["fetch", "-q", c.to_str().unwrap(), &from]);
+                }
+                _ => {}
+            }
+            // The forge reports the PR closed at the source parent only.
+            let pr = &ids[usize::from(case != "PR closed only at the merge")];
+            let mut at = |_: &Path, _: &str, head: &str| Observed::Known(head == pr);
+            let row = inspect_with(&main, c, true, "origin/main", &mut at);
+            assert!(
+                !row.eligible && row.reason.contains(expect),
+                "{case}: {}",
+                row.reason
+            );
+            assert_eq!(
+                row.merge.as_ref() == Some(&ids),
+                proven,
+                "{case}: {}",
+                row.reason
+            );
+            if case == "positive" {
+                let named = format!("kept: merge-only GC not enabled; only the clean automatic merge is unpushed (merge {}, source {}); salvage none", ids[0], ids[1]);
+                assert_eq!(row.reason, named);
+                assert_eq!(
+                    serde_json::to_value(&row).unwrap()["merge"],
+                    serde_json::json!(ids)
+                );
+            }
+            // Removal stays refused, even when the boundary hook writes.
+            let mut write = |_: &Path, _: &str, _: &str| {
+                std::fs::write(c.join("late"), "late").unwrap();
+                Observed::Known(true)
+            };
+            assert!(remove_with(&main, &row, "origin/main", &[], &mut write).is_err());
+            assert!(
+                c.join("seed").is_file() && c.join(".git/HEAD").is_file(),
+                "{case}"
+            );
+        }
     }
 }
 
