@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-10T06:57:13.449475821Z
+modified_at: 2026-12-10T06:57:50.422597170Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -137,6 +137,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3625-chip-jumps` at head `33604a4b4090c177ef92f8efbc527ecdb1d9e900`.'
   created_at: 2026-12-10T06:57:13.449472550Z
   modified_at: 2026-12-10T06:57:13.449472550Z
+  session_id: 01a25e933571
+- id: 01a25ebe-7756-7e23-99ad-2959fc424233
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3625-chip-jumps` at head `unavailable`.'
+  created_at: 2026-12-10T06:57:50.422593098Z
+  modified_at: 2026-12-10T06:57:50.422593098Z
   session_id: 01a25e933571
 history:
 - id: 01a2502b-e4a0-7b20-9f47-48c1732d2ad5
