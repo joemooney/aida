@@ -10,6 +10,10 @@ feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
 modified_at: 2026-12-10T21:36:48.110531444Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3f9ef8e8
+- deferred-comment:finding-hash:47025aa4
+- deferred-comment:finding-hash:96692ff8
 comments:
 - id: 01a24c04-08ed-7f30-932a-430174b51842
   author: dirtlab
@@ -116,6 +120,42 @@ comments:
   modified_at: 2026-12-10T21:27:57.637282547Z
   session_id: 01a261a65d37
   harness_version: 2.1.337 (Claude Code)
+- id: 01a261e2-19b2-7423-9907-137be0582582
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47025aa4
+
+    from-review:PR-5683
+    Reviewed sha: 8e02ec43d4404a61e00604752fff910b0118e415
+
+    Required-live mode does not reach the keyctl check inside path-isolated tests when only AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE=1 is set. story_2326_spawn_reviewer_launch_plan_contains_or_refuses_stale_uncontained_plan (session/inline_tests.rs:3810) and story_2326_intake_clarify_keyring_refusal_and_grant_cleanup (tests/story_2326_launch_tests.rs:1680) call keyctl_present() after run_path_isolated_test(), so in the env_clear()ed child. aida-testkit's run_path_isolated_test_output_with_cwd forwards only AIDA_REQUIRE_BWRAP_LIVE. Title claim: 'fail in required-live mode'. Input: ENOSYS host with only the CODEX flag set. Expected: failure. Observed (by source reading): a SKIP line and a pass. CI always sets the BWRAP flag too, and on main cb3da0fa79e these tests skipped without any required mode, so this is not a regression. Follow-up: forward the CODEX flag beside the BWRAP flag in aida-testkit/src/test_env.rs.
+  created_at: 2026-12-10T21:35:37.394665725Z
+  modified_at: 2026-12-10T21:35:37.394665725Z
+  session_id: 01a261dfe83c
+- id: 01a261e2-1a44-7f60-a45b-77188cd3eb71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f9ef8e8
+
+    from-review:PR-5683
+    Reviewed sha: 8e02ec43d4404a61e00604752fff910b0118e415
+
+    The PR 5683 description is the body of PR 5667 (TASK-3870, fold list), including its tests, gates and an aida-fast-gate block for head a507fd7a389. It says nothing about BUG-2858, this head's gate results or the remainder (bug_045 in gate/ still skips whole). The body has not been edited since creation, so publication attached the wrong text. The repository's squash setting uses commit messages, so it does not enter main's history. Follow-up: replace the body with the evidence in BUG-2858's 2026-12-10 self-review comment, and check why the publication picked up another lane's body.
+  created_at: 2026-12-10T21:35:37.540239957Z
+  modified_at: 2026-12-10T21:35:37.540239957Z
+  session_id: 01a261dfe83c
+- id: 01a261e2-1adf-72b0-be8b-30e4be892bc4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96692ff8
+
+    from-review:PR-5683
+    Reviewed sha: 8e02ec43d4404a61e00604752fff910b0118e415
+
+    Tests that branch on keyctl_present() (both review_watch_service tests and the intake/clarify test) print 'SKIP <test>: keyctl unavailable (ENOSYS)' although they go on to run most of their assertions, so the line overstates what was skipped. Follow-up: use a distinct wording such as 'SKIP (key checks only) <test>'.
+  created_at: 2026-12-10T21:35:37.695440890Z
+  modified_at: 2026-12-10T21:35:37.695440890Z
+  session_id: 01a261dfe83c
 - id: 01a261e2-540c-7f02-9da0-d934e5656c90
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2858-visible-skip` at head `8e02ec43d4404a61e00604752fff910b0118e415`.'
