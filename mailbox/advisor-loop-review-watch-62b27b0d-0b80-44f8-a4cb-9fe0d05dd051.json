@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-review-watch-62b27b0d-0b80-44f8-a4cb-9fe0d05dd051",
+  "thread_id": "advisor-loop-review-watch-62b27b0d-0b80-44f8-a4cb-9fe0d05dd051",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796919372859,
+  "body": "review-watch failed 3 consecutive times. Last failure: base evidence refused: review-watch git fetch failed (exit status: 128). Inspect aida advisor loops status and train-status, and .aida/review-watch/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "review-watch: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
