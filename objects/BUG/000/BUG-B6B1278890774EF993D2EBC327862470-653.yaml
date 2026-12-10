@@ -15,12 +15,12 @@ description: |
   - [ ] The worktree GC test asserts the refusal on every host, with no condition around it.
   - [ ] The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
   - [ ] No non-test code changes.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-10T22:56:35.424466572Z
+modified_at: 2026-12-10T22:57:05.150546409Z
 req_type: Bug
 tags:
 - ci
@@ -33,6 +33,16 @@ comments:
   modified_at: 2026-12-10T22:56:35.424466572Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a2622c-ae7e-7212-a17e-18a2975d92b6
+  author: joe
+  timestamp: 2026-12-10T22:57:05.150538745Z
+  session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
