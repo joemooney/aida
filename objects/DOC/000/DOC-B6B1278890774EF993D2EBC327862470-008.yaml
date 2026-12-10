@@ -588,12 +588,12 @@ description: |
   - Challenger over-refutation of real High: <count>
   - Runner / JSON / timeout issue: <count>
   ```
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:40:49.897831329Z
-modified_at: 2026-12-10T11:45:18.952709393Z
+modified_at: 2026-12-10T13:09:48.367646164Z
 req_type: Doc
 tags:
 - benchmark
@@ -4249,6 +4249,13 @@ history:
       - Challenger over-refutation of real High: <count>
       - Runner / JSON / timeout issue: <count>
       ```
+- id: 01a26013-02cf-7792-9af5-1104fe08287a
+  author: aida-session-start
+  timestamp: 2026-12-10T13:09:48.367643814Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
   branch: main
