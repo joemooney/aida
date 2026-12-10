@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-10T21:49:40.720438481Z
+modified_at: 2026-12-10T21:56:54.867249725Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -452,6 +452,13 @@ comments:
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:49 MST): AGREED. AC1 (the title decides) is dropped; the title is text that the PR author writes, so it must not decide what an approval covers. New AC1: opening a PR whose title names a spec that its branch does not cover prints the warning before the PR exists. New AC2: the refusal names the requested spec, the claimed spec and the way out. Sketch signed, at most 100 lines, two PRs: (a) the warning, no gate/ code; (b) the message in gate/trailer_coverage.rs, text only, which Joe merges. (a) does not wait for (b).'
   created_at: 2026-12-10T21:49:40.720438481Z
   modified_at: 2026-12-10T21:49:40.720438481Z
+  session_id: 01a261e7-b650-70b3-abab-bde51b020411
+  harness_version: 2.1.341 (Claude Code)
+- id: 01a261f5-98b0-7f90-ad08-74c177ce90db
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:56 MST): brief-BUG-2826-a.md sha256 629ca8deb781, part (a) only. No gate/ change. Part (b), the message in gate/trailer_coverage.rs, stays a separate PR that Joe merges.'
+  created_at: 2026-12-10T21:56:54.867249725Z
+  modified_at: 2026-12-10T21:56:54.867249725Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 history:
