@@ -22,6 +22,7 @@ req_type: Bug
 tags:
 - area:review-engine
 - deferred-comment:finding-hash:0c015d7d
+- deferred-comment:finding-hash:12c5dfeb
 - deferred-comment:finding-hash:167ec257
 - deferred-comment:finding-hash:20ee8928
 - deferred-comment:finding-hash:283fd4ec
@@ -941,6 +942,18 @@ comments:
   modified_at: 2026-12-10T13:29:03.030453783Z
   session_id: 01a25fded237
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26027-dd60-79b2-8331-ecb609988e0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12c5dfeb
+
+    from-review:PR-5648
+    Reviewed sha: 3eaacbbe57eabdd1ce7fe73c03dbb09f26af86fe
+
+    BUG-2904 test gap (follow-up): launch/review_runner.rs run_until's in-flight cutoff paths have no test. Mutating `deadline = cutoff.map_or(deadline, |end| end.min(deadline))` back to the relative deadline, or dropping `let finished = finished && !expired();`, leaves all four bug2904 Challenger tests green: the cutoff test only reaches the pre-spawn refusal, and the 900 ms retry test never dispatches a second call. Scenario: a repair with fake-clock time left spawns, its real cutoff passes while the child runs or just as it exits; neither the kill at the cutoff nor the rejection of a late result is pinned. Add a fixture whose child sleeps past a near cutoff (expect kill + 'deadline' cause and unresolved rows) and one that exits just after it. Not gate/sandbox/authority code, so it follows the list as a non-blocking test-gap.
+  created_at: 2026-12-10T13:32:35.040957412Z
+  modified_at: 2026-12-10T13:32:35.040957412Z
+  session_id: 01a26025c063
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
