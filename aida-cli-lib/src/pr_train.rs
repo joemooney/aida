@@ -2617,6 +2617,27 @@ pub(crate) struct LiveChecks<'a> {
     pub released_member: Option<&'a Member>,
 }
 
+/// Who recorded the refusal a hold on `pr` stands on and what it asks for,
+/// appended to the hold's reason; empty for a hold without a verdict.
+// trace:TASK-3923 | ai:claude
+fn refusal_note(root: &Path, pr: u64) -> String {
+    let hold = crate::gate::merge_hold_core::read_hold_record(root, pr);
+    let Some(arming) = hold.and_then(|hold| hold.verdict_ref) else {
+        return String::new();
+    };
+    let head = arming.reviewed_sha.as_deref();
+    // A later verdict under the same key is not the one that armed the hold.
+    let ask =
+        crate::gate::review_verdict::read_recorded_verdict_for_change(root, &arming.key, pr, head)
+            .filter(|v| v.kind.requires_changes() && v.recorded_by == arming.recorded_by)
+            .and_then(|v| v.findings.into_iter().next().or(v.summary))
+            .unwrap_or_else(|| "see the recorded verdict".into());
+    let ask = ask.split_whitespace().collect::<Vec<_>>().join(" ");
+    let ask: String = ask.chars().take(300).collect();
+    let by = arming.recorded_by.as_deref().unwrap_or("an unnamed seat");
+    format!(", recorded by {by}: {ask}")
+}
+
 impl MemberChecks for LiveChecks<'_> {
     fn metadata(&mut self, pr: u64) -> std::result::Result<crate::forge::ChangeMetadata, String> {
         // Load the node labels before any check looks a spec up: `aida advisor
@@ -2682,6 +2703,7 @@ impl MemberChecks for LiveChecks<'_> {
     }
     fn hold_marker(&mut self, pr: u64) -> Option<String> {
         crate::gate::merge_hold_core::read_hold(self.main_worktree, pr)
+            .map(|reason| reason + &refusal_note(self.main_worktree, pr))
     }
     fn labels(
         &mut self,
