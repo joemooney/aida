@@ -1,0 +1,34 @@
+id: 01a264c7-05e0-79d1-bd65-7f5ae513de9e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-666
+agreed_id: BUG-2939
+title: A 3-minute GitHub outage ends a landing train's CI wait, and the next train starts CI from zero
+description: |
+  Seen 2026-12-11 03:55-04:00 MST, train 5754 (PRs 5749 and 5752). GitHub's GraphQL API answered 504 for about 3 minutes; REST kept working. The train's CI wait read `gh pr view 5754 --json headRefOid,baseRefName,state`, retried it 3 times within seconds, and ended the job: "train PR #5754 CI unavailable: ... members retained". The next `aida pr train` with the same two PRs did not resume the open train PR. It closed it ("Closed by a later aida pr train: its ownership record proves the train ended") and opened train 5756 with a new full CI run. Cost: about 20 minutes of landing time and a second full run.
+
+  Code: pr_train.rs, the TrainCiReadError branch of the CI wait returns TrainCiUnavailable after one failed wait_ci.
+
+  Not checked: whether the second job could have resumed the journal safely. In this case one CI job of 5754 was red too (a side effect of the same outage), so a new run was needed here anyway.
+
+  AC1. While the train waits for CI, a transient read failure (5xx, timeout, network) keeps the wait alive: it is retried with growing pauses for a bounded time (default 15 minutes, within the job's own time limit), and the transcript says so at most once a minute.
+  AC2. A definite answer (PR closed, head moved, CI red, permission refused) still ends the wait at once, as today. A transient failure never counts as green or as red.
+  AC3. When the bounded time is over, the train stops as today: members retained, train PR left open.
+  Tests with a fake forge and a fake clock. Merge decisions, admission and authority do not change.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T11:04:54.496358742Z
+modified_at: 2026-12-11T11:04:54.496358742Z
+req_type: Bug
+tags:
+- track:integration
+- train
+filed_at:
+  code_sha: aebea4b09057433be912db15720839847dd306b4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5d5c03353f4
+  vendor: claude
+  session: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
