@@ -14,12 +14,12 @@ description: |
   AC1. Each changed test passes with USER and AIDA_USER set to different values.
   AC2. The two forge fixtures assert that no ssh call went anywhere except the local clone.
   AC3. No non-test code changes.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-11T01:03:09.064196402Z
+modified_at: 2026-12-11T01:12:44.642135773Z
 req_type: Bug
 tags:
 - ci
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-11T01:03:09.064196402Z
   session_id: 01a2626ce614
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262a8-e162-73c3-9a38-2bd3bdc8875c
+  author: aida-publication-done
+  content: Implementer push 0573af7ffb49 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T01:12:44.642134868Z
+  modified_at: 2026-12-11T01:12:44.642134868Z
+  session_id: 01a2626ce614
 history:
 - id: 01a2622c-a2e4-7c90-a57c-24bd780d1420
   author: joe
@@ -107,6 +113,14 @@ history:
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262a8-e162-73c3-9a38-2bceb9d2c809
+  author: aida-publication-done
+  timestamp: 2026-12-11T01:12:44.642128834Z
+  session_id: 01a2626ce614
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
