@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T05:28:03.841682541Z
+modified_at: 2026-12-11T05:30:29.123534758Z
 req_type: Story
 tags:
 - area:review-engine
@@ -427,6 +427,13 @@ comments:
   created_at: 2026-12-11T05:28:03.841678697Z
   modified_at: 2026-12-11T05:28:03.841678697Z
   session_id: 01a26390665e
+- id: 01a26394-daa0-75b2-83a2-1e0cb91a47b6
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 22:50 MST) on PR 5725 at 99db9a7d4a5: approved, lands as (Refs STORY-3758). Its six findings do not block: main has no Cargo check today. But two of them give a false CONSISTENT, which breaks the rule that ''not checked'' must never look like ''consistent''. The NEXT slice (1c) therefore does these first, before anything new: (1) the root [workspace.dependencies] table is compared, or the result says that it was not checked; (2) an entry whose requirement cannot be read, and a workspace = true key that the root does not have, are counted and shown as skipped, and the result is then not a plain CONSISTENT; (3) the limits of 16 manifests per PR and 60 disagreements in total. With a test for each. The comparison with the member''s own [[package]] entry, the exclude prefix and the other test gaps come after that.'
+  created_at: 2026-12-11T05:30:29.123534758Z
+  modified_at: 2026-12-11T05:30:29.123534758Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
