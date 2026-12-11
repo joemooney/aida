@@ -38,6 +38,9 @@ pub(crate) mod review_tuning;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) mod review_work_item_cmd;
 pub(crate) mod spawn;
+// trace:STORY-3966 | ai:claude
+mod vendor_redact;
+pub(crate) mod vendor_run;
 
 pub(crate) use context::{LaunchContext, LaunchRefusal, LaunchRequest};
 pub(crate) use spawn::{assign_seat, spawn_agent, SeatDecision};
