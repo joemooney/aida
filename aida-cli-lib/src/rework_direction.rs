@@ -10,7 +10,8 @@
 //! to the newer findings. Before this, a lane re-ran the old
 //! verdict's work and skipped the merge-only brief. A rework PR that
 //! conflicts with main gets a "resolve conflicts first" task above
-//! everything else.
+//! everything else. A brief file delivered with the launch leads instead of
+//! any comment, whatever their dates (BUG-2918).
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 
 use crate::{forge::ChangeState, gate::ledger::ChangeKey};
@@ -525,6 +526,47 @@ pub(crate) struct PickupInputs<'a> {
     /// The PR head's failing CI tests (BUG-2380), when the spec is in rework.
     /// It sits on top of the base prompt, below the advisor leads.
     pub ci_failures: Option<&'a str>,
+    /// A brief file is delivered with this launch and leads the final prompt
+    /// (`brief::lead_with_pickup_briefs`), so no spec comment is binding.
+    pub brief_leads: bool,
+}
+
+/// The newest advisor comment and the review findings under a delivered brief
+/// file: dated background, whether older or newer than the brief.
+// trace:BUG-2918 | ai:claude
+fn brief_file_background(
+    direction: &AdvisorDirection<'_>,
+    findings: Option<&str>,
+    comments: &[aida_core::Comment],
+) -> Option<String> {
+    let brief = direction.brief.map(|(c, _)| ("ADVISOR BRIEF COMMENT", c));
+    let ruling = direction.ruling.map(|c| ("ADVISOR RULING", c));
+    // As without a brief file, equal timestamps prefer the ruling.
+    let newest = brief
+        .into_iter()
+        .chain(ruling)
+        .max_by_key(|(_, c)| c.created_at);
+    let mut blocks: Vec<String> = newest
+        .map(|(label, c)| comment_block(label, c, "background"))
+        .into_iter()
+        .collect();
+    if let Some(f) = findings {
+        let date = last_verdict_at(findings, comments).map_or_else(
+            || "date not recorded".to_string(),
+            |at| at.format("%Y-%m-%d %H:%M UTC").to_string(),
+        );
+        blocks.push(format!(
+            "REVIEW VERDICT ({date}) — background:\n{}",
+            f.trim()
+        ));
+    }
+    (!blocks.is_empty()).then(|| {
+        format!(
+            "OTHER DIRECTION ON THE SPEC — background only. Where it differs from the brief \
+             file that leads this prompt, the brief wins.\n\n{}",
+            blocks.join("\n\n")
+        )
+    })
 }
 
 /// Assemble the queue-work pickup prompt: the base prompt (with the
@@ -571,13 +613,23 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     } else {
         AdvisorDirection::default()
     };
+    // trace:BUG-2918 | ai:claude
+    let brief_leads = inputs.brief_leads && !gate;
+    let background = brief_leads
+        .then(|| brief_file_background(&direction, review_findings, comments))
+        .flatten();
+    let direction = if brief_leads {
+        AdvisorDirection::default()
+    } else {
+        direction
+    };
     let supersedes = direction.supersedes_verdict();
     let prompt = crate::queue_cmd::derive_rework_queue_work_prompt(
         inputs.plan,
         inputs.role,
         inputs.plan_only,
         inputs.guided,
-        review_findings.filter(|_| !supersedes),
+        review_findings.filter(|_| !supersedes && !brief_leads),
         if review_findings.is_some() {
             comments
         } else {
@@ -598,6 +650,10 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         )
     } else {
         prompt
+    };
+    let prompt = match background {
+        Some(block) => append_before_skill_line(prompt, &block),
+        None => prompt,
     };
     let prompt = if history.is_empty() {
         prompt

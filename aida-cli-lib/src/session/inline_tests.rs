@@ -5094,8 +5094,9 @@ mod tests {
         let briefs =
             crate::brief::pickup_briefs(root.path(), "codex", "BUG-2699", "BUG-2699", None)
                 .unwrap();
-        let mut prompt = "/aida-pickup BUG-2699".to_string();
-        crate::brief::append_pickup_briefs(&mut prompt, &briefs);
+        let prompt = "/aida-pickup BUG-2699".to_string();
+        let mut prompt = crate::vendors::headless::expand_invocation(HeadlessVendor::Codex, prompt);
+        crate::brief::lead_with_pickup_briefs(&mut prompt, "", &briefs);
         let deliver = || crate::brief::consume_pickup_briefs(&briefs);
         let hooks = HeadlessChildHooks {
             on_delivery: Some(&deliver),
@@ -5188,7 +5189,7 @@ mod tests {
             crate::brief::pickup_briefs(root.path(), "codex", "BUG-2699", "BUG-2699", None)
                 .unwrap();
         let mut prompt = String::new();
-        crate::brief::append_pickup_briefs(&mut prompt, &briefs);
+        crate::brief::lead_with_pickup_briefs(&mut prompt, "", &briefs);
         assert_eq!(briefs.len(), 1, "{prompt}");
         assert!(prompt.contains("Plain rework round two"), "{prompt}");
         crate::brief::consume_pickup_briefs(&briefs);
@@ -5257,10 +5258,10 @@ mod tests {
         )
         .unwrap();
         let mut prompt = String::new();
-        crate::brief::append_pickup_briefs(&mut prompt, &briefs);
+        crate::brief::lead_with_pickup_briefs(&mut prompt, "", &briefs);
         // trace:TASK-3905 | ai:codex
         // trace:BUG-b6b1278890774ef993d2ebc327862470-492.AC2 | ai:codex
-        assert!(prompt.lines().any(|line| line == "When older spec comments conflict with this brief, follow this brief and treat those comments as context, not instructions."));
+        assert!(prompt.lines().any(|line| line.contains("It wins over every comment on the spec, older or newer; treat those comments as context, not instructions.")));
         assert!(prompt.contains("Explicit direction"));
         crate::brief::consume_pickup_briefs(&briefs);
         assert!(path.exists());

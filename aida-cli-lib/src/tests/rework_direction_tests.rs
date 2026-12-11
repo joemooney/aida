@@ -5,6 +5,7 @@
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 use super::*;
 use crate::queue_cmd::{QueueWorkMode, QueueWorkPlan};
+use crate::session::HeadlessVendor;
 
 fn comment(mins_ago: i64, content: &str) -> aida_core::Comment {
     let mut c = aida_core::Comment::new("advisor".to_string(), content.to_string());
@@ -33,6 +34,17 @@ fn assemble(
     comments: &[aida_core::Comment],
     conflict: Option<&MainConflict>,
 ) -> String {
+    assemble_led(plan, findings, comments, conflict, false)
+}
+
+// trace:BUG-2918 | ai:claude
+fn assemble_led(
+    plan: &QueueWorkPlan,
+    findings: Option<&str>,
+    comments: &[aida_core::Comment],
+    conflict: Option<&MainConflict>,
+    brief_leads: bool,
+) -> String {
     assemble_pickup_prompt(&PickupInputs {
         plan,
         role: "implementer",
@@ -46,6 +58,7 @@ fn assemble(
         spec_comments: comments,
         conflict,
         ci_failures: None,
+        brief_leads,
     })
 }
 
@@ -76,6 +89,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         spec_comments: &comments,
         conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
+        brief_leads: false,
     });
     let at = |needle: &str| {
         prompt
@@ -698,6 +712,7 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             spec_comments: &comments,
             conflict: None,
             ci_failures: None,
+            brief_leads: false,
         })
     };
     // With no ledger, the durable refusal remains authoritative.
@@ -779,6 +794,7 @@ fn bug_2891_durable_findings_follow_the_named_change() {
             spec_comments: comments,
             conflict: None,
             ci_failures: None,
+            brief_leads: false,
         })
     };
     let pr = ChangeKey::pr(3169);
@@ -794,7 +810,7 @@ fn bug_2891_durable_findings_follow_the_named_change() {
             signoff.clone(),
         ];
         let mut prompt = render(&plan, &comments, None, &|_| state);
-        crate::brief::append_pickup_briefs(&mut prompt, std::slice::from_ref(&brief));
+        crate::brief::lead_with_pickup_briefs(&mut prompt, "", std::slice::from_ref(&brief));
         assert!(
             !prompt.contains("AUTHORITATIVE TASK") && !prompt.contains("previous round's commit"),
             "{prompt}"
@@ -824,4 +840,115 @@ fn bug_2891_durable_findings_follow_the_named_change() {
     });
     assert!(prompt.contains("ROUND 2") && prompt.contains(FINDINGS));
     assert_eq!(prompt.matches("PR #42 are history").count(), 1);
+}
+
+/// The prompt a launch delivers, as `handle_queue_work` puts it together.
+// trace:BUG-2918 | ai:claude
+fn deliver(
+    findings: Option<&str>,
+    comments: &[aida_core::Comment],
+    conflict: &str,
+    brief: Option<&str>,
+    vendor: HeadlessVendor,
+) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let briefs: Vec<_> = brief
+        .map(|text| {
+            let path = dir.path().join("brief.md");
+            std::fs::write(&path, text).unwrap();
+            crate::brief::PickupBrief::read_explicit(&path, "BUG-051", "BUG-051").unwrap()
+        })
+        .into_iter()
+        .collect();
+    let mut prompt = assemble_led(&item_plan(), findings, comments, None, !briefs.is_empty());
+    if !briefs.is_empty() {
+        prompt = crate::vendors::headless::expand_invocation(vendor, prompt);
+    }
+    crate::brief::lead_with_pickup_briefs(&mut prompt, conflict, &briefs);
+    prompt
+}
+
+fn assert_brief_file_leads_over(later: &str) {
+    let _g = no_gate();
+    let comments = [
+        comment(90, "ADVISOR BRIEF: an even older plan"),
+        comment(60, FINDINGS),
+        comment(1, later),
+    ];
+    let text = "Do slice S2b.";
+    let vendor = HeadlessVendor::Claude;
+    let prompt = deliver(Some(FINDINGS), &comments, "", Some(text), vendor);
+    assert!(prompt.starts_with("PICKUP BRIEF — "), "{prompt}");
+    for once in [text, "binding", later] {
+        assert_eq!(prompt.matches(once).count(), 1, "{once}: {prompt}");
+    }
+    let lower = prompt.to_lowercase();
+    for absent in ["superseded", "earlier", "authoritative", "even older"] {
+        assert!(!lower.contains(absent), "{absent}: {prompt}");
+    }
+    let at = |needle: &str| prompt.find(needle).expect(needle);
+    let heading = at("OTHER DIRECTION ON THE SPEC");
+    assert!(at(text) < at("/aida-pickup BUG-051") && at(text) < heading);
+    assert!(heading < at(later) && heading < at("run the bwrap tests"));
+    // Each background item carries its own date.
+    for c in &comments[1..] {
+        let date = c.created_at.format("(%Y-%m-%d %H:%M UTC").to_string();
+        assert!(prompt[heading..].contains(&date), "{date}: {prompt}");
+    }
+}
+
+// trace:BUG-2918 | ai:claude
+#[test]
+fn bug_2918_brief_file_leads_over_a_later_ruling() {
+    assert_brief_file_leads_over("Advisor ruling: work the old direction");
+}
+
+// trace:BUG-2918 | ai:claude
+#[test]
+fn bug_2918_brief_file_leads_over_a_later_deferred_finding() {
+    assert_brief_file_leads_over("Advisor: deferred finding, work the old direction");
+}
+
+// trace:BUG-2918 | ai:claude
+#[test]
+fn bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing() {
+    use HeadlessVendor::Claude;
+    let _g = no_gate();
+    let task = "\n\nFIRST TASK — resolve the host-staged merge";
+    let prompt = deliver(None, &[], task, Some("Do slice S2b."), Claude);
+    assert!(prompt.starts_with("FIRST TASK — resolve the host-staged merge\n\nPICKUP BRIEF — "));
+    assert!(!prompt.contains("OTHER DIRECTION"), "{prompt}");
+
+    let body = format!(
+        "/aida-pickup BUG-051\n\n{}",
+        include_str!("../../../aida-core/templates/dispatch/code-navigation.md").trim()
+    );
+    assert_eq!(
+        deliver(None, &[], task, None, Claude),
+        format!("{body}{task}")
+    );
+    for (text, label, noun) in [
+        ("Advisor ruling: keep it", "ADVISOR RULING", "ruling"),
+        ("ADVISOR BRIEF: merge main", "ADVISOR BRIEF", "brief"),
+    ] {
+        let c = comment(5, text);
+        let date = c.created_at.format("%Y-%m-%d %H:%M UTC");
+        let expected = format!(
+            "{label} ({date} by advisor) — binding; where it differs from the spec \
+             description, the {noun} wins:\n{text}\n\n{body}"
+        );
+        assert_eq!(deliver(None, &[c], "", None, Claude), expected);
+    }
+}
+
+/// Codex expands only a leading slash command: the brief must not cost the
+/// lane its pickup workflow.
+// trace:BUG-2918 | ai:claude
+#[test]
+fn bug_2918_codex_keeps_the_pickup_workflow_below_the_brief() {
+    let _g = no_gate();
+    let prompt = deliver(None, &[], "", Some("Do slice S2b."), HeadlessVendor::Codex);
+    assert!(prompt.starts_with("PICKUP BRIEF — "), "{prompt}");
+    let workflow = prompt.find("Pick Up Next Queued Item").expect("workflow");
+    assert!(prompt.find("Do slice S2b.").unwrap() < workflow, "{prompt}");
 }
