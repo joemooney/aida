@@ -137,6 +137,23 @@ comments:
   modified_at: 2026-12-11T00:38:59.076526961Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2628a-03fd-7e02-a23a-c00f717f98ad
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3709):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: da01a56f5238
+    Recorded: 2026-12-11T00:18:08.441753768+00:00
+    Findings:
+    1. Contained pickup that gets a linked worktree is put on branch `integration` itself when `integration` exists only on origin. aida-cli-lib/src/queue_cmd/work.rs (the `let base = base.or(track_base.map(...))` block) returns the bare name `integration` whenever `contained` is true, even with no refs/heads/integration. A contained launch is not always a clone: `[contained] seat_tree = "worktree"`, or a --path outside the aida-seat-* location, gives TreeKind::Worktree (seat_clone.rs default_clone_fallback / tree_kind_for_launch). session_start.rs then skips fetch_base, its QueueBranch check passes through ls-remote, and it runs `git worktree add --no-track -b <spec-branch> -- <path> integration`. Scenario: AIDA_TRACK=integration, contained, seat_tree=worktree, no local integration, origin/integration fetched, `aida queue work SPEC` without --base. Expected: a new spec branch starting at origin/integration. Observed for that exact git command in a scratch repo (git 2.43.0): rc=0, 'Preparing worktree (new branch integration)', the -b name is ignored, the spec branch is never created and the tree is on a new local `integration`. Nothing afterwards compares the tree's branch with the lease: transactional_worktree_add checks only the admin pointer, and the lease and stack entry record the spec branch. The lane would commit on local `integration`. On the default branch (1362aef669ef4984b2d2e4019aa095e86af99a82, work.rs:6831) the same pickup passes no base and gets its own spec branch, though from origin/main, so this PR introduces the wrong-branch checkout. The PR's own comment describes this git behaviour and handles only the uncontained case. Fix: use the remote ref for every linked-worktree launch, for example by resolving an origin-only base in session_start where the tree kind is known (fetch_explicit_base still needs the bare name for clones), and add a test for a contained worktree pickup with an origin-only integration that asserts the checked-out branch.
+    2. Follow-up: a local `integration` that is behind origin/integration is used as the base of an uncontained pickup with no warning. work.rs prefers refs/heads/integration whenever it exists, while the main-track default forks from origin/main. The only staleness warning (commits_behind_origin_main) compares the base with origin/main, not with origin/integration. The signed brief asks for the same behaviour as an explicit --base integration, so this is not an unmet criterion.
+    3. Follow-up: branch_exists_anywhere proves `integration` on origin with ls-remote, but the uncontained path then uses the tracking ref `origin/integration`. If that ref was never fetched (for example in a single-branch clone), the pickup passes the new missing-branch check and fails later in `git worktree add` with 'invalid reference: origin/integration', without naming AIDA_TRACK or suggesting a fetch. Fetch the ref or say so in the refusal. The PR body is also out of date here: it says any origin-only integration fails at `git worktree add`, but the code and its test now handle a fetched one, and it reports 110 insertions where the head has 135.
+    4. Follow-up: two new rules have no test. Nothing covers the `!contained` deferral of the missing-branch refusal, and nothing shows that a merged PR whose head was once `integration` does not block the default (`force_base || track_base.is_some()`). Removing either condition would leave the three new tests passing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T00:39:01.885460928Z
+  modified_at: 2026-12-11T00:39:01.885460928Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
