@@ -334,7 +334,10 @@ fn refuse_checkout_entry(entry: &str) -> Result<()> {
     }
 }
 
-pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
+/// The operator's `[gate_branches]` ref for this repository, with the operator
+/// layer it came from. `None`: the committed gates are on `origin/main`.
+// trace:TASK-4030 | ai:claude
+fn choose_gate_ref(project_root: &Path) -> Result<(Option<String>, GateLayer)> {
     let mut operator = operator_layer()?;
     let branches = operator
         .gate_branches
@@ -359,6 +362,11 @@ pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
             bail!("[gate_branches] must use the path of the Git directory:\n{entry}");
         }
     }
+    Ok((named_ref, operator))
+}
+
+pub(crate) fn committed_tip(project_root: &Path) -> Result<CommittedTip> {
+    let (named_ref, operator) = choose_gate_ref(project_root)?;
     let name = named_ref.as_deref().unwrap_or("origin/main");
     let commit = tracking_commit(project_root, name, named_ref.is_none())?;
     Ok(CommittedTip {
@@ -617,6 +625,20 @@ pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> 
         );
     }
     Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
+}
+
+/// The gates a live train on `base` reads, for `aida pr train --check`. The train
+/// fetches `origin/<base>` first, so when the gates are on that branch they are
+/// read at `tip`, its fetched tip; any other branch is read as
+/// [`load_human_gates`] does. Never falls back from one branch to another.
+// trace:TASK-4030 | ai:claude
+pub(crate) fn load_human_gates_for_base(repo: &Path, base: &str, tip: &str) -> Result<HumanGates> {
+    let (named_ref, _) = choose_gate_ref(repo)?;
+    if named_ref.as_deref().unwrap_or("origin/main") == format!("origin/{base}") {
+        load_human_gates_at(repo, tip)
+    } else {
+        load_human_gates(repo)
+    }
 }
 
 // trace:BUG-2841 | ai:codex
