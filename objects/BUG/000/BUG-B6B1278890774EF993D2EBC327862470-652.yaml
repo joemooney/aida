@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-11T01:12:44.642135773Z
+modified_at: 2026-12-11T01:13:12.864868274Z
 req_type: Bug
 tags:
 - ci
@@ -58,6 +58,12 @@ comments:
   content: Implementer push 0573af7ffb49 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T01:12:44.642134868Z
   modified_at: 2026-12-11T01:12:44.642134868Z
+  session_id: 01a2626ce614
+- id: 01a262a9-4fa0-7142-8e02-75c798147970
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2925-fixture-identity` at head `0573af7ffb49020a101818c4bc90b2df11bd5a86`.'
+  created_at: 2026-12-11T01:13:12.864860480Z
+  modified_at: 2026-12-11T01:13:12.864860480Z
   session_id: 01a2626ce614
 history:
 - id: 01a2622c-a2e4-7c90-a57c-24bd780d1420
