@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:34.735828630Z
-modified_at: 2026-12-11T01:33:21.366505827Z
+modified_at: 2026-12-11T01:33:41.242302101Z
 req_type: Task
 tags:
 - ci
@@ -59,6 +59,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2173-hyper-190` at head `df1dccbf98dbf0062884ef929e0a96f1b67898b2`.'
   created_at: 2026-12-11T01:32:48.656875683Z
   modified_at: 2026-12-11T01:32:48.656875683Z
+  session_id: 01a262abcd23
+- id: 01a262bc-0dfa-7383-b316-04a3877fdbb7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2173-hyper-190` at head `unavailable`.'
+  created_at: 2026-12-11T01:33:41.242294239Z
+  modified_at: 2026-12-11T01:33:41.242294239Z
   session_id: 01a262abcd23
 history:
 - id: 01a26227-a2dc-7e32-8141-be59df09f96d
