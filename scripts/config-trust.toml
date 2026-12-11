@@ -348,6 +348,10 @@ sites = 5
 channels = ["probe"]
 sites = 1
 
+[readers."aida-cli-lib/src/gate/landing_lane.rs"]
+channels = ["trusted"]
+sites = 1
+
 [readers."aida-cli-lib/src/mandate_gates.rs"]
 channels = ["home"]
 sites = 1
