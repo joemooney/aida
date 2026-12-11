@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-11T23:30:54.791505770Z
+modified_at: 2026-12-11T23:46:00.481515924Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -200,6 +200,20 @@ comments:
   modified_at: 2026-12-11T22:56:19.335500323Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2677f-d502-72b2-be83-6149ddddb372
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 137ee809ddcc43c9e5d4625115d765e4a60c9e5b and the pending working-tree merge of main at 2db7d8c785180d98a23930941e7841e451eb62f6.
+
+    The conflict resolution keeps TASK-4030’s base-aware gate reads and TASK-3973’s Tolerance in pr_train_check.rs. It preserves both parents’ tests and reuses main’s extracted ledger fixture. The three TASK-4030 tests cover a named policy ref, unreadable or missing policy, and agreement with live train eligibility. TASK-3973 tests cover derived-output exclusion, out-of-scope conflicts and drift, protected paths, refused regeneration, and tampered exclusion evidence. The targeted run passed 79 tests. Formatting, the 402-test ratchet inventory, and diff whitespace checks passed.
+
+    I reviewed the branch diff and the resolution against both parents. The resolution leaves gate-config parsing, refusal handling, and authorization entry points as supplied by the two parents. This merge-only round provides no new evidence for the historical replay or deferred follow-ups. Host exact-tree validation and independent review apply to the published merge head.
+  created_at: 2026-12-11T23:46:00.481515924Z
+  modified_at: 2026-12-11T23:46:00.481515924Z
+  session_id: 01a26771ac95
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
