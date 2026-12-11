@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T06:40:38.335121315Z
+modified_at: 2026-12-11T07:42:03.879141738Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -692,6 +692,29 @@ comments:
   modified_at: 2026-12-11T01:41:21.998602898Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2640d-5067-7e92-9196-39af6efd940f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2accc8efce4378fe5f66ae6f644f105e3f019368 (PR 5738, base integration, slice S1b-1a)
+
+    Acceptance: knob, helper, both check points, refusals, weak evidence and unchanged text are implemented as briefed. Six new tests pass. Mutants a-f each fail their named test (a, c, d, e, f applied in one build; b alone). Gates: 163 targeted tests, 56 CI guard tests, fmt, ratchets and make check-ci-fast (48 gates) all rc=0.
+
+    Probes:
+    - Consistency: every comparison is by store key; unresolvable text is trimmed and lowercased on both sides.
+    - Format: absent, false, true, non-boolean, non-table `lanes` and unparseable TOML each have a defined result. The non-table and unparseable cases have no test.
+    - Multiplicity: the first retained overlapping lease refuses; dead ones are skipped.
+    - Authority: `--force-claim` does not reach the check. The only way to turn it on is a cfg(test) thread-local. No gate/ change; no existing test weakened.
+
+    Residual risks:
+    1. Over the 200-line cap: +458/-22 (216 production lines, 237 test lines). Advisor to accept or not.
+    2. `aida claim` run in a linked worktree lists leases from the main checkout but, as before, writes its own lease under the worktree's root. A later fold may not see that claim. Pre-existing; worth deciding before the switch in S1b-1b.
+    3. An ordinary pickup also warns when the requirement store cannot be read; the brief named only the lease listing and the runtime directory. That case has no test.
+    4. With ownership off, a pickup or claim still reads the config and resolves the main checkout.
+  created_at: 2026-12-11T07:42:03.879141738Z
+  modified_at: 2026-12-11T07:42:03.879141738Z
+  session_id: 01a263d4b9c7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
