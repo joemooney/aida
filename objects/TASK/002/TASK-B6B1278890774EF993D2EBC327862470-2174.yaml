@@ -18,10 +18,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-11T02:02:32.708466733Z
+modified_at: 2026-12-11T02:19:00.209090005Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:6f308dc4
 - test-fixtures
 relationships:
 - rel_type:
@@ -69,6 +70,18 @@ comments:
   created_at: 2026-12-11T02:02:32.708454871Z
   modified_at: 2026-12-11T02:02:32.708454871Z
   session_id: 01a262b864b6
+- id: 01a262e5-8af1-7332-bd7f-a2eab9850785
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f308dc4
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2174
+    Reviewed sha: 880329cbcaeb5b2c32613e9b14ef3496ab5b7018
+
+    aida-testkit/src/test_env.rs:175-186: the call site of bounded_private_fixture_tmpfs (statvfs flags plus ancestor.canonicalize()) has no test; only the pure policy is tested. Passing the unresolved `ancestor` instead of `measured`, or constant flags, would leave every test green. The code is correct by inspection, and the PR body says no test sets up a real /var/tmp link or tmpfs mount. Suggested follow-up: extract the measuring step so it can be driven with a temporary symlink, or run one fixture on a runner with a real tmpfs at /var/tmp.
+  created_at: 2026-12-11T02:19:00.209085853Z
+  modified_at: 2026-12-11T02:19:00.209085853Z
+  session_id: 01a262e42c5a
 history:
 - id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
   author: joe
