@@ -26,6 +26,8 @@ pub(crate) use grant::{
     review_watch_controller_command,
 };
 pub(crate) mod parent;
+mod private_tmp;
+pub(crate) use private_tmp::env as private_tmp_env;
 // Consumed by slice C's renderers. trace:STORY-2326 | ai:claude
 #[allow(dead_code)]
 pub(crate) mod resources;

@@ -677,7 +677,7 @@ pub(crate) struct ContainedVendor {
     private_home_env: &'static [&'static str],
     /// Env names pointed at the lane tmp inside the state root (`TMPDIR`
     /// otherwise stays the lane's private `/tmp` tmpfs).
-    private_tmp_env: &'static [&'static str],
+    pub(super) private_tmp_env: &'static [&'static str],
     fixed_env: &'static [(&'static str, &'static str)],
     auth: VendorAuth,
     /// Probe support for a vendor that creates its own nested sandbox.

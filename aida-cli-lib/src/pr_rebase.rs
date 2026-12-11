@@ -788,6 +788,10 @@ pub enum IntermediateOnlyOutcome {
     /// Diff contains ONLY intermediate paths — refuse: the fix is not
     /// reproducible. Carries the offending paths.
     IntermediateOnly { intermediate: Vec<String> },
+    /// Every changed path is a lock file that `.gitignore` does not cover.
+    /// `--locked` builds read it as committed, so it is reviewed.
+    // trace:BUG-2933 | ai:claude
+    LockfileOnly { lockfiles: Vec<String> },
 }
 
 /// Known-generated / intermediate path heuristics, independent of the
@@ -796,6 +800,22 @@ pub enum IntermediateOnlyOutcome {
 /// project forgets to ignore them. Pure + unit-tested so the heuristic
 /// set is pinned. trace:TASK-480 | ai:claude
 pub fn path_looks_generated(path: &str) -> bool {
+    generated_kind(path).is_some()
+}
+
+#[derive(PartialEq)]
+enum GeneratedKind {
+    BuildOutput,
+    Lockfile,
+}
+
+/// A lock file of the project itself; one inside a generated or vendored
+/// directory is build output. trace:BUG-2933 | ai:claude
+fn path_is_lockfile(path: &str) -> bool {
+    generated_kind(path) == Some(GeneratedKind::Lockfile)
+}
+
+fn generated_kind(path: &str) -> Option<GeneratedKind> {
     // Normalise leading "./" and Windows separators so the segment
     // matching below is uniform.
     let norm = path.replace('\\', "/");
@@ -824,7 +844,7 @@ pub fn path_looks_generated(path: &str) -> bool {
         ".aida-store",
     ];
     if segments.iter().any(|s| GENERATED_DIRS.contains(s)) {
-        return true;
+        return Some(GeneratedKind::BuildOutput);
     }
 
     // File-shape build products by suffix / basename.
@@ -834,13 +854,13 @@ pub fn path_looks_generated(path: &str) -> bool {
         ".so", ".dylib", ".min.js", ".min.css", ".map", // sourcemaps
     ];
     if GENERATED_SUFFIXES.iter().any(|sfx| base.ends_with(sfx)) {
-        return true;
+        return Some(GeneratedKind::BuildOutput);
     }
 
     // Lockfiles are *coincidental* regeneration, not source — they
-    // count as intermediate so a lockfile-only diff is refused, but a
-    // lockfile alongside a real source change is flagged-but-allowed
-    // (the SourcePlusIntermediate path).
+    // count as intermediate, so a lockfile alongside a real source change
+    // is flagged-but-allowed (the SourcePlusIntermediate path). A diff of
+    // lockfiles alone is reviewed (the LockfileOnly path).
     const LOCKFILES: &[&str] = &[
         "Cargo.lock",
         "package-lock.json",
@@ -852,10 +872,10 @@ pub fn path_looks_generated(path: &str) -> bool {
         "Gemfile.lock",
     ];
     if LOCKFILES.contains(&base) {
-        return true;
+        return Some(GeneratedKind::Lockfile);
     }
 
-    false
+    None
 }
 
 /// Classify one path. `is_gitignored` is the project's own answer
@@ -875,7 +895,9 @@ pub fn classify_path(path: &str, is_gitignored: bool) -> PathClass {
 /// reviewer should proceed silently, flag, or refuse.
 ///
 /// Rules (matching the TASK-480 acceptance):
-/// * ONLY intermediate paths → [`IntermediateOnlyOutcome::IntermediateOnly`]
+/// * ONLY lock files, none gitignored → [`IntermediateOnlyOutcome::LockfileOnly`]
+///   (reviewed). trace:BUG-2933 | ai:claude
+/// * Otherwise ONLY intermediate paths → [`IntermediateOnlyOutcome::IntermediateOnly`]
 ///   (refuse — the fix is not reproducible).
 /// * BOTH source + intermediate where intermediate is the *majority*
 ///   (more intermediate than source) → flag-but-allow.
@@ -890,8 +912,11 @@ pub fn classify_intermediate_only(
 ) -> IntermediateOnlyOutcome {
     let mut source: Vec<String> = Vec::new();
     let mut intermediate: Vec<String> = Vec::new();
+    let mut lockfiles_only = true;
     for f in files {
-        match classify_path(f, is_gitignored(f)) {
+        let ignored = is_gitignored(f);
+        lockfiles_only &= !ignored && path_is_lockfile(f);
+        match classify_path(f, ignored) {
             PathClass::Source => source.push(f.clone()),
             PathClass::Intermediate => intermediate.push(f.clone()),
         }
@@ -900,6 +925,11 @@ pub fn classify_intermediate_only(
     if intermediate.is_empty() {
         // Source-only (or empty diff) — nothing to flag.
         return IntermediateOnlyOutcome::Clean;
+    }
+    if lockfiles_only {
+        return IntermediateOnlyOutcome::LockfileOnly {
+            lockfiles: intermediate,
+        };
     }
     if source.is_empty() {
         return IntermediateOnlyOutcome::IntermediateOnly { intermediate };
@@ -919,9 +949,21 @@ pub fn classify_intermediate_only(
 /// logs) see this string and the verdict text is contract-visible.
 /// trace:TASK-480 | ai:claude
 pub fn intermediate_only_block_message(n: u64, intermediate: &[String]) -> String {
+    // Only a mix names the lock files apart: a build does not overwrite them.
+    // trace:BUG-2933 | ai:claude
+    let (mut lockfiles, mut intermediate): (Vec<&String>, Vec<&String>) =
+        intermediate.iter().partition(|f| path_is_lockfile(f));
+    if intermediate.is_empty() {
+        std::mem::swap(&mut lockfiles, &mut intermediate);
+    }
+    let which = if lockfiles.is_empty() {
+        "these"
+    } else {
+        "the intermediate/generated"
+    };
     let mut msg = format!(
         "PR-{n} changes only intermediate/generated files — refusing to review: \
-         this fix is not reproducible (these paths are overwritten on the next \
+         this fix is not reproducible ({which} paths are overwritten on the next \
          build). Modify the source code or build scripts that produce them.\n\n"
     );
     msg.push_str("Intermediate/generated paths:\n");
@@ -931,11 +973,30 @@ pub fn intermediate_only_block_message(n: u64, intermediate: &[String]) -> Strin
     if intermediate.len() > 10 {
         msg.push_str(&format!("  … and {} more\n", intermediate.len() - 10));
     }
+    if !lockfiles.is_empty() {
+        msg.push_str("Lock files also changed:\n");
+        for f in lockfiles.iter().take(10) {
+            msg.push_str(&format!("  {f}\n"));
+        }
+        if lockfiles.len() > 10 {
+            msg.push_str(&format!("  … and {} more\n", lockfiles.len() - 10));
+        }
+    }
     msg.push_str(
         "\nIf this PR is a deliberate regeneration of checked-in build output, \
          pass `--allow-intermediate-only` to proceed.",
     );
     msg
+}
+
+/// One-line note for [`IntermediateOnlyOutcome::LockfileOnly`].
+/// trace:BUG-2933 | ai:claude
+pub fn lockfile_only_note(n: u64, lockfiles: &[String]) -> String {
+    let mut list = lockfiles[..lockfiles.len().min(5)].join(", ");
+    if lockfiles.len() > 5 {
+        list.push_str(&format!(", … (+{})", lockfiles.len() - 5));
+    }
+    format!("PR-{n} changes only lock files ({list}); reviewing it as a lock-only change.")
 }
 
 /// Flag message for [`IntermediateOnlyOutcome::SourcePlusIntermediate`].
@@ -1865,6 +1926,62 @@ enforcement = "warn"
         assert!(msg.contains("not reproducible"), "{msg}");
         assert!(msg.contains("target/debug/foo.bin"), "{msg}");
         assert!(msg.contains("--allow-intermediate-only"), "{msg}");
+    }
+
+    // trace:BUG-2933 | ai:claude
+    #[test]
+    fn lockfile_only_diff_is_reviewed() {
+        for lockfiles in [
+            v(&["Cargo.lock"]),
+            v(&["Cargo.lock", "frontend/package-lock.json"]),
+        ] {
+            let out = classify_intermediate_only(&lockfiles, no_ignores);
+            assert_eq!(out, IntermediateOnlyOutcome::LockfileOnly { lockfiles });
+        }
+        let out = classify_intermediate_only(&v(&["src/a.rs", "Cargo.lock"]), no_ignores);
+        assert_eq!(out, IntermediateOnlyOutcome::Clean);
+    }
+
+    #[test]
+    fn lockfile_with_build_output_or_ignored_is_refused() {
+        for intermediate in [
+            v(&["Cargo.lock", "target/debug/a"]),
+            v(&["Cargo.lock", "bundle.min.js"]),
+            v(&["Cargo.lock", "gen/a.rs"]),
+            v(&["gen/Cargo.lock"]),
+            v(&["node_modules/x/package-lock.json"]),
+        ] {
+            let out = classify_intermediate_only(&intermediate, |p| p.starts_with("gen/"));
+            let want = IntermediateOnlyOutcome::IntermediateOnly { intermediate };
+            assert_eq!(out, want);
+        }
+    }
+
+    #[test]
+    fn lockfile_only_note_is_one_line() {
+        let note = lockfile_only_note(7, &v(&["a/Cargo.lock"; 7]));
+        let list = ["a/Cargo.lock"; 5].join(", ");
+        let want = format!(
+            "PR-7 changes only lock files ({list}, … (+2)); reviewing it as a lock-only change."
+        );
+        assert_eq!(note, want);
+    }
+
+    #[test]
+    fn block_message_lists_lockfiles_apart() {
+        let plain =
+            "PR-7 changes only intermediate/generated files — refusing to review: this fix \
+             is not reproducible (these paths are overwritten on the next build). Modify the \
+             source code or build scripts that produce them.\n\n\
+             Intermediate/generated paths:\n  target/debug/a\n\n\
+             If this PR is a deliberate regeneration of checked-in build output, \
+             pass `--allow-intermediate-only` to proceed.";
+        let message = |paths: &[&str]| intermediate_only_block_message(7, &v(paths));
+        assert_eq!(message(&["target/debug/a"]), plain);
+        let mixed = plain
+            .replace("(these", "(the intermediate/generated")
+            .replace("/a\n", "/a\nLock files also changed:\n  Cargo.lock\n");
+        assert_eq!(message(&["Cargo.lock", "target/debug/a"]), mixed);
     }
 
     #[test]

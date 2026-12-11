@@ -417,6 +417,15 @@ The TTY claim is narrowly true only of the **bare** `aida review <SPEC>` walkthr
 dispositioning path — the one that actually matters for clearing a parked spec — has a first-class
 non-interactive spelling.
 
+**A fix-first ruling on an approved PR is a verdict.** Record it at once, in one step:
+`aida review record PR-<N> --verdict request-changes --finding "<REASON>"`. That pins the
+verdict to the PR's current head, names the recording seat and places the merge hold. Never
+rule by a message or a spec comment alone: the train reads verdicts and holds, not mail, and
+merges the approved head. A newer approval at the then current head lifts the ruling; it
+passes `--finding ""` to state that the carried finding is answered. (The hold of a sensitive
+spec also needs a human clear or a mandate that includes supervised specs.)
+<!-- trace:TASK-3923 | ai:claude -->
+
 **Why:** an inherited blocker is the most expensive kind of wrong fact, because every session that
 re-copies it into its handoff adds authority without adding evidence. This one converted a
 prioritization choice into an imagined wall, and the wall then justified the deferral that created the
