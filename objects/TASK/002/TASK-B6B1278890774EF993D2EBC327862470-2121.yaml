@@ -14,12 +14,12 @@ description: |
   - CLI help snapshot unchanged (no new flag).
 
   Size estimate: ~220 lines. Depends on: none. Vendor: codex.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-11T05:47:23.976826041Z
+modified_at: 2026-12-11T07:24:23.872301188Z
 req_type: Task
 tags:
 - decomposed
@@ -219,6 +219,20 @@ history:
   timestamp: 2026-12-11T05:45:16.722949658Z
   session_id: 01a26362aabc
   changes: []
+- id: 01a263fd-237d-7a62-be0d-c4b64d59ca34
+  author: aida-auto-bump
+  timestamp: 2026-12-11T07:24:23.805162716Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a263fd-23c0-72f3-8fab-029f14c6ab9b
+  timestamp: 2026-12-11T07:24:23.872296445Z
+  agent: aida
+  commit_sha: 94f4798007b7bc12c597ff897eab202a90fe066b
+  summary: 'APPROVED at 96e4a3f1e8b89e08bc96789bd61676e7c1897c5d; CI pending at review time (fast gates and fast compile still running). No local cargo was run. AC1: verified by task_4323_lists_other_hosts_only_and_stale_claims_under_all (host, scope, agent, age_secs of a live foreign claim) and task_4323_only_a_live_claim_elsewhere_keeps_a_spec_from_the_orphans (agreed ID and lower-case long ID); the JSON key in handle_ps was verified by source reading. AC2: verified by task_4323_lists_other_hosts_only_and_stale_claims_under_all (stale hidden and counted by default, shown with its TTL reason under --all; own clone, other clones on this host and empty-host claims excluded). Test results are the implementer''s report in the PR body, run with the lock file from before the hyper 1.9.0 bump; CI is the first run with the committed lock file. Deep pass: read-only, no authority path touched; liveness rules unchanged (only heartbeat_age_secs visibility); driven specs are kept; foreign text is cleaned for terminal output; the store-writers row is a display-only truncate. The base also changed coordination.rs (BUG-2855, local_checkout_is_primary), which does not overlap this change. Title and both commits carry the completing (TASK-4323) trailer, correct because no claimed criterion is unmet. Three non-blocking follow-ups: session claims expire after 30 minutes (p3), end-to-end wiring test (test-gap), docs (style).'
+  review_verdict: approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -228,3 +242,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T07:24:23.805155242Z
+  completion_sha: 94f4798007b7bc12c597ff897eab202a90fe066b
