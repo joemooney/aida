@@ -11,12 +11,12 @@ description: |
 
   Raised by the implementer while working BUG-2830.
   Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T13:17:16.840063911Z
+modified_at: 2026-12-11T14:10:21.178086820Z
 req_type: Task
 tags:
 - batch:shift-20261211-0931
@@ -258,6 +258,20 @@ history:
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26570-cd33-77b0-a9a8-84d13b9d6ec9
+  author: aida-auto-bump
+  timestamp: 2026-12-11T14:10:21.107654239Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26570-cd7a-7460-a855-17403fd9e507
+  timestamp: 2026-12-11T14:10:21.178081350Z
+  agent: aida
+  commit_sha: 1273d9b964df1d8e45a5c47f381239c71ef92a26
+  summary: 'Approved at d718136093a (round 1, landed tree a2c4c1ad288 equals the head tree, base main c11b9f9d518). CI pending at review time: all 9 test and gate jobs still running, none failed. No local tests were run. No defect in a blocking class found; one p3 follow-up. Acceptance: TASK-4295 (narrowed by the advisor to the refusal text): - Refusal says the holder cannot be checked from here and where to retry: verified by task4295_refusal_says_when_a_holder_cannot_be_checked and task4295_each_unchecked_reason_has_its_own_text (admission_owner.rs). Text is now true in both directions. receipts() and the refusal itself are unchanged; an unchecked holder still holds. BUG-2939: - AC1 (outage keeps the wait alive, growing pauses, 15 minutes within the job limit, one line a minute): verified by bug2939_outage_is_bounded_by_time_and_other_read_errors_by_count, bug2939_outage_prints_at_most_one_line_a_minute, and the policy outage case in the live-ports test, read against wait_train_ci and wait_github_ci (pr_train.rs). - AC2 (definite answers end the wait, a transient failure is never green or red): verified by bug2939_outage_restarts_registration_clocks_but_not_definite_answers; a 403 and invalid JSON still end after 3 reads, as on main. - AC3 (stops as today afterwards): verified by source; the same TrainCiReadError reaches the unchanged caller, which keeps the members. BUG-2940: - AC1 (every entry names an existing test, no limit raised): verified by reading the budget diff and by a source lookup of all 339 entries: each function exists in its crate, is macro-generated (bug2406), or is shared by path with aida-ci-guards; none is ignored. The integration seat also matched all 339 to CI run 48761803211. - AC2 (an existing CI check fails and prints the entry): verified by source (ci-test-shards.py, test-timings.py) and test_unknown_lib_budget_entry_fails_the_lane_after_its_tests, test_budget_entries_name_existing_binaries, test_entry_without_a_test_in_a_binary_that_ran_fails. BUG-2842 (Refs slice): the inverted guard is corrected and the seeded scanner test covers the inverted form; the two other `if !guard` uses (mailbox_wake_run_tests.rs) hold the body in the block and are correct. AC1 and AC2 are not claimed here: informational. Authority probe: the train''s dispatch check still runs before the wait, before each policy read and at both ends of each snapshot; the final policy recheck under the lease is unchanged. No fail-open path found. Title and commits checked: the title completes TASK-4295, BUG-2939 and BUG-2940; BUG-2842 appears only as Refs. Already recorded on BUG-2939 by its own review, not filed again: no test for the dispatch check during a policy outage (072afdbb); alternating good and failed reads print more than one line a minute and restart the registration clocks, with the CI ceiling as the bound (92198fe2).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
@@ -270,4 +284,6 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T14:10:21.107646182Z
+  completion_sha: 1273d9b964df1d8e45a5c47f381239c71ef92a26
   reopened_at_sha: 05f8e54c9ecb6039a4a1da359dae4d9ae8cfbfb1
