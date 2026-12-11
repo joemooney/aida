@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1076
 agreed_id: TASK-3793
 title: 'worktree gc: delete orphaned target and lane-overlay build outputs safely'
 description: 'Deferred from PR-4062 (BUG-2587), where target cleanup was made report-only on 2026-11-14. Before deletion is enabled: (1) detect live users of an overlay through active overlay mounts or validated runner/mount ownership, fail closed on unreadable evidence, test a surviving-overlay-user case (seat_target_overlay.rs mounts at the seat target profile, so cwd/fd prefix matching misses them); (2) validate the sessions inventory directory itself (dangling symlink = unknown ownership); (3) bytes_until must not turn PermissionDenied on a populated directory into a complete size. Plus the canonicalized-root and symlink-parent guards already on the PR.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:50:19.583027243Z
+modified_at: 2026-12-11T15:48:11.122798929Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1876,6 +1876,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a265ca-5ef2-7630-89e5-13d0c8012a8c
+  author: aida-session-start
+  timestamp: 2026-12-11T15:48:11.122796901Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
