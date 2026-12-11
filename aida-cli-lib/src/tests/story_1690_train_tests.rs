@@ -1936,6 +1936,7 @@ struct FakeForge {
     opened: u64,
     merged_rider: Option<u64>,
     retired: Vec<(u64, String)>,
+    members_merged: Vec<bool>,
     merged: Vec<(u64, String)>,
     landed_members: Vec<u64>,
     comments: Vec<u64>,
@@ -1984,7 +1985,9 @@ impl TrainForge for FakeForge {
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
+        members_merged: bool,
     ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
+        self.members_merged.push(members_merged);
         Ok((
             crate::forge::ChangeRef {
                 id: entry.change_id.unwrap_or(901),
@@ -2112,6 +2115,17 @@ impl TrainForge for FakeForge {
     }
     fn retire(&mut self, change: &crate::forge::ChangeRef, why: &str) {
         self.retired.push((change.id, why.to_string()));
+    }
+    fn retire_checked(
+        &mut self,
+        change: &crate::forge::ChangeRef,
+        _train: &Built,
+        why: &str,
+        members_merged: bool,
+    ) -> Result<()> {
+        self.members_merged.push(members_merged);
+        self.retire(change, why);
+        Ok(())
     }
     fn merge(&mut self, change: &crate::forge::ChangeRef, tip: &str) -> Result<()> {
         // trace:BUG-2433 | ai:claude
@@ -4894,7 +4908,7 @@ fn pr_train_journal_killed_merge_and_eject_resume_without_replay() {
             assert_eq!(out.landed.len(), 1);
             assert!(out.ejected.is_empty());
             assert_eq!(
-                rails.ports.recover_change(&entries[0]).unwrap().1,
+                rails.ports.recover_change(&entries[0], false).unwrap().1,
                 crate::forge::ChangeState::Merged
             );
         } else {
@@ -5015,7 +5029,8 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
     // trace:BUG-2537 | ai:codex
     crate::ownership::dual::enable_for_test();
     crate::ownership::dual::train_opened(root.path(), change.id, &[1]);
-    host.retire_checked(&change, &train, "retire").unwrap();
+    host.retire_checked(&change, &train, "retire", false)
+        .unwrap();
     assert!(
         ownership_rider_refusal_with(root.path(), 1, false, |_| panic!(
             "retirement must end ownership"
@@ -5040,7 +5055,8 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
         &["ls-remote", "origin", "refs/heads/codex/task"]
     )
     .is_empty());
-    host.retire_checked(&change, &train, "retire").unwrap();
+    host.retire_checked(&change, &train, "retire", false)
+        .unwrap();
     // A moved remote branch must survive even though forge metadata still
     // confirms the retired PR's pinned head. The journal remains retryable.
     write(root.path(), "moved", "another actor");
@@ -5049,7 +5065,9 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
         root.path(),
         &["push", "--quiet", "origin", "HEAD:refs/heads/codex/task"],
     );
-    assert!(host.retire_checked(&change, &train, "retire").is_err());
+    assert!(host
+        .retire_checked(&change, &train, "retire", false)
+        .is_err());
     assert!(git(
         root.path(),
         &["ls-remote", "origin", "refs/heads/codex/task"]
@@ -5074,7 +5092,9 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
     };
     // RecordingForge accepts the close but still reports Open. A successful
     // command without confirmed closure cannot authorize branch deletion.
-    assert!(host.retire_checked(&change, &train, "retire").is_err());
+    assert!(host
+        .retire_checked(&change, &train, "retire", false)
+        .is_err());
     assert!(
         matches!(
             crate::ownership::reader::load(
@@ -5105,7 +5125,9 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
         dispatch_ctx: None,
         dispatch_abort: None,
     };
-    assert!(host.retire_checked(&change, &train, "retire").is_err());
+    assert!(host
+        .retire_checked(&change, &train, "retire", false)
+        .is_err());
     assert!(host
         .member_landed_checked(&change, &train, &train.cars[0], None)
         .is_err());
@@ -5128,7 +5150,9 @@ fn bug2537_train_ownership_checked_cleanup_skips_closed_and_refuses_failed_or_mo
         dispatch_ctx: None,
         dispatch_abort: None,
     };
-    assert!(host.retire_checked(&change, &train, "retire").is_err());
+    assert!(host
+        .retire_checked(&change, &train, "retire", false)
+        .is_err());
     assert!(host
         .member_landed_checked(&change, &train, &train.cars[0], None)
         .is_err());
@@ -5353,7 +5377,7 @@ esac
             dispatch_ctx: None,
             dispatch_abort: None,
         };
-        host.recover_change(&entry)
+        host.recover_change(&entry, false)
     };
     // trace:BUG-2834 | ai:codex — the live reopen path must also recheck riders.
     for state in [ChangeState::Merged, ChangeState::Closed] {
@@ -7573,10 +7597,75 @@ fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
     journal::activate(dir.path(), entry).unwrap();
     rails.resume_for(Some(&[])).unwrap();
     assert!(journal::entries(dir.path()).unwrap().is_empty());
+    // One open rider: recovery and the ordinary retirement both pass false.
+    // trace:BUG-2847 | ai:claude
+    let mut entry = journal::Entry::new(train_of("base", &fms(&[1, 2])), "train/open".into());
+    entry.change_id = Some(902);
+    entry.step = journal::Step::Retire { why: "red".into() };
+    journal::activate(dir.path(), entry).unwrap();
+    rails.resume().unwrap();
     drop(rails);
+    assert_eq!(forge.members_merged, [true, true, false, false]);
     assert_eq!(forge.opened, 0);
     assert_eq!(forge.retired[0].0, 901);
     assert!(forge.retired[0].1.contains("already merged"));
+}
+
+// trace:BUG-2847 | ai:claude
+#[test]
+fn bug_2847_live_recovery_closes_an_open_train_whose_riders_merged() {
+    let (root, remote, dir) = (repo(), repo(), tempfile::tempdir().unwrap());
+    let r = root.path();
+    let url = remote.path().to_str().unwrap();
+    git(r, &["remote", "add", "origin", url]);
+    let mut train = train_of("main", &[member(1, "one", "first")]);
+    train.tip = git(r, &["rev-parse", "HEAD"]);
+    let mut entry = journal::Entry::new(train, "train/older".into());
+    entry.change_id = Some(901);
+    journal::activate(dir.path(), entry.clone()).unwrap();
+    let mut good = crate::forge::fake::RecordingForge::new();
+    good.metadata_state = ChangeState::Merged; // the rider
+    good.landed_open = Some((901, ChangeState::Closed));
+    good.metadata_head = entry.train.tip.clone();
+    good.metadata_branch = entry.branch.clone();
+    let [mut head, mut branch, mut base, mut stuck] = std::array::from_fn(|_| good.clone());
+    head.metadata_head = "moved".into();
+    branch.metadata_branch = "moved".into();
+    base.metadata_base = "moved".into();
+    stuck.landed_open = Some((901, ChangeState::Open));
+    stuck.closed = Default::default();
+    let host = |forge| LiveTrainForge {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge,
+        named: false,
+        dispatch_ctx: None,
+        dispatch_abort: None,
+    };
+    let (change, state) = host(&good).recover_change(&entry, true).unwrap();
+    assert_eq!(state, ChangeState::Open);
+    for (forge, merged) in [
+        (&good, false),
+        (&head, true),
+        (&branch, true),
+        (&base, true),
+    ] {
+        assert!(host(forge).recover_change(&entry, merged).is_err());
+        let retired = host(forge).retire_checked(&change, &entry.train, "why", merged);
+        assert!(retired.is_err());
+    }
+    assert!(good.closed().is_empty(), "a refusal must precede the close");
+    for (forge, closes) in [(&stuck, false), (&good, true)] {
+        let mut live = host(forge);
+        let mut rails = ForgeRails::new(&mut live, "test".into()).with_journal(dir.path());
+        let resumed = rails.resume_for(Some(&[])).map(|_| ());
+        assert_eq!(resumed.is_ok(), closes, "{resumed:?}");
+        let why = "All member PRs are already merged. Closing this train.";
+        assert_eq!(forge.closed(), [(901, why.to_string())]);
+        let retained = !journal::entries(dir.path()).unwrap().is_empty();
+        assert_eq!(retained, !closes, "only a confirmed close ends the journal");
+    }
 }
 
 #[test]
