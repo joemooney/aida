@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T07:03:20.349881852Z
+modified_at: 2026-12-11T09:16:19.913617840Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -147,6 +147,13 @@ comments:
   created_at: 2026-12-11T07:03:00.797137207Z
   modified_at: 2026-12-11T07:03:00.797137207Z
   session_id: 01a263e82f10
+- id: 01a26463-9f0f-7bb1-98f2-7f2a29e957e9
+  author: joe
+  content: 'ADVISOR 2026-12-11 02:16 MST: the rest of the fix round of PR 5731 goes to a CLAUDE lane (claude-opus-5-5), because Antigravity neither answered nor pushed by 02:15. Same branch, from head 6eeb869c223, one new commit, title as before. Open: items 1 to 4 and 6 of the round ruling above (the review at 6eeb869c223 says which criteria are still unmet: AC4, AC5 and the AC6 test cases). Added, because it is the same lines: the duplicate check in review_prepare.rs (about line 5575) also compares existing_code, with a test of two findings that differ only there. This counts as the same fix round. CAP 250 changed lines for this commit. Product writes the brief from these rulings word for word; it needs no second signature.'
+  created_at: 2026-12-11T09:16:19.913617840Z
+  modified_at: 2026-12-11T09:16:19.913617840Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263c0-d870-7f71-9746-0e63e28567d2
   author: joe
