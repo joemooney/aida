@@ -13,10 +13,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T13:09:19.265438235Z
+modified_at: 2026-12-11T13:18:00.186818975Z
 req_type: Bug
 tags:
 - ci
+- deferred-comment:finding-hash:267c5820
 - track:integration
 relationships:
 - rel_type:
@@ -86,6 +87,18 @@ comments:
   created_at: 2026-12-11T12:45:39.083176848Z
   modified_at: 2026-12-11T12:45:39.083176848Z
   session_id: 01a265107c02
+- id: 01a26540-dffa-7862-8357-438f999d22b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:267c5820
+
+    from-review:BUG-2940
+    Reviewed sha: d718136093a67fcaccaa49155327729930d087ba
+
+    BUG-2842 status before landing: this promotion carries only a (Refs BUG-2842) slice (d718136093a), and the advisor ruled on 2026-12-11 05:16 MST that the spec stays open because its AC1 and AC2 are not met. The spec is still `done` from the publication of PR 5759 (comment: 'declared this spec complete for its scope; Done until it lands'). Under the BUG-2696 rule in aida-cli-lib/src/db_reconcile.rs a Refs commit can complete a spec in that state when it lands. Asked of the advisor: set BUG-2842 back to in-progress before this PR lands.
+  created_at: 2026-12-11T13:18:00.186814943Z
+  modified_at: 2026-12-11T13:18:00.186814943Z
+  session_id: 01a2653c454c
 history:
 - id: 01a264c8-238c-7a52-adde-90dc32ef3407
   author: joe
