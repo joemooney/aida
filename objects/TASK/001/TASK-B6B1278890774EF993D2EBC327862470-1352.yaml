@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T12:34:35.923406384Z
+modified_at: 2026-12-11T12:37:04.836745815Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:54a3d4cc
 - deferred-comment:finding-hash:584d7f78
 - deferred-comment:finding-hash:640acedb
+- deferred-comment:finding-hash:6f8da6f7
 - deferred-comment:finding-hash:7bc07295
 - deferred-comment:finding-hash:8e482c34
 - deferred-comment:finding-hash:9c076f68
@@ -989,6 +990,19 @@ comments:
   created_at: 2026-12-11T12:34:35.923406384Z
   modified_at: 2026-12-11T12:34:35.923406384Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2651b-68c4-7090-8db9-1cf28db599db
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f8da6f7
+
+    from-review:PR-5761
+    Reviewed sha: aac8eaea474b9f523114bf94c039d89ca52b4ad3
+
+    docs/cli/07-project-setup.md (Fold ownership, third bullet): says a claim or review is refused only in a worktree that has its own .aida/sessions folder. Check::refuse_unseen (queue_cmd/fold.rs) also refuses when that folder is missing or does not resolve, e.g. right after a plain `git worktree add`; the code follows the advisor ruling and the WORKTREE test covers it. Add 'or none yet' to the sentence.
+  created_at: 2026-12-11T12:37:04.836739642Z
+  modified_at: 2026-12-11T12:37:04.836739642Z
+  session_id: 01a2651965da
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
