@@ -8,7 +8,7 @@ description: |
   Acceptance:
   AC1. A table of every file the Workbench copied and every file of core's reviewer: needed by the reviewer only (moves), by core only (stays), by both (which `aida` command answers it, or a published library). It starts from the numbers in the advisor's review on STORY-HOME-1034.
   AC2. The core command that runs a vendor under limits exists and core's own reviewer uses it (a spec of its own).
-  AC3. Core's reviewer files move with their history to the Workbench repository and replace the copies there. A check in that build refuses a copy of a core file.
+  AC3. Core's reviewer files move with their history to the Workbench repository; the Workbench's own changes are put on top as commits. Per file, by the table of AC1: the Workbench's version stays for review_hub, forge_observed and the page; review_ui and review_work_items are merged (core's stored AI rebuttal and core's Jira client are kept); core's file is taken for all others. The Workbench's weaker replacements of core code do not come along. The comparison is repeated directly before the move, because it did not cover uncommitted work. A check in that build refuses a copy of a core file.
   AC4. Ship and the named exit codes start the reviewer as a program. When it is missing or too old, they say so, and no gate takes a missing review for a passed one. Only then is core's copy deleted.
   AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
 
@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:35:53.678879045Z
+modified_at: 2026-12-11T07:40:04.840208276Z
 req_type: Story
 tags:
 - architecture
@@ -138,6 +138,35 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2640b-7f68-78f1-95aa-36c6babc6c3e
+  author: joe
+  timestamp: 2026-12-11T07:40:04.840207194Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Joe's direction (2026-12-10 and 11): nothing exists twice. The AI reviewer and the Review Workbench share one repository; core keeps the verdicts, the holds and the one command that runs a vendor under limits. Today the Workbench carries about 22,000 lines copied from core, and for `review prepare` only a small part of it (1,056 of 16,123 lines). So the reviewer moves FROM core, with its history, and replaces the copies.
+
+      Acceptance:
+      AC1. A table of every file the Workbench copied and every file of core's reviewer: needed by the reviewer only (moves), by core only (stays), by both (which `aida` command answers it, or a published library). It starts from the numbers in the advisor's review on STORY-HOME-1034.
+      AC2. The core command that runs a vendor under limits exists and core's own reviewer uses it (a spec of its own).
+      AC3. Core's reviewer files move with their history to the Workbench repository and replace the copies there. A check in that build refuses a copy of a core file.
+      AC4. Ship and the named exit codes start the reviewer as a program. When it is missing or too old, they say so, and no gate takes a missing review for a passed one. Only then is core's copy deleted.
+      AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
+
+      Not before the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861) have landed. First slice: AC1 only. Sketch and advisor signature before code.
+    new_value: |
+      Joe's direction (2026-12-10 and 11): nothing exists twice. The AI reviewer and the Review Workbench share one repository; core keeps the verdicts, the holds and the one command that runs a vendor under limits. Today the Workbench carries about 22,000 lines copied from core, and for `review prepare` only a small part of it (1,056 of 16,123 lines). So the reviewer moves FROM core, with its history, and replaces the copies.
+
+      Acceptance:
+      AC1. A table of every file the Workbench copied and every file of core's reviewer: needed by the reviewer only (moves), by core only (stays), by both (which `aida` command answers it, or a published library). It starts from the numbers in the advisor's review on STORY-HOME-1034.
+      AC2. The core command that runs a vendor under limits exists and core's own reviewer uses it (a spec of its own).
+      AC3. Core's reviewer files move with their history to the Workbench repository; the Workbench's own changes are put on top as commits. Per file, by the table of AC1: the Workbench's version stays for review_hub, forge_observed and the page; review_ui and review_work_items are merged (core's stored AI rebuttal and core's Jira client are kept); core's file is taken for all others. The Workbench's weaker replacements of core code do not come along. The comparison is repeated directly before the move, because it did not cover uncommitted work. A check in that build refuses a copy of a core file.
+      AC4. Ship and the named exit codes start the reviewer as a program. When it is missing or too old, they say so, and no gate takes a missing review for a passed one. Only then is core's copy deleted.
+      AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
+
+      Not before the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861) have landed. First slice: AC1 only. Sketch and advisor signature before code.
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
