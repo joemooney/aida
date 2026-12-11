@@ -40,7 +40,6 @@ fn fixture(root: &Path) -> crate::test_env::AmbientGuard {
         ("AIDA_AGENT_CMD", None),
         ("CLAUDE_CODE_TMPDIR", Some("/parent/shared")),
     ];
-    std::env::set_current_dir(root).unwrap();
     crate::test_env::AmbientGuard::hermetic_with_seat_and(root, "advisor", &["implementer"], &set)
 }
 
@@ -80,6 +79,7 @@ fn concurrent_launches_keep_their_own_files_and_a_resume_finds_them() {
     }
     let tmp = tempfile::tempdir().unwrap();
     let root = &tmp.path().canonicalize().unwrap();
+    std::env::set_current_dir(root).unwrap();
     let _ambient = fixture(root);
     let dir = |id| folder(&root.join("tmp"), id).unwrap();
     std::thread::scope(|s| {
@@ -129,6 +129,7 @@ fn an_unsafe_folder_refuses_the_launch_by_path() {
     }
     let tmp = tempfile::tempdir().unwrap();
     let root = &tmp.path().canonicalize().unwrap();
+    std::env::set_current_dir(root).unwrap();
     let _ambient = fixture(root);
     let dir = &folder(&root.join("tmp"), "sid").unwrap();
     let refuses = |path: &Path| {
