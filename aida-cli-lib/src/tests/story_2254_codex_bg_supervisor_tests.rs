@@ -1388,6 +1388,170 @@ fn bug_2511_occupancy_unreadable_foreign_cwd() {
     );
 }
 
+/// One fake `/proc` entry: pid, parent, start tick, whether it is ours.
+type FakeProc = (u32, u32, u64, bool);
+
+/// An ssh login (4242) while a launch that began at tick 100 ends: its own
+/// sshd (20), the listener (10) and PID 1 belong to another user.
+const SSH_LOGIN: [FakeProc; 4] = [
+    (4242, 20, 150, true),
+    (20, 10, 149, false),
+    (10, 1, 50, false),
+    (1, 0, 1, false),
+];
+
+/// The name in `stat` holds a `)`, so only a parse after the last one works.
+fn write_stat(root: &Path, (pid, parent, start, _): FakeProc, group: u32, session: u32) {
+    let zeros = "0 ".repeat(15);
+    let stat = format!("{pid} (sshd) S 1 (x) S {parent} {group} {session} {zeros}{start} 0\n");
+    std::fs::write(root.join(pid.to_string()).join("stat"), stat).unwrap();
+}
+
+/// A fake `/proc` in which `hidden` of 4242 cannot be read. The folder mode
+/// stands for the owner (see [`fake_ours`]).
+fn fake_proc(procs: &[FakeProc], hidden: &str) -> tempfile::TempDir {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    for &row in procs {
+        let base = tmp.path().join(row.0.to_string());
+        std::fs::create_dir(&base).unwrap();
+        let mode = if row.3 { 0o700 } else { 0o755 };
+        std::fs::set_permissions(&base, std::fs::Permissions::from_mode(mode)).unwrap();
+        write_stat(tmp.path(), row, row.0, row.0);
+    }
+    // A folder fails both a read and a read_link, also for root.
+    std::fs::create_dir(tmp.path().join("4242").join(hidden)).unwrap();
+    tmp
+}
+
+fn fake_ours(meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    meta.permissions().mode() & 0o777 == 0o700
+}
+
+fn ssh_probe() -> receipt::OccupancyProbe<'static> {
+    receipt::OccupancyProbe {
+        worktree: Some(Path::new("/aida-bug-2941-tree")),
+        attempt: Some("our-attempt"),
+        not_before: Some(100),
+        ..Default::default()
+    }
+}
+
+/// Only 4242 is judged: the parents are excluded from the scan itself.
+fn scan_4242(
+    root: &Path,
+    probe: &receipt::OccupancyProbe<'_>,
+    ours: impl Fn(&std::fs::Metadata) -> bool,
+) -> receipt::Occupancy {
+    receipt::scan_occupancy_in_with_owner(root, probe, &[20, 10, 1].into(), ours)
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_ssh_login_does_not_block_the_scan() {
+    for hidden in ["cwd", "cmdline"] {
+        let tmp = fake_proc(&SSH_LOGIN, hidden);
+        let scan =
+            receipt::scan_occupancy_in_with_owner(tmp.path(), &ssh_probe(), &[].into(), fake_ours);
+        assert_eq!(scan, receipt::Occupancy::Clear, "{hidden}");
+    }
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_unproven_parents_stay_unknown() {
+    let [login, sshd, listener, init] = SSH_LOGIN;
+    let cases: [(&str, &[FakeProc]); 9] = [
+        (
+            "direct parent ours",
+            &[login, (20, 10, 149, true), listener, init],
+        ),
+        ("later parent ours", &[login, sshd, (10, 1, 50, true), init]),
+        ("only PID 1", &[(4242, 1, 150, true), init]),
+        ("no parent older", &[login, sshd, (10, 1, 100, false), init]),
+        ("parent missing", &[login, sshd, init]),
+        ("PID 1 missing", &[login, sshd, listener]),
+        (
+            "loop",
+            &[login, (20, 10, 100, false), (10, 20, 100, false), init],
+        ),
+        (
+            "adopted by an older parent",
+            &[login, (20, 1, 50, false), init],
+        ),
+        (
+            "parent younger than its child",
+            &[login, (20, 10, 151, false), listener, init],
+        ),
+    ];
+    for hidden in ["cwd", "cmdline"] {
+        let unknown = |name: &str, procs: &[FakeProc], probe: &receipt::OccupancyProbe<'_>| {
+            let tmp = fake_proc(procs, hidden);
+            let scan = scan_4242(tmp.path(), probe, fake_ours);
+            assert!(
+                matches!(&scan, receipt::Occupancy::Unknown(why) if why.contains("4242")),
+                "{name}, {hidden}: {scan:?}"
+            );
+        };
+        for (name, procs) in cases {
+            unknown(name, procs, &ssh_probe());
+        }
+        let mut probe = ssh_probe();
+        probe.not_before = None;
+        unknown("no known start", &SSH_LOGIN, &probe);
+        let mut probe = ssh_probe();
+        probe.group = Some(20);
+        unknown("parent in the group", &SSH_LOGIN, &probe);
+        let mut probe = ssh_probe();
+        probe.session = Some(10);
+        unknown("parent in the session", &SSH_LOGIN, &probe);
+    }
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_readable_evidence_still_occupies() {
+    let occupied = |root: &Path, probe: &receipt::OccupancyProbe<'_>, what: &str| {
+        let scan = scan_4242(root, probe, fake_ours);
+        assert!(
+            matches!(&scan, receipt::Occupancy::Occupied(why) if why.contains(what)),
+            "{what}: {scan:?}"
+        );
+    };
+    let tmp = fake_proc(&SSH_LOGIN, "cwd");
+    write_stat(tmp.path(), SSH_LOGIN[0], 42, 43);
+    let mut probe = ssh_probe();
+    probe.group = Some(42);
+    occupied(tmp.path(), &probe, "process group");
+    probe.group = None;
+    probe.session = Some(43);
+    occupied(tmp.path(), &probe, "session");
+    std::fs::write(tmp.path().join("4242/cmdline"), b"worker\0our-attempt\0").unwrap();
+    occupied(tmp.path(), &ssh_probe(), "names attempt");
+    let tmp = fake_proc(&SSH_LOGIN, "cmdline");
+    let cwd = tmp.path().join("4242/cwd");
+    std::os::unix::fs::symlink("/aida-bug-2941-tree/sub", cwd).unwrap();
+    occupied(tmp.path(), &ssh_probe(), "running in");
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_process_that_changes_during_the_walk_stays_unknown() {
+    for changed in [(4242, 10, 150, true), (4242, 20, 151, true)] {
+        let tmp = fake_proc(&SSH_LOGIN, "cwd");
+        // Only the walk asks who owns a parent, after the scan read 4242.
+        let scan = scan_4242(tmp.path(), &ssh_probe(), |meta| {
+            let ours = fake_ours(meta);
+            if !ours {
+                write_stat(tmp.path(), changed, 4242, 4242);
+            }
+            ours
+        });
+        assert!(matches!(scan, receipt::Occupancy::Unknown(_)), "{scan:?}");
+    }
+}
+
 // trace:BUG-b6b1278890774ef993d2ebc327862470-508.AC1 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
