@@ -3,7 +3,7 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-599
 agreed_id: BUG-2842
 title: agent_launch test fixtures fail on the lane host (49 of 328), so every agent_launch change punts in a lane
 description: '2026-12-05 (BUG-2838 lane): the lane punted with ''the broad agent_launch test gate exited 101 in the native lane; its launch fixtures could not read the private clone profile or process cwd''. The product seat reproduced it UNSANDBOXED on dell1: `cargo test --profile agent -p aida-cli-lib --lib -- agent_launch cli_help --test-threads=2` gives 278 passed / 49 failed on clean origin/main 4e6016279f4. Each failing test passes when run alone, and the agent_launch::bug_2002_launch_lease_tests subset passes 41/41 in a batch. So it''s batch interference between agent_launch submodules (for example bug_2385_vendor_routing_tests, claude_agent_new_*), plus fixtures that depend on the clone profile or cwd. Consequence: any change touching agent launch can''t pass its own lane gate and has to be hand-published. AC1: the agent_launch + cli_help set passes on the lane host, in a batch, in the lane sandbox. AC2: fixtures use their own temp cwd and profile and never the process cwd or the host clone profile. AC3: a CI job runs the set in a batch so this can''t regress silently. Drain-eligible if the fix stays in test fixtures (advisor 18:05).'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -96,6 +96,12 @@ comments:
   modified_at: 2026-12-11T12:20:39.463886583Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2650d-0b44-7be3-be28-6e363cc3a9af
+  author: aida-publication-done
+  content: Implementer push 99a38fa185ff declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T12:21:23.396747723Z
+  modified_at: 2026-12-11T12:21:23.396747723Z
+  session_id: 01a264cb7e08
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
@@ -119,6 +125,14 @@ history:
   session_id: 01a264cb7e08
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2650d-0b44-7be3-be28-6e27f7934099
+  author: aida-publication-done
+  timestamp: 2026-12-11T12:21:23.396744802Z
+  session_id: 01a264cb7e08
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
