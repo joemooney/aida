@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a durable cap field in the STORE: `aida queue rework SPEC --line-cap N` records a per-ROUND line cap on the queued work item. Behind a per-project setting (default OFF = today's behaviour; a documented key + config-trust entry), `aida ship --from-seat` reads the cap from the store and REFUSES when this round's diff exceeds it, naming the count and the cap. The work stays retained in the seat.
   - AC2: tests: knob OFF → unchanged; ON + no cap → unchanged; ON + over cap → refused with counts, work retained; ON + under cap → publishes. (No PR-total cap, waivers or native lane publish: those are S2.)
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-11T05:03:40.421673020Z
+modified_at: 2026-12-11T05:03:45.017668500Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -112,6 +112,13 @@ comments:
   modified_at: 2026-12-11T05:03:40.421673020Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2637c-5f79-7572-b352-3621ac05c361
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: blocked-dependency: The 150-changed-line hard stop blocks S1. A typed optional QueueEntry field alone affects 69 existing initializers beyond the rework constructor. The remaining budget cannot cover checked PR-head capture, exact main/integration base binding at fresh launch, trusted config, staged publication checks before and after reconciliation, and the required behavioral tests. No source changes or publication declaration. This was the sole relaunch under the ruling; STORY-3327 stays parked for Joe.. No triage reason was given.'
+  created_at: 2026-12-11T05:03:45.017659826Z
+  modified_at: 2026-12-11T05:03:45.017659826Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23419-2590-7220-ae0b-9914eafd0a3d
   author: joe
@@ -175,6 +182,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2637c-5f79-7572-b352-361fdc76cb69
+  author: joe
+  timestamp: 2026-12-11T05:03:45.017630150Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -185,8 +201,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The 150-changed-line hard stop blocks S1. A typed optional QueueEntry field alone affects 69 existing initializers beyond the rework constructor. The remaining budget cannot cover checked PR-head capture, exact main/integration base binding at fresh launch, trusted config, staged publication checks before and after reconciliation, and the required behavioral tests. No source changes or publication declaration. This was the sole relaunch under the ruling; STORY-3327 stays parked for Joe.
-  raised_by: implementer
-  raised_at: 2026-12-02T00:54:05.169241582Z
