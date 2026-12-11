@@ -320,20 +320,23 @@ Codex and agy run inside a bubblewrap sandbox. Before any batch, the review chec
 
 A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
 
-### Reasoning effort (`--effort`, `--challenger-effort`)
+### Reasoning effort (`--effort`, `--challenger-effort`, `--profile`)
+
+`--profile <fast|balanced|thorough>` (or `review_profile` in `.aida/review-rules.toml` at the merge base) selects a preset default effort while keeping batching (`8`), Pass-0 lookup (`on`, cap `4`), and `--follow-up` (`off`) identical: `fast` defaults to `medium`, `balanced` (the built-in default) sets no effort override, and `thorough` defaults to `xhigh`. Both `--profile` and the merge base's `review_profile` are validated; an unknown or empty value refuses even when overridden.
 
 The finder's effort is the first of these that is set:
 
 1. `--effort <LEVEL>`.
 2. `AIDA_REVIEW_EFFORT`.
-3. `default_effort` in `.aida/review-rules.toml` at the merge base.
-4. The effort of the `[agents]` reviewer seat for that vendor.
+3. `default_effort` in `.aida/review-rules.toml` at the merge base (an explicit `default_effort` beats `--profile`).
+4. The active review profile (`--profile` or merge-base `review_profile`).
+5. The effort of the `[agents]` reviewer seat for that vendor.
 
-The model follows the same order with `--model`, `AIDA_REVIEW_MODEL` and `default_model`.
+The model follows the same order (without step 4) with `--model`, `AIDA_REVIEW_MODEL` and `default_model`.
 
 Every level, from every source, is checked against an allowlist before any agent starts. A bad value refuses the run even when a higher source overrides it. claude accepts `low`, `medium`, `high`, `xhigh` and `max`. codex and a custom `AIDA_REVIEW_RUNNER_CMD` accept `low`, `medium`, `high` and `xhigh`. A model name is up to 128 characters of letters, digits and `._:/-`, and cannot start with `-`.
 
-The challenger's effort uses its own order: `--challenger-effort`, `AIDA_REVIEW_CHALLENGER_EFFORT`, `challenger_effort` in `.aida/review-rules.toml`, then the challenger vendor's reviewer seat. It is checked against the challenger vendor's allowlist. The finder's flags, variables and defaults never reach the challenger, so one vendor's model is never passed to another.
+The challenger's effort uses its own order: `--challenger-effort`, `AIDA_REVIEW_CHALLENGER_EFFORT`, `challenger_effort` in `.aida/review-rules.toml` (which beats `--profile`), the active review profile, then the challenger vendor's reviewer seat. It is checked against the challenger vendor's allowlist. The finder's flags, variables and defaults never reach the challenger, so one vendor's model is never passed to another.
 
 ### Adversarial challenge (`--adversarial`, `--challenger-agent`)
 
