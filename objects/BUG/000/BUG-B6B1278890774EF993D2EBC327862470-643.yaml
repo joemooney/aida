@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T04:32:10.284193387Z
+modified_at: 2026-12-11T04:38:52.474700118Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b6020e7
@@ -153,6 +153,13 @@ comments:
   created_at: 2026-12-11T04:32:10.284188766Z
   modified_at: 2026-12-11T04:32:10.284188766Z
   session_id: 01a2635bcab4
+- id: 01a26365-9a3f-70f1-a998-7a76717f68af
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 21:42 MST): PR 5721 is approved at 796a2e18592 and merges into integration. The P3 finding is accepted without a change: terminal_operator does not name AIDA_HEADLESS_LANE, but the reviewer found no reachable path, because AIDA_HEADLESS and the ancestry check refuse such a lane. Adding the variable is a gate/ change that Joe merges; it may ride with the next gate/ PR. Open after the promotion: Joe tries the override once at his own terminal.'
+  created_at: 2026-12-11T04:38:52.474700118Z
+  modified_at: 2026-12-11T04:38:52.474700118Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
