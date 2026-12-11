@@ -1,0 +1,127 @@
+id: 01a2676c-f004-7023-9097-f1d12833666d
+spec_id: DOC-b6b1278890774ef993d2ebc327862470-009
+title: 'ReviewBench Experiment Ledger: Models, Reasoning Efforts, and Engine Architecture Results (Dec 2026)'
+description: |
+  # ReviewBench Experiment Ledger (Dec 2026)
+
+  Consolidated, sealed-identity record of controlled ReviewBench A/B experiments conducted on an isolated remote API-key provider account (CodeGraph 1.6.0, identical strict judge per panel). No sealed case identities, repo names, URLs, or host/employer names are disclosed.
+
+  ---
+
+  ## 1. Reasoning-Effort Scaling Ladder (Same Binary `7e077904d46`, GPT, 8/8 High-Bearing Showcase Cases)
+
+  All arms use identical batching (`8` files/batch, Pass-0 cap `4`, follow-up off), `0` incomplete, `0` unchallenged:
+
+  | Profile / Effort (Finder / Challenger) | High F1 (R, P) | High AugP | H+M F1 (R, P) | Overall AugP | True / False | Review Wall | Finder+Challenger Bytes |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | **`fast` (`medium / medium`)** | `72.00%` (`9/16`, `7/7` P) | `100.00%` | `66.67%` (`20/40`) | `91.18%` | `31` / `3` | **`310.5s` (`-44.1%`)** | `2.57 MB` |
+  | **`balanced` (`high / high`)** | `76.92%` (`10/16`, `8/8` P) | `100.00%` | `66.67%` (`20/40`) | `92.68%` | `38` / `3` | `555.9s` | `2.60 MB` |
+  | Asymmetric (`xhigh / high`) | `76.92%` (`10/16`, `8/8` P) | `100.00%` | `66.67%` | — | `42` / — | `1060.7s` | — |
+  | **`thorough` (`xhigh / xhigh`)** | **`81.48%`** (`11/16`, `9/9` P; **`+4.56 pp`**) | **`100.00%`** | **`70.97%`** (`22/40`; **`+4.30 pp`**) | `92.59%` | **`50`** / `4` | `1232.0s` (`+121.6%`) | `2.62 MB` (`+0.8%`) |
+
+  ### `xhigh` Replicated Across Two Additional Panels (0 Highs Lost Everywhere)
+  - **14/14 Matched High-Bearing Showcase (`2bb3ab03ee8`, `high/high` → `xhigh/xhigh`):**
+    - High F1: `82.6%` (`19/27`, `16/16` P) → **`85.1%` (`20/27`, `17/17` P = `100%`, `+2.50 pp`, `19` kept / `1` gained / `0` lost)**
+    - High AugP: `97.4%` → **`98.1%`**; H+M F1: `67.9%` → **`70.7%` (`+2.8 pp`)**; true findings `139` → **`168` (`+20.9%`)**; matched FP candidates flat (`7` vs `7`); combined bytes `+4.05%`.
+  - **3/3 Unseen Large Multi-Batch PRs (`5294861cbe5`, `high/high` → `xhigh/high`):**
+    - High F1: `61.5%` (`4/9`) → **`71.4%` (`5/9`, `100%` P, `+9.9 pp`)**; H+M F1: `55.6%` → **`70.0%` (`+14.4 pp`)**; Overall AugP: `85.7%` → **`90.2%` (`+4.5 pp`)**.
+  - **Shipped:** `STORY-3861` (`#5791`, landed on `main` as `00d0019e266`).
+
+  ---
+
+  ## 2. Model Family Comparison (Remote API-Key Provider, Same Strict Judge)
+
+  | Model | Effort | Panel | High F1 (R, P) | High AugP | H+M F1 | Overall AugP | Unique Highs vs GPT | Wall / Outcome |
+  |---|---|---|---:|---:|---:|---:|---:|---|
+  | **GPT (baseline)** | `high / high` | 13/14 showcase | `86.4%` (`19/25`) | — | — | — | baseline | `26m04s` |
+  | **GPT (`--profile thorough`)** | `xhigh / xhigh` | 7/8 showcase (triplets) | **`80.00%`** (`10/15`, `8/8` P) | **`100.00%`** | **`72.41%`** (`21/37`) | `93.33%` | baseline | `1025.9s` (`42` true) |
+  | **`gemini-4-hydrogen`** | `high / high` | 13/14 showcase (`2bb3ab03ee8`) | `68.4%` (`13/25`) | — | — | — | **`0`** (`GPT ∪ Hydrogen = 19/25`) | `57m38s` (`2.2×` slower; 1 Finder timeout) |
+  | **`gemini-4-argon`** | `high / high` | 7/8 showcase (`7e077904d46`) | `69.57%` (`8/15`, `6/6` P) | `85.71%` | `67.86%` (`19/37`) | `94.44%` | **`0`** (`GPT/xhigh ∪ Argon = 10/15`) | `851.3s` (`1.85×` vs GPT/high; 8th case emitted 0 findings) |
+  | **`gemini-4-neon`** | `high` | 1-case smoke / 8-case gate | `3/3` in smoke | — | — | — | n/a | Exceeded 900s Batch-1 deadline on Case 1 |
+  | **`gemini-4-carbon`** | `high` | 8-case gate | n/a | — | — | — | n/a | Exceeded 900s Batch-1 deadline on Case 1 |
+  | **`grok-4.7`** | `high` (`web_search=disabled`) | 8-case gate | n/a | — | — | — | n/a | Hit `max_output_tokens` on Case 1 (`exit 1`) |
+
+  **Takeaway:** On the tested panels, GPT (`xhigh/xhigh`) outperformed every tested non-GPT model on High recall, High AugP, and reliability; neither `gemini-4-hydrogen` nor `gemini-4-argon` found any unique High defect missed by GPT.
+
+  ---
+
+  ## 3. Proven & Shipped / Pending Engine Improvements
+
+  ### A. Deterministic Stale Repo-Path Check + Challenger Absent-Path Change-Relevance (`STORY-3936 v3`, `070ab3fe4e2` vs `c3b505144f4`, GPT `xhigh/xhigh`, no `--follow-up`)
+  - **Zero-LLM pre-screens:** Fired in `1/16` cases (`2` bullets, `0/15` false firings) on Panel 1 and `1/8` cases (`2` bullets, `0/7` false firings) on Panel 2.
+  - **Panel 1 (15/16 matched pairs; 1 incomplete from unrecognized status fixed by `BUG-2943`):**
+    - High Grounded F1: `80.9%` (`19/28`, `16/16` P) → **`88.0%` (`22/28`, `20/20` P = `100%`, `+7.1 pp`, `19` kept / `3` gained / `0` lost)**
+    - **14/14 common subset:** `82.6%` (`19/27`) → **`89.8%` (`22/27`, `20/20` P = `100%`, `+7.2 pp`)**
+    - H+M F1: `67.5%` → **`68.8%`**; High AugP: `97.9%` → `95.3%`; Overall AugP: `95.4%` → `93.3%`; FP traps: `8` → `10`; `0/11` v3 FPs on the firing case; `-0.66%` bytes, **`-10.8%` faster (`59m22s → 52m56s`)**.
+  - **Panel 2 (8/8 matched pairs, `0` incomplete):**
+    - High Grounded F1: `76.92%` (`10/16`, `8/8` P) → **`89.66%` (`13/16`, `11/11` P = `100%`, `+12.73 pp`, `10` kept / `3` gained / `0` lost)**
+    - H+M F1: `66.67%` → **`76.92%` (`+10.25 pp`, `20` kept / `5` gained / `0` lost)**
+    - High AugP: `92.86%` → **`100.00%`**; Overall AugP: `89.80%` → **`96.00%`**; False findings: `5` → **`2` (`-60%`)**; FP traps: `4` → **`2`**; **`-10.8%` faster (`1309.5s → 1168.6s`)**.
+  - **Status:** Awaiting Advisor ruling to open completing PR after `#5810` lands.
+
+  ### B. One-Shot Retry for Omitted, Skipped & Unrecognized-Status Files (`BUG-2931` `#5731` + `BUG-2943` `#5810`)
+  - **`BUG-2931` (landed `52bfc3da504`):** Recovered previously failing showcase Case 19 (`14/14` coverage via recorded omitted-file retry).
+  - **`BUG-2943` (`#5810`, `14/14` Full CI green & `CLEAN`):** Retries `Skipped` and `NotUnderstood` reviewable files (including windowed chunks) once while preserving `BUG-2929` fail-closed ambiguity rejection.
+    - **3 Unseen Large Multi-Batch PRs (`4ec75e60ed0` vs `2ab03b3dfb2`):** Complete `exit 0` (`100%` coverage) jumped **`0/3` (exits `1/6/1`, `9` unaccounted + `1` windowed) → `3/3` (exits `0/0/0`, `0` unaccounted, `0` windowed, `11`/`1`/`1` retries)**; High F1 held `61.5%`, High AugP rose `84.4% → 90.0%`, Overall AugP `88.7% → 90.2%`, Judge FPs cut `15 → 13`, Finder prompt bytes `+1.35%`. Replicated `3/3` (`100%` coverage) on a second independent run (`4`/`3`/`1` retries).
+
+  ### C. Deterministic Manifest-vs-Lockfile Checks (`STORY-3758` 1a–1c: `#5692`, `#5707`, `#5725`, `#5766` — landed on `main`)
+  - Deterministic npm (`package.json` vs `package-lock.json`) and Cargo (`Cargo.toml` + local-package-filtered `[workspace.dependencies]` vs `Cargo.lock`) checks with 3-state reporting (`CONSISTENT` / `MISMATCH` / `NOT CHECKED`), 16-manifest cap (`manifest_limit`), and 60-disagreement cap.
+
+  ---
+
+  ## 4. Disproved & Dropped Experiments (Kept Off `main`)
+
+  | Experiment | Panel | Result vs Control | Disposition |
+  |---|---|---|---|
+  | Initial `STORY-3861` batching (`fast=12/2`, `thorough=4/8/on`) | 7/8 showcase | `fast` `+3.05%` slower & `2×` FPs; `thorough` dropped High F1 `80.0% → 73.68%` | **Replaced** with effort-based profiles (`8/4/off`) |
+  | `STORY-3934` (severity calibration) | 13 paired | FPs `6 → 14`, High F1 `-3.33 pp` | **On Hold** (Advisor ruling) |
+  | `STORY-3933` (diff-scope narrowing) | paired | Lost `2` paired Highs vs zero-loss gate | **On Hold** (Advisor ruling) |
+  | `STORY-3935` (broader Pass-0/CodeGraph context) | 14/16 matched | High F1 `82.6% → 80.0%` (`0` gained / `1` lost) | **On Hold** (Advisor ruling) |
+  | `--follow-up` (balanced Medium+High, non-test) | 8/8 showcase | High F1 `76.92% → 72.00%` | **Dropped** (kept off in all profiles) |
+  | Post-Challenger High-Only Sibling Follow-Up (`5ba0262c956`) | 8/8 showcase | High F1 `81.48% → 76.92%` (`0` gained / `1` lost), High AugP `100% → 90.91%`, `+41%` wall | **Dropped** |
+  | Same-Model 2-Pass Union (identical & reversed file order `7d666043632`) | 8/8 showcase | High F1 tied `76.92%` (`high`) / dropped `81.48% → 76.92%` (`xhigh` reversed), `+36%` wall | **Dropped** |
+  | Cross-Playbook Coupling-Aware Batching (`1c94da58c22`) | 3-case & 3 huge PRs | High F1 tied, H+M F1 `76.9% → 66.7%`, worse coverage | **Dropped** |
+  | 1-Line Cross-Batch Interface Digest (`f81a7f83a8a`, `88f57ac79e4`) | 8/8 showcase & 3 huge PRs | `0` Highs gained on both panels (`81.48% → 76.92%` on 8-case; `61.5% → 61.5%` & FPs `13 → 16` on huge PRs) | **Dropped** |
+
+  ---
+
+  ## 5. Active Experiments In Progress
+  - **Targeted Cross-Batch Linked-Neighbor Diff Injection (`0fb71a1c6ff` / `dc8377d1e14`):** Injects bounded (`<= 3` neighbors, `<= 4 KiB`) actual diff hunks of other modified files linked across batches by direct CodeGraph AST edges or non-generic filename references. Currently running across all three panels (`work1` 3/8 firing cases vs `89.66%`; `work2` 10/15 firing cases vs `88.0%`/`89.8%`; `work3` clean `--profile thorough` [no `--follow-up`] 3/3 paired A/B on huge unseen PRs).
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T23:25:22.308013066Z
+modified_at: 2026-12-11T23:25:22.308013066Z
+req_type: Doc
+tags:
+- benchmarks
+- models
+- reasoning-effort
+- reviewbench
+relationships:
+- rel_type: References
+  target_id: 01a25cf4-c11e-7d90-854d-e1318d025981
+  created_at: 2026-12-11T23:25:22.308035226Z
+- rel_type: References
+  target_id: 01a262ac-8a62-7200-a6fb-8fd713b7d324
+  created_at: 2026-12-11T23:25:22.308035226Z
+- rel_type: References
+  target_id: 01a266e8-a9f4-77d3-b00e-b584eb8e16fa
+  created_at: 2026-12-11T23:25:22.308035226Z
+- rel_type: References
+  target_id: 01a256b3-173b-77a1-9152-eaea76dcc4f7
+  created_at: 2026-12-11T23:25:22.308035226Z
+- rel_type: References
+  target_id: 01a262a3-85e5-7690-aaa5-4122bab3c206
+  created_at: 2026-12-11T23:25:22.308035226Z
+filed_at:
+  code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2db7d8c7851
+  vendor: antigravity
+custom_fields:
+  audience: user,developer,agent
+  scenario: reviewbench experiment ledger
