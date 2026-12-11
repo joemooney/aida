@@ -1,5 +1,6 @@
 id: 01a263a2-03d7-7992-9a8d-1837d4892f55
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-287
+agreed_id: STORY-3958
 title: 'Review PR-5728: [AI:claude] feat(ps): aida ps lists work sessions on other hosts from the shared claims (TASK-4323)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26362`) for branch `task-4323-ps-hosts`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T05:45:09.948109635Z
   session_id: 01a26362aabc
+  changes: []
+- id: 01a263a4-918c-7c81-9fae-b3694f1019c6
+  author: joe
+  timestamp: 2026-12-11T05:47:39.276439990Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 098baea610f529bc12937c24f5a85f9468291c1c
