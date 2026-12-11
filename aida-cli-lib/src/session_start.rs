@@ -2811,7 +2811,7 @@ pub(crate) fn session_start_with_receipt(
         || preflight_store.as_ref().map(std::borrow::Cow::Borrowed),
     )?;
     if let Some(check) = &fold_check {
-        check.run(false)?;
+        check.run()?;
     }
     // TASK-1468: a session never claims (and later bumps) a guessed spec — an
     // `owns` id naming more than one requirement refuses the start.
@@ -3840,9 +3840,7 @@ pub(crate) fn session_start_with_receipt(
         let body = toml::to_string_pretty(&lease)?;
         // trace:TASK-3870 | ai:claude
         #[cfg(test)]
-        if let Some(hook) = crate::queue_cmd::fold::BEFORE_LOCK.take() {
-            hook();
-        }
+        crate::queue_cmd::fold::before_lock();
         crate::agent_launch::codex_bg_receipt::with_scope_entry(
             &project_root,
             inherited_role
