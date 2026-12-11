@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-11T20:52:23.236783263Z
+modified_at: 2026-12-11T20:53:24.442242876Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -290,6 +290,12 @@ comments:
   content: Implementer push b88ca15ebd70 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T20:52:23.236782740Z
   modified_at: 2026-12-11T20:52:23.236782740Z
+  session_id: 01a2669a7da2
+- id: 01a266e1-cf5a-7190-b0ce-d79b4e40ef4b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4306-credential-policy` at head `b88ca15ebd702e19f1c8ce000101a381acda3d3c`.'
+  created_at: 2026-12-11T20:53:24.442239560Z
+  modified_at: 2026-12-11T20:53:24.442239560Z
   session_id: 01a2669a7da2
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
