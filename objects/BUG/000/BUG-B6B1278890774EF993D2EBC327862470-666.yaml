@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T11:28:13.826124132Z
+modified_at: 2026-12-11T12:27:44.044140751Z
 req_type: Bug
 tags:
 - track:integration
@@ -31,6 +31,30 @@ comments:
   modified_at: 2026-12-11T11:10:50.543657933Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26512-da2c-7da0-9401-7314454bd946
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 208cf2b2bceff00b144e28c22a91225ff599f3b6
+
+    Acceptance evidence
+    - AC1 (outage keeps the wait alive, bounded, at most one line a minute): bug2939_outage_is_bounded_by_time_and_other_read_errors_by_count, bug2939_outage_prints_at_most_one_line_a_minute, and the policy outage case in train_required_ci_live_ports_refuse_stale_and_final_missing.
+    - AC2 (definite answers end the wait; a transient failure is never green or red): bug2939_outage_restarts_registration_clocks_but_not_definite_answers; HTTP 403 and invalid JSON still stop after 3 reads.
+    - AC3 (stops as today when the time is over): the same TrainCiReadError value is returned, the caller code is unchanged.
+
+    Probe findings
+    - Found and corrected: with the policy read inside the poll, a revoked dispatch authority would have gone unseen during a policy outage. The closure now checks the authority before each policy read.
+    - Found and corrected: a typed journal error (TrainCiUnavailable) from the policy read is never wrapped as transient.
+    - Pauses are cut to the time left, so the wait ends at the limit and not up to 60 s after it.
+
+    Residual risks
+    - The authority check during a policy outage has no test of its own; the wait-level test covers "authority revoked" only.
+    - While the policy cannot be read, a moved head is seen only after the policy read works again (at most 900 s). The wait cannot end green in that time.
+    - net_output still writes its own short retry notices to stderr on each poll.
+  created_at: 2026-12-11T12:27:44.044140751Z
+  modified_at: 2026-12-11T12:27:44.044140751Z
+  session_id: 01a264dc18f6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a264c8-0c2f-77c2-832a-94009a5c235d
   author: joe
