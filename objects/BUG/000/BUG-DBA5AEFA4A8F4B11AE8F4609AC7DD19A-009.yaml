@@ -34,7 +34,7 @@ priority: High
 owner: agy-implementer-01
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-11T00:28:22.368021709Z
+modified_at: 2026-12-11T00:32:22.668812814Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2644,6 +2644,13 @@ comments:
     A reference merge (commit dd8bd0adbc5b, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T00:28:59.031138917Z
   modified_at: 2026-12-11T00:28:59.031138917Z
+- id: 01a26283-ec8c-7aa2-bdc1-779c72cd53e3
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 854529e72572
+    A reference merge (commit 854529e72572, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T00:32:22.668807399Z
+  modified_at: 2026-12-11T00:32:22.668807399Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
