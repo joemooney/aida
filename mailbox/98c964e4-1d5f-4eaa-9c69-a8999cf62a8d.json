@@ -1,0 +1,18 @@
+{
+  "id": "98c964e4-1d5f-4eaa-9c69-a8999cf62a8d",
+  "thread_id": "98c964e4-1d5f-4eaa-9c69-a8999cf62a8d",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796971067084,
+  "body": "- [STUCK-MERGE] #5719 is approved at 846ff8da but held, and has not landed for 22 min: supervision hold: full CI red on this PR's own test file (unisolated set_current_dir) (hold has no arming verdict reference)\n  -> rule on the hold on #5719, then land it\n\n6 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
