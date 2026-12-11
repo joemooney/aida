@@ -11,12 +11,12 @@ description: |-
   - AC3 (sketch AC4): a protected or config-added path is NEVER excluded.
   - AC4 (sketch AC5): the scripted replay: rebuild #4224 and #4229 from their 2026-11-17 heads on that day's main with the offline build harness, and record the result on STORY-2894 (a manual check; needs the historical refs).
   - Fold-ins (S1 #4808 deferred p3s, if they fit in 300 lines; otherwise comment them): repair-generated.py with_baseline's scratch repo has no objects; the out-of-outputs refusal is only on stderr/PR body (the sketch §4 advisor mail is not implemented).
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-11T22:56:19.335500323Z
+modified_at: 2026-12-11T23:30:54.791505770Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -301,6 +301,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26772-02c7-7771-99a6-3ddec7999d39
+  author: aida-session-start
+  timestamp: 2026-12-11T23:30:54.791504947Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358
   branch: main
