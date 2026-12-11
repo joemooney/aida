@@ -415,7 +415,8 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
     let overlay = root.join("target/lane-overlay/ended");
     std::fs::create_dir_all(&overlay).unwrap();
     std::fs::write(overlay.join("cache"), "build output").unwrap();
-    let _view = crate::worktree_lifecycle_gc::test_proc::inspectable();
+    // trace:BUG-2934 | ai:claude
+    let _view = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
     // trace:BUG-2684 | ai:codex
     let report = disk_headroom_light_report_finish(
         root,
