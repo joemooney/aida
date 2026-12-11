@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T10:28:36.905359616Z
+modified_at: 2026-12-11T10:32:05.358869490Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:31324dcb
 - deferred-comment:finding-hash:3aeca1f0
 - deferred-comment:finding-hash:3fa42e7a
+- deferred-comment:finding-hash:40734be2
 - deferred-comment:finding-hash:427221f6
 - deferred-comment:finding-hash:54a3d4cc
 - deferred-comment:finding-hash:584d7f78
@@ -853,6 +854,19 @@ comments:
   created_at: 2026-12-11T10:28:36.905359616Z
   modified_at: 2026-12-11T10:28:36.905359616Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264a8-f9ee-7003-bfd8-3e7248746115
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40734be2
+
+    from-review:PR-5753
+    Reviewed sha: 66c656d8a452327e8a08b656b6d40115fb8b4359
+
+    Test gap (fold ownership on only): aida-cli-lib/src/review_commands.rs (fold::warn after the review lease write) and aida-cli-lib/src/agent_launch.rs (preflight_agent_launch_lease) have no test for weak evidence. task_3870_ownership_with_weak_evidence covers session start and the MCP claim only. By reading, these survive: dropping warn(weak) in the review route or the preflight, removing the once-per-spec-and-cause filter in fold::warn, and calling checked() without with_admission_lock in fold::locked (the race tests plant the rival lease before the lock, so they prove the check comes late, not that it is locked). Add rows for a review and a preflight with a torn lease that go on with exactly one warning across both, and one assertion that the review write waits for or holds the admission lock, in S1b-1c before fold_ownership = true is accepted.
+  created_at: 2026-12-11T10:32:05.358865517Z
+  modified_at: 2026-12-11T10:32:05.358865517Z
+  session_id: 01a264a6d4d8
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
