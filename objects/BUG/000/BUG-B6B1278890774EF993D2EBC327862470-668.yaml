@@ -17,17 +17,16 @@ description: |
   - AC2: in every other case the scan answers as before. That includes a parent of this user, no parent besides PID 1, all parents started after the launch, an unreadable or changed parent record, and no known start of the launch.
   - AC3: readable evidence still counts first, for every process: process group, session, command line, working directory.
   - AC4: the agent_launch and cli_help tests pass in one batch in the lane sandbox while ssh logins arrive.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T18:08:02.555032323Z
+modified_at: 2026-12-11T18:08:05.769767397Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b081c25
 - launch
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -179,6 +178,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2664a-757b-72c3-8083-e5a6931adc5f
+  author: joe
+  timestamp: 2026-12-11T18:08:05.499817706Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+- id: 01a2664a-7689-7b02-ba9e-52b474d64f1e
+  author: joe
+  timestamp: 2026-12-11T18:08:05.769761749Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:7b081c25, launch, track:integration
+    new_value: deferred-comment:finding-hash:7b081c25, launch
 filed_at:
   code_sha: 6cb824ad8e48e02923dbb8c0f7b8b8491313fd2e
   branch: integration
@@ -190,4 +207,5 @@ filed_at:
   harness_version: 2.1.345 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T18:08:05.362259023Z
   reopened_at_sha: 1d6cde7e0b55d432bf22a2f9f65ea5e54a1e27c1
