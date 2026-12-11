@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T05:22:00.551148698Z
+modified_at: 2026-12-11T05:25:24.383491131Z
 req_type: Task
 tags:
 - advisor
@@ -778,6 +778,18 @@ comments:
   created_at: 2026-12-11T05:22:00.551148698Z
   modified_at: 2026-12-11T05:22:00.551148698Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26390-3515-7cf1-9974-d0770e85a9a3
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 22:36 MST): AGREED, no new command. `aida review record PR-N --verdict request-changes --finding "REASON"` is the one step. The scope shrinks to about 60 lines, main track, supervised, normal independent review:
+    1. Discipline doc (edit the template master, then make sync-templates): a fix-first ruling is recorded with this command, never by a message or a spec comment alone.
+    2. One test: an advisor's request-changes on an approved, green head takes the PR out of the train, and the train check prints the reason and who recorded it. If the text lacks one of the two, correct it in the same PR.
+    3. The same test with an ACTIVE ship-held mandate: the head must still be refused until a newer approval exists (the triage says a mandate may release a rework hold that was placed by hand). If this case fails on main, STOP and report; that is a defect of its own and not a wording fix.
+    The 12 deferred findings belonged to PR 4769 and end with it. The brief comes to me for signature.
+  created_at: 2026-12-11T05:25:24.383491131Z
+  modified_at: 2026-12-11T05:25:24.383491131Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
