@@ -174,7 +174,8 @@
         "story3120_sarif_fixes_roundtrip_and_fallback_extraction",
         "story3120_propose_fixes_parse_apply_merge_and_unified_patch",
         "story3120_sarif_workbench_extract_and_apply_triage_roundtrip",
-        "story3120_in_code_waivers_parse_match_base_trust_and_format"
+        "story3120_in_code_waivers_parse_match_base_trust_and_format",
+        "bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage"
       ]
     },
     {
@@ -294,6 +295,7 @@
         "s4_challenger_effort_injection_refused_at_every_source",
         "bug2775_runner_cmd_note_only_when_the_variable_is_set",
         "bug2779_untrusted_challenger_output_fails_closed",
+        "bug2929_null_reason_equals_a_missing_one_and_other_nulls_are_refused",
         "s4_challenger_refutation_drops_and_reproduction_keeps",
         "s4_challenger_spawn_contract_and_opposition",
         "s4_detect_ai_authors_from_commit_tags",
