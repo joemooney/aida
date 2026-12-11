@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T06:46:12.043338320Z
+modified_at: 2026-12-11T06:46:46.188317268Z
 req_type: Bug
 tags:
 - area:review
@@ -58,6 +58,12 @@ comments:
   content: Implementer push 120bab6dcff1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T06:46:12.043337716Z
   modified_at: 2026-12-11T06:46:12.043337716Z
+  session_id: 01a263a85c99
+- id: 01a263da-b0ac-7502-8b7b-11c13b2b1c2f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2933-lockfile-only-review` at head `120bab6dcff1447ade7704fb4f2babe7e3a051dd`.'
+  created_at: 2026-12-11T06:46:46.188311859Z
+  modified_at: 2026-12-11T06:46:46.188311859Z
   session_id: 01a263a85c99
 history:
 - id: 01a263a8-bb8a-7153-81a4-5c6136c27ac5
