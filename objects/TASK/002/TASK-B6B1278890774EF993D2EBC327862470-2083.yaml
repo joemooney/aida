@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T17:53:02.943989788Z
+modified_at: 2026-12-11T17:56:42.132981322Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb80b71b
@@ -463,6 +463,18 @@ comments:
   created_at: 2026-12-11T17:53:02.943984881Z
   modified_at: 2026-12-11T17:53:02.943984881Z
   session_id: 01a2660d5363
+- id: 01a26640-08d8-7983-aa14-51b42f36adfa
+  author: joe
+  content: |-
+    ADVISOR RULING, 2026-12-11 10:57 MST, round 2 of #5793, on top of 41e96b3c406. The production change is right; one test gap blocks (gate code).
+    FIX: in check_ledger_policy (pr_train_check.rs, the report closure) pass |r: &Path, tip: &str| load_human_gates_for_base(r, "main", tip) instead of load_human_gates_at, so the existing stale origin/main case reaches the new function. Remove the test import of load_human_gates_at if nothing uses it any more.
+    MUST-FAIL, pasted in the PR text: the whole body of load_human_gates_for_base replaced by load_human_gates(repo) makes that test fail.
+    ACCEPTED, no work: the one production call in collect_before_deadline has no test of its own. It is one line, was read by two people and was untested before.
+    One new commit, at most 15 more lines, nothing else. The title stays as it is (it completes TASK-4030). Clean review, then Joe merges (gate/ file).
+  created_at: 2026-12-11T17:56:42.132981322Z
+  modified_at: 2026-12-11T17:56:42.132981322Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
