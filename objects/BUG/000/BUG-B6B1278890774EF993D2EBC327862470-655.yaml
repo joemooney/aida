@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T08:20:16.328008366Z
+modified_at: 2026-12-11T08:29:25.879674325Z
 req_type: Bug
 tags:
 - docker
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-11T08:20:16.328008366Z
   session_id: 01a26419ee60
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26438-adf7-7090-b87e-c2b104684133
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2928-docker-workspace` at head `637a323de99ed1ea25824dfd3090d899d60dd0b6`.'
+  created_at: 2026-12-11T08:29:25.879665041Z
+  modified_at: 2026-12-11T08:29:25.879665041Z
+  session_id: 01a26419ee60
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
   author: joe
