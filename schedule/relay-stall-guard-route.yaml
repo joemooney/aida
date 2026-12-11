@@ -1,13 +1,7 @@
 job: relay-stall-guard-route
-last_run: 2026-12-11T15:55:31.026977510Z
+last_run: 2026-12-11T16:33:24.667599850Z
 last_by:
   seat: advisor
   session: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   vendor: claude
 result: done
-due_since: 2026-12-11T16:17:00.905148648Z
-due_reason: on CronJobFailed:relay-stall-guard
-due_failure:
-  trip_id: relay-stall-guard@2026-12-11T16:24:15.868189873Z
-  job: relay-stall-guard
-  error: 'exit 1: '
