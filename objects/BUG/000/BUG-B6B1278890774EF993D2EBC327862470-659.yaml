@@ -1,0 +1,39 @@
+id: 01a262b6-be1d-7cd3-ba19-bfa6dda0a0bb
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-659
+agreed_id: BUG-2932
+title: Lanes on one host share one temp folder, so one lane overwrites another lane's files
+description: |-
+  ## What happened
+  On 2026-12-10 two lanes ran on one host. Both wrote their PR text to $TMPDIR/body.md, and $TMPDIR was the same folder for both. The second write came two minutes after the first; PR 5702 was then opened with the text of PR 5701. The text was restored by hand from the lane's log.
+
+  The same folder holds diffs, restore copies of source files and mutation scripts of every lane, so a lane can also put back another lane's source. A wrong PR text is the visible case, not the worst one.
+
+  ## Cause
+  An uncontained headless Claude launch gets no temp folder of its own. The vendor CLI then uses one folder per user. The contained launch already sets TMPDIR and CLAUDE_CODE_TMPDIR to a private folder (private_tmp_env in launch/contained.rs).
+
+  ## Acceptance
+  AC1. Every headless implementer and reviewer launch, contained or not, gets a private temp folder (mode 0700) that no other session has. A second launch of the same spec gets a new one.
+  AC2. The variables set per vendor are the ones private_tmp_env names already; no second list.
+  AC3. Sockets still work: the path is short enough for a Unix socket name.
+  AC4. The folder is removed by the normal cleanup after the session has ended, never while a process of the session lives.
+  AC5. Test: two launches with a fake vendor write the same file name and each reads its own text back.
+
+  Stopgap since 2026-12-10: the lane wrapper on the lane host sets CLAUDE_CODE_TMPDIR per lane.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T01:27:53.117191616Z
+modified_at: 2026-12-11T01:27:53.117191616Z
+req_type: Bug
+tags:
+- area:lanes
+filed_at:
+  code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 67fc8ebb3a7
+  vendor: claude
+  session: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
