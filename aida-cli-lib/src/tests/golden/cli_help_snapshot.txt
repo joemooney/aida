@@ -27310,8 +27310,8 @@ Options:
       --allow-intermediate-only
           Opt out of the reviewer pre-flight intermediate-only refusal. By default the reviewer
           refuses a PR whose diff changes ONLY intermediate/generated files (build outputs,
-          gitignored paths, lockfiles with no source change) because such a fix is not reproducible
-          — it's overwritten on the next build. Pass this flag when the PR is a deliberate
+          gitignored paths) because such a fix is not reproducible — it's overwritten on the next
+          build. A PR of only lock files is reviewed. Pass this flag when the PR is a deliberate
           regeneration of checked-in build output
 
       --no-auto-rebase
@@ -61165,7 +61165,7 @@ Working on aida itself
       {
         "name": "allow-intermediate-only",
         "takes_value": false,
-        "help": "Opt out of the reviewer pre-flight intermediate-only refusal. By default the reviewer refuses a PR whose diff changes ONLY intermediate/generated files (build outputs, gitignored paths, lockfiles with no source change) because such a fix is not reproducible — it's overwritten on the next build. Pass this flag when the PR is a deliberate regeneration of checked-in build output"
+        "help": "Opt out of the reviewer pre-flight intermediate-only refusal. By default the reviewer refuses a PR whose diff changes ONLY intermediate/generated files (build outputs, gitignored paths) because such a fix is not reproducible — it's overwritten on the next build. A PR of only lock files is reviewed. Pass this flag when the PR is a deliberate regeneration of checked-in build output"
       },
       {
         "name": "allow-stale-base",

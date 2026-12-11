@@ -123,6 +123,22 @@ fn tracked_path_matching_committed_gitignore_stays_intermediate_only() {
     ));
 }
 
+// trace:BUG-2933 | ai:claude
+#[test]
+fn committed_lockfile_is_lockfile_only_unless_gitignored() {
+    use pr_rebase::IntermediateOnlyOutcome::{IntermediateOnly, LockfileOnly};
+    let paths = vec!["Cargo.lock".to_string()];
+    let tmp = committed_repo(&[("Cargo.lock", "x\n")]);
+    let out = classify_intermediate_only_with_gitignore(tmp.path(), &paths);
+    let lockfiles = paths.clone();
+    assert_eq!(out, LockfileOnly { lockfiles });
+
+    let tmp = committed_repo(&[(".gitignore", "Cargo.lock\n"), ("Cargo.lock", "x\n")]);
+    let out = classify_intermediate_only_with_gitignore(tmp.path(), &paths);
+    let intermediate = paths;
+    assert_eq!(out, IntermediateOnly { intermediate });
+}
+
 #[test]
 fn tracked_path_local_ancestor_dir_exclude_does_not_mask_committed_gitignore() {
     let tmp = committed_repo(&[(".gitignore", "*.o\n"), ("build/x.o", "obj\n")]);

@@ -6362,7 +6362,7 @@ pub(crate) fn handle_queue_work(
         // substrate-as-bouncer gate to the STORY-281 stale-base refusal
         // above — same scoping (reviewer + any forge's PR/MR + launching).
         // Refuses a PR/MR whose diff is exclusively intermediate/generated paths
-        // (build outputs, gitignored files, lockfiles with no source change)
+        // (build outputs, gitignored files)
         // because such a fix is not reproducible. The check is a
         // PROGRAMMATIC GATE here, not skill-template instruction text
         // (BUG-280-class lesson). Fails open on infra error.
@@ -6373,6 +6373,7 @@ pub(crate) fn handle_queue_work(
         // trace:BUG-1609 | ai:claude
         //
         //   Clean                   → silent proceed
+        //   LockfileOnly            → one-line note, proceed (BUG-2933)
         //   SourcePlusIntermediate  → warning, proceed (flag-but-allow)
         //   IntermediateOnly        → refuse unless --allow-intermediate-only
         //
@@ -6386,6 +6387,10 @@ pub(crate) fn handle_queue_work(
                             .unwrap_or(false);
                     match preflight_intermediate_only_check(root, pr_n) {
                         Ok(pr_rebase::IntermediateOnlyOutcome::Clean) => {}
+                        // trace:BUG-2933 | ai:claude
+                        Ok(pr_rebase::IntermediateOnlyOutcome::LockfileOnly { lockfiles }) => {
+                            eprintln!("  {}", pr_rebase::lockfile_only_note(pr_n, &lockfiles));
+                        }
                         Ok(pr_rebase::IntermediateOnlyOutcome::SourcePlusIntermediate {
                             intermediate,
                         }) => {
