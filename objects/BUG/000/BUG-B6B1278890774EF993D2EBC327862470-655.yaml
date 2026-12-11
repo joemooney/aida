@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T08:37:48.701802473Z
+modified_at: 2026-12-11T10:04:46.981948461Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3fe9af67
@@ -96,6 +96,13 @@ comments:
   created_at: 2026-12-11T08:37:48.701802473Z
   modified_at: 2026-12-11T08:37:48.701802473Z
   session_id: 01a26429-4d12-7650-9b67-a101ec1b8ee9
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2648f-fae6-7861-a708-58604a5efba7
+  author: joe
+  content: 'ADVISOR 2026-12-11 03:04 MST: completed by hand. #5742 landed on main as ceec0b82ee0. AC1 and AC3: evidence in the implementer''s self-review and the approved review. AC2: both images built and run on dell1 at the reviewed head (comment of 01:37).'
+  created_at: 2026-12-11T10:04:46.981948461Z
+  modified_at: 2026-12-11T10:04:46.981948461Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
