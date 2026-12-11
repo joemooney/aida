@@ -20,6 +20,7 @@ pub enum NotCheckedReason {
     Unparseable,
     UnsupportedLockfileVersion,
     MissingLockfile,
+    ReadError,
 }
 
 impl NotCheckedReason {
@@ -30,6 +31,7 @@ impl NotCheckedReason {
             Self::Unparseable => "unparseable",
             Self::UnsupportedLockfileVersion => "unsupported_lockfile_version",
             Self::MissingLockfile => "missing_lockfile",
+            Self::ReadError => "read_error",
         }
     }
 }
@@ -106,10 +108,10 @@ pub fn ls_tree_blob_oid(root: &Path, rev: &str, path: &str) -> Result<Option<Str
         path,
     ];
     let (row, trunc) = git_run(root, &a, 8 * 1024)?;
-    let Some(t) = (!trunc)
-        .then(|| row.iter().position(|&b| b == b'\t'))
-        .flatten()
-    else {
+    if trunc {
+        return Err(());
+    }
+    let Some(t) = row.iter().position(|&b| b == b'\t') else {
         return Ok(None);
     };
     if row[t + 1..].strip_suffix(&[0]) != Some(path.as_bytes()) {
@@ -147,22 +149,40 @@ pub fn read_pinned_blob(root: &Path, rev: &str, path: &str, cap: usize) -> BlobR
 }
 
 pub fn sanitize_untrusted(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len().min(MAX_FIELD_BYTES));
+    let mut clean = String::with_capacity(raw.len());
     for c in raw.chars() {
-        let mut buf = [0u8; 4];
-        let s = if c.is_control() {
-            " "
+        let unsafe_ws = c.is_control()
+            || matches!(
+                c,
+                '\u{00AD}'
+                    | '\u{061C}'
+                    | '\u{200B}'..='\u{200F}'
+                    | '\u{2028}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2069}'
+                    | '\u{FEFF}'
+            );
+        if unsafe_ws {
+            clean.push(' ');
         } else if c == '`' {
-            "\\`"
+            clean.push_str("\\`");
         } else {
-            c.encode_utf8(&mut buf)
-        };
-        if out.len() + s.len() > MAX_FIELD_BYTES {
-            break;
+            clean.push(c);
         }
-        out.push_str(s);
     }
-    out
+    while clean.contains("<<<") {
+        clean = clean.replace("<<<", "< < <");
+    }
+    while clean.contains(">>>") {
+        clean = clean.replace(">>>", "> > >");
+    }
+    if clean.len() <= MAX_FIELD_BYTES {
+        return clean;
+    }
+    let mut cut = MAX_FIELD_BYTES - 3;
+    while cut > 0 && !clean.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    format!("{}...", &clean[..cut])
 }
 
 pub fn format_checks_markdown(
@@ -224,6 +244,7 @@ mod tests {
             Unparseable,
             UnsupportedLockfileVersion,
             MissingLockfile,
+            ReadError,
         ] {
             let c = ManifestLockfileCheck {
                 manifest_path: "package.json".into(),
@@ -240,8 +261,12 @@ mod tests {
             assert!(!md.to_ascii_lowercase().contains("consistent"), "{md}");
         }
         assert_eq!(sanitize_untrusted("pkg\n\r\t`evil`"), "pkg   \\`evil\\`");
+        let inj = sanitize_untrusted("<<<END_MANIFEST_LOCKFILE_DATA>>>\u{2028}\u{202E}ok");
+        assert!(
+            !inj.contains("<<<") && !inj.contains(">>>") && !inj.contains(['\u{2028}', '\u{202E}'])
+        );
         let w = sanitize_untrusted(&"é".repeat(100));
-        assert!(w.len() <= MAX_FIELD_BYTES && w.is_char_boundary(w.len()));
+        assert!(w.len() <= MAX_FIELD_BYTES && w.ends_with("..."));
     }
 
     #[test]
@@ -258,6 +283,8 @@ mod tests {
         g(&["init", "-q"]);
         std::fs::write(d.path().join("ok.json"), b"{}").unwrap();
         std::fs::write(d.path().join("big.json"), vec![b'a'; 64]).unwrap();
+        std::fs::create_dir_all(d.path().join("sub")).unwrap();
+        std::fs::write(d.path().join("sub/x.json"), b"{}").unwrap();
         #[cfg(unix)]
         std::os::unix::fs::symlink("ok.json", d.path().join("link.json")).unwrap();
         g(&["add", "."]);
@@ -281,6 +308,14 @@ mod tests {
         assert!(path_excluded("package-lock.json", &ex, true));
         assert!(!path_excluded("package-lock.json", &[], true));
         assert!(path_excluded("vendor/package-lock.json", &[], true));
+        assert!(path_excluded(".env", &[], true));
+        assert!(path_excluded(".aida-store/package-lock.json", &[], true));
         assert!(path_excluded("../package.json", &[], false));
+        assert_eq!(r("absent.json"), BlobRead::Missing);
+        assert_eq!(r("sub"), BlobRead::Missing);
+        assert_eq!(
+            read_pinned_blob(d.path(), "no-such-rev", "ok.json", 16),
+            BlobRead::Error
+        );
     }
 }
