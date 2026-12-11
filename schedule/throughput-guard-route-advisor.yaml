@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-10T23:36:47.582034615Z
+last_run: 2026-12-11T00:07:05.266032160Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5660 is approved at c1f4dafb and has not landed for 125 min (approved at c1f4dafb2f30) -> land #5660 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5667 is approved at f6688f30 but held, and has not landed for 107 min: rework hold: CHANGES REQUESTED for PR-5667 at a507fd7a3897 (covered specs are missing; human clear required) -> rule on the hold on #5667, then land it; [STUCK-MERGE] #5684 is approved at bbcd0b16 and has not landed for 140 min (approved at bbcd0b1602c4) -> land #5684 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5686 is approved at d6032db4 and has not landed for 128 min (approved at d6032db49f2f) -> land #5686 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5688 is approved at 7802e40f and has not landed for 82 min (approved at 7802e40fe0dd) -> land #5688 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5691 is approved at a1725d76 and has not landed for 40 min (approved at a1725d76716d) -> land #5691 (the reconciler shows STALE-CI-BASE: wait)'
-due_since: 2026-12-11T00:04:35.341195906Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T00:04:35Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5660 is approved at c1f4dafb and has not landed for 125 min (approved at c1f4dafb2f30) -> land #5660 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5667 is approved at f6688f30 but held, and has not landed for 107 min: rework hold: CHANGES REQUESTED for PR-5667 at a507fd7a3897 (covered specs are missing; human clear required) -> rule on the hold on #5667, then land it; [STUCK-MERGE] #5684 is approved at bbcd0b16 and has not landed for 140 min (approved at bbcd0b1602c4) -> land #5684 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5686 is approved at d6032db4 and has not landed for 128 min (approved at d6032db49f2f) -> land #5686 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5688 is approved at 7802e40f and has not landed for 82 min (approved at 7802e40fe0dd) -> land #5688 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5691 is approved at a1725d76 and has not landed for 40 min (approved at a1725d76716d) -> land #5691 (the reconciler shows STALE-CI-BASE: wait)'
+note: 5660 rides train 5693; 5667 waits for Joe
