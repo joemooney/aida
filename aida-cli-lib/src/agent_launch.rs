@@ -8726,6 +8726,15 @@ mod task_1806_launch_mandate_tests {
 
     #[test]
     fn launch_context_limits_interactive_native_guidance_to_implementers() {
+        // The guard's process-wide lock keeps another test's mandate out of
+        // the renders compared below.
+        // trace:TASK-4383 | ai:claude
+        let tmp = tempfile::tempdir().unwrap();
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_HOME", Some(tmp.path().to_str().unwrap())),
+            ("USER", Some("mandate-fixture")),
+            ("AIDA_USER", Some("launch-fixture")),
+        ]);
         let project = tempfile::tempdir().unwrap();
         let mut plan = plan_at(project.path());
         let mut config = agent_resume_launch_config("codex", project.path(), "test", "").unwrap();
