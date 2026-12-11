@@ -1,0 +1,32 @@
+id: 01a263da-f02a-7802-b10c-846240f06862
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-289
+title: 'Review PR-5732: [AI:claude] fix(review): a reviewer pickup reviews a PR that changes only tracked lock files (BUG-2933)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a263a8`) for branch `bug-2933-lockfile-only-review`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5732>
+  - Branch: `bug-2933-lockfile-only-review` → `integration`
+
+  ## Covers
+
+  - BUG-2933
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5732` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T06:47:02.442597171Z
+modified_at: 2026-12-11T06:47:02.442597171Z
+req_type: Story
+filed_at:
+  code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44b2348cabc
+  session: 01a263a85c99
