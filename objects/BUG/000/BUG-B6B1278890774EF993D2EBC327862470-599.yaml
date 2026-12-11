@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T14:06:33.851408958Z
+modified_at: 2026-12-11T14:06:38.041150273Z
 req_type: Bug
 tags:
 - lanes
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-11T12:22:55.291915652Z
   modified_at: 2026-12-11T12:22:55.291915652Z
   session_id: 01a264cb7e08
+- id: 01a2656d-6703-7a41-9434-65351e6c0d6a
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-11 07:06 MST): #5759 landed on main with promotion 154 as a part (Refs) only. The status done came from the end of the lane and is wrong; set back to in-progress. The bug stays open until the advisor has judged its two batch runs; BUG-2941 is the other cause and runs now.'
+  created_at: 2026-12-11T14:06:38.041150273Z
+  modified_at: 2026-12-11T14:06:38.041150273Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
