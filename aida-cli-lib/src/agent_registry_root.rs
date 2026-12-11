@@ -646,6 +646,14 @@ impl LeftoverOwners {
     /// Live when a live or dormant lease, or a live agent process, holds the
     /// owner's checkout; Unknown when the owner is unattributed, a matching
     /// lease is unjudgeable or the view is incomplete; otherwise Dead.
+    ///
+    /// An owner known only by its worktree admin name is held by any path that
+    /// could have produced that name: git names the entry after the checkout's
+    /// basename and appends a counter on a collision, so `lane` covers `lane1`.
+    /// Known limits: a worktree renamed with `git worktree move` keeps its old
+    /// admin name, and a basename git had to sanitise into a valid refname
+    /// differs from its admin name; neither is matched.
+    // trace:TASK-3574 | ai:claude
     pub(crate) fn judge(&self, owner: &leftovers::Owner) -> leftovers::OwnerLiveness {
         use aida_core::liveness::LeaseState;
         use leftovers::{Owner, OwnerLiveness};
@@ -655,7 +663,13 @@ impl LeftoverOwners {
             Owner::Unattributed => return OwnerLiveness::Unknown,
         };
         let named = |path: &std::path::Path| match owner {
-            Owner::Worktree(name) => path.file_name().is_some_and(|n| n == name.as_str()),
+            // trace:TASK-3574 | ai:claude
+            Owner::Worktree(name) => path
+                .file_name()
+                .and_then(|base| base.to_str())
+                .filter(|base| !base.is_empty())
+                .and_then(|base| name.strip_prefix(base))
+                .is_some_and(|counter| counter.bytes().all(|b| b.is_ascii_digit())),
             _ => false,
         };
         // A lease names its worktree root; a process may sit below it.

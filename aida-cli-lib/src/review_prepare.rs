@@ -861,6 +861,13 @@ fn review_prepare(
         };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
+        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(false) {
+            target_rev.and_then(|rev| {
+                crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
+            })
+        } else {
+            None
+        };
         let prompt = |batch: &ReviewBatch, list_other_files: bool| {
             let mut p = batch_prompt_enriched(
                 &project_root,
@@ -882,6 +889,16 @@ fn review_prepare(
                 &manifest_lockfile_checks,
                 Some(&batch.files),
             ) {
+                p.push_str(&md);
+            }
+            if let Some(md) = repo_path_index.as_ref().and_then(|idx| {
+                crate::review_path_check::format_batch_repo_path_check_markdown(
+                    idx,
+                    &batch.files,
+                    &content_cache,
+                    &excludes,
+                )
+            }) {
                 p.push_str(&md);
             }
             Ok(p)
