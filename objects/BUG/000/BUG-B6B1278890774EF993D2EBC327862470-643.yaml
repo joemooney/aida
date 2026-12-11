@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T02:56:36.165223518Z
+modified_at: 2026-12-11T04:23:21.433229930Z
 req_type: Bug
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
@@ -102,6 +102,31 @@ comments:
   modified_at: 2026-12-11T01:38:44.894260346Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26357-6459-71e3-b150-ab953844f0ac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 796a2e18592e0e47d2f9de3f546455debf96e3b9
+
+    Acceptance evidence
+    - AC1, AC2: `ask_operator` in completion.rs uses `terminal_operator`; the notice in `Veto::withhold` names the exact command and steps.
+    - AC3: `everyone_else_is_refused_with_the_reason` covers agent, headless, deputy, grants and ancestry on all three routes. Nothing under gate/ changed.
+    - AC4: `a_person_types_the_spec_id_to_complete` drives refusal, typed ID, Completed and `completion_override`.
+
+    Probe findings
+    - Authority: the only producer of `Authority::Operator` is `ask_operator`, after two `terminal_operator` calls. Its errors become refusals, never an allow. All five must-fail mutants were killed.
+    - Fixed: one stale row in scripts/store-writers.toml, reported by check-ci-fast.
+    - Gates: targeted 156 passed, aida-ci-guards 56 passed, check-ci-fast rc=0.
+
+    Residual risks
+    - 388 added lines, over the cap of 200.
+    - The real /dev/tty question is not exercised by tests; Joe's check after promotion covers it.
+    - `aida done` checks advisor authority on the copy it read. A spec moved to Draft between that read and the write is still completed, as before this change.
+    - The history entry keeps the raw criterion text; only the question is sanitized.
+  created_at: 2026-12-11T04:23:21.433229930Z
+  modified_at: 2026-12-11T04:23:21.433229930Z
+  session_id: 01a263078c9a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
