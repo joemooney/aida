@@ -17,12 +17,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T06:54:16.951675962Z
+modified_at: 2026-12-11T07:01:19.453502891Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - review
+comments:
+- id: 01a263e8-04db-7db2-998f-6948bfee9135
+  author: joe
+  content: 'DIRECTION CHANGED, see STORY-HOME-1034 (2026-12-11 00:05): reviewer and Workbench get one repository, and core''s copies are the ones to go. Of this story AC1 (the table) stays the first step, with the question for each file: needed by the reviewer only (moves), by core only (stays), or by both (shared library or core command). AC2 to AC5 are to be rewritten after that.'
+  created_at: 2026-12-11T07:01:19.453502891Z
+  modified_at: 2026-12-11T07:01:19.453502891Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
