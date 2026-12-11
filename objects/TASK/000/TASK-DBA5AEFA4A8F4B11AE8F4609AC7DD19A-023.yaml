@@ -8,9 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:56:17.747509901Z
-modified_at: 2026-12-11T08:10:36.042574693Z
+modified_at: 2026-12-11T08:16:35.976530684Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:3f64c47d
+- deferred-comment:finding-hash:9de91272
 - from-advisor:BUG-2925
 - kind:observation
 - linked:BUG-2925
@@ -65,6 +67,30 @@ comments:
   created_at: 2026-12-11T07:48:17.776955317Z
   modified_at: 2026-12-11T07:48:17.776955317Z
   session_id: 01a263ddeab3
+- id: 01a2642c-ee05-73d2-8035-6fbd2252a058
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9de91272
+
+    from-review:TASK-4383
+    Reviewed sha: 45968d842777bbe0b3367d434901f721b530d4b9
+
+    pr_rebase.rs:951 intermediate_only_block_message: when the refused list holds only lock files and some are gitignored (e.g. Cargo.lock plus an ignored gen/Cargo.lock), the partition has no non-lock path, so the old text still says 'these paths are overwritten on the next build' about the tracked, non-ignored Cargo.lock too. The refusal itself is correct (AC2). Same text as on the default branch (44b2348cabc), and the advisor-signed brief, item 4, requires it. Follow-up: pass the ignored state into the message.
+  created_at: 2026-12-11T08:16:35.845230046Z
+  modified_at: 2026-12-11T08:16:35.845230046Z
+  session_id: 01a2642af50c
+- id: 01a2642c-ee88-79b0-8df5-1318543158e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f64c47d
+
+    from-review:TASK-4383
+    Reviewed sha: 45968d842777bbe0b3367d434901f721b530d4b9
+
+    No test drives the new LockfileOnly arms in the two callers (queue_cmd/work.rs:6391 and phase_driver_trait.rs:2071); the classifier and the note text are tested. Both arms only print the note and proceed, and were checked by reading. The 10-path limit on the new lock-file list is also untested.
+  created_at: 2026-12-11T08:16:35.976526579Z
+  modified_at: 2026-12-11T08:16:35.976526579Z
+  session_id: 01a2642af50c
 history:
 - id: 01a2629d-0701-7813-8621-02e0cb3f0935
   author: joe
