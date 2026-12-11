@@ -11,12 +11,12 @@ description: |-
   1. An open PR from a train/ branch of this repository, without a verdict at its head, is not listed.
   2. The same branch name from a fork is still listed, because anyone can choose a branch name.
   3. A normal PR without a verdict is listed as today.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:35:08.247877313Z
-modified_at: 2026-12-11T09:43:06.106008893Z
+modified_at: 2026-12-11T10:40:48.031233187Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -107,6 +107,20 @@ history:
   timestamp: 2026-12-11T09:42:51.022458329Z
   session_id: 01a26442726e
   changes: []
+- id: 01a264b0-f377-7310-a4d4-3ca1167d0800
+  author: aida-auto-bump
+  timestamp: 2026-12-11T10:40:47.991262608Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a264b0-f39f-7f60-890e-3eb6c693a884
+  timestamp: 2026-12-11T10:40:48.031227592Z
+  agent: aida
+  commit_sha: 53702a4fc604f819b09e3d4bca4710692ad0336e
+  summary: 'BUG-2923 PASS, no defects found in the whole diff. AC1 (own train/ PR without a verdict is not listed): verified by the guard at aida-cli-lib/src/stalled_reviews.rs:264 and fixture row train/x + false; the live forge reports isCrossRepository=false for train PRs 5748, 5746 and 5741. AC2 (same branch name from a fork is still listed): verified by fixture row train/x + true, plus the missing and string "false" rows, which also stay listed. AC3 (normal PR without a verdict is listed as today): verified by fixture row fix + false. Type protocol ''the PR touches at least one test file'': met (stalled_reviews_tests.rs). The PR body shows a failing source mutation for each condition; these were not re-run in this review. The other users of the shared listing (land.rs discover_rich, landing_drought) read fields by key, so the extra field does not affect them. PRs with a verdict at their head keep the existing path. The completing trailer is correct because all three criteria are met. The head is 3 commits behind main; the landed tree was reviewed and no conclusion depends on the moved base. CI pending at review time (fast gates and fast compile in progress, no failures).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
@@ -117,3 +131,7 @@ filed_at:
   vendor: claude
   session: 01a26211-b0db-7d63-8239-d5e2816a8c75
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T10:40:47.991252222Z
+  completion_sha: 53702a4fc604f819b09e3d4bca4710692ad0336e
