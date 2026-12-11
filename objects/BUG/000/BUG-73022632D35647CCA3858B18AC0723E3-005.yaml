@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-12-11T01:08:39.419116563Z
+modified_at: 2026-12-11T01:10:17.955548088Z
 req_type: Bug
 comments:
 - id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
@@ -49,6 +49,13 @@ comments:
     - Leftover staging files are skipped, never cleaned up.
   created_at: 2026-12-11T01:08:39.419116563Z
   modified_at: 2026-12-11T01:08:39.419116563Z
+  session_id: 01a2628c87da
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a262a6-a463-7d50-8051-446e3cdfeacf
+  author: dirtlab
+  content: 'Correction to the implementer self-review above: the reviewed HEAD is 90cfeefd090d3360109952b1ae10a50d984580d6. The SHA written there has a wrong last digit.'
+  created_at: 2026-12-11T01:10:17.955548088Z
+  modified_at: 2026-12-11T01:10:17.955548088Z
   session_id: 01a2628c87da
   harness_version: 2.1.337 (Claude Code)
 history:
