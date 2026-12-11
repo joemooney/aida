@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-11T22:47:42.022378401Z
+modified_at: 2026-12-11T23:23:00.591579648Z
 req_type: Task
 comments:
 - id: 01a264bd-a404-7682-be40-d81c7df299f0
@@ -44,6 +44,23 @@ comments:
   modified_at: 2026-12-11T19:03:47.007286856Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2676a-c66f-7f01-8b12-58aacdfb2cd5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4389e7c (branch task-4375-growth-telemetry, base integration).
+    AC1 [evidence: behavioral-test] task_4375_only_a_damaged_growth_history_is_moved_aside: invalid JSON moved aside once under the lock; symlink and folder history paths return an error and stay unchanged; read_growth_history unchanged.
+    AC2 [evidence: behavioral-test] task_4375_a_lost_growth_sample_changes_only_the_warning: with the lock held, findings, total and floor-reclaimed bytes are the same and no sample is saved; growth_history_warning wording checked.
+    AC3 [evidence: behavioral-test] task_4375_overlapping_reclaiming_runs_make_the_rate_unknown, 5 cases, plus a legacy load check.
+    AC4 [evidence: behavioral-test] task_4375_fail_reason_carries_stuck_and_growth.
+    AC5 [evidence: documentation-inspection] docs/cli/06-roles-sessions.md paragraph after the floor paragraph; no spec IDs in it.
+    Probes: the match on serde vs io errors is exact (downcast_ref); a dangling symlink is still treated as a missing history (unchanged from before); concurrent writers are serialized by the existing lock; the overlap check is per host and sorted by at.
+    Must-fail (a)(b)(c) verified: the 3 targeted tests fail and then pass after the exact restore.
+    Residual: a schema-incompatible but valid JSON history is moved aside too; .malformed- files are not cleaned up.
+  created_at: 2026-12-11T23:23:00.591579648Z
+  modified_at: 2026-12-11T23:23:00.591579648Z
+  session_id: 01a26749c6e7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
   author: joe
