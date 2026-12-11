@@ -1,5 +1,6 @@
 id: 01a2638e-e377-77c3-93ef-c701f115343a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1033
+agreed_id: STORY-3954
 title: 'Review PR-5726: [AI:claude] chore(integration): a person can complete a spec with unchecked criteria by typing its ID, an admission refusal says when a holder cannot be checked [promotion 150] (BUG-29'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-150`.
@@ -51,6 +52,12 @@ history:
   author: joe
   timestamp: 2026-12-11T05:24:38.370588897Z
   session_id: 01a26369-b080-7720-b0ea-27ebcae0927d
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26390-8fcd-76e1-9137-0f83bdae6300
+  author: joe
+  timestamp: 2026-12-11T05:25:48.109436669Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
