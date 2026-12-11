@@ -2710,10 +2710,10 @@ mod tests {
         assert_eq!(listed.unwrap(), own.into());
     }
 
-    /// The verdicts on an ended overlay behind the real uninspectable `holder`.
+    /// The verdicts on an ended overlay behind the skipped `holder` (proc dir `real`).
     // trace:TASK-3793 | ai:claude
     #[cfg(target_os = "linux")]
-    fn check_layer_proof(main: &Path, holder: u32) {
+    fn check_layer_proof(main: &Path, holder: u32, real: &Path) {
         use std::os::unix::fs::{symlink, PermissionsExt};
         let main = main.canonicalize().unwrap();
         let t = main.parent().unwrap().to_path_buf();
@@ -2723,7 +2723,7 @@ mod tests {
         }
         symlink(cand.join("lower"), t.join("live")).unwrap();
         symlink("nowhere", t.join("dang")).unwrap();
-        // The view: we and the real holder (links refused, mountinfo supplied),
+        // The view: we and the holder (mountinfo supplied),
         // and pid 77, a readable process of ours whose root is `/`.
         let _view = test_proc::mountinfo("");
         let (proc, me) = (test_proc::root(), std::process::id());
@@ -2731,7 +2731,7 @@ mod tests {
             std::fs::create_dir(proc.join(pid.to_string())).unwrap();
         }
         symlink("/", proc.join("77/root")).unwrap();
-        let (real, held) = (format!("/proc/{holder}"), format!("{holder}.mountinfo"));
+        let held = format!("{holder}.mountinfo");
         symlink(real, proc.join(holder.to_string())).unwrap();
         let host = layers::fixture_rows(&cand);
         let set = |ours: &str, holders: &str, other: &str| {
@@ -2786,7 +2786,8 @@ mod tests {
             check(&format!("{name}, foreign set"), false);
         }
         set("", &apart, "");
-        check("(h) foreign overlay, root refused", false);
+        let root_read = real.join("root").read_link().is_ok();
+        check("(h) foreign overlay, free if root is read", root_read);
         set("", "", &apart.replace("900001", "x"));
         check("overlay row without a mount ID", false);
         set("", "", "");
@@ -2796,7 +2797,7 @@ mod tests {
         set("", "", &apart);
         check("unrelated layers in a foreign set", true);
         set("", tmpfs, "");
-        check("foreign set without overlay, root refused", true);
+        check("foreign set without overlay", true);
         set("", "", "");
         let moved = host.replace(" rw\n", " ro\n");
         let own = proc.join("self/mountinfo");
@@ -2867,7 +2868,7 @@ mod tests {
         let wrapper = holders::check_cache_unheld_in(&root, &overlay, me);
         let public = holders::check_cache_removal(&overlay);
         if cwd == Err(Some(libc::EACCES)) {
-            check_layer_proof(&main, pid); // a panic here also ends the child
+            check_layer_proof(&main, pid, &proc); // a panic here also ends the child
         }
         // SAFETY: our own unreaped child.
         unsafe { (libc::kill(child, 9), libc::waitpid(child, &mut 0, 0)) };
@@ -2882,6 +2883,32 @@ mod tests {
         assert_eq!(wrapper.unverified.as_ref(), Some(&reason));
         assert!(public.is_err(), "WRAPPER: public check freed on a skip");
         println!("RAN non-dumpable holder: {reason}");
+    }
+
+    /// cwd, root and exe are read and outside; the open files cannot be listed.
+    // trace:TASK-3793 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn task_3793_process_with_unlisted_open_files_is_judged_by_the_layer_proof() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let trust = aida_core::worktree_holders::TRUST_PID_NAMESPACE_ENV;
+        let _env = crate::test_env::EnvVarGuard::set(trust, "1");
+        let (_tmp, main) = fixture();
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, fd) = (tmp.path(), tmp.path().join("fd"));
+        ["cwd", "root", "exe"].map(|link| symlink("/", dir.join(link)).unwrap());
+        let uid = unsafe { libc::geteuid() };
+        let status = format!("Uid:\t{uid}\t{uid}\t{uid}\t{uid}\n");
+        std::fs::write(dir.join("status"), status).unwrap();
+        std::fs::write(dir.join("stat"), "1 (x) S 1 1 1 0").unwrap();
+        std::fs::write(dir.join("comm"), "forged\npid 1\n").unwrap();
+        std::fs::create_dir(&fd).unwrap();
+        std::fs::set_permissions(&fd, PermissionsExt::from_mode(0)).unwrap();
+        if std::fs::read_dir(&fd).is_ok() {
+            return println!("SKIPPED refused fd listing: mode 000 is readable here (root)");
+        }
+        check_layer_proof(&main, 4_300_000, dir); // above the kernel's highest pid
+        std::fs::set_permissions(&fd, PermissionsExt::from_mode(0o700)).unwrap();
     }
 
     // trace:BUG-2684 | ai:codex
