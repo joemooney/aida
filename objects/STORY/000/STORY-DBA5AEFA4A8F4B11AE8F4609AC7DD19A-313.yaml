@@ -1,0 +1,32 @@
+id: 01a26568-5be2-7db3-bb31-77fe437cfd57
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-313
+title: 'Review PR-5771: [AI:claude] fix(rotation): a stopped advisor or product rotation is settled when that seat runs again under a new handle (BUG-2930)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2652b`) for branch `bug-2930-rotation-fault-role`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5771>
+  - Branch: `bug-2930-rotation-fault-role` → `integration`
+
+  ## Covers
+
+  - BUG-2930
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5771` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T14:01:07.810930624Z
+modified_at: 2026-12-11T14:01:07.810930624Z
+req_type: Story
+filed_at:
+  code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c11b9f9d518
+  session: 01a2652b365a
