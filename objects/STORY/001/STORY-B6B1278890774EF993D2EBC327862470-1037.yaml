@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T19:03:36.391509067Z
+modified_at: 2026-12-11T19:34:06.431524832Z
 req_type: Story
 tags:
 - architecture
@@ -450,6 +450,20 @@ comments:
   modified_at: 2026-12-11T19:03:36.391509067Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26699-355f-7c51-8d6e-d8aad3d6ffad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7a1815611bf4f7c03f505ec91404c32f164cd97c (PR 5801, slice V4a; Refs, the spec stays open).
+    Acceptance evidence: T1 to T7 as named tests. T1 to T5 and T7 run through the real binary with fake codex and bwrap; T3b and the Drop for Started test are unit tests. Mutations (a) to (e) each fail their test, with the messages in the PR body, and the tree was restored exactly (cmp).
+    Probe findings, fixed: the probe inherited the caller's stderr_max, so a small cap turned signed out into unclear. It is now pinned to STDERR_CAP, which the reviewer already passes, and T1 uses stderr_max 5. Mutation (d) could not fail on the probe's detail, because run_guarded already redacts it there. T7 therefore also covers a sign-in value renewed during the check, which only the probe staged.
+    Deviation, stated: opencode and pi are refused by vendor run (review_vendor), so the manual says that, and also how they run in the review.
+    Socket: documented as not watched, not watched in code. POLLRDHUP is needed for TCP, and a unix half-close would falsely cancel.
+    Residual risks: the slice is 334 changed lines against a cap of 300. When the probe hangs with held pipes, JOIN_GRACE can add up to 10 s beyond the 20 s limit (the help says 20 s at worst, which covers the probe's own limit only).
+  created_at: 2026-12-11T19:34:06.431524832Z
+  modified_at: 2026-12-11T19:34:06.431524832Z
+  session_id: 01a26669540c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
