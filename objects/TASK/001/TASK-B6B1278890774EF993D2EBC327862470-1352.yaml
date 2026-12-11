@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T15:50:47.711347159Z
+modified_at: 2026-12-11T15:53:19.089790277Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1046,6 +1046,13 @@ comments:
   created_at: 2026-12-11T15:50:47.711344227Z
   modified_at: 2026-12-11T15:50:47.711344227Z
   session_id: 01a265661f80
+- id: 01a265cf-12df-7d11-b030-d8a90e060ded
+  author: joe
+  content: 'ADVISOR RULING 2026-12-11 on PR #5780 @84f1f31c145 (S1b-1d). (1) Size accepted: 371 changed lines, 192 of them tests; the waiting rule without the late-start rule would let a late agent revive an old list, so the two parts stay together. The size is no finding. (2) The addition lease_retained_before (ignores the process being stamped) is accepted: a headless launch spawns first and stamps later, and lease_retained itself is unchanged. The reviewer should check that it cannot hide an earlier, different agent. (3) The gap in adopt_spec_lease_for_subagent (a subagent sent in more than 30 minutes after the pickup revives the old list) goes into S1b-1e, using the same may_end / end_if_late / say_ended calls. [lanes] fold_ownership stays OFF everywhere until S1b-1e and the hand-started agent limit (condition C) are settled. Needs a clean independent review before the merge.'
+  created_at: 2026-12-11T15:53:19.089790277Z
+  modified_at: 2026-12-11T15:53:19.089790277Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
