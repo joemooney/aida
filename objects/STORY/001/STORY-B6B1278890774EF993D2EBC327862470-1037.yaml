@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T09:46:44.919281897Z
+modified_at: 2026-12-11T11:05:51.785639876Z
 req_type: Story
 tags:
 - architecture
@@ -244,6 +244,36 @@ comments:
   modified_at: 2026-12-11T08:46:16.670526117Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
+- id: 01a264c7-e5a9-77c0-97ef-25a973e4ba67
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 06baaad19c6 (PR 5744, round 1; old head 3e86c0143f0)
+
+    Acceptance evidence
+    - AC2, no credential in the answer or an error: unit test `story3966_a_secret_across_json_structure_leaves_whole_and_changes_nothing_else` (JSON-valued secret alone, nested, and with a second secret inside; 1234,5678; equal keys; long numbers) and the JSON-valued secret in the detail of a failed run, through the binary.
+    - AC2, a caller can only tighten: `story3966_the_start_repository_never_holds_bwrap_or_the_sign_in_files` and `story3966_every_git_folder_around_the_start_is_forbidden`. Each refusal is paired with the same request from a plain folder, which runs.
+    - All six mutations the ruling names were run one at a time through the binary; each makes a test fail. Sources restored.
+    - The sign-in refusal names the folder that matched; the text for the checkout under review is unchanged.
+
+    Probe findings
+    - Two places can meet through the widening, also when one of them starts inside a string: they are merged, so no byte is copied twice or returned. Covered by a test.
+    - Numbers beyond f64 (1e999) made the old JSON check fail: the check no longer reads values.
+    - `make check-ci-fast` found a fixture without the test_git helper: corrected in a second commit, without a force-push.
+
+    Deviation to know
+    - The audit generator also moves the `aida land` rows and overwrites three explanations already on main (`role renew-parent`, `config permissions conformance-launch`, `runtime-policy`). Only its hunk with the two `aida vendor` rows was applied.
+
+    Residual risks
+    - A secret that covers only part of a structure (a key with its value) leaves text that is not JSON; the plain marks stay.
+    - A number directly beside a secret that begins or ends with a comma goes into the mark too.
+    - A vendor that re-serializes a JSON-valued secret with other spacing or key order is not recognised, as in every redaction here.
+
+    Gates: vendor_run 8, audit 2, library 102 (at c25a6305287; the later commit changes only the black-box test file), ci-guards 56, all passed; fmt, ratchets and structural guards passed; make check-ci-fast 48 gates rc=0 at 06baaad19c6.
+  created_at: 2026-12-11T11:05:51.785639876Z
+  modified_at: 2026-12-11T11:05:51.785639876Z
+  session_id: 01a2647f385a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
