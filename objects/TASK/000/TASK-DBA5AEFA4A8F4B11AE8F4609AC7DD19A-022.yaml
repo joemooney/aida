@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-022
 agreed_id: TASK-4382
 title: Explicit --base on an origin-only branch checks that branch out instead of creating the lane branch
 description: 'Seen while implementing TASK-3709. When only origin has branch X, ''git worktree add --no-track -b lane -- PATH X'' on git 2.43 ignores -b and checks out a new local branch X in the worktree (reproduced with plain git; not reproduced through ''aida queue work --base X''). session_start.rs (~3440, the fork-a-new-branch path) passes the bare --base name, so an uncontained pickup with --base X, and a contained seat that uses a worktree, should hit it: the lease names a lane branch that does not exist and commits land on X. TASK-3709 avoids it only for the AIDA_TRACK=integration default in uncontained pickups, by passing origin/integration. Suggested correction: in session_start, use origin/X when refs/heads/X is missing and refs/remotes/origin/X exists.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T16:45:56.890769860Z
+modified_at: 2026-12-11T16:48:27.133237099Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:042af9d2
@@ -48,6 +48,12 @@ comments:
   created_at: 2026-12-11T16:45:56.890766554Z
   modified_at: 2026-12-11T16:45:56.890766554Z
   session_id: 01a265fd9c32
+- id: 01a26601-8bfd-7103-86b9-64f106ecacdf
+  author: aida-publication-done
+  content: Implementer push 4bbcdf398302 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T16:48:27.133236533Z
+  modified_at: 2026-12-11T16:48:27.133236533Z
+  session_id: 01a265d73c03
 history:
 - id: 01a26282-6eda-7881-9811-8cbdbcb74e13
   author: joe
@@ -69,6 +75,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26601-8bfd-7103-86b9-64ebf326a084
+  author: aida-publication-done
+  timestamp: 2026-12-11T16:48:27.133235060Z
+  session_id: 01a265d73c03
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: da01a56f523804f314a0cde8d87566ff5a0ade72
   branch: task-3709-track-base
