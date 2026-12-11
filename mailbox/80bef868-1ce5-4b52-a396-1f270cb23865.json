@@ -1,0 +1,22 @@
+{
+  "id": "80bef868-1ce5-4b52-a396-1f270cb23865",
+  "thread_id": "80bef868-1ce5-4b52-a396-1f270cb23865",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797005600926,
+  "body": ".aida/tmp/brief-TASK-3870-S1b1e.md sha256 5cb10c60c973, signed 09:13. Slot 4 after BUG-2858 s3. Branch task-3870-s1b1e from origin/integration (5c84b2a8569 has its base). Copy the file to dell1. Same text sent by SendMessage.",
+  "subject": "Signed brief for slot 4: TASK-3870 S1b-1e",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:24914fcfcbd6521b08350adbd65e6023cda184b456458e66cdbfdc25806590c2",
+  "from_vendor": "claude"
+}
