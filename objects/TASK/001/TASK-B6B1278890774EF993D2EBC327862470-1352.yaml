@@ -28,9 +28,12 @@ tags:
 - deferred-comment:finding-hash:54a3d4cc
 - deferred-comment:finding-hash:584d7f78
 - deferred-comment:finding-hash:640acedb
+- deferred-comment:finding-hash:7bc07295
 - deferred-comment:finding-hash:8e482c34
+- deferred-comment:finding-hash:9c076f68
 - deferred-comment:finding-hash:9db38cf1
 - deferred-comment:finding-hash:a53b2663
+- deferred-comment:finding-hash:a8f4f6a7
 - deferred-comment:finding-hash:e058ecda
 - deferred-comment:finding-hash:e3153cc9
 - deferred-comment:finding-hash:f6bf90eb
@@ -727,6 +730,45 @@ comments:
   created_at: 2026-12-11T07:50:47.517134476Z
   modified_at: 2026-12-11T07:50:47.517134476Z
   session_id: 01a263d4b9c7
+- id: 01a26416-44e0-7441-b792-6a309a5bf77f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c076f68
+
+    from-review:PR-5738
+    Reviewed sha: 2accc8efce4378fe5f66ae6f644f105e3f019368
+
+    aida-cli-lib/src/claim.rs:256 - no test proves that the claim's fold check runs inside the admission lock. Moving check.run(true) to just before with_scope_entry keeps every task_3870 test green, because the claim test plants the rival lease before handle_claim starts; only session start has a race test (BEFORE_LOCK). The code is correct as written and cannot be reached in production while fold_ownership is refused. Add a race test for claim in S1b-1b, before the switch is published.
+  created_at: 2026-12-11T07:51:50.752825876Z
+  modified_at: 2026-12-11T07:51:50.752825876Z
+  session_id: 01a264140a96
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26416-4567-7cb1-93c9-d087a850f258
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7bc07295
+
+    from-review:PR-5738
+    Reviewed sha: 2accc8efce4378fe5f66ae6f644f105e3f019368
+
+    aida-cli-lib/src/queue_cmd/fold.rs:73 and :183 - four branches have no test: an unreadable config file, TOML that does not parse, `lanes` that is not a table (all three must refuse --fold by name and leave an ordinary pickup alone), and a requirement store that cannot be read (refuses --fold, warns on an ordinary pickup). By inspection each does what the brief asks and --fold fails closed. Add them to the KNOB and weak-evidence tables in S1b-1b.
+  created_at: 2026-12-11T07:51:50.887650304Z
+  modified_at: 2026-12-11T07:51:50.887650304Z
+  session_id: 01a264140a96
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26416-45ed-7b42-87a4-7ce60e73a546
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8f4f6a7
+
+    from-review:PR-5738
+    Reviewed sha: 2accc8efce4378fe5f66ae6f644f105e3f019368
+
+    aida-cli-lib/src/claim.rs:230-240 - `aida claim B` run in a linked worktree writes its lease under that worktree's .aida/sessions (resolve_spec_for_claim uses find_project_root), while Check lists leases from the main checkout (fold.rs, Check::new root). A later `--fold B` would therefore not see that claim. The write location predates this PR and the check is off in production, so nothing regresses; the implementer also disclosed it. Decide where claims are written, or list both places, before S1b-1b publishes the switch.
+  created_at: 2026-12-11T07:51:51.021080527Z
+  modified_at: 2026-12-11T07:51:51.021080527Z
+  session_id: 01a264140a96
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
