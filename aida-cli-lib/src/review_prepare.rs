@@ -5265,8 +5265,22 @@ fn review_batches(
         *remaining.entry(&batch.files[0]).or_insert(0usize) += 1;
     }
     let mut contexts = Vec::with_capacity(batches.len());
+    let mut second_contexts = Vec::with_capacity(if second_finder.is_some() {
+        batches.len()
+    } else {
+        0
+    });
     for batch in batches {
         contexts.push(prompt(batch, true)?);
+        if second_finder.is_some() {
+            if batch.files.len() > 1 {
+                let mut rev = batch.clone();
+                rev.files.reverse();
+                second_contexts.push(prompt(&rev, true)?);
+            } else {
+                second_contexts.push(contexts.last().cloned().unwrap_or_default());
+            }
+        }
     }
 
     // Host-brokered Pass-0 lookup: bounded, opt-outable low-effort call asks for
@@ -5356,16 +5370,22 @@ fn review_batches(
                 metrics.finder_response_bytes += r_bytes;
                 if !extra.is_empty() {
                     contexts[i].push_str(&extra);
+                    if let Some(sc) = second_contexts.get_mut(i) {
+                        sc.push_str(&extra);
+                    }
                 }
             }
         }
     }
 
-    let indexed: Vec<(usize, &ReviewBatch, &str)> = batches
+    let indexed: Vec<(usize, &ReviewBatch, &str, &str)> = batches
         .iter()
         .zip(contexts.iter())
         .enumerate()
-        .map(|(i, (b, c))| (i, b, c.as_str()))
+        .map(|(i, (b, c))| {
+            let sc = second_contexts.get(i).map_or(c.as_str(), String::as_str);
+            (i, b, c.as_str(), sc)
+        })
         .collect();
 
     let finder_chunk_size = if second_finder.is_some() {
@@ -5381,7 +5401,7 @@ fn review_batches(
         ) = std::thread::scope(|s| {
             let primary_handles: Vec<_> = chunk
                 .iter()
-                .map(|&(i, _batch, context)| {
+                .map(|&(i, _batch, context, _second_ctx)| {
                     s.spawn(move || {
                         let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
                             runner_failure(pass, &format!("{what} {}", i + 1), e)
@@ -5396,13 +5416,13 @@ fn review_batches(
                 .collect();
             let secondary_handles: Vec<_> = chunk
                 .iter()
-                .map(|&(i, _batch, context)| {
+                .map(|&(i, _batch, _context, second_ctx)| {
                     second_finder.map(|sf| {
                         s.spawn(move || {
                             let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
                                 runner_failure(pass, &format!("{what} {}", i + 1), e)
                             };
-                            let full_prompt = format!("{PROMPT_HEAD}{context}");
+                            let full_prompt = format!("{PROMPT_HEAD}{second_ctx}");
                             let prompt_bytes = full_prompt.len();
                             let (out, prog) = run_with_transient_retry(sf, &full_prompt)
                                 .map_err(|e| fail(sf, "review batch", e))?;
@@ -5434,7 +5454,7 @@ fn review_batches(
 
         let mut pending_challenges = Vec::new();
 
-        for ((&(i, batch, context), finder_res), second_res) in
+        for ((&(i, batch, context, _second_ctx), finder_res), second_res) in
             chunk.iter().zip(finder_outputs).zip(second_outputs)
         {
             let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
