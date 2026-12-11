@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:56:17.747509901Z
-modified_at: 2026-12-11T06:50:36.672787048Z
+modified_at: 2026-12-11T07:39:57.175625676Z
 req_type: Task
 tags:
 - from-advisor:BUG-2925
@@ -23,6 +23,19 @@ comments:
   modified_at: 2026-12-11T04:48:01.131061734Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2640b-6177-7ca1-89e8-1f8174e7559c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 73a6d46d3c4b46193bc452d4599f3a6e1a7532a7
+    Acceptance: the first test holds EnvVarsGuard with its own AIDA_HOME for its whole body (aida-cli-lib/src/agent_launch.rs:8729). Must-fail shown: without the guard, a mandate started between the renders fails the comparison (only the preview has a Mandate section). With the guard: module 5/5, repeated 20/20 at default threads.
+    Probes: guard values match the neighbour test; tmp and _env live to the end, and _env drops before tmp; no nested guard in the test body; no assertion, production or authority code touched.
+    Gates: fmt, ratchets --only-set, aida-ci-guards (56), gate-path and registry tests (80), check-ci-fast, all rc=0.
+    Fixes: none needed. Residual risk: a future test that changes AIDA_HOME without the guard could still race; the source scan in test_env covers raw env writes.
+  created_at: 2026-12-11T07:39:57.175625676Z
+  modified_at: 2026-12-11T07:39:57.175625676Z
+  session_id: 01a263ddeab3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2629d-0701-7813-8621-02e0cb3f0935
   author: joe
