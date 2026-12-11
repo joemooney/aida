@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-11T05:17:19.994352615Z
+modified_at: 2026-12-11T05:36:11.240098707Z
 req_type: Task
 tags:
 - decomposed
@@ -62,6 +62,32 @@ comments:
   content: Commit 96e4a3f1e8b references this requirement
   created_at: 2026-12-11T05:17:19.994352615Z
   modified_at: 2026-12-11T05:17:19.994352615Z
+  session_id: 01a26362aabc
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2639a-11e8-7f03-b131-0b7ad715a400
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 96e4a3f1e8b89e08bc96789bd61676e7c1897c5d
+
+    AC1: [evidence: behavioral-test] PASS. ps_remote.rs `gather` lists a live claim of another host with host, scope, agent and age_secs; `task_4323_lists_other_hosts_only_and_stale_claims_under_all`. Its spec leaves the orphan list: `task_4323_only_a_live_claim_elsewhere_keeps_a_spec_from_the_orphans` (agreed ID, and long ID in lower case).
+    AC2: [evidence: behavioral-test] PASS. A stale claim is hidden and counted by default and shown with its reason under --all; claims of this clone, of another clone on this host, and with an empty host are never listed; a claim of another host with our clone path is listed.
+
+    Probes
+    - Cross-reference: scope is matched without letter case, as spec_scoped_lease does locally, through the agreed and long IDs of running_work_spec_index. Host is compared exactly, as coordination does.
+    - Format: JSON keeps the raw strings (the encoder escapes control characters); human and TOON replace control, line-separator and bidirectional override characters.
+    - Multiplicity: no registry, one and several claims are tested. No live claim or no orphan skips the second spec index read.
+    - Adversarial: a heartbeat that does not parse gives age null and stays live (liveness rules unchanged).
+    - Authority: none touched; read-only, no fetch, no store write.
+
+    Fixed on the way: Vec::truncate removed and the display-only truncate classified read_only in scripts/store-writers.toml, after check-ci-fast named them.
+
+    Residual risks
+    - Any live claim counts as holding the spec, also an advisory review claim (as the brief says).
+    - The three println sites in handle_ps are covered by the existing aida ps end-to-end test, which has no claim of another host; the fixtures run through gather and the renderers.
+    - Cargo tests ran with the Cargo.lock from before the hyper 1.9.0 bump, because the offline lane host has not fetched hyper 1.9.0. The committed lock file is unchanged; CI tests with the real one.
+  created_at: 2026-12-11T05:36:11.240098707Z
+  modified_at: 2026-12-11T05:36:11.240098707Z
   session_id: 01a26362aabc
   harness_version: 2.1.337 (Claude Code)
 history:
