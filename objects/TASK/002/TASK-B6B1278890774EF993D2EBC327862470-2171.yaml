@@ -29,6 +29,9 @@ feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
 modified_at: 2026-12-11T23:46:14.114445456Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:58838516
+- deferred-comment:finding-hash:9dd2023d
 comments:
 - id: 01a264bd-a404-7682-be40-d81c7df299f0
   author: joe
@@ -61,6 +64,30 @@ comments:
   modified_at: 2026-12-11T23:23:00.591579648Z
   session_id: 01a26749c6e7
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2677d-35d3-7d50-bc16-c38dd1bab604
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58838516
+
+    from-review:TASK-4375
+    Reviewed sha: e86561379d771844ffc3aa00a45e4a1e0815ad81
+
+    Test gap (TASK-4375 AC1/AC2 wiring): task_4375_a_lost_growth_sample_changes_only_the_warning checks the growth_history_warning helper's text and that the locked run saves no sample, but no test asserts the warning is actually written by report_disk_growth on the lock-busy path (aida-cli-lib/src/doctor/disk.rs:243), and task_4375_only_a_damaged_growth_history_is_moved_aside does not assert the single 'moved it to ...' stderr line (disk_emergency.rs:1088). The wiring is one map_err/eprintln each and reads correctly; a stderr-capturing assertion would pin it. Not gate/sandbox code.
+  created_at: 2026-12-11T23:43:08.755586830Z
+  modified_at: 2026-12-11T23:43:08.755586830Z
+  session_id: 01a2677b8e6d
+- id: 01a2677d-3659-7061-9a3c-c2d601dbe4dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9dd2023d
+
+    from-review:TASK-4375
+    Reviewed sha: e86561379d771844ffc3aa00a45e4a1e0815ad81
+
+    Doc wording (docs/cli/06-roles-sessions.md:256): 'The rate stays unknown ... and while two guard runs in that window overlapped' is awkward and slightly broader than the code, which treats only overlapping runs that both reclaimed space (reclaimed_bytes > 0, including the baseline row) as unknown (disk_emergency.rs:1133-1143). Suggest 'or when two guard runs in that window that both freed space overlapped'.
+  created_at: 2026-12-11T23:43:08.889887756Z
+  modified_at: 2026-12-11T23:43:08.889887756Z
+  session_id: 01a2677b8e6d
 - id: 01a26780-09e2-73c2-9332-2af869037b25
   author: aida-publication-done
   content: Implementer push e86561379d77 declared this spec complete for its scope; Done until it lands.
