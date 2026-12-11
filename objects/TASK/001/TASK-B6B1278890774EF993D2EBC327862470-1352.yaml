@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T15:59:23.642358551Z
+modified_at: 2026-12-11T16:03:08.304095127Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1094,6 +1094,44 @@ comments:
   created_at: 2026-12-11T15:59:23.642354686Z
   modified_at: 2026-12-11T15:59:23.642354686Z
   session_id: 01a265d21a1e
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d8-1097-7ea3-8389-ac392a2930c8
+  author: joe
+  content: |-
+    ## SKETCH, S1b-1e: a fold list holds only for a stamped agent, and ends at every gap (integration seat, 2026-12-11; for the advisor's signoff, no brief before it)
+
+    Base: integration after PR 5780. Answers conditions A and C of the signoff of 2026-12-11 05:33, the gap in `adopt_spec_lease_for_subagent`, and the deferred findings 985d1d73 and 2f386ab6. Source read at 84f1f31c145; nothing here has been run yet.
+
+    **One more gap, found while reading.** `end_if_late` acts only while the lease has no `active_pid`. If A's first agent died, its `active_pid` is still there, dead. B is free then and may be picked up. When A is resumed, the new stamp leaves the list in place, and A and B both hold B. The sketch of S1b-1d said that the list does not hold between two runs, but not that it comes back afterwards. It must be settled before the switch goes on, like C.
+
+    **Rule 1 (reading, closes C).** In `Check::run`, the FOLD LIST of another lane's lease counts only
+    - while the lease waits for its agent (`waits_for_agent`, unchanged, 30 minutes), or
+    - when the lease has an `active_pid` and `lease_retained` says so.
+    A live agent that nothing stamped no longer extends the list. So an agent started by hand has its list for 30 minutes after the pickup, with or without `aida worktree enter`, and it cannot come back later. The lease's OWN spec is compared as today: a hand-started lane on B still refuses `--fold B` in another pickup.
+    With this rule the removal in `mark_lease_manual_enter` is not needed any more. It goes out again, with its 2 s lock and its test; the entry writes only its stamp, as before PR 5780.
+
+    **Rule 2 (stamping, closes the subagent gap and the gap above).** When an agent is stamped, the whole list ends if nothing retains the lease at that moment AND (the age limit has passed OR an `active_pid` is recorded already). In words: if the list did not hold just before the stamp, it does not hold after it. Same single write, same calls `may_end` / `end_if_late` / `say_ended`, now in three places: the two stamp functions and `adopt_spec_lease_for_subagent`. The subagent's harness process counts as `starting`.
+    Cost: a resumed lane loses its list even if nobody took B. It gets the line and can be picked up again with `--fold`. Fold authority is lost, never gained.
+
+    **Condition A, the line in the lane's own log.** I recommend no code for it. On dell1 the launcher's stderr goes to the lane's log (`~/lane-run.sh` writes `~/lane-<SPEC>.log` with 2>&1), so the line is kept there for every lane we start. The docs then say: the line goes to the launcher's stderr; a headless launch keeps it only if its caller keeps stderr.
+    Alternative: open the logs in session/headless.rs for append (four places) and pass their path to the stamp. That touches every headless launch, the reason it was taken out of S1b-1d.
+
+    **Tests** (real entry points, `started_at` moved in the file, no sleep)
+    1. A's lease 1801 s old, no `active_pid`, a live agent in the worktree, with and without `manual_enter_at`: a pickup of B goes on. A lease on B in the same state, without a list: a pickup of A with `--fold B` is refused.
+    2. A dead `active_pid` on A, 10 s old, then each of the two stamps and the subagent adoption: one read of the lease shows the new `active_pid` and no list. A live `active_pid`: the list stays.
+    3. Subagent adoption at 1750 s: the list is gone; at 1000 s it stays; ownership off: it stays.
+    4. Two rows for `waits_for_agent`: interrupted, and retained ending, each 10 s old: not held (finding 2f386ab6).
+    Must-fail: without rule 1, test 1 fails; without the `active_pid` half of rule 2, test 2 fails; without the calls in the adoption, test 3 fails; without either condition, its row in test 4 fails.
+    Each case builds a project (about 9 s in CI), so cases share one project where they can, and every new test over 12 s locally gets a time budget entry in the same PR.
+
+    **Size.** About 60 changed production lines (about 25 of them removed) and 120 test lines, cap 250. Files: queue_cmd/fold.rs, session/lease_lock.rs, leases.rs, orchestrator_leases.rs, the fold tests, scripts/test-time-budget.toml, docs/cli/07-project-setup.md. No file under gate/.
+
+    **After it** the limits that remain are other clones (S1b-2) and open changes (S1b-3). The switch stays off until the advisor rules on it.
+
+    **Questions.** (1) Rule 1: is 30 minutes enough for a hand-started lane? I recommend yes; the alternative is that `aida worktree enter` renews it, which needs the admission check again. (2) Rule 2: accept that a resume loses the list? I recommend yes. (3) Condition A: accept the launcher's stderr, with no code?
+  created_at: 2026-12-11T16:03:08.304095127Z
+  modified_at: 2026-12-11T16:03:08.304095127Z
+  session_id: 01a265d3-7c29-7af2-987f-5f8e196f0719
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
