@@ -27,11 +27,45 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T05:16:50.516501595Z
+modified_at: 2026-12-11T05:26:16.983023586Z
 req_type: Bug
 tags:
 - area:train
 - throughput
+comments:
+- id: 01a26391-01dc-7831-aded-323ec0e35b74
+  author: joe
+  content: |-
+    TRIAGE AND SKETCH (product, 2026-12-10; design only, awaits the advisor's signature, not a lane instruction). Read on main 44b2348cabc; numbers from .aida/train/last-merge.phases of train 5723.
+
+    MEASURED, all 328 phases of that landing (green CI to merged, 674 s):
+    - "store refresh (lookup)": 157 times, 385.5 s = 57 %. About 2.45 s each.
+    - the gates' other work: 282.4 s in 163 pieces. Merge call 4.5 s, the rest under 2 s.
+
+    CAUSE. Each lookup is load_store_for_lookup (gate/dispatch_deps.rs). It reads AND PARSES the whole store: 10,511 YAML files, 72 MB. On this host, a check of all file times takes 0.04 s and reading all 72 MB takes 0.18 s (file cache warm). So nearly all of the 2.45 s is spent after reading, mostly YAML parsing (inferred, not profiled), and it yields the same objects 157 times.
+
+    PROPOSAL: keep the fresh read, skip only the repeated parse.
+    1. aida-core, object_store.rs: a scope (thread-local, like DiscoveryScope) that remembers per object path the exact text and the parsed Requirement. While it is active, load_all_objects_with_fingerprints still lists the directory and reads EVERY file as today. If the text is byte for byte the remembered one, it clones the remembered object instead of parsing. Any difference, a new file, a parse error or a removed file takes today's path, with its retry and warnings; a file that is gone leaves the memory too. Failures are never remembered.
+    2. pr_train.rs: the scope is entered when the landing starts and ends with it. Every other command is unchanged and pays no memory.
+    Not used on purpose: a key made from commit, file time or size. Each lets a change slip through in some case; comparing the text cannot.
+
+    WHY NO CHECK GETS WEAKER (AC3). Each gate of each pass still sees the store as it is on disk at that moment. No result is shared between passes or members, only the translation from text to object. Verdicts, holds, grants and GitHub answers do not go through this function and are not touched. No line under gate/ changes.
+
+    AC1 and AC2 change: instead of "read once per pass", every read stays and repeated parsing goes. I ask to reword them: "AC2. Within one landing an object file whose text did not change is parsed once."
+
+    EXPECTED (estimate): 0.3 to 0.5 s per lookup, so about 50 to 80 s instead of 385 s; green to merged falls from about 11 to about 6 minutes. The PR states the measured time.
+
+    TESTS. With the scope active: a file rewritten with the same size and the same file time is seen by the next load; a file added, removed, or made unparseable is treated as without the scope, warnings included; two loads of an unchanged store parse each file once (counter), and both results are equal to a load without the scope, the save snapshot included; changing a returned object does not change the next load's; after the scope ends nothing is remembered. Train: a spec whose status changes between two passes is refused by the later pass. MUST-FAIL: compare sizes instead of text; return the remembered object without reading; keep the memory after the scope.
+
+    SIZE: about 90 lines of code and 130 of tests, two files and their tests. Memory during a landing: the text (72 MB) plus one parsed copy. Clean review, because the train's gates read through it.
+
+    LATER, separate: the other 282 s (git and GitHub calls, the ledger). Measure again after this.
+
+    QUESTION: sign, with the new wording of AC1 and AC2? I would place it first in the main queue after the two fix rounds.
+  created_at: 2026-12-11T05:26:16.983023586Z
+  modified_at: 2026-12-11T05:26:16.983023586Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
   branch: main
