@@ -27009,7 +27009,8 @@ Options:
       --base <BRANCH>
           Explicit base branch for this session — fork from `BRANCH` instead of `origin/main`. The
           branch must exist locally or on origin. Refuses if the branch's PR has already merged
-          (suggests `aida pull` + a fresh `--base main`); pass `--force-base` to override
+          (suggests `aida pull` + a fresh `--base main`); pass `--force-base` to override. With
+          `AIDA_TRACK=integration`, a new implementer pickup defaults to `integration`
 
       --force-base
           Bypass the `--base BRANCH` safety check that refuses an already-merged base. Use when you
@@ -61179,7 +61180,7 @@ Working on aida itself
       {
         "name": "base",
         "takes_value": true,
-        "help": "Explicit base branch for this session — fork from `BRANCH` instead of `origin/main`. The branch must exist locally or on origin. Refuses if the branch's PR has already merged (suggests `aida pull` + a fresh `--base main`); pass `--force-base` to override"
+        "help": "Explicit base branch for this session — fork from `BRANCH` instead of `origin/main`. The branch must exist locally or on origin. Refuses if the branch's PR has already merged (suggests `aida pull` + a fresh `--base main`); pass `--force-base` to override. With `AIDA_TRACK=integration`, a new implementer pickup defaults to `integration`"
       },
       {
         "name": "batch",

@@ -281,6 +281,31 @@ pub(crate) fn control_actor(root: &Path, control: &str) -> Result<String> {
     }
 }
 
+/// One line per change whose newest attempt ended early, naming its full log.
+/// Neither the log nor the stored diagnostic is shown: either may hold a secret.
+// trace:STORY-3291 | ai:claude
+pub(super) fn ended_early_lines(store: &Store, state: &State) -> Vec<String> {
+    let logs = store.root.join(".aida/review-watch/logs");
+    let line = |(key, entry): (&String, &Entry)| {
+        let attempt = entry.attempts.last()?;
+        let how = match attempt.phase {
+            Phase::Exited => "exited",
+            Phase::Failed => "failed",
+            _ => return None,
+        };
+        let path = logs.join(log_name(key, &attempt.token));
+        let log = match path.symlink_metadata() {
+            Ok(meta) if meta.is_file() => format!("full log: {}", path.display()),
+            _ => "no log file was kept".into(),
+        };
+        let head = attempt.head.get(..12).unwrap_or(&attempt.head);
+        Some(format!(
+            "{key} at {head}: the last review attempt ended early ({how}); {log}"
+        ))
+    };
+    state.entries.iter().filter_map(line).collect()
+}
+
 pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
     if matches!(control, Control::Status) {
         let journal = {
@@ -314,6 +339,9 @@ pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
                     }
                 }
             }
+        }
+        for line in ended_early_lines(store, &state) {
+            println!("{line}");
         }
         return Ok(());
     }

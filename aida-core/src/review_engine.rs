@@ -1383,6 +1383,10 @@ pub fn bundle_review_batches(
 pub enum FileCoverageStatus {
     Reviewed,
     Skipped,
+    /// Any other status in a runner's answer. Only [`parse_runner_findings_json`]
+    /// makes it; a ledger file cannot name it. trace:BUG-2929 | ai:claude
+    #[serde(skip_deserializing)]
+    NotUnderstood,
 }
 
 /// Entry in a reviewer's submitted coverage ledger.
@@ -1455,6 +1459,10 @@ pub fn verify_coverage_ledger(
                     if !has_reason {
                         skipped_without_reason.push(req_file.path.clone());
                     }
+                }
+                // trace:BUG-2929 | ai:claude
+                FileCoverageStatus::NotUnderstood => {
+                    unaccounted_files.push(req_file.path.clone());
                 }
             },
             None => {
@@ -2037,7 +2045,32 @@ pub fn findings_to_sarif_json_with_suppressed(
 struct BatchRunnerOutput {
     findings: Vec<RawReviewFinding>,
     #[serde(default)]
-    files: Vec<FileCoverageEntry>,
+    files: Vec<RunnerCoverageEntry>,
+}
+
+/// A runner's coverage entry with any JSON status. A bad one stays as a marked
+/// entry: without it, a valid second entry would count the file as reviewed.
+// trace:BUG-2929 | ai:claude
+#[derive(Deserialize)]
+struct RunnerCoverageEntry {
+    path: String,
+    #[serde(default)]
+    status: serde_json::Value,
+    reason: Option<String>,
+}
+
+impl From<RunnerCoverageEntry> for FileCoverageEntry {
+    fn from(entry: RunnerCoverageEntry) -> Self {
+        Self {
+            path: entry.path,
+            status: match entry.status.as_str() {
+                Some("reviewed") => FileCoverageStatus::Reviewed,
+                Some("skipped") => FileCoverageStatus::Skipped,
+                _ => FileCoverageStatus::NotUnderstood,
+            },
+            reason: entry.reason,
+        }
+    }
 }
 
 /// Parse JSON output from an automated batch review runner (`claude --print` or
@@ -2070,7 +2103,8 @@ pub fn parse_runner_findings_json(
     let env: BatchRunnerOutput = serde_json::from_str(trimmed)
         .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
         .map_err(|e| format!("failed to parse runner output object: {e}"))?;
-    Ok((env.findings, CoverageLedger { files: env.files }))
+    let files = env.files.into_iter().map(Into::into).collect();
+    Ok((env.findings, CoverageLedger { files }))
 }
 
 /// Numeric rank for a review finding severity (`critical`=4, `high`=3, `medium`=2, `low`=1).
@@ -6317,6 +6351,57 @@ mod tests {
         let rep_ok = verify_coverage_ledger(&inv, &complete_ledger);
         assert!(rep_ok.passed);
         assert_eq!(rep_ok.coverage_rate_pct, 100);
+    }
+
+    // trace:BUG-2929 | ai:claude
+    #[test]
+    fn bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage() {
+        let file = |path: &str| {
+            serde_json::json!({"path": path, "kind": "modified", "additions": 1, "deletions": 0,
+                "estimated_tokens": 1, "playbook_id": "p", "has_trace_comment": false})
+        };
+        let inventory = serde_json::json!({"reviewable_files": [file("a.rs"), file("b.rs")],
+            "unreviewed_files": [], "excluded_files": [], "inventory_sha256": "x"});
+        let inventory: ClassifiedInventory = serde_json::from_value(inventory).unwrap();
+        let check = |files: &str| {
+            let row = r#"{"path":"a.rs","severity":"high","category":"bug","message":"m"}"#;
+            let raw = format!(r#"{{"findings":[{row},{row}],"files":[{files}]}}"#);
+            let (findings, ledger) = parse_runner_findings_json(&raw).unwrap();
+            assert_eq!(findings.len(), 2, "{files}");
+            verify_coverage_ledger(&inventory, &ledger)
+        };
+        let good = r#"{"path":"a.rs","status":"reviewed"}"#;
+        let good_b = r#"{"path":"b.rs","status":"reviewed","reason":null}"#;
+        assert!(check(&format!("{good},{good_b}")).passed);
+        for status in [
+            r#","status":"Reviewed.""#,
+            r#","status":" reviewed""#,
+            r#","status":"not_understood""#,
+            r#","status":null"#,
+            r#","status":7"#,
+            "",
+        ] {
+            let bad = format!(r#"{{"path":"a.rs"{status}}}"#);
+            let report = check(&format!("{bad},{good_b}"));
+            assert_eq!((report.passed, report.reviewed_count), (false, 1));
+            assert_eq!(report.unaccounted_files, ["a.rs"], "{bad}");
+            // A valid entry beside the bad one is ambiguous, in both orders.
+            for pair in [format!("{good},{bad}"), format!("{bad},{good}")] {
+                let report = check(&format!("{pair},{good_b}"));
+                assert_eq!((report.passed, report.reviewed_count), (false, 1), "{pair}");
+                assert_eq!(report.ambiguous_files, ["a.rs"], "{pair}");
+            }
+            let ledger_file = format!(r#"{{"files":[{bad}]}}"#);
+            assert!(serde_json::from_str::<CoverageLedger>(&ledger_file).is_err());
+        }
+        for entry in [
+            r#"{"path":7,"status":"reviewed"}"#,
+            r#"{"status":"reviewed"}"#,
+            r#"{"path":"a.rs","status":"reviewed","reason":7}"#,
+        ] {
+            let raw = format!(r#"{{"findings":[],"files":[{entry}]}}"#);
+            assert!(parse_runner_findings_json(&raw).is_err(), "{entry}");
+        }
     }
 
     #[test]

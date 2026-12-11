@@ -357,7 +357,15 @@ fn task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store() {
     let path = shim(home, "gh", WAVE);
     fs::hard_link(home.join("gh"), home.join("claude")).unwrap();
     let run = |args: &[&str], env: &[(&str, &OsStr)]| {
-        let wave = ["burndown", "run", "--force", "--max", "1"];
+        let wave = [
+            "burndown",
+            "run",
+            "--force",
+            "--max",
+            "1",
+            "--concurrency",
+            "1",
+        ];
         let mut cmd = aida();
         cmd.env("PATH", &path).args(wave).args(args);
         clean(cmd.envs(env.iter().copied()), &project, home)

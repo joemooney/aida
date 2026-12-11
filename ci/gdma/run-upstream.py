@@ -14,6 +14,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 import yaml
 
@@ -55,6 +56,14 @@ SUBSTITUTIONS = {
     "github.base_ref": "${GDMA_BASE_REF}",
     "github.event_name": "${GDMA_EVENT_NAME}",
 }
+# Optional deployment settings. trace:TASK-4380 | ai:claude
+PROFILE_DEBUG = ("none", "line-tables-only", "limited", "full")
+GUARD_INTERVAL = 30
+GUARD_LIMIT = 20
+
+
+class GuardRefused(Exception):
+    pass
 
 
 class Expression:
@@ -287,7 +296,9 @@ def validate_job(job, current):
                 raise ValueError("Unsupported upstream shell")
             command = step_command(step)
             if step.get("name") not in INSTALL_STEPS:
-                if re.search(r"\b(?:sudo|apt-get)\b", command):
+                # The apt helper installs packages however its path is spelled.
+                # trace:BUG-2922 | ai:claude
+                if re.search(r"\b(?:sudo|apt-get|apt-install\.sh)\b", command):
                     raise ValueError("Unmapped upstream image installation step")
                 references = set(RUNNER_REFERENCE.findall(command))
                 # This step never executes in the hosted-equivalent adapter.
@@ -359,6 +370,72 @@ def collect_artifacts():
                 shutil.copyfile(source, target)
 
 
+def deployment_settings(environ):
+    """Return (guard, profile variables, temp parent); an empty value counts as not set."""
+    guard = environ.get("GDMA_STEP_GUARD")
+    if guard:
+        try:
+            # Check the resolved file, so that a link cannot lead outside.
+            guard = (ROOT / guard).resolve(strict=True)
+        except (OSError, RuntimeError, ValueError):
+            raise ValueError("GDMA_STEP_GUARD does not exist") from None
+        if not (guard.is_relative_to(ROOT.resolve()) and guard.is_file() and os.access(guard, os.X_OK)):
+            raise ValueError("GDMA_STEP_GUARD is not an executable file inside the repository")
+    profile = environ.get("GDMA_PROFILE_DEBUG")
+    if profile and profile not in PROFILE_DEBUG:
+        raise ValueError(f"GDMA_PROFILE_DEBUG must be one of {', '.join(PROFILE_DEBUG)}")
+    parent = environ.get("GDMA_RUNNER_TEMP_PARENT")
+    if parent and not (os.path.isabs(parent) and os.path.isdir(parent)):
+        raise ValueError("GDMA_RUNNER_TEMP_PARENT is not an existing absolute directory")
+    variables = ("CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG") if profile else ()
+    return guard, dict.fromkeys(variables, profile), parent
+
+
+def kill_group(process):
+    """Kill the session of our own child, which must not be reaped yet."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
+
+
+def ask_guard(guard, group, environment):
+    """Return only if the guard agrees. trace:TASK-4380 | ai:claude"""
+    try:
+        # A file, not a pipe: a child the guard leaves behind cannot block us.
+        with tempfile.TemporaryFile() as errors:
+            process = subprocess.Popen(
+                [str(guard), str(group)], cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
+                stderr=errors, start_new_session=True)
+            try:
+                returncode = process.wait(timeout=GUARD_LIMIT)
+                if returncode == 0:
+                    return
+                reason = f"guard exit code {returncode}"
+            except subprocess.TimeoutExpired:
+                kill_group(process)
+                reason = f"guard ran longer than {GUARD_LIMIT} seconds"
+            errors.seek(max(0, errors.seek(0, os.SEEK_END) - 8192))
+            lines = errors.read(8192).decode(errors="replace").splitlines()
+    except OSError as error:
+        raise GuardRefused(f"guard could not run: {error.strerror}") from error
+    lines = ["".join(filter(str.isprintable, line)).strip() for line in lines]
+    raise GuardRefused(": ".join([reason, *[line[:300] for line in lines if line][-1:]]))
+
+
+def wait_guarded(process, timeout, guard, environment):
+    """Wait like process.wait(timeout), asking the guard after each slice."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return process.wait(timeout=min(GUARD_INTERVAL, max(0, deadline - time.monotonic())))
+        except subprocess.TimeoutExpired:
+            if time.monotonic() >= deadline:
+                raise
+        ask_guard(guard, process.pid, environment)
+
+
 def main(argv=None, environ=None):
     environ = dict(os.environ if environ is None else environ)
     parser = argparse.ArgumentParser()
@@ -377,6 +454,7 @@ def main(argv=None, environ=None):
     for full in (True, False):
         for failed in (True, False):
             validate_job(job, context(args.lane, full, failed, environ))
+    guard, profile, temp_parent = deployment_settings(environ)
     clean_artifacts()
     full = True
     base_ref = environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
@@ -396,7 +474,7 @@ def main(argv=None, environ=None):
     environment["GITHUB_EVENT_NAME"] = event_name(environ)
     (ROOT / "target").mkdir(exist_ok=True)
     environment["GITHUB_STEP_SUMMARY"] = str(ROOT / "target/ci-summary.md")
-    environment["RUNNER_TEMP"] = tempfile.mkdtemp(prefix="gdma-runner-", dir=ROOT / "target")
+    environment["RUNNER_TEMP"] = tempfile.mkdtemp(prefix="gdma-runner-", dir=temp_parent or ROOT / "target")
     environment.pop("AIDA_SESSION_ROLE", None)
     initial = context(args.lane, full, environ=environ)
     environment = step_environment(workflow, initial, environment)
@@ -426,13 +504,16 @@ def main(argv=None, environ=None):
         timeout = step.get("timeout-minutes", job.get("timeout-minutes", 40)) * 60
         try:
             command = step_command(step)
+            if guard:
+                ask_guard(guard, 0, environment)  # No process group exists yet.
             process = subprocess.Popen(
                 ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", command],
-                cwd=ROOT, env=step_environment(step, current, environment),
+                cwd=ROOT, env={**step_environment(step, current, environment), **profile},
                 stdin=subprocess.DEVNULL, start_new_session=True,
             )
             try:
-                returncode = process.wait(timeout=timeout)
+                returncode = (wait_guarded(process, timeout, guard, environment)
+                              if guard else process.wait(timeout=timeout))
             except subprocess.TimeoutExpired:
                 # Kill descendants before cleanup/collection can observe late writes.
                 try:
@@ -441,10 +522,18 @@ def main(argv=None, environ=None):
                     pass
                 process.wait()
                 raise
+            except GuardRefused:
+                if process.poll() is None:
+                    kill_group(process)
+                raise
             failed = failed or returncode != 0
         except subprocess.TimeoutExpired:
             print(f"Timed out: {name}", file=sys.stderr)
             failed = True
+        except GuardRefused as refusal:
+            print(f"Step guard refused: {name}: {refusal}", file=sys.stderr)
+            failed = True
+            break  # Not even an always() step may run now.
     collect_artifacts()
     return 1 if failed else 0
 

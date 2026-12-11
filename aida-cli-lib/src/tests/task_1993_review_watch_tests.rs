@@ -4527,6 +4527,46 @@ fn pause_for(reason: &str, duration: &str) -> pause::Control {
     }
 }
 
+// trace:STORY-3291 | ai:claude
+#[test]
+fn story3291_status_names_the_full_log_of_the_newest_early_end() {
+    let (temp, store) = fixture();
+    let mut old = dispatch(select(&store, &change(1, 1, false), None, 2).unwrap());
+    (old.phase, old.diagnostic) = (Phase::Failed, Some("SECRET-MARKER".into()));
+    old.identity = Some(Identity::current().unwrap());
+    let mut new = old.clone();
+    (new.head, new.token) = ("a".repeat(40), uuid::Uuid::new_v4().to_string());
+    let logs = temp.path().join(".aida/review-watch/logs");
+    std::fs::create_dir(&logs).unwrap();
+    let log = logs.join(format!("PR-1-{}.log", new.token));
+    std::fs::write(&log, "SECRET-MARKER").unwrap();
+    let mut status = |phase: Phase| {
+        new.phase = phase;
+        let entry = Entry {
+            attempts: vec![old.clone(), new.clone()],
+            ..Default::default()
+        };
+        let put = |s: &mut State| Ok(s.entries.insert("PR-1".into(), entry));
+        store.transaction("PR-1", put).unwrap();
+        let before = store.dir.read(STATE).unwrap();
+        pause::run(&store, &pause::Control::Status).unwrap();
+        let lines = pause::ended_early_lines(&store, &store.load().unwrap());
+        assert_eq!(store.dir.read(STATE).unwrap(), before);
+        lines
+    };
+    let line =
+        |end: &str| format!("PR-1 at aaaaaaaaaaaa: the last review attempt ended early {end}");
+    let path = log.display();
+    let exited = line(&format!("(exited); full log: {path}"));
+    assert_eq!(status(Phase::Exited), [exited]);
+    let failed = line(&format!("(failed); full log: {path}"));
+    assert_eq!(status(Phase::Failed), [failed]);
+    assert!(status(Phase::Running).is_empty() && status(Phase::Completed).is_empty());
+    std::fs::remove_file(&log).unwrap();
+    let missing = line("(exited); no log file was kept");
+    assert_eq!(status(Phase::Exited), [missing]);
+}
+
 fn pause_events(store: &Store) -> Vec<serde_json::Value> {
     let audit: serde_json::Value =
         serde_json::from_slice(&store.dir.read("pause.json").unwrap().unwrap()).unwrap();
