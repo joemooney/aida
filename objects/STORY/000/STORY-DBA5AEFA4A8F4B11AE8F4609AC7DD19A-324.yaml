@@ -1,0 +1,32 @@
+id: 01a26652-c692-7d81-b8b4-838426dc5bf8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-324
+title: 'Review PR-5795: [AI:claude] test(agent): the launch path restores the terminal before the relaunch countdown after a signal (BUG-2896)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26619`) for branch `bug-2896-launch-path-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5795>
+  - Branch: `bug-2896-launch-path-test` → `main`
+
+  ## Covers
+
+  - BUG-2896
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5795` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T18:17:10.546757303Z
+modified_at: 2026-12-11T18:17:10.546757303Z
+req_type: Story
+filed_at:
+  code_sha: f3b50edcef053cc3f78f1582449a6a52ddd6ccc9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f3b50edcef0
+  session: 01a26619b997
