@@ -12,12 +12,12 @@ description: |
   AC1. test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
   AC2. test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
   AC3. No timeout becomes longer.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-11T00:24:46.523188556Z
+modified_at: 2026-12-11T00:39:15.325283909Z
 req_type: Bug
 tags:
 - ci
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-11T00:24:46.523188556Z
   session_id: 01a26278b915
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2628a-387d-7e60-8bb4-1d9a0982f134
+  author: aida-publication-done
+  content: Implementer push 9fcdaf8aaafc declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T00:39:15.325283323Z
+  modified_at: 2026-12-11T00:39:15.325283323Z
+  session_id: 01a26278b915
 history:
 - id: 01a2622c-b95a-7350-8720-955ac996889f
   author: joe
@@ -91,6 +97,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2628a-387d-7e60-8bb4-1d80072353ba
+  author: aida-publication-done
+  timestamp: 2026-12-11T00:39:15.325281372Z
+  session_id: 01a26278b915
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
