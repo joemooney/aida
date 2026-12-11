@@ -13,12 +13,12 @@ description: |
   2. The refusal text names that exact command or steps.
   3. Agents and headless sessions still cannot override; the existing environment and TTY checks stay.
   4. A test drives the documented path end to end: the refusal, then the documented step, then completion with the `completion_override` change recorded.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T05:31:24.123876164Z
+modified_at: 2026-12-11T06:45:51.624827946Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b6020e7
@@ -223,6 +223,20 @@ history:
   session_id: 01a26369-b080-7720-b0ea-27ebcae0927d
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a263d9-db6b-7bf2-8a18-7f09f63dae06
+  author: aida-auto-bump
+  timestamp: 2026-12-11T06:45:51.595608130Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a263d9-db88-7623-b60d-91bf6021c7b4
+  timestamp: 2026-12-11T06:45:51.624823338Z
+  agent: aida
+  commit_sha: 96d2720bdfa3b3e1b2dfdbde06764a89197a1577
+  summary: 'Approved at 3f839dda1039; CI pending at review time (no failed job seen; no local tests run). Full diff read against main 44b2348cabc; both promoted commits have the same patch-id as integration merges of #5721 and #5722. No gate/ file changes. BUG-2914 AC1 (documented human path): verified by completion.rs ask_operator using terminal_operator, and a_person_types_the_spec_id_to_complete over the edit, done and legacy routes. AC2 (refusal names exact steps): verified by Veto::withhold and the exact notice asserted in completion_seam_withholds_and_audits_override. AC3 (agents and headless still refused): verified by everyone_else_is_refused_with_the_reason (agent name, headless, both deputy markers, advisor and operator grants, grant file, agent ancestry, wrong or no answer) and by source; the two dropped marker names are a deferred p3 with no reachable path found. AC4 (end-to-end test): verified by a_person_types_the_spec_id_to_complete: refusal, typed ID, Completed, completion_override recorded. Race: criteria changed while answering writes nothing on all three routes (criteria_changed_while_answering_are_not_overwritten); the question is asked outside the store lock. TASK-4295 (Refs slice, message only): covered behavior verified by task4295_refusal_says_when_a_holder_cannot_be_checked; receipts and admission decisions are unchanged. The holder-in-sandbox wording is a deferred p2 for slice 2. Trailers: title and commit subjects checked; refs_spec_ids_in_text treats ''(BUG-2914 Refs TASK-4295)'' as completing BUG-2914 only, and TASK-4295 is approved, not done. Not exercised by tests: the real /dev/tty question, since tests replace the terminal. The PR plans one human try after landing.'
+  review_verdict: approved
 filed_at:
   code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
   branch: main
@@ -232,3 +246,7 @@ filed_at:
   vendor: claude
   session: 01a26002-77fc-7d81-9b04-aed61dd15689
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T06:45:51.595596423Z
+  completion_sha: 96d2720bdfa3b3e1b2dfdbde06764a89197a1577
