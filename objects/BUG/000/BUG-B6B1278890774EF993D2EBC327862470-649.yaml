@@ -19,6 +19,9 @@ modified_at: 2026-12-11T00:05:44.032836907Z
 req_type: Bug
 tags:
 - area:mailbox
+- deferred-comment:finding-hash:131ec914
+- deferred-comment:finding-hash:8799ec9a
+- deferred-comment:finding-hash:b448e1e9
 comments:
 - id: 01a261ee-ed7d-7531-9013-5191e140780e
   author: joe
@@ -52,6 +55,42 @@ comments:
   modified_at: 2026-12-10T23:57:14.750752138Z
   session_id: 01a26206c690
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26268-f423-7161-84f8-3968e9230ed7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b448e1e9
+
+    from-review:PR-5695
+    Reviewed sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
+
+    aida-core/src/mailbox_lifecycle/retire.rs restore_tree still recreates mailbox subdirectories with std::fs::create_dir_all when a retirement is undone. Under umask 000 a missing .deliveries, .read or .read-receipts directory comes back 0777, and PinnedDir::child_dir then refuses it as OwnershipRefused. The code is unchanged by this PR and behaves the same on main 1362aef669e; the PR body discloses it. Use mail_dir_builder() there in a later slice of BUG-2921.
+  created_at: 2026-12-11T00:02:55.139614398Z
+  modified_at: 2026-12-11T00:02:55.139614398Z
+  session_id: 01a262666993
+- id: 01a26268-f4bc-7d43-8abd-67a94d8ade69
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:131ec914
+
+    from-review:PR-5695
+    Reviewed sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
+
+    scripts/store-writers.toml loses eight fs::create_dir_all rows because the APIS patterns in scripts/check-store-writers.py do not match DirBuilder / mail_dir_builder().create(). Those functions still create directories, so the inventory no longer lists them. The file writes remain listed as write_atomic_mode. Teach the scanner the DirBuilder sink and restore the rows.
+  created_at: 2026-12-11T00:02:55.292204180Z
+  modified_at: 2026-12-11T00:02:55.292204180Z
+  session_id: 01a262666993
+- id: 01a26268-f554-7761-aa3e-b72827866e35
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8799ec9a
+
+    from-review:PR-5695
+    Reviewed sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
+
+    The two umask tests do not exercise the changed directory creation in bind_queued_delivery (the no-anchor branch: .deliveries/bindings) or create_mailbox_dir_in_place (the fallback without a no-replace rename). Source inspection shows both use mail_dir_builder(), but reverting either would not fail the new tests.
+  created_at: 2026-12-11T00:02:55.444065131Z
+  modified_at: 2026-12-11T00:02:55.444065131Z
+  session_id: 01a262666993
 - id: 01a2626b-09fa-72b0-b3ee-0d7087b67881
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2921-mail-file-mode` at head `dd71944cd00b8041fa1fa4dc601c3cc4f666ba60`.'
