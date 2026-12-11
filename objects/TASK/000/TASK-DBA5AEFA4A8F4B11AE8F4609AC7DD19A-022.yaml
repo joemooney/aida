@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-022
 agreed_id: TASK-4382
 title: Explicit --base on an origin-only branch checks that branch out instead of creating the lane branch
 description: 'Seen while implementing TASK-3709. When only origin has branch X, ''git worktree add --no-track -b lane -- PATH X'' on git 2.43 ignores -b and checks out a new local branch X in the worktree (reproduced with plain git; not reproduced through ''aida queue work --base X''). session_start.rs (~3440, the fork-a-new-branch path) passes the bare --base name, so an uncontained pickup with --base X, and a contained seat that uses a worktree, should hit it: the lease names a lane branch that does not exist and commits land on X. TASK-3709 avoids it only for the AIDA_TRACK=integration default in uncontained pickups, by passing origin/integration. Suggested correction: in session_start, use origin/X when refs/heads/X is missing and refs/remotes/origin/X exists.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T18:59:44.251427200Z
+modified_at: 2026-12-11T19:51:58.577992751Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:042af9d2
@@ -169,6 +169,20 @@ history:
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a266a9-9155-7653-b02d-7f65f4310a0e
+  author: aida-auto-bump
+  timestamp: 2026-12-11T19:51:58.549462654Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a266a9-9171-7921-8540-c7ec40a60ecb
+  timestamp: 2026-12-11T19:51:58.577988469Z
+  agent: aida
+  commit_sha: ee2a6e4375407c9f70dc3fcc31e920f6cdc77dea
+  summary: 'Approved at e91fa35c642 (round 1, on base c3b505144f4). TASK-4382 PASS: explicit --base X with X only on origin now passes origin/X to git worktree add (session_start.rs:2949-2964); four behavioral tests cover queue work, session start, a local branch ahead, and a tag or HEAD. Lease parent_branch stays X. TASK-4371 PASS: the due note and mail name up to 20 skipped PRs and say when discovery was cut (land_stalls.rs partial_notice, route_partial); the serialized report and the complete-run path are unchanged; one test covers AC1-AC4 of the signed brief. Both specs complete, so the completing title and commit subjects are correct. No claimed criterion is unmet and no finding is in an active blocking class; three minor findings are deferred, all recorded in the slice reviews. The contained-pickup tag case differs from main but is what the advisor-signed brief specifies, so it is graded p3 and not a regression. CI pending at review time: the ci:full shards have not finished at this head and none had failed; no local tests were run.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: da01a56f523804f314a0cde8d87566ff5a0ade72
@@ -179,3 +193,7 @@ filed_at:
   vendor: claude
   session: 01a26229fcf6
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T19:51:58.549455650Z
+  completion_sha: ee2a6e4375407c9f70dc3fcc31e920f6cdc77dea
