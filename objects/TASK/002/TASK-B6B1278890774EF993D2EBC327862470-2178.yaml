@@ -8,12 +8,12 @@ description: |
   Acceptance:
   AC1. The function and its tests are in the crate aida-term. completion.rs and the reviewer call it there; no second copy is left.
   AC2. The behaviour does not change: the existing tests move with their text unchanged and pass.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:40:06.528288797Z
-modified_at: 2026-12-11T08:33:36.968830393Z
+modified_at: 2026-12-11T08:41:13.994696738Z
 req_type: Task
 tags:
 - core-boundary
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-11T08:33:36.968830393Z
   session_id: 01a26420a72c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26443-7c0a-71f0-b4bd-cae34e97a812
+  author: aida-publication-done
+  content: Implementer push 223b2effc852 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T08:41:13.994696172Z
+  modified_at: 2026-12-11T08:41:13.994696172Z
+  session_id: 01a26420a72c
 history:
 - id: 01a2640c-d9d3-7610-b32d-a8e355aded6b
   author: joe
@@ -72,6 +78,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26443-7c0a-71f0-b4bd-cad6140355f3
+  author: aida-publication-done
+  timestamp: 2026-12-11T08:41:13.994693923Z
+  session_id: 01a26420a72c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
