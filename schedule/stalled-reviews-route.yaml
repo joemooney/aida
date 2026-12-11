@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved PRs are on train 5693 or queued in job 01a26273; 5696 has a reviewer
+due_since: 2026-12-11T00:38:38.818272676Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-11T00:30:07.956420745Z
+  job: stalled-reviews
+  error: 'exit 1: '

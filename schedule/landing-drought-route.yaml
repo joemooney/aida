@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: train 5693 is in CI with 5684 5686 5688 5660 5691
+due_since: 2026-12-11T00:38:38.818272676Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-11T00:30:07.956420745Z
+  job: landing-drought
+  error: 'exit 1: '
