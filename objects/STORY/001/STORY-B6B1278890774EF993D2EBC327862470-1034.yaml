@@ -1,5 +1,6 @@
 id: 01a263df-eacd-7c40-bf19-9f226272aa77
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1034
+agreed_id: STORY-3962
 title: 'Core holds only the engine: move the first wave of stand-alone parts out of core (review UI, regeneration experiments, server and web, aida dev)'
 description: |
   Joe's direction (2026-12-10 23:50 MST): the core must not hold code that can stand alone and is not part of the core engine. The goal is a product that is easier to maintain because separate concerns are separate. Structural changes happen now, while Joe is the only user; compatibility shims are not needed. Binary size and build time are welcome side effects, not the aim.
@@ -175,6 +176,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a263ed-6051-72d2-9711-7c7366f6daad
+  author: joe
+  timestamp: 2026-12-11T07:07:10.801994314Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main

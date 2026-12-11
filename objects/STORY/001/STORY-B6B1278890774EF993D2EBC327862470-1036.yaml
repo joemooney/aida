@@ -1,5 +1,6 @@
 id: 01a263e7-0ab7-70c0-92f3-524cb04ff451
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1036
+agreed_id: STORY-3964
 title: 'Review PR-5734: [AI:claude] chore(integration): recovery closes an open train whose member pull requests have all merged [promotion 151] (Refs BUG-2847)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-151`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-11T07:00:38.961798403Z
   session_id: 01a26369-b080-7720-b0ea-27ebcae0927d
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a263ed-6174-75c0-a374-2e29a6cbdc8d
+  author: joe
+  timestamp: 2026-12-11T07:07:11.092456729Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:

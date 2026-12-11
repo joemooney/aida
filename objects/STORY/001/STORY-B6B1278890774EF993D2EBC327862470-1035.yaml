@@ -1,5 +1,6 @@
 id: 01a263e1-9177-7413-ae73-762f0f1e27aa
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1035
+agreed_id: STORY-3963
 title: The Review Workbench runs aida instead of carrying copies of its review code
 description: |
   Joe's rule of 2026-12-10: a separated part does not carry copies of core code; it runs `aida` as another process. The Review Workbench (0.19.1) holds about 22,000 copied lines: the review engine, the runner that starts the models, work items, line comments, report, process limits and the trust rules for settings files. Its reviews therefore use an old copy of the engine, and corrections in core do not reach it.
@@ -38,6 +39,13 @@ comments:
   modified_at: 2026-12-11T07:06:35.395382290Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a263ed-60e3-70f2-ac4b-73731b407585
+  author: joe
+  timestamp: 2026-12-11T07:07:10.947067398Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
