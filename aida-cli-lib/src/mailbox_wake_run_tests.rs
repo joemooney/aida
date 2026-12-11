@@ -436,6 +436,61 @@ fn task_4346_serving_lock_retries_shared_probe_and_times_out() {
     );
 }
 
+/// A state root whose thread.lock is a hard link to the watcher's `name`, which
+/// a second descriptor holds for `time`.
+fn linked_lock_held_for(name: &str, time: Duration) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    let state = ThreadState::open(root.path(), THREAD).unwrap();
+    state.write(&ledger(), 1.0).unwrap();
+    let (path, thread) = (root.path().join(name), state.dir.join("thread.lock"));
+    let held = lock_file(&path).unwrap();
+    std::fs::remove_file(&thread).unwrap();
+    std::fs::hard_link(&path, thread).unwrap();
+    fs2::FileExt::lock_exclusive(&held).unwrap();
+    std::thread::spawn(move || {
+        std::thread::sleep(time);
+        drop(held);
+    });
+    root
+}
+
+// trace:TASK-4381 | ai:claude
+#[test]
+fn task_4381_recover_takes_a_just_released_linked_lock() {
+    for name in ["watch.lock", "serve.lock"] {
+        let root = linked_lock_held_for(name, Duration::from_millis(100));
+        recover_thread(root.path(), THREAD, true).unwrap();
+    }
+}
+
+// trace:TASK-4381 | ai:claude
+#[test]
+fn task_4381_watcher_starts_after_one_that_just_ended() {
+    let root = linked_lock_held_for("watch.lock", Duration::from_millis(100));
+    WatchLock::acquire(root.path(), root.path()).unwrap();
+}
+
+// trace:TASK-4381 | ai:claude
+#[test]
+fn task_4381_held_watcher_lock_is_still_refused() {
+    let dir = linked_lock_held_for("watch.lock", Duration::from_secs(600));
+    let root = dir.path();
+    let recover = || recover_thread(root, THREAD, true).err().unwrap();
+    let acquire = || WatchLock::acquire(root, root).err().unwrap();
+    let linked = format!(
+        "thread.lock is a hard link to the watcher's watch.lock; remove {}/thread.lock",
+        root.join(THREAD).display()
+    );
+    let owned = "another mail-wake watcher owns this project";
+    let cases: [(&dyn Fn() -> anyhow::Error, &str); 2] = [(&recover, &linked), (&acquire, owned)];
+    for (refused, message) in cases {
+        let start = std::time::Instant::now();
+        assert_eq!(format!("{:#}", refused()), message);
+        let waited = start.elapsed().as_millis();
+        assert!((400..5000).contains(&waited), "{waited} ms");
+    }
+}
+
 // The watcher wakes an armed session for its own handle and role mail only,
 // never advisor mail, and never a session that is not armed.
 // trace:TASK-HOME-2146.AC1 trace:TASK-HOME-2146.AC3 | ai:codex
