@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T09:16:19.913617840Z
+modified_at: 2026-12-11T09:16:38.093849220Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -152,6 +152,25 @@ comments:
   content: 'ADVISOR 2026-12-11 02:16 MST: the rest of the fix round of PR 5731 goes to a CLAUDE lane (claude-opus-5-5), because Antigravity neither answered nor pushed by 02:15. Same branch, from head 6eeb869c223, one new commit, title as before. Open: items 1 to 4 and 6 of the round ruling above (the review at 6eeb869c223 says which criteria are still unmet: AC4, AC5 and the AC6 test cases). Added, because it is the same lines: the duplicate check in review_prepare.rs (about line 5575) also compares existing_code, with a test of two findings that differ only there. This counts as the same fix round. CAP 250 changed lines for this commit. Product writes the brief from these rulings word for word; it needs no second signature.'
   created_at: 2026-12-11T09:16:19.913617840Z
   modified_at: 2026-12-11T09:16:19.913617840Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26463-e494-73d3-be3e-300ad8311d41
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2931):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6eeb869c2233
+    Recorded: 2026-12-11T07:02:52.488191345+00:00
+    Findings:
+    1. False pass: the omitted-file retry can remove part of the diff and then count the file as reviewed. aida-cli-lib/src/review_prepare.rs:5552-5555 cuts the rendered prompt from the FIRST '## Other Files Modified in This Change' to the next newline plus '##'. batch_prompt writes the file diffs before that section (the section is added at line 3497), and a windowed batch has no such section. If a patch contains that text (for example any diff of review_prepare.rs holding its own literal, as this PR's diff does), the cut starts inside the diff and drops the following patch lines, up to the end of the prompt when no later heading line exists. Scenario: the Finder omits such a file, the second request carries a truncated patch, the Finder answers 'reviewed', and coverage passes. Expected: the second request holds the file's whole patch. On main at 2bb3ab03ee8228e55beba800ba5d40801b0d2165 there is no second request, so the same omission fails coverage. Same scenario at the previous reviewed head 4c159e82fa3b99834487b364c0be3b3de3f2fa1c: yes, the code is unchanged. Fix as the advisor ruled (round 1, item 1): leave the section out through a parameter on the prompt builder, with a test for a patch that contains the heading and one for a windowed batch.
+    2. A stray path in the second answer aborts the whole run. aida-cli-lib/src/review_prepare.rs:5568-5574 uses ensure_in_inventory(..)? and ensure!(..) on the retry answer. Scenario: the first answer has valid findings for a.rs and omits b.rs; the second answer cites a path outside the batch. Observed: review_batches returns Err, review_prepare propagates it at line 1008, no report is written and the first answer's findings are lost. On main at 2bb3ab03ee8228e55beba800ba5d40801b0d2165 the same first answer gives a written report with those findings and b.rs listed as not covered. This also misses AC4 ('the report says which files were not covered'). Same scenario at the previous reviewed head 4c159e82fa3b99834487b364c0be3b3de3f2fa1c: yes, unchanged. Fix as ruled (item 2): reject only the second answer, keep the first, leave b.rs uncovered, and test it.
+    3. AC4 and AC5 are still unmet when the Finder answer is malformed twice, or when the second request after a malformed answer fails. AC4: 'If the second answer is also unusable, the run fails closed as today: no file counts as reviewed without an answer for it, and the report says which files were not covered.' AC5: 'The run record says that a second request was made and why.' Input: 'bad 1' then 'bad 2'. Expected: a failed run with a written report that lists the uncovered files and has malformed_json in run_provenance.finder_retries. Observed: aida-cli-lib/src/review_prepare.rs:5479-5484 returns Err, so no report is written and the retry record is lost. The new test checks only is_err() and the call count. Main also writes no report here, so this is an unmet criterion and not a regression. Same scenario at the previous reviewed head 4c159e82fa3b99834487b364c0be3b3de3f2fa1c: yes, unchanged. The advisor ruled this binding for this round (item 3).
+    4. Completing trailer with unmet criteria. The PR title and both commit subjects (4c159e82fa3 and 6eeb869c223) end in '(BUG-2931)' while AC4 and AC5 are unmet as described in the other findings, so landing would complete the spec. Either fix those cases and keep the trailer, or use '(Refs BUG-2931)' in the title and the commit subjects. Same at the previous reviewed head 4c159e82fa3b99834487b364c0be3b3de3f2fa1c: yes.
+    5. AC6 test gaps remain in bug2931_finder_retry_recovers_once_records_reason_and_fails_closed. Nothing covers a malformed first answer followed by a valid answer that omits a file (must make exactly one extra request), or an entry with an unknown status (must not be asked for again). The advisor ruled both binding for this round (item 4). The stray-path, windowed-batch and quoted-heading cases are also untested.
+    6. The new duplicate check at aida-cli-lib/src/review_prepare.rs:5575-5581 compares only path, start_line and message. Line anchoring for ordinary batches happens later, so two retry findings with no start_line and the same message but different existing_code count as the same one if the first answer held either of them, and the second location is dropped. Include existing_code in the comparison.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T09:16:37.908295229Z
+  modified_at: 2026-12-11T09:16:37.908295229Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
 history:
