@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:10:22.633121759Z
+modified_at: 2026-12-11T07:34:36.789012576Z
 req_type: Story
 tags:
 - architecture
@@ -59,6 +59,19 @@ comments:
   created_at: 2026-12-11T07:10:22.633121759Z
   modified_at: 2026-12-11T07:10:22.633121759Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26406-7f3b-7f92-9d2b-e5415950f319
+  author: joe
+  content: |
+    TABLE FOR AC1 IS WRITTEN (product, 2026-12-11; core a180b0d0a49 against the Workbench at 5e8601f; file drafts/STORY-3963-table.md in the product queue folder, for the advisor's review). Read, not compiled.
+    CORRECTION TO AC3 ("core's files replace the copies"): for five files that would delete work. review_hub, forge_observed and the page are newer in the Workbench and unchanged in core since the copy: the Workbench's version stays. review_work_items: the Workbench's version, but with core's Jira client. review_ui: merge of both sides; only core has the stored AI rebuttal. For all others core's file is right; review_engine in the Workbench is an exact older core version, so nothing is lost there, and from review_prepare nothing has to be carried over.
+    ABOUT 52,100 LINES in 15 files move, tests included. review_tuning has to be cut in two.
+    A THIRD CALLER in core besides ship and the exit codes: completion.rs uses a text cleaner from review_report when a person confirms a completion. That function goes to a core module first.
+    OUTPUT THAT IS MISSING today: the vendor run, facts and checks (STORY-3966); the trusted commit; the reviewer seat's choice of vendor and model; description and acceptance text for many specs in one call; the specs a commit range delivers; posting a comment.
+    BRANCHES with reviewer work outside the six named specs exist; each has to land or be closed before the move. The Workbench repository has no CI yet (point 3f). Its uncommitted work is not in the table; compare again before the move.
+  created_at: 2026-12-11T07:34:36.789012576Z
+  modified_at: 2026-12-11T07:34:36.789012576Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263ed-60e3-70f2-ac4b-73731b407585
