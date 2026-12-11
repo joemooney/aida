@@ -5417,6 +5417,15 @@ fn review_batches(
                 .map_err(anyhow::Error::msg)
                 .context("runner output rejected")
                 .map_err(|e| fail(call, "review batch", e))?;
+            // trace:BUG-2929 | ai:claude
+            let unclear = |e: &&FileCoverageEntry| e.status == FileCoverageStatus::NotUnderstood;
+            let unclear = files.files.iter().filter(unclear).count();
+            if unclear > 0 {
+                eprintln!(
+                    "review batch {}: file entries with a status that was not understood: {unclear}; those files do not count as reviewed",
+                    i + 1
+                );
+            }
             let normalize_window =
                 |part: &PatchWindow,
                  rows: &mut [RawReviewFinding],
@@ -5566,9 +5575,10 @@ fn review_batches(
                     continue;
                 }
             }
-            ledger
-                .files
-                .extend(files.files.into_iter().filter(reviewed));
+            // A status that was not understood stays in, so that a valid entry
+            // beside it is ambiguous and not a review. trace:BUG-2929 | ai:claude
+            let kept = |e: &FileCoverageEntry| e.status != FileCoverageStatus::Skipped;
+            ledger.files.extend(files.files.into_iter().filter(kept));
         }
 
         if let Some(pass) = challenge {
@@ -11687,7 +11697,12 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage() {
-        if crate::test_env::run_path_isolated_test() {
+        if let Some(child) = crate::test_env::run_path_isolated_test_output() {
+            let stderr = String::from_utf8_lossy(&child.stderr);
+            let note = "review batch 1: file entries with a status that was not understood: 1; those files do not count as reviewed";
+            let notes = stderr.lines().filter(|line| *line == note).count();
+            assert_eq!(notes, 3, "{stderr}");
+            assert!(!stderr.contains("zorblax"), "{stderr}");
             return;
         }
         let temp = tempfile::tempdir().unwrap();
@@ -11745,6 +11760,52 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         assert_eq!(out["coverage_verification"]["passed"], false);
         install(r#"{"findings":[],"files":[{"path":"a.rs","status":"reviewed"}]}"#);
         handle_review_prepare(&args, &store).unwrap();
+
+        // A bad status keeps the finding and fails coverage. trace:BUG-2929 | ai:claude
+        let reply = |files: &str| {
+            let row = r#"{"path":"a.rs","severity":"low","category":"bug","message":"kept"}"#;
+            install(&format!(r#"{{"findings":[{row}],"files":[{files}]}}"#));
+        };
+        let good = r#"{"path":"a.rs","status":"reviewed"}"#;
+        let bad = r#"{"path":"a.rs","status":"zorblax"}"#;
+        let read = || -> serde_json::Value {
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap()
+        };
+        let both = format!("{bad},{good}");
+        for (files, list) in [(bad, "unaccounted_files"), (&both, "ambiguous_files")] {
+            reply(files);
+            let err = handle_review_prepare(&args, &store).unwrap_err();
+            assert!(err.to_string().contains("coverage verification failed"));
+            let out = read();
+            assert_eq!(out["anchored_findings"][0]["message"], "kept");
+            let cov = &out["coverage_verification"];
+            assert_eq!(cov["passed"], false, "{cov}");
+            assert_eq!(cov[list][0], "a.rs", "{cov}");
+            assert_eq!(cov["reviewed_count"], 0, "{cov}");
+        }
+        // In a window the bad entry may name the batch label, not the path.
+        let inventory = serde_json::from_value(read()["inventory"].take()).unwrap();
+        let mut batch: ReviewBatch = serde_json::from_value(read()["batches"][0].take()).unwrap();
+        batch.chunk = Some(PatchWindow::default());
+        batch.label = "a.rs: target lines 1-1".into();
+        let env = [("AIDA_REVIEW_RUNNER_CMD".into(), runner.clone().into())];
+        let call = RunnerCall {
+            agent: None,
+            checkout: &root,
+            parent_env: &env,
+            pass: "finder",
+            deadline: std::time::Duration::from_secs(20),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        let labelled = format!("{good},{}", bad.replace("a.rs", &batch.label));
+        for (files, reviewed) in [(good, 1), (&labelled, 0)] {
+            reply(files);
+            let (batches, prompt) = (std::slice::from_ref(&batch), |_: &_| Ok("context".into()));
+            let out = review_batches(&call, None, None, None, batches, prompt, &inventory).unwrap();
+            assert_eq!((out.0.len(), out.1.files.len()), (1, reviewed), "{files}");
+        }
     }
 
     // trace:TASK-3623 | ai:codex

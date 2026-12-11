@@ -221,8 +221,8 @@ pub(crate) fn challenge_prompt(findings: &[RawReviewFinding], context: &str) -> 
 struct Verdict {
     index: usize,
     verdict: String,
-    #[serde(default)]
-    reason: String,
+    /// Null counts as a missing reason. trace:BUG-2929 | ai:claude
+    reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -285,7 +285,7 @@ pub(crate) fn apply_verdicts(
             "reproduced" => kept.push(finding),
             "refuted" => refuted.push(RefutedFinding {
                 finding,
-                reason: verdict.reason,
+                reason: verdict.reason.unwrap_or_default(),
             }),
             other => {
                 bail!("challenger verdict {other:?} for finding {i} is not reproduced|refuted")
@@ -401,6 +401,28 @@ mod tests {
         let twice = format!("{body}\n{}", body.replace("refuted", "reproduced"));
         let err = format!("{:#}", apply_verdicts(one(), &twice).unwrap_err());
         assert!(err.contains("two verdict objects"), "{err}");
+    }
+
+    // trace:BUG-2929 | ai:claude
+    #[test]
+    fn bug2929_null_reason_equals_a_missing_one_and_other_nulls_are_refused() {
+        let apply = |row: &str| {
+            let raw = format!(r#"{{"verdicts":[{{{row}}}]}}"#);
+            let (kept, refuted) = apply_verdicts(vec![finding("real")], &raw)?;
+            let reasons: Vec<_> = refuted.into_iter().map(|r| r.reason).collect();
+            anyhow::Ok((kept.len(), reasons))
+        };
+        for (verdict, kept) in [("reproduced", 1), ("refuted", 0)] {
+            let want = (kept, vec![String::new(); 1 - kept]);
+            let row = format!(r#""index":0,"verdict":"{verdict}""#);
+            assert_eq!(apply(&row).unwrap(), want);
+            assert_eq!(apply(&format!(r#"{row},"reason":null"#)).unwrap(), want);
+            for reason in ["5", "[]", "{}"] {
+                assert!(apply(&format!(r#"{row},"reason":{reason}"#)).is_err());
+            }
+        }
+        assert!(apply(r#""index":0,"verdict":null"#).is_err());
+        assert!(apply(r#""index":null,"verdict":"refuted""#).is_err());
     }
 
     // trace:BUG-2775 | ai:claude
