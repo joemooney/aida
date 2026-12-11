@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:59:03.840738236Z
-modified_at: 2026-12-11T05:33:03.897988703Z
+modified_at: 2026-12-11T05:33:37.394571352Z
 req_type: Bug
 tags:
 - ci
@@ -49,6 +49,12 @@ comments:
   content: Implementer push b2978bb71410 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T05:33:03.897988096Z
   modified_at: 2026-12-11T05:33:03.897988096Z
+  session_id: 01a2634dbc38
+- id: 01a26397-b8f2-74c2-99f8-ac64f5366ee7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2934-own-process-view` at head `b2978bb7141029c4a63e05d714a050807a30cdc9`.'
+  created_at: 2026-12-11T05:33:37.394567920Z
+  modified_at: 2026-12-11T05:33:37.394567920Z
   session_id: 01a2634dbc38
 history:
 - id: 01a2634d-fa9a-7f13-905a-eb1139fbc8d3
