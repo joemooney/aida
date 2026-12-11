@@ -2332,3 +2332,77 @@ fn story_2641_sccache_scopes_health_check_and_degrades_startup_failure() {
     assert_eq!(output.status.code(), Some(7), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stderr).contains("running without cache"));
 }
+
+// trace:TASK-4370 | ai:claude
+#[cfg(unix)]
+fn poll_once(lane: &LaneJobs, id: &str) -> Waited {
+    let none = Duration::ZERO;
+    wait_for(&lane.inbox, &lane.results, id, none, none, |_, _| {})
+}
+
+#[cfg(unix)]
+#[test]
+fn task_4370_a_never_submitted_id_is_an_error_at_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    let _runner = Runner::start(lane.clone());
+    let started = Instant::now();
+    let mut out = Vec::new();
+    let waited = crate::lane_cmd::wait_in(&lane.inbox, &lane.results, "j-typo", 30, 40, &mut out);
+    let said = format!("{waited:?} {}", String::from_utf8_lossy(&out));
+    assert!(waited.is_err(), "{said}");
+    assert!(started.elapsed() < Duration::from_secs(5), "{said}");
+    assert!(said.contains("j-typo"), "{said}");
+    assert!(!said.contains("continue with"), "{said}");
+}
+
+#[cfg(unix)]
+#[test]
+fn task_4370_queued_taken_and_unrecorded_jobs_are_never_unknown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    // An older runner records nothing: no answer but today's.
+    assert_eq!(poll_once(&lane, "j-old"), Waited::Running { taken: true });
+    std::fs::write(lane.results.join(RECORDS_TAKEN), "").unwrap();
+    assert_eq!(poll_once(&lane, "j-old"), Waited::Unknown);
+    // Submitted, not yet taken.
+    submit(&lane.inbox, "j-new", &job(&["cargo", "test"])).unwrap();
+    assert_eq!(poll_once(&lane, "j-new"), Waited::Running { taken: false });
+    // Taken, its output not yet open (the target is being seeded).
+    std::fs::write(taken_path(&lane.results, "j-seed"), "").unwrap();
+    assert_eq!(poll_once(&lane, "j-seed"), Waited::Running { taken: true });
+}
+
+#[cfg(unix)]
+#[test]
+fn task_4370_a_real_job_is_never_unknown_even_when_its_record_fails() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    let _runner = Runner::start(lane.clone());
+    let passing = job(&["cargo", "test", "--profile", "agent", "--", "passing"]);
+    let follow = |id: &str| {
+        submit(&lane.inbox, id, &passing).unwrap();
+        let started = Instant::now();
+        loop {
+            match poll_once(&lane, id) {
+                Waited::Done(rc) => break assert_eq!(rc, 0),
+                Waited::Running { .. } => assert!(started.elapsed() < Duration::from_secs(30)),
+                Waited::Unknown => panic!("job {id} was called unknown"),
+            }
+        }
+    };
+    follow("j-recorded");
+    assert!(taken_path(&lane.results, "j-recorded").is_file());
+
+    // A directory in its place makes the record fail.
+    let blocked = taken_path(&lane.results, "j-blocked");
+    std::fs::create_dir(&blocked).unwrap();
+    follow("j-blocked");
+    let log = std::fs::read_to_string(lane.results.join("jobs.log")).unwrap();
+    assert!(log.contains("could not record that job j-blocked"), "{log}");
+    // Nor without the directory, before the output exists.
+    std::fs::remove_dir(&blocked).unwrap();
+    std::fs::remove_file(out_path(&lane.results, "j-blocked")).unwrap();
+    std::fs::remove_file(rc_path(&lane.results, "j-blocked")).unwrap();
+    assert_ne!(poll_once(&lane, "j-blocked"), Waited::Unknown);
+}
