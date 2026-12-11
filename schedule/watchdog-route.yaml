@@ -1,14 +1,7 @@
 job: watchdog-route
-last_run: 2026-12-10T23:27:55.699857036Z
+last_run: 2026-12-11T20:58:21.205802426Z
 last_by:
   seat: advisor
-  session: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  session: 01a266ca-1f88-7932-aea1-658a4c9cba23
   vendor: claude
 result: done
-note: advisor's own sweep cron prompt named the inbox; recreated without it
-due_since: 2026-12-11T20:53:03.997948166Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-11T20:47:07.881620943Z
-  job: watchdog
-  error: 'exit 1: '
