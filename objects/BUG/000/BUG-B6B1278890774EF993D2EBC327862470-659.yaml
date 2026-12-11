@@ -28,6 +28,7 @@ modified_at: 2026-12-11T04:10:32.528155241Z
 req_type: Bug
 tags:
 - area:lanes
+- deferred-comment:finding-hash:4a0fa3f5
 relationships:
 - rel_type:
     custom: implemented-by
@@ -70,6 +71,18 @@ comments:
   modified_at: 2026-12-11T04:01:50.416414771Z
   session_id: 01a262f26369
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2634a-388e-7fa0-a49d-8afa600b8b1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a0fa3f5
+
+    from-review:BUG-2932
+    Reviewed sha: 18fcb0c313283f7a139e5e5e3c9ba142db3f95d2
+
+    aida-cli-lib/src/phase_driver_trait.rs:4354/4546 (build_phase_driver_ci_fix_command): the drain's CI-fix session is also a headless implementer launch (AIDA_HEADLESS=1, seat implementer, its own fix_uuid), but it calls spawn_agent (or Command::new under the Aida posture) without private_tmp_env. An uncontained Claude CI-fix child therefore still uses the shared /tmp/claude-UID, so two such sessions on one host can overwrite each other's files. Reached only with [drain] ci_auto_fix > 0 (default 0). The code is untouched by this PR, behaves the same on main 05f8e54c9ecb, and is outside the signed brief, which names the two spawn_agent calls in session/headless.rs. Follow-up: set crate::launch::private_tmp_env(program, fix_uuid, false) there, and check the other launches outside headless.rs: the advisor consult (phase_driver.rs:2547), compete arms (compete_cmd.rs:1167) and the Agy dispatch worker (dispatch.rs:2672).
+  created_at: 2026-12-11T04:08:58.254723202Z
+  modified_at: 2026-12-11T04:08:58.254723202Z
+  session_id: 01a26347f02b
 - id: 01a2634a-af14-72a3-808a-94daaab238ca
   author: aida-publication-done
   content: Implementer push 18fcb0c31328 declared this spec complete for its scope; Done until it lands.
