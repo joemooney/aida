@@ -2539,12 +2539,16 @@ fn ensure_in_inventory(inventory: &ClassifiedInventory, found: &[RawReviewFindin
     Ok(())
 }
 
+// trace:STORY-3120 STORY-3934 | ai:antigravity
 const PROMPT_HEAD: &str = "Review this batch of a code change for defects. Report only \
 files listed below (when a listed file calls a buggy helper or updates an unused/deprecated \
 symbol while leaving an active sibling untouched, anchor the finding on the listed file that \
 introduces or relies on it). Check for: data races across lock/unlock boundaries and helper \
 calls, edits to symbols with 0 external callers that miss the active sibling implementation, \
-and bugs in called helpers or duplicate helpers in the same package. Calibrate severity: defects \
+and bugs in called helpers or duplicate helpers in the same package. When a confirmed defect \
+pattern (broken contract, compile error, missing guard, or unpropagated transform/field) affects \
+multiple sibling files or parallel handlers/primitives in this batch, report EACH affected \
+file/symbol rather than stopping after the first occurrence. Calibrate severity: defects \
 that break core change behavior, corrupt data, cause races/crashes, break clean builds, or fail \
 open on security/auth are `high` or `critical`. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
 \"severity\":\"critical|high|medium|low\",\"category\":\"bug|security|race|perf|untested-path\",\
@@ -5736,10 +5740,27 @@ struct SiblingFollowUpTask {
     context: String,
 }
 
+/// True for test infrastructure files (helpers, fixtures, factories, harnesses, support)
+/// that may participate in sibling follow-up sweeps while ordinary test files stay out.
+// trace:STORY-3934 | ai:antigravity
+fn is_test_infra_fixture_path(p: &str) -> bool {
+    let lower = Path::new(p)
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    lower.contains("factory")
+        || lower.contains("fixture")
+        || lower.contains("helper")
+        || lower.contains("harness")
+        || lower.contains("support")
+}
+
 /// Build up to 4 bounded sibling-defect propagation tasks from confirmed Pass-1/Pass-2
-/// findings. Targets modified non-test code files in the same directory or sharing a
-/// basename (e.g. `Program.cs` across sibling projects) with a confirmed finding's file.
-// trace:STORY-3120 | ai:antigravity
+/// findings. Targets modified non-test code files (and test helpers/fixtures/factories)
+/// in the same directory or sharing a basename (e.g. `Program.cs` across sibling projects)
+/// with a confirmed finding's file.
+// trace:STORY-3120 STORY-3934 | ai:antigravity
 fn build_sibling_followup_tasks(
     inventory: &ClassifiedInventory,
     patches: &BTreeMap<String, String>,
@@ -5756,7 +5777,7 @@ fn build_sibling_followup_tasks(
         .iter()
         .map(|f| f.path.as_str())
         .filter(|p| {
-            !is_test_like_path(p)
+            (!is_test_like_path(p) || is_test_infra_fixture_path(p))
                 && patches.contains_key(*p)
                 && batch_needs_pass0_lookup(&[(*p).to_owned()])
         })
@@ -5772,7 +5793,7 @@ fn build_sibling_followup_tasks(
         if !matches!(
             f.severity.to_ascii_lowercase().as_str(),
             "critical" | "high" | "medium"
-        ) || is_test_like_path(&f.path)
+        ) || (is_test_like_path(&f.path) && !is_test_infra_fixture_path(&f.path))
         {
             continue;
         }
@@ -16119,5 +16140,56 @@ pub fn label() -> &'static str {
             );
             assert!(!out.contains("TOPSECRET"), "{out}");
         }
+    }
+
+    // trace:STORY-3934 | ai:antigravity
+    #[test]
+    fn story3934_sibling_prompt_and_test_infra_followup_targets() {
+        assert!(PROMPT_HEAD.contains("multiple sibling files or parallel handlers/primitives"));
+        assert!(PROMPT_HEAD.contains("report EACH affected file/symbol"));
+        assert!(!PROMPT_HEAD.contains("omit speculative"));
+        let entry = |path: &str| {
+            serde_json::json!({
+                "path": path, "kind": "modified", "additions": 3, "deletions": 1,
+                "estimated_tokens": 50, "playbook_id": "rust", "has_trace_comment": false
+            })
+        };
+        let files = [
+            "tests/account_fixture.rs",
+            "tests/user_factory.rs",
+            "tests/db_helper.rs",
+            "tests/account_test.rs",
+        ];
+        let inv: ClassifiedInventory = serde_json::from_value(serde_json::json!({
+            "reviewable_files": files.iter().map(|p| entry(p)).collect::<Vec<_>>(),
+            "unreviewed_files": [], "excluded_files": [], "inventory_sha256": "x"
+        }))
+        .unwrap();
+        let patches: BTreeMap<String, String> = files
+            .iter()
+            .map(|p| ((*p).to_string(), "+let x = 1;\n".into()))
+            .collect();
+        let cache: BTreeMap<String, String> = files
+            .iter()
+            .map(|p| ((*p).to_string(), "fn f() { let x = 1; }\n".into()))
+            .collect();
+        let confirmed = vec![RawReviewFinding {
+            path: "tests/account_fixture.rs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "missing cleanup".into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: Some(1),
+            end_line: Some(1),
+            anchor_status: None,
+            resolved_span: None,
+        }];
+        let tasks = build_sibling_followup_tasks(&inv, &patches, &cache, &confirmed);
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(
+            tasks[0].target_files,
+            vec!["tests/db_helper.rs", "tests/user_factory.rs"]
+        );
     }
 }
