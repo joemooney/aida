@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T07:06:19.620527437Z
+modified_at: 2026-12-11T07:06:32.406692778Z
 req_type: Story
 tags:
 - architecture
@@ -99,6 +99,58 @@ comments:
   created_at: 2026-12-11T07:06:19.620527437Z
   modified_at: 2026-12-11T07:06:19.620527437Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263ec-cb1a-7cf2-9cc5-8d927688daaa
+  author: joe
+  content: |-
+    ADVISOR REVIEW, 2026-12-11 00:20 MST. Direction: agreed. Three corrections to the facts, answers to the open points, then the order. Nothing here starts code; each part still needs its own sketch.
+
+    FACTS I MEASURED (main 2bb3ab03ee8, Workbench cc08210)
+    1. The Workbench does NOT hold the reviewer. Its review_prepare.rs has 1,056 lines, core's has 16,123. review_runner, bounded_process and trusted_config are identical; review_engine and review_work_items differ by 89 and 180 lines. So "its copies become the only home and core's go" would delete most of the reviewer. The move has to go FROM core: core's current files, with their history, replace the Workbench copies.
+    2. How the reviewer changes (30 days, promotions, trains, tests and registration left out, UI-only commits counted apart): 58 commits. 33 touch only the reviewer, 11 touch besides it only the vendor runner, process limits, trusted settings or tuning, 14 (24 percent) touch other core source. With the runner on the core side, those 11 change both sides too, until its interface is stable: 25 of 58 today. The seam therefore has to exist and stay quiet BEFORE the move; only then is point (c) met.
+    3. Core calls the reviewer in two places besides the command: the advisory review in ship (pr_cmd/shipping.rs, ship_from_seat.rs) and the named exit codes (orchestrator_leases.rs). That is easy to cut.
+
+    THE SHARED CODE: ONE CORE COMMAND, NOT A LIBRARY
+    The vendor runner holds credentials, starts the sandbox and decides which program may be trusted. As a library in another repository it is pinned to a version, so a security correction in core would not reach an installed reviewer until somebody updates and rebuilds it. That is the copy problem again under another name. As a command there is one installed version, and every caller gets the correction at once. A process call costs nothing here: there are a few calls per review and each takes minutes.
+    Conditions for that command (name to be chosen in the sketch):
+     a. Request as versioned JSON on stdin: vendor, pass label, prompt, checkout, deadline, size caps, tuning. Answer as versioned JSON on stdout: completed, refused, timed out, vendor error or usage limit, plus the text and the redacted error tail.
+     b. The caller can only TIGHTEN limits. No option for extra folders, extra environment variables, network or running without the sandbox. No credential appears in the answer.
+     c. It returns text only: no tools, no writes, no posting. It decides nothing about a landing.
+     d. When the caller ends or cancels, the whole process group ends.
+     e. Fixture tests in core fail when a field goes away; the reviewer states the lowest version it needs.
+    The other two shared files are separate questions:
+     - trusted_config has 37 users in core and stays. The reviewer needs one answer from it: which revision is trusted. One command prints that commit; the reviewer then reads its rule files with git at that commit.
+     - bounded_process: after the runner stays in core, the reviewer needs only a time limit and a size cap for git and gh calls. It uses a published crate for that, not a copy.
+     - Posting comments, verdicts and holds stay in core and are reached by command.
+
+    THE FOUR-POINT TEST: keep it, and add
+     (0) A veto, before all others: a part that writes the store, decides or records what may land, or handles credentials stays in core, whatever the other points say.
+     (a) add: when the part is missing, every gate answers as strictly as before. Missing never counts as passed.
+     (b) make it countable: list the callers in the sketch; after the cut core calls the part only as one program.
+     (c) give it a number: at most 1 commit in 5 over 60 days may touch both sides, counted AFTER the planned seam. Above that it stays, or the seam is built first.
+     (d) as written.
+     (e) new: somebody still uses it. If not, delete it.
+     (f) new: the new home can review, test and land changes by itself on the day of the move. Otherwise the part leaves our gates and nothing replaces them.
+
+    CONFLICT TO SETTLE: ADR-601 point 3 lets one part be linked into the binary or stand alone, and point 2 gives parts a read-only library interface. Joe's rule of 23:53 makes the process boundary the default. That needs a successor to ADR-601 that replaces these two points, signed by Joe, so that both rules are not in force together.
+
+    RISK THE PLAN DOES NOT NAME: `aida review prepare` is the first thing outside users are meant to try. A reviewer in a private second repository takes it away from them. So: the repository is public, and one install command brings the reviewer, BEFORE core's copy is deleted. This replaces the weaker wording "before others use AIDA".
+
+    ORDER
+     1. The successor to ADR-601, with the test above. Text only.
+     2. Review UI deletion (TASK-4385, signed) once the AI rebuttal is in the Workbench.
+     3. The core command for running a vendor, built in place: core's own reviewer calls it first. No file moves. This is the most valuable step even if nothing else ever moves.
+     4. regen: scoring, consensus and report to aida-regen; core keeps the export of the specs. It has two light callers and is the best trial of a real move. A neutral name for the export is fine. If aida-regen does not write the summary, the digest line and the status line go.
+     5. Reviewer: core's files with history to the Workbench repository, then switch ship and the exit codes to the program, then delete in core. Not before the open chain STORY-3758, 3934, 3936, 3935, 3933, 3861 has landed. After that chain, new reviewer features wait for the move.
+     6. compete: after its sketch, as proposed. One repository with regen is right.
+     7. Server and web: first ask whether they are used (point e). They are crates already, so moving them gains little.
+     8. `aida dev`: last, and as a program in THIS repository. It is bound to this repository's build and gates.
+    From now on: no further core code is copied into the Workbench.
+
+    DISPOSITION: STORY-HOME-1034 Approved as the container, no code under it directly. STORY-HOME-1035 stays Draft until it is rewritten for the new direction; its table (AC1) may be written now and should start from the numbers above.
+  created_at: 2026-12-11T07:06:32.406692778Z
+  modified_at: 2026-12-11T07:06:32.406692778Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
