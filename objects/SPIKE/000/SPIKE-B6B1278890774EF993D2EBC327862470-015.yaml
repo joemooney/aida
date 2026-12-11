@@ -1,0 +1,33 @@
+id: 01a262e2-d177-7dd1-bd4b-a6185515a174
+spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-015
+agreed_id: SPIKE-719
+title: Measure whether a separate review UI crate makes Rust edits build faster
+description: |
+  Question: is it worth moving the review UI (`aida review ui`) into its own crate so that a Rust edit to it builds faster?
+
+  Background, measured 2026-12-10 on the live agent-profile binary: the file is 129.6 MB, 101.4 MB after `strip`. Symbols named `review_ui` are about 0.27 MB and the embedded page is 0.27 MB, so binary size is not a reason to extract. An HTML edit needs no rebuild already (`--dev-html`). The open question is the rebuild time of a Rust edit. Product and advisor agreed: the UI stays in `aida` for now; no extension.
+
+  Out of scope: moving any code. This spike only measures and lists.
+
+  Acceptance:
+  AC1. Incremental rebuild time of `aida` (agent profile) after a one-line edit in `review_ui.rs`, median of at least 3 runs on an idle host, with the host load noted. Give the same number for a one-line edit in a small workspace crate that `aida` links, as the comparison.
+  AC2. A list of the `aida-cli-lib` modules that `review_ui.rs` uses, directly or through them, with line counts, marked: must move to a shared review crate, or can stay behind an interface.
+  AC3. A statement whether the published release binaries are stripped, and the size before and after `strip` for one of them. First look: neither the release workflow nor `[profile.release]` sets strip, so the symbol table is probably still in.
+  AC4. A recommendation: split or do not split, with the expected saving per edit. If split, it starts only after the running Review Workbench slices have landed, and all canonical writes go through `$AIDA_BIN`.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T02:16:01.655989828Z
+modified_at: 2026-12-11T02:16:01.655989828Z
+req_type: Spike
+filed_at:
+  code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 46061f51302
+  vendor: claude
+  session: 01a262d7-8bd5-79a0-be98-0732328f6d54
+  harness_version: 2.1.345 (Claude Code)
+human_only: true
