@@ -297,6 +297,11 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder: Option<String>,
+    /// Optional review profile preset (`fast` | `balanced` | `thorough`), read strictly
+    /// from the trusted base.
+    // trace:STORY-3861 | ai:antigravity
+    #[serde(default)]
+    pub review_profile: Option<String>,
     /// Optional effort tier for the secondary finder pass, read only from the trusted base.
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]

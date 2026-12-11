@@ -23109,6 +23109,9 @@ Advanced:
       --second-finder-effort <LEVEL>
           Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)
 
+      --profile <PROFILE>
+          Review profile preset (`fast`, `balanced`, or `thorough`)
+
       --json
           Emit machine-readable JSON output
 
@@ -57308,6 +57311,11 @@ Working on aida itself
         "name": "pr",
         "takes_value": true,
         "help": "Review pull request N (its base and head, and any specs it names)"
+      },
+      {
+        "name": "profile",
+        "takes_value": true,
+        "help": "Review profile preset (`fast`, `balanced`, or `thorough`)"
       },
       {
         "name": "propose-fixes",
