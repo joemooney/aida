@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T17:33:51.636733778Z
+modified_at: 2026-12-11T17:49:05.839896105Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:114cf674
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:38ad6784
 - deferred-comment:finding-hash:48d1d117
 - deferred-comment:finding-hash:820fb32e
+- deferred-comment:finding-hash:8ba4b81f
 - deferred-comment:finding-hash:966badaf
 - deferred-comment:finding-hash:b57d2b1d
 - deferred-comment:finding-hash:cded1cc4
@@ -223,6 +224,18 @@ comments:
   created_at: 2026-12-11T17:33:36.855872410Z
   modified_at: 2026-12-11T17:33:36.855872410Z
   session_id: 01a26628e000
+- id: 01a26639-11af-78e2-abae-204ea80f3804
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ba4b81f
+
+    from-review:STORY-3861
+    Reviewed sha: cf641098fef9790630e4674989bf704fd351ba1f
+
+    Test gap (follow-up): no test proves that review_prepare passes the profile's effort to the agents. In story3861_profiles_precedence_unknown_refusal_and_trusted_base the resolver functions are called directly with an effort, and the end-to-end part asserts only run_provenance.profile.name and default_effort. Replacing `resolved_profile.default_effort.as_deref()` with None in the resolve_for_run_with_profile call or the challenger_call_with_profile call in aida-cli-lib/src/review_prepare.rs would leave the test green while --profile does nothing. The wiring is correct at this head. Suggested addition: assert out2["run_provenance"]["finder"]["effort"] == "xhigh", and the same for adversarial.challenger_effort in an --adversarial run.
+  created_at: 2026-12-11T17:49:05.839888035Z
+  modified_at: 2026-12-11T17:49:05.839888035Z
+  session_id: 01a266375ea9
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
   author: joe
