@@ -19,12 +19,12 @@ description: |
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench` (tracks cleanly with `aida-review` crate extraction under `STORY-3530`).
   - Recommended sequencing: land inside `aida-review` after `STORY-3530` S13 so UI edits run on the fast review test loop and fast landing lane.
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-11T05:08:31.932559302Z
+modified_at: 2026-12-11T05:08:35.040809374Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -213,6 +213,15 @@ history:
   timestamp: 2026-12-07T00:09:14.349707100Z
   session_id: 01a24dce3234
   changes: []
+- id: 01a26380-cc60-7c83-9282-ee944d7d8da8
+  author: joe
+  timestamp: 2026-12-11T05:08:35.040795647Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
