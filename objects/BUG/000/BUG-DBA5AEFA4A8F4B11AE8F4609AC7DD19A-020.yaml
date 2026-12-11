@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-11T23:52:37.023662152Z
+modified_at: 2026-12-11T23:52:40.205853810Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -154,6 +154,13 @@ comments:
   modified_at: 2026-12-07T19:02:51.150983062Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26785-eed3-79e3-a7bc-a071d37a6604
+  author: joe
+  content: 'ADVISOR SIGNED brief .aida/tmp/brief-BUG-2888-s1.md sha256 3b312d97003c (2026-12-11 16:55; the integration seat''s 946057a8e40f plus the advisor''s ruling section). Mode drive: a resolver fix off gate/. Verdict lookup under the canonical ID is intended, with AC4 added (no cross-spec match), and the review is a clean fresh Opus review. Dell1 slot 4, integration track.'
+  created_at: 2026-12-11T23:52:40.205853810Z
+  modified_at: 2026-12-11T23:52:40.205853810Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
