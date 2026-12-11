@@ -608,6 +608,13 @@ mod tests {
         let error = read(&[]).unwrap_err();
         assert!(error.to_string().contains("default branch on origin"));
     }
+    // trace:STORY-3529 | ai:claude
+    #[test]
+    fn flow_history_reads_origin_main_past_a_stale_origin_head() {
+        let stale = crate::default_branch::stale_head_fixtures();
+        let counts = stale.map(|t| read_history(t.path()).map_or(0, |h| h.lines().count()));
+        assert_eq!(counts, [2, 2, 2]);
+    }
 }
 
 pub(crate) fn command() -> clap::Command {

@@ -324,6 +324,14 @@ mod tests {
         assert!(read(&[]).is_empty());
     }
 
+    // trace:STORY-3529 | ai:claude
+    #[test]
+    fn merge_times_read_origin_main_past_a_stale_origin_head() {
+        let stale = crate::default_branch::stale_head_fixtures();
+        let counts = stale.map(|t| read_git_merge_times(t.path(), 10).len());
+        assert_eq!(counts, [2, 2, 2]);
+    }
+
     #[test]
     fn read_events_tolerates_missing_file_and_bad_lines() {
         let dir = tempfile::tempdir().unwrap();

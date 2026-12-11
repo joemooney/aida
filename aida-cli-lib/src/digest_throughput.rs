@@ -95,7 +95,7 @@ fn read_landings(root: &Path, since: DateTime<Utc>, until: DateTime<Utc>) -> Res
             "--",
         ])
         .output()
-        .context("read main landing history")?;
+        .with_context(|| format!("read {landed} landing history"))?;
     anyhow::ensure!(
         output.status.success(),
         "cannot read {landed} landing history: {}",
@@ -106,7 +106,7 @@ fn read_landings(root: &Path, since: DateTime<Utc>, until: DateTime<Utc>) -> Res
         .map(|line| {
             let (at, subject) = line
                 .split_once('\t')
-                .context("invalid main landing record")?;
+                .with_context(|| format!("invalid {landed} landing record"))?;
             Ok(Landing {
                 at: DateTime::parse_from_rfc3339(at)?.with_timezone(&Utc),
                 pr: crate::extract_pr_number_from_commit_subject(subject),

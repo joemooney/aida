@@ -147,11 +147,32 @@ pub(crate) fn resolve_default_branch_ref_until(
 }
 
 /// The project's default branch as it stands on origin, for reports that count
-/// what has landed. A bare local branch is no answer here: it may hold work
-/// that never landed, so it is refused like a missing ref.
+/// what has landed. In order:
+///   1. the branch `origin/HEAD` names, if that ref still exists (a rename and
+///      a prune leave `origin/HEAD` naming a branch that is gone)
+///   2. `origin/main`, if it exists
+///   3. the answer of [`resolve_default_branch_ref`], if it is on origin
+///
+/// A bare local branch is no answer here: it may hold work that never landed,
+/// so it is refused like a missing ref.
 // trace:STORY-3529 | ai:claude
 pub(crate) fn origin_default_branch_ref(project_root: &std::path::Path) -> anyhow::Result<String> {
-    resolve_default_branch_ref(project_root)
+    let git = |args: &[&str]| {
+        let mut cmd = std::process::Command::new("git");
+        let out = cmd.arg("-C").arg(project_root).args(args).output().ok()?;
+        let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
+        (out.status.success() && !text.is_empty()).then_some(text)
+    };
+    let head = "refs/remotes/origin/HEAD";
+    git(&["symbolic-ref", "--quiet", "--short", head])
+        .into_iter()
+        .chain(["origin/main".to_string()])
+        .filter(|name| name.starts_with("origin/"))
+        .find(|name| {
+            let commit = format!("{name}^{{commit}}");
+            git(&["rev-parse", "--verify", "--quiet", &commit]).is_some()
+        })
+        .or_else(|| resolve_default_branch_ref(project_root))
         .filter(|name| name.starts_with("origin/"))
         .ok_or_else(|| anyhow::anyhow!("the project's default branch on origin could not be found"))
 }
@@ -184,3 +205,36 @@ pub(crate) const TWO_LANDED: [&[(&str, &str)]; 3] = [
     &[("main", "HEAD")],
     &[("trunk", "HEAD"), ("main", "HEAD~1")],
 ];
+
+/// Both commits are on `origin/main`, but `origin/HEAD` does not say so:
+/// dangling after a rename and a prune; unset beside a configured local
+/// `master`; the same with an old `origin/master`.
+// trace:STORY-3529 | ai:claude
+#[cfg(test)]
+pub(crate) fn stale_head_fixtures() -> [tempfile::TempDir; 3] {
+    use crate::test_git::submodule::git;
+    let [head, old] = ["refs/remotes/origin/HEAD", "refs/remotes/origin/master"];
+    [0, 1, 2].map(|state| {
+        let temp = landed_fixture(&[("main", "HEAD")]);
+        let root = temp.path();
+        if state == 0 {
+            git(root, &["symbolic-ref", head, old]);
+            return temp;
+        }
+        git(root, &["symbolic-ref", "--delete", head]);
+        git(root, &["config", "init.defaultBranch", "master"]);
+        git(root, &["update-ref", "refs/heads/master", "origin/main"]);
+        if state == 2 {
+            git(root, &["update-ref", old, "origin/main~1"]);
+        }
+        temp
+    })
+}
+
+// trace:STORY-3529 | ai:claude
+#[test]
+fn a_stale_or_missing_origin_head_yields_origin_main() {
+    let read = |temp: &tempfile::TempDir| origin_default_branch_ref(temp.path()).ok();
+    let found = stale_head_fixtures().map(|temp| read(&temp));
+    assert_eq!(found, [(); 3].map(|_| Some("origin/main".to_string())));
+}
