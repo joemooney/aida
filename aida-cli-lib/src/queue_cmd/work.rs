@@ -125,6 +125,19 @@ pub(crate) fn launcher_track() -> String {
         .unwrap_or_else(|| "main".to_string())
 }
 
+/// The base a fresh implementer pickup takes from its track. `continues`
+/// (asked last: it may query origin) says it re-enters existing work.
+// trace:TASK-3709 | ai:claude
+fn default_track_base(
+    (track, role): (&str, &str),
+    (stack, base): (bool, Option<&str>),
+    review_target: bool,
+    continues: impl FnOnce() -> bool,
+) -> Option<&'static str> {
+    let fresh = role == "implementer" && !stack && base.is_none() && !review_target;
+    (fresh && track == "integration" && !continues()).then_some("integration")
+}
+
 /// BUG-1017: one policy for fresh queue pickup surfaces. `Done` stays visible
 /// as in-flight / awaiting-merge work, but it is not a valid fresh pickup.
 /// `NeedsAttention` is blocked by normal pickability unless an explicit force
@@ -6828,13 +6841,42 @@ pub(crate) fn handle_queue_work(
         let project_root_for_base = project_root.clone();
         let cwd_for_base =
             std::env::current_dir().unwrap_or_else(|_| project_root_for_base.clone());
+        // trace:TASK-3709 | ai:claude
+        let branch_exists = |b: &str| crate::branch_exists_anywhere(&project_root, b);
+        let track_base = default_track_base(
+            (&launcher_track(), &role),
+            (stack, base),
+            plan.review_target.is_some(),
+            || resume.is_some() || session_branch_override.is_some_and(branch_exists),
+        );
+        // Contained setup validates the branch through its own fetch.
+        if let Some(b) = track_base.filter(|b| !contained && !branch_exists(b)) {
+            anyhow::bail!(
+                "AIDA_TRACK={b} starts new work from branch `{b}`, which does not exist \
+                 locally or on origin; create it, or pass --base BRANCH"
+            );
+        }
+        // Given a bare name that only origin has, `git worktree add` checks that
+        // branch out instead of making ours, so name the remote ref.
+        let base = base.or(track_base.map(|b| {
+            let local = crate::session_start::session_git_ref_exists(
+                &project_root,
+                &format!("refs/heads/{b}"),
+            );
+            if contained || local {
+                b
+            } else {
+                "origin/integration"
+            }
+        }));
         let resolved_base = resolve_stack_base(
             &project_root_for_base,
             &cwd_for_base,
             stack,
             base,
-            force_base,
-            contained,
+            // A merged PR once headed by the track branch must not block the track.
+            force_base || track_base.is_some(),
+            contained || track_base.is_some(),
         )?;
         if let Some(b) = resolved_base.as_deref() {
             eprintln!(
@@ -6843,6 +6885,8 @@ pub(crate) fn handle_queue_work(
                 b.cyan(),
                 if stack {
                     "(detected via --stack)".dimmed().to_string()
+                } else if let Some(track) = track_base {
+                    format!("(AIDA_TRACK={track})").dimmed().to_string()
                 } else {
                     "(--base)".dimmed().to_string()
                 }
@@ -11565,5 +11609,25 @@ mod bug2564_launch_head_tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("unpinned"), "{err}");
+    }
+}
+
+#[cfg(test)]
+// trace:TASK-3709 | ai:claude
+#[test]
+fn task_3709_only_a_fresh_implementer_pickup_takes_the_track_base() {
+    for (track, role, case) in [
+        ("integration", "implementer", "fresh"),
+        ("integration", "implementer", "--stack"),
+        ("integration", "implementer", "--base"),
+        ("integration", "implementer", "PR-N"),
+        ("integration", "implementer", "re-entry"),
+        ("integration", "reviewer", "reviewer"),
+        ("operator", "implementer", "other track"),
+        ("main", "implementer", "unset track"),
+    ] {
+        let flags = (case == "--stack", (case == "--base").then_some("x"));
+        let got = default_track_base((track, role), flags, case == "PR-N", || case == "re-entry");
+        assert_eq!(got, (case == "fresh").then_some("integration"), "{case}");
     }
 }

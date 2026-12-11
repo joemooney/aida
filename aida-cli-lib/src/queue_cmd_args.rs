@@ -685,7 +685,8 @@ pub enum QueueCommand {
         /// instead of `origin/main`. The branch must exist locally or on
         /// origin. Refuses if the branch's PR has already merged
         /// (suggests `aida pull` + a fresh `--base main`); pass
-        /// `--force-base` to override.
+        /// `--force-base` to override. With `AIDA_TRACK=integration`, a new
+        /// implementer pickup defaults to `integration`.
         // trace:STORY-248 | ai:claude
         #[clap(long, value_name = "BRANCH", conflicts_with = "stack")]
         base: Option<String>,
