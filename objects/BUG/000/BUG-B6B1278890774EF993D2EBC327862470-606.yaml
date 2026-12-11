@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-606
 agreed_id: BUG-2849
 title: 'WORK node dispenser state lives only in .git, with no recovery command: losing the primary orphans the node id'
 description: 'Incident 2026-12-05: dell1''s primary checkout was deleted and re-cloned. Its WORK node binding (node 73022632d35647cca3858b18ac0723e3; 736 issued IDs, highest NNN 637) was lost because the dispenser state (node id plus high-water) lives only in the git common dir as .git/aida-work-dispenser.toml (aida-core/src/work_binding.rs:9, 227). `aida node acquire --hijack <id>` is refused on WORK clones (''WORK binding is opaque; global registration options require HOME authority'', node_cmd.rs:68), and no recovery subcommand exists, so the only supported path was a bare acquire that minted a NEW node (dba5aefa4a8f4b11ae8f4609ac7dd19a). That''s collision-safe (IDs are node-namespaced) but breaks numbering continuity, and lanes failed ID allocation until it was done (''this clone has no AIDA node binding yet''). AC1: mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense. AC2: `aida node recover` (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower). AC3: a test deletes .git/aida-work-dispenser.toml, recovers, and the next ID is above every issued one. Slow lane (allocation).'
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-10T21:56:16.780006399Z
+modified_at: 2026-12-11T00:29:27.763117806Z
 req_type: Bug
 tags:
 - allocation
@@ -807,6 +807,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a26281-4136-71e2-9941-9423e260ff6c
+  author: aida-auto-bump
+  timestamp: 2026-12-11T00:29:27.734049356Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a26281-4153-7f32-b39d-3dea00235bde
+  timestamp: 2026-12-11T00:29:27.763114475Z
+  agent: aida
+  commit_sha: 50f2109a004238a15c079661c16eee79c5a9cb0e
+  summary: 'APPROVED, round 1, head d6032db49f2f357a56209de297419931d9394371 against protected base cac1b2778fa (head is 1 commit behind; that commit, #5674, changes nothing these findings depend on). Whole diff read: 3 documentation files, no code. Acceptance for BUG-2849 (completing). The advisor ruling of 2026-12-10 14:34 MST chose option A: a lost binding means a new node, AC1-AC3 are withdrawn, and the bug completes when the docs change lands. - AC1 (mirror on every dispense): not-applicable-because withdrawn by that ruling. - AC2 (re-bind the same node): not-applicable-because withdrawn by that ruling. - AC3 (recovery test): not-applicable-because withdrawn by that ruling. - Ruled docs change: verified by docs/operator-setup.md:19 [documentation-inspection], checked against source. The quoted refusal matches NO_NODE_BINDING (allocation_authority.rs:951). `aida node acquire` on a non-authoritative clone calls work_binding::bootstrap (node_cmd.rs:70), which mints a new UUID node with an empty counter when both records are absent. IDs are scoped by node, so restarted numbers cannot collide. The warning against copying the counter matches the ruling''s reason. Generated pages: the sha256 in search-data.js equals the sha256 of the source file, and the setup.html paragraph and search text match the source. build.py was not run here. Type protocol, BUG-2849 (the PR touches at least one test file): missing; accepted because the ruled change is documentation only and changes no behaviour to test. Title and commit subject carry the completing trailer (BUG-2849), which the ruling permits. CI pending at review time; no failed job seen. No Cargo or build commands were run. Two p3 follow-ups, neither in a blocking class.'
+  punted:
+  - 'punted: Round 1 REQUEST CHANGES for BUG-2849 (completing spec). Reviewed the entire four-file landed diff, byte-checked against supplied evidence. Protected base 1c1801055ba163513e805907c340b57ba2bbda60; landed tree 3dd204bbb0d2438dd29ea754821a7e3a26267682; attested PR head b775d05544a57df7eb95890ab5baa7e88c8ba33c. The PR is one commit behind main. That commit changes review tooling; no finding depends on code changed by that commit. Findings are attributed using the merge-base diff. Previous reviewed head: unknown (round 1). BUG-2849 AC1 — unverified. “Mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense.” The ordinary writable-counter happy path is covered by the inline recovery test. Successful dispensing can still leave a stale or absent mirror on I/O failures, supported separate Git directories and counter-read-only allocation. BUG-2849 AC2 — unverified. “Aida node recover (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower).” The unit tests cover per-type object-stem maxima and the CLI source routes acquire to bootstrap. Recovery misses metadata IDs and can accept an incomplete store inventory or an unconfirmed mirror. BUG-2849 AC3 — verified by source inspection of bug_2849_recovers_the_same_node_above_every_issued_id and the author-reported result of cargo test --profile agent -p aida-core --lib -- work_binding (21 passed). The test deletes the counter with the binding retained and again with the binding removed. The next IDs are 004 and 005 after issuing 001–003. This verifies the required test scenario. BUG-2849 (bug protocol): the PR touches at least one test file — met. aida-core/src/work_binding.rs adds three inline #[test] cases, which protocol_gate::bug_test_item counts. Worksheet''s additional no-mirror and foreign-mirror cases: missing mirror with both Git records absent and a valid tracked mirror have test evidence; a different node with a retained binding is tested. Malformed tracked files and unconfirmed tracking are covered by findings below. Existing exact-head CI: FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed. FULL test shards were skipped. No local tests or builds were run. Whole-checkout deletion remains dependent on preserving the mirror as disclosed by the author.'
+  - 'punted: Round 2 REQUEST CHANGES for BUG-2849. Reviewed the complete landed diff at 3eecf323d878e4c6ea27aba0055a526415be81d7 against protected main eacf5def68fc13cd3795457cd72b1e01a5d20838, attributing the changes against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. Attesting original head 35888d937e3dfb759f2acc01f3798aff8b036950. ❌ FAIL — BUG-2849 AC1. Ordinary and prepared allocation publish the mirror before issuing IDs. Contained linked seats fail with the production write boundary, and fresh linked entry through a separate Git directory loses the primary mirror destination. ❌ FAIL — BUG-2849 AC2. Standard-layout tests cover retained and named recovery, including object and metadata floors. Linked separate-directory recovery cannot find the mirror, and staged deletions can hide an ID that remains in the committed store. Named adoption also lacks a verified namespace transfer. ✅ PASS — BUG-2849 AC3 test criterion. bug_2849_recovers_the_same_node_above_every_issued_id deletes the counter, recovers the same node, and asserts the next sequences in its standard-layout fixture. The test’s scope leaves the AC1 and AC2 failures open. Four findings block. Two further findings are deferred follow-ups. The findings do not depend on the overlapping base edits to git_ops.rs and scripts/store-writers.toml, which concern store publication and its inventory. GitHub FAST gates, compile and aggregate Build passed at the original head. The merge-hold status was pending. Review used source and existing evidence, including the prior lane reproduction. No local tests or builds were run.'
+  review_verdict: approved
 filed_at:
   code_sha: 4f650133a474c1fa96ab202a70bc3923d1d760fa
   branch: main
@@ -820,3 +837,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:06:12.646067338Z
   implemented_by: dirtlab
+  completed_at: 2026-12-11T00:29:27.734043055Z
+  completion_sha: 50f2109a004238a15c079661c16eee79c5a9cb0e
