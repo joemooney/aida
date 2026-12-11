@@ -11,7 +11,7 @@ description: |
 
   Raised by the implementer while working BUG-2830.
   Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -138,6 +138,12 @@ comments:
   created_at: 2026-12-11T11:06:01.564271310Z
   modified_at: 2026-12-11T11:06:01.564271310Z
   session_id: 01a264c4f49b
+- id: 01a264c8-f2c0-72d3-81ec-2cbed1d57968
+  author: aida-publication-done
+  content: Implementer push 937c5c157917 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T11:07:00.672692053Z
+  modified_at: 2026-12-11T11:07:00.672692053Z
+  session_id: 01a26488c2a8
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe
@@ -198,6 +204,14 @@ history:
   session_id: 01a26488c2a8
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a264c8-f2c0-72d3-81ec-2cae6e4571a0
+  author: aida-publication-done
+  timestamp: 2026-12-11T11:07:00.672690238Z
+  session_id: 01a26488c2a8
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
