@@ -13,17 +13,16 @@ description: |-
   3. task3682_forge_call_tracks_launch_and_live_thread_scopes keeps its exact count of 5 and its stalled-log case stays green.
 
   Small: one function and one test.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:38:46.046109860Z
-modified_at: 2026-12-11T10:14:20.702950547Z
+modified_at: 2026-12-11T11:33:02.539641109Z
 req_type: Bug
 tags:
 - area:forge
 - ci-flake
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -103,6 +102,20 @@ history:
   session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a264e0-c7af-7fb3-93b3-cb22f95b0f3c
+  author: aida-auto-bump
+  timestamp: 2026-12-11T11:33:02.511565220Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a264e0-c7cb-7f60-9927-446f3af96024
+  timestamp: 2026-12-11T11:33:02.539636913Z
+  agent: aida
+  commit_sha: b9826de3e124a8915deeef794f53ab668a677eb1
+  summary: 'Both specs PASS; no findings. Whole diff read (2 files, +125/-2) against main 5d5c03353f4; the PR tree equals the pinned landed tree 2ea068a9875. Both commits have the same patch-ids as the reviewed PRs 5745 and 5750. TASK-HOME-2179: AC1 verified by corpus_format_version_1_keeps_every_field in aida-cli-lib/src/regen.rs: it compares whole key sets of manifest, corpus, row, relationship, comment and reply, and version 1 in both files; the failure message names format_version. AC2 verified by the same test: dirty is absent from a clean export and true for a changed store; a row without optional values keeps null and empty-list fields. AC3 verified by the diff: the regen commit adds lines only in the tests module. BUG-2938: acc2c86c verified by append() in aida-cli-lib/src/forge_calls.rs: 5 ms steps up to 250 ms, only for lock contention, other errors return at once; production calls come only from the append worker and the 5 s exit flush is unchanged. ac452ca7 verified by bug2938_append_waits_a_bounded_time_for_a_busy_lock: a lock held for 50 ms by another open file keeps the record, a lock held past the bound returns the contention error and writes nothing. ac4f28ab verified: the task3682 test is unchanged, and CI lib-0 and lib-1 passed on PR 5745 with the same patch. CI pending at review time on this head. Note: CI (gates) on PR 5745 failed in the step ''Help golden snapshot co-change guard'', which skipped the later gates of that job. Its log could not be read from this sandbox, so the cause there is not confirmed. The guard script run here against main 5d5c03353f4 exits 0, and neither changed file is in its scope, so it does not apply to this head; CI (gates) on this head must still pass before landing. Title and commit subjects complete both specs, which is correct because no claimed criterion is unmet.'
+  review_verdict: approved
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
   branch: main
@@ -112,3 +125,7 @@ filed_at:
   vendor: claude
   session: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T11:33:02.511558312Z
+  completion_sha: b9826de3e124a8915deeef794f53ab668a677eb1
