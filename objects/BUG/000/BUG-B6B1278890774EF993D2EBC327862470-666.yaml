@@ -13,12 +13,12 @@ description: |
   AC2. A definite answer (PR closed, head moved, CI red, permission refused) still ends the wait at once, as today. A transient failure never counts as green or as red.
   AC3. When the bounded time is over, the train stops as today: members retained, train PR left open.
   Tests with a fake forge and a fake clock. Merge decisions, admission and authority do not change.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T12:27:44.044140751Z
+modified_at: 2026-12-11T12:34:52.715514469Z
 req_type: Bug
 tags:
 - track:integration
@@ -55,6 +55,12 @@ comments:
   modified_at: 2026-12-11T12:27:44.044140751Z
   session_id: 01a264dc18f6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26519-64ab-7c33-90f5-f83fc5ce546b
+  author: aida-publication-done
+  content: Implementer push 208cf2b2bcef declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T12:34:52.715513865Z
+  modified_at: 2026-12-11T12:34:52.715513865Z
+  session_id: 01a264dc18f6
 history:
 - id: 01a264c8-0c2f-77c2-832a-94009a5c235d
   author: joe
@@ -72,6 +78,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26519-64ab-7c33-90f5-f8247670c688
+  author: aida-publication-done
+  timestamp: 2026-12-11T12:34:52.715511672Z
+  session_id: 01a264dc18f6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: aebea4b09057433be912db15720839847dd306b4
   branch: main
