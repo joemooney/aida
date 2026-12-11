@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-11T01:57:03.223117876Z
+modified_at: 2026-12-11T02:43:05.799485395Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -58,6 +58,26 @@ comments:
   modified_at: 2026-12-11T01:38:28.607684256Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262fb-99c7-7c41-adaf-2dfd513b8767
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3a01819e53d231d3010debdaea0ba6d5f9ba423e
+
+    Acceptance evidence: AC1-AC3 core test bug2929_unknown_status_* plus the end-to-end test s3a2_run_review_end_to_end_*; AC4 bug2929_null_reason_*; AC5 exact-line check on the child's standard error in the end-to-end test. Both must-fail mutations turned the named tests red and were restored (tree identical to the commit).
+
+    Probe findings:
+    - Cross-reference: the status is compared exactly in one place, with no case folding or trimming; the window rule and the ledger filter both use the typed value.
+    - Format: null, number, missing, padded and other-case statuses are covered. Path and reason stay strict.
+    - Multiplicity: one bad entry is unaccounted for; valid plus bad is ambiguous in both orders; a bad entry under the window's batch label leaves the window unreviewed.
+    - Fail-open: no path lets a bad status count as reviewed. A ledger file cannot name the new value.
+
+    Fixes: none needed.
+    Residual risks: a second finder's coverage entries are ignored as before, so a bad status there gives no note. A status holding a number outside JSON's range for f64 (such as 1e999) still refuses the answer, because the JSON parser itself rejects it.
+  created_at: 2026-12-11T02:43:05.799485395Z
+  modified_at: 2026-12-11T02:43:05.799485395Z
+  session_id: 01a262d12b39
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26237-045e-7712-a1b6-a99ad4a1599a
   author: joe
