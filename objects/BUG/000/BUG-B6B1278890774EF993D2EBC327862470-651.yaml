@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:35:08.247877313Z
-modified_at: 2026-12-11T09:41:57.366940976Z
+modified_at: 2026-12-11T09:42:22.815752401Z
 req_type: Bug
 comments:
 - id: 01a2627c-5e6f-7dc2-a1b4-aed523bbc368
@@ -58,6 +58,12 @@ comments:
   content: Implementer push 642b687a7377 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T09:41:57.366940304Z
   modified_at: 2026-12-11T09:41:57.366940304Z
+  session_id: 01a26442726e
+- id: 01a2647b-775f-7ea2-8e4f-38b1137070f4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2923-train-pr-not-stalled` at head `642b687a737755ac42098b82e644c6949cf71537`.'
+  created_at: 2026-12-11T09:42:22.815748548Z
+  modified_at: 2026-12-11T09:42:22.815748548Z
   session_id: 01a26442726e
 history:
 - id: 01a2627c-52eb-7d71-a32d-dfc3bc68ec61
