@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T09:57:55.852193555Z
+modified_at: 2026-12-11T10:58:38.243056400Z
 req_type: Task
 tags:
 - batch:shift-20261211-0931
@@ -111,6 +111,20 @@ comments:
   modified_at: 2026-12-11T04:38:48.903547069Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a264c1-4823-7db2-ba14-7905b0e33d4f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 937c5c157917cd8ac316a6b8d71803019f9ba788 (slice 2, base integration).
+    Acceptance: the three texts match the signed brief (aida-cli-lib/src/admission_owner.rs, UNSEEN_HINT, UNSEEN, NO_PROC_VIEW, unchecked_text); closing sentence once and last, asserted with two foreign holders and after the gave-up text. Mutations (a), (b), (c) each fail a task4295 test.
+    Probes: no other consumer matches the old text; gave_up strips and re-appends the same constant; 0, 1 and 2 unchecked holders are covered. Authority: wording only, the refusal and the kept receipt are still asserted.
+    Fixes: first draft was 65 changed lines, reduced to 50.
+    Residual: the incomplete /proc case is tested through the mapping and hint functions, not in a real restricted /proc. The full stop before the closing sentence is kept as before.
+    Gates: task4295 2 passed; guards + admission_owner 122 passed; aida-ci-guards 56 passed; check-ci-fast rc=0.
+  created_at: 2026-12-11T10:58:38.243056400Z
+  modified_at: 2026-12-11T10:58:38.243056400Z
+  session_id: 01a26488c2a8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe
