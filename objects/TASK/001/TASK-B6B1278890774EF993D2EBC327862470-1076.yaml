@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:14:02.127980395Z
+modified_at: 2026-12-11T14:27:58.272178819Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1530,6 +1530,34 @@ comments:
   created_at: 2026-12-11T14:14:02.127980395Z
   modified_at: 2026-12-11T14:14:02.127980395Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26580-ef9f-75b2-bda9-f9155797721c
+  author: joe
+  content: |
+    INTEGRATION SEAT, dell1 measurement for PR 5770 @ce9f91843a0 (not a lane instruction), 2026-12-11 07:14-07:29 MST. Report-only (`aida worktree gc --json`); nothing was removed.
+
+    RESULT: the new binary offers no overlay for removal, live or ended. The layer proof was never reached, so these runs say nothing about the proof itself on a real host.
+
+    | Run (start order) | Binary | Overlays listed | Removable | Kept: "could not read the open files" | Of those, owner lease gone | Proof reached |
+    |---|---|---|---|---|---|---|
+    | before | live c11b9f9d518 | 118 | 0 | 118 | 118 | 0 |
+    | after | PR ce9f91843a0 | 118 | 0 | 118 | 118 | 0 |
+    | after 1 to 6 | PR ce9f91843a0 | 118 each | 0 each | 118 each | 118 each | 0 each |
+
+    The 118 ended overlays report 274 GiB. 14 more directories have a live lease and are correctly not listed. Nothing is missing: 132 directories = 118 + 14.
+
+    INDEPENDENT CHECK of the 118 (own script, 07:28): no visible mountinfo names one of them, and no readable cwd, root, exe or open file points into one. The only overlays named in a mountinfo are three live ones (01a26576df4e, 01a265661f80, 01a26561ee9d). 2 mountinfo files could not be read, and unreadable open files are not covered.
+
+    ROOT-OWNED ENTRIES: /proc/<pid> owned by root with all four uids ours: 0. That count can never show the class: /proc/<pid> itself always shows the real uid. The root owner shows on /proc/<pid>/fd: 12 at 07:28, namely (sd-pam), 2 sshd, 1 zombie (speech helper) and 8 sandbox helpers.
+
+    CAUSE: `scan_holders` skips a process of ours only when its cwd is unreadable (`uninspectable_own`). Claude Code's sandbox helper in a live lane (`/proc/self/fd/3 /bin/bash -c ...`, exe = the claude binary) has a readable cwd and an fd directory that refuses listing. `strict_fd_hold` makes that "holder unknown", which ends the check before the proof. There are two such processes per running Bash command, living from under a second to 50 seconds and more. Yesterday's 13:07 measurement did not show this class because the report names only the first failure, and pid 1707 came first.
+
+    CAN THE fd CASE HAPPEN FOR ANOTHER PROCESS? Survey of 150 s, our four uids, cwd readable, fd directory refused twice 20 ms apart: 39 processes. 38 were the sandbox helper, all in another user namespace, root `/`, no overlay row in their mountinfo. 1 was a rustfmt whose exe was already gone (starting or exiting). So in practice it is the helper. In principle it is any non-dumpable process in a user namespace that we own: the kernel lets us read its cwd, root and exe, but its fd directory belongs to root. A rule should therefore test the state (four uids ours, not exited, EACCES on the fd directory), not the name.
+
+    FOR THE FOLLOW-UP: with the fd class sent to the proof, its cwd, root and exe are still checked directly; only its open files and mappings stay unverified. That is less than what is already accepted for a process whose cwd is unreadable.
+  created_at: 2026-12-11T14:27:58.272178819Z
+  modified_at: 2026-12-11T14:27:58.272178819Z
+  session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
