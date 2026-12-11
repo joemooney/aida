@@ -1,0 +1,38 @@
+id: 01a26367-6455-7983-ad58-a8c186239f51
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-662
+agreed_id: BUG-2935
+title: A train receipt from a sandbox that no longer exists blocks every later train until reboot
+description: |
+  ## What happens
+  A train run in a sandbox or container writes an admission receipt (.aida/admission-owner/<token>.json) with the PID namespace of that sandbox. If the train dies without cleanup and the sandbox ends, no later process can prove the holder dead: every reader is in another PID namespace and gets ForeignUnknown(NamespaceMismatch). `receipts()` (aida-cli-lib/src/admission_owner.rs) removes a row only when it is proven dead. The receipt then refuses every later `aida pr train` and the auto-train until the next reboot (another boot ID counts as dead), or until somebody deletes the file by hand.
+
+  ## Evidence
+  Found by reading the code on 2026-12-10, NOT reproduced with a real train. TASK-4295 describes a block of over an hour on 2026-12-05; its cause is unproven, and this may or may not be it.
+
+  ## Scope
+  Only trains are affected. `acquire_mode` serializes trains by the receipt rows alone, before it tries the lock. Land, ship and review claims are decided by the flock on mode.lock, which the kernel releases when its last holder ends.
+
+  ## Acceptance
+  AC1. A train receipt whose PID namespace provably has no process left is treated like a dead holder: the next train removes it and starts.
+  AC2. If that proof is not complete, the receipt stays and the refusal is the one of today.
+  AC3. A live train in another PID namespace is never removed, also when the reader itself is in a sandbox that shows the inode of the initial namespace (BUG-2212).
+  AC4. Only admission receipts use the new proof; `proc_identity::observe` gives every other caller the same answer as today.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T04:40:50.005766108Z
+modified_at: 2026-12-11T04:40:50.005766108Z
+req_type: Bug
+tags:
+- area:train
+- track:integration
+filed_at:
+  code_sha: 4719d5d98be93b0363abf49ad594a651c3a8e9a4
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 05f8e54c9ec
+  vendor: claude
+  session: 01a2628c-9591-7451-a277-de1db061fcb2
+  harness_version: 2.1.345 (Claude Code)
