@@ -31,6 +31,11 @@ relationships:
   created_at: 2026-12-11T13:33:41.919194395Z
   created_by: dirtlab
 comments:
+- id: 01a265e2-89ab-77f1-9741-636c28b99ab8
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5767 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-11T16:14:34.923418228Z
+  modified_at: 2026-12-11T16:14:34.923418228Z
 - id: 01a265e3-bc2c-7e51-af00-c71081b81009
   author: aida-auto-bump
   content: 'Auto-completed: PR #5767 merged without a reviewer session (the review story was never queued past Draft).'
@@ -48,6 +53,13 @@ history:
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a265e2-89ab-77f1-9741-6370a8f00dae
+  author: aida-auto-bump
+  timestamp: 2026-12-11T16:14:34.923422878Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a265e3-bc2c-7e51-af00-c70d204be036
   author: aida-auto-bump
   timestamp: 2026-12-11T16:15:53.388129407Z
@@ -55,6 +67,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a265e4-ffcb-7992-979b-713d099b2148
+  author: aida-pull-merge
+  timestamp: 2026-12-11T16:17:16.235595602Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-11T16:14:34.923416994Z"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-11T16:15:53.388123772Z","completion_sha":"16dc48273f9a797ac93fada66df341583c11ebe7"}'
 filed_at:
   code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
   branch: main
