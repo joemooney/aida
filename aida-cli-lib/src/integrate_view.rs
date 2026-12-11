@@ -158,15 +158,20 @@ pub fn read_events(project_root: &Path) -> Vec<Event> {
         .collect()
 }
 
-/// Read recent merge-commit timestamps from `git log origin/main`. Best-effort:
+/// Read recent merge-commit timestamps from origin's default branch. Best-effort:
 /// any failure (no remote ref, git missing, parse error) degrades to an empty
 /// list so the caller can fall back to the event stream. The repo squash-merges
-/// PRs, so each commit on `origin/main` is effectively one landed PR — its
+/// PRs, so each commit on that branch is effectively one landed PR — its
 /// committer timestamp is the merge time.
+// trace:STORY-3529 | ai:claude
 pub fn read_git_merge_times(project_root: &Path, limit: usize) -> Vec<DateTime<Utc>> {
+    let Ok(landed) = crate::default_branch::origin_default_branch_ref(project_root) else {
+        return Vec::new();
+    };
     let out = match std::process::Command::new("git")
         .current_dir(project_root)
-        .args(["log", "origin/main", "--format=%cI", &format!("-n{limit}")])
+        .args(["log", "--format=%cI", &format!("-n{limit}")])
+        .args(["--end-of-options", &landed, "--"])
         .output()
     {
         Ok(o) if o.status.success() => o,
@@ -307,6 +312,16 @@ mod tests {
         assert_eq!(times.len(), 2, "two valid lines, two skipped");
         // Both normalize to UTC; the second was -04:00 so its UTC hour is 13.
         assert_eq!(times[1].to_rfc3339(), "2026-06-29T13:00:00+00:00");
+    }
+
+    // trace:STORY-3529 | ai:claude
+    #[test]
+    fn merge_times_read_the_default_branch_on_origin() {
+        use crate::default_branch::{landed_fixture, TWO_LANDED};
+        let read = |origin| read_git_merge_times(landed_fixture(origin).path(), 10);
+        let counts = TWO_LANDED.map(|origin| read(origin).len());
+        assert_eq!(counts, [2, 2, 2], "{TWO_LANDED:?}");
+        assert!(read(&[]).is_empty());
     }
 
     #[test]

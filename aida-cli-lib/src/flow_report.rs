@@ -327,6 +327,23 @@ fn collect(
     }
     Ok(rows)
 }
+/// The landing history of the project's default branch on origin.
+// trace:STORY-3529 | ai:claude
+fn read_history(root: &Path) -> Result<String> {
+    let landed = crate::default_branch::origin_default_branch_ref(root)?;
+    let mut cmd = std::process::Command::new("git");
+    cmd.current_dir(root)
+        .args(["log", "--format=%cI\t%s", "--end-of-options", &landed, "--"]);
+    let output =
+        crate::flow_runtime::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))
+            .context("git history timed out or failed to spawn")?;
+    anyhow::ensure!(
+        output.status.success(),
+        "git merge history failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(String::from_utf8(output.stdout)?)
+}
 pub(crate) fn run(matches: &clap::ArgMatches, output_json: bool) -> Result<()> {
     let FlowCommand::Report { since, until, json } = FlowArgs::from_arg_matches(matches)?.command;
     let since = bound(&since)?;
@@ -338,21 +355,11 @@ pub(crate) fn run(matches: &clap::ArgMatches, output_json: bool) -> Result<()> {
     anyhow::ensure!(since <= until, "since must not be later than until");
     let root = crate::flow_runtime::find_project_root()?;
     let shared = crate::flow_runtime::store_root(&root)?;
-    let mut cmd = std::process::Command::new("git");
-    cmd.current_dir(&root)
-        .args(["log", "origin/main", "--format=%cI\t%s"]);
-    let output =
-        crate::flow_runtime::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))
-            .context("git history timed out or failed to spawn")?;
-    anyhow::ensure!(
-        output.status.success(),
-        "git merge history failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let history = read_history(&root)?;
     let rows = collect(
         &root,
         &shared,
-        &String::from_utf8(output.stdout)?,
+        &history,
         since,
         until,
         crate::flow_runtime::forge_read,
@@ -590,6 +597,16 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, "{broken").unwrap();
         assert!(read_pr(dir.path(), 1).is_err());
+    }
+    // trace:STORY-3529 | ai:claude
+    #[test]
+    fn flow_history_reads_the_default_branch_on_origin() {
+        use crate::default_branch::{landed_fixture, TWO_LANDED};
+        let read = |origin| read_history(landed_fixture(origin).path());
+        let counts = TWO_LANDED.map(|origin| read(origin).map_or(0, |h| h.lines().count()));
+        assert_eq!(counts, [2, 2, 2], "{TWO_LANDED:?}");
+        let error = read(&[]).unwrap_err();
+        assert!(error.to_string().contains("default branch on origin"));
     }
 }
 

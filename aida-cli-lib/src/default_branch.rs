@@ -145,3 +145,42 @@ pub(crate) fn resolve_default_branch_ref_until(
 
     walk_default_branch_candidates(git)
 }
+
+/// The project's default branch as it stands on origin, for reports that count
+/// what has landed. A bare local branch is no answer here: it may hold work
+/// that never landed, so it is refused like a missing ref.
+// trace:STORY-3529 | ai:claude
+pub(crate) fn origin_default_branch_ref(project_root: &std::path::Path) -> anyhow::Result<String> {
+    resolve_default_branch_ref(project_root)
+        .filter(|name| name.starts_with("origin/"))
+        .ok_or_else(|| anyhow::anyhow!("the project's default branch on origin could not be found"))
+}
+
+/// A repository with two commits on its local branch. Each `(branch, rev)` in
+/// `origin` becomes `origin/<branch>`; the first one is origin's default.
+// trace:STORY-3529 | ai:claude
+#[cfg(test)]
+pub(crate) fn landed_fixture(origin: &[(&str, &str)]) -> tempfile::TempDir {
+    use crate::test_git::submodule::{commit, git, repo, stage};
+    let temp = repo();
+    let root = temp.path();
+    stage(root, "landed", "HEAD");
+    commit(root, "second");
+    for (branch, rev) in origin {
+        let name = format!("refs/remotes/origin/{branch}");
+        git(root, &["update-ref", &name, rev]);
+    }
+    if let Some((branch, _)) = origin.first() {
+        let name = format!("refs/remotes/origin/{branch}");
+        git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", &name]);
+    }
+    temp
+}
+
+/// Origins whose default branch holds both commits; the last has an old `main`.
+#[cfg(test)]
+pub(crate) const TWO_LANDED: [&[(&str, &str)]; 3] = [
+    &[("trunk", "HEAD")],
+    &[("main", "HEAD")],
+    &[("trunk", "HEAD"), ("main", "HEAD~1")],
+];
