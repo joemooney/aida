@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T18:06:44.650480122Z
+modified_at: 2026-12-11T18:08:02.555032323Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b081c25
@@ -126,6 +126,13 @@ comments:
     A reference merge (commit 1f28414293a6, `(Refs BUG-2941)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T18:06:44.650466138Z
   modified_at: 2026-12-11T18:06:44.650466138Z
+- id: 01a2664a-6ac8-7893-86e1-dda8c7ea3c89
+  author: joe
+  content: 'ADVISOR, 2026-12-11 11:08 MST: on main as c3b505144f4 (#5787, promotion 158). AC1 to AC3 verified by the reviewer. AC4 moved to BUG-2842 by my ruling of today. Deferred without a spec: a test row for the parent order check beyond the direct parent. Closed.'
+  created_at: 2026-12-11T18:08:02.555032323Z
+  modified_at: 2026-12-11T18:08:02.555032323Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
   author: joe
