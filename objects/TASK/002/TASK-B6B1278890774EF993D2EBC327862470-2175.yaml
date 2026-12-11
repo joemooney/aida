@@ -13,12 +13,12 @@ description: |
   AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
   AC3. One sentence in the Docker documentation names the argument.
   AC4. No address other than the public registry appears in the files.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-11T00:59:20.812236101Z
+modified_at: 2026-12-11T01:37:02.357782177Z
 req_type: Task
 tags:
 - ci
@@ -82,6 +82,13 @@ history:
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262bf-1f95-74d2-83a5-639c2f87fcfd
+  author: aida-session-start
+  timestamp: 2026-12-11T01:37:02.357781246Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
