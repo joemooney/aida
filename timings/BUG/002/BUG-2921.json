@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2921",
+  "publishes": [
+    {
+      "at": "2026-12-11T07:25:16.132787696Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T04:20:48.227518653Z",
+      "spec": "BUG-2921",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5720,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52"
+      }
+    },
+    {
+      "ts": "2026-12-11T04:21:07.794801537Z",
+      "spec": "BUG-2921",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2921 round 1. AC1 verified by test source (restore_tree now uses mail_dir_builder and the umask child test covers it). AC2 partial: the notice names refused messages, delivery records, their directories and canonical mail, but not refused read markers or read receipts, which mark the same source OwnershipRefused. AC3 verified by inspection: owned_ok, the read path and the acknowledgement are unchanged. Bug protocol (touches a test file): met. Both advisor checks pass: shell quoting is correct, and a file of another owner is shown as one to look at first. Blocking: the completing trailer while AC2 is unmet. The other findings are follow-ups. Spec status is in-progress, so no status correction is needed. No finding depends on code the base has since changed (only scripts/store-writers.toml overlaps). Evidence is source inspection; no tests were run. CI pending at review time (fast gates and fast compile running).",
+        "recovery_hint": "address the review findings, move BUG-2921 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T06:17:23.494754133Z",
+      "spec": "BUG-2921",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5720,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0dd04d9c4a1d86b2c4fe97a83d3f0327426f9b03"
+      }
+    },
+    {
+      "ts": "2026-12-11T07:21:41.308632825Z",
+      "spec": "BUG-2921",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5720
+      }
+    },
+    {
+      "ts": "2026-12-11T07:25:15.617866142Z",
+      "spec": "BUG-2921",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "24d1df10bb10b276bc6781cecd09d49fee1bd430",
+        "pr": 5720,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
