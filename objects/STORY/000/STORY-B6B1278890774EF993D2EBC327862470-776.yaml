@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T13:27:44.874767645Z
+modified_at: 2026-12-11T13:29:08.728688146Z
 req_type: Story
 tags:
 - area:deputy
@@ -321,6 +321,20 @@ comments:
   created_at: 2026-12-11T13:27:45.166188648Z
   modified_at: 2026-12-11T13:27:45.166188648Z
   session_id: 01a265469099
+- id: 01a2654b-1435-7fd2-ac51-ad800d1ff3e0
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 06:29 MST) on PR 5767 at 9755a260582: one fix round, same branch, ONE new commit ending in (STORY-2853). The p1 finding is confirmed in the source.
+    BLOCKING, the only item: in run_on_pty (aida-cli-lib/src/deputy_shell/runner.rs) raw mode and the input relay now hang on "interactive", which is the terminal only with --verbose. In the default mode Ctrl-C during a job therefore stops the whole deputy, and the --loop supervisor with it, instead of only the job; and a job that reads the terminal gets no input and blocks the queue until its timeout. On main both work.
+    Do: raw mode and the input relay use cfg.terminal again, exactly as on main, in every mode (default, --quiet, --verbose). Only the live output (out_fd) and the display of the script stay behind --verbose.
+    Test: a pty test without --verbose: the byte 0x03 typed during a job reaches the job, the job ends by SIGINT, the runner stays alive and runs the next job. A typed line reaches a job that reads the terminal. Show in the PR text that the test fails at 9755a260582.
+    Docs: docs/advanced/deputies.md says again that Ctrl-C while a job runs goes to the job, in every mode; correct the two other sentences that tie input to --verbose, and any help text that says it.
+    NOT in this round, they stay as comments here: the count after a re-exec, the mandate end and entry expiry missing in the started line, the pipe of a background process under --verbose, the unused _now parameter and the bare newline.
+    Cap 120 changed lines for the commit. Then a fresh review of the new head.
+  created_at: 2026-12-11T13:29:08.728688146Z
+  modified_at: 2026-12-11T13:29:08.728688146Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
