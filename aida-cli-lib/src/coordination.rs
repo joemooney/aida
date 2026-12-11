@@ -180,7 +180,7 @@ pub(crate) struct Claim {
 impl Claim {
     /// Age of the heartbeat in seconds relative to `now`. An unparseable
     /// timestamp returns `None` ("age unknown" → pid-liveness alone decides).
-    fn heartbeat_age_secs(&self, now: DateTime<Utc>) -> Option<u64> {
+    pub(crate) fn heartbeat_age_secs(&self, now: DateTime<Utc>) -> Option<u64> {
         let hb = DateTime::parse_from_rfc3339(&self.heartbeat_at)
             .ok()?
             .with_timezone(&Utc);
