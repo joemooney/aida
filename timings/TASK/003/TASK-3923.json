@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3923",
+  "publishes": [
+    {
+      "at": "2026-12-11T09:26:13.378380568Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-27T23:34:02.081138695Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4769,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e1925d9799108e70f0638a69d6968f57be7eb3bf"
+      }
+    },
+    {
+      "ts": "2026-12-04T08:18:31.887311734Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4769,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e1925d9799108e70f0638a69d6968f57be7eb3bf"
+      }
+    },
+    {
+      "ts": "2026-12-04T08:18:38.491259859Z",
+      "spec": "TASK-3923",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "CHANGES REQUESTED",
+        "recovery_hint": "address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-04T08:19:50.016209160Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T10:54:38.731491678Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4769,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "893333183e318ab307f074bd0b7f138914af64f2"
+      }
+    },
+    {
+      "ts": "2026-12-04T10:54:50.333951333Z",
+      "spec": "TASK-3923",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR #4769 round 2. Reviewed head 893333183e318ab307f074bd0b7f138914af64f2 as landed tree c9585b08fc757bc726ad5937e4d66d8ae1da42ad against protected base c615344efc3e872f0ddff56292232284316b1b55.\nFAIL AC1. The handler can treat a newly rejected grant as operator authority, the live train ignores rulings written after admission, and a failed spec comment is reported as success with no same-head recovery.\nPASS AC2 for the claimed --check and new-admission paths on an otherwise eligible head. The gate reports who ruled, the reason, and the new-head remedy. Naming the PR preserves the hold. The train-status and unreadable-record diagnostics were previously deferred.\nPASS AC3. The case-insensitive head comparison excludes only the ruled head. A different head goes through normal admission and review.\nPASS AC4 for the named cases. The three added focused tests cover the helper, a later train's admission, and --check with a moved head. The helper passes a seat directly and the admission tests write the ruling before admission, so they do not cover the authority transition or a ruling during train CI.\nThe authority concern also exists at previous head e1925d9799108e70f0638a69d6968f57be7eb3bf, whose review_rule.rs and pr_train_culprit.rs match the current head. The prior CI audit failure is resolved. Exact-head GitHub FULL CI run 47297781748 succeeded. merge-hold-gate was pending at review time. Findings are based on source review. No local test or build commands were run.\nPreviously signed-off follow-ups remain visible on TASK-3923 (TASK-3569, TASK-3571, TASK-3570).",
+        "recovery_hint": "address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-04T11:00:29.102779221Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:47:26.122043080Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:36:26.464472716Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4769,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d6e3bbbabc86387ec185a96eb0260ae998c9d7ae"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:37:47.870772496Z",
+      "spec": "TASK-3923",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR #4769 @ d6e3bbb (round 1 of this launch; base b13e3ed, 3 commits behind, but base drift does not touch the findings). Review is against AC3 as amended by Joe's 12-05 decision. AC1: verified by review_rule::tests::task3923_ruling_authority_rechecks_the_pinned_grant (reviewer/implementer/revoked/grantless refused, pinned grant re-verified) and task3923_ruling_retry_recovers_missing_canonical_comment. That test covers empty-reason refusal, comment failure naming the spec, an idempotent retry with no duplicate, and two racing rulings yielding one hold event and one comment, now under with_hold_lock, which is re-entrant per thread and flock-serialised across threads. AC2 (--check): verified by story_2824 task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause, through the production writer and ledger (Gate::FixFirst, reason, ruler, clearance remedy). Train-status reporting stays deferred (TASK-3570). AC3 (amended): new-head persistence and explicit-clearance release are verified by the same tests, but it is UNMET for a ruling absorbed under a later verdict-armed Rework hold, or a ship under the active ship-held mandate. ship_decision releases any Rework marker, so the ruling can be cleared by a mandate without an explicit clearance (finding 1, blocking unmet-claimed-ac). AC4: verified by story_1690 task3923_a_fix_first_head_is_refused_even_when_named and task3923_fix_first_after_train_admission_refuses_both_live_gates (production writer via record_fix_first -> rule_fix_first_at). The merge boundary is verified by task3923_train_refuses_late_or_unreadable_source_holds (late hold and unreadable marker, zero merge calls). Three non-blocking follow-ups: advisor attribution falls back to 'aida review record (operator)', the dead sidecar reader is still in place, and label sync is skipped on a retry after partial comment failure. CI was pending at review time (fast compile/gates and cli-1 green; lib/cli-0/contracts/gates/rest running).",
+        "recovery_hint": "address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:43:13.024692650Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:36:13.495991871Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4769,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "890f527b98fdef7157868a311ea807884476a91c"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:36:35.430354623Z",
+      "spec": "TASK-3923",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 6 reviewed PR #4769 at 890f527b98fdef7157868a311ea807884476a91c as landed tree e34af2f631d5fb22050848ec865996778dad2eb9 over protected main eded6402dcaed54830e8d0c9b4770a965653644a. The supplied full diff matches git diff --binary, and I checked attribution against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. The PR is 13 commits behind protected main. The intervening train-code changes adjust test-visible read_bodies and its export. The inventory also advanced on main. None changes the behavior cited in these findings. The prior mandate bypass at d6e3bbbabc86387ec185a96eb0260ae998c9d7ae is fixed by classifying primary and absorbed rulings at mandate cover and refusing mandate release at the writer. Exact-head FAST gates, compile and Build passed. The full test matrix was skipped on that run and merge-hold-gate was pending. Behavioral evidence is from source assertions and the implementer's reported lane runs. I ran no local builds or tests.\n\nTASK-b6b1278890774ef993d2ebc327862470-1546.AC1 — unverified. The ruling writer, pinned grant and same-head retry are covered by the source tests `cargo test -p aida-cli-lib task3923_ruling_`, and the admission fixtures cover an already-recorded ruling. Findings 3 and 4 show two timing cases that those tests miss.\nTASK-b6b1278890774ef993d2ebc327862470-1546.AC2 (--check) — verified by the source assertions in `cargo test -p aida-cli-lib task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause`. They exercise the production ledger writer and assert the fix-first gate, attribution, reason and clearance guidance.\nTASK-b6b1278890774ef993d2ebc327862470-1546.AC2 (train status) — not-applicable-because the operator previously deferred this projection (TASK-3570, TASK-3923 comments 5 and 48); it remains visible below.\nTASK-b6b1278890774ef993d2ebc327862470-1546.AC3 — unverified. TASK-3923 comments 30, 39 and 47 replace the worksheet's automatic release on push with recorded explicit clearance. The mandate and approval regressions verify refusal for primary/composed rulings, after a push and after an interleaved ruling. Findings 1 and 2 show two other paths that discard the ruling without that clearance.\nTASK-b6b1278890774ef993d2ebc327862470-1546.AC4 (as amended) — verified by the source assertions in `cargo test -p aida-cli-lib task3923_` for approved-head refusal in the live and report gates, cause rendering, continued refusal on a new head and admission after explicit clearance. The fresh-source test covers a ruling appearing during proof refresh and an unreadable marker. The later transport interleaving is covered by finding 4. The launch's missing-trace list was used as supplied. The diff has behavioral tests marked TASK-3923, although the launch reported no per-criterion test traces.\n\nRequest changes for findings 1–4. A direct ship or recusal refresh can discard a durable ruling without explicit clearance. The rule can combine different forge heads, and a ruling recorded before train transport can miss the last scan. Two additional follow-ups cover label sync racing clearance and inconsistent ruling identity. The four existing deferrals remain listed.\n\nPrevious reviewed head d6e3bbbabc86387ec185a96eb0260ae998c9d7ae: yes for finding 1 (same stale direct-release helper), finding 2 (same unlocked recusal refresh), finding 3 (same two forge snapshots), and finding 4 (same source scan ending before forge transport). Comparisons and pinned-main differences are included in the worksheet.",
+        "recovery_hint": "address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T05:34:08.662138846Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T07:52:42.768449638Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5739,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0154ceb383cf9001e9d0896c7990d1f0d802b079"
+      }
+    },
+    {
+      "ts": "2026-12-11T09:23:25.372120409Z",
+      "spec": "TASK-3923",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5739
+      }
+    },
+    {
+      "ts": "2026-12-11T09:26:13.028241070Z",
+      "spec": "TASK-3923",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8a440ff68e325fd4801a785b8c5d303ceda9c45f",
+        "pr": 5739,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
