@@ -1,0 +1,18 @@
+{
+  "id": "a91324a4-54c0-49b0-9ea4-1ac7f6176e84",
+  "thread_id": "a91324a4-54c0-49b0-9ea4-1ac7f6176e84",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796965848215,
+  "body": "This run did not read every open change.\n\n- [STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 81 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference)\n  -> rule on the hold on #5716, then land it\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
