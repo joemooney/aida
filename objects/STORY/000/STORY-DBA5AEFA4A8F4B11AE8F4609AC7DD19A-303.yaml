@@ -1,5 +1,6 @@
 id: 01a264ce-1ffb-7981-b5e0-e255adbbef82
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-303
+agreed_id: STORY-3983
 title: 'Review PR-5731: [AI:antigravity] Retry malformed or incomplete Finder answers once (BUG-2931)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26482`) for branch `bug-2931-finder-retry`.
@@ -39,6 +40,12 @@ history:
   author: joe
   timestamp: 2026-12-11T11:13:02.431532390Z
   session_id: 01a26455-74fa-7b51-881c-1ceb6b75614f
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a264d1-9686-7f73-83ab-9ae5c48a81b4
+  author: joe
+  timestamp: 2026-12-11T11:16:26.886140288Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
