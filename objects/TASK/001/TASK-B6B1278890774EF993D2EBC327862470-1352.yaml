@@ -14,13 +14,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T15:53:19.089790277Z
+modified_at: 2026-12-11T15:59:23.642358551Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
 - deferred-comment:finding-hash:13fc8b84
 - deferred-comment:finding-hash:1c3d793f
 - deferred-comment:finding-hash:2f288ff7
+- deferred-comment:finding-hash:2f386ab6
 - deferred-comment:finding-hash:31324dcb
 - deferred-comment:finding-hash:3aeca1f0
 - deferred-comment:finding-hash:3fa42e7a
@@ -31,7 +32,9 @@ tags:
 - deferred-comment:finding-hash:640acedb
 - deferred-comment:finding-hash:6f8da6f7
 - deferred-comment:finding-hash:7bc07295
+- deferred-comment:finding-hash:80cbad2e
 - deferred-comment:finding-hash:8e482c34
+- deferred-comment:finding-hash:985d1d73
 - deferred-comment:finding-hash:9c076f68
 - deferred-comment:finding-hash:9db38cf1
 - deferred-comment:finding-hash:a53b2663
@@ -1052,6 +1055,45 @@ comments:
   created_at: 2026-12-11T15:53:19.089790277Z
   modified_at: 2026-12-11T15:53:19.089790277Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d4-a0e9-76e3-b935-e78abe8321b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80cbad2e
+
+    from-review:PR-5780
+    Reviewed sha: 84f1f31c145491da852dec0796cdea7e08b4165b
+
+    scripts/test-time-budget.toml: the new fold tests will probably exceed the 30 s default_limit in CI's full tier, and they have no budget entries. The base's entries (PR 5777, merged to integration after this branch was cut) record about 9 s per built project on CI, from job 150055484029. By that measure: task_3870_ownership_meets_a_lane_that_waits_for_its_agent builds 6 projects, about 54 s; task_3870_a_late_agent_stamp_ends_the_fold_list builds 6, about 54 s; task_3870_a_late_worktree_entry_ends_the_fold_list builds 3, about 27 s; task_3870_ownership_holds_until_the_agent_starts builds 2, about 18 s. The PR compares a local 16 s with the CI limit, but the existing review test it calls the same size takes 14 s locally and 53 s on CI. The fast tier does not run these tests, so the first failure would be the promotion's 'Test time budget' step, as on PR 5772. Add entries (about 110, 110 and 60) or build fewer projects per test before the next promotion.
+  created_at: 2026-12-11T15:59:23.369029059Z
+  modified_at: 2026-12-11T15:59:23.369029059Z
+  session_id: 01a265d21a1e
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d4-a171-7042-a6f9-d3e82937eb7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:985d1d73
+
+    from-review:PR-5780
+    Reviewed sha: 84f1f31c145491da852dec0796cdea7e08b4165b
+
+    docs/cli/07-project-setup.md, Fold ownership, the bullet on an agent started by hand: it limits the gap to a worktree entered without `aida worktree enter`. An early entry leaves it open too. Pick A up with --fold B, run `aida worktree enter A` at minute 10 (not late, so the list stays), start claude by hand at minute 35. waits_for_agent stopped holding at minute 30, nothing stamps that agent, and lease_retained then counts it, so the old list holds again although another lane may have B. Reword to 'started by hand more than 30 minutes after the pickup, unless `aida worktree enter` was run again just before', and cover the case when condition C is settled, before the switch is turned on.
+  created_at: 2026-12-11T15:59:23.505896946Z
+  modified_at: 2026-12-11T15:59:23.505896946Z
+  session_id: 01a265d21a1e
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d4-a1fa-7650-b213-baf74c6cc7e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f386ab6
+
+    from-review:PR-5780
+    Reviewed sha: 84f1f31c145491da852dec0796cdea7e08b4165b
+
+    aida-cli-lib/src/queue_cmd/fold.rs waits_for_agent: no test covers the interrupted_at.is_none() and ending_retained_at.is_none() conditions, so deleting either one survives the tests. Add two rows (interrupted, retained ending; 10 s old; not held) to task_3870_ownership_meets_a_lane_that_waits_for_its_agent in slice S1b-1e.
+  created_at: 2026-12-11T15:59:23.642354686Z
+  modified_at: 2026-12-11T15:59:23.642354686Z
+  session_id: 01a265d21a1e
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
