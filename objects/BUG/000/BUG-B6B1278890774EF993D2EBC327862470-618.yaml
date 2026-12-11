@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:15:41.511415187Z
-modified_at: 2026-12-11T22:49:49.322360945Z
+modified_at: 2026-12-11T23:14:12.327665186Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -62,6 +62,13 @@ comments:
   modified_at: 2026-12-11T22:49:49.322360945Z
   session_id: 01a26720ae99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26762-b7c4-76e0-abf4-0f480b7cfce6
+  author: joe
+  content: 'JOE 2026-12-11 16:14 MST, in the advisor''s terminal: #5819 may land by deputy train once full CI is green (supervised spec; operator yes). Approved at c42e1af5be3.'
+  created_at: 2026-12-11T23:14:12.327665186Z
+  modified_at: 2026-12-11T23:14:12.327665186Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d00-f746-7c33-9174-8b6453c78206
   author: joe
