@@ -17,12 +17,12 @@ description: |
   - AC2: in every other case the scan answers as before. That includes a parent of this user, no parent besides PID 1, all parents started after the launch, an unreadable or changed parent record, and no known start of the launch.
   - AC3: readable evidence still counts first, for every process: process group, session, command line, working directory.
   - AC4: the agent_launch and cli_help tests pass in one batch in the lane sandbox while ssh logins arrive.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T17:08:59.369951065Z
+modified_at: 2026-12-11T18:06:40.891955334Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7b081c25
@@ -114,6 +114,11 @@ comments:
   created_at: 2026-12-11T17:08:59.369946914Z
   modified_at: 2026-12-11T17:08:59.369946914Z
   session_id: 01a266124927
+- id: 01a26649-2afb-7332-bb34-8422df18e9b7
+  author: lane-recovery
+  content: Reference merge `1f28414293a62a48ba2d8947168d51049814f4b9` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T18:06:40.891935161Z
+  modified_at: 2026-12-11T18:06:40.891935161Z
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
   author: joe
@@ -153,6 +158,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a26649-2afb-7332-bb34-843e1afc7e2b
+  author: lane-recovery
+  timestamp: 2026-12-11T18:06:40.891955274Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 6cb824ad8e48e02923dbb8c0f7b8b8491313fd2e
   branch: integration
