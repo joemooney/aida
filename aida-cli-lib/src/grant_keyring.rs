@@ -506,28 +506,34 @@ pub(crate) mod test_probe {
     /// The flags of the live containment suites, as their own tests read
     /// them: a host that sets one must have a working keyring too.
     pub(crate) fn live_required(get: impl Fn(&str) -> Option<String>) -> bool {
-        [
-            "AIDA_REQUIRE_BWRAP_LIVE",
-            "AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE",
-        ]
-        .iter()
-        .any(|key| get(key).as_deref() == Some("1"))
+        use aida_testkit::test_env::{REQUIRE_BWRAP_LIVE_ENV, REQUIRE_CODEX_CONTAINMENT_LIVE_ENV};
+        [REQUIRE_BWRAP_LIVE_ENV, REQUIRE_CODEX_CONTAINMENT_LIVE_ENV] // trace:BUG-2858 | ai:claude
+            .iter()
+            .any(|key| get(key).as_deref() == Some("1"))
     }
 
-    /// The one skip line; in required-live mode the skip is a failure.
-    pub(crate) fn skip_line(test: &str, required: bool) -> String {
+    /// The skip line: `whole` when the rest of the test is skipped, else
+    /// only its key checks are. In required-live mode either is a failure.
+    // trace:BUG-2858 | ai:claude
+    pub(crate) fn skip_line(test: &str, required: bool, whole: bool) -> String {
         assert!(
             !required,
             "required-live: {test} needs the session keyring: keyctl unavailable (ENOSYS)"
         );
-        format!("SKIP {test}: keyctl unavailable (ENOSYS)")
+        let scope = if whole { "" } else { " (key checks only)" };
+        format!("SKIP{scope} {test}: keyctl unavailable (ENOSYS)")
     }
 
     /// False when the kernel answers the session keyring with ENOSYS, after
-    /// printing the calling test's skip line (or failing it when required).
-    /// A test with checks that need no keyring branches on this; one that
-    /// needs a key throughout uses `skip_without_keyctl!`.
+    /// printing the calling test's key-checks-only skip line (or failing it
+    /// when required). A test with checks that need no keyring branches on
+    /// this; one that needs a key throughout uses `skip_without_keyctl!`.
     pub(crate) fn keyctl_present() -> bool {
+        keyctl_present_or_skip(false)
+    }
+
+    /// `skip_without_keyctl!`'s probe: its skip line says the whole test.
+    pub(crate) fn keyctl_present_or_skip(whole: bool) -> bool {
         if !probe_is_enosys() {
             return true;
         }
@@ -536,6 +542,7 @@ pub(crate) mod test_probe {
         let line = skip_line(
             thread.name().unwrap_or("unnamed test"),
             live_required(|key| Some(env.get(key)?.to_string_lossy().into_owned())),
+            whole,
         );
         // Not `eprintln!`: libtest hides that output when the test passes.
         use std::io::Write as _;
@@ -568,7 +575,7 @@ pub(crate) mod test_probe {
 #[cfg(test)]
 macro_rules! skip_without_keyctl {
     () => {
-        if !$crate::grant_keyring::test_probe::keyctl_present() {
+        if !$crate::grant_keyring::test_probe::keyctl_present_or_skip(true) {
             return;
         }
     };
@@ -593,18 +600,30 @@ mod probe_tests {
         }
     }
 
+    // A whole skip and a key-checks-only skip say which they are.
+    // trace:BUG-2858 | ai:claude
     #[test]
     fn the_skip_line_names_the_test_and_the_cause() {
         assert_eq!(
-            skip_line("a::b", false),
+            skip_line("a::b", false, true),
             "SKIP a::b: keyctl unavailable (ENOSYS)"
+        );
+        assert_eq!(
+            skip_line("a::b", false, false),
+            "SKIP (key checks only) a::b: keyctl unavailable (ENOSYS)"
         );
     }
 
     #[test]
-    #[should_panic(expected = "required-live: a::b needs the session keyring")]
     fn required_live_mode_fails_instead_of_skipping() {
-        skip_line("a::b", true);
+        for whole in [true, false] {
+            let failed = std::panic::catch_unwind(|| skip_line("a::b", true, whole));
+            let message = *failed
+                .expect_err("required-live must fail")
+                .downcast::<String>()
+                .unwrap();
+            assert!(message.starts_with("required-live: a::b needs the session keyring"));
+        }
     }
 
     #[test]
