@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-11T15:53:54.605731923Z
+modified_at: 2026-12-11T16:48:45.388444596Z
 req_type: Story
 tags:
 - review-adoption
@@ -404,6 +404,20 @@ comments:
   modified_at: 2026-12-11T01:39:32.412525301Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26601-d34c-7e30-b918-1d5c7e84506f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4c78ea17c5b487f2387850917e3429b96b23d5e2 (F2 first part: decide() with tests; 300 changed lines).
+    Acceptance evidence: every Git fixture in the brief is Slow (renames in and out, delete, symlink, gitlink, mode change, non-default base, no merge base, missing head), one Fast case, trusted-main read. Must-fail shown: with the config read from the worktree the trusted-main test fails (expected Slow, got Fast). 169 targeted tests ok, ci-guards 56 ok, fmt ok, check-ci-fast exit 0.
+    Probe findings fixed: several merge bases could hide a reverted machinery file, now Slow; the mount search was relative to the folder, now anchored to the repository top; the mount check reads both whole sides of a file, so an edit inside a longer include! is caught.
+    Strict tier: no path grants authority. decide has no caller and no existing test was changed.
+    Residual risks: a machinery file on main that already mounts an outside file is not detected when only that file changes; macro-built mounts escape the text search; no test for the timed-out Git arm. 467 of 2073 Rust files use #[path] or include! today, so edits to them are Slow.
+    REMAINDER of F2: the read-only aida pr lane <N> command (module, args module, help snapshot, docs, writes-nothing test). The whole slice was about 570 lines. An untested draft is on the local, unpushed branch story-3530-f2-command (ce45473a8e3) in this lane's clone.
+  created_at: 2026-12-11T16:48:45.388444596Z
+  modified_at: 2026-12-11T16:48:45.388444596Z
+  session_id: 01a265cf63b8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
