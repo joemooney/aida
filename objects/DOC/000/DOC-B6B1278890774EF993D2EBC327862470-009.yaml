@@ -1,5 +1,6 @@
 id: 01a2676c-f004-7023-9097-f1d12833666d
 spec_id: DOC-b6b1278890774ef993d2ebc327862470-009
+agreed_id: DOC-209
 title: 'ReviewBench Experiment Ledger: Models, Reasoning Efforts, and Engine Architecture Results (Dec 2026)'
 description: |
   # ReviewBench Experiment Ledger (Dec 2026)
@@ -115,6 +116,13 @@ relationships:
 - rel_type: References
   target_id: 01a262a3-85e5-7690-aaa5-4122bab3c206
   created_at: 2026-12-11T23:25:22.308035226Z
+history:
+- id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
+  author: joe
+  timestamp: 2026-12-11T23:26:35.592115013Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
   branch: main
