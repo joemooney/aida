@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-11T23:56:45.293943564Z
+modified_at: 2026-12-11T23:56:47.418159545Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -350,6 +350,13 @@ comments:
   modified_at: 2026-12-11T01:40:31.424639056Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26789-b481-7ac3-b4df-b59d78c893fc
+  author: joe
+  content: 'ADVISOR RE-SIGNED F3 integration brief .aida/tmp/brief-TASK-3883-f3-int.md sha256 a43607219f39 (2026-12-11 16:58). It matches the signed 0db5d695003c except for the base (integration) and the seat''s note. Mode drive (review-watch display fix, off gate/). Order: dell1 slot 4 after BUG-2913 has merged into integration (both touch review_watch.rs).'
+  created_at: 2026-12-11T23:56:47.418159545Z
+  modified_at: 2026-12-11T23:56:47.418159545Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
