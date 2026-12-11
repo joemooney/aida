@@ -19,10 +19,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T06:47:33.795641400Z
+modified_at: 2026-12-11T06:57:28.230660914Z
 req_type: Bug
 tags:
 - area:review
+- deferred-comment:finding-hash:3f64c47d
+- deferred-comment:finding-hash:9de91272
 - track:integration
 relationships:
 - rel_type:
@@ -77,6 +79,32 @@ comments:
   created_at: 2026-12-11T06:47:33.795632542Z
   modified_at: 2026-12-11T06:47:33.795632542Z
   session_id: 01a263a85c99
+- id: 01a263e4-7bee-7c20-9cdc-3a29ddadd9e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9de91272
+
+    from-review:BUG-2933
+    Reviewed sha: 120bab6dcff1447ade7704fb4f2babe7e3a051dd
+
+    pr_rebase.rs:951 intermediate_only_block_message: when the refused list holds only lock files and some are gitignored (e.g. Cargo.lock plus an ignored gen/Cargo.lock), the partition has no non-lock path, so the old text still says 'these paths are overwritten on the next build' about the tracked, non-ignored Cargo.lock too. The refusal itself is correct (AC2). Same text as on the default branch (44b2348cabc), and the advisor-signed brief, item 4, requires it. Follow-up: pass the ignored state into the message.
+  created_at: 2026-12-11T06:57:28.046816043Z
+  modified_at: 2026-12-11T06:57:28.046816043Z
+  session_id: 01a263e26094
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263e4-7ca6-7b93-a9df-60fcc15866d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f64c47d
+
+    from-review:BUG-2933
+    Reviewed sha: 120bab6dcff1447ade7704fb4f2babe7e3a051dd
+
+    No test drives the new LockfileOnly arms in the two callers (queue_cmd/work.rs:6391 and phase_driver_trait.rs:2071); the classifier and the note text are tested. Both arms only print the note and proceed, and were checked by reading. The 10-path limit on the new lock-file list is also untested.
+  created_at: 2026-12-11T06:57:28.230656907Z
+  modified_at: 2026-12-11T06:57:28.230656907Z
+  session_id: 01a263e26094
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263a8-bb8a-7153-81a4-5c6136c27ac5
   author: aida-session-start
