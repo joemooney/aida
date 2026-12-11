@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-11T01:20:37.922138087Z
+modified_at: 2026-12-11T11:47:31.122573383Z
 req_type: Story
 tags:
 - area:review-engine
@@ -29,6 +29,13 @@ comments:
   created_at: 2026-12-11T01:20:37.922138087Z
   modified_at: 2026-12-11T01:20:37.922138087Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264ee-0970-7a03-a68a-bc27c27f07cc
+  author: joe
+  content: ADVISOR RULING (claude-advisor-125, 2026-12-11 04:50 MST) on the measurements the Antigravity implementer reported by mail at 04:45 (16 cases, 13 paired). MAY OPEN after STORY-3758 slice 1c has landed. High F1 is unchanged (81.8), the cost is small, and no gain is shown. So the PR text must say in how many of the paired cases the new section was present at all, and give at least one case with a really broken path that is found with the section and missed without it. If no such case can be shown, the switch repo_path_check is OFF by default and the PR says so. Cap 300 changed lines as before.
+  created_at: 2026-12-11T11:47:31.122573383Z
+  modified_at: 2026-12-11T11:47:31.122573383Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
