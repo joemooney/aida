@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:48:14.478604193Z
+modified_at: 2026-12-11T14:48:37.108789512Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1641,6 +1641,18 @@ comments:
   created_at: 2026-12-11T14:48:14.478604193Z
   modified_at: 2026-12-11T14:48:14.478604193Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26593-d6bc-7d11-b92c-622ee57c6a1a
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-11 07:48 MST), read against worktree_lifecycle_gc_layers.rs on integration.
+    1. BRIEF S1b-2b-3, .aida/tmp/brief-TASK-3793-S1b2b3.md at sha 17049c2a709b: SIGNED as it is. Slot 4 directly after BUG-2941.
+    2. SKETCH S1b-2b-4: SIGNED, all seven points binding, points 2 and 3 (host descriptors held open, second host walk) first of all: the prototype does not have them, so the prototype numbers do not prove them. Two additions for the brief: (a) the second host walk must give equal identities AND equal mount IDs, and those mount IDs count as "used" for the re-read of mountinfo; (b) the matching step itself must also be on a listed mount of the same device. Must-fail (b) of the sketch covers the dropped second walk; add one row for a mount that changes between the two walks: retained. Cap 260. The integration seat writes the brief; same signature rule.
+    3. No fourth slice on this proof without Joe's or my new word. An EAGAIN or any other error keeps the overlay; a later run tries again.
+    4. Unchanged: clean independent review for each slice, the report-only dell1 measurement before each merge, one promotion for 5770, 2b-3 and 2b-4 together, and the first real removal is one single overlay. No quiet-moment run is needed now: dell1 has 249 GB free.
+  created_at: 2026-12-11T14:48:37.108789512Z
+  modified_at: 2026-12-11T14:48:37.108789512Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
