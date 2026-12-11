@@ -967,6 +967,21 @@ fn guarded_by_output_variant() {
     }
     std::env::set_current_dir("fixture-output").unwrap();
 }
+
+#[test]
+fn inverted_guard_returns_in_the_child() {
+    if !crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    std::env::set_current_dir("fixture-inverted").unwrap();
+}
+
+#[test]
+fn negated_guard_with_the_body_in_the_block() {
+    if !crate::test_env::run_path_isolated_test() {
+        std::env::set_current_dir("fixture-negated-body").unwrap();
+    }
+}
 "#;
         let mut offenders = Vec::new();
         scan_block_for_unisolated_cwd(Path::new("seeded.rs"), sample, 1, &mut offenders);
@@ -976,13 +991,16 @@ fn guarded_by_output_variant() {
                 "seeded.rs:11: std::env::set_current_dir(\"fixture-pub\").unwrap();",
                 "seeded.rs:23: std::env::set_current_dir(\"fixture-pub-crate\").unwrap();",
                 "seeded.rs:27: std::env::set_current_dir(\"fixture-async\").unwrap();",
+                // trace:BUG-2842 | ai:claude
+                "seeded.rs:43: std::env::set_current_dir(\"fixture-inverted\").unwrap();",
             ]
         );
     }
 }
 
 /// Scan `src_dir` for direct `set_current_dir(` calls in test code whose
-/// enclosing function does not call `run_path_isolated_test()`.
+/// enclosing function does not call `run_path_isolated_test()`, or calls it
+/// inverted (`if !run_path_isolated_test() { return; }`).
 ///
 /// Limitation: only literal `set_current_dir(` calls in test modules/files are
 /// inspected; indirect cwd mutation through production code
@@ -1103,6 +1121,39 @@ fn is_fn_item_start(trimmed: &str) -> bool {
     s.starts_with("fn ") || s.starts_with("fn\t") || s.starts_with("fn<")
 }
 
+const ISOLATED_GUARD_CALLS: [&str; 4] = [
+    "run_path_isolated_test()",
+    "run_path_isolated_test_output()",
+    "run_path_isolated_test_in_scratch()",
+    "run_path_isolated_bwrap_fixture_test()",
+];
+
+/// `if !<guard>() { return ...`: the guards are true in the parent, so this
+/// leaves the isolated child and runs the body in the shared test process.
+/// `lines` starts at the line with `call`.
+// trace:BUG-2842 | ai:claude
+fn is_inverted_guard(lines: &[&str], call: &str) -> bool {
+    let Some((before, after)) = lines[0].split_once(call) else {
+        return false;
+    };
+    let path_start = before.trim_end_matches(|c: char| c.is_alphanumeric() || "_:".contains(c));
+    let negated = path_start
+        .trim_end()
+        .strip_suffix('!')
+        .is_some_and(|s| s.split_whitespace().next_back() == Some("if"));
+    if !negated {
+        return false;
+    }
+    let code = std::iter::once(after)
+        .chain(lines[1..].iter().copied())
+        .map(|l| l.split("//").next().unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n");
+    code.split_once('{')
+        .and_then(|(_, body)| body.trim_start().strip_prefix("return"))
+        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+}
+
 // trace:TASK-1970 | ai:antigravity
 fn scan_block_for_unisolated_cwd(
     path: &Path,
@@ -1121,10 +1172,9 @@ fn scan_block_for_unisolated_cwd(
             current_fn_has_isolated_guard = false;
         }
         // trace:TASK-2270 | ai:claude
-        if line.contains("run_path_isolated_test()")
-            || line.contains("run_path_isolated_test_output()")
-            || line.contains("run_path_isolated_test_in_scratch()")
-            || line.contains("run_path_isolated_bwrap_fixture_test()")
+        if ISOLATED_GUARD_CALLS
+            .iter()
+            .any(|call| line.contains(call) && !is_inverted_guard(&lines[j..], call))
         {
             current_fn_has_isolated_guard = true;
         }
