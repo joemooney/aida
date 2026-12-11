@@ -35,41 +35,16 @@
   added_at: 2026-12-11T14:54:31.645168767Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a1e2af-f815-7de0-bd34-966123575f50
-  position: -2257000
-  added_by: role:implementer
-  added_at: 2026-12-11T13:36:09.007520513Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
   position: -2255000
   added_by: role:implementer
   added_at: 2026-12-11T12:56:09.334749527Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a26186-5c8e-7533-ba9c-dbcf21f34e2c
-  position: -2254000
-  added_by: role:implementer
-  note: 'PR-5763: one blocking finding'
-  added_at: 2026-12-11T12:44:24.684084767Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a26509-0ff0-7fa0-a761-8843c09293dc
   position: -2252000
   added_by: role:implementer
   added_at: 2026-12-11T12:21:44.721692146Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a264c7-05e0-79d1-bd65-7f5ae513de9e
-  position: -2251000
-  added_by: role:implementer
-  added_at: 2026-12-11T11:15:56.202456992Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a264c7-46ec-78f0-9035-d4e5b9a0ddf0
-  position: -2250000
-  added_by: role:implementer
-  added_at: 2026-12-11T11:15:32.724093285Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a261de-7143-7370-a607-52a7615fe82a
@@ -90,40 +65,10 @@
   added_at: 2026-12-11T09:52:28.018452604Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a262a3-85e5-7690-aaa5-4122bab3c206
-  position: -2244000
-  added_by: role:implementer
-  added_at: 2026-12-11T09:20:18.280413781Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
-  position: -2237000
-  added_by: role:implementer
-  added_at: 2026-12-11T05:34:11.733792323Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a248a6-0240-7552-a282-c400beb6ade2
   position: -2236000
   added_by: role:implementer
   added_at: 2026-12-11T05:33:11.751547640Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24a6e-f102-7d41-92ec-69f48238c3c2
-  position: -2235000
-  added_by: role:implementer
-  added_at: 2026-12-11T04:50:42.632823238Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a262b6-be1d-7cd3-ba19-bfa6dda0a0bb
-  position: -2234000
-  added_by: role:implementer
-  added_at: 2026-12-11T04:50:17.575494812Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a261e9-764e-7380-beb6-75f62930724f
-  position: -2232000
-  added_by: role:implementer
-  added_at: 2026-12-11T04:31:10.969930906Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a25c46-8ba5-7db3-9010-a4998ae3c511
@@ -628,32 +573,11 @@
   added_at: 2026-12-02T13:23:40.127965682Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a23417-113c-7b60-87b5-65ba949e1d93
-  position: -1678000
-  added_by: role:implementer
-  note: 'punt: per-round base design'
-  added_at: 2026-12-02T00:49:39.382961667Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a233d3-c66b-7963-b2b2-de851cd2c81d
-  position: -1675000
-  added_by: role:implementer
-  note: 'punt: redesign cap as durable field'
-  added_at: 2026-12-01T23:32:03.303260565Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a23215-35e5-7a21-a932-609d2f79b569
   position: -1668000
   added_by: role:implementer
   note: 'r3 strict CR #5047 @0b0f7777 (model fix)'
   added_at: 2026-12-01T22:34:29.103564785Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a22004-7a38-7410-af5f-86141b369364
-  position: -1572000
-  added_by: role:implementer
-  note: 'r2 CR on #5013 @02831d97'
-  added_at: 2026-12-01T08:59:05.033304108Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
