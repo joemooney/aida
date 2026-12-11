@@ -19,8 +19,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T02:16:01.655989828Z
-modified_at: 2026-12-11T02:16:01.655989828Z
+modified_at: 2026-12-11T05:08:59.672774857Z
 req_type: Spike
+comments:
+- id: 01a26381-2d8b-7033-97b8-20b6386b27a7
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): aida review ui is retired from core, so this spec ends here. COVERAGE, compared file by file against core main 098baea610f: the question is settled: the UI leaves core as a separate program, so there is no crate split left to measure.'
+  created_at: 2026-12-11T05:08:59.672774857Z
+  modified_at: 2026-12-11T05:08:59.672774857Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
