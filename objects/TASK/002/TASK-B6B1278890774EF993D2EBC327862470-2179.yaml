@@ -18,6 +18,17 @@ req_type: Task
 tags:
 - core-boundary
 - regen
+relationships:
+- rel_type: Child
+  target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
+  created_at: 2026-12-11T07:42:52.782768457Z
+history:
+- id: 01a2640e-194d-7302-aefd-d8b4548397c1
+  author: joe
+  timestamp: 2026-12-11T07:42:55.309768258Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
