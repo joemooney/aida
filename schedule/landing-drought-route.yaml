@@ -1,13 +1,7 @@
 job: landing-drought-route
-last_run: 2026-12-11T06:27:45.621161483Z
+last_run: 2026-12-11T07:04:48.947597596Z
 last_by:
   seat: advisor
   session: 01a263c0-23af-7432-97ec-bb6cb43d976a
   vendor: claude
 result: done
-due_since: 2026-12-11T06:40:29.407809473Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-11T06:35:07.878604323Z
-  job: landing-drought
-  error: 'exit 1: '
