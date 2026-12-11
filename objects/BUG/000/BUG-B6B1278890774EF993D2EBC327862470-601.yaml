@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-10T15:54:50.489243015Z
+modified_at: 2026-12-11T02:33:00.930962557Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1002,6 +1002,20 @@ comments:
   modified_at: 2026-12-10T15:54:50.489243015Z
   session_id: 01a2602a-a9ec-78a3-9f32-550cb22eef6e
   harness_version: 2.1.341 (Claude Code)
+- id: 01a262f2-600f-7ce0-a32b-eb97b0cecb5e
+  author: joe
+  content: |-
+    DIAGNOSIS (product seat, 2026-12-10 19:45 MST) of the two observations above (2026-12-09 19:33 and 2026-12-10 08:54): the guard counts an EMPTY .git/worktrees folder as proof of a primary checkout.
+    - Read-only check on dell1: 75 of 477 seat clones have .git/worktrees, and all 75 are empty. The other 402 do not have it.
+    - In the three clones looked at, the folder was made 11 to 17 seconds after .git. What makes it is not proved; the launch sandbox's mount point is the likely source.
+    - git rev-parse in those clones: --git-common-dir = .git, --show-toplevel = the clone itself. So they are ordinary private clones.
+    - primary_checkout.rs on main: a real .git directory plus a worktrees directory = primary, without a look at its entries. Session end's own proof already ignores an empty one (PR 5660).
+    - Effect: ended lanes leave their clones (57G in 477 clones in total, 349G free). Nothing was deleted wrongly: the guard fails closed.
+    Brief: brief-BUG-2844-empty-worktrees.md, sha 1ecb51b311e2, both hosts, branch bug-2844-empty-worktrees, base main, Refs. Awaits the advisor's signature. No clone is removed by hand.
+  created_at: 2026-12-11T02:33:00.930962557Z
+  modified_at: 2026-12-11T02:33:00.930962557Z
+  session_id: 01a262d7-8bd5-79a0-be98-0732328f6d54
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
