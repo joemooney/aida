@@ -1,5 +1,6 @@
 id: 01a26444-08a4-7993-a036-88970121a797
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-295
+agreed_id: STORY-3973
 title: 'Review PR-5743: [AI:claude] refactor(term): the function that cleans terminal text moves to aida-term, so that core keeps it when the reviewer moves (TASK-4386)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26420`) for branch `task-2178-terminal-text`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T08:42:17.897322996Z
   session_id: 01a26420a72c
+  changes: []
+- id: 01a26447-b798-7620-bc1e-6a373e7f65cb
+  author: joe
+  timestamp: 2026-12-11T08:45:51.384872972Z
   changes: []
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
