@@ -8,11 +8,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T13:22:47.033910778Z
+modified_at: 2026-12-11T13:27:21.164504815Z
 req_type: Story
 tags:
 - area:deputy
 - area:ux
+- deferred-comment:finding-hash:4e1da3ef
+- deferred-comment:finding-hash:a8877e64
+- deferred-comment:finding-hash:b07e5c00
+- deferred-comment:finding-hash:c95b46ce
 - vendor-neutral
 comments:
 - id: 01a1ebdc-5b91-7eb1-a9ce-fb3f51a8f54f
@@ -263,6 +267,54 @@ comments:
   modified_at: 2026-12-11T13:22:47.033910778Z
   session_id: 01a26526aa2a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26549-6dbc-7b91-b62e-8e4b4c6c0b90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e1da3ef
+
+    from-review:STORY-2853
+    Reviewed sha: 9755a26058274560b32750cf67529a3dc79a031a
+
+    The script deputy's 'N jobs today' and 'idle since' restart at zero whenever the runner re-executes onto a new live build (`Idle::default()` in runner.rs run()), which happens after promotions. After 12 jobs and a re-exec the next heartbeat says '0 jobs today'. The docs say 'today in this run', but the operator never restarted it. Seeding the count from today's finished job records or the audit log would correct it.
+  created_at: 2026-12-11T13:27:20.764026107Z
+  modified_at: 2026-12-11T13:27:20.764026107Z
+  session_id: 01a265469099
+- id: 01a26549-6e41-7cd0-b84a-a102f0b064cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b07e5c00
+
+    from-review:STORY-2853
+    Reviewed sha: 9755a26058274560b32750cf67529a3dc79a031a
+
+    The one-line start banner drops information main showed: the command deputy no longer says that it stops claiming when the active mandate ends (deputy_cmd.rs mandate_probe_with), nor each TTY entry's remaining time, id and single-use flag; the script deputy no longer shows the grant expiry or mandate. An operator can be surprised by a later stop. Consider adding the mandate end and entry expiry to the started line.
+  created_at: 2026-12-11T13:27:20.897889874Z
+  modified_at: 2026-12-11T13:27:20.897889874Z
+  session_id: 01a265469099
+- id: 01a26549-6ec7-73a3-abd6-85019d3e057f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c95b46ce
+
+    from-review:STORY-2853
+    Reviewed sha: 9755a26058274560b32750cf67529a3dc79a031a
+
+    Command deputy with --verbose: a non-terminal job writes to a pipe owned by the deputy instead of directly to the output file (deputy/worker.rs run_job). A background process the job leaves behind loses its output and can get SIGPIPE once the deputy exits; without --verbose it keeps writing to the file. Document this or let the job write to the file and tail it for the live view.
+  created_at: 2026-12-11T13:27:21.031454531Z
+  modified_at: 2026-12-11T13:27:21.031454531Z
+  session_id: 01a265469099
+- id: 01a26549-6f4c-72f1-9f01-601cf0e61cfe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8877e64
+
+    from-review:STORY-2853
+    Reviewed sha: 9755a26058274560b32750cf67529a3dc79a031a
+
+    Small leftovers: `mandate_probe_with` keeps an unused `_now` parameter that every caller still passes (deputy_cmd.rs). `diagnostic` ends lines with a bare newline, so a refused socket request printed while a --verbose job holds the terminal in raw mode leaves the cursor mid-line.
+  created_at: 2026-12-11T13:27:21.164500750Z
+  modified_at: 2026-12-11T13:27:21.164500750Z
+  session_id: 01a265469099
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
