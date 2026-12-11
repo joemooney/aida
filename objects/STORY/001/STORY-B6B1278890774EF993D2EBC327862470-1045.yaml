@@ -1,0 +1,35 @@
+id: 01a26653-3deb-7841-8e0c-7d754d41f99f
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1045
+title: 'Review PR-5797: [AI:claude] chore(integration): a base branch that only origin has gives the session its own branch, and a cut-short throughput-guard mail names what it skipped [promotion 159] (TASK-4'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-159`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5797>
+  - Branch: `promote/integration-159` → `main`
+
+  ## Covers
+
+  - TASK-4382
+  - TASK-4371
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5797` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T18:17:41.099937592Z
+modified_at: 2026-12-11T18:17:41.099937592Z
+req_type: Story
+filed_at:
+  code_sha: 68cad6ee0e825ace5cb3b8aa1b4c43c9c62bb698
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f3b50edcef0
+  vendor: claude
+  session: 01a26601-c44e-7a83-8c03-1c931e0feaed
+  harness_version: 2.1.345 (Claude Code)
