@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-11T08:51:16.976065614Z
+modified_at: 2026-12-11T09:40:24.983942978Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1023,6 +1023,29 @@ comments:
   modified_at: 2026-12-11T02:33:24.372339082Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26479-ab17-7163-b5e3-9425aea1aba1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5009e196c1a6dd2d0af07034bc4904a80d298a43 (slice "empty worktrees folder", Refs only)
+
+    Acceptance evidence: the 4 `primary_checkout::tests` cases, `bug_2844_bwrap_destroy_removes_clone_with_empty_worktrees`, and the existing `bug_2844_destroy_refuses_primary_before_probing` for a real linked worktree. Both required source mutations fail the required tests; source restored exactly.
+
+    Probe findings:
+    - Fail-open: the folder being a link, a read_dir error, a first-entry error, or the folder vanishing between the two reads all stay refusals, because only Ok(false) passes.
+    - Multiplicity: 0 entries accepted, 1 refused; only the first entry is read, so N is refused too.
+    - Authority: no caller, message, project-root rule or .git link rule changed. No existing test was changed.
+
+    Fixed during review: my destroy test first removed the lease. Mail retention then kept the clone, because it needs the lease to verify the host binding. The test now keeps the lease, as session end does.
+
+    Residual risks:
+    - The check and the removal are separate steps, as before; a worktree registered between them is not seen. remove_checkout repeats the check right before deletion.
+    - A clone with an empty folder whose lease is already gone is still kept, now by mail retention. Cleanup of existing clones is outside this slice.
+    - The mode 000 test returns early when run as root.
+  created_at: 2026-12-11T09:40:24.983942978Z
+  modified_at: 2026-12-11T09:40:24.983942978Z
+  session_id: 01a2644c5b9a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
