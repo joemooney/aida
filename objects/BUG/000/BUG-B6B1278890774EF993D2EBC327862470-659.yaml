@@ -19,12 +19,12 @@ description: |-
   AC5. Test: two launches with a fake vendor write the same file name and each reads its own text back.
 
   Stopgap since 2026-12-10: the lane wrapper on the lane host sets CLAUDE_CODE_TMPDIR per lane.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T04:01:50.416414771Z
+modified_at: 2026-12-11T04:09:28.596795347Z
 req_type: Bug
 tags:
 - area:lanes
@@ -64,6 +64,12 @@ comments:
   modified_at: 2026-12-11T04:01:50.416414771Z
   session_id: 01a262f26369
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2634a-af14-72a3-808a-94daaab238ca
+  author: aida-publication-done
+  content: Implementer push 18fcb0c31328 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T04:09:28.596792569Z
+  modified_at: 2026-12-11T04:09:28.596792569Z
+  session_id: 01a262f26369
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
   author: joe
@@ -81,6 +87,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2634a-af14-72a3-808a-94c8ef2705e7
+  author: aida-publication-done
+  timestamp: 2026-12-11T04:09:28.596790886Z
+  session_id: 01a262f26369
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
