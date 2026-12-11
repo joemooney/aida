@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-11T04:42:03.835506853Z
+modified_at: 2026-12-11T04:42:56.654489375Z
 req_type: Bug
 tags:
 - area:train
@@ -93,6 +93,13 @@ comments:
     FLOCK: the 15:46 ruling did not approve it because the cause was unproven; no technical objection was recorded. It stays a possible simpler design, to be compared again when the trigger fires.
   created_at: 2026-12-11T04:42:00.408580607Z
   modified_at: 2026-12-11T04:42:00.408580607Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26369-53cc-7b50-9a6a-3049cdf89d86
+  author: joe
+  content: 'CORRECTION to my 21:50 ruling, point 3: on integration PidNamespaceProbe is in aida-core/src/pid_observer.rs, so aida-core can call it and the function may live there. My statement that it is only in aida-cli-lib was wrong.'
+  created_at: 2026-12-11T04:42:56.654489375Z
+  modified_at: 2026-12-11T04:42:56.654489375Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
