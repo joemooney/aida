@@ -710,6 +710,32 @@ pub(crate) fn lease_retained(root: &Path, lease: &crate::SessionLease) -> bool {
     LeaseReader::new(root).retained(lease)
 }
 
+/// [`lease_retained`] by anything but `starting`, the process just spawned for
+/// this lease and not stamped on it yet.
+// trace:TASK-3870 | ai:claude
+pub(crate) fn lease_retained_before(
+    root: &Path,
+    lease: &crate::SessionLease,
+    starting: Option<u32>,
+) -> bool {
+    let live = crate::process_probe::probe_live_claude_sessions();
+    retained_among(root, lease, live, starting)
+}
+
+pub(crate) fn retained_among(
+    root: &Path,
+    lease: &crate::SessionLease,
+    mut live: Vec<crate::process_probe::LiveSession>,
+    starting: Option<u32>,
+) -> bool {
+    live.retain(|session| Some(session.pid) != starting);
+    let reader = LeaseReader {
+        live: live.into(),
+        ..LeaseReader::new(root)
+    };
+    reader.retained(lease)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

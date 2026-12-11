@@ -589,7 +589,7 @@ pub(crate) fn mark_lease_escalated_to_human(
 /// reading the operator's launch-lag as a dead agent (and from offering the
 /// `aida queue work` re-dispatch that would race them).
 ///
-/// Patched as a single generic `toml::Value` key insert, the
+/// Patched as a single generic key insert, the
 /// [`crate::worktree_lock`] pattern, rather than a `SessionLease`
 /// round-trip: a lease may carry keys this struct doesn't model (STORY-711's
 /// `authorized_by` is written the same way), and a deserialize/reserialize
@@ -603,17 +603,23 @@ pub(crate) fn mark_lease_manual_enter(
     lease_id: &str,
 ) -> Result<()> {
     let path = lease_path(project_root, lease_id);
-    let body = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading lease {}", path.display()))?;
-    let mut value: toml::Value =
-        toml::from_str(&body).with_context(|| format!("parsing lease {}", path.display()))?;
-    let table = value.as_table_mut().context("lease TOML is not a table")?;
-    table.insert(
-        "manual_enter_at".to_string(),
-        toml::Value::String(chrono::Utc::now().to_rfc3339()),
-    );
-    let content = toml::to_string_pretty(&value)?;
-    write_atomic(&path, &content).with_context(|| format!("writing lease {}", path.display()))?;
+    // The entry must not hang on a busy lock; a late one ends the fold list in
+    // the same write. trace:TASK-3870 | ai:claude
+    let may_end = queue_cmd::fold::may_end(project_root, lease_id, None);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let ended = session::with_lease_write_lock_until(project_root, Some(deadline), || {
+        let body = std::fs::read_to_string(&path)
+            .with_context(|| format!("reading lease {}", path.display()))?;
+        let mut doc: toml_edit::DocumentMut = body
+            .parse()
+            .with_context(|| format!("parsing lease {}", path.display()))?;
+        let ended = queue_cmd::fold::end_if_late(may_end, &mut doc);
+        doc["manual_enter_at"] = toml_edit::value(chrono::Utc::now().to_rfc3339());
+        write_atomic(&path, doc.to_string())
+            .with_context(|| format!("writing lease {}", path.display()))?;
+        Ok(ended)
+    })?;
+    queue_cmd::fold::say_ended(project_root, ended);
     Ok(())
 }
 
