@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-11T19:03:49.810015580Z
+modified_at: 2026-12-11T19:03:52.115008724Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -83,6 +83,13 @@ comments:
   created_at: 2026-12-11T01:40:35.240557243Z
   modified_at: 2026-12-11T01:40:35.240557243Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2667d-86f9-7871-af33-ddf9a32cc989
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:06 MST: execution mode drive. Its PRs land by ordinary train after an independent approval at the exact head; no gate/ or authority code expected. A PR that turns out to touch gate/ goes back to supervised.'
+  created_at: 2026-12-11T19:03:52.115008724Z
+  modified_at: 2026-12-11T19:03:52.115008724Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
