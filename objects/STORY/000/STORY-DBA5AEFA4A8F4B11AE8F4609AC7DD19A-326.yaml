@@ -1,0 +1,34 @@
+id: 01a2668f-072c-7a91-8bf9-db42cc96566d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-326
+title: 'Review PR-5799: [AI:claude] feat(worktree): the overlay layer proof accepts a bind mount whose directory the host lookup has proven (Refs TASK-3793)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26646`) for branch `task-3793-s1b2b4`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5799>
+  - Branch: `task-3793-s1b2b4` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5799` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T19:22:59.244013555Z
+modified_at: 2026-12-11T19:22:59.244013555Z
+req_type: Story
+filed_at:
+  code_sha: c3b505144f4a0019a59a2b5beaf73f9356801590
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c3b505144f4
+  session: 01a26646a230
