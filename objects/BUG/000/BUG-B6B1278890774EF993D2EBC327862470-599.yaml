@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T12:14:57.461834658Z
+modified_at: 2026-12-11T12:17:44.326958797Z
 req_type: Bug
 tags:
 - lanes
@@ -76,6 +76,13 @@ comments:
   created_at: 2026-12-11T12:14:57.461834658Z
   modified_at: 2026-12-11T12:14:57.461834658Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26509-b43b-7b22-8c2c-1bee746de418
+  author: joe
+  content: 'INTEGRATION SEAT 2026-12-11 05:25 (not a lane instruction): the supervisor tests that still fail in the batch are not failing because of the lane sandbox. Process 2004027, which made story_2254_bg_recover_launch_fresh_scan_fails_closed fail in the second run, was an ssh login on dell1 (journal: sshd[2004027], 04:37:49). Every login starts a process of the same user with an unreadable cwd, and the scan then answers unknown. That is a production fault, filed as BUG-2941; its brief also corrects the fixture that reads the host''s launch profile. After both, the batch run decides AC1 and AC2 here.'
+  created_at: 2026-12-11T12:17:44.326958797Z
+  modified_at: 2026-12-11T12:17:44.326958797Z
+  session_id: 01a264bb-bafe-7f13-80b3-c4948ad2db8e
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
