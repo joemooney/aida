@@ -24,10 +24,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T01:29:50.980631567Z
+modified_at: 2026-12-11T01:29:54.435146344Z
 req_type: Bug
 tags:
 - area:lanes
+comments:
+- id: 01a262b8-98cd-7071-915d-e1a798cc7435
+  author: joe
+  content: 'Advisor ruling 2026-12-10 18:31 MST: approved, high, main track, directly after the CI specs and BUG-2929. Supervised with a clean review, because AC4 deletes folders. Binding for the brief: the cleanup removes only a folder that this launch created and recorded, never a path taken from the environment or from a name pattern; when it cannot prove that no process of the session lives, it keeps the folder. If AC4 makes the change large, split it: first AC1, AC2, AC3 and AC5 (Refs), then AC4.'
+  created_at: 2026-12-11T01:29:54.435146344Z
+  modified_at: 2026-12-11T01:29:54.435146344Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
   author: joe
