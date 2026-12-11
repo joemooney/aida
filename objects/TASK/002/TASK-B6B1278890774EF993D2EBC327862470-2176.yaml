@@ -21,12 +21,12 @@ description: |
   AC3. A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
   AC4. An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
   AC5. ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-11T02:13:09.940269165Z
+modified_at: 2026-12-11T02:26:52.849518585Z
 req_type: Task
 tags:
 - ci
@@ -76,6 +76,12 @@ comments:
   modified_at: 2026-12-11T02:13:09.940269165Z
   session_id: 01a262d8ed2a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262ec-c131-74c3-a7dd-db6dc96e1583
+  author: aida-publication-done
+  content: Implementer push ab3d00735219 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T02:26:52.849517264Z
+  modified_at: 2026-12-11T02:26:52.849517264Z
+  session_id: 01a262d8ed2a
 history:
 - id: 01a2622d-0f28-7b43-bb11-38b92463dd8c
   author: joe
@@ -144,6 +150,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a262ec-c131-74c3-a7dd-db5dea7e35bf
+  author: aida-publication-done
+  timestamp: 2026-12-11T02:26:52.849512301Z
+  session_id: 01a262d8ed2a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
