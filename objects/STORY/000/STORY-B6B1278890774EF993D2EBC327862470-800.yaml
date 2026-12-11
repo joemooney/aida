@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-11T16:11:47.772083532Z
+modified_at: 2026-12-11T16:55:26.556495710Z
 req_type: Story
 tags:
 - architecture
@@ -253,6 +253,32 @@ comments:
   modified_at: 2026-12-11T01:39:34.434768268Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26607-f25c-7bc3-a477-81a445a26778
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ce2b47fe916db75ac3e2d6aba09acb17377b7fcc (PR 5789, slice a, Refs only)
+
+    Acceptance evidence
+    - Both kinds, round trip with and without optional fields: gate/ledger/event.rs, test story_2902_both_kinds_round_trip.
+    - Five pure helpers: gate/ledger/head_moves.rs, tests story_2902_exact_lookups_and_the_newest_head, _an_approval_stays_void_after_the_head_returns, _only_an_unbroken_update_base_chain_holds.
+    - No writer or reader outside tests; an existing ledger projects the same: story_2902_existing_ledgers_project_the_same.
+    - MUST-FAIL shown: a current-head-only comparison fails the A -> B -> A test.
+    - gate::ledger + gate paths + command registry 203 passed; ci-guards 56 passed; make check-ci-fast rc=0.
+
+    Older binary: the strict reader refuses the whole ledger of that PR (ledger-wide scans refuse for every spec), the lossy reader skips the line silently, and an append is not refused and reuses a seq number, after which a new binary's strict reader refuses the ledger too. The WRITER slices must wait until every binary on every host has this change.
+
+    Probe findings
+    - Cross-reference: the envelope's top-level 'actor' key would collide with a flattened body 'actor', so the mover is written as 'moved_by' (Rust field: actor).
+    - SHA matching: dedup and chain need whole SHAs; the void check also matches an abbreviated one, which can only void more.
+    - Multiplicity: no move is not a chain; a detour or a move past the head breaks it.
+    - Authority: nothing in the diff grants, checks or bypasses authority; no existing test was weakened (one match in tests.rs gained two arms).
+
+    Residual risks: the helpers are only as complete as the list they get, so later slices must use the strict reader. The new binary's refusal after a reused seq is read from parse_events, not tested.
+  created_at: 2026-12-11T16:55:26.556495710Z
+  modified_at: 2026-12-11T16:55:26.556495710Z
+  session_id: 01a265df78e4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
