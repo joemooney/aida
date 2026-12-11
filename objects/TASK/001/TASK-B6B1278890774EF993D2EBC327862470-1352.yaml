@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T08:32:47.460696841Z
+modified_at: 2026-12-11T10:14:17.271012154Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -806,6 +806,28 @@ comments:
   modified_at: 2026-12-11T07:54:30.682081986Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26498-adb7-75c3-9187-1b4d43592250
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 66c656d8a452327e8a08b656b6d40115fb8b4359 (slice S1b-1b)
+
+    **Acceptance evidence.** Review, direct launch, MCP claim, claim race, linked-worktree claim and the missing branches each have a test in task_3870_fold_list_tests.rs (116 passed with the related filters); mutations (a) to (g) each fail the intended test. aida-ci-guards 56 passed, make check-ci-fast rc=0.
+
+    **Over the cap, so the switch is NOT published.** 437 changed lines (204 production added, 169 tests added, 64 removed) against 320. Following the brief, `[lanes] fold_ownership = true` stays refused. Left: change 5 (switch), 6 (success text, --fold help, golden), 7 plus addition 4 (docs), and the SWITCH test row for `true`.
+
+    **Probe findings.**
+    - Authority: no grant, mandate or gate/ code touched; every new path only refuses more. Weak evidence lets the three routes go on with one warning, as the brief asks; that is fail-open by design.
+    - Fixed while working: the main-checkout lookup in claim_entry ran with ownership off too; it now runs only with it on.
+    - Multiplicity: a launch that passes several checks warns once per spec and cause, per thread.
+
+    **Residual risks.**
+    - `aida review` started in a linked worktree writes its lease under that worktree, so a later --fold from the main checkout does not see it. Same gap as addition 1 closes for claims; needs a ruling before the switch is published.
+    - Four bug_2002 agent_new tests failed once in a wider selection and pass as a group on this commit; probably another test changing the working directory, not proven. Four background-launch tests fail on the parent commit too, in this sandbox.
+  created_at: 2026-12-11T10:14:17.271012154Z
+  modified_at: 2026-12-11T10:14:17.271012154Z
+  session_id: 01a2643b77e3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
