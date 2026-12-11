@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T06:49:43.279395554Z
+modified_at: 2026-12-11T07:16:03.642026817Z
 req_type: Bug
 tags:
 - area:train
@@ -97,6 +97,32 @@ comments:
   content: Commit 80fa70402f2 references this requirement
   created_at: 2026-12-11T06:49:43.279395554Z
   modified_at: 2026-12-11T06:49:43.279395554Z
+  session_id: 01a263cd20e4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a263f5-81ba-7e61-b0e5-dc6e75f00e59
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 80fa70402f24b173c520c2b20a30c923270be1f9
+
+    Acceptance evidence
+    - AC1: [evidence: manual-inspection] the PR states the loads of train 5723 (157, 385.5 s) and the time per lookup on a temp copy of the store (10,516 objects): 1326 ms without the scope, 236 ms for later loads inside it. The number of loads does not change. The total of a real landing afterwards is not claimed.
+    - AC2: [evidence: behavioral-test] bug_2936_scope_parses_once_reads_always_and_sees_every_change (aida-core/src/object_store.rs) counts reads and parses.
+    - AC3: [evidence: behavioral-test] bug_2936_a_status_change_between_two_gate_passes_of_a_landing_is_refused (aida-cli-lib/src/tests/story_1690_train_tests.rs). It shows the status of a spec; verdicts, holds and grants do not go through this loader and no gate code changed.
+    - AC4: [evidence: manual-inspection] before is stated (674 s); after follows once a real train has landed, as the signed brief says.
+
+    Probes
+    - Cross-reference: the memory key is the path that was read, the retry path included; text is compared exactly, so a CRLF change parses again.
+    - Format: no parse-time default (new ID, current time) in any type reachable from Requirement.
+    - Multiplicity: memory is kept per objects root, so loading a second store does not clear the first; an empty store works.
+    - Adversarial: same length and same file time, half-written files, guards dropped out of order, and a panic are tested.
+    - Authority: no path grants or skips a check. An error never becomes a hit: only a successful read with equal text is one. No existing test was weakened. Mutations (a) to (d) each fail a named test; with (b) the train would land a superseded spec.
+
+    Fixes made during the review: the diff was cut to the cap of 260 lines.
+
+    Residual risks: about 255 MiB more memory while a landing runs. A landing without a recorded green time has no landing clock, so it parses as today.
+  created_at: 2026-12-11T07:16:03.642026817Z
+  modified_at: 2026-12-11T07:16:03.642026817Z
   session_id: 01a263cd20e4
   harness_version: 2.1.337 (Claude Code)
 history:
