@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2931",
+  "publishes": [
+    {
+      "at": "2026-12-11T12:14:26.096771826Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T06:18:16.933358044Z",
+      "spec": "BUG-2931",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5731,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4c159e82fa3b99834487b364c0be3b3de3f2fa1c"
+      }
+    },
+    {
+      "ts": "2026-12-11T06:18:33.411057309Z",
+      "spec": "BUG-2931",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2931 PARTIAL, round 1 at 4c159e82fa3b99834487b364c0be3b3de3f2fa1c against main 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f. Blocking: the omitted-file retry can cut the diff out of its own prompt and still pass coverage; a stray path in the second answer discards the report; completing trailer with AC4/AC5 partly unmet.\nAC1: verified by bug2931_case_insensitive_status_and_single_json_object_extraction and the existing bug2929 test (eq_ignore_ascii_case, other values stay NotUnderstood).\nAC2: verified by the same test (prose around one object, a non-fitting object beside it, two fitting objects refused); bracketed preamble noted as p3.\nAC3: verified by bug2931_finder_retry_recovers_once_records_reason_and_fails_closed (two calls, omitted prompt names only b.rs) for the tested shapes; the method used to strip the sibling list is defective, see finding 1.\nAC4: unverified - met when the second answer still omits the file (test asserts unaccounted_files); not met for malformed twice or a stray path in the second answer.\nAC5: unverified - met when a report is written; not met for malformed twice, where no run record exists.\nAC6: unverified - two JSON objects and second failures are tested, but the second malformed answer is not checked against the report, with further gaps listed.\nType protocol, BUG-2931 (bug protocol) the PR touches at least one test file: met (tests added in both changed source modules).\nThe criteria listed as untraced have tests through trace:BUG-2931 on the two new tests, with the gaps above.\nSpec status is approved, so no status reset is needed. Evidence: source inspection and a small simulation of the cut; no cargo run. CI pending at review time (fast gates and fast compile in progress).",
+        "recovery_hint": "address the review findings, move BUG-2931 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T07:03:05.202256554Z",
+      "spec": "BUG-2931",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5731,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6eeb869c223359e2cdcde2d0e7697cc23dbc6f9e"
+      }
+    },
+    {
+      "ts": "2026-12-11T07:03:21.852534666Z",
+      "spec": "BUG-2931",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 at 6eeb869c2233: request changes. The only change since the previous reviewed head 4c159e82fa3 (8 added lines, 1 removed) is the duplicate check when the second answer is merged. It addresses advisor ruling item 5: by reading, s3a2_run_review_refuses_findings_outside_the_inventory now gets 2 findings as expected; CI has not confirmed it. Ruling items 1 to 4, binding for this same round, are not done and their code is unchanged. Two defects are regressions against main 2bb3ab03ee8: the text cut can send a truncated patch and still count the file as reviewed, and a stray path in the second answer aborts the run and loses the first answer's findings. Acceptance: AC1 pass (review_engine.rs RunnerCoverageEntry conversion, tested); AC2 pass (single-object extraction, two objects refused, tested); AC3 partial (one extra request and only omitted files named, but the patch can be cut); AC4 fail; AC5 partial (recorded for omitted files, lost for malformed twice); AC6 partial. Checklist: BUG-2931 (bug protocol), the PR touches at least one test file: met, through in-file test modules in review_prepare.rs and review_engine.rs. The earlier note about answers that start with '[' stays a follow-up on the spec by advisor ruling; main behaves the same. The head is 3 commits behind main; none of those commits touch review_prepare.rs or review_engine.rs, so no finding depends on them. CI pending at review time (fast compile and fast gates still running). No local builds or tests were run. Findings come from reading the source.",
+        "recovery_hint": "address the review findings, move BUG-2931 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T12:12:19.752088570Z",
+      "spec": "BUG-2931",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5731
+      }
+    },
+    {
+      "ts": "2026-12-11T12:14:25.690694419Z",
+      "spec": "BUG-2931",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1adc2448d12c0ccb7c2e0344fe79a0c5303fea31",
+        "pr": 5731,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
