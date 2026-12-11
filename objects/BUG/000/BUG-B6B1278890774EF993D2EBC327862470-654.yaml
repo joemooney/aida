@@ -12,12 +12,12 @@ description: |
   AC1. test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
   AC2. test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
   AC3. No timeout becomes longer.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-10T22:58:27.448165435Z
+modified_at: 2026-12-11T00:20:24.807836655Z
 req_type: Bug
 tags:
 - ci
@@ -67,6 +67,13 @@ history:
       AC1. test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
       AC2. test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
       AC3. No timeout becomes longer.
+- id: 01a26278-f867-7531-8f52-cdec36c59a20
+  author: aida-session-start
+  timestamp: 2026-12-11T00:20:24.807835238Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
