@@ -2,34 +2,48 @@ id: 01a26301-1f6d-7842-bee7-5b4b069a1f75
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-279
 agreed_id: STORY-3947
 title: 'Review PR-5712: [AI:claude] fix(mailbox): a watcher lock that was just released is tried again for half a second before it counts as held (TASK-4381)'
-description: |
-  Auto-filed by `aida session end` (backup trigger) (session `01a262c4`) for branch `task-4381-lock-grace`.
+description: 'Auto-filed by `aida session end` (backup trigger) (session `01a262c4`) for branch `task-4381-lock-grace`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5712>
+
   - Branch: `task-4381-lock-grace` → `main`
+
 
   ## Covers
 
+
   - TASK-4381
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5712` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5712` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-11T02:49:07.693458808Z
-modified_at: 2026-12-11T02:49:07.693458808Z
+created_at: 2026-12-11 02:49:07.693458+00:00
+modified_at: 2026-12-11 02:49:07.693458+00:00
 req_type: Story
 history:
 - id: 01a26301-8fc0-7683-9731-d0eff8ffd0d0
   author: joe
-  timestamp: 2026-12-11T02:49:36.448318460Z
+  timestamp: 2026-12-11 02:49:36.448318+00:00
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26301-e441-7430-8976-e7abc122e167
+  author: dirtlab
+  timestamp: 2026-12-11 02:49:58.081365+00:00
+  session_id: 01a262c45475
   changes: []
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
@@ -38,3 +52,9 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 3436f1aa973
   session: 01a262c45475
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a26263-e68b-7000-a151-d8f023081db1
+  created_at: 2026-12-11 02:49:54.789453+00:00
+  created_by: dirtlab
