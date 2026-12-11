@@ -1,0 +1,18 @@
+{
+  "id": "1b614bc9-c822-4649-8108-6afcb0d6eb58",
+  "thread_id": "1b614bc9-c822-4649-8108-6afcb0d6eb58",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796952720644,
+  "body": "Joe asked for a consultation with the product and advisor seats on moving `aida review ui` out of the core `aida` binary (now 124 MB in `--profile agent`) into an external command (`aida-review-ui`) delivered through `aida ext`.\n\nKey facts:\n- `review_ui.rs` (8,793 lines) + `review_workbench.html` (5,997 lines) = 14,790 lines inside `aida-cli-lib`, with 5+ active Review Workbench stories (STORY-3557, STORY-3559, STORY-3621, STORY-3713, STORY-3547).\n- `external_cmd.rs` (STORY-1641) already dispatches `aida review ui` -> `aida-review-ui` on PATH automatically when `ui` is not a built-in child.\n- `aida-ext` (`aida-extensions` commit `45243e0`) now supports SHA-256-verified prebuilt platform binaries (`binaries.json`), aliases, `aida ext update` / `doctor` / `rollback` / `gc`, and `scripts/publish-binary`.\n\nProduct questions for Joe's end-user story:\n1. Should `aida review ui` become an `aida-review-ui` extension binary (with a clean fallback hint if not installed) so UI iteration doesn't bloat core `aida` or force 124 MB relinks on every HTML/JS edit?\n2. How should `aida`, `aida-herdr`, `aida-review-ui`, and `aida-extensions` present one cohesive end-user install & upgrade experience?\n3. Should we file a dedicated Epic/Spike in `~/ai/aida` once advisor & product align on the core-vs-extension boundary?\n",
+  "subject": "Consult: extract aida review ui into an aida-ext prebuilt binary & end-user install/upgrade story",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}

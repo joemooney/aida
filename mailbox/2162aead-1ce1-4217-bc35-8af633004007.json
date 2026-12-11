@@ -1,0 +1,18 @@
+{
+  "id": "2162aead-1ce1-4217-bc35-8af633004007",
+  "thread_id": "2162aead-1ce1-4217-bc35-8af633004007",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796952719298,
+  "body": "Joe asked for a deep architectural consultation with the advisor and product seats on trimming the core `aida` binary by moving `aida review ui` (and potentially other heavy bundled UIs) into an external extension distributed via `aida ext`.\n\nCurrent measurements on main (2026-12-10):\n- Core `aida` binary (`--profile agent`): 124 MB (compare `aida-server` 33 MB, `aida-porcelain` 1.8 MB).\n- `aida-cli-lib/src/review_ui.rs` (8,793 lines, 352 KB) + `review_workbench.html` (5,997 lines, 266 KB) = 14,790 lines living inside `aida-cli-lib`, with 5+ active Review Workbench stories in flight (STORY-3557, STORY-3559, STORY-3621, STORY-3713, STORY-3547).\n- Other heavy UI/asset weight in `aida-cli-lib`: `aida-tui` (default-on feature), `assets/wiki/mermaid.min.js` (2.6 MB `include_bytes!`).\n- External dispatch already supports nested child commands: `external_cmd.rs` (STORY-1641) resolves `aida review ui` -> `aida-review-ui` on PATH automatically once `ui` is not a built-in child (or with a fallback hint when not installed), passing `AIDA_PROJECT_ROOT`, `AIDA_STORE_PATH`, `AIDA_OUTPUT_FORMAT`, `AIDA_CALLER_KIND`, `AIDA_BIN`.\n- `aida-ext` (just landed in `aida-extensions` commit `45243e0`) now supports `binaries.json` manifests with SHA-256-verified prebuilt per-platform binaries (raw + `.tar.gz`/`.zip`, aliases, content-addressed cache, instant offline rollback, `aida ext doctor`, `aida ext gc`, and `scripts/publish-binary` for GitLab Generic Packages).\n\nQuestions for advisor & product:\n1. Should `aida review ui` be extracted into a sibling binary crate `aida-review-ui` (either in this workspace or an extensions repo) and distributed via `aida ext` prebuilt binaries, keeping core `aida` focused on CLI + store + gates?\n2. What contract boundary should hold between core `aida` and `aida-review-ui` (e.g., `aida-review-ui` reads SARIF/store via `aida-core` or shells out to `$AIDA_BIN` for any canonical mutations so write authority stays inside core `aida`)?\n3. What should the end-user install/upgrade UX look like across `aida` + `aida-herdr` + `aida-review-ui` + `aida-ext` (e.g., a helpful hint on `aida review ui` when uninstalled, and whether `aida-tui` / wiki assets should eventually follow)?\n",
+  "subject": "Consult: extract aida review ui (and heavy UIs) out of core aida binary into aida-ext prebuilt binaries?",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
