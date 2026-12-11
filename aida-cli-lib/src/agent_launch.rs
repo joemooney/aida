@@ -8770,8 +8770,13 @@ mod task_1806_launch_mandate_tests {
         let home = tmp.path().join("home");
         let project = tmp.path().join("project");
         std::fs::create_dir_all(&project).unwrap();
-        let _env =
-            crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", Some(home.to_str().unwrap()))]);
+        // The renderer reads the operator principal, not the application user.
+        // trace:TASK-1955 BUG-2925 | ai:claude
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_HOME", Some(home.to_str().unwrap())),
+            ("USER", Some("mandate-fixture")),
+            ("AIDA_USER", Some("launch-fixture")),
+        ]);
         let config = AgentLaunchConfig {
             delegate_seats: Vec::new(),
             agent_type: "antigravity",
@@ -8789,7 +8794,7 @@ mod task_1806_launch_mandate_tests {
         crate::gate::mandate::start_with(
             &dir,
             &|| Ok(()),
-            &crate::current_user_id(None),
+            &crate::gate::mandate::operator_principal(),
             chrono::Duration::hours(2),
             None,
             false,
@@ -8886,6 +8891,11 @@ mod task_1806_launch_mandate_tests {
     // trace:TASK-1955.ace9d610 | ai:claude
     #[test]
     fn launch_context_shows_the_mandate_only_while_one_is_active() {
+        // trace:TASK-1955 BUG-2925 | ai:claude
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("USER", Some("mandate-fixture")),
+            ("AIDA_USER", Some("launch-fixture")),
+        ]);
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("mandates");
         std::fs::create_dir_all(&dir).unwrap();
@@ -8902,7 +8912,7 @@ mod task_1806_launch_mandate_tests {
         crate::gate::mandate::start_with(
             &dir,
             &|| Ok(()),
-            &crate::current_user_id(None),
+            &crate::gate::mandate::operator_principal(),
             chrono::Duration::hours(2),
             Some("operator away".into()),
             false,
