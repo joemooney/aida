@@ -13,9 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-10T22:54:26.993807747Z
+modified_at: 2026-12-11T00:18:15.325242410Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:268bef6c
+- deferred-comment:finding-hash:362078c1
+- deferred-comment:finding-hash:3f728c03
 - from-implementer:TASK-3702
 - kind:deviation
 - severity:minor
@@ -34,6 +37,42 @@ comments:
   modified_at: 2026-12-10T22:35:47.892513934Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26276-fd96-76d1-8c51-f1bd03d705e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f728c03
+
+    from-review:TASK-3709
+    Reviewed sha: da01a56f523804f314a0cde8d87566ff5a0ade72
+
+    Follow-up: a local `integration` that is behind origin/integration is used as the base of an uncontained pickup with no warning. work.rs prefers refs/heads/integration whenever it exists, while the main-track default forks from origin/main. The only staleness warning (commits_behind_origin_main) compares the base with origin/main, not with origin/integration. The signed brief asks for the same behaviour as an explicit --base integration, so this is not an unmet criterion.
+  created_at: 2026-12-11T00:18:15.062213604Z
+  modified_at: 2026-12-11T00:18:15.062213604Z
+  session_id: 01a26274b5a1
+- id: 01a26276-fe19-7770-8f6c-d83aaf196336
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:268bef6c
+
+    from-review:TASK-3709
+    Reviewed sha: da01a56f523804f314a0cde8d87566ff5a0ade72
+
+    Follow-up: branch_exists_anywhere proves `integration` on origin with ls-remote, but the uncontained path then uses the tracking ref `origin/integration`. If that ref was never fetched (for example in a single-branch clone), the pickup passes the new missing-branch check and fails later in `git worktree add` with 'invalid reference: origin/integration', without naming AIDA_TRACK or suggesting a fetch. Fetch the ref or say so in the refusal. The PR body is also out of date here: it says any origin-only integration fails at `git worktree add`, but the code and its test now handle a fetched one, and it reports 110 insertions where the head has 135.
+  created_at: 2026-12-11T00:18:15.193322272Z
+  modified_at: 2026-12-11T00:18:15.193322272Z
+  session_id: 01a26274b5a1
+- id: 01a26276-fe9d-78b1-ae1a-af1cde583044
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:362078c1
+
+    from-review:TASK-3709
+    Reviewed sha: da01a56f523804f314a0cde8d87566ff5a0ade72
+
+    Follow-up: two new rules have no test. Nothing covers the `!contained` deferral of the missing-branch refusal, and nothing shows that a merged PR whose head was once `integration` does not block the default (`force_base || track_base.is_some()`). Removing either condition would leave the three new tests passing.
+  created_at: 2026-12-11T00:18:15.325231763Z
+  modified_at: 2026-12-11T00:18:15.325231763Z
+  session_id: 01a26274b5a1
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
