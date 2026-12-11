@@ -1033,7 +1033,7 @@ fn a_run_parked_on_its_own_build_is_waited_for_and_resumed() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b044resume01");
+    let fx = Fixture::rework("b044resume01");
     let cargo = fx.path("bin").join("cargo");
     std::fs::create_dir_all(cargo.parent().unwrap()).unwrap();
     let built = fx.path("built");
@@ -1093,7 +1093,7 @@ fn a_run_that_keeps_parking_is_resumed_a_bounded_number_of_times() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b044resume02");
+    let fx = Fixture::rework("b044resume02");
     std::fs::write(fx.worktree.join("half-done.rs"), "fn x() {}\n").unwrap();
     let err = fx
         .run(
@@ -1280,7 +1280,7 @@ fn a_run_that_did_not_park_is_not_resumed() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b044resume03");
+    let fx = Fixture::rework("b044resume03");
     let err = fx
         .run("echo '{\"type\":\"result\",\"is_error\":false,\"result\":\"I could not finish.\"}'")
         .expect_err("a PR-less run");
@@ -1310,11 +1310,11 @@ fn story_2475_all_codex_lane_exits_publish_after_child_exit() {
             (HeadlessVendor::Codex, false, 0),
             (HeadlessVendor::Claude, false, 0),
         ] {
-            let fx = Fixture::new("c0ffee247501");
+            let fx = Fixture::rework("c0ffee247501");
             fx.git(&fx.project, &["init", "-q", "-b", "main"]);
             std::fs::write(
                 fx.project.join(".aida/config.toml"),
-                "[forge]\nprovider = \"pure-git\"\n[contained.vendors]\ncodex = \"native\"\n",
+                "[forge]\nprovider = \"pure-git\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n[contained.vendors]\ncodex = \"native\"\n",
             )
             .unwrap();
             fx.git(&fx.project, &["add", ".aida/config.toml"]);

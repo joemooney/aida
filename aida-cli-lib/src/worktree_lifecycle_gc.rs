@@ -840,12 +840,10 @@ pub(crate) mod test_proc {
     /// A test's proc view holding only the processes whose links this test
     /// can read. A test run inside a sandbox (a separate user namespace)
     /// cannot read the host processes' links, and the cache-removal scan
-    /// rightly keeps everything then. `hidden` says whether any process of
-    /// this user was left out.
+    /// rightly keeps everything then.
     #[cfg(test)]
     pub(crate) struct View {
         _dir: tempfile::TempDir,
-        pub(crate) hidden: bool,
     }
 
     #[cfg(test)]
@@ -870,10 +868,7 @@ pub(crate) mod test_proc {
                 .unwrap();
         }
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View {
-            _dir: dir,
-            hidden: false,
-        }
+        View { _dir: dir }
     }
 
     /// A proc view holding only `self/mountinfo` with `mounts`.
@@ -884,10 +879,7 @@ pub(crate) mod test_proc {
         std::fs::create_dir(dir.path().join("self")).unwrap();
         std::fs::write(dir.path().join("self/mountinfo"), mounts).unwrap();
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View {
-            _dir: dir,
-            hidden: false,
-        }
+        View { _dir: dir }
     }
 
     /// Off Linux there is no `/proc` to filter.
@@ -895,18 +887,14 @@ pub(crate) mod test_proc {
     pub(crate) fn inspectable() -> View {
         View {
             _dir: tempfile::tempdir().unwrap(),
-            hidden: false,
         }
     }
 
     #[cfg(test)]
     #[cfg(target_os = "linux")]
     pub(crate) fn inspectable() -> View {
-        use std::os::unix::fs::MetadataExt;
         let dir = tempfile::tempdir().unwrap();
         std::os::unix::fs::symlink("/proc/self", dir.path().join("self")).unwrap();
-        // SAFETY: geteuid has no preconditions.
-        let uid = unsafe { libc::geteuid() };
         let readable = |process: &std::path::Path| -> bool {
             let link = |path: PathBuf| match std::fs::read_link(path) {
                 Ok(_) => true,
@@ -918,7 +906,6 @@ pub(crate) mod test_proc {
                 && std::fs::read_dir(process.join("fd"))
                     .is_ok_and(|fds| fds.into_iter().all(|fd| fd.is_ok_and(|fd| link(fd.path()))))
         };
-        let mut hidden = false;
         for entry in std::fs::read_dir("/proc").unwrap().flatten() {
             let name = entry.file_name();
             if !name.as_encoded_bytes().iter().all(u8::is_ascii_digit) {
@@ -927,12 +914,10 @@ pub(crate) mod test_proc {
             let process = entry.path();
             if readable(&process) {
                 std::os::unix::fs::symlink(&process, dir.path().join(&name)).unwrap();
-            } else if entry.metadata().is_ok_and(|meta| meta.uid() == uid) {
-                hidden = true;
             }
         }
         VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View { _dir: dir, hidden }
+        View { _dir: dir }
     }
 }
 
@@ -2553,18 +2538,25 @@ mod tests {
         let ended = lease(&main, "ended", &salvage);
         std::fs::remove_file(ended).unwrap();
         lease(&main, "live", &main.parent().unwrap().join("another-seat"));
+        // An unverified scan keeps the overlay. An empty proc root hides the
+        // caller itself, so the refusal does not depend on host processes.
+        // trace:TASK-3821 BUG-2926 | ai:claude
+        let proc = tempfile::tempdir().unwrap();
+        let refused = aida_core::worktree_holders::check_cache_removal_in(
+            proc.path(),
+            &overlays.join("ended"),
+            std::process::id(),
+        )
+        .unwrap_err();
+        let why = refused.unverified.unwrap_or_default();
+        assert!(why.contains("not visible"), "{why}");
+        assert!(overlays.join("ended").is_dir());
         let mut holder = std::process::Command::new("/bin/sleep")
             .arg("60")
             .current_dir(overlays.join("occupied"))
             .spawn()
             .unwrap();
         let open = std::fs::File::open(overlays.join("open-fd/cache")).unwrap();
-        // Undetermined holders keep the overlay: with a host process this
-        // test cannot inspect, the real scan refuses.
-        if test_proc::inspectable().hidden {
-            let real = aida_core::worktree_holders::check_cache_removal(&overlays.join("ended"));
-            assert!(real.unwrap_err().unverified.is_some());
-        }
         // Keep the real holder links without depending on unrelated host PIDs
         // surviving every scan and removal recheck.
         let view = test_proc::fixture_processes(Some(holder.id()));

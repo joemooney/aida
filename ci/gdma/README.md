@@ -91,6 +91,18 @@ configuration, runner/image setup, cache/keyring/session helpers, stack-size or
 build-concurrency overrides. Source checking is opt-in so the unchanged public
 lockfiles remain usable outside such a deployment.
 
+## Optional deployment settings
+
+Empty counts as not set; an invalid value is refused before the first step.
+- `GDMA_STEP_GUARD`: an executable inside the repository, called with `0` before
+  each step and then every 30 seconds with the step's process group ID. Any exit
+  code but 0, a start error or a call over 20 seconds kills the step and fails the
+  job. Artifacts are collected; no further step runs, not even with `always()`.
+- `GDMA_PROFILE_DEBUG`: `none`, `line-tables-only`, `limited` or `full`; overrides
+  `CARGO_PROFILE_DEV_DEBUG` and `CARGO_PROFILE_TEST_DEBUG` in every step.
+- `GDMA_RUNNER_TEMP_PARENT`: an existing absolute directory for `RUNNER_TEMP`
+  instead of `target/`. The deployment removes old directories there.
+
 ## Local validation
 
 ```sh

@@ -1,6 +1,41 @@
 // trace:TASK-3838 | ai:codex
 use super::*;
 
+// trace:TASK-HOME-2174 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bounded_private_tmpfs_requires_the_known_path_size_and_safety_flags() {
+    const LIMIT: u64 = 2 * 1024 * 1024 * 1024 / 4096;
+    let safe = (libc::ST_NOSUID | libc::ST_NODEV) as u64;
+    let allowed = |parent: &str, measured: &str, fs_type, blocks, flags| {
+        // SAFETY: statfs holds only integers; the policy reads the three set here.
+        let mut info: libc::statfs = unsafe { std::mem::zeroed() };
+        (info.f_type, info.f_bsize, info.f_blocks) = (fs_type, 4096, blocks);
+        bounded_private_fixture_tmpfs(Path::new(parent), Path::new(measured), &info, flags)
+    };
+    let tmpfs = libc::TMPFS_MAGIC;
+    let var_tmp = "/var/tmp";
+    for path in [var_tmp, "/var/tmp/fixture"] {
+        assert!(allowed(path, var_tmp, tmpfs, LIMIT, safe), "{path}");
+    }
+    for path in ["/tmp", "/dev/shm", "/var/tmp-other", "/ci-cache"] {
+        assert!(!allowed(path, var_tmp, tmpfs, LIMIT, safe), "{path}");
+    }
+    // The measured ancestor is above /var/tmp, or /var/tmp is a link elsewhere.
+    for measured in ["/", "/var", "/var/tmp-other", "/dev/shm"] {
+        let path = "/var/tmp/fixture";
+        assert!(!allowed(path, measured, tmpfs, LIMIT, safe), "{measured}");
+    }
+    let noexec = safe | libc::ST_NOEXEC as u64;
+    for flags in [0, libc::ST_NOSUID as u64, libc::ST_NODEV as u64, noexec] {
+        assert!(!allowed(var_tmp, var_tmp, tmpfs, LIMIT, flags), "{flags}");
+    }
+    for blocks in [LIMIT + 1, 0, u64::MAX] {
+        assert!(!allowed(var_tmp, var_tmp, tmpfs, blocks, safe), "{blocks}");
+    }
+    assert!(!allowed(var_tmp, var_tmp, 0, LIMIT, safe), "not a tmpfs");
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
