@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-10T21:28:00.362353111Z
+modified_at: 2026-12-11T05:04:18.924019325Z
 req_type: Task
 tags:
 - advisor
@@ -757,6 +757,13 @@ comments:
   modified_at: 2026-12-10T21:28:00.362353111Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2637c-e552-7080-946e-5cb8858ff0cc
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): the small version, as recommended. A NEW approval at a later review may lift a ''fix first'' ruling. Not a lane instruction: a brief comes first.'
+  created_at: 2026-12-11T05:04:18.924019325Z
+  modified_at: 2026-12-11T05:04:18.924019325Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
