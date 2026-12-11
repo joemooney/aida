@@ -274,6 +274,20 @@ def union_problems(packages, budgets):
     return sorted(required - set(seen)), sorted(u for u, n in seen.items() if n > 1)
 
 
+def unknown_budget_binaries(entries, packages):
+    """Budget keys whose nextest binary id no workspace target has. trace:BUG-2940 | ai:claude"""
+    ids = {'lib': '{0}', 'test': '{0}::{1}', 'bin': '{0}::bin/{1}'}
+    known = {ids[kind].format(package, name) for p in packages
+             for package, kind, name in units(p) if kind in ids}
+    return sorted(k for k in entries if not k.startswith('doctests:') and k.split(' ', 1)[0] not in known)
+
+
+def unknown_lib_entries(entries, names):
+    """aida-cli-lib budget keys whose test the binary does not list. trace:BUG-2940 | ai:claude"""
+    known = {f'{LIB_UNIT[1]} {n}' for n in names}
+    return sorted(k for k in entries if k.startswith(LIB_UNIT[1] + ' ') and k not in known)
+
+
 def lib_test_names(root, profile, watch=None):
     command = ['cargo', 'test'] + LIB_UNIT + profile + ['--', '--list', '--format', 'terse']
     print('+ ' + ' '.join(command), flush=True)
@@ -406,7 +420,13 @@ def main(argv=None):
     if repeats:
         print('::error::more than one test shard runs these targets: ' +
               ', '.join(':'.join(unit) for unit in repeats), file=sys.stderr)
-    if gaps or repeats:
+    # trace:BUG-2940 | ai:claude
+    entries = timings.get('budget', {})
+    stale = unknown_budget_binaries(entries, packages)
+    if stale:
+        print('::error::scripts/test-time-budget.toml names test binaries that do not exist '
+              '(correct the name, or remove the entry): ' + ', '.join(stale), file=sys.stderr)
+    if gaps or repeats or stale:
         return 1
     profile = ['--profile', args.profile] if args.profile else []
     if args.runner == 'nextest' and not nextest_installed(root):
@@ -430,6 +450,12 @@ def main(argv=None):
                 except ValueError as err:
                     print(f'::error::cannot plan {shard}: {err}', file=sys.stderr)
                     return 1
+                # The lane still runs its tests, then ends red. trace:BUG-2940 | ai:claude
+                unknown = unknown_lib_entries(entries, names)
+                if unknown:
+                    print('::error::scripts/test-time-budget.toml names tests that do not exist '
+                          '(correct the name, or remove the entry): ' + ', '.join(unknown), file=sys.stderr)
+                    status = 1
                 # nextest reports the other half's tests as skipped; --totals
                 # takes this count back out. trace:TASK-1957 | ai:claude
                 excluded = len(names) - len(matched(filters, names))

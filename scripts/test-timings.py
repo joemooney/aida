@@ -21,10 +21,12 @@ The budget file (scripts/test-time-budget.toml) maps a key to its allowed
 seconds on CI's ubuntu-latest runner. With `--budget` the script fails when:
 - a row over `default_limit` seconds has no entry (a new slow test must be
   budgeted, or made faster, in the PR that slows it down);
-- a budgeted row runs over its entry.
-An entry for a test whose binary ran but which did not run itself (renamed or
-removed) is a note; entries for binaries that did not run (another lane's, or
-the other aida-cli-lib half's) are not mentioned. Explicitly budgeted tests
+- a budgeted row runs over its entry;
+- an entry's binary ran but its test did not (renamed, removed or ignored).
+  With a failed row in the run this is only a note. Entries for binaries that
+  did not run (another lane's) are not mentioned; aida-cli-lib entries and
+  unknown binaries are checked by ci-test-shards.py. trace:BUG-2940 | ai:claude
+Explicitly budgeted tests
 at most twice their entry whose JUnit time spans overlap another eligible
 over-budget test are a runner stall: a CI warning.
 
@@ -282,6 +284,11 @@ def check(rows: list[Binary], budget: Budget,
             message = (f"{r.key}: {r.seconds:.1f}s with no budget entry (limit {budget.default_limit:g}s "
                        "for an unbudgeted test). Make it faster, or add it to scripts/test-time-budget.toml "
                        "with the measured time plus headroom and say why in the PR.")
+            # trace:BUG-2940 | ai:claude
+            same = [f"{v:g} s as {k}" for k, v in sorted(budget.entries.items())
+                    if " " in r.key and k.partition(" ")[2] == r.key.partition(" ")[2]]
+            if same:
+                message += f" The same test has a limit of {', '.join(same)}; give this binary its own entry."
         else:
             message = (f"{r.key}: {r.seconds:.1f}s is over its budget of {allowed:g}s. "
                        "Find what slowed it down; raise the entry only with a reason in the PR.")
@@ -301,11 +308,15 @@ def check(rows: list[Binary], budget: Budget,
             message += f" The PR did not touch it, but it is over the {tolerance:g}s tolerance too."
         violations.append(message)
     # The aida-cli-lib unit binary runs split across lib-0 and lib-1, so the
-    # other half's entries never run in a lane; only other binaries get notes.
+    # other half's entries never run in a lane; ci-test-shards.py checks them
+    # against the binary's full test list. A failed run gets no second, wrong
+    # reason, so there it stays a note. trace:BUG-2940 | ai:claude
     ran = {binary_of(key) for key in seen} - {"aida-cli-lib"}
+    missing = notes if any(r.failed for r in rows) else violations
     for key in sorted(set(budget.entries) - seen):
         if binary_of(key) in ran:
-            notes.append(f"{key}: budgeted but did not run in this log")
+            missing.append(f"{key}: budgeted but did not run in this log. Correct the name in "
+                           "scripts/test-time-budget.toml, or remove the entry (or the test is ignored).")
     return violations, notes
 
 
