@@ -78,6 +78,7 @@ fn lease(id: &str, scope: &str, pid: &Pid, started_at: DateTime<Utc>) -> Session
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 
