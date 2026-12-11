@@ -148,7 +148,7 @@ pub(crate) fn observe_gh_stdout(out: Option<Output>) -> Observed<String> {
     })
 }
 
-fn stderr_is_transient(stderr: &str) -> bool {
+pub(crate) fn stderr_is_transient(stderr: &str) -> bool {
     // The shared retry list names common 5xx messages, but every HTTP 5xx
     // (and HTTP 429) describes an unavailable read, not a settled refusal.
     // trace:STORY-2401 | ai:codex

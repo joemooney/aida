@@ -189,19 +189,29 @@ fn receipts(dir: &Path) -> Result<Vec<Receipt>> {
     Ok(rows)
 }
 /// Ends a refusal naming a holder this process cannot see. trace:TASK-4295 | ai:claude
-const UNSEEN_HINT: &str = ". The holder may already have ended. Run the command from a normal shell on this machine, outside any sandbox; an ended holder is then removed automatically.";
-const UNSEEN: &str = "this process runs in a sandbox or container and cannot see it";
+const UNSEEN_HINT: &str = ". The holder may already have ended. Run the command where the holder can be checked: in a normal shell on this machine if this process runs in a sandbox or container, otherwise in the sandbox or container that holds it. An ended holder is then removed automatically.";
+const UNSEEN: &str = "it was recorded in a different PID namespace (a sandbox or container on one side), so it cannot be checked from here";
+const NO_PROC_VIEW: &str = "this process has no complete view of /proc";
 
 /// Why a holder cannot be checked from here, in words. Wording only: an
 /// unchecked holder still holds. trace:TASK-4295 | ai:claude
 fn unchecked(identity: &ProcIdentity) -> Option<&'static str> {
-    use aida_core::proc_identity::UnknownReason::*;
     match aida_core::proc_identity::observe(identity, true) {
         Verdict::Alive | Verdict::Dead(_) => None,
-        Verdict::ForeignUnknown(NamespaceMismatch | IncompleteProcfs) => Some(UNSEEN),
-        Verdict::ForeignUnknown(OtherNode) => Some("it was recorded on another machine"),
-        Verdict::ForeignUnknown(_) => Some("its process record cannot be read"),
+        Verdict::ForeignUnknown(reason) => Some(unchecked_text(&reason)),
     }
+}
+fn unchecked_text(reason: &aida_core::proc_identity::UnknownReason) -> &'static str {
+    use aida_core::proc_identity::UnknownReason::*;
+    match reason {
+        NamespaceMismatch => UNSEEN,
+        IncompleteProcfs => NO_PROC_VIEW,
+        OtherNode => "it was recorded on another machine",
+        _ => "its process record cannot be read",
+    }
+}
+fn needs_hint(why: Option<&str>) -> bool {
+    matches!(why, Some(UNSEEN | NO_PROC_VIEW))
 }
 fn busy(rows: &[Receipt]) -> anyhow::Error {
     let mut hint = "";
@@ -211,7 +221,7 @@ fn busy(rows: &[Receipt]) -> anyhow::Error {
         rows.iter()
             .map(|r| {
                 let why = unchecked(&r.identity);
-                if why == Some(UNSEEN) {
+                if needs_hint(why) {
                     hint = UNSEEN_HINT;
                 }
                 let why = why.map_or(String::new(), |why| format!(" (not checked: {why})"));
@@ -2764,11 +2774,19 @@ mod tests {
         assert_eq!(refusal().to_string(), format!("admission busy: {live}"));
         foreign.pidns_inode += 1;
         let unseen = format!("{} (not checked: {UNSEEN})", row(foreign.pidns_inode));
-        let receipt = write_test_receipt(root, foreign, "legacy auto-train");
+        let receipt = write_test_receipt(root, foreign.clone(), "legacy auto-train");
         let both = refusal().to_string();
         assert!(both.contains(&unseen) && both.contains(&live), "{both}");
         assert_eq!(both.matches("(not checked: ").count(), 1, "{both}");
         assert_eq!(both.matches(UNSEEN_HINT).count(), 1, "{both}");
+        let old = "this process runs in a sandbox or container and cannot see it";
+        assert!(!both.contains(old), "{both}");
+        foreign.pidns_inode += 1;
+        let second = write_test_receipt(root, foreign, "legacy auto-train");
+        let two = refusal().to_string();
+        assert_eq!(two.matches("(not checked: ").count(), 2, "{two}");
+        assert_eq!(two.matches(UNSEEN_HINT).count(), 1, "{two}");
+        std::fs::remove_file(second).unwrap();
         std::fs::remove_file(live_receipt).unwrap();
         let error = refusal();
         let expected = format!("admission busy: {unseen}{UNSEEN_HINT}");
@@ -2779,5 +2797,21 @@ mod tests {
             waited.ends_with(&format!("wait_secs`){UNSEEN_HINT}")),
             "{waited}"
         );
+    }
+
+    /// trace:TASK-4295 | ai:claude
+    #[test]
+    fn task4295_each_unchecked_reason_has_its_own_text() {
+        use aida_core::proc_identity::UnknownReason::*;
+        for (reason, text, hint) in [
+            (NamespaceMismatch, "in a different PID namespace", true),
+            (IncompleteProcfs, "no complete view of /proc", true),
+            (OtherNode, "recorded on another machine", false),
+            (MissingIdentity, "record cannot be read", false),
+        ] {
+            let why = unchecked_text(&reason);
+            assert!(why.contains(text), "{reason:?}: {why}");
+            assert_eq!(needs_hint(Some(why)), hint, "{reason:?}");
+        }
     }
 }
