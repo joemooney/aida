@@ -1672,10 +1672,12 @@ fn story_2326_queue_exec_assigns_child_seat_without_parent_role_export() {
 // trace:STORY-2326 | ai:codex
 #[test]
 fn story_2326_intake_clarify_keyring_refusal_and_grant_cleanup() {
-    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // The forced refusals and the uncontained launches need no keyring.
+    // trace:BUG-2858 | ai:claude
+    let keyctl = crate::grant_keyring::test_probe::keyctl_present();
     let fx = launch_fixture();
     let _env = fx.ambient();
     std::env::set_current_dir(&fx.project).unwrap();
@@ -1753,6 +1755,9 @@ fn story_2326_intake_clarify_keyring_refusal_and_grant_cleanup() {
                     "{error:#}"
                 );
                 assert_eq!(std::fs::read_dir(&grants).unwrap().count(), before);
+            }
+            if contained && !keyctl {
+                continue; // trace:BUG-2858 | ai:claude
             }
             // The scoped grant is live until spawn returns, and is revoked
             // on success and spawn error, in both containment postures.

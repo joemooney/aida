@@ -3764,7 +3764,6 @@ mod tests {
     // trace:BUG-2006 | ai:antigravity
     #[test]
     fn story_2326_spawn_reviewer_launch_plan_contains_or_refuses_stale_uncontained_plan() {
-        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -3806,6 +3805,9 @@ mod tests {
                 .contains("reviewer launch plan is uncontained"));
             assert!(!env_out.exists());
         }
+
+        // Only the contained launch below needs a key.
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
 
         // 2. Contained = true without ambient AIDA_CONTAINED -> exported in child
         {

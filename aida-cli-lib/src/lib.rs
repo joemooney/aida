@@ -339,6 +339,7 @@ pub mod requirements_cli;
 mod review_cmd;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
+pub mod review_lockfile;
 mod review_prepare;
 // trace:STORY-3283 | ai:antigravity
 mod review_report;

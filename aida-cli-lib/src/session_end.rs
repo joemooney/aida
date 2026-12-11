@@ -2794,7 +2794,8 @@ fn check_merge_only(
         "The session was NOT ended: the merge-only snapshot changed or could not be verified.";
     let heads = crate::seat_clone::fresh_origin_heads(main).context(refused)?;
     session_end_test_pause(stage);
-    let proof = crate::seat_clone::merge_only_proof(main, lease, &heads);
+    let proof =
+        crate::seat_clone::merge_only_proof(main, &lease.worktree_path, &lease.branch, &heads);
     let (ids, missing) = proof
         .filter(|(ids, _)| expect.is_none_or(|e| e == ids))
         .context(refused)?;

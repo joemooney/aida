@@ -397,3 +397,137 @@ fn task_4367_burndown_refusal_parks_nothing_and_residual_uses_one_store() {
     assert!(!text(&out).contains("integrating"), "{out:?}");
     assert!(held(), "{out:?}");
 }
+
+// trace:TASK-4367 | ai:claude
+fn release_repo(path: &Path) {
+    repo(path);
+    let manifest = "[workspace]\nrepository = \"https://github.com/joemooney/aida\"\n";
+    fs::write(path.join("Cargo.toml"), manifest).unwrap();
+}
+
+fn release_fixture() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path().canonicalize().unwrap();
+    let (project, other, away) = (home.join("project"), home.join("other"), home.join("away"));
+    release_repo(&project);
+    repo(&other);
+    fs::create_dir(&away).unwrap();
+    (tmp, project, other, away)
+}
+
+#[test]
+fn task_4367_release_check_explicit_checkout_passes() {
+    let (_tmp, project, _, away) = release_fixture();
+    // The unarmed control and the selector naming the AIDA_DEV_REPO checkout.
+    for selector in [None, Some(project.join(".git"))] {
+        let mut cmd = aida();
+        cmd.env("AIDA_DEV_REPO", &project)
+            .args(["release", "check"]);
+        if let Some(selector) = &selector {
+            cmd.env("GIT_DIR", selector);
+        }
+        let out = clean(&mut cmd, &away, &away);
+        assert!(out.status.success(), "{selector:?}: {out:?}");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains(&format!("repo:    {}", project.display())),
+            "{stdout}"
+        );
+    }
+}
+
+#[test]
+fn task_4367_release_check_foreign_selector_refused() {
+    let (_tmp, project, other, away) = release_fixture();
+    let check = |cwd: &Path, env: &[(&str, &OsStr)]| {
+        clean(
+            aida().envs(env.iter().copied()).args(["release", "check"]),
+            cwd,
+            &away,
+        )
+    };
+    let dev_repo = ("AIDA_DEV_REPO", project.as_os_str());
+    let foreign = ("GIT_DIR", other.join(".git").into_os_string());
+    refuses(
+        check(&away, &[dev_repo, (foreign.0, &foreign.1)]),
+        "GIT_DIR",
+    );
+    refuses(check(&project, &[(foreign.0, &foreign.1)]), "GIT_DIR");
+    // A selector with no release checkout, and a checkout Git cannot resolve.
+    refuses(
+        check(&away, &[("GIT_DIR", project.join(".git").as_os_str())]),
+        "no release",
+    );
+    let plain = away.join("plain");
+    fs::create_dir(&plain).unwrap();
+    fs::copy(project.join("Cargo.toml"), plain.join("Cargo.toml")).unwrap();
+    let config = [
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "gc.auto"),
+        ("GIT_CONFIG_VALUE_0", "0"),
+    ];
+    refuses(
+        check(&plain, &config.map(|(k, v)| (k, OsStr::new(v)))),
+        "GIT_CONFIG",
+    );
+}
+
+#[test]
+fn task_4367_release_after_pr_refused_before_forge() {
+    let (tmp, project, other, _) = release_fixture();
+    let home = tmp.path().canonicalize().unwrap();
+    git(
+        &project,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/project.git",
+        ],
+    );
+    let log = home.join("gh.log");
+    let body = format!(
+        r#"std::fs::write({:?}, "called").unwrap(); std::process::exit(1);"#,
+        log
+    );
+    let path = shim(&home.join("away"), "gh", &body);
+    let before = snapshot(&home);
+    let mut cmd = aida();
+    cmd.env("PATH", path).env("GIT_DIR", other.join(".git"));
+    let out = clean(cmd.args(["release", "--after-pr", "1"]), &project, &home);
+    refuses(out, "GIT_DIR");
+    assert!(!log.exists(), "the forge was called");
+    // No landing_read_failures record or any other write.
+    assert_eq!(snapshot(&home), before);
+}
+
+#[test]
+fn task_4367_dev_patch_and_dev_release_patch_refused_before_script() {
+    let (tmp, project, other, _) = release_fixture();
+    let home = tmp.path().canonicalize().unwrap();
+    let marker = home.join("release-ran");
+    let body = format!(r#"std::fs::write({:?}, "ran").unwrap();"#, marker);
+    fs::create_dir(project.join("scripts")).unwrap();
+    shim(&project.join("scripts"), "release.sh", &body);
+    // The store is one commit behind its origin, so a pull would move it.
+    repo(&home.join("origin"));
+    git(
+        &home.join("origin"),
+        &["commit", "-qm", "two", "--allow-empty"],
+    );
+    git(&home, &["clone", "-q", "origin", "project/store"]);
+    git(&project.join("store"), &["reset", "-q", "--hard", "HEAD~1"]);
+    fs::create_dir(project.join(".aida")).unwrap();
+    fs::write(project.join(".aida/config.toml"), "store_path = 'store'\n").unwrap();
+    let before = snapshot(&home);
+    for form in [&["dev", "patch"][..], &["dev", "release", "patch"]] {
+        let out = clean(
+            aida().env("GIT_DIR", other.join(".git")).args(form),
+            &project,
+            &home,
+        );
+        refuses(out, "GIT_DIR");
+        assert!(!marker.exists(), "{form:?} started release.sh");
+        assert_eq!(snapshot(&home), before, "{form:?}");
+    }
+}

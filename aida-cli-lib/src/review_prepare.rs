@@ -2024,7 +2024,7 @@ fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> boo
             .map_or(global_json, |ext| ext.eq_ignore_ascii_case("json"))
 }
 
-fn open_confined_output_dir_labeled(
+pub(crate) fn open_confined_output_dir_labeled(
     root: &Path,
     path: &Path,
     create_parents: bool,
@@ -6775,7 +6775,7 @@ const LOOKUP_GIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5
 /// with a hard stdout byte cap and wall-clock deadline (killing the whole
 /// process group if either limit is exceeded). Returns `(stdout_bytes, truncated)`.
 // trace:STORY-3120 | ai:antigravity
-fn git_bytes_bounded(
+pub(crate) fn git_bytes_bounded(
     root: &Path,
     args: &[&OsStr],
     max_bytes: usize,
@@ -8576,6 +8576,8 @@ pub(crate) fn discover_sarif_files(
     let mut explicit_item: Option<DiscoveredSarif> = None;
     let mut found: Vec<DiscoveredSarif> = Vec::new();
 
+    let resv =
+        |p: &Path| crate::review_line_comments::is_reserved_synced_scopes_path(project_root, p);
     if let Some(p) = explicit_sarif {
         let abs = if p.is_absolute() {
             p.to_path_buf()
@@ -8583,7 +8585,7 @@ pub(crate) fn discover_sarif_files(
             project_root.join(p)
         };
         if let Ok(canon) = abs.canonicalize() {
-            if seen.insert(canon.clone()) {
+            if !resv(&abs) && !resv(&canon) && seen.insert(canon.clone()) {
                 explicit_item = inspect_sarif_candidate(&canon, project_root, "explicit");
             }
         }
@@ -8629,7 +8631,7 @@ pub(crate) fn discover_sarif_files(
             let Ok(canon) = path.canonicalize() else {
                 continue;
             };
-            if !seen.insert(canon.clone()) {
+            if resv(&path) || resv(&canon) || !seen.insert(canon.clone()) {
                 continue;
             }
             if let Some(item) = inspect_sarif_candidate(&canon, project_root, source) {
