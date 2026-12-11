@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-11T22:43:45.272500363Z
+modified_at: 2026-12-11T22:44:22.003477038Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f9ef8e8
@@ -226,6 +226,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2858-live-flag-forward` at head `1a78f0d411851abb14c7a4abd31c91daa8995b96`.'
   created_at: 2026-12-11T22:43:45.272497034Z
   modified_at: 2026-12-11T22:43:45.272497034Z
+  session_id: 01a2671c1153
+- id: 01a26747-6573-7053-94c9-67b51ac2becd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2858-live-flag-forward` at head `unavailable`.'
+  created_at: 2026-12-11T22:44:22.003473883Z
+  modified_at: 2026-12-11T22:44:22.003473883Z
   session_id: 01a2671c1153
 history:
 - id: 01a24ba9-5006-7c53-8deb-6be6735c5ef5
