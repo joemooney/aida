@@ -70,6 +70,32 @@ const READ_ATOMIC_MAX_ATTEMPTS: u32 = 200;
 /// the temp path (the PID alone only disambiguates across processes).
 static STAGING_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// Create a staging file for `path` that did not exist before, taking the
+/// next `seq` number while a name is taken (a file or link left by an earlier
+/// process with this PID), for at most 16 names. Taken names are not touched.
+// trace:BUG-2795 | ai:claude
+#[cfg(unix)]
+fn create_staging(
+    path: &Path,
+    mode: u32,
+    seq: &AtomicU64,
+) -> std::io::Result<(std::path::PathBuf, std::fs::File)> {
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true).mode(mode);
+    let exists = std::io::ErrorKind::AlreadyExists;
+    for _ in 0..16 {
+        let n = seq.fetch_add(1, Ordering::Relaxed);
+        let tmp = path.with_extension(format!("tmp.{}.{}", std::process::id(), n));
+        match options.open(&tmp) {
+            Err(e) if e.kind() == exists => {}
+            opened => return opened.map(|file| (tmp, file)),
+        }
+    }
+    let taken = format!("{}: 16 staging file names are taken", path.display());
+    Err(std::io::Error::new(exists, taken))
+}
+
 /// Write `content` to `path` atomically.
 ///
 /// Stages the content in a sibling temp file, then `rename`s it over the
@@ -125,24 +151,29 @@ pub fn write_atomic_mode_owner(
     mode: u32,
     owner: Option<(u32, u32)>,
 ) -> std::io::Result<()> {
+    write_mode_owner_seq(path, content, mode, owner, &STAGING_SEQ)
+}
+
+/// [`write_atomic_mode_owner`] with the staging sequence as a parameter.
+// trace:BUG-2795 | ai:claude
+fn write_mode_owner_seq(
+    path: &Path,
+    content: impl AsRef<[u8]>,
+    mode: u32,
+    owner: Option<(u32, u32)>,
+    seq: &AtomicU64,
+) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::io::Write as _;
         use std::os::unix::fs::MetadataExt as _;
-        use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+        use std::os::unix::fs::PermissionsExt as _;
         // Permission bits only: a set-id or sticky bit is never carried over.
         let mode = mode & 0o777;
-        let seq = STAGING_SEQ.fetch_add(1, Ordering::Relaxed);
-        let tmp = path.with_extension(format!("tmp.{}.{}", std::process::id(), seq));
+        // On error nothing was created, so there is nothing to remove.
+        let (tmp, mut file) = create_staging(path, mode, seq)?;
         let staged = (|| {
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .mode(mode)
-                .open(&tmp)?;
-            // The umask masked the mode the file was created with, and a
-            // staging file left by an earlier process keeps its own.
+            // The umask masked the mode the file was created with.
             file.set_permissions(std::fs::Permissions::from_mode(mode))?;
             file.write_all(content.as_ref())?;
             if let Some((uid, gid)) = owner {
@@ -163,7 +194,7 @@ pub fn write_atomic_mode_owner(
     }
     #[cfg(not(unix))]
     {
-        let _ = (mode, owner);
+        let _ = (mode, owner, seq);
         write_atomic(path, content)
     }
 }
@@ -306,8 +337,8 @@ mod tests {
     use std::sync::Arc;
 
     // write_atomic replaces content cleanly and leaves no temp file behind.
-    // An existing target's mode and a leftover staging file's mode do not
-    // survive: the replacement has exactly the mode asked for.
+    // An existing target's mode does not survive: the replacement has exactly
+    // the mode asked for.
     // trace:BUG-2555 | ai:claude
     #[cfg(unix)]
     #[test]
@@ -399,6 +430,77 @@ mod tests {
         }
         let litter: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
         assert_eq!(litter.len(), 1, "no staging file is left behind");
+    }
+
+    // A taken staging name is skipped and never changed or removed.
+    // trace:BUG-2795 | ai:claude
+    #[cfg(unix)]
+    mod bug_2795 {
+        use std::os::unix::fs::PermissionsExt;
+        use std::{fs, io, path::Path, path::PathBuf};
+
+        fn write(path: &Path) -> io::Result<()> {
+            super::super::write_mode_owner_seq(path, "new", 0o644, None, &0.into())
+        }
+
+        fn is_old(path: &Path) -> bool {
+            let mode = fs::metadata(path).unwrap().permissions().mode() & 0o777;
+            mode == 0o640 && fs::read(path).unwrap() == b"old"
+        }
+
+        // A directory, its target path, and the first `taken` staging names.
+        fn setup(taken: u32) -> (tempfile::TempDir, PathBuf, Vec<PathBuf>) {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("t.toml");
+            let name = |n| path.with_extension(format!("tmp.{}.{n}", std::process::id()));
+            let names: Vec<_> = (0..taken).map(name).collect();
+            for name in &names {
+                fs::write(name, "old").unwrap();
+                fs::set_permissions(name, fs::Permissions::from_mode(0o640)).unwrap();
+            }
+            (dir, path, names)
+        }
+
+        #[test]
+        fn leftover_file_is_kept() {
+            let (_dir, path, names) = setup(1);
+            write(&path).unwrap();
+            assert_eq!(fs::read(&path).unwrap(), b"new");
+            assert!(is_old(&names[0]), "the leftover file changed");
+        }
+
+        #[test]
+        fn leftover_link_is_kept() {
+            let (dir, path, names) = setup(1);
+            let other = dir.path().join("other");
+            fs::rename(&names[0], &other).unwrap();
+            std::os::unix::fs::symlink(&other, &names[0]).unwrap();
+            write(&path).unwrap();
+            assert_eq!(fs::read(&path).unwrap(), b"new");
+            assert!(is_old(&other), "the link's target changed");
+            assert_eq!(fs::read_link(&names[0]).unwrap(), other);
+        }
+
+        #[test]
+        fn all_names_taken_is_refused() {
+            let (_dir, path, names) = setup(16);
+            fs::write(&path, "target").unwrap();
+            let err = write(&path).unwrap_err();
+            assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
+            assert!(err.to_string().contains("t.toml: 16 "), "{err}");
+            assert_eq!(fs::read(&path).unwrap(), b"target");
+            assert!(names.iter().all(|name| name.exists() && is_old(name)));
+        }
+
+        #[test]
+        fn failed_rename_removes_only_its_own_file() {
+            let (dir, path, names) = setup(1);
+            fs::create_dir_all(path.join("child")).unwrap();
+            let err = write(&path).unwrap_err();
+            assert_ne!(err.kind(), io::ErrorKind::AlreadyExists, "no rename");
+            assert!(is_old(&names[0]), "the leftover file changed");
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+        }
     }
 
     #[test]
