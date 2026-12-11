@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-11T02:28:16.369804689Z
+modified_at: 2026-12-11T02:28:46.262581068Z
 req_type: Task
 tags:
 - ci
@@ -93,6 +93,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2176-adapter-guard` at head `ab3d0073521963dac077c75c88c311bc73280106`.'
   created_at: 2026-12-11T02:27:32.096295358Z
   modified_at: 2026-12-11T02:27:32.096295358Z
+  session_id: 01a262d8ed2a
+- id: 01a262ee-7c36-7253-b97d-df043c52ec38
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2176-adapter-guard` at head `unavailable`.'
+  created_at: 2026-12-11T02:28:46.262576693Z
+  modified_at: 2026-12-11T02:28:46.262576693Z
   session_id: 01a262d8ed2a
 history:
 - id: 01a2622d-0f28-7b43-bb11-38b92463dd8c
