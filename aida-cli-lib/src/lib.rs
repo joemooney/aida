@@ -313,6 +313,7 @@ pub(crate) mod pr_list;
 mod pr_state;
 mod protocol_cmd;
 mod ps_integrate;
+mod ps_remote;
 mod punt_done;
 mod questions;
 pub mod queue_cmd;
