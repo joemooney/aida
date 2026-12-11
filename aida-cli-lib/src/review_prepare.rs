@@ -935,7 +935,7 @@ fn review_prepare(
         };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
-        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(false) {
+        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(true) {
             target_rev.and_then(|rev| {
                 crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
             })

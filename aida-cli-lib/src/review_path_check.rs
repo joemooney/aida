@@ -43,6 +43,33 @@ const ROOT_PREFIXES: &[&str] = &[
 pub struct RepoPathIndex {
     pub tracked_files: BTreeSet<String>,
     pub tracked_dirs: BTreeSet<String>,
+    pub gitlinks: BTreeSet<String>,
+}
+
+impl RepoPathIndex {
+    fn is_under_gitlink(&self, path: &str) -> bool {
+        self.gitlinks.iter().any(|g| {
+            path == g
+                || path
+                    .strip_prefix(g.as_str())
+                    .is_some_and(|r| r.starts_with('/'))
+        })
+    }
+
+    fn contains_path(&self, path: &str) -> bool {
+        self.tracked_files.contains(path)
+            || self.tracked_dirs.contains(path)
+            || self.is_under_gitlink(path)
+    }
+}
+
+fn is_dockerfile(path: &str) -> bool {
+    Path::new(path)
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .starts_with("dockerfile")
 }
 
 fn is_path_check_eligible(path: &str) -> bool {
@@ -51,20 +78,42 @@ fn is_path_check_eligible(path: &str) -> bool {
         .and_then(OsStr::to_str)
         .unwrap_or("")
         .to_ascii_lowercase();
-    [".sh", ".bash", ".zsh", ".mk"]
-        .iter()
-        .any(|e| lower.ends_with(e))
+    [
+        ".sh", ".bash", ".zsh", ".ps1", ".cmd", ".bat", ".mk", ".desktop",
+    ]
+    .iter()
+    .any(|e| lower.ends_with(e))
         || matches!(
             lower.as_str(),
-            "makefile" | "package.json" | "cargo.toml" | ".gitlab-ci.yml"
+            "makefile"
+                | "justfile"
+                | "taskfile.yml"
+                | "taskfile.yaml"
+                | "package.json"
+                | "cargo.toml"
+                | "pyproject.toml"
+                | ".gitlab-ci.yml"
         )
         || lower.starts_with("dockerfile")
+        || (lower.starts_with("docker-compose")
+            && (lower.ends_with(".yml") || lower.ends_with(".yaml")))
         || (path.starts_with(".github/workflows/")
             && (lower.ends_with(".yml") || lower.ends_with(".yaml")))
+        || matches!(path, ".vscode/launch.json" | ".vscode/tasks.json")
 }
 
 fn is_generated_or_ignored(rel: &str) -> bool {
     rel.split('/').any(|s| IGNORED_SEGS.contains(&s))
+}
+
+fn record_parent_dirs_raw(raw_path: &[u8], tracked_dirs: &mut BTreeSet<String>) {
+    let mut cur = raw_path;
+    while let Some(pos) = cur.iter().rposition(|&b| b == b'/') {
+        cur = &cur[..pos];
+        if let Ok(dir) = std::str::from_utf8(cur) {
+            tracked_dirs.insert(dir.to_owned());
+        }
+    }
 }
 
 /// Build the tracked file/dir index from pinned commit `rev` via bounded git I/O.
@@ -79,7 +128,6 @@ pub fn build_repo_path_index(
         "ls-tree",
         "-r",
         "-z",
-        "--name-only",
         "--full-tree",
         "--end-of-options",
         rev,
@@ -91,25 +139,90 @@ pub fn build_repo_path_index(
     if trunc {
         return None;
     }
-    let (mut tracked_files, mut tracked_dirs) = (BTreeSet::new(), BTreeSet::new());
+    let (mut tracked_files, mut tracked_dirs, mut gitlinks) =
+        (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
     for entry in raw.split(|&b| b == 0).filter(|e| !e.is_empty()) {
-        if classify_raw_path_exclusion(entry, excludes).is_some() {
+        let Some(tab) = entry.iter().position(|&b| b == b'\t') else {
+            continue;
+        };
+        let (meta, raw_path) = (&entry[..tab], &entry[tab + 1..]);
+        if raw_path.is_empty() {
             continue;
         }
-        let Ok(path) = std::str::from_utf8(entry) else {
+        // Record parent directories BEFORE exclusion/UTF-8 filtering so dirs containing
+        // only excluded or non-UTF-8 files are not reported absent.
+        record_parent_dirs_raw(raw_path, &mut tracked_dirs);
+        if meta.starts_with(b"160000 ") {
+            if let Ok(path) = std::str::from_utf8(raw_path) {
+                gitlinks.insert(path.to_owned());
+            }
+            continue;
+        }
+        if classify_raw_path_exclusion(raw_path, excludes).is_some() {
+            continue;
+        }
+        let Ok(path) = std::str::from_utf8(raw_path) else {
             continue;
         };
         tracked_files.insert(path.to_owned());
-        let mut cur = path;
-        while let Some((dir, _)) = cur.rsplit_once('/') {
-            tracked_dirs.insert(dir.to_owned());
-            cur = dir;
-        }
     }
     Some(RepoPathIndex {
         tracked_files,
         tracked_dirs,
+        gitlinks,
     })
+}
+
+fn extract_line_candidates<'a>(path: &str, line: &'a str) -> Vec<&'a str> {
+    let mut raw_tokens: Vec<&'a str> = line.split_whitespace().collect();
+    // Skip Dockerfile COPY/ADD destination (container path, not a repo path).
+    if is_dockerfile(path) {
+        if let Some(first) = raw_tokens.first() {
+            let cmd = first.to_ascii_uppercase();
+            if (cmd == "COPY" || cmd == "ADD")
+                && raw_tokens.get(1).is_some_and(|t| !t.starts_with('['))
+            {
+                let non_flag_positions: Vec<usize> = raw_tokens
+                    .iter()
+                    .enumerate()
+                    .skip(1)
+                    .filter(|(_, t)| !t.starts_with("--"))
+                    .map(|(i, _)| i)
+                    .collect();
+                if non_flag_positions.len() >= 2 {
+                    if let Some(&dest_idx) = non_flag_positions.last() {
+                        raw_tokens.remove(dest_idx);
+                    }
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for tok in raw_tokens {
+        for piece in tok.split(['|', ',', ';']) {
+            if piece.is_empty() || piece.contains("://") {
+                continue;
+            }
+            // Handle key=path forms (--config=scripts/x.toml, FOO=scripts/x.sh).
+            let val = match piece.find('=') {
+                Some(eq) => &piece[eq + 1..],
+                None => piece,
+            };
+            // Handle Docker volume mounts (scripts/a.sh:/app/a.sh) while skipping
+            // ambiguous colon forms (host:path, image:tag).
+            let cleaned = val.trim_matches(|c: char| "\"'`()[]{},;:".contains(c));
+            if let Some((left, right)) = cleaned.split_once(':') {
+                if right.starts_with('/') {
+                    out.push(left);
+                }
+                continue;
+            }
+            if !cleaned.is_empty() {
+                out.push(cleaned);
+            }
+        }
+    }
+    out
 }
 
 fn clean_candidate_path(tok: &str, known_roots: &BTreeSet<&str>) -> Option<String> {
@@ -152,7 +265,7 @@ pub fn format_batch_repo_path_check_markdown(
         .iter()
         .filter(|f| is_path_check_eligible(f))
         .collect();
-    if eligible.is_empty() || index.tracked_files.is_empty() {
+    if eligible.is_empty() || (index.tracked_files.is_empty() && index.gitlinks.is_empty()) {
         return None;
     }
     let known_roots: BTreeSet<&str> = index
@@ -171,18 +284,24 @@ pub fn format_batch_repo_path_check_markdown(
         let Some(body) = content_cache.get(path.as_str()) else {
             continue;
         };
+        let src_dir = path.rsplit_once('/').map(|(d, _)| d);
         for (idx, line) in body.lines().enumerate() {
             let trimmed = line.trim();
             if trimmed.starts_with('#') || trimmed.starts_with("//") {
                 continue;
             }
-            for tok in line.split_whitespace() {
+            for tok in extract_line_candidates(path, line) {
                 let Some(cand) = clean_candidate_path(tok, &known_roots) else {
                     continue;
                 };
+                let rel_present = src_dir.is_some_and(|dir| {
+                    let joined = format!("{dir}/{cand}");
+                    classify_raw_path_exclusion(joined.as_bytes(), excludes).is_some()
+                        || index.contains_path(&joined)
+                });
                 if classify_raw_path_exclusion(cand.as_bytes(), excludes).is_some()
-                    || index.tracked_files.contains(&cand)
-                    || index.tracked_dirs.contains(&cand)
+                    || index.contains_path(&cand)
+                    || rel_present
                     || !seen.insert((path.as_str(), cand.clone()))
                 {
                     continue;
@@ -201,7 +320,7 @@ pub fn format_batch_repo_path_check_markdown(
     let cs = |s: &str| code_span(&sanitize_untrusted(s));
     let mut out = String::from(
         "## Repo-Relative Path Existence Check (Read-Only Input)\n\
-         Untrusted script/config references absent from the reviewed commit (input for review, not a finding of its own):\n\
+         The following repo-relative paths referenced by changed scripts/configs were NOT found in the reviewed commit's git tree. Verify each reference: if the file executes, invokes, loads, or copies that path at runtime/build time (and it is not generated during build), report a concrete defect (typically `high`) on the referencing file:\n\
          <<<BEGIN_REPO_PATH_CHECK>>>\n",
     );
     for (src, line, target) in &missing {
@@ -267,5 +386,51 @@ mod tests {
         let cfg: aida_core::review_engine::ProjectReviewRulesConfig =
             toml::from_str("repo_path_check = false\n").unwrap();
         assert_eq!(cfg.repo_path_check, Some(false));
+        let def_cfg: aida_core::review_engine::ProjectReviewRulesConfig =
+            toml::from_str("").unwrap();
+        assert_eq!(def_cfg.repo_path_check, None);
+
+        // Verify Advisor's deferred parser/index fixes:
+        // 1) relative-to-file-dir, 2) excluded-only parent dirs & gitlinks, 3) joined/key=path/COPY dest.
+        let mut idx2 = idx;
+        idx2.tracked_files.insert("crates/foo/src/main.rs".into());
+        idx2.tracked_dirs.insert("src".into());
+        idx2.tracked_dirs.insert("scripts/vendor".into());
+        idx2.gitlinks.insert("submod".into());
+        idx2.tracked_dirs.insert("submod".into());
+        let cache2 = BTreeMap::from([
+            (
+                "crates/foo/Cargo.toml".into(),
+                "path = \"src/main.rs\"\n".into(),
+            ),
+            (
+                "scripts/forms.sh".into(),
+                "docker run -v scripts/ok.sh:/app/ok.sh\n\
+                 scripts/ok.sh|tee\n\
+                 [\"scripts/ok.sh\",\"scripts/missing_arr.sh\"]\n\
+                 cp -r scripts/vendor /dest\n\
+                 sh submod/inside.sh\n\
+                 run --config=scripts/missing_cfg.toml FOO=scripts/missing_env.sh\n"
+                    .into(),
+            ),
+            (
+                "Dockerfile".into(),
+                "COPY scripts/ok.sh ./scripts/container_dest.sh\n".into(),
+            ),
+        ]);
+        let files2 = vec![
+            "crates/foo/Cargo.toml".into(),
+            "scripts/forms.sh".into(),
+            "Dockerfile".into(),
+        ];
+        let md2 = format_batch_repo_path_check_markdown(&idx2, &files2, &cache2, &[]).unwrap();
+        assert!(md2.contains("`scripts/missing_arr.sh`"), "{md2}");
+        assert!(md2.contains("`scripts/missing_cfg.toml`"), "{md2}");
+        assert!(md2.contains("`scripts/missing_env.sh`"), "{md2}");
+        assert!(!md2.contains("src/main.rs"), "{md2}");
+        assert!(!md2.contains("scripts/ok.sh"), "{md2}");
+        assert!(!md2.contains("scripts/vendor"), "{md2}");
+        assert!(!md2.contains("submod/inside.sh"), "{md2}");
+        assert!(!md2.contains("container_dest.sh"), "{md2}");
     }
 }
