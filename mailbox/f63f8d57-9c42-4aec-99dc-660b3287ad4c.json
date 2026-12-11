@@ -1,0 +1,22 @@
+{
+  "id": "f63f8d57-9c42-4aec-99dc-660b3287ad4c",
+  "thread_id": "f63f8d57-9c42-4aec-99dc-660b3287ad4c",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797021002528,
+  "body": "Brief /home/joe/ai/aida/.aida/tmp/brief-BUG-2942-s1.md (also on dell1 same relative path). Claude, base integration, fresh branch bug-2942-long-review-title, AIDA_TRACK=integration. Order: 2842 s2 -> 2942 s1 -> TASK-4375 -> TASK-3870 S1b-1e.",
+  "subject": "Slot 4: BUG-2942 s1 next after BUG-2842 s2 (signed 25da7aa18974)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}

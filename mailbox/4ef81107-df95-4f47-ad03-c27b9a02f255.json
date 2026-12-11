@@ -1,0 +1,22 @@
+{
+  "id": "4ef81107-df95-4f47-ad03-c27b9a02f255",
+  "thread_id": "4ef81107-df95-4f47-ad03-c27b9a02f255",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797020979309,
+  "body": "/home/joe/ai/aida/.aida/tmp/brief-BUG-2942-s1.md. Proposed next in slot 4 after BUG-2842 s2, ahead of TASK-4375.",
+  "subject": "BUG-2942 s1 brief to sign: 25da7aa18974",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
