@@ -32,6 +32,7 @@ pub enum NotCheckedReason {
     MissingLockfile,
     ReadError,
     SkippedEntries,
+    ManifestLimit,
 }
 
 impl NotCheckedReason {
@@ -44,6 +45,7 @@ impl NotCheckedReason {
             Self::MissingLockfile => "missing_lockfile",
             Self::ReadError => "read_error",
             Self::SkippedEntries => "skipped_entries",
+            Self::ManifestLimit => "manifest_limit",
         }
     }
 }
@@ -495,20 +497,36 @@ pub fn collect_manifest_lockfile_checks(
     ex: Ex<'_>,
 ) -> Vec<ManifestLockfileCheck> {
     let mut out = Vec::new();
+    let mut checked = 0usize;
     let mut total_dis = 0usize;
     for m in ms {
-        if out.len() >= MAX_MANIFESTS_PER_PR {
-            break;
-        }
         if path_excluded(m, ex, false) {
             continue;
         }
-        let cap = MAX_DISAGREEMENTS.min(MAX_TOTAL_DISAGREEMENTS.saturating_sub(total_dis));
-        let item = match Path::new(m).file_name().and_then(OsStr::to_str) {
-            Some("package.json") => check_npm(r, rev, m, chg, ex, cap),
-            Some("Cargo.toml") => check_cargo(r, rev, m, chg, ex, cap),
+        let kind = match Path::new(m).file_name().and_then(OsStr::to_str) {
+            Some("package.json") => 0u8,
+            Some("Cargo.toml") => 1u8,
             _ => continue,
         };
+        if checked >= MAX_MANIFESTS_PER_PR {
+            out.push(ManifestLockfileCheck {
+                manifest_path: m.into(),
+                lockfile_path: None,
+                lockfile_modified_in_pr: false,
+                status: LockfileCheckStatus::NotChecked(NotCheckedReason::ManifestLimit),
+                disagreements: Vec::new(),
+                truncated_count: 0,
+                skipped_entries: 0,
+            });
+            continue;
+        }
+        let cap = MAX_DISAGREEMENTS.min(MAX_TOTAL_DISAGREEMENTS.saturating_sub(total_dis));
+        let item = if kind == 0 {
+            check_npm(r, rev, m, chg, ex, cap)
+        } else {
+            check_cargo(r, rev, m, chg, ex, cap)
+        };
+        checked += 1;
         total_dis += item.disagreements.len();
         out.push(item);
     }
@@ -551,17 +569,25 @@ fn check_cargo_table(
     ws: Option<&toml::Table>,
     lv: &BTreeMap<String, Vec<semver::Version>>,
     is_target: bool,
+    only_used: Option<&BTreeSet<String>>,
     buf: &mut CheckBuf,
 ) {
     for (key, val) in tbl {
         let (mut opt, mut pkg) = (false, key.as_str());
+        if let Some(p) = val
+            .as_table()
+            .and_then(|t| t.get("package"))
+            .and_then(toml::Value::as_str)
+        {
+            pkg = p;
+        }
+        if only_used.is_some_and(|used| !used.contains(pkg)) {
+            continue;
+        }
         let vs: Option<&str> = match val {
             toml::Value::String(s) => Some(s.as_str()),
             toml::Value::Table(t) => {
                 opt = t.get("optional").and_then(toml::Value::as_bool) == Some(true);
-                if let Some(p) = t.get("package").and_then(toml::Value::as_str) {
-                    pkg = p;
-                }
                 if t.contains_key("path") || t.contains_key("git") {
                     continue;
                 } else if t.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
@@ -651,6 +677,7 @@ fn check_cargo(
             .and_then(toml::Value::as_array)
             .ok_or(R::Unparseable)?;
         let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
+        let mut local_used: BTreeSet<String> = BTreeSet::new();
         for p in pkgs.iter().filter_map(toml::Value::as_table) {
             if let (Some(n), Some(vs)) = (
                 p.get("name").and_then(toml::Value::as_str),
@@ -658,6 +685,21 @@ fn check_cargo(
             ) {
                 if let Ok(v) = semver::Version::parse(vs) {
                     lv.entry(n.into()).or_default().push(v);
+                }
+            }
+            // Local packages omit `source`; first token of each dep names a used package.
+            // trace:STORY-3758 | ai:antigravity
+            if p.get("source").is_none() {
+                for dep in p
+                    .get("dependencies")
+                    .and_then(toml::Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(toml::Value::as_str)
+                {
+                    if let Some(name) = dep.split_whitespace().next() {
+                        local_used.insert(name.into());
+                    }
                 }
             }
         }
@@ -669,18 +711,26 @@ fn check_cargo(
             cap,
             ..Default::default()
         };
-        // Compare root [workspace.dependencies] directly when checking a workspace manifest.
+        // Compare root [workspace.dependencies] entries used by a local package in Cargo.lock.
         // trace:STORY-3758 | ai:antigravity
         if let Some(w) = mt.get("workspace") {
             let wt = w.as_table().ok_or(R::Unparseable)?;
             if let Some(wd) = wt.get("dependencies") {
                 let t = wd.as_table().ok_or(R::Unparseable)?;
-                check_cargo_table("workspace.dependencies", t, None, &lv, false, &mut buf);
+                check_cargo_table(
+                    "workspace.dependencies",
+                    t,
+                    None,
+                    &lv,
+                    false,
+                    Some(&local_used),
+                    &mut buf,
+                );
             }
         }
         for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
             if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
-                check_cargo_table(sec, t, ws, &lv, false, &mut buf);
+                check_cargo_table(sec, t, ws, &lv, false, None, &mut buf);
             }
         }
         for (cfg, tv) in mt
@@ -692,7 +742,15 @@ fn check_cargo(
             let Some(tt) = tv.as_table() else { continue };
             for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
                 if let Some(t) = tt.get(sec).and_then(toml::Value::as_table) {
-                    check_cargo_table(&format!("target.{cfg}.{sec}"), t, ws, &lv, true, &mut buf);
+                    check_cargo_table(
+                        &format!("target.{cfg}.{sec}"),
+                        t,
+                        ws,
+                        &lv,
+                        true,
+                        None,
+                        &mut buf,
+                    );
                 }
             }
         }
@@ -718,6 +776,7 @@ mod tests {
             MissingLockfile,
             ReadError,
             SkippedEntries,
+            ManifestLimit,
         ] {
             let c = ManifestLockfileCheck {
                 manifest_path: "package.json".into(),
@@ -963,20 +1022,24 @@ mod tests {
     fn story3758_1c_root_workspace_deps_checked_against_lockfile() {
         use LockfileCheckStatus as S;
         let d = tempfile::tempdir().unwrap();
-        let lk = "version=3\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n";
-        let ok = "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"1.0\"\nloc={path=\"../loc\"}\n";
+        let lk = concat!(
+            "version=3\n",
+            "[[package]]\nname=\"app\"\nversion=\"0.1.0\"\ndependencies=[\"serde 1.0.210\",\"ext 1.0.0\"]\n",
+            "[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\nsource=\"registry+https://x\"\n",
+            "[[package]]\nname=\"ext\"\nversion=\"1.0.0\"\nsource=\"registry+https://x\"\ndependencies=[\"trans 1.0.0\"]\n",
+            "[[package]]\nname=\"trans\"\nversion=\"1.0.0\"\nsource=\"registry+https://x\"\n",
+        );
+        let ok = "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"1.0\"\nunused=\"1.0\"\ntrans=\"2.0\"\nloc={path=\"../loc\"}\n";
         git_repo_commit(d.path(), &[("Cargo.toml", ok), ("Cargo.lock", lk)]);
         let ms = ["Cargo.toml".into()];
-        assert_eq!(check_paths(d.path(), &ms)[0].status, S::Consistent);
-        let bad =
-            "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"2.0\"\nmiss=\"1.0\"\n";
+        let r = check_paths(d.path(), &ms);
+        assert!(r[0].status == S::Consistent && r[0].skipped_entries == 0);
+        let bad = "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"2.0\"\nunused=\"1.0\"\ntrans=\"2.0\"\n";
         git_repo_commit(d.path(), &[("Cargo.toml", bad)]);
         let mm = check_paths(d.path(), &ms);
-        assert!(mm[0].status == S::Mismatch && mm[0].disagreements.len() == 2);
-        assert!(mm[0]
-            .disagreements
-            .iter()
-            .all(|x| x.section == "workspace.dependencies"));
+        assert!(mm[0].status == S::Mismatch && mm[0].disagreements.len() == 1);
+        assert_eq!(mm[0].disagreements[0].section, "workspace.dependencies");
+        assert_eq!(mm[0].disagreements[0].name, "serde");
     }
 
     // trace:STORY-3758 | ai:antigravity
@@ -1008,7 +1071,7 @@ mod tests {
     // trace:STORY-3758 | ai:antigravity
     #[test]
     fn story3758_1c_caps_16_manifests_and_60_total_disagreements() {
-        use LockfileCheckStatus as S;
+        use {LockfileCheckStatus as S, NotCheckedReason as R};
         let d = tempfile::tempdir().unwrap();
         let mut files: Vec<(String, String)> = vec![
             (
@@ -1022,12 +1085,15 @@ mod tests {
         ];
         let mut ms = Vec::new();
         for i in 0..18 {
-            let mut body = format!("[package]\nname=\"c{i}\"\nversion=\"0.1.0\"\n[dependencies]\n");
-            for j in 0..if i < 4 { 20 } else { 0 } {
-                let _ = writeln!(body, "m{i}_{j}=\"1.0\"");
-            }
             ms.push(format!("c{i}/Cargo.toml"));
-            files.push((format!("c{i}/Cargo.toml"), body));
+            if i < MAX_MANIFESTS_PER_PR {
+                let mut body =
+                    format!("[package]\nname=\"c{i}\"\nversion=\"0.1.0\"\n[dependencies]\n");
+                for j in 0..if i < 4 { 20 } else { 0 } {
+                    let _ = writeln!(body, "m{i}_{j}=\"1.0\"");
+                }
+                files.push((format!("c{i}/Cargo.toml"), body));
+            }
         }
         let refs: Vec<_> = files
             .iter()
@@ -1035,7 +1101,16 @@ mod tests {
             .collect();
         git_repo_commit(d.path(), &refs);
         let res = check_paths(d.path(), &ms);
-        assert_eq!(res.len(), MAX_MANIFESTS_PER_PR);
+        assert_eq!(res.len(), 18);
+        assert_eq!(
+            res.iter()
+                .filter(|c| c.status != S::NotChecked(R::ManifestLimit))
+                .count(),
+            MAX_MANIFESTS_PER_PR
+        );
+        assert!(res[16..]
+            .iter()
+            .all(|c| c.status == S::NotChecked(R::ManifestLimit) && c.lockfile_path.is_none()));
         assert_eq!(
             res.iter().map(|c| c.disagreements.len()).sum::<usize>(),
             MAX_TOTAL_DISAGREEMENTS
@@ -1044,6 +1119,15 @@ mod tests {
             res[3].status == S::Mismatch
                 && res[3].disagreements.is_empty()
                 && res[3].truncated_count == 20
+        );
+        let md = format_checks_markdown(&res, None).unwrap();
+        assert!(
+            md.contains("`c16/Cargo.toml` | lockfile: none (modified_in_pr: no) | status: NOT CHECKED (manifest_limit)"),
+            "{md}"
+        );
+        assert!(
+            md.contains("`c17/Cargo.toml` | lockfile: none (modified_in_pr: no) | status: NOT CHECKED (manifest_limit)"),
+            "{md}"
         );
     }
 }
