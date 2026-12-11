@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T05:25:24.383491131Z
+modified_at: 2026-12-11T05:30:31.791331981Z
 req_type: Task
 tags:
 - advisor
@@ -789,6 +789,13 @@ comments:
     The 12 deferred findings belonged to PR 4769 and end with it. The brief comes to me for signature.
   created_at: 2026-12-11T05:25:24.383491131Z
   modified_at: 2026-12-11T05:25:24.383491131Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26394-e4bf-7532-9965-c20cdf3f5b67
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 22:50 MST): brief-TASK-3923-doc-test.md is SIGNED at sha256 28fe89b6a93f. The addition on text made under gate/ is accepted: name the gap, change nothing there.'
+  created_at: 2026-12-11T05:30:31.791331981Z
+  modified_at: 2026-12-11T05:30:31.791331981Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
