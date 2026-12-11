@@ -594,11 +594,66 @@ enum ListedObject {
     Unreadable { error: anyhow::Error, missing: bool },
 }
 
-/// One read + parse attempt for a listed object. Never warns; the caller
-/// decides, after the retry, which outcome is worth reporting.
-// trace:BUG-1673 | ai:claude
+/// The text of an object file and what it parsed to.
+// trace:BUG-2936 | ai:claude
+type Known = (String, Requirement);
+type Parsed = std::collections::HashMap<PathBuf, Known>;
+
 #[cfg(feature = "native")]
-fn read_listed_object(path: &Path) -> ListedObject {
+thread_local! {
+    /// Per objects root; `None` outside a [`ParseScope`].
+    // trace:BUG-2936 | ai:claude
+    static PARSED: std::cell::RefCell<Option<std::collections::HashMap<PathBuf, Parsed>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// While held, whole-store loads on this thread parse an object file again
+/// only when its text changed. Every load still lists the directory and reads
+/// every file; only the whole text just read decides, never a hash, size,
+/// file time or commit. Only the outermost scope owns the memory, so a nested
+/// one neither clears nor prolongs it.
+// trace:BUG-2936 | ai:claude
+#[cfg(feature = "native")]
+#[must_use = "the memory ends as soon as the scope is dropped"]
+pub struct ParseScope {
+    owner: bool,
+    _not_send: std::marker::PhantomData<*const ()>,
+}
+
+#[cfg(feature = "native")]
+impl ParseScope {
+    pub fn enter() -> Self {
+        let owner = !Self::active();
+        if owner {
+            PARSED.set(Some(Default::default()));
+        }
+        Self {
+            owner,
+            _not_send: std::marker::PhantomData,
+        }
+    }
+
+    /// Whether this thread is inside a scope.
+    pub fn active() -> bool {
+        PARSED.with_borrow(Option::is_some)
+    }
+}
+
+#[cfg(feature = "native")]
+impl Drop for ParseScope {
+    fn drop(&mut self) {
+        if self.owner {
+            PARSED.set(None);
+        }
+    }
+}
+
+/// One read + parse attempt for a listed object; `known` is what this path
+/// held at the last load of a [`ParseScope`]. Never warns; the caller
+/// decides, after the retry, which outcome is worth reporting.
+// trace:BUG-1673 trace:BUG-2936 | ai:claude
+#[cfg(feature = "native")]
+fn read_listed_object(path: &Path, known: Option<Known>) -> ListedObject {
     match crate::read_atomic(path) {
         Err(e) => {
             let missing = e.kind() == std::io::ErrorKind::NotFound;
@@ -607,7 +662,7 @@ fn read_listed_object(path: &Path) -> ListedObject {
                 missing,
             }
         }
-        Ok(text) => match serde_yaml::from_str::<Requirement>(&text) {
+        Ok(text) => match parse_unless_known(&text, known) {
             Ok(req) => ListedObject::Loaded {
                 text,
                 req: Box::new(req),
@@ -618,6 +673,19 @@ fn read_listed_object(path: &Path) -> ListedObject {
             },
         },
     }
+}
+
+// trace:BUG-2936 | ai:claude
+#[cfg(feature = "native")]
+fn parse_unless_known(text: &str, known: Option<Known>) -> serde_yaml::Result<Requirement> {
+    #[cfg(test)]
+    OBJECT_READS.set(OBJECT_READS.get() + 1);
+    if let Some((_, req)) = known.filter(|(old, _)| old == text) {
+        return Ok(req);
+    }
+    #[cfg(test)]
+    OBJECT_PARSES.set(OBJECT_PARSES.get() + 1);
+    serde_yaml::from_str(text)
 }
 
 /// Load all requirements, and also return the load snapshot: every listed
@@ -632,12 +700,19 @@ pub fn load_all_objects_with_fingerprints(
     let files = list_objects(objects_root)?;
     let mut fingerprints = std::collections::BTreeMap::new();
     let mut requirements = Vec::with_capacity(files.len());
+    // Entries move from `known` to `kept` as their file is read again, so one
+    // that is gone or does not parse is forgotten. trace:BUG-2936 | ai:claude
+    let known = PARSED.with_borrow_mut(|p| Some(p.as_mut()?.remove(objects_root)));
+    let mut kept = known.is_some().then(Parsed::new);
+    let mut known = known.flatten().unwrap_or_default();
 
     for (spec_id, path) in &files {
-        let read_attempt = |_attempt: u32| {
+        let retry_path;
+        let mut read_from = path;
+        let mut read_attempt = |_attempt: u32| {
             #[cfg(test)]
             tests::bug_1673_before_object_read(spec_id, path, _attempt);
-            read_listed_object(path)
+            read_listed_object(path, known.remove(path))
         };
 
         // BUG-1673: `git checkout` / `git pull` replaces an object file by
@@ -664,7 +739,7 @@ pub fn load_all_objects_with_fingerprints(
             let _ = LISTED_OBJECT_RETRY_DELAY;
 
             // trace:BUG-1673 | ai:codex
-            let retry_path = list_objects(objects_root)
+            retry_path = list_objects(objects_root)
                 .ok()
                 .and_then(|listed| {
                     listed
@@ -676,13 +751,17 @@ pub fn load_all_objects_with_fingerprints(
             outcome = {
                 #[cfg(test)]
                 tests::bug_1673_before_object_read(spec_id, &retry_path, 1);
-                read_listed_object(&retry_path)
+                read_listed_object(&retry_path, known.remove(&retry_path))
             };
+            read_from = &retry_path;
         }
 
         match outcome {
             ListedObject::Loaded { text, req } => {
                 fingerprints.insert(spec_id.clone(), content_fingerprint(&text));
+                if let Some(kept) = &mut kept {
+                    kept.insert(read_from.clone(), (text, (*req).clone()));
+                }
                 requirements.push(*req);
             }
             ListedObject::Unparseable { text, error } => {
@@ -721,7 +800,17 @@ pub fn load_all_objects_with_fingerprints(
         }
     }
 
+    if let Some(kept) = kept {
+        PARSED.with_borrow_mut(|p| p.as_mut()?.insert(objects_root.to_owned(), kept));
+    }
     Ok((requirements, fingerprints))
+}
+
+// trace:BUG-2936 | ai:claude — files the loader read and parsed on this thread.
+#[cfg(test)]
+thread_local! {
+    static OBJECT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static OBJECT_PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 // BUG-1612: test-only probe counting whole-store directory listings on this
@@ -1670,5 +1759,108 @@ mod tests {
             1,
             "the hook observed reads on both sides of its write"
         );
+    }
+
+    // ------------------------------------------------------------- BUG-2936
+    /// Specs (sorted), fingerprints and warnings of one load.
+    type Seen = (Vec<String>, String, Vec<String>);
+
+    #[cfg(feature = "native")]
+    fn bug_2936_load(root: &Path) -> Seen {
+        let warnings = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = warnings.clone();
+        let _sink = bug_1673_install_warning_sink(move |m| sink.borrow_mut().push(m.to_owned()));
+        let (reqs, fingerprints) = load_all_objects_with_fingerprints(root).unwrap();
+        let yaml = |r: &Requirement| serde_yaml::to_string(r).unwrap();
+        let mut reqs: Vec<String> = reqs.iter().map(yaml).collect();
+        reqs.sort();
+        (reqs, format!("{fingerprints:?}"), warnings.take())
+    }
+
+    /// A load in the caller's scope must equal an unscoped one (on another
+    /// thread). Returns it with the number of files it read and parsed.
+    #[cfg(feature = "native")]
+    fn bug_2936_check(root: &Path) -> (Seen, (usize, usize)) {
+        OBJECT_READS.set(0);
+        OBJECT_PARSES.set(0);
+        let seen = bug_2936_load(root);
+        let other = root.to_owned();
+        let plain = std::thread::spawn(move || bug_2936_load(&other));
+        assert_eq!(seen, plain.join().unwrap(), "differs from an unscoped load");
+        (seen, (OBJECT_READS.get(), OBJECT_PARSES.get()))
+    }
+
+    #[cfg(feature = "native")]
+    fn bug_2936_store() -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("objects");
+        write_object(&root, &bug_1673_spec("BUG-1", "one")).unwrap();
+        let two = write_object(&root, &bug_1673_spec("BUG-2", "two")).unwrap();
+        (dir, root, two)
+    }
+
+    // trace:BUG-2936 | ai:claude
+    #[cfg(feature = "native")]
+    #[test]
+    fn bug_2936_scope_parses_once_reads_always_and_sees_every_change() {
+        let (_dir, root, two) = bug_2936_store();
+        let _scope = ParseScope::enter();
+        let count = |root: &Path| bug_2936_check(root).1;
+        assert_eq!(count(&root), (2, 2));
+        assert_eq!(count(&root), (2, 0), "read again, not parsed again");
+
+        // Same length and same file time: only the text tells them apart.
+        let text = std::fs::read_to_string(&two).unwrap();
+        let time = std::fs::metadata(&two).unwrap().modified().unwrap();
+        std::fs::write(&two, text.replace("title: two", "title: TWO")).unwrap();
+        let file = std::fs::File::options().write(true).open(&two).unwrap();
+        file.set_modified(time).unwrap();
+        let meta = std::fs::metadata(&two).unwrap();
+        assert!(meta.len() == text.len() as u64 && meta.modified().unwrap() == time);
+        assert_eq!(count(&root), (2, 1), "the rewritten file is parsed");
+        write_object(&root, &bug_1673_spec("BUG-3", "three")).unwrap();
+        assert_eq!(count(&root), (3, 1), "an added file is parsed");
+
+        // Broken: read, retried and warned about at every load, then repaired.
+        let good = std::fs::read_to_string(&two).unwrap();
+        std::fs::write(&two, "not: [a, requirement\n").unwrap();
+        for _ in 0..2 {
+            let ((reqs, _, warnings), counts) = bug_2936_check(&root);
+            assert!(warnings[0].contains("BUG-2 (parse error)"), "{warnings:?}");
+            assert_eq!((reqs.len(), counts), (2, (4, 2)));
+        }
+        std::fs::write(&two, &good).unwrap();
+        assert_eq!(count(&root), (3, 1), "a failed parse drops the memory");
+        std::fs::remove_file(&two).unwrap();
+        assert_eq!(count(&root), (2, 0));
+        std::fs::write(&two, &good).unwrap();
+        assert_eq!(count(&root), (3, 1), "a removed file is forgotten");
+    }
+
+    // trace:BUG-2936 | ai:claude
+    #[cfg(feature = "native")]
+    #[test]
+    fn bug_2936_scope_hands_out_copies_and_ends_with_the_outermost_guard() {
+        let (_dir, root, _) = bug_2936_store();
+        let parses = || bug_2936_check(&root).1 .1;
+        assert_eq!((parses(), parses()), (2, 2), "no memory without a scope");
+        let outer = ParseScope::enter();
+        let mut reqs = load_all_objects(&root).unwrap();
+        reqs[0].title = "changed by the caller".into();
+        let nested = ParseScope::enter();
+        assert_eq!(parses(), 0, "shared with the outer scope");
+        drop(nested);
+        assert_eq!(parses(), 0, "a nested scope does not clear the outer one");
+        let nested = ParseScope::enter();
+        drop(outer);
+        assert_eq!(parses(), 2, "a nested scope does not prolong the outer one");
+        drop(nested);
+        let unwound = std::panic::catch_unwind(|| {
+            let _scope = ParseScope::enter();
+            load_all_objects(&root).unwrap();
+            std::panic::resume_unwind(Box::new("end the scope by a panic"));
+        });
+        assert!(unwound.is_err() && !ParseScope::active());
+        assert_eq!(parses(), 2, "nothing is remembered after the scope");
     }
 }
