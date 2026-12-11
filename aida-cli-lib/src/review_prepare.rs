@@ -975,6 +975,14 @@ fn review_prepare(
             }) {
                 p.push_str(&md);
             }
+            if let Some(md) = format_cross_batch_linked_diffs_markdown(
+                &batch.files,
+                &patches,
+                &content_cache,
+                codegraph_context.as_ref(),
+            ) {
+                p.push_str(&md);
+            }
             Ok(p)
         };
         // trace:STORY-3120 | ai:claude
@@ -2659,6 +2667,178 @@ open on security/auth are `high` or `critical`. Reply with JSON only: {\"finding
 \"severity\":\"critical|high|medium|low\",\"category\":\"bug|security|race|perf|untested-path\",\
 \"message\":\"...\",\"existing_code\":\"verbatim lines from the new file\"}],\
 \"files\":[{\"path\":\"<listed file>\",\"status\":\"reviewed\"}]}\n\n";
+
+/// Bounded, deterministic cross-batch changed-neighbor diff injection: when a file
+/// in this batch has a direct CodeGraph AST edge to (or explicitly mentions the
+/// non-generic filename of) another modified file in a different batch, include that
+/// neighbor's bounded diff hunk so the Finder can verify cross-file contracts,
+/// build/config propagation, and control flow without inflating unrelated batches.
+// trace:STORY-3120 | ai:antigravity
+fn format_cross_batch_linked_diffs_markdown(
+    batch_files: &[String],
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    codegraph: Option<&aida_core::review_engine::CodegraphReviewContext>,
+) -> Option<String> {
+    const MAX_NEIGHBORS: usize = 3;
+    const MAX_BYTES_PER_NEIGHBOR: usize = 2_048;
+    const MAX_TOTAL_BYTES: usize = 4_096;
+    const GENERIC_NAMES: &[&str] = &[
+        "index.ts",
+        "index.tsx",
+        "index.js",
+        "index.jsx",
+        "main.rs",
+        "main.go",
+        "main.py",
+        "main.ts",
+        "main.js",
+        "mod.rs",
+        "lib.rs",
+        "init.py",
+        "__init__.py",
+        "utils.ts",
+        "utils.js",
+        "utils.py",
+        "types.ts",
+        "types.d.ts",
+        "readme.md",
+        "package.json",
+        "cargo.toml",
+        "makefile",
+        "dockerfile",
+        "tsconfig.json",
+        "settings.json",
+        "config.json",
+        "config.toml",
+        "config.yaml",
+        "config.yml",
+    ];
+
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    if patches.len() <= batch_set.len() {
+        return None;
+    }
+
+    let mut ranked: Vec<(u8, String, String)> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+
+    // Signal 1 (priority 0): direct CodeGraph AST caller/callee edges between two modified files
+    // split across different batches.
+    if let Some(cg) = codegraph {
+        for sym in &cg.touched_symbols {
+            let sym_in_batch = batch_set.contains(sym.file_path.as_str());
+            for edge in sym.sample_callers.iter().chain(sym.sample_callees.iter()) {
+                if edge.is_untouched_in_diff {
+                    continue;
+                }
+                let neighbor = if sym_in_batch && !batch_set.contains(edge.file_path.as_str()) {
+                    Some((
+                        edge.file_path.as_str(),
+                        format!("AST edge via `{}`", sym.name),
+                    ))
+                } else if !sym_in_batch && batch_set.contains(edge.file_path.as_str()) {
+                    Some((
+                        sym.file_path.as_str(),
+                        format!("AST edge via `{}`", sym.name),
+                    ))
+                } else {
+                    None
+                };
+                if let Some((npath, reason)) = neighbor {
+                    if patches.contains_key(npath) && seen.insert(npath.to_owned()) {
+                        ranked.push((0, npath.to_owned(), reason));
+                    }
+                }
+            }
+        }
+    }
+
+    // Signal 2 (priority 1): non-generic filename reference to another modified file outside this batch.
+    let batch_haystacks: Vec<&str> = batch_files
+        .iter()
+        .flat_map(|p| {
+            patches
+                .get(p.as_str())
+                .map(String::as_str)
+                .into_iter()
+                .chain(content_cache.get(p.as_str()).map(String::as_str))
+        })
+        .collect();
+    for other_path in patches.keys() {
+        if batch_set.contains(other_path.as_str()) || seen.contains(other_path) {
+            continue;
+        }
+        let Some(fname) = Path::new(other_path).file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        let lower = fname.to_ascii_lowercase();
+        if fname.len() < 8 || !fname.contains('.') || GENERIC_NAMES.contains(&lower.as_str()) {
+            continue;
+        }
+        if batch_haystacks.iter().any(|h| h.contains(fname)) && seen.insert(other_path.clone()) {
+            ranked.push((
+                1,
+                other_path.clone(),
+                format!("filename reference `{fname}`"),
+            ));
+        }
+    }
+
+    if ranked.is_empty() {
+        return None;
+    }
+    ranked.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+
+    let mut out = String::from(
+        "## Linked Changed Files in Other Batches (Read-Only Context)\n\
+         The following files are modified in this same change and directly linked to files in this batch. \
+         Use them to verify cross-file contracts, build/config propagation, and control flow (do NOT report findings on paths outside this batch's file list):\n\
+         <<<BEGIN_CROSS_BATCH_LINKED_DIFFS>>>\n",
+    );
+    let mut total_diff_bytes = 0usize;
+    let mut emitted = 0usize;
+    for (_, npath, reason) in ranked.into_iter().take(MAX_NEIGHBORS) {
+        if total_diff_bytes >= MAX_TOTAL_BYTES {
+            break;
+        }
+        let Some(raw_patch) = patches.get(&npath) else {
+            continue;
+        };
+        let budget = (MAX_TOTAL_BYTES - total_diff_bytes).min(MAX_BYTES_PER_NEIGHBOR);
+        let mut snippet = String::new();
+        let mut truncated = false;
+        for line in raw_patch.lines() {
+            if line.starts_with("diff --git ") || line.starts_with("index ") {
+                continue;
+            }
+            let safe_line = line
+                .replace("<<<END_CROSS_BATCH_LINKED_DIFFS>>>", "[END_MARKER]")
+                .replace("<<<BEGIN_CROSS_BATCH_LINKED_DIFFS>>>", "[BEGIN_MARKER]");
+            if snippet.len() + safe_line.len() + 1 > budget {
+                truncated = true;
+                break;
+            }
+            snippet.push_str(&safe_line);
+            snippet.push('\n');
+        }
+        if snippet.is_empty() {
+            continue;
+        }
+        total_diff_bytes += snippet.len();
+        emitted += 1;
+        out.push_str(&format!(
+            "### {} ({reason})\n```diff\n{snippet}{}\n```\n",
+            code_span(&npath),
+            if truncated { "... (truncated)" } else { "" }
+        ));
+    }
+    if emitted == 0 {
+        return None;
+    }
+    out.push_str("<<<END_CROSS_BATCH_LINKED_DIFFS>>>\n\n");
+    Some(out)
+}
 
 /// True when `line` looks like a function/method declaration for `name` (not a call site)
 /// across Go, Rust, C#, Java, Kotlin, TypeScript/JavaScript, Python, PHP, and C/C++.
