@@ -22,12 +22,12 @@ description: |
   One test per AC1 to AC4 with fixtures in a temporary folder; AC1 also asserts that the next run after the recovery has two samples.
 
   Nothing here changes what the guard deletes. Estimated size: 100 to 140 changed lines.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-11T23:23:00.591579648Z
+modified_at: 2026-12-11T23:46:14.114445456Z
 req_type: Task
 comments:
 - id: 01a264bd-a404-7682-be40-d81c7df299f0
@@ -61,6 +61,12 @@ comments:
   modified_at: 2026-12-11T23:23:00.591579648Z
   session_id: 01a26749c6e7
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26780-09e2-73c2-9332-2af869037b25
+  author: aida-publication-done
+  content: Implementer push e86561379d77 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T23:46:14.114444786Z
+  modified_at: 2026-12-11T23:46:14.114444786Z
+  session_id: 01a26749c6e7
 history:
 - id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
   author: joe
@@ -96,6 +102,14 @@ history:
   session_id: 01a26749c6e7
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26780-09e2-73c2-9332-2aea1d6a157b
+  author: aida-publication-done
+  timestamp: 2026-12-11T23:46:14.114442935Z
+  session_id: 01a26749c6e7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
