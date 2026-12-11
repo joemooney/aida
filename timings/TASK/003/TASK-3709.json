@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3709",
+  "publishes": [
+    {
+      "at": "2026-12-11T03:40:41.139526807Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T00:18:18.284531233Z",
+      "spec": "TASK-3709",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5696,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "da01a56f523804f314a0cde8d87566ff5a0ade72"
+      }
+    },
+    {
+      "ts": "2026-12-11T00:18:30.831838588Z",
+      "spec": "TASK-3709",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, full sweep at da01a56f5238. Request changes for one p1 regression: a contained pickup that gets a linked worktree, with `integration` only on origin, is checked out on `integration` instead of its new spec branch. This host's default setup (clone seats, local integration present) does not hit it. Acceptance, from the spec and its advisor-signed brief: (1) implementer pickup without --stack/--base on the integration track starts from integration: verified by source and task_3709_integration_track_pickup_starts_from_integration for uncontained pickups, NOT met for the contained worktree case in finding 1; merged-PR check skipped for the default: verified by source, no test. (2) missing branch refuses before worktree, branch or lease and names AIDA_TRACK: verified by task_3709_missing_integration_branch_refuses_before_setup; contained deferral verified by source only. (3) base line prints (AIDA_TRACK=integration): verified by the end-to-end test. (4) explicit --base/--stack, reviewer, PR-N, re-entry/--resume and other or unset tracks unchanged: verified by task_3709_only_a_fresh_implementer_pickup_takes_the_track_base and by source. (5) --base help sentence: verified in queue_cmd_args.rs and the help golden. Findings 2-4 are non-blocking follow-ups. Title and the single commit subject end in the completing (TASK-3709), which is right once finding 1 is fixed. CI pending at review time (fast compile and fast gates running, no failure). The head is 6 commits behind origin/integration; those commits do not touch work.rs, session_start.rs or seat_clone.rs, so no finding depends on changed base code. No Cargo was run; test results are the author's reported ones. The git behaviour in finding 1 was reproduced in a scratch repository, and the AIDA path to it was traced in source, not run.",
+        "recovery_hint": "address the review findings, move TASK-3709 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T00:38:59.827185798Z",
+      "spec": "TASK-3709",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T01:23:25.238459577Z",
+      "spec": "TASK-3709",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5696,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e697d66d372ce3e766a69209db7f4222b63871a4"
+      }
+    },
+    {
+      "ts": "2026-12-11T02:01:08.695649178Z",
+      "spec": "TASK-3709",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5706,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bf553f08376ed67eff97a630d8a4c7275e9d7cc0"
+      }
+    },
+    {
+      "ts": "2026-12-11T03:36:57.902581129Z",
+      "spec": "TASK-3709",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5706
+      }
+    },
+    {
+      "ts": "2026-12-11T03:40:40.744629836Z",
+      "spec": "TASK-3709",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "cb394330169fb9388d00d2a1e85e5719cb477eb0",
+        "pr": 5706,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
