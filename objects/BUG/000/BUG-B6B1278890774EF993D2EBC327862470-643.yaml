@@ -18,10 +18,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T05:24:30.198082758Z
+modified_at: 2026-12-11T05:31:24.123876164Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b6020e7
+- deferred-comment:finding-hash:542e9c63
+- deferred-comment:finding-hash:9dfa333b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -166,6 +168,30 @@ comments:
   modified_at: 2026-12-11T04:38:52.474700118Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26395-afd4-7222-a38f-7b53c9a51dd8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9dfa333b
+
+    from-review:BUG-2914
+    Reviewed sha: 3f839dda1039761d3c87e8bc7ef14e3c9fb12c90
+
+    TASK-4295 wording: aida-cli-lib/src/admission_owner.rs unchecked()/UNSEEN maps NamespaceMismatch to 'this process runs in a sandbox or container and cannot see it', but proc_identity::judge returns NamespaceMismatch in either direction. Scenario: a sandboxed process leaves a receipt and dies; a normal host shell then runs the train. Expected: text that the holder was recorded in another PID namespace. Observed by source: the host user is told they are in a sandbox and to rerun from a normal shell, and that the receipt is then removed, which it is not. Same refusal decision as main 44b2348cabc; only the added text is wrong. Already deferred on TASK-4295 (finding-hash 25ef6377) and assigned to slice 2 by the advisor.
+  created_at: 2026-12-11T05:31:23.988413164Z
+  modified_at: 2026-12-11T05:31:23.988413164Z
+  session_id: 01a263937d72
+- id: 01a26395-b05b-7da2-9545-1eb56eb59139
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:542e9c63
+
+    from-review:BUG-2914
+    Reviewed sha: 3f839dda1039761d3c87e8bc7ef14e3c9fb12c90
+
+    BUG-2914 AC3 says the existing environment checks stay. The removed caller_authority also refused on presence of AIDA_HEADLESS_LANE and AIDA_SESSION_ID; terminal_operator (aida-cli-lib/src/gate/seat_authority.rs:1845) names neither. No bypass found: headless launches set AIDA_HEADLESS=1 or descend from an agent or aida process, and contained lane jobs fail the PID-namespace and plain-terminal checks. Follow-up: name the lane marker in terminal_operator with the next gate/ change. Already deferred on BUG-2914 (finding-hash 1b6020e7).
+  created_at: 2026-12-11T05:31:24.123872284Z
+  modified_at: 2026-12-11T05:31:24.123872284Z
+  session_id: 01a263937d72
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
