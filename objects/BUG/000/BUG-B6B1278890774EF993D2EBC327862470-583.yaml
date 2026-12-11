@@ -535,6 +535,13 @@ comments:
     A reference merge (commit c3947e353c7f, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T22:15:33.620057210Z
   modified_at: 2026-12-11T22:15:33.620057210Z
+- id: 01a26755-89fd-7f01-ad32-abc7efa55bac
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 34ec9bcb9d77
+    A reference merge (commit 34ec9bcb9d77, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T22:59:48.861029501Z
+  modified_at: 2026-12-11T22:59:48.861029501Z
 - id: 01a26756-4002-7990-887f-83fb79c53edd
   author: aida-auto-bump
   content: |-
