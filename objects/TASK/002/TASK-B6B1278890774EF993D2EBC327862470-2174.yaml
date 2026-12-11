@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-11T01:29:56.402171830Z
+modified_at: 2026-12-11T01:53:26.727143971Z
 req_type: Task
 tags:
 - ci
@@ -31,6 +31,20 @@ comments:
   modified_at: 2026-12-10T22:56:56.178375168Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262ce-24c7-7c30-99bc-4dbc1eb6a7b0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 880329cbcaeb5b2c32613e9b14ef3496ab5b7018
+    Acceptance: AC1 policy test covers every listed case plus an ancestor above /var/tmp (bwrap_scratch_tests.rs:7). AC2 parent is canonicalized; the measured ancestor is resolved before the policy call (test_env.rs). AC3 only the test kit and the ratchet-set entry change.
+    Probe finding, corrected: on the legacy fallback a missing parent is not resolved, so a /var/tmp link elsewhere would have passed the starting patch. The policy now also requires the resolved measured ancestor at or under /var/tmp.
+    Fail-open: statfs, statvfs and resolve errors all refuse; unknown, zero or overflowing size refuses. No existing test changed.
+    Must-fail: flags, noexec, size limit, path, ancestor and zero size each turn the policy test red; restored exactly.
+    Residual risks: two task_3838 tests could not run in this lane (read-only filesystem), CI must confirm them. No local run against a real tmpfs at /var/tmp, and no test with a real /var/tmp link. An unresolved legacy parent with '..' components is compared lexically, as the existing refusals already do; only test code supplies that path.
+  created_at: 2026-12-11T01:53:26.727143971Z
+  modified_at: 2026-12-11T01:53:26.727143971Z
+  session_id: 01a262b864b6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
   author: joe
