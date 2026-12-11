@@ -733,6 +733,7 @@ mod tests {
                     spec_comments: &[],
                     conflict: None,
                     ci_failures: None,
+                    brief_leads: false,
                 },
             );
             let invocation = if role == "implementer" {
