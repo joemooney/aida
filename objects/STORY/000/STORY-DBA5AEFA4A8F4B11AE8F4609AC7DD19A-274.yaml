@@ -1,5 +1,6 @@
 id: 01a262bb-7830-7a92-b3f5-b424f5a551bf
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-274
+agreed_id: STORY-3941
 title: 'Review PR-5703: [AI:claude] chore(deps): hyper 1.9.0, which no longer needs the pin-utils crate (TASK-4377)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a262ab`) for branch `task-2173-hyper-190`.
@@ -38,6 +39,12 @@ history:
 - id: 01a262bc-1900-7c03-ba5b-bcae7bb5e60a
   author: joe
   timestamp: 2026-12-11T01:33:44.064296058Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a262bc-a254-7a71-9edf-97d7b7987b5f
+  author: joe
+  timestamp: 2026-12-11T01:34:19.220283233Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
