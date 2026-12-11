@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T06:47:17.855060494Z
+modified_at: 2026-12-11T06:47:33.795641400Z
 req_type: Bug
 tags:
 - area:review
@@ -70,6 +70,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2933-lockfile-only-review` at head `120bab6dcff1447ade7704fb4f2babe7e3a051dd`.'
   created_at: 2026-12-11T06:46:46.188311859Z
   modified_at: 2026-12-11T06:46:46.188311859Z
+  session_id: 01a263a85c99
+- id: 01a263db-6aa3-7e33-b501-9b7193fe8195
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2933-lockfile-only-review` at head `unavailable`.'
+  created_at: 2026-12-11T06:47:33.795632542Z
+  modified_at: 2026-12-11T06:47:33.795632542Z
   session_id: 01a263a85c99
 history:
 - id: 01a263a8-bb8a-7153-81a4-5c6136c27ac5
