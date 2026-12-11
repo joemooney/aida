@@ -19,12 +19,12 @@ description: |-
   - Subsystem tag: `area:review-workbench`.
   - Phase 1: Searchable topbar project switcher (this story, split into <=300-line backend registry + UI switcher slices).
   - Phase 2 (future follow-up): Home Base cross-repo Projects tab with per-repo unreviewed PR/MR counts and search.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-11T05:06:28.058574426Z
+modified_at: 2026-12-11T05:06:32.334218884Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -212,6 +212,15 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2637e-ed0e-7600-bb2c-630f83625228
+  author: joe
+  timestamp: 2026-12-11T05:06:32.334214956Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main
