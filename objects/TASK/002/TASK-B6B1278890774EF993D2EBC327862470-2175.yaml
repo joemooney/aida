@@ -13,12 +13,12 @@ description: |
   AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
   AC3. One sentence in the Docker documentation names the argument.
   AC4. No address other than the public registry appears in the files.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-11T01:54:42.709450519Z
+modified_at: 2026-12-11T05:16:45.305552804Z
 req_type: Task
 tags:
 - ci
@@ -144,6 +144,20 @@ history:
   timestamp: 2026-12-11T01:54:29.109919210Z
   session_id: 01a262bec8d9
   changes: []
+- id: 01a26388-475c-71c3-9fbe-930d6fb33583
+  author: aida-auto-bump
+  timestamp: 2026-12-11T05:16:45.276232604Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26388-4779-7182-a0f0-d38a16086fa0
+  timestamp: 2026-12-11T05:16:45.305547636Z
+  agent: aida
+  commit_sha: cb4816c6d68944950bf056487998aca45db81712
+  summary: 'TASK-HOME-2175: all four criteria pass, no defects found. AC1 [configuration-validation] verified by inspection: ARG NPM_REGISTRY defaults to https://registry.npmjs.org/ inside the stage that runs npm ci (Dockerfile:21,30; docker/Dockerfile.web:6,19). AC2 [configuration-validation] verified by inspection: the ARG is declared after FROM, so it is in scope, and is passed as npm ci --registry="$NPM_REGISTRY". All 389 resolved entries in the lock file are on registry.npmjs.org, the host npm replaces with the configured registry; the @npmcli/arborist 8.0.1 and 9.1.6 sources do this and keep a registry URL path. The implementer also reports tarball requests reaching a local test registry. AC3 [documentation-inspection] verified: the Dockerfile header (lines 13-14) names the argument with an example; docs/advanced/multi-user-setup.md covers the compose deployment, which builds the images implicitly, but does not mention the argument; the header sentence is enough for the criterion. AC4 [manual-inspection] verified: the diff adds no address but the public registry. Cargo settings: .cargo/config.toml is tracked, not excluded by .dockerignore, and copied into the directory where cargo build runs in both Rust stages; it only sets RUST_MIN_STACK. No authority, gate or containment code is touched. Limits: no image build was run by the implementer or this reviewer, and CI does not build these images. The head is 3 commits behind main; none of those commits touch these files. CI pending at review time: fast gates passed, fast compile still pending.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
@@ -154,3 +168,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T05:16:45.276226066Z
+  completion_sha: cb4816c6d68944950bf056487998aca45db81712
