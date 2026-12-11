@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T14:07:35.831565699Z
+modified_at: 2026-12-11T15:35:49.325015797Z
 req_type: Bug
 tags:
 - launch
@@ -45,6 +45,24 @@ comments:
   modified_at: 2026-12-11T12:18:34.493000650Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a265bf-0d4d-7fb1-ad2a-678a1ba9be69
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d0c12c6d19e92d7090be05aee624e57f66ebec4e
+
+    - AC1: [evidence: behavioral-test] met. bug_2941_ssh_login_does_not_block_the_scan (cwd and cmdline).
+    - AC2: [evidence: behavioral-test] met. bug_2941_unproven_parents_stay_unknown (12 cases) and bug_2941_process_that_changes_during_the_walk_stays_unknown.
+    - AC3: [evidence: behavioral-test] met. bug_2941_readable_evidence_still_occupies.
+    - AC4: NOT met. Two batch runs in the lane sandbox: 6 and 8 tests fail. The sandbox has its own user namespace, so every younger host process of this user outside it has an unreadable cwd, not only sshd. Those have parents of this user, so AC2 requires Unknown. The PR title completes the spec as the brief prescribes; the advisor must decide before the merge whether it becomes (Refs BUG-2941).
+
+    Probe findings: must-fail (a) to (d) each fail the required test; the source was restored exactly. No existing assertion was weakened. Every read error, missing entry or loop in the walk is "no proof". Gates: targeted tests, aida-ci-guards, fmt, ratchet manifest, check-ci-fast all rc=0.
+
+    Residual risks: a login that ends during the walk still gives Unknown. An orphan of the launch behind a younger parent of another user (sudo back to this user), adopted by an older root subreaper, could pass if its details are unreadable and it left the group and session; the signed conditions do not cover it.
+  created_at: 2026-12-11T15:35:49.325015797Z
+  modified_at: 2026-12-11T15:35:49.325015797Z
+  session_id: 01a2656e075a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
   author: joe
