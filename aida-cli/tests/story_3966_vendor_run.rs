@@ -446,8 +446,12 @@ impl Running {
     }
 
     fn ask(host: &Host, hup: libc::sighandler_t) -> Self {
+        Running::ask_for(host, hup, json!({}))
+    }
+
+    fn ask_for(host: &Host, hup: libc::sighandler_t, more: Value) -> Self {
         let mut running = Running::start(host.command(), hup);
-        let request = request(json!({})).to_string();
+        let request = request(more).to_string();
         let mut stdin = running.0.stdin.take().unwrap();
         stdin.write_all(request.as_bytes()).unwrap();
         running
@@ -602,6 +606,118 @@ fn story3966_a_file_as_stdout_gets_the_answer() {
     assert_eq!(command.end().code(), Some(0));
     let answer: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(answer["text"], "ok\n");
+}
+
+/// A codex that does `status` for `login status`, and for `exec` leaves the
+/// file `bin/codex.exec` and does `exec`. The sandbox is passed through.
+fn codex(status: &str, exec: &str) -> Host {
+    let host = Host::new();
+    host.script("bin/bwrap", BWRAP);
+    let body = format!(
+        "if [ \"$1 $2\" = 'login status' ]; then\n: >\"$0.asked\"\n{status}\nexit 0\nfi\n\
+         : >\"$0.exec\"; cat >/dev/null; {exec}"
+    );
+    host.script("bin/codex", &body);
+    host
+}
+
+/// Whether `login status` and `exec` were started.
+fn started(host: &Host) -> (bool, bool) {
+    let at = |name: &str| host.dir.path().join("bin").join(name).exists();
+    (at("codex.asked"), at("codex.exec"))
+}
+
+#[test]
+fn story3966_a_signed_out_codex_is_named_before_its_run() {
+    let host = codex("echo 'Not logged in' >&2; exit 1", "sleep 600");
+    let (answer, code) = host.ask(json!({"vendor": "codex", "stderr_max": 5}));
+    assert_eq!((&answer["outcome"], code), (&json!("signed_out"), 11));
+    assert_eq!(answer["detail"], "Not logged in");
+    assert_eq!(answer["sign_in"], "run `codex login`");
+    assert_eq!(answer["stream"], "stderr");
+    let program = host.dir.path().join("bin/codex").canonicalize().unwrap();
+    assert_eq!(answer["program"], json!(program));
+    assert!(answer["elapsed_ms"].as_u64().unwrap() < 15_000, "{answer}");
+    assert_eq!(started(&host), (true, false));
+}
+
+#[test]
+fn story3966_an_unclear_or_needless_sign_in_check_lets_codex_run() {
+    let old = codex(
+        "echo \"unrecognized subcommand 'login'\" >&2; exit 2",
+        "echo ok",
+    );
+    let mut command = old.command();
+    let mut child = command.stderr(Stdio::piped()).spawn().unwrap();
+    let request = request(json!({"vendor": "codex"})).to_string();
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(request.as_bytes()).unwrap();
+    drop(stdin);
+    let out = child.wait_with_output().unwrap();
+    let answer: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        (&answer["text"], out.status.code()),
+        (&json!("ok\n"), Some(0))
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+    assert_eq!(started(&old), (true, true));
+
+    let mut key = codex("echo 'Not logged in' >&2; exit 1", "echo ok");
+    key.vars.push(("OPENAI_API_KEY", "sk-test".into()));
+    let (answer, code) = key.ask(json!({"vendor": "codex"}));
+    assert_eq!((&answer["text"], code), (&json!("ok\n"), 0), "{answer}");
+    assert_eq!(started(&key), (false, true));
+}
+
+#[test]
+fn story3966_the_deadline_also_ends_the_sign_in_check() {
+    let host = codex("sleep 60", "echo ok");
+    let (answer, code) = host.ask(json!({"vendor": "codex", "deadline_ms": 3000}));
+    assert_eq!((&answer["outcome"], code), (&json!("timed_out"), 13));
+    assert_eq!(
+        (&answer["program"], started(&host)),
+        (&Value::Null, (true, false))
+    );
+}
+
+#[test]
+fn story3966_a_signal_during_the_sign_in_check_ends_codex_and_the_command() {
+    let host = codex(FAMILY, "echo ok");
+    let more = json!({"vendor": "codex"});
+    let mut command = Running::ask_for(&host, libc::SIG_DFL, more);
+    let (vendor, sent) = (family(&host), Instant::now());
+    command.signal(libc::SIGTERM);
+    assert_eq!(command.end().signal(), Some(libc::SIGTERM));
+    assert!(sent.elapsed() < Duration::from_secs(10), "not cancelled");
+    assert_eq!(command.said(), "");
+    all_ended(&vendor);
+    assert_eq!(started(&host), (true, false));
+}
+
+/// The value the check staged stays a secret after codex has renewed it.
+#[test]
+fn story3966_the_secrets_of_the_sign_in_check_are_redacted() {
+    let auth = |value: &str| format!(r#"{{"tokens":{{"access_token":"{value}"}}}}"#);
+    let renew = format!(
+        "echo '{}' >\"$HOME/.codex/auth.json\"",
+        auth("staged-new-2")
+    );
+    for (status, code, field, want) in [
+        (
+            "echo 'Not logged in: staged-old-1' >&2; exit 1",
+            11,
+            "detail",
+            "Not logged in: [REDACTED]",
+        ),
+        (renew.as_str(), 0, "text", "[REDACTED] [REDACTED]\n"),
+    ] {
+        let host = codex(status, "echo staged-old-1 staged-new-2");
+        let home = host.dir.path().join("home/.codex");
+        std::fs::create_dir(&home).unwrap();
+        std::fs::write(home.join("auth.json"), auth("staged-old-1")).unwrap();
+        let (answer, got) = host.ask(json!({"vendor": "codex"}));
+        assert_eq!((&answer[field], got), (&json!(want), code), "{answer}");
+    }
 }
 
 /// The answer is larger than the pipe and nobody reads it.
