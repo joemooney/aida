@@ -14,12 +14,12 @@ description: |-
   - AC2: each pass starts with a timestamped line.
   - AC3: the file stays bounded.
   - AC4: a pass that exits non-zero records its reason in the log.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:17:53.019897669Z
-modified_at: 2026-12-11T22:37:27.073553045Z
+modified_at: 2026-12-11T22:45:54.173582388Z
 req_type: Bug
 comments:
 - id: 01a261fd-a38c-74b0-8162-f9cfcdc969cb
@@ -61,6 +61,12 @@ comments:
   modified_at: 2026-12-11T22:37:27.073553045Z
   session_id: 01a26716aa91
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26748-cd7d-7bb2-a74b-af1f8ca31c78
+  author: aida-publication-done
+  content: Implementer push 6c89a13ac9fb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T22:45:54.173581825Z
+  modified_at: 2026-12-11T22:45:54.173581825Z
+  session_id: 01a26716aa91
 history:
 - id: 01a26201-4177-7431-bda8-a80f38002b75
   author: joe
@@ -84,6 +90,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26748-cd7d-7bb2-a74b-af0ed9e0ffec
+  author: aida-publication-done
+  timestamp: 2026-12-11T22:45:54.173580040Z
+  session_id: 01a26716aa91
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
