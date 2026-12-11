@@ -1,5 +1,6 @@
 id: 01a26397-e9e0-76a1-af0d-06210b8e86e6
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-286
+agreed_id: STORY-3957
 title: 'Review PR-5727: [AI:claude] fix(tests): overlay removal tests look only at their own process, not at neighbour tests (BUG-2934)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2634d`) for branch `bug-2934-own-process-view`.
@@ -38,6 +39,12 @@ history:
 - id: 01a26398-9b1c-7ab2-8786-c2339654949a
   author: joe
   timestamp: 2026-12-11T05:34:35.292975478Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26399-0e19-7150-a540-df1b11418ff8
+  author: joe
+  timestamp: 2026-12-11T05:35:04.729554688Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
   changes: []
