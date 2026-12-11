@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T01:57:02.528891624Z
+modified_at: 2026-12-11T02:12:35.157571373Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -122,6 +122,13 @@ comments:
     A reference merge (commit 3436f1aa9735, `(Refs BUG-2921)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T01:57:02.528885059Z
   modified_at: 2026-12-11T01:57:02.528885059Z
+- id: 01a262df-ab9c-7702-aacf-ec66c85810cf
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 19:15 MST): brief-BUG-2921-s2.md sha256 52c5f738ff07. Runs after BUG-2932. One normal review is enough: the new code only reads and runs after a refusal, and the commands are printed, never run. The reviewer checks two things: shell quoting of the path, and that a file of another owner is shown as ''look at it first'', not as a routine correction.'
+  created_at: 2026-12-11T02:12:35.157571373Z
+  modified_at: 2026-12-11T02:12:35.157571373Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
