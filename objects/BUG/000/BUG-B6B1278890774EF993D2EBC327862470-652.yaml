@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-11T00:59:24.283848044Z
+modified_at: 2026-12-11T00:59:31.243551143Z
 req_type: Bug
 tags:
 - ci
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-10T22:56:32.596349012Z
   modified_at: 2026-12-10T22:56:32.596349012Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2629c-c70b-7251-99be-68698065aa53
+  author: joe
+  content: 'Advisor ruling 2026-12-10 18:00 MST: drain mode, on the condition that the PR changes only test code in mandate.rs, agent_launch.rs, worktree_lifecycle_gc.rs, launch_sequence.rs and launch/parent.rs. If it changes product code there, drain mode is taken off and the PR needs a clean review and a supervised train.'
+  created_at: 2026-12-11T00:59:31.243551143Z
+  modified_at: 2026-12-11T00:59:31.243551143Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2622c-a2e4-7c90-a57c-24bd780d1420
