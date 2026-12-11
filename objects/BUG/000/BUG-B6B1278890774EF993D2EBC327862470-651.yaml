@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:35:08.247877313Z
-modified_at: 2026-12-11T08:40:24.930971760Z
+modified_at: 2026-12-11T09:30:44.940745503Z
 req_type: Bug
 comments:
 - id: 01a2627c-5e6f-7dc2-a1b4-aed523bbc368
@@ -33,6 +33,26 @@ comments:
   modified_at: 2026-12-11T01:38:58.179847702Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26470-d14c-7360-ade0-52b7138bb38d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 642b687a737755ac42098b82e644c6949cf71537
+
+    Acceptance evidence (aida-cli-lib/src/tests/stalled_reviews_tests.rs, rows at the end of read_only_scan):
+    - AC1 train/x with isCrossRepository false: not listed. Dropping the rule fails this row.
+    - AC2 train/x with true, and with the field missing: listed. Dropping the fork condition fails the fork row.
+    - AC3 branch fix with false: listed. Dropping the prefix condition fails this row.
+
+    Probe findings: the prefix match is case-sensitive, like the existing use in land.rs. The string "false" is not taken as false (tested). The skip applies per PR, so 0, 1 or N train PRs behave the same. A fork or an unreported origin stays listed. No authority, gate, lease or transport code is touched, and no existing assertion changed.
+
+    Fixes after review: none needed.
+
+    Residual risks: anyone with push access to this repository can name a branch train/..., and that PR is then left out of this report while it has no verdict. The report is read-only, so nothing is approved or landed by it. The new --json field was not exercised against the live forge, only the scan with fixture rows.
+  created_at: 2026-12-11T09:30:44.940745503Z
+  modified_at: 2026-12-11T09:30:44.940745503Z
+  session_id: 01a26442726e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2627c-52eb-7d71-a32d-dfc3bc68ec61
   author: joe
