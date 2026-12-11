@@ -13,12 +13,12 @@ description: |-
   3. task3682_forge_call_tracks_launch_and_live_thread_scopes keeps its exact count of 5 and its stalled-log case stays green.
 
   Small: one function and one test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:38:46.046109860Z
-modified_at: 2026-12-11T08:40:02.738404878Z
+modified_at: 2026-12-11T08:47:57.649223094Z
 req_type: Bug
 tags:
 - area:forge
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-11T08:40:02.738404878Z
   session_id: 01a264151682
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26449-a4d1-7011-bfaa-83b50a9eaff1
+  author: aida-publication-done
+  content: Implementer push 5a00de322736 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T08:47:57.649222478Z
+  modified_at: 2026-12-11T08:47:57.649222478Z
+  session_id: 01a264151682
 history:
 - id: 01a26415-6ebe-7b90-ba1e-e444ed43e647
   author: aida-session-start
@@ -55,6 +61,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26449-a4d1-7011-bfaa-83a93aaa8dce
+  author: aida-publication-done
+  timestamp: 2026-12-11T08:47:57.649220453Z
+  session_id: 01a264151682
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
   branch: main
