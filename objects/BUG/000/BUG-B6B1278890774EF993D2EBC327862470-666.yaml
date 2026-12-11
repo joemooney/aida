@@ -13,12 +13,12 @@ description: |
   AC2. A definite answer (PR closed, head moved, CI red, permission refused) still ends the wait at once, as today. A transient failure never counts as green or as red.
   AC3. When the bounded time is over, the train stops as today: members retained, train PR left open.
   Tests with a fake forge and a fake clock. Merge decisions, admission and authority do not change.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T11:10:50.543657933Z
+modified_at: 2026-12-11T11:28:13.826124132Z
 req_type: Bug
 tags:
 - track:integration
@@ -41,6 +41,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a264dc-6002-77e2-82cd-cb497a788d91
+  author: aida-session-start
+  timestamp: 2026-12-11T11:28:13.826122028Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: aebea4b09057433be912db15720839847dd306b4
   branch: main
