@@ -16,12 +16,12 @@ description: |
   - AC1: Every production gh launch goes through ONE forge launch boundary that records attribution at launch, with explicit GitHub context. The TASK-3682 ratchet allowlist of raw gh spawn sites shrinks to EMPTY.
   - AC2: The generic process runner no longer infers gh identity from basename or environment; a non-gh command is never tagged, and a test covers it.
   - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-11T11:27:08.804317203Z
+modified_at: 2026-12-11T12:54:18.339821989Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -77,6 +77,11 @@ comments:
   created_at: 2026-12-11T11:27:08.804312548Z
   modified_at: 2026-12-11T11:27:08.804312548Z
   session_id: 01a264a6056e
+- id: 01a2652b-2de3-7100-a4c9-8933e60205f4
+  author: lane-recovery
+  content: Reference merge `0e653a07a9261e15dec2519ca5142eb119acc7af` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T12:54:18.339815089Z
+  modified_at: 2026-12-11T12:54:18.339815089Z
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
@@ -100,6 +105,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2652b-2de3-7100-a4c9-894f41cd10b0
+  author: lane-recovery
+  timestamp: 2026-12-11T12:54:18.339821872Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
   branch: main
