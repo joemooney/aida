@@ -22,12 +22,12 @@ description: |-
   AC4. The time from the merge lease to the merge, for a five-member train on the same host, is stated before and after.
 
   Follow-up to BUG-2584 and TASK-3107. It probably touches gate/ code: sketch first, supervised, clean review.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T07:16:03.642026817Z
+modified_at: 2026-12-11T07:30:22.910165172Z
 req_type: Bug
 tags:
 - area:train
@@ -125,6 +125,12 @@ comments:
   modified_at: 2026-12-11T07:16:03.642026817Z
   session_id: 01a263cd20e4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26402-9e3e-7a60-8e8d-d76f67d3fe36
+  author: aida-publication-done
+  content: Implementer push 80fa70402f24 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T07:30:22.910164308Z
+  modified_at: 2026-12-11T07:30:22.910164308Z
+  session_id: 01a263cd20e4
 history:
 - id: 01a26393-d805-7413-8b37-67144fbe4c36
   author: joe
@@ -151,6 +157,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26402-9e3e-7a60-8e8d-d75e8bf80804
+  author: aida-publication-done
+  timestamp: 2026-12-11T07:30:22.910161484Z
+  session_id: 01a263cd20e4
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
