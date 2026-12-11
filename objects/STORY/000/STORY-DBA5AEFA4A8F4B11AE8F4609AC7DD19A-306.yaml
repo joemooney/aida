@@ -1,5 +1,6 @@
 id: 01a26515-ccd8-78b3-907d-3db38218d7be
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-306
+agreed_id: STORY-3985
 title: 'Review PR-5761: [AI:claude] feat(queue): fold ownership can be switched on per project (Refs TASK-3870)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a264d0`) for branch `task-3870-s1b1c`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T12:31:08.378697159Z
   session_id: 01a264d049b0
+  changes: []
+- id: 01a26517-018b-7cf2-a83e-10dcd872144b
+  author: joe
+  timestamp: 2026-12-11T12:32:16.267339348Z
+  session_id: 01a2650b-7766-73e3-9efc-140190c39b51
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 221451c8fbec8c785ecaac86205555568c572a50
