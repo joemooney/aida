@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a26186-5c8e-7533-ba9c-dbcf21f34e2c
+  position: -2254000
+  added_by: role:implementer
+  note: 'PR-5763: one blocking finding'
+  added_at: 2026-12-11T12:44:24.684084767Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
   position: -2253000
   added_by: role:implementer
