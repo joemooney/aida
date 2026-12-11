@@ -3384,7 +3384,7 @@ fn resolve_nodes_conflict(repo: &Path, path: &str) -> Result<String> {
 fn resolve_schedule_ledger_conflict(repo: &Path, path: &str) -> Result<String> {
     let ours = git_show_stage(repo, 2, path)?;
     let theirs = git_show_stage(repo, 3, path)?;
-    let (winner, text) = pick_last_writer(ours.as_deref(), theirs.as_deref());
+    let (winner, text) = merge_schedule_ledgers(ours.as_deref(), theirs.as_deref());
     let abs = repo.join(path);
     if let Some(parent) = abs.parent() {
         std::fs::create_dir_all(parent).ok();
@@ -3437,6 +3437,79 @@ pub fn pick_last_writer(ours: Option<&str>, theirs: Option<&str>) -> (&'static s
             }
         }
     }
+}
+
+/// Cap on a schedule ledger's `failure_trips`; the CLI's writer shares it.
+// trace:TASK-4259 | ai:claude
+pub const SCHEDULE_MAX_FAILURE_TRIPS: usize = 20;
+
+/// [`pick_last_writer`] that keeps the loser's failure records: the union of
+/// both `failure_trips` and its due failure (with its own `due_since`) unless
+/// the winner ran since; a loser done after the winner became due clears it.
+// trace:TASK-4259 | ai:claude
+pub fn merge_schedule_ledgers(ours: Option<&str>, theirs: Option<&str>) -> (&'static str, String) {
+    use serde_yaml::Value;
+    let (winner, text) = pick_last_writer(ours, theirs);
+    let loser = if winner == "ours" { theirs } else { ours };
+    let parse = |s: Option<&str>| s.and_then(|s| serde_yaml::from_str::<Value>(s).ok());
+    let (Some(mut w), Some(l)) = (parse(Some(&text)), parse(loser)) else {
+        return (winner, text);
+    };
+    if !w.is_mapping() || !l.is_mapping() {
+        return (winner, text);
+    }
+    let field = |v: &Value, k: &str| v.get(k).filter(|x| !x.is_null()).cloned();
+    let at = |v: &Value, k: &str| {
+        let s = field(v, k)?;
+        let t = chrono::DateTime::parse_from_rfc3339(s.as_str()?).ok()?;
+        Some(t.with_timezone(&chrono::Utc))
+    };
+    // Set `keys` on `w` from `from`, removing those `from` lacks.
+    let take = |w: &mut Value, from: &Value, keys: &[&str]| {
+        let m = w.as_mapping_mut().expect("checked mapping");
+        for k in keys {
+            match field(from, k) {
+                Some(v) => m.insert(Value::from(*k), v),
+                None => m.remove(*k),
+            };
+        }
+    };
+    let original = w.clone();
+    const DUE: [&str; 3] = ["due_since", "due_reason", "due_failure"];
+    // Union by trip_id (the winner's entry stays), oldest first, newest kept.
+    let trips_of = |v: &Value| field(v, "failure_trips").and_then(|s| s.as_sequence().cloned());
+    let mut trips = trips_of(&w).unwrap_or_default();
+    for t in trips_of(&l).unwrap_or_default() {
+        let id = field(&t, "trip_id");
+        let dup = |x: &Value| x == &t || (id.is_some() && field(x, "trip_id") == id);
+        if !trips.iter().any(dup) {
+            trips.push(t);
+        }
+    }
+    if !trips.is_empty() {
+        trips.sort_by_key(|t| at(t, "at"));
+        trips.drain(..trips.len().saturating_sub(SCHEDULE_MAX_FAILURE_TRIPS));
+        w["failure_trips"] = Value::Sequence(trips);
+    }
+    let loser_done =
+        field(&l, "result") == Some(Value::from("done")) && field(&l, "due_since").is_none();
+    if let (Some(due), Some(ran), true) = (at(&w, "due_since"), at(&l, "last_run"), loser_done) {
+        if ran >= due {
+            take(&mut w, &Value::Null, &DUE);
+            take(&mut w, &l, &["last_run", "last_by", "result"]);
+        }
+    }
+    let loser_due = field(&l, "due_failure").and(at(&l, "due_since"));
+    if let (None, Some(since)) = (field(&w, "due_failure"), loser_due) {
+        if at(&w, "last_run").is_none_or(|ran| ran < since) {
+            take(&mut w, &l, &DUE);
+        }
+    }
+    if w == original {
+        return (winner, text);
+    }
+    let merged = serde_yaml::to_string(&w).unwrap_or(text);
+    (winner, merged)
 }
 
 /// Pull (merge) from remote.
@@ -11180,6 +11253,66 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         assert!(!is_schedule_ledger_path("objects/TASK/000/TASK-1.yaml"));
     }
 
+    /// Both merge orders, parsed: the result must not depend on which is ours.
+    fn merged_both_ways(a: &str, b: &str) -> [serde_yaml::Value; 2] {
+        [(a, b), (b, a)].map(|(o, t)| {
+            serde_yaml::from_str(&merge_schedule_ledgers(Some(o), Some(t)).1).unwrap()
+        })
+    }
+
+    // trace:TASK-4259 | ai:claude
+    #[test]
+    fn schedule_merge_unions_failure_trips_under_the_cap() {
+        let side = |run: u32, ids: std::ops::Range<u32>| {
+            let trip =
+                |i| format!("- {{trip_id: t{i}, status: {run}, at: 2026-09-18T10:{i:02}:00Z}}\n");
+            let head = format!("last_run: 2026-09-18T{run}:00:00Z\nfoo: kept\nfailure_trips:\n");
+            head + &ids.map(trip).collect::<String>()
+        };
+        let (a, b) = (side(23, 0..15), side(22, 10..25));
+        for m in merged_both_ways(&a, &b) {
+            let trips = m["failure_trips"].as_sequence().unwrap();
+            let ids = trips.iter().map(|t| t["trip_id"].as_str().unwrap());
+            assert!(ids.eq((5..25).map(|i| format!("t{i}"))), "{trips:?}");
+            assert_eq!(trips[5]["status"].as_u64(), Some(23), "the winner's t10");
+            assert_eq!(m["foo"].as_str(), Some("kept"));
+        }
+        let l = Some("- list\n");
+        assert_eq!(
+            merge_schedule_ledgers(l, Some(&a)),
+            pick_last_writer(l, Some(&a))
+        );
+    }
+
+    // trace:TASK-4259 | ai:claude
+    #[test]
+    fn schedule_merge_due_failure_travels_with_its_due_since_unless_done() {
+        let due = "due_since: 2026-09-18T10:00:00Z\ndue_reason: r\ndue_failure: {trip_id: t1}\n";
+        let idle = "last_run: 2026-09-18T09:00:00Z\ncold_boot_at: 2026-09-18T13:00:00Z\n";
+        for m in merged_both_ways(due, idle) {
+            assert_eq!(m["due_since"].as_str(), Some("2026-09-18T10:00:00Z"));
+            assert_eq!(m["due_reason"].as_str(), Some("r"));
+            assert_eq!(m["due_failure"]["trip_id"].as_str(), Some("t1"));
+            assert_eq!(m["cold_boot_at"].as_str(), Some("2026-09-18T13:00:00Z"));
+        }
+        // Done in one clone after the other's due_since: stays done (rule 4),
+        // also when the due side wins on a later cold boot (rule 4b).
+        let done = "last_run: 2026-09-18T11:00:00Z\nlast_by: {seat: b}\nresult: done\n";
+        let due_booted = format!("{due}cold_boot_at: 2026-09-18T12:00:00Z\n");
+        let both = [
+            merged_both_ways(due, done),
+            merged_both_ways(&due_booted, done),
+        ];
+        for m in both.concat() {
+            for k in ["due_since", "due_reason", "due_failure"] {
+                assert!(m.get(k).is_none(), "{k}: {m:?}");
+            }
+            assert_eq!(m["last_run"].as_str(), Some("2026-09-18T11:00:00Z"));
+            assert_eq!(m["last_by"]["seat"].as_str(), Some("b"));
+            assert_eq!(m["result"].as_str(), Some("done"));
+        }
+    }
+
     /// Two clones that both wrote `schedule/<job>.yaml` must auto-resolve on
     /// merge (last writer wins) instead of parking the store pull forever.
     // trace:STORY-1226 | ai:claude
@@ -11198,12 +11331,12 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         commit(&repo, "base").unwrap();
 
         git(&repo, &["checkout", "-b", "other-tip"]).unwrap();
-        write("job: session-reap\nlast_run: 2026-09-18T11:00:00Z\nresult: failed:2\n");
+        write("job: session-reap\nlast_run: 2026-09-18T11:00:00Z\nresult: failed:2\nfailure_trips: [{trip_id: t2, at: '2026-09-18T11:00:00Z', status: 2}]\n");
         add(&repo, &["schedule/session-reap.yaml"]).unwrap();
         commit(&repo, "other clone ran at 11:00").unwrap();
 
         git(&repo, &["checkout", "-"]).unwrap();
-        write("job: session-reap\nlast_run: 2026-09-18T10:00:00Z\nresult: ok\n");
+        write("job: session-reap\nlast_run: 2026-09-18T10:00:00Z\nresult: ok\nfailure_trips: [{trip_id: t1, at: '2026-09-18T10:00:00Z', status: 1}]\n");
         add(&repo, &["schedule/session-reap.yaml"]).unwrap();
         commit(&repo, "this clone ran at 10:00").unwrap();
 
@@ -11221,6 +11354,8 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         }
         let merged = std::fs::read_to_string(repo.join("schedule/session-reap.yaml")).unwrap();
         assert!(merged.contains("11:00:00Z"), "newer run wins: {merged}");
+        // trace:TASK-4259 | ai:claude — the losing clone's failure record survives.
+        assert!(merged.contains("t1") && merged.contains("t2"), "{merged}");
         assert!(!merge_in_progress(&repo));
     }
 
