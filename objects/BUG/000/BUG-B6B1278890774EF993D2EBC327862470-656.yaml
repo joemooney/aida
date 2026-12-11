@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-10T23:10:05.009336656Z
+modified_at: 2026-12-11T00:22:00.317710061Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -43,6 +43,13 @@ comments:
   created_at: 2026-12-10T23:10:05.009336656Z
   modified_at: 2026-12-10T23:10:05.009336656Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2627a-6e49-71d3-a517-492155f65796
+  author: joe
+  content: 'Advisor ruling 2026-12-10 17:22 MST: BUG-2929 goes to main as signed (brief 221bc1cc047f); hold lifted. Commit 73a1f4323ec on branch bench/candidate-v5 overlaps on the null-reason rule but is an experiment without a PR that also carries about 1300 other lines, and it still discards the whole answer on an unknown file status; the signed brief keeps the findings and marks the entry. The candidate branch is rebased on this afterwards. Its other ideas (status in any case, JSON inside prose, one retry of a rejected answer) are not part of BUG-2929 and need their own spec if wanted.'
+  created_at: 2026-12-11T00:22:00.317710061Z
+  modified_at: 2026-12-11T00:22:00.317710061Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26237-045e-7712-a1b6-a99ad4a1599a
