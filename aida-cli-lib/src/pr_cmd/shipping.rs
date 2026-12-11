@@ -103,6 +103,8 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
         body,
         draft: false,
     };
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(project_root, branch, &req.title);
     // STORY-080 AC2: verdicts recorded for the credited specs before this
     // PR existed bind to it, so the change answers for them.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
