@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T11:33:25.591014759Z
+modified_at: 2026-12-11T12:32:43.049875566Z
 req_type: Bug
 tags:
 - lanes
@@ -53,6 +53,34 @@ comments:
   modified_at: 2026-12-11T01:39:09.465019928Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26517-6a29-7713-967c-18d8b7b3cf39
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0 (PR 5763)
+
+    Acceptance evidence
+    - 1 brief leads, text once: [behavioral-test] bug_2918_brief_file_leads_over_a_later_ruling, ..._a_later_deferred_finding; brief.rs lead_with_pickup_briefs.
+    - 2 nothing else binding, newest comment and findings as dated background: same two tests; rework_direction.rs brief_file_background.
+    - 3 conflict first: [behavioral-test] bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing.
+    - 4 no brief, same prompt: same test, exact text for a ruling, a brief comment and neither.
+    - 5 agent gates: [manual-inspection] they launch on a PR scope, and brief_pickup requires no review target; the builder also ignores the flag under AIDA_AGENT_GATE_NAME. No new test covers a gate together with a brief.
+
+    Must-fail: brief_leads=false in the builder turns both leads_over tests red; restored exactly. Run before the Codex expansion moved to vendors/; builder and tests a and b unchanged since.
+
+    Probe findings and fixes
+    - Codex expands only a leading slash command, so a leading brief would have cost it the pickup workflow. Expanded first; test bug_2918_codex_keeps_the_pickup_workflow_below_the_brief.
+    - The vendor-literal guard rejected that code in brief.rs; moved to vendors/headless.rs (outside the brief's file list, +10 lines).
+    - Multiplicity: several mailbox briefs share one block, in path order. No test for more than one through the new builder path; bug_2699 covers delivery of two.
+
+    Residual risks
+    - A mailbox brief posted during lane setup still leads, but a ruling below keeps its binding label for that launch.
+    - 248 insertions, above the 180-line cap; about 140 are tests.
+    - task_1715 alias_answers_the_cross_cutting_gates_as_queue_work_does fails in this lane sandbox, also alone, and failed in three lane jobs of other seats on 2026-12-06. Not run on plain main here; CI decides.
+  created_at: 2026-12-11T12:32:43.049875566Z
+  modified_at: 2026-12-11T12:32:43.049875566Z
+  session_id: 01a264e0db9e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26201-2036-71e2-bcfd-c1fb338b1278
   author: joe
