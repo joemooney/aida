@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-10T22:22:55.685801779Z
+modified_at: 2026-12-11T01:18:42.353684905Z
 req_type: Story
 comments:
 - id: 01a2620d-6945-7a90-81c5-266b3a7e1497
@@ -26,6 +26,27 @@ comments:
   created_at: 2026-12-10T22:22:55.685801779Z
   modified_at: 2026-12-10T22:22:55.685801779Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262ae-57ca-76e1-b207-cc8cd7ccccf3
+  author: joe
+  content: |-
+    PRODUCT SCOPE 2026-12-10 18:25 MST (binding for the first PR once the advisor approves; it narrows the description).
+
+    1. Three profiles, chosen by `review_profile` in review-rules.toml (trusted base only) or `--profile`. They only set defaults of switches that exist on main today:
+       - balanced = exactly today's defaults: 8 files per batch, lookup on with at most 4 batches, no follow-up pass.
+       - fast = 12 files per batch, lookup with at most 2 batches, no follow-up pass.
+       - thorough = 4 files per batch, lookup with at most 8 batches, follow-up pass on.
+       The trial on bench/candidate-v5 changes balanced (6 files, 8 lookup batches, follow-up for high findings). That would change every review without anybody choosing it, so it is NOT part of this story. Changing the default is a separate decision after a measurement.
+    2. No profile turns on a second Finder. That needs a named agent and costs money, so it stays an explicit setting.
+    3. Order: command line, then the single switch in the trusted base, then the profile, then the built-in default. An unknown profile name is refused before any model is called.
+    4. The run record shows the profile and the values really used, also without a profile.
+    5. Not in this story: contract_pairing and challenger_severity_first (no such feature on main), `min_severity` (it hides findings; needs its own spec), and the switches lockfile_check and repo_path_check, which belong to the specs of those checks.
+    6. Tests: one row per profile; each order rule; unknown name refused; a profile in the PR's own working tree is ignored; without a profile the values equal today's.
+    7. The PR text gives one measured comparison of fast, balanced and thorough on the same cases (true and false findings, duration, tokens), without names of hosts, customers or employers. If fast or thorough does not do what its name says, change its numbers in the PR and say so.
+    Size: at most 300 changed lines. Title ends in (STORY-3861).
+  created_at: 2026-12-11T01:18:42.353684905Z
+  modified_at: 2026-12-11T01:18:42.353684905Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
