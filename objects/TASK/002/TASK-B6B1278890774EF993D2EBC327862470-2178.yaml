@@ -16,6 +16,17 @@ modified_at: 2026-12-11T07:40:06.528288797Z
 req_type: Task
 tags:
 - core-boundary
+relationships:
+- rel_type: Child
+  target_id: 01a263e1-9177-7413-ae73-762f0f1e27aa
+  created_at: 2026-12-11T07:41:29.784411185Z
+history:
+- id: 01a2640c-d9d3-7610-b32d-a8e355aded6b
+  author: joe
+  timestamp: 2026-12-11T07:41:33.523660314Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
