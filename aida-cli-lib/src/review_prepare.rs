@@ -16479,38 +16479,25 @@ pub fn label() -> &'static str {
     fn story3861_profiles_precedence_unknown_refusal_and_trusted_base() {
         let _lock = crate::test_env::run_path_isolated_test();
         let def = ProjectReviewRulesConfig::default();
+        let mk = |name: &str, effort: Option<&str>| ResolvedReviewProfile {
+            name: name.into(),
+            max_files_per_batch: 8,
+            pass0_lookup: true,
+            max_pass0_batches: 4,
+            follow_up_pass: false,
+            effort: effort.map(str::to_owned),
+        };
         assert_eq!(
             resolve_review_profile(None, false, &def).unwrap(),
-            ResolvedReviewProfile {
-                name: "balanced".into(),
-                max_files_per_batch: 8,
-                pass0_lookup: true,
-                max_pass0_batches: 4,
-                follow_up_pass: false,
-                effort: None,
-            }
+            mk("balanced", None)
         );
         assert_eq!(
             resolve_review_profile(Some("fast"), false, &def).unwrap(),
-            ResolvedReviewProfile {
-                name: "fast".into(),
-                max_files_per_batch: 8,
-                pass0_lookup: true,
-                max_pass0_batches: 4,
-                follow_up_pass: false,
-                effort: Some("medium".into()),
-            }
+            mk("fast", Some("medium"))
         );
         assert_eq!(
             resolve_review_profile(Some("thorough"), false, &def).unwrap(),
-            ResolvedReviewProfile {
-                name: "thorough".into(),
-                max_files_per_batch: 8,
-                pass0_lookup: true,
-                max_pass0_batches: 4,
-                follow_up_pass: false,
-                effort: Some("xhigh".into()),
-            }
+            mk("thorough", Some("xhigh"))
         );
         // Precedence: CLI > single trusted-base switch > profile > built-in default.
         let base_cfg: ProjectReviewRulesConfig = toml::from_str(
@@ -16531,40 +16518,22 @@ pub fn label() -> &'static str {
         let codex = review_vendor("codex").unwrap();
         let mut base_with_rules = TrustedBase::default();
         base_with_rules.rules = base_cfg;
+        let eff = |cli: Option<&str>, prof: Option<&str>, b: &TrustedBase| {
+            resolve_for_run_with_profile(Some(codex), &[], (cli, None), prof, b)
+                .unwrap()
+                .effort()
+                .map(str::to_owned)
+        };
         assert_eq!(
-            resolve_for_run_with_profile(
-                Some(codex),
-                &[],
-                (None, None),
-                Some("xhigh"),
-                &TrustedBase::default()
-            )
-            .unwrap()
-            .effort(),
+            eff(None, Some("xhigh"), &TrustedBase::default()).as_deref(),
             Some("xhigh")
         );
         assert_eq!(
-            resolve_for_run_with_profile(
-                Some(codex),
-                &[],
-                (None, None),
-                Some("medium"),
-                &base_with_rules
-            )
-            .unwrap()
-            .effort(),
+            eff(None, Some("medium"), &base_with_rules).as_deref(),
             Some("high")
         );
         assert_eq!(
-            resolve_for_run_with_profile(
-                Some(codex),
-                &[],
-                (Some("low"), None),
-                Some("xhigh"),
-                &base_with_rules
-            )
-            .unwrap()
-            .effort(),
+            eff(Some("low"), Some("xhigh"), &base_with_rules).as_deref(),
             Some("low")
         );
         // End-to-end: unknown profile refuses before calling runner; worktree profile is ignored.
