@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-11T11:47:31.122573383Z
+modified_at: 2026-12-11T13:25:35.896670043Z
 req_type: Story
 tags:
 - area:review-engine
@@ -36,6 +36,13 @@ comments:
   created_at: 2026-12-11T11:47:31.122573383Z
   modified_at: 2026-12-11T11:47:31.122573383Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26547-d4dc-7de0-b388-fb1962986b44
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-11 06:25 MST): agreed, repo_path_check ships switched off by default. Evidence: the section appeared in 1 of 13 paired cases, the one gained high finding was not a broken repo path, and both arms missed the stale path in the one exposed case. The PR text gives these counts.'
+  created_at: 2026-12-11T13:25:35.896670043Z
+  modified_at: 2026-12-11T13:25:35.896670043Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
