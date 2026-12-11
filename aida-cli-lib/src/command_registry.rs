@@ -181,6 +181,7 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::upgrade_cmd::UPGRADE,
     &crate::usage_cmd::USAGE,
     &crate::help::USER_GUIDE,
+    &crate::launch::vendor_run::VENDOR,
     &crate::verify_cmd::VERIFY,
     &crate::watch::WATCH,
     &crate::session_misc_cmd::WHOAMI,
