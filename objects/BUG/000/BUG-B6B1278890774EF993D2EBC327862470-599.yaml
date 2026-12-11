@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T09:49:04.656039238Z
+modified_at: 2026-12-11T10:50:42.823010303Z
 req_type: Bug
 tags:
 - lanes
@@ -27,6 +27,26 @@ comments:
   created_at: 2026-12-11T09:49:04.656039238Z
   modified_at: 2026-12-11T09:49:04.656039238Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264ba-07cc-71b2-8944-32090b1332a9
+  author: joe
+  content: |-
+    INTEGRATION seat 2026-12-11: measured and explained. The bug still exists; one test causes it.
+
+    Batch from the description on dell1, main 8f26506efb8, no sandbox, --test-threads=2: run 1 302 passed, 50 failed; run 2 305 passed, 47 failed. 47 tests fail in both runs, with "No such file or directory".
+
+    Cause: story_2254_bg_launch_status_and_recover_launch_cli (tests/story_2254_codex_bg_supervisor_tests.rs, line 922) says "if !run_path_isolated_test() { return; }". That function returns true in the PARENT, so the isolated child tests nothing and the body runs in the shared process. It changes the working directory to its temp folder, which is then deleted; every later test that needs a working directory fails. Found by following /proc/PID/cwd during a run with one thread.
+
+    Proof: with that test skipped, 351 passed, 0 failed, twice. With only the "!" removed, 352 passed, 0 failed.
+
+    CI does not see it, because nextest starts each test in its own process. The source check no_unisolated_set_current_dir_in_test_code accepts the inverted form.
+
+    Not explained by this: three tests failed only in run 1 (story_2254_bg_until_exit_signals_group_before_reaping_leader and two task_2712_bg_lane_...). They do not depend on the working directory.
+
+    Brief: .aida/tmp/brief-BUG-2842.md, sha256 2aa5f3d2065a, tests and test support only, at most 80 changed lines. It removes the "!" and makes the source check report the inverted form. That replaces AC3 (a CI job for the batch).
+  created_at: 2026-12-11T10:50:42.823010303Z
+  modified_at: 2026-12-11T10:50:42.823010303Z
+  session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
   harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
