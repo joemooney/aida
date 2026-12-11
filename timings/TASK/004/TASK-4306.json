@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4306",
+  "publishes": [
+    {
+      "at": "2026-12-11T22:57:26.191159977Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T21:31:41.757293754Z",
+      "spec": "TASK-4306",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes for PR #5259 at original head 2f9f1bc4100e2e03a76a5a9835f1d6c093cf780d. Reviewed the complete landed diff on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 (landed tree 41ee99da51c02ebad02c6a03d869b913a8b0324a). The PR completes the S2a task and references BUG-2633 for the parent work.\n\nTASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by the two credential_mode unit tests for TOML values, defaults and typed errors, plus source inspection showing no launch use. The later 48-hour warn period and operator approval are outside S2a.\nTASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The 54-cell unit-test matrix covers role, vehicle and mode selection and the four named masks. The returned credential posture misses three in-scope routes, and the matrix leaves part of the advertised output unchecked.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by the full landed diff. The production change consists of the pure policy module and its declaration. All added tests are unit tests. Launch wiring and the brief template are outside the change.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — verified by git diff --numstat on the pinned landed tree and the merge-base diff. Each shows 282 added lines across two files.\n\nFindings: inherited GitLab token, GitHub CLI config directory override, configured Git askpass, and incomplete mutation coverage for the returned policy.\n\nCalibration: pinned main has no S2a policy and already has ambient credentials. The three credential omissions are gaps in the slice's claimed pure return value. The matrix gap concerns new policy assertions. None of these findings depends on changes in the six intervening base commits. Production launch still has no policy caller. For the advisor's BUG-2633 follow-up scope, AIDA also reads GitLab's on-disk glab-cli/config.yml and that additional mask is outside S2a's four explicitly named paths.\n\nEvidence: GitHub FAST gates, FAST compile, required Build and merge-hold status succeeded at the exact head. FAST skipped the full shards. The implementer reports three focused unit tests passed. Review used source inspection and existing evidence.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:54:53.834691610Z",
+      "spec": "TASK-4306",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T00:39:23.380900652Z",
+      "spec": "TASK-4306",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 requests changes for PR #5259 at original head ab68cf71377d56879987fab38652b9eee268e94f. Reviewed the complete pinned landed diff on main ae2b31117d90c6a8c8dd055603d0dca5f8dae850, landed tree fdc4e340bd8a81e6abdc2e8dc07bfbabb8661c03, and attributed both files to the PR using the merge-base diff. The head is seven commits behind. Neither finding depends on changes that landed on main after the fork.\nTASK-4306 is the completing S2a task. The commits reference BUG-2633 without claiming parent completion.\nTASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by the parser unit tests for all three accepted values, absent table/key defaulting and typed errors. The host-only rollout condition is deferred by the criterion.\nTASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The literal 54-case policy matrix verifies role and mode scoping, the four masks, the gh config directive and additive Git overrides, but omits two documented GitLab token aliases from both the policy and the expected removals. See finding 1.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by inspection of both files in the pinned diff. The only change outside the policy and its inline unit tests is module registration. Launch wiring and brief changes are deferred to their named slices.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — verified by the pinned landed and merge-base numstats, each 294 + 4 additions and zero deletions. The rework itself changes 96 lines in the policy file against the prior head reported in the spec comments, under the advisor’s 110-line cap.\nRound 1 rework adds GITLAB_TOKEN, the empty launch-owned GH_CONFIG_DIR directive, an additive core.askPass reset, and independent literal assertions. The exact reviewed and landed policy blob matches the implementer-reported blob with three passing targeted unit tests. The reviewer used source and existing evidence. Exact-head GitHub FAST source gates passed and FAST compile was pending at review time.\nParent-scope follow-up for the advisor and wiring slices: verify that GitLab CLI stored credentials are inaccessible, including its per-user config and custom config directory (https://docs.gitlab.com/cli/configuration/). The S2a criterion names four masks and this patch adds no runtime exposure relative to pinned main.\nThe reviewer claim command was refused by the read-only filesystem. Verdict handoff uses the launch-bound draft.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:45:22.375937255Z",
+      "spec": "TASK-4306",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3 request changes for PR #5259 at 50ebedf2ea826dad58c1a7155adfac76f2c7b2dd. Reviewed the entire landed diff on pinned main d59399faf948dd8e95a47774b80d59eeccf56f05 (landed tree 73095d7141679b01f393367830ad11fd0cae5617). The checkout is ten commits behind the pinned base; neither blocking finding depends on a base change. The diff matches the supplied evidence byte-for-byte and git diff --check passed.\n\nTASK-4306 (completing S2a) — FAIL\nTASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by source inspection of the two criterion-traced credential_mode_* unit tests. They cover the three accepted values, absent table/key defaulting to ambient, and typed errors for malformed values. Enabling host-only and the 48-hour rollout condition are outside S2a.\nTASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The criterion-traced role × vehicle × mode matrix independently checks 54 literal policy expectations and covers the named masks, token/prompt removals, overrides and empty ambient result. The matrix and policy both omit the GitLab CI job-token case described below.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by inspecting both files in the pinned landed diff and searching production call sites. The new code is a pure policy module and unit tests, with module registration as the only other change. The parser and posture have no production callers, and templates are untouched.\nTASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — unverified. The landed diff and original merge-base diff each add 322 lines against the 300-line maximum.\n\nPrevious head ab68cf71377d56879987fab38652b9eee268e94f: line cap failure no (298 changed lines); GitLab job-token omission yes (CI_JOB_TOKEN absent from its scoped removals).\nThe supplied untraced list repeated four IDs. The two behavioral criteria now carry criterion-qualified unit-test traces. The scope and size criteria have direct inspection evidence, with the missing evidence-type declarations retained as a deferred finding.\n\nBUG-2633 (Refs, parent acceptance outside S2a)\nAC1 — not-applicable-because S2a defines policy and defers push refusal and owner diagnostics to the enforcement slices.\nAC2 — not-applicable-because S2a defines policy and defers enforcement of PR edit ownership.\nAC3 — not-applicable-because the change does not cover rework brief routing.\nAC4 — not-applicable-because the parent integration scenarios belong to enforcement and rework brief changes.\n\nS2c/S2d wiring handoff to the advisor: verify glab config isolation against system and repository-local config as well as relocated XDG paths. GitLab documents a system-config fallback when a user config file is absent and a separate repository-local config path. https://docs.gitlab.com/cli/config/path/ This requires wiring evidence and adds no runtime regression in this policy-only diff.\n\nExact-head FAST gates passed and FAST compilation was still running at the last check. The PR reports three passing focused unit tests. Reviewer verification used source and existing evidence without running local builds or tests.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T20:55:07.301554311Z",
+      "spec": "TASK-4306",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5807,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b88ca15ebd702e19f1c8ce000101a381acda3d3c"
+      }
+    },
+    {
+      "ts": "2026-12-11T22:54:50.624682017Z",
+      "spec": "TASK-4306",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5807
+      }
+    },
+    {
+      "ts": "2026-12-11T22:57:25.847114887Z",
+      "spec": "TASK-4306",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1750da0a1c1479c71ec1c4eec925e940c33a626a",
+        "pr": 5807,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
