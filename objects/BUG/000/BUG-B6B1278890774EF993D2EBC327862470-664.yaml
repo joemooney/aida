@@ -24,11 +24,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-11T05:48:40.135339831Z
+modified_at: 2026-12-11T05:52:22.625612183Z
 req_type: Bug
 tags:
 - coordination
 - ps
+comments:
+- id: 01a263a8-e53c-7d11-8a03-0b71585d06bf
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 23:16 MST): APPROVED for slice 1 only (AC1 to AC5), medium, main track, after PR 5728 is on main and behind the queue that stands now. Display only: no liveness rule, claim, lease or reclaim decision changes.
+    AC6 is TAKEN OUT of this spec, which completes with slice 1. Reason: BUG-1765 decided on purpose that session claims are not refreshed, and a refresh costs store pushes from every lane. With honest wording the operator knows what they need. File it again only if somebody acted wrongly on the new display.
+    BINDING: the age is always shown ('no sign of life for 3 d'), in the human, agent and JSON output, so that a claim which is really abandoned still stands out. These rows are sorted by age, oldest last, and the command that lists all of them is named. Use no word that claims the session is dead or alive. Normal review.
+  created_at: 2026-12-11T05:52:22.625612183Z
+  modified_at: 2026-12-11T05:52:22.625612183Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
   branch: main
