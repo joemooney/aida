@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3574",
+  "publishes": [
+    {
+      "at": "2026-12-11T16:54:02.054055214Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T07:47:41.769189025Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5013,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d6be6e7d53c40c965b78c4fe7adc3fc515c8d716"
+      }
+    },
+    {
+      "ts": "2026-12-01T07:47:46.818016200Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review. The generated worksheet links one spec and has no inline Acceptance section. The approval and strict-review comments supply the criteria below.\n\nAC1 — A collision-suffixed admin name maps through Git's admin path to the correct live lease after pruning: verified by cargo test --profile dev -p aida-cli-lib --lib -- agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path, passed in the exact-head FAST CI ratchet job. The test uses two linked worktrees with basename lane and checks the lane1 lease.\nAC2 — A truly dead owner still returns Dead: verified by the same hosted test, which removes the matching lease and asserts Dead while leaving the other lane lease live.\nAC3 — GC deletion routines, age checks and lock checks stay unchanged: verified by the complete pinned landing diff and inspection of the existing admission and removal paths.\nAC4 — Other liveness judgments are preserved: unverified. Source inspection shows a previously protected live owner can now be judged Dead when the forward pointer is unavailable (finding 1).\n\nReviewed the full protected-base-to-landed-tree diff, including all six changed files. The head is one commit behind the pinned protected base. The finding applies to both the PR head and the pinned landing tree. FAST CI passed at the original head, including the focused ratchet regression. No local tests or builds ran.",
+        "recovery_hint": "address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T07:49:53.746956694Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T08:56:34.789088741Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5013,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "02831d978507d71fd61fdd494a48b7965459ca13"
+      }
+    },
+    {
+      "ts": "2026-12-01T08:58:37.096043215Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3574 strict review. PASS: the regression maps the collision-suffixed lane1 admin path to a live lease and confirms Dead with only a resolved nonmatching linked-worktree lease. PASS: the new reap-mode fixture retains the marker for a live lease with a missing pointer. The marker deletion mechanics are unchanged. FAIL: the broader requirement to retain the marker on unresolved liveness still fails for nested live checkouts with a missing pointer and for live leases with malformed pointers. Both findings apply on the pinned landed tree and are independent of the extra protected-base commit. The ratchet entry survives that commit. Exact-head FAST source gates, compile and aggregate Build passed, and merge-hold-gate was pending. No local tests were run under reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T10:06:21.568885954Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5013,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "075f8fdc509ea589a9b71ab2d2983c8efc58fefe"
+      }
+    },
+    {
+      "ts": "2026-12-01T10:06:36.242087385Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review: FAIL against the round-three requirement to obtain positive ownership evidence before reaping. The collision-suffixed lease and resolved dead-owner cases are covered, and the new regression covers the reported missing-pointer and NUL cases. Two remaining paths can still mark a possibly live owner Dead and admit its nonce-era marker for deletion. The deletion routine itself is unchanged. Reviewed the pinned main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee to landed tree 76dc42845c95ffcb57a134a0d5924f0c0b4086ba diff. CI fast gates passed and FAST compile was pending at review time. Source review only, with no local build or test execution.",
+        "recovery_hint": "address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:40:51.720575707Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5013,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4d5b271df694e8ba4647b8eed1902f7c9ccfac0b"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:41:04.501527008Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3574 — FAIL. Reviewed the complete six-file landed diff against protected main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The original head has the pinned landed tree be5c439928bd93f336c82e2b72c87a9a20477f99. The generated worksheet has no inline Acceptance section. The criteria below come from the recorded approval and advisor rulings.\n\n1. Collision-suffixed lane1 maps to its live lease — verified by source inspection of the real Git fixture and its Live assertions, with prior implementer execution reported for cargo test -p aida-cli-lib agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path.\n2. A resolved owner with no matching live holder is Dead — verified by the same fixture's Dead assertion after removal of the matching lease while the other lane's lease remains.\n3. A pruned owner with a missing checkout pointer and a live lease retains its marker — verified by the reap-mode missing-pointer assertion and the Unknown early return when the admin backlink is absent.\n4. A pruned owner with a malformed checkout pointer and a live lease retains its marker — verified by the reap-mode NUL fixture for the specified pruned case, where the missing admin itself forces Unknown. General validation of unresolved mapping is covered separately below.\n5. A live process in or below the nested checkout keeps the marker when the middle checkout's pointer and admin are gone — verified by the reap-mode nested process and third-checkout process assertions. The third-checkout lease case also holds the marker.\n6. An empty-HEAD non-admin target with a live lease keeps a pruned marker — verified by the reap-mode fixture for the specified pruned case. The pre-prune judge assertion also checks a target outside worktrees and a real admin whose backlink names the wrong checkout.\n7. An unresolved mapping can never yield Dead and no checkout may borrow resolution across levels — unverified. The absolute backlink path bypasses Git mapping verification and can yield Dead for an unresolved owner. See finding 1.\n8. Only a real Git worktree admin under the common Git directory with a reciprocal backlink counts as resolved evidence — unverified. The absolute backlink path skips the proof, and the new validator can accept a directory with an empty HEAD and self-described common directory. See findings 1 and 2.\n9. Deletion mechanisms and scoped admission rules stay unchanged — verified by inspection of the pinned diff and the unchanged age, stale-identity and lifecycle-lock checks in aida-core/src/mailbox_lifecycle/leftovers.rs and mod.rs.\n10. Standalone-checkout over-retention — not-applicable-because the advisor explicitly deferred F3 on TASK-3574.\n\nExact-head GitHub FAST compile, FAST gates and Ubuntu aggregate passed. The merge-hold gate was pending at review time. Focused test evidence comes from source and the recorded implementer run. No local test or build was run. The final-round advisor ruling calls for leaving PR #5013 open and escalating to Joe if a blocker remains.",
+        "recovery_hint": "address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:08:43.799449836Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3574",
+        "branch": "origin/task-73022632d35647cca3858b18ac0723e3-065",
+        "first_seen": "2026-12-06T18:08:43.799394145+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-11T15:45:48.877596881Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5781,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ce06e086596efdff35c1f38b46d5014ee8ee7775"
+      }
+    },
+    {
+      "ts": "2026-12-11T16:51:53.931355677Z",
+      "spec": "TASK-3574",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5781
+      }
+    },
+    {
+      "ts": "2026-12-11T16:54:01.750048252Z",
+      "spec": "TASK-3574",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "61226fa0180bb8ed7675f6a08589ace740fa3a1a",
+        "pr": 5781,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
