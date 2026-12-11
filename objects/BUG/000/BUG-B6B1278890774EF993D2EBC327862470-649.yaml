@@ -10,12 +10,12 @@ description: |-
   - AC1: local mail files and delivery records are written with an explicit mode that is never group- or world-writable, whatever the umask of the sender; directories that AIDA creates for them are never world-writable. write_atomic_mode (fs_atomic.rs) exists for this. Test with umask 000 in a child process: the mail is readable and can be acknowledged.
   - AC2: when a file is refused because of its owner or mode, the partial notice names the file, the reason and the command that corrects it.
   - AC3: the reader's check itself does not become weaker.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T02:12:35.157571373Z
+modified_at: 2026-12-11T02:53:05.307196329Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -153,6 +153,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26304-bf9b-7ed2-bf1e-59d56edcb427
+  author: aida-session-start
+  timestamp: 2026-12-11T02:53:05.307193603Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
