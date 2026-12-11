@@ -15,12 +15,12 @@ description: |-
   - AC5: the receipt is a per-attempt sidecar beside the log (bounded, pruned with the logs), never in the shared state file (the 2 MiB budget is untouched). A malformed or unreadable sidecar NEVER aborts `review watch status`; it is reported and skipped.
   - AC6: redaction covers opaque values in `key = VALUE` and `key: VALUE` shapes (secret/token/password/api_key and similar), Bearer tokens, known token prefixes, and keyword context that spans lines. The receipt and its status output never contain a secret. Tests seed each shape.
   - AC7: a live-path test through the real CLI producer (not a shell fixture) and the dispatcher: a long refusal with recovery lines, a dual failure, a token, and a malformed sidecar.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:41:20.984482904Z
-modified_at: 2026-12-11T03:17:59.820394211Z
+modified_at: 2026-12-11T03:27:21.624555200Z
 req_type: Story
 relationships:
 - rel_type:
@@ -84,6 +84,12 @@ comments:
   modified_at: 2026-12-11T03:17:59.820394211Z
   session_id: 01a262ead3a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26324-2018-7840-b44f-93837830ecca
+  author: aida-publication-done
+  content: Implementer push bec6854ac37a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T03:27:21.624554547Z
+  modified_at: 2026-12-11T03:27:21.624554547Z
+  session_id: 01a262ead3a1
 history:
 - id: 01a22d56-20e4-7831-b63d-50f7a17ac3b1
   author: joe
@@ -113,6 +119,14 @@ history:
   session_id: 01a262ead3a1
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26324-2018-7840-b44f-937386056f00
+  author: aida-publication-done
+  timestamp: 2026-12-11T03:27:21.624551271Z
+  session_id: 01a262ead3a1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: f064c805bfa6cd29826f55543a495304cede0150
