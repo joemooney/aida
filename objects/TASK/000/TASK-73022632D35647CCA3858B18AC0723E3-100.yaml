@@ -3,12 +3,12 @@ spec_id: TASK-73022632d35647cca3858b18ac0723e3-100
 agreed_id: TASK-4259
 title: Preserve pending scheduled route mail across diverged store clones
 description: TASK-4017 preserves pending and sent entries during scheduler batch reapplication. The generic schedule ledger Git conflict resolver in aida-core/src/git_ops.rs still takes the whole newer YAML file. If independently ticking store clones diverge while a delivery is pending, a generic merge can discard that entry, leaving no retry after the event log rotates. This is a source-inspection finding outside the single-scheduler restart regression. Add a merge regression with distinct pending IDs plus a shared ID whose sent marker must win.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-11T20:27:44.204028560Z
+modified_at: 2026-12-11T21:45:06.313797050Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -207,6 +207,20 @@ history:
   timestamp: 2026-12-11T20:27:32.310180818Z
   session_id: 01a266a0a4ca
   changes: []
+- id: 01a26711-23ed-7092-86a6-b7868fb8ec47
+  author: aida-auto-bump
+  timestamp: 2026-12-11T21:45:06.285318199Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26711-2409-7f62-85b4-23c0da7b4746
+  timestamp: 2026-12-11T21:45:06.313792020Z
+  agent: aida
+  commit_sha: c6271c6b9d56c52ec8a721691ff665714a81dc97
+  summary: 'TASK-4259 (completing; scope per ADVISOR RULING 2026-12-10 14:40 MST plus signed brief rule 4b; the pending_mail text was moved to the STORY-3321 re-slice, so it is not applicable here). The review used the merge-base diff 7753b68..73679a3; the head is 3 commits behind main, and no finding depends on the newer base. Rule 1/d, winner fields and unknown fields kept, and the winner''s text returned byte for byte when nothing changed: verified by git_ops.rs merge_schedule_ledgers (w == original early return) and the test schedule_merge_unions_failure_trips_under_the_cap (foo: kept). Rule 2/a, failure_trips union by trip_id with the winner kept on a duplicate, sorted by at, newest 20 kept, constant shared as SCHEDULE_MAX_FAILURE_TRIPS and re-exported as schedule_ledger.rs MAX_FAILURE_TRIPS: verified by the same test (t5..t24, winner''s t10 status 23, both orders); the field names trip_id and at match FailureTrip in schedule_ledger.rs:72. Rule 3/b, the loser''s due_failure travels with its own due_since and due_reason, and only with a parseable due_since: verified by schedule_merge_due_failure_travels_with_its_due_since_unless_done (first loop, both orders). Rule 4/c, done stays done when the winner''s last_run is at or after the loser''s due_since: verified by the same test (due vs done, both orders). Rule 4b/c2, the due winner (later cold_boot_at) against a loser done after its due_since gives not due, with the loser''s last_run, last_by and result: verified by the same test (due_booted vs done, both orders). The extra guard that the loser has no due_since is conservative and keeps a re-due job due. Rule 5, a non-mapping or missing side gives plain pick_last_writer: verified by the assert_eq with ''- list''. Test e, a real two-branch store merge through merge_union_auto and resolve_schedule_ledger_conflict keeps t1 and t2: verified by the extended merge_union_auto_resolves_schedule_ledger_last_writer_wins. Adversarial pass: rules 4b and 3 cannot both fire, because loser_done requires no loser due_since. Null values count as absent. A trip without an at sorts oldest. The tie rule is unchanged. A winner that is due for a non-failure reason and has no due_failure takes the loser''s due group as one unit, as the brief''s rule 3 says; the job stays due. Off-machinery: no gate, authority or seat code. The title and the single commit subject end with the completing (TASK-4259), as the brief requires ("This PR completes the spec"); the spec status is in-progress. Size is about 147 lines. CI pending at review time: fast compile and fast gates are running, and merge-hold-gate passes. No findings.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
@@ -214,3 +228,7 @@ filed_at:
   vendor: codex
   session: 01a232b564ab
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T21:45:06.285311124Z
+  completion_sha: c6271c6b9d56c52ec8a721691ff665714a81dc97
