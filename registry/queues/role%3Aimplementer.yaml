@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
+  position: -2258000
+  added_by: role:implementer
+  added_at: 2026-12-11T14:54:31.645168767Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a1e2af-f815-7de0-bd34-966123575f50
   position: -2257000
   added_by: role:implementer
@@ -127,13 +133,6 @@
   added_by: role:implementer
   note: 'deferred: disk below floor at 2026-12-10T18:23:08Z'
   added_at: 2026-12-10T17:30:17.655636418Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1dd03-a80b-7f20-84e8-0a329e647918
-  position: -2216000
-  added_by: role:implementer
-  note: 'advisor 05:40 ruling: one fix round on #5642 (brief 20f0286a4f5a)'
-  added_at: 2026-12-10T12:38:19.906001446Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a25c59-6b5f-7092-8dbc-28981b5fbd51
