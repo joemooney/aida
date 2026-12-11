@@ -16,8 +16,18 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
-modified_at: 2026-12-10T23:25:42.556801252Z
+modified_at: 2026-12-11T04:48:04.045862562Z
 req_type: Bug
+comments:
+- id: 01a2636e-048e-7fd3-b360-f298190a3ff0
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 21:52 MST): APPROVED, integration track, slot 4. brief-BUG-2930.md is SIGNED at sha256 6343f7a5af5b.
+    AC1 is narrowed: a run bound after the fault settles it when the rotation_role is the same AND that role is advisor or product. Reason: there is one advisor seat and one product seat, so the new run replaces the stopped one. Implementer and reviewer seats run side by side; a new one says nothing about another one that stopped, and that alert must stay. The same label settles a fault for every role, as today. Normal independent review.
+  created_at: 2026-12-11T04:48:04.045862562Z
+  modified_at: 2026-12-11T04:48:04.045862562Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: d3fafb78acbf388ce0e9179b5d7d6a8feeb5ed14
   branch: main
