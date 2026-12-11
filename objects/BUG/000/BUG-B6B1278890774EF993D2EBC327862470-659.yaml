@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T04:09:28.596795347Z
+modified_at: 2026-12-11T04:09:53.833758756Z
 req_type: Bug
 tags:
 - area:lanes
@@ -69,6 +69,12 @@ comments:
   content: Implementer push 18fcb0c31328 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T04:09:28.596792569Z
   modified_at: 2026-12-11T04:09:28.596792569Z
+  session_id: 01a262f26369
+- id: 01a2634b-11a9-7e10-9c04-6e15f92ca6d3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2932-private-launch-tmp` at head `18fcb0c313283f7a139e5e5e3c9ba142db3f95d2`.'
+  created_at: 2026-12-11T04:09:53.833754713Z
+  modified_at: 2026-12-11T04:09:53.833754713Z
   session_id: 01a262f26369
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
