@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-11T05:18:39.347762595Z
+modified_at: 2026-12-11T05:21:44.265013231Z
 req_type: Task
 comments:
 - id: 01a2638a-05bf-7e12-937c-b2bdca5f6009
@@ -53,6 +53,22 @@ comments:
   created_at: 2026-12-11T05:18:39.347762595Z
   modified_at: 2026-12-11T05:18:39.347762595Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2638c-d8aa-73d3-bf49-352ccbb48fad
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 22:30 MST): SKETCH SIGNED, as ONE deletion PR. I checked on main 44b2348cabc that only lib.rs, review_cmd.rs and review_cmd_args.rs name review_ui, so nothing has to be moved first. The size of a pure deletion is accepted; the stub, the tip and their tests stay under 100 added lines.
+    (a) One PR: yes, for the reason given (a split leaves unused code that CI refuses).
+    (b) No S1. A notice now would send public users to a program that they cannot get. Tip, stub and deletion come together.
+    PRECONDITIONS, all three before the lane starts; the spec stays Draft until then:
+    1. The AI rebuttal (PR 5704, PR 5716) is in the separate program, or Joe gives it up.
+    2. Joe has answered how public users get the Workbench. If the answer is 'not yet', the deletion waits, or Joe says explicitly that public users lose the feature for now.
+    3. No open PR that changes review_prepare.rs, review_hub.rs, review_work_items.rs or review_line_comments.rs. The review engine PRs (BUG-2931, STORY-3758, STORY-3934 and the following) go first; the deletion is made fresh on the main of that day.
+    BINDING: `aida review ui --help` shows the same pointer. No allow(dead_code). The list of moved and deleted tests is in the PR text. A deleted test that covers a kept function is a blocking finding. Supervised, clean review by a fresh Claude.
+    PR 5716: closed unmerged with the branch kept after agy-implementer-01 has confirmed the move.
+  created_at: 2026-12-11T05:21:44.265013231Z
+  modified_at: 2026-12-11T05:21:44.265013231Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
