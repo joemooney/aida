@@ -4,11 +4,14 @@
 //! a malformed option, any backslash-spelled layer, or a failed link or bind proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
+use anyhow::Context;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::ffi::{CString, OsString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
 /// Longest `..` walk before the proof gives up (and retains).
@@ -367,10 +370,125 @@ pub(super) fn retains(
     })
 }
 
+/// Proves, from fresh snapshots of every mountinfo under `proc_root`, that no
+/// mounted overlay layer overlaps `candidate`; any doubt is an error (retain).
+/// `skipped` are our own processes, though `/proc` may show them as root's.
+// trace:TASK-3793 | ai:claude
+pub(super) fn prove_disjoint(
+    proc_root: &Path,
+    candidate: &Path,
+    skipped: &[(u32, String)],
+) -> anyhow::Result<()> {
+    let parse = |raw: &[u8], from: &Path| {
+        let rows = super::parse_mountinfo(raw).with_context(|| from.display().to_string())?;
+        let listed = rows.iter().all(|m| m.id.is_some());
+        anyhow::ensure!(listed, "a mount without an ID in {}", from.display());
+        Ok(rows)
+    };
+    let ids = |rows: &[MountEntry]| rows.iter().map(|m| m.id).collect::<BTreeSet<_>>();
+    // SAFETY: geteuid has no preconditions.
+    let uid = unsafe { libc::geteuid() };
+    let foreign = |p: &Path| {
+        std::fs::symlink_metadata(p).is_ok_and(|m| m.uid() != uid)
+            && !skipped.iter().any(|(pid, _)| p.ends_with(pid.to_string()))
+    };
+    let own = proc_root.join("self/mountinfo");
+    let raw = std::fs::read(&own).with_context(|| own.display().to_string())?;
+    let ours = parse(&raw, &own)?;
+    prove_rows(candidate, &ours, 0, None, &[&own])?;
+    let our_ids = ids(&ours);
+    // One proof per mount-ID set. Equal IDs on unequal rows (an ID recycled
+    // between two reads) are proven apart.
+    let mut seen = vec![ours];
+    for entry in std::fs::read_dir(proc_root)? {
+        let (name, process) = entry.map(|e| (e.file_name(), e.path()))?;
+        if !name.as_bytes().iter().all(u8::is_ascii_digit) {
+            continue;
+        }
+        let info = super::test_proc::mountinfo_of(&process);
+        // The same processes as `check_overlay_mounts` skips: gone, without a
+        // mount namespace, or another user's and unreadable.
+        let bytes = match std::fs::read(&info).map_err(|e| (e.raw_os_error(), e)) {
+            Err((Some(libc::ENOENT | libc::EINVAL | libc::ESRCH), _)) => continue,
+            Err((Some(libc::EACCES), _)) if foreign(&process) => continue,
+            read => read
+                .map_err(|(_, e)| e)
+                .with_context(|| format!("opening {}", info.display()))?,
+        };
+        let theirs = parse(&bytes, &info)?;
+        if seen.contains(&theirs) {
+            continue;
+        }
+        // A set without an overlay names no layer: its root is not needed.
+        if theirs.iter().any(|m| m.fs == b"overlay") {
+            let root = (ids(&theirs) != our_ids).then(|| process.join("root"));
+            let mut both = parse(&raw, &own)?;
+            let first = both.len();
+            both.extend(parse(&bytes, &info)?);
+            prove_rows(candidate, &both, first, root.as_deref(), &[&own, &info])?;
+        }
+        seen.push(theirs);
+    }
+    Ok(())
+}
+
+/// Proves `candidate` disjoint from every overlay in `rows[first..]`, with the
+/// mount IDs it used unchanged in `sources` afterwards.
+// trace:TASK-3793 | ai:claude
+fn prove_rows(
+    candidate: &Path,
+    rows: &[MountEntry],
+    first: usize,
+    process_root: Option<&Path>,
+    sources: &[&Path],
+) -> anyhow::Result<()> {
+    let (by, used) = (by_id(rows), RefCell::new(BTreeSet::new()));
+    let roots = |id, dev| {
+        used.borrow_mut().insert(id);
+        by(id, dev)
+    };
+    let from = sources.last().map(|s| s.display().to_string());
+    let from = from.unwrap_or_default();
+    let chain = candidate_chain(candidate, &roots).context("its own path is unproven")?;
+    for mount in &rows[first..] {
+        anyhow::ensure!(
+            !retains(mount, &chain, process_root, &roots),
+            "the overlay at {:?} in {from} overlaps it or cannot be checked",
+            mount.mountpoint
+        );
+    }
+    #[cfg(test)]
+    if let Some(change) = BEFORE_REREAD.take() {
+        change();
+    }
+    let used = used.into_inner();
+    anyhow::ensure!(
+        !used.is_empty() && unchanged(&used, rows, sources),
+        "the mounts in {from} changed during the check"
+    );
+    Ok(())
+}
+
+#[cfg(test)] // the seam that changes a mountinfo between a proof and its re-read
+thread_local!(pub(super) static BEFORE_REREAD: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) });
+
+/// Mountinfo rows, each with root `/`, for the mounts on the way to `path`.
+#[cfg(test)]
+pub(super) fn fixture_rows(path: &Path) -> String {
+    let (mut rows, mut last) = (String::new(), None);
+    for dir in path.ancestors().collect::<Vec<_>>().into_iter().rev() {
+        let (Ident(dev, _), id, _) = stat(&open_path(libc::AT_FDCWD, dir, 0).unwrap()).unwrap();
+        if last.replace(id) != Some(id) {
+            let (major, minor, at) = (libc::major(dev), libc::minor(dev), dir.display());
+            rows += &format!("{id} 1 {major}:{minor} / {at} rw - ext4 disk rw\n");
+        }
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
 
     const ANY: Roots = &|_, _| Some(true);
 
@@ -517,7 +635,6 @@ mod tests {
         }
         // GUARD: owner alone decides a foreign-owned `/` whose relative link
         // names a readable disjoint dir.
-        use std::os::unix::fs::MetadataExt;
         let me = unsafe { libc::geteuid() };
         let foreign = ["/lib", "/bin", "/sbin"].into_iter().find(|l| {
             std::fs::read_link(l).is_ok_and(|t| t.is_relative()) && Path::new(l).is_dir()
