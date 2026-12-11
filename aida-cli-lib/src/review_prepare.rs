@@ -366,7 +366,14 @@ pub struct CodegraphProvenance {
     pub status: String,
 }
 
-// trace:STORY-3765 | ai:antigravity
+// trace:BUG-2931 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FinderRetryRecord {
+    pub batch_index: usize,
+    pub reason: String,
+}
+
+// trace:STORY-3765 BUG-2931 | ai:antigravity
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunProvenance {
     pub aida_version: String,
@@ -378,6 +385,8 @@ pub struct RunProvenance {
     pub follow_up: bool,
     pub adversarial: AdversarialProvenance,
     pub codegraph: CodegraphProvenance,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub finder_retries: Vec<FinderRetryRecord>,
 }
 
 /// Complete output of `aida review prepare`.
@@ -1241,6 +1250,7 @@ fn review_prepare(
             active: codegraph_context.is_some(),
             status: codegraph_status.to_string(),
         },
+        finder_retries: runner_metrics.finder_retries.clone(),
     };
 
     let mut bundle = ReviewPreparationBundle {
@@ -3739,6 +3749,8 @@ struct RunnerExecutionMetrics {
     finder_program: Option<String>,
     second_finder_program: Option<String>,
     challenger_program: Option<String>,
+    /// Recorded second Finder requests for malformed JSON or omitted files (BUG-2931).
+    finder_retries: Vec<FinderRetryRecord>,
 }
 
 /// Returns true only for transient non-zero runner exits (e.g. brief upstream
@@ -5429,16 +5441,44 @@ fn review_batches(
                 .get_or_insert_with(|| prog.display().to_string());
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
-                .map_err(anyhow::Error::msg)
-                .context("runner output rejected")
-                .map_err(|e| fail(call, "review batch", e))?;
+            let mut retried = false;
+            let parse = aida_core::review_engine::parse_runner_findings_json;
+            let mut ask_again = |reason: &str, retry_prompt: &str| -> Result<String> {
+                metrics.finder_retries.push(FinderRetryRecord {
+                    batch_index: batch.batch_index,
+                    reason: reason.into(),
+                });
+                let t0 = std::time::Instant::now();
+                let (reply, _) = run_with_transient_retry(call, retry_prompt)?;
+                metrics.finder_elapsed_ms += t0.elapsed().as_millis() as u64;
+                metrics.finder_prompt_bytes += retry_prompt.len();
+                metrics.finder_response_bytes += reply.len();
+                Ok(reply)
+            };
+            let (mut rows, mut files) = match parse(&out) {
+                Ok(parsed) => parsed,
+                Err(_) => {
+                    // Ask at most once on malformed Finder JSON. trace:BUG-2931 | ai:antigravity
+                    retried = true;
+                    eprintln!("review batch {}: malformed JSON; asking once more", i + 1);
+                    let p = format!(
+                        "{PROMPT_HEAD}{context}\n\nIMPORTANT: Your previous response was not valid JSON. \
+                         Reply with ONLY one raw JSON object: {{\"findings\":[...],\"files\":[...]}}.\n"
+                    );
+                    let reply = ask_again("malformed_json", &p)
+                        .map_err(|e| fail(call, "review batch retry", e))?;
+                    parse(&reply)
+                        .map_err(anyhow::Error::msg)
+                        .context("runner output rejected after retry")
+                        .map_err(|e| fail(call, "review batch", e))?
+                }
+            };
             // trace:BUG-2929 | ai:claude
             let unclear = |e: &&FileCoverageEntry| e.status == FileCoverageStatus::NotUnderstood;
-            let unclear = files.files.iter().filter(unclear).count();
-            if unclear > 0 {
+            let unclear_count = files.files.iter().filter(unclear).count();
+            if unclear_count > 0 {
                 eprintln!(
-                    "review batch {}: file entries with a status that was not understood: {unclear}; those files do not count as reviewed",
+                    "review batch {}: file entries with a status that was not understood: {unclear_count}; those files do not count as reviewed",
                     i + 1
                 );
             }
@@ -5490,6 +5530,63 @@ fn review_batches(
                     i + 1,
                     entry.path
                 );
+            }
+            // Ask at most once for omitted files (leaving NotUnderstood to BUG-2929). trace:BUG-2931 | ai:antigravity
+            let seen: BTreeSet<_> = files.files.iter().map(|e| &e.path).collect();
+            let missed: Vec<_> = batch
+                .files
+                .iter()
+                .filter(|p| !seen.contains(p))
+                .cloned()
+                .collect();
+            if !retried && !missed.is_empty() {
+                eprintln!(
+                    "review batch {}: omitted {} file(s); retrying once",
+                    i + 1,
+                    missed.len()
+                );
+                let mut ctx = prompt(&ReviewBatch {
+                    files: missed.clone(),
+                    ..batch.clone()
+                })?;
+                if let Some(s) = ctx.find("## Other Files Modified in This Change") {
+                    let end = ctx[s + 2..].find("\n##").map_or(ctx.len(), |n| s + n + 3);
+                    ctx.replace_range(s..end, "");
+                }
+                let list = missed
+                    .iter()
+                    .map(|p| format!("- `{p}`"))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted file(s) and return one raw JSON object:\n{list}\n");
+                match ask_again("omitted_files", &p) {
+                    Ok(reply) => match parse(&reply) {
+                        Ok((mut r_rows, mut r_files)) => {
+                            if let Some(part) = &batch.chunk {
+                                normalize_window(part, &mut r_rows, Some(&mut r_files));
+                            }
+                            ensure_in_inventory(inventory, &r_rows)?;
+                            anyhow::ensure!(
+                                r_rows.iter().all(|r| batch.files.contains(&r.path))
+                                    && r_files.files.iter().all(|e| batch.files.contains(&e.path)),
+                                "review batch {} retry cites a path outside its batch",
+                                i + 1
+                            );
+                            rows.extend(r_rows.into_iter().filter(|r| missed.contains(&r.path)));
+                            files.files.extend(
+                                r_files
+                                    .files
+                                    .into_iter()
+                                    .filter(|e| missed.contains(&e.path)),
+                            );
+                        }
+                        Err(e) => eprintln!("review batch {}: retry JSON rejected ({e})", i + 1),
+                    },
+                    Err(e) if e.is::<AuthRequired>() || e.is::<QuotaExceeded>() => {
+                        return Err(fail(call, "review batch retry", e));
+                    }
+                    Err(e) => eprintln!("review batch {}: retry failed ({e:#})", i + 1),
+                }
             }
             if let (Some(sf), Some(sec_res)) = (second_finder, second_res) {
                 match sec_res {
@@ -16119,5 +16216,77 @@ pub fn label() -> &'static str {
             );
             assert!(!out.contains("TOPSECRET"), "{out}");
         }
+    }
+
+    // trace:BUG-2931 | ai:antigravity
+    #[test]
+    fn bug2931_finder_retry_recovers_once_records_reason_and_fails_closed() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let td = tempfile::tempdir().unwrap();
+        let tp = |s| td.path().join(s);
+        let (root, run, cnt, plog) = (tp("repo"), tp("run"), tp("c"), tp("p"));
+        std::fs::create_dir_all(&root).unwrap();
+        let (cd, pd, rd) = (cnt.display(), plog.display(), td.path().display());
+        let sh = format!("#!/bin/sh\nn=$(($(cat \"{cd}\" 2>/dev/null||echo 0)+1))\necho $n>\"{cd}\"\ncat>\"{pd}\"\ncat \"{rd}/r$n\"\n");
+        std::fs::write(&run, sh).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let env = [("AIDA_REVIEW_RUNNER_CMD", run.to_str())];
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&root, None, &env);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        let commit = |a: &str, b: &str| {
+            std::fs::write(root.join("a.rs"), a).unwrap();
+            std::fs::write(root.join("b.rs"), b).unwrap();
+            git_text(&root, &["add", "-A"]).unwrap();
+            crate::test_git::commit_fixture(&root)
+        };
+        let base = commit("fn a() {}\n", "fn b() {}\n");
+        commit("fn a() { 1; }\n", "fn b() { 2; }\n");
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            ..Default::default()
+        };
+        let prep = |r1: &str, r2: &str| {
+            let _ = std::fs::remove_file(&cnt);
+            std::fs::write(tp("r1"), r1).unwrap();
+            std::fs::write(tp("r2"), r2).unwrap();
+        };
+        let out = || -> serde_json::Value {
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap()
+        };
+        let n = || std::fs::read_to_string(&cnt).unwrap().trim().to_string();
+        let rsn =
+            |v: &serde_json::Value| v["run_provenance"]["finder_retries"][0]["reason"].clone();
+        let ok = r#"{"findings":[],"files":[{"path":"a.rs","status":"Reviewed"},{"path":"b.rs","status":"reviewed"}]}"#;
+        let only_a = r#"{"findings":[],"files":[{"path":"a.rs","status":"reviewed"}]}"#;
+        let only_b = r#"{"findings":[],"files":[{"path":"b.rs","status":"reviewed"}]}"#;
+        prep("not json", ok);
+        handle_review_prepare(&args, &store).unwrap();
+        assert_eq!(n(), "2");
+        assert_eq!(rsn(&out()), "malformed_json");
+        prep("bad 1", "bad 2");
+        assert!(handle_review_prepare(&args, &store).is_err() && n() == "2");
+        prep(only_a, only_b);
+        handle_review_prepare(&args, &store).unwrap();
+        let p = std::fs::read_to_string(&plog).unwrap();
+        assert!(
+            n() == "2" && p.contains("b.rs") && !p.contains("a.rs"),
+            "{p}"
+        );
+        let v = out();
+        assert_eq!(v["coverage_verification"]["passed"], true);
+        assert_eq!(rsn(&v), "omitted_files");
+        prep(only_a, r#"{"findings":[],"files":[]}"#);
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        let v = out();
+        assert!(err.to_string().contains("b.rs") && n() == "2", "{err}");
+        assert_eq!(v["coverage_verification"]["passed"], false);
+        assert_eq!(v["coverage_verification"]["unaccounted_files"][0], "b.rs");
+        assert_eq!(rsn(&v), "omitted_files");
     }
 }
