@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: advisor's own sweep cron prompt named the inbox; recreated without it
+due_since: 2026-12-11T20:53:03.997948166Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-11T20:47:07.881620943Z
+  job: watchdog
+  error: 'exit 1: '
