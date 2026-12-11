@@ -664,7 +664,9 @@
         "task3684_standalone_review_watch_labels_forge_calls",
         "task3684_main_watch_labels_forge_calls",
         "task3684_seat_watcher_labels_forge_calls",
-        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes",
+        "task4013_checks_merge_and_timeline_launches_are_recorded_once",
+        "task4013_a_merge_attempt_the_guard_refuses_is_not_recorded"
       ]
     },
     {

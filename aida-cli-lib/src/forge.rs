@@ -2285,7 +2285,8 @@ pub(crate) fn github_required_checks(root: &Path, change: &ChangeRef) -> Result<
             "--json",
             "name,bucket,workflow,link",
         ])
-        .output_retrying_etxtbsy()?;
+        // trace:TASK-4013 | ai:claude
+        .output_at_launch(crate::forge_calls::record)?;
     required_checks_from_output(
         out.status.success(),
         &String::from_utf8_lossy(&out.stdout),
@@ -2432,7 +2433,8 @@ impl GitHubForge {
                 let _phase = train
                     .as_ref()
                     .map(|_| crate::pr_train::timing::phase("forge merge call"));
-                cmd.output_retrying_etxtbsy()
+                // One record per real attempt. trace:TASK-4013 | ai:claude
+                cmd.output_at_launch(crate::forge_calls::record)
             },
         )
         .context("could not invoke `gh pr merge`")?;
