@@ -439,18 +439,26 @@ class ShardsTest(unittest.TestCase):
         nextest = tomllib.loads((ROOT / '.config/nextest.toml').read_text())
         self.assertEqual(nextest['test-groups']['serial'], {'max-threads': 1})
         self.assertTrue(config['overrides'])
-        # Only the three-SHA AIDA-sized contract may reserve all runner slots
-        # and exceed the ordinary kill. Pin its complete override so a new
-        # ungrouped or extended-timeout test cannot silently inherit this waiver.
-        # trace:TASK-3232 | ai:codex
+        # Exactly two ungrouped overrides are allowed, both pinned in full so a
+        # third or a changed one fails here:
+        # - relay_override, the three-SHA AIDA-sized contract: CPU-heavy, so it
+        #   reserves the pool and may exceed the ordinary kill.
+        # - retention_override, story_1843_c2_session_end_retention: it scans all
+        #   writers on the machine, so writers of other tests would invalidate its
+        #   positive control. It reserves the pool but keeps the ordinary timeout.
+        # trace:TASK-3232 BUG-2927 | ai:claude
         relay_test = 'aida_sized_relay_native_statuses_reach_required_pr_and_train_gates'
         relay_override = {
             'filter': f'test({relay_test})',
             'threads-required': 'num-test-threads',
             'slow-timeout': {'period': '10s', 'terminate-after': 54},
         }
+        retention_override = {
+            'filter': 'package(aida-cli) & binary(story_1843_c2_session_end_retention)',
+            'threads-required': 'num-test-threads',
+        }
         self.assertEqual([o for o in config['overrides'] if o.get('test-group') != 'serial'],
-                         [relay_override])
+                         [retention_override, relay_override])
         # No budget entry may outlast nextest's kill: it would never be reached.
         kill = 10 * config['slow-timeout']['terminate-after']
         budgets = tomllib.loads((ROOT / 'scripts/test-time-budget.toml').read_text())['budget']
