@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T12:39:27.402773261Z
+modified_at: 2026-12-11T13:45:31.547462059Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1447,6 +1447,29 @@ comments:
   modified_at: 2026-12-11T01:39:20.993140144Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2655a-129b-73f3-a45a-245ab31a914a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ce9f91843a0 (S1b-2b-2, PR 5770, base integration; 281+/13- in 3 files, cap 300).
+
+    Acceptance evidence: every RETAINED row (a)-(i), every ELIGIBLE control and the appears-before-removal case run in `task_3793_uninspectable_process_is_named_and_judged_by_the_layer_proof`, with a real non-dumpable holder (EACCES worked in the lane, no skip). Must-fails (a)-(e) all failed on the expected rows; they were compiled into one temporary build behind test-only switches, then removed. Gates rc=0 at this head: targeted tests (119 passed), aida-ci-guards (56 passed), check-ci-fast, fmt, ratchets --only-set, structural guards.
+
+    Probe findings and fixes:
+    - A first check-ci-fast run failed: the test hook called fs::write inside a production function (store-writer inventory). It is now a callback and the write is in the test. The must-fail build preceded this edit.
+    - /proc shows a non-dumpable process of ours as root's, so an unreadable mountinfo of it would have counted as another user's. A process on the skipped list now retains. No test covers this line: the fake view cannot show a root-owned process.
+    - Snapshots are deduplicated by equal rows, not only equal mount-ID sets, so a recycled ID is still checked.
+    - Probe 5: the only paths that free are an empty skipped list (as before) and a completed proof. Every read, parse, open, walk or re-read error retains. remove_target runs the full verdict again with fresh snapshots.
+
+    Limits for the reviewer:
+    - Row (i) is refused by check_overlay_mounts, which runs first, so the proof's own copy of that check is not exercised.
+    - The old assertion "a skip alone keeps the overlay" was replaced, because this slice changes that behaviour on purpose.
+
+    Residual risks: a skipped process's own cwd and open files; btrfs subvolumes always retain; overlays hidden by a chroot; a process that exits mid-proof retains until the next run. Still open on the spec: seat targets are report-only (S3), and two deferred bytes_until gaps. The dell1 before/after measurement was not run here; it is the integration seat's.
+  created_at: 2026-12-11T13:45:31.547462059Z
+  modified_at: 2026-12-11T13:45:31.547462059Z
+  session_id: 01a2651cd76f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
