@@ -17,12 +17,12 @@ description: |
   - AC2: in every other case the scan answers as before. That includes a parent of this user, no parent besides PID 1, all parents started after the launch, an unreadable or changed parent record, and no known start of the launch.
   - AC3: readable evidence still counts first, for every process: process group, session, command line, working directory.
   - AC4: the agent_launch and cli_help tests pass in one batch in the lane sandbox while ssh logins arrive.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T15:36:10.505737061Z
+modified_at: 2026-12-11T15:43:41.337586756Z
 req_type: Bug
 tags:
 - launch
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-11T15:36:10.505737061Z
   session_id: 01a2656e075a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a265c6-4119-7803-be06-21524be2f819
+  author: aida-publication-done
+  content: Implementer push d0c12c6d19e9 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T15:43:41.337586135Z
+  modified_at: 2026-12-11T15:43:41.337586135Z
+  session_id: 01a2656e075a
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
   author: joe
@@ -87,6 +93,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a265c6-4119-7803-be06-2142e0cfdab6
+  author: aida-publication-done
+  timestamp: 2026-12-11T15:43:41.337584107Z
+  session_id: 01a2656e075a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 6cb824ad8e48e02923dbb8c0f7b8b8491313fd2e
   branch: integration
