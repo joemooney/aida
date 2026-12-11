@@ -1,0 +1,32 @@
+id: 01a2651a-5814-72e1-a2af-e6a13e920f35
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-307
+title: 'Review PR-5762: [AI:claude] fix(train): a short GitHub outage no longer ends the CI wait of a landing train (BUG-2939)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a264dc`) for branch `bug-2939-ci-wait-outage`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5762>
+  - Branch: `bug-2939-ci-wait-outage` → `integration`
+
+  ## Covers
+
+  - BUG-2939
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5762` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T12:35:55.028558695Z
+modified_at: 2026-12-11T12:35:55.028558695Z
+req_type: Story
+filed_at:
+  code_sha: 221451c8fbec8c785ecaac86205555568c572a50
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221451c8fbe
+  session: 01a264dc18f6
