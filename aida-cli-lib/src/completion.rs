@@ -77,7 +77,7 @@ fn ask_operator(req: &Requirement) -> Result<Authority> {
     };
     terminal_operator(None).map_err(|_| anyhow::anyhow!(terminal_refusal_reason()))?;
     // An agent can write all of this text; it must not hide a line.
-    let clean = |text: &str| crate::review_report::sanitize_terminal_text(text, false);
+    let clean = |text: &str| aida_term::terminal_text::sanitize_terminal_text(text, false);
     let id = clean(&req.friendly_id());
     eprintln!("{id}: {}", clean(&req.title));
     eprintln!("Unchecked acceptance criteria:");
