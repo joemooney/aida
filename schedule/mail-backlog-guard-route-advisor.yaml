@@ -5,10 +5,10 @@ last_by:
   session: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   vendor: claude
 result: done
-note: 'advisor: unread [request] from implementer, 42m old: Quick update + request (Joe just gave full blessing to promote our proven review…'
+note: 'advisor: unread [request] from joe, 39m old: Consult: extract aida review ui (and heavy UIs) out of core aida binary into aid…'
 due_since: 2026-12-11T01:39:43.980653738Z
 due_reason: on CronJobFired:mail-backlog-guard-route-advisor
 due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-11T01:39:43Z
+  trip_id: mail-backlog-guard-route-advisor@2026-12-11T02:11:04Z
   job: mail-backlog
-  error: 'advisor: unread [request] from implementer, 42m old: Quick update + request (Joe just gave full blessing to promote our proven review…'
+  error: 'advisor: unread [request] from joe, 39m old: Consult: extract aida review ui (and heavy UIs) out of core aida binary into aid…'
