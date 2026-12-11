@@ -489,6 +489,13 @@ comments:
   created_at: 2026-12-11T19:46:06.008459087Z
   modified_at: 2026-12-11T19:46:06.008459087Z
   session_id: 01a26669540c
+- id: 01a266a7-14bf-7a72-b9ba-b90007b00f26
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:51 MST, on #5801 (V4a): accepted at 334 changed lines against a cap of 300 (about 130 are the brief''s own tests). Accepted: the manual says that opencode and pi are refused; the socket half-close stays documented, not watched, for the stated POLLRDHUP reason. Deferred (p3): the signed_out detail ignores the caller''s stderr_max; fold it into V4b if it fits, else V3. Clean Opus review approved at 7a1815611bf; it lands by train when the full run is green. V4b (4f111b473cb5) starts once #5801 is on main.'
+  created_at: 2026-12-11T19:49:15.386715793Z
+  modified_at: 2026-12-11T19:49:15.386715793Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
