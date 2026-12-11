@@ -17,6 +17,10 @@
 //! trace:TASK-458 | ai:claude
 
 use crate::gate::ship::*;
+// trace:BUG-2852 | ai:claude — the pure spec-ID text parsers live in pr_lookup,
+// below the gate (scripts/check-gate-dependencies.py).
+use crate::pr_lookup::refs_group_spec_ids;
+pub use crate::pr_lookup::{extract_spec_ids_from_text, refs_spec_ids_in_text};
 
 /// CLI value enum for `aida pr ship --merge-method <squash|rebase>`.
 // trace:STORY-1663 | ai:antigravity
@@ -165,33 +169,6 @@ pub fn derive_pr_body_from_commit(commit_message: &str) -> String {
         body.pop();
     }
     body.join("\n")
-}
-
-/// Extract AIDA requirement IDs from PR metadata text. This is intentionally
-/// broader than commit-subject extraction because PR titles/bodies and branch
-/// names are recovery surfaces for malformed local commit subjects.
-// trace:SPEC-410 | ai:codex
-pub fn extract_spec_ids_from_text(text: &str) -> Vec<String> {
-    let re = regex::Regex::new(r"(?i)\b([a-z][a-z0-9]*(?:-[a-z0-9]+)*-\d+(?:-\d+)*)\b")
-        .expect("valid spec id regex");
-    let mut out: Vec<String> = Vec::new();
-    for cap in re.captures_iter(text) {
-        let id = cap[1].to_ascii_uppercase();
-        let prefix = id.split('-').next().unwrap_or("");
-        // PR/MR/GH/GL refs are forge IDs, not AIDA requirements.
-        if matches!(prefix, "PR" | "MR" | "GH" | "GL") {
-            continue;
-        }
-        // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — TASK-0042
-        // and TASK-42 are one spec: dedup by numeric identity.
-        if !out
-            .iter()
-            .any(|seen| aida_core::id_identity::same_id(seen, &id))
-        {
-            out.push(id);
-        }
-    }
-    out
 }
 
 /// BUG-2702: the spec IDs a branch name carries under AIDA's branch
@@ -833,62 +810,6 @@ pub fn extract_trailing_refs_spec_ids_from_subject(subject: &str) -> Vec<String>
         Some((_, inner)) => refs_group_spec_ids(inner),
         None => Vec::new(),
     }
-}
-
-/// BUG-2203: every id named in any `(Refs …)` group of `text` (a subject or a
-/// whole commit message). Merge-time completion skips these: a commit that
-/// says `Refs X` anywhere is never evidence that X is finished, even when a
-/// bare `(X)` trailer was appended after it. Upper-cased, deduplicated.
-// trace:BUG-2203 | ai:claude
-pub fn refs_spec_ids_in_text(text: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for (open_at, _) in text.match_indices('(') {
-        let rest = &text[open_at + 1..];
-        let Some(close_at) = rest.find(')') else {
-            break;
-        };
-        // Mixed claim/reference groups are used by narrowed promotions:
-        // `(TASK-3797 Refs BUG-2531)`. Only an ID prefix permits inline Refs.
-        // trace:BUG-2635 | ai:codex
-        let tokens: Vec<_> = crate::pr_lookup::claim_group_tokens(&rest[..close_at]).collect();
-        let refs_at = tokens.iter().position(|token| {
-            token.eq_ignore_ascii_case("refs") || token.eq_ignore_ascii_case("ref")
-        });
-        let Some(refs_at) = refs_at else { continue };
-        if !tokens[..refs_at]
-            .iter()
-            .all(|token| crate::pr_lookup::looks_like_spec_id(token))
-        {
-            continue;
-        }
-        let inner = tokens[refs_at..].join(" ");
-        for id in refs_group_spec_ids(&inner) {
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-            if !out
-                .iter()
-                .any(|seen| aida_core::id_identity::same_id(seen, &id))
-            {
-                out.push(id);
-            }
-        }
-    }
-    out
-}
-
-/// The ids of one paren group's inner text when it reads `Refs X[, Y]` (also
-/// `Ref`, `Refs:`, any case); empty otherwise.
-fn refs_group_spec_ids(inner: &str) -> Vec<String> {
-    let mut tokens = crate::pr_lookup::claim_group_tokens(inner);
-    let Some(word) = tokens.next() else {
-        return Vec::new();
-    };
-    if !(word.eq_ignore_ascii_case("refs") || word.eq_ignore_ascii_case("ref")) {
-        return Vec::new();
-    }
-    extract_spec_ids_from_text(&tokens.collect::<Vec<_>>().join(" "))
-        .iter()
-        .map(|id| aida_core::node_alias::expand_or_keep(id))
-        .collect()
 }
 
 fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {

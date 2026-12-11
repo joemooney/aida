@@ -602,6 +602,58 @@ pub(crate) fn open_change_bound(
     open_change_bound_with_riders(forge, start, req, specs, &[], &mut |_| Ok(()))
 }
 
+/// The open changes that count as `ids`' spec, each with the field that made
+/// it count. A change stacked on another listed change's branch is dropped;
+/// so is one whose title claims other specs only. Without a title claim group
+/// the branch name decides; a change with neither title nor branch counts as
+/// `unknown`. The change on `published` is never dropped. `ids: None` (the
+/// spec's IDs could not be read) counts every change.
+// trace:BUG-2852 | ai:claude
+fn counted_open_changes(
+    changes: &[crate::forge::ChangeRef],
+    ids: Option<&[String]>,
+    published: &str,
+) -> Vec<(crate::forge::ChangeRef, &'static str)> {
+    let Some(ids) = ids else {
+        return changes.iter().map(|c| (c.clone(), "unknown")).collect();
+    };
+    let names = |id: &String| {
+        ids.iter()
+            .any(|own| aida_core::id_identity::same_id(own, id))
+    };
+    let claim = |c: &crate::forge::ChangeRef| {
+        let title = c.title.as_deref().filter(|t| !t.trim().is_empty());
+        let mut claimed = Vec::new();
+        if let Some(title) = title {
+            crate::pr_lookup::push_paren_spec_ids_from_line(title, &mut claimed);
+            claimed.extend(crate::pr_lookup::refs_spec_ids_in_text(title));
+        }
+        if !claimed.is_empty() {
+            return claimed.iter().any(names).then_some("title");
+        }
+        if ids
+            .iter()
+            .any(|id| crate::pr_lookup::branch_name_references_spec(&c.branch, id))
+        {
+            return Some("branch");
+        }
+        title.is_none().then_some("unknown")
+    };
+    let stacked = |c: &crate::forge::ChangeRef| {
+        !c.base.is_empty() && changes.iter().any(|o| o.id != c.id && o.branch == c.base)
+    };
+    changes
+        .iter()
+        .filter_map(|c| {
+            let field = claim(c);
+            if c.branch == published {
+                return Some((c.clone(), field.unwrap_or("branch")));
+            }
+            field.filter(|_| !stacked(c)).map(|f| (c.clone(), f))
+        })
+        .collect()
+}
+
 // trace:BUG-2451 | ai:codex — train riders remain open until the train lands.
 pub(crate) fn open_change_bound_with_riders(
     forge: &dyn crate::forge::Forge,
@@ -618,24 +670,28 @@ pub(crate) fn open_change_bound_with_riders(
     let branch = req.branch.clone();
     let mut existing = None;
     for spec in specs {
-        let changes: Vec<_> = forge
-            .open_changes_for_spec(spec)?
+        // trace:BUG-2852 | ai:claude — count claims and non-stacked changes only.
+        let ids = crate::pr_lookup::pr_spec_association_ids(start, spec)
+            .ok()
+            .filter(|ids| !ids.is_empty());
+        let found = forge.open_changes_for_spec(spec)?;
+        let changes: Vec<_> = counted_open_changes(&found, ids.as_deref(), &req.branch)
             .into_iter()
-            .filter(|change| change.branch == req.branch || !riders.contains(&change.id))
+            .filter(|(change, _)| change.branch == req.branch || !riders.contains(&change.id))
             .collect();
+        let named = |(c, field): &(crate::forge::ChangeRef, &str)| {
+            format!("#{} on `{}` (matched by {field})", c.id, c.branch)
+        };
         if changes.len() > 1 {
             anyhow::bail!(
                 "{spec} has multiple open changes: {}; resolve duplicates before publication",
-                changes
-                    .iter()
-                    .map(|c| format!("#{} on `{}`", c.id, c.branch))
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                changes.iter().map(named).collect::<Vec<_>>().join(", ")
             );
         }
-        for change in changes {
+        for entry in changes {
+            let change = entry.0.clone();
             if change.branch != req.branch {
-                anyhow::bail!("{spec} already has open change #{} on `{}`; refusing a second change from `{}`. Continue the existing branch.", change.id, change.branch, req.branch);
+                anyhow::bail!("{spec} already has open change {}; refusing a second change from `{}`. Continue the existing branch.", named(&entry), req.branch);
             }
             if existing
                 .as_ref()

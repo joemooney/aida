@@ -3375,7 +3375,7 @@ impl Forge for GitHubForge {
                         id: pr.number,
                         branch: pr.head_branch.unwrap_or_default(),
                         url: pr.url,
-                        base: String::new(),
+                        base: pr.base_branch.unwrap_or_default(),
                         title: Some(pr.title),
                     })
                     .collect()
