@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T14:58:48.450725529Z
+modified_at: 2026-12-11T14:59:50.359741900Z
 req_type: Story
 tags:
 - area:deputy
@@ -461,6 +461,12 @@ comments:
   content: Implementer push 314d8a60b68a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T14:58:48.450724881Z
   modified_at: 2026-12-11T14:58:48.450724881Z
+  session_id: 01a26561ee9d
+- id: 01a2659e-1bd7-7ac2-9dbc-f77f54dab7f1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2853-deputy-progress` at head `314d8a60b68ad59179928cee9b670378472aba65`.'
+  created_at: 2026-12-11T14:59:50.359737203Z
+  modified_at: 2026-12-11T14:59:50.359737203Z
   session_id: 01a26561ee9d
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
