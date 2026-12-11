@@ -1,0 +1,32 @@
+id: 01a26719-f943-70f0-9591-df2f16314084
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-333
+title: 'Review PR-5811: [AI:claude] fix(review): a review story for a PR with a long title gets a title cut to 200 characters with an ellipsis (BUG-2942)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a266dc`) for branch `bug-2942-long-review-title`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5811>
+  - Branch: `bug-2942-long-review-title` → `integration`
+
+  ## Covers
+
+  - BUG-2942
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5811` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T21:54:45.187678681Z
+modified_at: 2026-12-11T21:54:45.187678681Z
+req_type: Story
+filed_at:
+  code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3d5b4c132ee
+  session: 01a266dc16f3
