@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:15:41.511415187Z
-modified_at: 2026-12-11T22:02:29.041054240Z
+modified_at: 2026-12-11T22:49:49.322360945Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -47,6 +47,21 @@ comments:
   modified_at: 2026-12-11T01:40:53.942328823Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2674c-640a-7ad3-befa-922ccc0f7c87
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c42e1af5be31e5faf77aca760f6834f0be0bbf43
+    AC (route decided first; --resume-dry-run only with --resume-drain/--from-pr): [evidence: behavioral-test] resume_dry_run_preview_route at queue_cmd/work.rs is the first statement of the queue-work arm; bug_2867_unhonoured_preview_flags_are_refused_before_any_change drives three refused routes through handle_queue_command and asserts the error names the flags and the temp project tree is unchanged.
+    AC (--drain with --no-launch/--list-sessions refused): [evidence: behavioral-test] clap conflicts_with_all on drain (queue_cmd_args.rs); the same test asserts the parse error's first line names both flags (auto-complete pairs were already refused).
+    AC (exemption exactly the two previews): [evidence: behavioral-test] bug_2867_exemption_holds_for_exactly_the_two_preview_routes is a route table; the authority check now gets the resolved route, not the raw flag.
+    Must-fail: with the route condition removed both new tests are red (the mutant got past the authority check and was stopped only by the downstream TTY requirement); restored exactly.
+    Probes: no internal argv builder (drain_cmd, pr review, zen_drive) passes the refused combos; the BUG-2832 parse test that enshrined --drain --no-launch/--list-sessions was narrowed to plain --drain, which keeps its no-human=both assertion. No fail-open: the refusal is a pure function with no I/O. Help output is unchanged (golden test green; Help-Golden: unchanged trailer).
+    Residual risk: none known. An operator script that relied on --drain --no-launch now gets a parse error, which is intended.
+  created_at: 2026-12-11T22:49:49.322360945Z
+  modified_at: 2026-12-11T22:49:49.322360945Z
+  session_id: 01a26720ae99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d00-f746-7c33-9174-8b6453c78206
   author: joe
