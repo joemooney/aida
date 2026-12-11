@@ -8,12 +8,26 @@ priority: High
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T00:08:14.728275840Z
+modified_at: 2026-12-11T00:08:16.721206314Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
 - kind:observation
 - linked:TASK-4346
+comments:
+- id: 01a2626d-dd19-7e10-ac7f-6af24de9471d
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-10 (signed, small, test-only, main track, one commit):
+    1. Run task_4346_linked_thread_lock_works_while_its_file_is_free alone in its own child process, with the existing helper that the next test in the same file uses (crate::test_env::run_path_isolated_test), so that no parallel test can fork while its lock descriptor is open. Keep every assertion.
+    2. Do not change the product code: ThreadState::open_beside keeps its single lock attempt and its hard-link report. Do not add #[ignore] or a retry around the assertion.
+    3. Evidence in the PR text: the mailbox filter run 10 times with this test green each time, and the count on plain main beside it.
+    4. If it still fails when isolated, stop and report; the fork explanation is then wrong.
+    Priority high because a red lib shard from it costs a whole train.
+  created_at: 2026-12-11T00:08:16.721206314Z
+  modified_at: 2026-12-11T00:08:16.721206314Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26265-0719-76f1-be0f-18cfa88fa4fa
   author: joe
