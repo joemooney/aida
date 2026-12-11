@@ -8,9 +8,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T16:40:58.546930922Z
+modified_at: 2026-12-11T16:45:56.890769860Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:042af9d2
 - from-advisor:TASK-3709
 - kind:bug
 - linked:TASK-3709
@@ -35,6 +36,18 @@ comments:
   modified_at: 2026-12-11T16:40:58.546930922Z
   session_id: 01a265d73c03
   harness_version: 2.1.337 (Claude Code)
+- id: 01a265ff-411a-7050-a2b1-14d849d735f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:042af9d2
+
+    from-review:TASK-4382
+    Reviewed sha: 4bbcdf398302eeeab37ae258fb5192409c04eb46
+
+    aida-cli-lib/src/session_start.rs:2969-2973: the new `X^{commit}` condition also applies to SessionBase::QueueBranch (contained pickup into a linked worktree). If no local branch X exists and origin has branch X, but a tag (or an abbreviated commit hash) is also named X, this pickup forked from origin/X on main 70976aa4b50 and now forks from the tag, while the lease still records parent_branch X. The signed brief orders this for both variants, so it is intended, but QueueBranch names a branch by definition (line 2955 requires that the branch exists) and clone-mode seats still fetch the branch. The two contained modes therefore differ for such a name, and no test covers QueueBranch with a tag. Consider applying the condition to Explicit only, or refusing an ambiguous name.
+  created_at: 2026-12-11T16:45:56.890766554Z
+  modified_at: 2026-12-11T16:45:56.890766554Z
+  session_id: 01a265fd9c32
 history:
 - id: 01a26282-6eda-7881-9811-8cbdbcb74e13
   author: joe
