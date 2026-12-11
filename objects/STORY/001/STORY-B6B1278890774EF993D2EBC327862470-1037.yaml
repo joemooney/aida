@@ -19,13 +19,63 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T07:10:24.358235442Z
+modified_at: 2026-12-11T07:26:05.579475423Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - review
 - security
+comments:
+- id: 01a263fe-b3be-7382-b27f-4815ded6036e
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-11; design only, waits for the advisor's signature, not a lane instruction). Read on main a180b0d0a49.
+
+    1. WHAT EXISTS. `launch/review_runner.rs` holds one type, `RunnerCall`, and one real start, `run_until`: checks the program, builds the sandbox (codex and agy in bubblewrap; claude with no tools, an empty folder and a cleared environment), passes the allowed sign-in, kills the group at the deadline or a cap, and names four failures by type (AuthRequired, QuotaExceeded, DeadlineExceeded, RunnerExitFailure). It is started from about eight places of the reviewer, from propose-fixes, and from the agy host check. So the command wraps what is there; no second start path is written.
+
+    2. THE COMMAND: `aida vendor run` (name open). Hidden in help until V2 is in. Why it is engine: it is the one place that starts a vendor with a sign-in under limits (ADR-602, point 1).
+    Request, one JSON object on stdin, unknown fields refused:
+      schema 1 | vendor | pass (label, short, plain characters) | prompt | checkout (optional, see 3) | deadline_ms | stdout_max, stderr_max (optional) | model, effort (optional, checked against the vendor's fixed list)
+    Answer, one JSON object on stdout, always, also for a refusal:
+      schema 1 | outcome | text (only for completed) | vendor, program (the file that really ran) | detail and stream (redacted, the 600 characters of today) | sign_in (how to sign in) | elapsed_ms
+      outcome is one of: completed, refused (bad request, no safe program, no sandbox), signed_out, usage_limit, timed_out, vendor_error (bad exit, cap exceeded, left processes behind).
+    Exit code 0 only for completed; another fixed number per outcome. `completed` means that the vendor ended normally and its whole text is here. It says nothing about a review. Retries stay with the caller.
+
+    3. ONLY TIGHTER (AC2).
+    - Deadline and caps: today's constants are the highest values (15 minutes, which lives in review_prepare.rs and moves here; 4 MiB stdout; 1 MiB stderr). A larger one is refused, not cut silently, so that the caller notices.
+    - The deadline counts from the start of the command, through `run_until`'s cutoff, so preparation cannot prolong it.
+    - `checkout` decides today which folder may NOT hold the vendor program. A caller that leaves it out or names the wrong one would loosen that. So the command always forbids the repository it was started in, and `checkout` only adds a folder.
+    - `AIDA_REVIEW_RUNNER_CMD` is no request field. It stays what it is, a variable in the user's own environment; the answer then names the program, and vendor is "custom".
+    - The limit of this: a program of the same user can start a vendor without us. The command protects against mistakes, and against what a reviewed change tries through a prompt or a repository file; not against a hostile program on the same account. The help text says so.
+
+    4. NO CREDENTIAL (AC2). `detail` is redacted today, the text of a success is not. The command redacts both with the same function and the same list, before anything is cut. The reviewer's rule who may post (`may_post`) stays as strict as it is; this change does not make a codex or agy text publishable.
+
+    5. WHEN THE CALLER ENDS (AC4). Today the vendor gets its own session, so ending aida does not end a claude run; bubblewrap vendors end through --die-with-parent. The command therefore
+    - on TERM, INT and HUP kills the vendor's group, reaps it and exits;
+    - watches its own stdout when that is a pipe: when the reader is gone (POLLERR), it does the same. This covers a caller that was killed hard, without a protocol on stdin;
+    - sets the parent-death signal for an unconfined vendor, for the case that the command itself is killed hard.
+    Known rest: command killed hard AND claude has started children of its own: those children can live on. Claude runs without tools here, so I know of no such child, but I have not measured it.
+
+    6. CORE USES THE SAME PATH (AC5). One function, `execute(Request, environment) -> Answer`, with exactly the JSON types. The command is a thin shell around it; core's reviewer calls the function in its own process. After V3 nobody outside this module builds a `RunnerCall`; it becomes private, so the compiler guards it.
+    What the reviewer needs besides a run: the vendor facts (name shown, efforts, verified or not, may post) and the two checks before a run (sandbox, sign-in). They become `aida vendor list` and `aida vendor check`, read-only.
+
+    7. SLICES, each at most 300 lines.
+    - V1: types, `execute`, the command, rules 3 and 4, fixture tests of request and answer.
+    - V2: section 5; then the command is shown in help.
+    - V3: the reviewer, propose-fixes and the agy check go through `execute`. Behaviour as before.
+    - V4: `vendor list` and `vendor check`.
+    V1, V2 and V4 do not touch review_prepare.rs, so they need not wait for the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861). Only V3 does. The two weeks of point 3c start with V3, so V3 goes in as soon as that chain allows.
+
+    8. TESTS. A fixture of every request and answer field, compared whole: a missing, renamed or new field fails (AC6). With a fake vendor: each outcome and its exit code; an unknown field; a larger deadline or cap; a vendor program inside the start repository while `checkout` names another folder; a secret in the text and in stderr, also across the cut; caller killed hard, caller TERMed: no process of the group is left. V3: the existing runner and reviewer tests stay unchanged. Each guard is shown to fail by a change in the source.
+
+    9. RISK. It moves the edge of security code: clean review by a fresh Claude for every slice, V3 included. Redacting the text can replace a short secret-like value inside a quoted line of code; only values of variables named like a secret count, as today for errors.
+
+    QUESTIONS FOR THE ADVISOR: (a) the name; `aida vendor` would be a new top-level command, or should it be `aida agent run-vendor`? (b) refuse or cut a limit that is too large? I propose refuse. (c) is the rest in section 5 acceptable? (d) may V1 and V2 go ahead of the normal queue, now that Joe wants this faster? Until then I hold to your condition.
+  created_at: 2026-12-11T07:26:05.579475423Z
+  modified_at: 2026-12-11T07:26:05.579475423Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
