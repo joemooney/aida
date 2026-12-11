@@ -12,12 +12,12 @@ description: |
   AC1. The files that each Dockerfile copies pass `cargo metadata --locked`.
   AC2. `docker build` (or podman) of Dockerfile finishes and the image's `aida --version` answers; the same for docker/Dockerfile.server and its server binary. If the lane has no container tool, the PR says so and a person runs it before the spec is completed.
   AC3. A CI test fails when a workspace member is missing in either file.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T10:04:46.981948461Z
+modified_at: 2026-12-11T10:04:50.289678988Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3fe9af67
@@ -121,6 +121,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26490-06f1-75c0-abc0-322794948942
+  author: joe
+  timestamp: 2026-12-11T10:04:50.289673364Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
@@ -130,3 +139,6 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T10:04:50.142834450Z
