@@ -16,9 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-07T06:17:07.954348545Z
+modified_at: 2026-12-11T15:44:38.698716560Z
 req_type: Bug
 tags:
+- batch:shift-20261211-1543
 - closure:pending
 - guard-recurrence
 - latency
@@ -229,6 +230,10 @@ history:
 - id: 01a2272e-a828-7fb2-96c6-e68f34c1a4ff
   author: joe
   timestamp: 2026-11-29T12:01:38.856125693Z
+  changes: []
+- id: 01a265c7-21f4-7c11-b1ee-781a318f0bc9
+  author: joe
+  timestamp: 2026-12-11T15:44:38.900948083Z
   changes: []
 execution_mode: drain
 filed_at:
