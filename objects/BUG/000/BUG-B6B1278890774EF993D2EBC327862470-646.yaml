@@ -20,7 +20,7 @@ description: |
 
   ## Workaround in use
   Every `queue rework` carries an explicit `--ruling` naming the binding brief.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -138,6 +138,12 @@ comments:
   created_at: 2026-12-11T12:41:01.788031160Z
   modified_at: 2026-12-11T12:41:01.788031160Z
   session_id: 01a264e0db9e
+- id: 01a2651f-2665-7130-8a55-6321ec1bde58
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-11T12:41:09.989304275Z
+  modified_at: 2026-12-11T12:41:09.989304275Z
+  session_id: 01a2651b14e3
 - id: 01a2651f-a446-7e62-91cb-31787ed0d1cc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2918-brief-leads` at head `unavailable`.'
@@ -169,6 +175,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2651f-2665-7130-8a55-6314fac08316
+  author: aida-orchestrator
+  timestamp: 2026-12-11T12:41:09.989302640Z
+  session_id: 01a2651b14e3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 - id: 01a2651f-7fc5-7400-b96b-ce42e42e335e
   author: dirtlab
   timestamp: 2026-12-11T12:41:32.869150755Z
@@ -183,3 +197,24 @@ filed_at:
   vendor: claude
   session: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES, round 1, head 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0, reviewed as landed on main 52bfc3da504 (1 commit ahead of the PR base; that commit touches only review_prepare.rs, review_engine.rs and ratchet-set.json, so no finding depends on it).
+
+    One blocking finding (p1 regression): the reworded BRIEF_PRECEDENCE is shared with render_agent_brief, so every generated brief loses its '## Optional preamble' heading, and the existing task_492 brief test must fail. This is from reading source; no cargo was run. Three non-blocking follow-ups are recorded.
+
+    The spec has no Acceptance section; criteria are taken from the triage comment and the PR's claims. The signed brief file was not available here.
+    1 Brief leads, text printed once: verified by bug_2918_brief_file_leads_over_a_later_ruling and _a_later_deferred_finding (source read).
+    2 Nothing else binding; newest comment and findings are dated background: verified by the same tests and brief_file_background. Exception the PR discloses: a brief posted during lane setup leaves a ruling labelled binding below it.
+    3 Conflict task comes first: verified by bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing.
+    4 Without a brief the lane prompt is unchanged: verified by the same test's exact-text checks and by reading lead_with_pickup_briefs.
+    5 Agent gates unchanged: verified by inspection; brief_pickup requires no review target and the builder ignores the flag under AIDA_AGENT_GATE_NAME.
+
+    Type protocol: 'BUG-2918 (bug protocol): the PR touches at least one test file' is met (rework_direction_tests.rs, session/inline_tests.rs).
+    Deep pass: PICKUP_BRIEF_HEADING/BRIEF_PRECEDENCE consumers, 0/1/N briefs, vendor routing (a conflict repair keeps the vendor, so the new refusal cannot misfire that way) and double Codex expansion were checked. CI pending at review time: fast gates and fast compile are running and the test shards are skipped in this tier, so a green fast run would not show the task_492 failure.
+  recovery_hint: address the review findings, move BUG-2918 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-11T12:41:09.719829456Z
