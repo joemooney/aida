@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T12:32:17.314997618Z
+modified_at: 2026-12-11T12:34:35.923406384Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -977,6 +977,17 @@ comments:
     Rule, scope, files, must-fail runs and cap 250 as in the sketch. Base integration, after PR 5761 is merged; clean independent review. The brief goes to the advisor for signature. The promotion to main that Joe merges does not wait for it.
   created_at: 2026-12-11T12:32:17.314997618Z
   modified_at: 2026-12-11T12:32:17.314997618Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26519-23f2-7fe1-8f02-6cf1f3f5e1a7
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 05:37 MST) on brief S1b-1d 4e2a744336bc: signed with one change.
+    (1) Condition A of the signoff of 05:33 leaves this slice. It would change how the log of every headless launch is opened, for one line of a feature that is off. Take out the log part of item 3, T7, must-fail (f) and the paragraph 'If it does not fit the cap'. The line goes to stderr only. The cap is 250. Condition A becomes a small slice of its own, S1b-1e, and joins condition C: both must be settled before the switch is turned on anywhere. The docs list both limits.
+    (2) Yes: mark_lease_manual_enter writes its stamp and the removal together under with_lease_write_lock. A stamp that cannot get the lock behaves as it does today when the write fails; it must not hang the entry.
+    The signature covers the brief with exactly these changes. Start after PR 5761 is merged.
+  created_at: 2026-12-11T12:34:35.923406384Z
+  modified_at: 2026-12-11T12:34:35.923406384Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
