@@ -10,12 +10,12 @@ description: |-
   - AC1: local mail files and delivery records are written with an explicit mode that is never group- or world-writable, whatever the umask of the sender; directories that AIDA creates for them are never world-writable. write_atomic_mode (fs_atomic.rs) exists for this. Test with umask 000 in a child process: the mail is readable and can be acknowledged.
   - AC2: when a file is refused because of its owner or mode, the partial notice names the file, the reason and the command that corrects it.
   - AC3: the reader's check itself does not become weaker.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T06:34:07.576645341Z
+modified_at: 2026-12-11T07:24:09.627433658Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -418,6 +418,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a263fc-ebd5-7303-87dc-a6ac3a4bdc91
+  author: aida-auto-bump
+  timestamp: 2026-12-11T07:24:09.557476334Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a263fc-ec1b-7190-a31a-85358878d951
+  timestamp: 2026-12-11T07:24:09.627428865Z
+  agent: aida
+  commit_sha: 24d1df10bb10b276bc6781cecd09d49fee1bd430
+  summary: 'APPROVED at 0dd04d9c4a1 (round 2). CI pending at review time (fast gates and fast compile were running, no failure). AC1 PASS: restore_tree (retire.rs:1164) creates directories with mail_dir_builder(), and the umask child test restores a mailbox and checks modes (mailbox_delivery_tests.rs:877). AC2 PASS for the mail sources: refused_entries (mailbox_logical.rs:2336) now also opens .read/<key>.txt and .read-receipts/<key>/<id>.txt for the keys the reader uses (same receipt_keys rule, sanitize_key and owned_ok as read_evidence), and names file, reason and command. The table test covers message, delivery record, .deliveries, handover, .read, .read-receipts file and directory, and a canonical name with a quote and a space; it runs the printed command and then reads and acknowledges. AC3 PASS: the mailbox_logical.rs diff removes no line; owned_ok, read_source, read_evidence and acknowledgement are unchanged. Round 1 blocker resolved: the read marker and receipt gap is closed, so the completing trailer (BUG-2921) in the title and commit subjects is correct; the advisor ruling of 2026-12-10 21:22 keeps it and excludes the receipt ledger, retained mail and MCP read_inbox from this round. All three ''Must'' items of that ruling are in: receipts and markers, the stopped-early line when nothing was found, and a handover case. Advisor checks: the path is single-quoted with embedded quotes escaped, a path with control or invisible characters or not UTF-8 gets no command, and a file of another owner says to look at it before you trust it, then ''only then run''. Nothing is executed and symlinks are not followed. Three deferred follow-ups, none in a blocking class (two carried from round 1, one new test gap). No local tests were run, per reviewer policy. Note: the PR body still describes round 1 (292 lines, gate evidence at f976bc7b4e7).'
+  punted:
+  - 'punted: BUG-2921 round 1. AC1 verified by test source (restore_tree now uses mail_dir_builder and the umask child test covers it). AC2 partial: the notice names refused messages, delivery records, their directories and canonical mail, but not refused read markers or read receipts, which mark the same source OwnershipRefused. AC3 verified by inspection: owned_ok, the read path and the acknowledgement are unchanged. Bug protocol (touches a test file): met. Both advisor checks pass: shell quoting is correct, and a file of another owner is shown as one to look at first. Blocking: the completing trailer while AC2 is unmet. The other findings are follow-ups. Spec status is in-progress, so no status correction is needed. No finding depends on code the base has since changed (only scripts/store-writers.toml overlaps). Evidence is source inspection; no tests were run. CI pending at review time (fast gates and fast compile running).'
+  review_verdict: approved
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
@@ -429,4 +445,6 @@ filed_at:
   harness_version: 2.1.341 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T07:24:09.557468803Z
+  completion_sha: 24d1df10bb10b276bc6781cecd09d49fee1bd430
   reopened_at_sha: 05f8e54c9ecb6039a4a1da359dae4d9ae8cfbfb1
