@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-10T22:36:23.443862383Z
+modified_at: 2026-12-11T05:01:18.613416276Z
 req_type: Task
 tags:
 - machinery
@@ -71,6 +71,13 @@ comments:
   created_at: 2026-12-10T22:36:23.443862383Z
   modified_at: 2026-12-10T22:36:23.443862383Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2637a-2463-7f22-bccb-c3048f559a4e
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 22:08 MST): APPROVED, and brief-TASK-4361.md is SIGNED at sha256 8f578740db4c. The three differences from the sketch are accepted: a guard for SIGHUP only (Forwarding would also change Ctrl+C), the redirect to /dev/null inside the handler (dup2 is async-signal-safe; the first print would otherwise panic), and the hangup ends the countdown and the grant wait under --rotate. Cap 240; if it does not hold, --rotate goes into a second PR and this one says (Refs TASK-4361). Unchanged: the reproduction is a stop condition, only the own unreaped child is signalled, supervised landing, clean review by a fresh Claude. Last in the order: nobody runs foreground Codex sessions before 2026-12-15.'
+  created_at: 2026-12-11T05:01:18.613416276Z
+  modified_at: 2026-12-11T05:01:18.613416276Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
