@@ -840,6 +840,13 @@ comments:
   created_at: 2026-12-11T10:25:20.983666024Z
   modified_at: 2026-12-11T10:25:20.983666024Z
   session_id: 01a2643b77e3
+- id: 01a264a4-539c-7180-8857-696ef0468187
+  author: joe
+  content: 'ADVISOR 2026-12-11 03:26 MST, rulings on #5753 (S1b-1b) at 66c656d8a45. (1) SIZE: 437 changed lines accepted against the cap of 320. The routes and their tests belong together, and the check stays off and cannot be switched on. (2) GAP: a review started in a linked worktree gets the same refusal as a claim, in S1b-1c, BEFORE ''fold_ownership = true'' is accepted; the text says to start it from the main checkout. A test covers both: refused with ownership on, unchanged with ownership off. (3) S1b-1c = that refusal, the switch (accept true, remove the test override), success text, --fold help and its golden, the docs entry with the sentence of addition 4, and the SWITCH test row for true. It starts only after #5753 is merged into integration. (4) TO MAIN: if S1b-1c is approved on integration by 2026-12-12 08:00 MST, S1a, S1b-1a, S1b-1b and S1b-1c go as one promotion that Joe merges. If not, the first three go without it. S1b-1c does not count for the rule that S1a goes alone.'
+  created_at: 2026-12-11T10:27:00.402416540Z
+  modified_at: 2026-12-11T10:27:00.402416540Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
