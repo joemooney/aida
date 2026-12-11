@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T13:54:09.817842659Z
+modified_at: 2026-12-11T14:12:38.760517222Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -23,6 +23,7 @@ tags:
 - deferred-comment:finding-hash:52bd8e4c
 - deferred-comment:finding-hash:537ed401
 - deferred-comment:finding-hash:5bffd452
+- deferred-comment:finding-hash:5e5282fc
 - deferred-comment:finding-hash:5fb516f7
 - deferred-comment:finding-hash:601683e9
 - deferred-comment:finding-hash:61eb59ee
@@ -45,6 +46,8 @@ tags:
 - deferred-comment:finding-hash:b7d3b603
 - deferred-comment:finding-hash:b9f99412
 - deferred-comment:finding-hash:ba89a953
+- deferred-comment:finding-hash:bfa27060
+- deferred-comment:finding-hash:c98a5c67
 - deferred-comment:finding-hash:cc8827d4
 - deferred-comment:finding-hash:d1867304
 - deferred-comment:finding-hash:d1e44560
@@ -1482,6 +1485,45 @@ comments:
   created_at: 2026-12-11T13:54:09.817839467Z
   modified_at: 2026-12-11T13:54:09.817839467Z
   session_id: 01a2651cd76f
+- id: 01a26572-e569-7f41-866d-895327c4f129
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e5282fc
+
+    from-review:PR-5770
+    Reviewed sha: ce9f91843a06a209702eebbace72b7fa99c742a4
+
+    docs/cli/06-roles-sessions.md (the `aida worktree gc` paragraph) still says 'A process whose open files cannot all be read keeps the overlay.' With this PR that is no longer always true: target_verdict (aida-cli-lib/src/worktree_lifecycle_gc.rs:1100-1114) lets an ended lane overlay be removed behind one of our own uninspectable processes once no mounted overlay layer overlaps it. The signed brief limited the changed files, so update the sentence in a follow-up: say when such an overlay is removed, and that a skipped process's own cwd and open files are not checked.
+  created_at: 2026-12-11T14:12:38.377676669Z
+  modified_at: 2026-12-11T14:12:38.377676669Z
+  session_id: 01a2656f9830
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26572-e632-7db2-bef0-1cffa253d10a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c98a5c67
+
+    from-review:PR-5770
+    Reviewed sha: ce9f91843a06a209702eebbace72b7fa99c742a4
+
+    The proof can never succeed on the iMac, and the PR body names only btrfs subvolumes as the always-retain case. There /home/joe/ai/aida/target is a bind of /mnt/build/aida-target (mountinfo root /aida-target on 8:33, confirmed in /etc/fstab and /proc/self/mountinfo on 2026-12-11), and /home/joe/ai is itself a bind with root /ai. prove() in aida-cli-lib/src/worktree_lifecycle_gc_layers.rs requires root `/` for every mount the candidate walk leaves, so candidate_chain fails with 'its own path is unproven' and every ended overlay behind an uninspectable process is kept, as before this PR. This is fail-closed and no regression, but this slice frees nothing on that host. Record the limit on the spec and decide whether a bind whose source directory is itself resolvable should be provable.
+  created_at: 2026-12-11T14:12:38.578803388Z
+  modified_at: 2026-12-11T14:12:38.578803388Z
+  session_id: 01a2656f9830
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26572-e6e8-7d02-a315-e83a0de27644
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bfa27060
+
+    from-review:PR-5770
+    Reviewed sha: ce9f91843a06a209702eebbace72b7fa99c742a4
+
+    Three safety branches of prove_disjoint (aida-cli-lib/src/worktree_lifecycle_gc_layers.rs) have no test that fails when they are removed: (1) an unreadable mountinfo retains, including the `skipped` clause in `foreign` for a process of ours that /proc shows as root's; row (i) is refused earlier by check_overlay_mounts, as the PR body says; (2) snapshots with equal mount-ID sets but unequal rows are proven apart instead of deduplicated; (3) the re-read of a foreign mountinfo: the RECYCLE row changes only self/mountinfo. The behaviour is correct by reading. A direct unit test of prove_disjoint over the fake view (mode-000 <pid>.mountinfo with the pid in and out of `skipped`, and a changed <pid>.mountinfo through BEFORE_REREAD) would cover (1) and (3) without going through check_overlay_mounts.
+  created_at: 2026-12-11T14:12:38.760512648Z
+  modified_at: 2026-12-11T14:12:38.760512648Z
+  session_id: 01a2656f9830
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
