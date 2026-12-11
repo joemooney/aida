@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-10T23:57:14.750752138Z
+modified_at: 2026-12-11T00:05:11.802762353Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -52,6 +52,12 @@ comments:
   modified_at: 2026-12-10T23:57:14.750752138Z
   session_id: 01a26206c690
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2626b-09fa-72b0-b3ee-0d7087b67881
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2921-mail-file-mode` at head `dd71944cd00b8041fa1fa4dc601c3cc4f666ba60`.'
+  created_at: 2026-12-11T00:05:11.802759187Z
+  modified_at: 2026-12-11T00:05:11.802759187Z
+  session_id: 01a26206c690
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
