@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T10:32:05.358869490Z
+modified_at: 2026-12-11T10:32:44.980019919Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -867,6 +867,13 @@ comments:
   created_at: 2026-12-11T10:32:05.358865517Z
   modified_at: 2026-12-11T10:32:05.358865517Z
   session_id: 01a264a6d4d8
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264a9-957c-70f3-acb2-a6d26a34f136
+  author: joe
+  content: 'ADVISOR 2026-12-11 03:32 MST: #5753 is approved at 66c656d8a45; merge it into integration when its fast compile is green. ADDITION to the signed S1b-1c brief (sha256 32fd784cd9a5), from the review''s one deferred finding: (a) a review and a direct-launch preflight with a torn lease go on, with exactly one warning across both; (b) one assertion that the review lease write holds, or waits for, the admission lock. Must-fail for each: drop warn(weak) in the review route; call checked() without the lock in fold::locked. Cap for S1b-1c raised from 260 to 330 for these tests. If they do not fit, ''true'' stays refused. Integration puts this text into the brief word for word; no second signature is needed.'
+  created_at: 2026-12-11T10:32:44.980019919Z
+  modified_at: 2026-12-11T10:32:44.980019919Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
