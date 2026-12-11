@@ -265,19 +265,27 @@ fn judge(root: &Path, pr: &LanePr, head: &str, seen: &mut LaneDecision) -> Resul
 }
 
 /// A gate Git command that reports a missing object instead of fetching it.
+/// The gate's empty graft file makes Git print a hint; [`git`] reads any
+/// message as a failure, so that one hint is off.
 fn lane_git(root: &Path) -> std::process::Command {
     let mut cmd = super::mandate_gates::gate_git_command(root);
+    cmd.args(["-c", "advice.graftFileDeprecated=false"]);
     cmd.env("GIT_NO_LAZY_FETCH", "1");
     cmd
 }
 
-/// One bounded Git read: whether it exited 0 rather than 1 (no match), and its
-/// trimmed output. `None` for any other end.
+/// One Git read: whether it exited 0 rather than 1 (no match), and its trimmed
+/// output. `None` for any other end, and for an exit 1 that printed an error:
+/// `git grep` also exits 1 for a blob it cannot read. Only a deadline set by
+/// the caller limits the time.
 fn git(root: &Path, args: &[&str]) -> Option<(bool, String)> {
     let mut cmd = lane_git(root);
     cmd.args(args);
     let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
     let code = out.status.code().filter(|code| matches!(code, 0 | 1))?;
+    if code == 1 && !out.stderr.is_empty() {
+        return None;
+    }
     let text = String::from_utf8(out.stdout).ok()?;
     Some((code == 0, text.trim().to_owned()))
 }
@@ -542,6 +550,32 @@ mod tests {
         git(root, &["update-ref", "refs/remotes/origin/main", &main]);
         let tip = join(&["-p", &other, "-p", &head]);
         check("main", false, &tip, "more than one merge base");
+    }
+
+    #[test]
+    fn landing_lane_failed_mount_search_is_slow() {
+        let temp = project(BY_PATH);
+        let root = temp.path();
+        write(
+            root,
+            "sat/a.rs",
+            "#[path = \"../aida-core/a.rs\"]\nmod a;\n",
+        );
+        let head = commit(root);
+        let why = slow(on(root, "main", false, &head).lane);
+        assert!(why.contains("uses `#[path]`"), "{why}");
+
+        // Without the blob the diff still reads, and `git grep` exits 1.
+        let blob = git(root, &["rev-parse", &format!("{head}:sat/a.rs")]);
+        let object = root.join(".git/objects").join(&blob[..2]).join(&blob[2..]);
+        std::fs::remove_file(object).unwrap();
+        let why = slow(on(root, "main", false, &head).lane);
+        assert!(why.contains("could not search"), "{why}");
+
+        // For an unknown revision `git grep` exits 128.
+        let unknown = "0123456789".repeat(4);
+        let found = refuse_source_mounts(root, ["origin/main", &unknown], &paths(&["sat/m.rs"]));
+        assert!(found.unwrap_err().contains("could not search"));
     }
 
     #[test]
