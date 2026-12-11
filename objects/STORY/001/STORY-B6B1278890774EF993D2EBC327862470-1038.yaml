@@ -18,12 +18,12 @@ description: |
 
   Earlier work to read first: EPIC-44 (GitLab as the main hub), BUG-714 and STORY-760 (drift between two hubs), SPIKE-79.
   Slices: (1) AC6 and the full list of dependants, as a document; (2) the setting, with today's value as default; (3) the CI gates; (4) the push guard; (5) the switch, with Joe. Sketch and advisor signature before any code: an error here splits the store.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:17:26.311014737Z
-modified_at: 2026-12-11T07:19:36.266354876Z
+modified_at: 2026-12-11T07:19:39.523171478Z
 req_type: Story
 tags:
 - operator-decision
@@ -68,6 +68,16 @@ comments:
   modified_at: 2026-12-11T07:19:36.266354876Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a263f8-cd03-7182-bc98-a1dc2b53d4e2
+  author: joe
+  timestamp: 2026-12-11T07:19:39.523163226Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
