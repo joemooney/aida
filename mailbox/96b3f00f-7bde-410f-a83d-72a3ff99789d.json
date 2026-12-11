@@ -1,0 +1,22 @@
+{
+  "id": "96b3f00f-7bde-410f-a83d-72a3ff99789d",
+  "thread_id": "96b3f00f-7bde-410f-a83d-72a3ff99789d",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797026158950,
+  "body": "Lane ended 14:55; approved at head; merge waits fast CI; then promotion 160.",
+  "subject": "pushed: #5811 @b2fa89d8042 (BUG-2942 s1)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "062f85db-03f2-412b-bd32-33555d02662f",
+  "thread_id": "062f85db-03f2-412b-bd32-33555d02662f",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797026159502,
+  "body": "BUG-2942 s1 lane ended 14:55.",
+  "subject": "Slot 4 free: launch BUG-2858 s3",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
