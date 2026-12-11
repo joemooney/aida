@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
-modified_at: 2026-12-11T13:59:55.359027568Z
+modified_at: 2026-12-11T14:00:50.442065630Z
 req_type: Bug
 comments:
 - id: 01a2636e-048e-7fd3-b360-f298190a3ff0
@@ -56,6 +56,12 @@ comments:
   content: Implementer push e869839d44c8 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T13:59:55.359027007Z
   modified_at: 2026-12-11T13:59:55.359027007Z
+  session_id: 01a2652b365a
+- id: 01a26568-180a-73b3-86cd-def0ed3824de
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2930-rotation-fault-role` at head `e869839d44c83e8634cfffd27fb0520b63365872`.'
+  created_at: 2026-12-11T14:00:50.442062199Z
+  modified_at: 2026-12-11T14:00:50.442062199Z
   session_id: 01a2652b365a
 history:
 - id: 01a2636e-1a10-74f0-b1fc-1d184db2a5db
