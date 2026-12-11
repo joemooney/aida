@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
 agreed_id: TASK-4381
 title: 'Intermittent test: task_4346_linked_thread_lock_works_while_its_file_is_free'
 description: 'mailbox_wake_run::tests::task_4346_linked_thread_lock_works_while_its_file_is_free fails intermittently when the mailbox tests run in parallel: 1 of 5 runs on origin/main cac1b2778fa, 5 of 8 on the branch of PR 5695. A loop on main found the lock busy 25 times in 460257 right after WatchLock was dropped. Likely cause: a child process forked by a parallel test holds the flock descriptor until exec, and ThreadState::open_beside tries the lock only once before it reports the hard link.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T02:40:46.625151227Z
+modified_at: 2026-12-11T02:48:29.343068368Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
@@ -64,6 +64,12 @@ comments:
   modified_at: 2026-12-11T02:40:46.625151227Z
   session_id: 01a262c45475
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26300-899f-7701-a0b1-fc08c9b21015
+  author: aida-publication-done
+  content: Implementer push 32ce1b5e2604 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T02:48:29.343064778Z
+  modified_at: 2026-12-11T02:48:29.343064778Z
+  session_id: 01a262c45475
 history:
 - id: 01a26265-0719-76f1-be0f-18cfa88fa4fa
   author: joe
@@ -96,6 +102,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26300-899f-7701-a0b1-fbfb5c32af6a
+  author: aida-publication-done
+  timestamp: 2026-12-11T02:48:29.343060788Z
+  session_id: 01a262c45475
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
