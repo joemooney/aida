@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T04:34:06.026216622Z
+modified_at: 2026-12-11T04:34:28.994297046Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
@@ -71,6 +71,12 @@ comments:
   content: Implementer push 4ac7c8bb01ca declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T04:34:06.026216100Z
   modified_at: 2026-12-11T04:34:06.026216100Z
+  session_id: 01a26328ac74
+- id: 01a26361-9402-7c03-af20-cae4b2dddc1d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4295-unverifiable-holder` at head `4ac7c8bb01ca5b769d1efa0b287b74897be3e0f6`.'
+  created_at: 2026-12-11T04:34:28.994293689Z
+  modified_at: 2026-12-11T04:34:28.994293689Z
   session_id: 01a26328ac74
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
