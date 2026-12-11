@@ -2,9 +2,9 @@
 //! who submitted it, report progress, run it as a
 //! child `bash --noprofile --norc <script.sh>` on a fresh pty (its own
 //! session, the pty its controlling terminal and fds 0-2), relay the
-//! operator's terminal in verbose mode, copy output to the job's transcript, and
-//! file the result. Between jobs it refreshes the grant on a clock, prunes
-//! old jobs, and honours pause, cancel, the mandate and the grant's end.
+//! operator's keyboard (and, in verbose mode, the job's output), copy output to
+//! the job's transcript, and file the result. Between jobs it refreshes the
+//! grant on a clock, prunes old jobs, and honours pause, cancel, the mandate and the grant's end.
 // trace:STORY-2338 | ai:claude
 
 use anyhow::{Context, Result};
@@ -1180,27 +1180,35 @@ fn run_on_pty(
         });
     }
     // trace:STORY-2853 | ai:claude
-    // Keep the child's PTY for the transcript and job semantics. Only relay
-    // operator input when the operator can see the child's prompts.
-    let interactive = cfg.terminal.filter(|_| cfg.progress.verbose());
+    // In every mode the keyboard belongs to the running job. Raw mode starts
+    // before the spawn, so a Ctrl-C typed now reaches the job, not the runner.
+    let raw = cfg.terminal.map(|t| RawMode::enter(t.input));
     let spawned = cmd.spawn();
     drop(cmd);
     drop(slave);
     let mut child = match spawned {
         Ok(c) => c,
         Err(e) => {
+            drop(raw);
             return fail(e.to_string());
         }
     };
     cfg.progress
         .event((cfg.clock)(), format_args!("job {} started", job.id));
-    let raw = interactive.map(|t| RawMode::enter(t.input));
+    if let Some(t) = cfg.terminal {
+        // Raw mode does not turn that line's "\n" into "\r\n".
+        write_fd(t.output, b"\r");
+    }
     let mut master_out = std::fs::File::from(master);
     let master_in = master_out.try_clone().ok();
     // Held here for resizes: the master sets the size the job's pty reports.
     let master_ctl = master_out.try_clone().ok();
     let done = Arc::new(AtomicBool::new(false));
-    let out_fd = interactive.map(|t| t.output);
+    // Only --verbose shows the job's output live.
+    let out_fd = cfg
+        .terminal
+        .filter(|_| cfg.progress.verbose())
+        .map(|t| t.output);
     let mut sink = transcript;
     let reader = std::thread::spawn(move || {
         let mut buf = [0u8; 4096];
@@ -1216,7 +1224,7 @@ fn run_on_pty(
             }
         }
     });
-    let relay = match (interactive, master_in) {
+    let relay = match (cfg.terminal, master_in) {
         (Some(t), Some(mut master_in)) => {
             let done = Arc::clone(&done);
             Some(std::thread::spawn(move || {

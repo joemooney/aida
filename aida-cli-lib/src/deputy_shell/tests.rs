@@ -2058,6 +2058,64 @@ fn a_job_has_a_terminal_on_all_three_fds_and_its_output_reaches_both_sinks() {
     let _ = reader.join();
 }
 
+/// In every mode the operator's keyboard belongs to the running job: Ctrl-C
+/// ends that job by SIGINT and the runner goes on to the next one, which gets
+/// the line the operator types.
+// trace:STORY-2853 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn story_2853_ctrl_c_and_typed_lines_reach_the_job_in_every_mode() {
+    use clap::Parser;
+    use std::io::{Read, Write};
+    use std::os::fd::AsRawFd;
+    for flag in [None, Some("--quiet"), Some("--verbose")] {
+        let f = Fixture::new("t");
+        let (one, two) = (f.root().join("one"), f.root().join("two"));
+        // Both end by themselves, so a lost byte fails the test, not hangs it.
+        // A test run started in the background may pass on an ignored SIGINT.
+        let first = f.submit(&format!(
+            "exec env --default-signal=INT bash -c \": > '{}'; exec sleep 10\"",
+            one.display()
+        ));
+        let second = f.submit(&format!(
+            ": > '{}'; read -r -t 10 line; echo \"got <$line>\"",
+            two.display()
+        ));
+        let (master, slave) = crate::deputy::worker::open_pty().unwrap();
+        let mut operator = std::fs::File::from(master);
+        let mut keys = operator.try_clone().unwrap();
+        let typist = std::thread::spawn(move || {
+            wait_until("the first job to run", || one.exists());
+            keys.write_all(b"\x03").unwrap();
+            wait_until("the second job to run", || two.exists());
+            keys.write_all(b"typed line\r").unwrap();
+        });
+        let mut cfg = f.default_cfg();
+        let args = ["deputy"].into_iter().chain(flag);
+        cfg.progress = crate::deputy_cmd::DeputyArgs::parse_from(args)
+            .start
+            .progress;
+        cfg.max_jobs = Some(2);
+        cfg.terminal = Some(runner::Terminal {
+            input: slave.as_raw_fd(),
+            output: slave.as_raw_fd(),
+        });
+        assert_eq!(run(&f.q, &cfg), 2, "{flag:?}");
+        typist.join().unwrap();
+        // 130 alone could be a cancel: "exit" says the job ended by itself.
+        let state = f.state(&first.id);
+        let ended = (state.rc, state.reason.as_deref());
+        assert_eq!(ended, (Some(130), Some("exit")), "Ctrl-C, {flag:?}");
+        let log = f.transcript(&second.id);
+        assert!(log.contains("got <typed line>"), "{flag:?}: {log}");
+        // Without --verbose the terminal only gets the cursor returns.
+        drop(slave);
+        let mut shown = Vec::new();
+        let _ = operator.read_to_end(&mut shown);
+        assert_eq!(shown != b"\r\r", flag == Some("--verbose"), "{shown:?}");
+    }
+}
+
 // ── 7. help text ───────────────────────────────────────────────────────────
 
 fn squash(s: &str) -> String {

@@ -41,7 +41,7 @@ It refuses to start:
 The startup line shows the deputy name, who may submit, and how long job
 records are kept. Every job runs as you at that terminal. Starting the runner
 there is your consent to that. Use `--quiet` for refusals and errors only, or
-`--verbose` to watch and interact with jobs live.
+`--verbose` to watch jobs live.
 
 <!-- trace:STORY-2775 | ai:codex -->
 Add `--loop` to supervise the runner in the CLI. Clean exits, errors, and
@@ -100,13 +100,12 @@ Jobs run strictly one at a time, oldest first. For each one the runner:
    its own session on a fresh terminal (pty), with its working directory set
    to your home. An `exit`, `cd`, `set -e` or `trap` in the script affects
    only that child, never the runner or the next job;
-5. copies job output to `transcript.log`. With `--verbose`, it also relays
-   your terminal input and the job's live output;
+5. relays your terminal input to the job and copies the job's output to
+   `transcript.log`. With `--verbose`, it also shows that output live;
 6. records the exit code and mails the result to the submitting session.
 
-With `--verbose`, Ctrl-C during a job goes to that job. In progress-only or
-quiet mode, Ctrl-C cancels the current job and stops the runner. Ctrl-C between
-jobs stops the runner in every mode. A job that runs past its timeout (`submit --timeout`, default 2h) is
+In every mode, Ctrl-C while a job runs goes to the job; Ctrl-C between jobs
+stops the runner. A job that runs past its timeout (`submit --timeout`, default 2h) is
 stopped and records exit code 124. A cancelled job records 130. A job left
 running when the runner died is recorded as orphaned (130) and never re-run.
 
