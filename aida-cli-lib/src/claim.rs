@@ -238,6 +238,13 @@ pub(crate) fn handle_claim(spec: &str, worktree: Option<&str>) -> Result<()> {
     // trace:STORY-1429 | ai:claude
     let path = lease_path(&project_root, &id);
     let bytes = toml::to_string_pretty(&lease)?;
+    // trace:TASK-3870 | ai:claude
+    let fold_check = crate::queue_cmd::fold::Check::new(
+        &project_root,
+        (&req.id.to_string(), &[]),
+        existing.map(|l| l.id.as_str()),
+        || load_store_for_lookup(&project_root).map(std::borrow::Cow::Owned),
+    )?;
     // STORY-2254: a scope a detached launch attempt holds is not claimed; the
     // check and the lease write share the admission lock.
     // trace:STORY-2254 | ai:claude
@@ -246,7 +253,14 @@ pub(crate) fn handle_claim(spec: &str, worktree: Option<&str>) -> Result<()> {
         role.as_deref()
             .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(&scope)),
         &scope,
-        || aida_core::write_atomic(&path, &bytes).map_err(Into::into),
+        || {
+            // A claim never takes a spec another lane folded.
+            // trace:TASK-3870 | ai:claude
+            fold_check
+                .as_ref()
+                .map_or(Ok(()), |check| check.run(true))?;
+            aida_core::write_atomic(&path, &bytes).map_err(Into::into)
+        },
     )?;
     // Dual-write: the lease stays authoritative. // trace:STORY-2325 | ai:claude
     crate::ownership::dual::lease_written(&project_root, &lease);

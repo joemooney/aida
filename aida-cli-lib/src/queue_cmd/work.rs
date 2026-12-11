@@ -10101,6 +10101,7 @@ pub(super) fn handle_queue_command(
                     let root = main_worktree_root_from(&find_project_root()?);
                     let grant = crate::gate::seat_authority::grant_check(&root);
                     let grant = super::fold::require_fold_grant(grant)?;
+                    super::fold::ownership(&root)?;
                     let lead = id.as_deref().unwrap_or_default();
                     Some(super::fold::Pending::install(lead, fold, grant)?)
                 }

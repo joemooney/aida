@@ -1,8 +1,10 @@
 //! TASK-3870 S1a: `aida queue work SPEC --fold A,B` records the folded specs'
 //! store keys on the fresh lease it writes, and reserves nothing yet.
 // trace:TASK-3870 | ai:claude
-use super::orphan_reentry_tests::queued_scope;
-use super::tests::fixture;
+use super::orphan_reentry_tests::{
+    adopt_as, dead_pid, orphaned_worktree, queued_scope, start, write_lease,
+};
+use super::tests::{fixture, git_ok};
 use crate::queue_cmd::fold;
 use aida_core::{Requirement, RequirementStatus as S, RequirementType as T};
 use std::cell::RefCell;
@@ -514,4 +516,227 @@ fn task_3870_fold_list_reads_back_and_stays_small() {
     ] {
         assert!(bytes < 16384, "{bytes}");
     }
+}
+
+/// Turns the ownership check on for this thread until dropped.
+struct Owned;
+
+impl Owned {
+    fn on() -> Self {
+        fold::OWNERSHIP_ON.set(true);
+        Owned
+    }
+}
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        fold::OWNERSHIP_ON.set(false);
+        fold::BEFORE_LOCK.take();
+        fold::WARNED.take();
+    }
+}
+
+/// Another lane's lease on `scope`, its recorded owner alive or long gone.
+/// Returns the lease file.
+fn rival(main: &Path, scope: &str, folded: &[String], alive: bool) -> std::path::PathBuf {
+    let mut lease: crate::SessionLease = toml::from_str(&format!(
+        "id = \"rival0000001\"\nscope = \"{scope}\"\nslug = \"s\"\nowner = \"o\"\n\
+         worktree_path = \"\"\nbranch = \"\"\nstarted_at = \"2026-12-01T00:00:00Z\"\n\
+         hostname = \"h\"\nfolded = {folded:?}\n"
+    ))
+    .unwrap();
+    let pid = if alive {
+        std::process::id()
+    } else {
+        dead_pid()
+    };
+    lease.active_pid = Some(pid);
+    lease.active_pid_start_time = crate::process_probe::process_start_identity(pid);
+    let path = crate::leases::lease_path(main, &lease.id);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+    path
+}
+
+/// The real session start for `owns`, by that spelling.
+fn begin(owns: &str, force: bool) -> Result<(), String> {
+    start(owns, None, None, force, false).map_err(|e| format!("{e:#}"))
+}
+
+fn lead_key(p: &Project) -> String {
+    let store = p.storage.load().unwrap();
+    let lead = store.get_requirement_unambiguous(LEAD).unwrap().unwrap();
+    lead.id.to_string()
+}
+
+/// The rival lease lands after the early check passed, so only the check in
+/// `fold::publish`, under the admission lock, can see it.
+#[test]
+fn task_3870_ownership_is_decided_at_the_lease_write() {
+    for (fold, held) in [("--fold TASK-938702", "TASK-938702"), ("", LEAD)] {
+        let p = project();
+        let _ambient = advisor(&p.fx.main);
+        let _on = Owned::on();
+        let (main, lead) = (p.fx.main.clone(), lead_key(&p));
+        let key = if held == LEAD {
+            lead
+        } else {
+            p.keys[1].clone()
+        };
+        fold::BEFORE_LOCK.set(Some(Box::new(move || {
+            rival(&main, "TASK-938703", &[key], true);
+        })));
+        let err = refused(&p, fold);
+        assert!(
+            err.contains(&format!(
+                "{held} is folded into TASK-938703's lane (session rival000); end that session to free it"
+            )),
+            "{err}"
+        );
+        assert!(lead_lease(&p.fx.main).is_none());
+        assert_no_staging(&p.fx.main);
+    }
+}
+
+/// Both spellings of a folded spec, `--force-claim` and `aida claim` refuse,
+/// leave no tree or branch behind, and never touch the owner's lease.
+#[test]
+fn task_3870_ownership_refuses_a_folded_spec_by_every_spelling() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let _on = Owned::on();
+    let path = rival(main, "TASK-938703", &p.keys[..1], true);
+    let before = (std::fs::read(&path).unwrap(), git_ok(main, &["branch"]));
+    let why = "TASK-77 is folded into TASK-938703's lane (session rival000)";
+    for spelling in ["TASK-938701", "TASK-77"] {
+        for force in [false, true] {
+            let err = begin(spelling, force).unwrap_err();
+            assert!(err.contains(why), "{spelling} {force}: {err}");
+        }
+        let err = crate::claim::handle_claim(spelling, None).unwrap_err();
+        assert!(
+            format!("{err:#}").contains(why),
+            "claim {spelling}: {err:#}"
+        );
+    }
+    assert_eq!(crate::list_leases(main).len(), 1);
+    let after = (std::fs::read(&path).unwrap(), git_ok(main, &["branch"]));
+    assert_eq!(after, before);
+    // The other way round: this pickup folds the spec that lane leads.
+    rival(main, "TASK-77", &[], true);
+    let err = refused(&p, "--fold TASK-938701");
+    assert!(
+        err.contains("--fold: TASK-77 is already held by session rival000"),
+        "{err}"
+    );
+}
+
+#[test]
+fn task_3870_ownership_ends_with_the_lane() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let _on = Owned::on();
+    rival(main, "TASK-938703", &p.keys[..1], false);
+    begin("TASK-938701", false).unwrap();
+
+    // An orphan that folded a spec is re-entered by its own lane, which folds
+    // the same spec again.
+    let mut orphan = orphaned_worktree(main, LEAD);
+    orphan.folded = p.keys[1..2].to_vec();
+    write_lease(main, &orphan);
+    let grant = crate::gate::seat_authority::current_grant(main).unwrap().id;
+    let folds = ["TASK-938702".to_string()];
+    let _p = fold::Pending::install(LEAD, &folds, (grant, "advisor".into())).unwrap();
+    fold::admit(|| p.storage.load()).unwrap();
+    adopt_as(LEAD, &orphan.branch, &orphan.worktree_path, false).unwrap();
+    let lease = lead_lease(main).unwrap();
+    assert_ne!(lease.id, orphan.id);
+    assert_eq!(lease.folded, orphan.folded);
+    // That exemption holds even while the orphan still reads as retained.
+    let (leases, wanted) = ([orphan.clone()], ("lead", &orphan.folded[..]));
+    let owner = |own| fold::owner_of(&leases, wanted, str::to_string, own, |_| true);
+    assert!(owner(None).is_some() && owner(Some(&orphan.id)).is_none());
+}
+
+/// With nothing folded, today's gate alone decides: the same outcome on and off.
+#[test]
+fn task_3870_ownership_leaves_lead_against_lead_alone() {
+    let outcome = |on: bool| {
+        let p = project();
+        let _ambient = advisor(&p.fx.main);
+        let _on = on.then(Owned::on);
+        rival(&p.fx.main, "TASK-938701", &[], true);
+        let plain = begin("TASK-938701", false);
+        (plain, begin("TASK-77", false), begin("TASK-938701", true))
+    };
+    let off = outcome(false);
+    assert!(off.0.as_ref().unwrap_err().contains("already claimed"));
+    assert!(off.2.is_ok(), "{off:?}");
+    assert_eq!(outcome(true), off);
+}
+
+/// Evidence that cannot be read, or no lock to decide under: a fold refuses,
+/// an ordinary pickup goes on with one warning.
+#[test]
+fn task_3870_ownership_with_weak_evidence() {
+    use crate::agent_launch::codex_bg_receipt::runtime_dir;
+    for (unlocked, why) in [(false, "torn"), (true, "no runtime directory")] {
+        let p = project();
+        let _ambient = advisor(&p.fx.main);
+        let _on = Owned::on();
+        if unlocked {
+            let dir = runtime_dir(&p.fx.main).unwrap();
+            std::fs::remove_dir_all(&dir).unwrap();
+            std::fs::write(&dir, "").unwrap();
+        } else {
+            let torn = crate::leases::lease_path(&p.fx.main, "torn");
+            std::fs::create_dir_all(torn.parent().unwrap()).unwrap();
+            std::fs::write(torn, "id = ").unwrap();
+        }
+        let err = refused(&p, "--fold TASK-938702");
+        assert!(err.contains("folds cannot be fully checked"), "{err}");
+        assert!(err.contains(why), "{err}");
+        begin(LEAD, false).unwrap();
+        assert!(lead_lease(&p.fx.main).is_some());
+        let warned = fold::WARNED.take();
+        assert!(warned.len() == 1 && warned[0].contains(why), "{warned:?}");
+    }
+}
+
+/// No config value turns the check on yet: an ordinary pickup of a folded spec
+/// starts as today, and a value other than false refuses `--fold` by name.
+#[test]
+fn task_3870_ownership_cannot_be_switched_on_yet() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    rival(main, "TASK-938702", &p.keys, true);
+    for (value, spec, refusal) in [
+        ("", "TASK-938701", None),
+        ("fold_ownership = false", "TASK-938703", None),
+        (
+            "fold_ownership = true",
+            "TASK-938705",
+            Some("= true is not available yet"),
+        ),
+        (
+            "fold_ownership = \"yes\"",
+            "TASK-938707",
+            Some("= \"yes\" is neither true nor false"),
+        ),
+    ] {
+        let config = format!("store_path = \".aida-store\"\n[lanes]\n{value}\n");
+        crate::test_env::write_project_config_fixture(main, &config);
+        if let Some(why) = refusal {
+            let err = refused(&p, "--fold TASK-938704");
+            assert!(
+                err.contains("[lanes] fold_ownership") && err.contains(why),
+                "{err}"
+            );
+        }
+        begin(spec, false).unwrap_or_else(|e| panic!("{value}: {e}"));
+    }
+    assert!(lead_lease(main).is_none());
 }
