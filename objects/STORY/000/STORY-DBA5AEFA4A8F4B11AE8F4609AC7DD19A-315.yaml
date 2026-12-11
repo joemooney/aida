@@ -1,0 +1,34 @@
+id: 01a265cc-1ac8-7f61-902a-6920b184dc47
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-315
+title: 'Review PR-5780: [AI:claude] feat(queue): folded specs stay reserved until the lane''s agent starts (Refs TASK-3870)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26566`) for branch `task-3870-s1b1d`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5780>
+  - Branch: `task-3870-s1b1d` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3870
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5780` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T15:50:04.744256218Z
+modified_at: 2026-12-11T15:50:04.744256218Z
+req_type: Story
+filed_at:
+  code_sha: 6aecc395632c4c91f3b1ac3ff5e663900bd7594e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6aecc395632
+  session: 01a265661f80
