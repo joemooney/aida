@@ -8,12 +8,12 @@ description: |
   The native seat left Git metadata alone. The TASK-3702 test patch applies cleanly to origin/integration in a dry run against that ref's file. Host publication should carry only the TASK-3702 patch onto the requested integration base.
 
   Raised while implementing TASK-3702. Branch and commit were verified by Git because state-snapshot returned no branch.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-11T01:51:25.249636347Z
+modified_at: 2026-12-11T03:39:52.419514985Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:268bef6c
@@ -270,6 +270,22 @@ history:
   session_id: 01a2628c-9591-7451-a277-de1db061fcb2
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a2632f-94bd-7aa1-9664-0c8076538d1c
+  author: aida-auto-bump
+  timestamp: 2026-12-11T03:39:52.381854684Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2632f-94e3-71a2-b8b8-4089a3333843
+  timestamp: 2026-12-11T03:39:52.419510350Z
+  agent: aida
+  commit_sha: cb394330169fb9388d00d2a1e85e5719cb477eb0
+  summary: 'Round 1, full sweep of PR 5706 at bf553f08376 against main 3436f1aa973 (landed tree 11a15be174e). Approved: no unresolved finding. BUG-2922 PASS. AC1 (an unmapped step that runs scripts/ci/apt-install.sh is refused with the same error): verified by ci/gdma/run-upstream.py:292 and test_unmapped_install_through_the_apt_helper_is_refused (four path spellings, plus the mapped-name case). AC2 (the mapping test also checks helper steps and fails if it finds none): verified by test_every_current_package_install_is_mapped, which asserts that at least one selected step calls the helper. The change only adds refusals. BUG-2795 PASS (no acceptance section; reviewed against the description). Refuse a collision before changing an existing entry: verified by create_new in create_staging (aida-core/src/fs_atomic.rs) and by leftover_file_is_kept, leftover_link_is_kept and all_names_taken_is_refused. Remove only a file this call created: verified by the early return before the cleanup block and by failed_rename_removes_only_its_own_file. Mode, owner and rename order are unchanged. The store-writers.toml rows match the new functions in the landed tree, although main also changed that file. TASK-3709 PASS (no acceptance section; reviewed against the description and the rulings on the spec). A fresh implementer pickup on the integration track starts from integration: verified by source and by task_3709_integration_track_pickup_starts_from_integration (local and origin-only branch, and unset track). Contained linked worktree gets its own spec branch, and the lease records the right parent and SHA: task_3709_contained_worktree_pickup_gets_its_spec_branch. A missing branch refuses before any lease, tree or branch: task_3709_missing_integration_branch_refuses_before_setup. Explicit --base/--stack, reviewer, PR-N, re-entry and other tracks are unchanged: task_3709_only_a_fresh_implementer_pickup_takes_the_track_base. The contained clone path was verified by source only. Help text and golden agree. Side effect checked: default integration pickups now get a recorded parent branch, as with an explicit --base. They are therefore not pooled, and aida integrate treats them as stacked. aida pr ship already refuses a non-default PR base, so this blocks no landing that worked before. Already recorded on the source specs and not filed again: on TASK-3709, stale local integration, unfetched tracking ref, two untested rules; on BUG-2922, the ci/gdma/README.md:66 wording. The title and all three commit subjects carry completing IDs, which is right because no claimed criterion is unmet. The head is 3 commits behind main; the only shared file is scripts/store-writers.toml and no conclusion depends on it otherwise. CI pending at review time, with no failed job. No Cargo or local tests were run; tests were read, not executed. The PR body asks that the full CI tier show the contained-worktree test, task_1337_post_setup_launch_error_rolls_back_the_owned_setup and task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view passing; required CI must confirm that before landing.'
+  punted:
+  - 'punted: Round 1, full sweep at da01a56f5238. Request changes for one p1 regression: a contained pickup that gets a linked worktree, with `integration` only on origin, is checked out on `integration` instead of its new spec branch. This host''s default setup (clone seats, local integration present) does not hit it. Acceptance, from the spec and its advisor-signed brief: (1) implementer pickup without --stack/--base on the integration track starts from integration: verified by source and task_3709_integration_track_pickup_starts_from_integration for uncontained pickups, NOT met for the contained worktree case in finding 1; merged-PR check skipped for the default: verified by source, no test. (2) missing branch refuses before worktree, branch or lease and names AIDA_TRACK: verified by task_3709_missing_integration_branch_refuses_before_setup; contained deferral verified by source only. (3) base line prints (AIDA_TRACK=integration): verified by the end-to-end test. (4) explicit --base/--stack, reviewer, PR-N, re-entry/--resume and other or unset tracks unchanged: verified by task_3709_only_a_fresh_implementer_pickup_takes_the_track_base and by source. (5) --base help sentence: verified in queue_cmd_args.rs and the help golden. Findings 2-4 are non-blocking follow-ups. Title and the single commit subject end in the completing (TASK-3709), which is right once finding 1 is fixed. CI pending at review time (fast compile and fast gates running, no failure). The head is 6 commits behind origin/integration; those commits do not touch work.rs, session_start.rs or seat_clone.rs, so no finding depends on changed base code. No Cargo was run; test results are the author''s reported ones. The git behaviour in finding 1 was reproduced in a scratch repository, and the AIDA path to it was traced in source, not run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -277,3 +293,7 @@ filed_at:
   vendor: codex
   session: 01a22d87ff87
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T03:39:52.381847385Z
+  completion_sha: cb394330169fb9388d00d2a1e85e5719cb477eb0
