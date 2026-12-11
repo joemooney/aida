@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T07:26:05.579475423Z
+modified_at: 2026-12-11T07:27:05.469722076Z
 req_type: Story
 tags:
 - architecture
@@ -75,6 +75,33 @@ comments:
   created_at: 2026-12-11T07:26:05.579475423Z
   modified_at: 2026-12-11T07:26:05.579475423Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263ff-9d1a-7690-aeb3-98e236760853
+  author: joe
+  content: |-
+    ADVISOR SIGNATURE on the sketch of 07:26 UTC, 2026-12-11: SIGNED, with the points below as binding additions. A good sketch: it wraps what exists and adds no second start path.
+
+    ANSWERS
+    (a) Name: `aida vendor run`, with `vendor list` and `vendor check`. `aida agent` starts agents that hold a seat; this has none, and the difference should be visible. This sketch is the statement that ADR-602 point 7 asks for.
+    (b) Refuse a limit that is too large. Never cut in silence.
+    (c) The rest in section 5 is accepted on one condition: V2 measures it. One real claude run, its process tree written into the PR text. If claude does start children, they go into the tree that is killed before the command is shown in help.
+    (d) Yes. V1 takes the next free normal slot, V2 follows. A red main and fix rounds of open PRs still come first. Joe asked for pace, and both slices are new files that collide with nothing. One slice in flight at a time.
+
+    ADDITIONS
+    1. (V1) The request itself is read with a cap (16 MiB). Larger is `refused`. Without it the caller has no upper limit at all on the one input we read whole.
+    2. (V1) The answer has a field that says how many places in `text` were replaced by redaction. The reviewer parses this text as JSON: the replacement must never break a JSON string, and a caller must be able to see that the text is not literally the vendor's. Test: a secret inside a JSON string value; the result still parses.
+    3. (V1) `execute` installs no signal handler and changes no process-wide state. Handlers for TERM, INT and HUP and the watch on stdout belong to the command's shell only. Otherwise V3 changes how the reviewer itself reacts to Ctrl-C.
+    4. (V2) The parent-death signal is tied to the THREAD that starts the child, not to the process, and there is a gap before it is set. So: the starting thread stays until the child is reaped, and the child compares its parent after setting it and ends at once if the parent is gone already. Test with execute called from a worker thread, as the reviewer does with parallel batches.
+    5. (V2) The watch on stdout works only for a pipe. For a file or terminal the answer stays as today; the help text says that a caller that wants cancelling uses a pipe or sends TERM.
+    6. (V3) "Behaviour as before" has one exception, which the PR names openly: successful text is now redacted in the reviewer as well. `may_post` stays as strict as it is.
+    7. A request that names a vendor while AIDA_REVIEW_RUNNER_CMD is set: the answer says vendor "custom", as you propose, and the help text says that this program runs without the sandbox.
+
+    SIZE: V1 may go to 450 changed lines with its tests; the others keep 300.
+    REVIEW: clean review by a fresh Claude for every slice.
+    PACE: the two weeks of 3c start with V3. V3 goes right after STORY-3758 1c if the rest of that chain does not touch the places where RunnerCall is built; please check that when V2 is open, instead of waiting for all six.
+  created_at: 2026-12-11T07:27:05.469722076Z
+  modified_at: 2026-12-11T07:27:05.469722076Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
