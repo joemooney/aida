@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T08:46:13.643210379Z
+modified_at: 2026-12-11T08:46:16.860793209Z
 req_type: Story
 tags:
 - architecture
@@ -224,6 +224,24 @@ comments:
     V2 starts only when V1 is on main.
   created_at: 2026-12-11T08:45:59.135405186Z
   modified_at: 2026-12-11T08:45:59.135405186Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26448-1a5e-72c3-ab0a-f4e4395754ed
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5744):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3e86c0143f0f
+    Recorded: 2026-12-11T08:44:30.131017814+00:00
+    Findings:
+    1. vendor_redact.rs:28-37 (redact_all_forms fallback) returns a secret unredacted, with redacted=0, when the secret's value spans JSON structure. Criterion AC2: 'No credential appears in the answer or in an error.' Input: environment GCP_SA_KEY={"type":"service_account","private_key":"abc..."} (a JSON-valued *_KEY/_CREDENTIAL variable, which env_secrets collects whole) and a vendor text that is that JSON, or a JSON document holding those bytes as a nested value, e.g. {"evidence":{"type":...}}. The first pass finds it (places=1) and writes [REDACTED] outside a string, so `out` is not JSON. The original text does parse, so redact_value checks each key and scalar alone; none contains the whole needle, and the function returns value.to_string() with the inner count 0. Expected: no secret in `text`, redacted >= 1. Observed from the source: the full credential in `text` and redacted 0, so the caller is also told nothing was replaced. A secret such as `1234,5678` in [1234,5678] takes the same path. A failed run's `detail` uses the same function (all_forms=true), where main at 5c452fd8a07 replaces this value with a plain string replace; run_until callers keep main's behaviour. Fix: never return a value-wise result that removed less than the first pass found. If it replaced fewer places, return the marked text (not JSON, but without the secret) and its count. Rescanning the serialized value is not enough, because serialization can change spacing and key order. Add a test with a JSON-valued secret, alone and nested.
+    2. No test covers the refusal of bwrap or of the vendor's sign-in files in the start repository. The new `extra` checks are review_runner.rs:458 (find_on_path("bwrap", extra)), :513 (auth source within extra) and :634 (sandbox_check_outside). Reading the code, all three are right: such a bwrap is skipped and the run is refused if no other one exists, and such a sign-in folder is refused before the start. But passing &[] for `extra` at any of these places leaves every test green, because story3966_the_start_repository_never_holds_the_vendor_program uses only AIDA_REVIEW_RUNNER_CMD, which never enters confined(). This is a new refusal path in sandbox and credential code (ADR-76), and the advisor named it for this review. Add black-box cases: codex with its only candidate bwrap inside the start repository while `checkout` names another folder, and codex with CODEX_HOME (or a symlinked auth.json) inside it; both must answer refused, 10, program null. Keep the system bwrap out of PATH in the first case.
+    3. No test covers start_repository (vendor_run.rs:224-254) for a broken or empty .git in a subfolder, nor for the common git folder of a linked worktree. Reading the code, both are right: an empty .git folder, a garbage .git file and a `gitdir:` that points nowhere each forbid that folder and the walk goes on to the real repository, and commondir is resolved and added. But breaking at the first .git entry, or dropping the commondir line, leaves every test green; the one start-repository test uses a valid --separate-git-dir repository. If the walk stopped early, a planted .git would allow a vendor program from the real repository. This is a new refusal path in containment code (ADR-76), and the advisor named the broken .git case for this review. Add: start in repo/sub with an empty repo/sub/.git and the tool in repo/ (refused, 10); the same with a garbage .git file; and start in a linked worktree with the tool in the common git folder (refused, 10).
+    4. vendor_redact.rs:50-54: in the value-wise fallback, two object keys that become the same text after redaction collapse into one entry, so one value is dropped without a sign. The fallback also re-serializes the whole text, so large or high-precision numbers can change. No secret leaks, but `text` then differs from the vendor's by more than the marks. Keep colliding keys apart (for example with a numbered mark) or describe the limit in the help text.
+    5. review_runner.rs:514: the sign-in refusal still says the auth source 'lies inside the checkout under review' when it lies in the start repository, which can be a different folder. The answer's `detail` then points the caller to the wrong folder. Name the folder that matched, as validate_program_candidate does.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T08:46:16.670526117Z
+  modified_at: 2026-12-11T08:46:16.670526117Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
 history:
