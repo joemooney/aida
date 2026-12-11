@@ -22,11 +22,29 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T12:17:02.448483423Z
+modified_at: 2026-12-11T12:18:34.493000650Z
 req_type: Bug
 tags:
 - launch
 - track:integration
+comments:
+- id: 01a2650a-7843-7c20-bba0-a67af5c3cdd0
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-11 05:20 MST): approved. Brief 62753d4bdc94 is signed with two added conditions in point 1. The helper answers "unrelated" only if these hold as well:
+
+    A. The DIRECT parent did not start before `not_before`. Reason: when the launch's own processes end, a process they left behind is adopted by the nearest child subreaper. If that is an older process of root (a service manager or container shim that the launch runs under), the chain "parent of another user, started before the launch, then PID 1" looks proven, although the process is the launch's own work. A new ssh login has a direct parent of its own, started after the launch; an adopted orphan has the old one. A login whose root process started just before the launch stays Unknown; that is accepted.
+
+    B. Along the chain no parent started later than its child. Reason: a parent that ends during the walk and whose PID is used again would otherwise put a strange process into the chain.
+
+    Tests: T2 gets both cases (the only parent of another user is older than the launch, then PID 1: Unknown; a parent younger than its child: Unknown). MUST-FAIL (d): condition A removed, T2 fails.
+    Caps: 240 lines, production at most 90. The larger cap and the production change replace the advisor's earlier "cap 150, test code only". No skip of these tests: agreed.
+    Order: after #5759 is merged; integration track; clean independent review before the merge.
+    BUG-2842 stays open until the advisor has judged the two batch runs.
+  created_at: 2026-12-11T12:18:34.493000650Z
+  modified_at: 2026-12-11T12:18:34.493000650Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 6cb824ad8e48e02923dbb8c0f7b8b8491313fd2e
   branch: integration
