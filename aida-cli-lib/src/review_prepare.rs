@@ -5918,6 +5918,80 @@ fn build_sibling_followup_tasks(
     build_sibling_followup_tasks_filtered(inventory, patches, content_cache, confirmed, false)
 }
 
+/// Extract distinctive camelCase/snake_case identifiers (`len >= 6`) from a confirmed
+/// High/Critical finding so sibling follow-up can propagate across different directories
+/// and basenames when another modified file references the same symbol/mechanism.
+// trace:STORY-3120 | ai:antigravity
+fn extract_distinctive_finding_symbols(f: &RawReviewFinding) -> BTreeSet<String> {
+    const STOP: &[&str] = &[
+        "return", "string", "number", "boolean", "object", "option", "result", "public", "private",
+        "static", "default", "import", "export", "module", "function", "method", "handle",
+        "update", "create", "delete", "remove", "should", "before", "without", "because",
+        "instead", "already", "missing", "invalid", "failed", "always", "change", "values",
+        "length", "config", "params", "status", "source", "target", "output", "context", "request",
+        "response", "client", "server", "record", "buffer",
+    ];
+    let mut out = BTreeSet::new();
+    let collect = |src: &str, require_compound: bool, out: &mut BTreeSet<String>| {
+        for tok in src.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+            if tok.len() < 6 || tok.len() > 64 || !tok.as_bytes()[0].is_ascii_alphabetic() {
+                continue;
+            }
+            let has_sep = tok.contains('_')
+                || (tok.bytes().any(|b| b.is_ascii_lowercase())
+                    && tok.bytes().skip(1).any(|b| b.is_ascii_uppercase()));
+            if require_compound && !has_sep {
+                continue;
+            }
+            let lower = tok.to_ascii_lowercase();
+            if STOP.contains(&lower.as_str()) {
+                continue;
+            }
+            out.insert(tok.to_owned());
+        }
+    };
+    if let Some(code) = f.existing_code.as_deref() {
+        collect(code, false, &mut out);
+    }
+    collect(&f.message, true, &mut out);
+    out
+}
+
+/// Extract a hunk-centered slice of `body` (capped at `budget` bytes) around the first
+/// modified line in `patch`, avoiding blind head-of-file truncation on long files.
+// trace:STORY-3120 | ai:antigravity
+fn hunk_centered_body_slice<'a>(body: &'a str, patch: &str, budget: usize) -> &'a str {
+    if body.len() <= budget {
+        return body;
+    }
+    let first_line = patch
+        .lines()
+        .find_map(|l| {
+            let rest = l.strip_prefix("@@ ")?.split_once(" +")?.1;
+            let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            digits.parse::<usize>().ok()
+        })
+        .unwrap_or(1)
+        .saturating_sub(1);
+    let mut offsets = Vec::new();
+    let mut pos = 0usize;
+    for seg in body.split_inclusive('\n') {
+        offsets.push(pos);
+        pos += seg.len();
+    }
+    if offsets.is_empty() {
+        return "";
+    }
+    let anchor = first_line.min(offsets.len() - 1);
+    let start_line = anchor.saturating_sub(40);
+    let start_byte = offsets[start_line];
+    let mut end_byte = (start_byte + budget).min(body.len());
+    while end_byte > start_byte && !body.is_char_boundary(end_byte) {
+        end_byte -= 1;
+    }
+    &body[start_byte..end_byte]
+}
+
 fn build_sibling_followup_tasks_filtered(
     inventory: &ClassifiedInventory,
     patches: &BTreeMap<String, String>,
@@ -5925,9 +5999,9 @@ fn build_sibling_followup_tasks_filtered(
     confirmed: &[RawReviewFinding],
     high_only: bool,
 ) -> Vec<SiblingFollowUpTask> {
-    const MAX_TASKS: usize = 4;
-    const MAX_TARGET_FILES_PER_TASK: usize = 3;
-    const MAX_CONTEXT_BYTES: usize = 24_576;
+    const MAX_TASKS: usize = 6;
+    const MAX_TARGET_FILES_PER_TASK: usize = 4;
+    const MAX_CONTEXT_BYTES: usize = 28_672;
     const MAX_FILE_BODY_BYTES: usize = 6_144;
 
     let reviewable_code: Vec<&str> = inventory
@@ -5944,15 +6018,18 @@ fn build_sibling_followup_tasks_filtered(
         return Vec::new();
     }
 
-    // Group confirmed findings by parent directory and by basename.
+    // Group confirmed findings by parent directory, by basename, and (for High/Critical)
+    // by distinctive symbols so cross-directory sibling entry points are also checked.
     let mut by_dir: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     let mut by_name: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
+    let mut high_symbols: Vec<(&RawReviewFinding, BTreeSet<String>)> = Vec::new();
     for f in confirmed {
         let sev = f.severity.to_ascii_lowercase();
+        let is_high = matches!(sev.as_str(), "critical" | "high");
         let sev_ok = if high_only {
-            matches!(sev.as_str(), "critical" | "high")
+            is_high
         } else {
-            matches!(sev.as_str(), "critical" | "high" | "medium")
+            is_high || sev == "medium"
         };
         if !sev_ok || (is_test_like_path(&f.path) && !is_test_infra_fixture_path(&f.path)) {
             continue;
@@ -5968,10 +6045,16 @@ fn build_sibling_followup_tasks_filtered(
         if let Some(name) = Path::new(&f.path).file_name().and_then(OsStr::to_str) {
             by_name.entry(name.to_owned()).or_default().push(f);
         }
+        if is_high {
+            let syms = extract_distinctive_finding_symbols(f);
+            if !syms.is_empty() {
+                high_symbols.push((f, syms));
+            }
+        }
     }
 
     // Map each candidate target sibling file to the confirmed findings from *other* files
-    // in the same directory or sharing the same basename.
+    // in the same directory, sharing the same basename, or sharing distinctive High symbols.
     let mut target_clues: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
     for &path in &reviewable_code {
         let dir = Path::new(path)
@@ -5990,6 +6073,21 @@ fn build_sibling_followup_tasks_filtered(
             for &f in list {
                 if f.path != path && !clues.iter().any(|c| std::ptr::eq(*c, f)) {
                     clues.push(f);
+                }
+            }
+        }
+        if !high_symbols.is_empty() {
+            let patch_txt = patches.get(path).map(String::as_str).unwrap_or("");
+            let body_txt = content_cache.get(path).map(String::as_str).unwrap_or("");
+            for (f, syms) in &high_symbols {
+                if f.path == path || clues.iter().any(|c| std::ptr::eq(*c, *f)) {
+                    continue;
+                }
+                if syms
+                    .iter()
+                    .any(|sym| patch_txt.contains(sym.as_str()) || body_txt.contains(sym.as_str()))
+                {
+                    clues.push(*f);
                 }
             }
         }
@@ -6130,15 +6228,7 @@ fn build_sibling_followup_tasks_filtered(
                             .saturating_sub(128),
                     );
                     if body_budget >= 256 && !body.is_empty() {
-                        let snippet = if body.len() <= body_budget {
-                            body.as_str()
-                        } else {
-                            let mut end = body_budget;
-                            while end > 0 && !body.is_char_boundary(end) {
-                                end -= 1;
-                            }
-                            &body[..end]
-                        };
+                        let snippet = hunk_centered_body_slice(body, patch, body_budget);
                         ctx.push_str(&format!(
                             "### Target File Context: {}\n{}\n",
                             code_span(tpath),
@@ -6185,25 +6275,41 @@ fn run_sibling_followup_pass(
     }
 
     let finder_start = std::time::Instant::now();
-    let raw_outputs: Vec<Option<(usize, String, usize)>> = std::thread::scope(|s| {
-        let handles: Vec<_> = tasks
-            .iter()
-            .enumerate()
-            .take(MAX_CONCURRENT_FOLLOWUPS)
-            .map(|(idx, task)| {
-                s.spawn(move || {
-                    let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
-                    let prompt_bytes = full_prompt.len();
-                    let (out, _) = run_with_transient_retry(call, &full_prompt).ok()?;
-                    Some((idx, out, prompt_bytes))
+    let mut raw_outputs: Vec<Option<(usize, String, usize)>> = Vec::new();
+    for chunk in tasks.chunks(MAX_CONCURRENT_FOLLOWUPS) {
+        let base_idx = raw_outputs.len();
+        let chunk_out: Vec<Option<(usize, String, usize)>> = std::thread::scope(|s| {
+            let handles: Vec<_> = chunk
+                .iter()
+                .enumerate()
+                .map(|(offset, task)| {
+                    let idx = base_idx + offset;
+                    s.spawn(move || {
+                        let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
+                        let mut prompt_bytes = full_prompt.len();
+                        let (mut out, _) = run_with_transient_retry(call, &full_prompt).ok()?;
+                        if aida_core::review_engine::parse_runner_findings_json(&out).is_err() {
+                            let repair = format!(
+                                "{full_prompt}\n\nIMPORTANT: Your previous response could not be \
+                                 parsed as valid JSON. Reply ONLY with a single raw JSON object \
+                                 {{\"findings\":[...],\"files\":[...]}} with no surrounding prose."
+                            );
+                            prompt_bytes += repair.len();
+                            if let Ok((retry_out, _)) = run_with_transient_retry(call, &repair) {
+                                out = retry_out;
+                            }
+                        }
+                        Some((idx, out, prompt_bytes))
+                    })
                 })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().ok().flatten())
-            .collect()
-    });
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().ok().flatten())
+                .collect()
+        });
+        raw_outputs.extend(chunk_out);
+    }
     metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
 
     let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
@@ -6216,8 +6322,10 @@ fn run_sibling_followup_pass(
         };
         let task = &tasks[idx];
         let mut novel: Vec<RawReviewFinding> = Vec::new();
-        for row in rows {
-            if !task.target_files.contains(&row.path) {
+        for mut row in rows {
+            if let Some(norm) = normalize_batch_file_path(&row.path, &task.target_files) {
+                row.path = norm;
+            } else {
                 continue;
             }
             if ensure_in_inventory(inventory, std::slice::from_ref(&row)).is_err() {
