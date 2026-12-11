@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T05:34:10.944809228Z
+modified_at: 2026-12-11T05:34:20.692945614Z
 req_type: Task
 tags:
 - advisor
@@ -826,6 +826,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-11T05:34:10.735274825Z
   modified_at: 2026-12-11T05:34:10.735274825Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26398-62dd-7cd3-b0d2-1cb7da7aa89f
+  author: joe
+  content: 'ADVISOR (2026-12-10 22:58 MST): re-queued for the signed brief 28fe89b6a93f. The review findings that the re-queue just copied into a comment belong to the closed PR 4769 and are NOT part of this work.'
+  created_at: 2026-12-11T05:34:20.692945614Z
+  modified_at: 2026-12-11T05:34:20.692945614Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
