@@ -11,12 +11,12 @@ description: |-
   1. An open PR from a train/ branch of this repository, without a verdict at its head, is not listed.
   2. The same branch name from a fork is still listed, because anyone can choose a branch name.
   3. A normal PR without a verdict is listed as today.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:35:08.247877313Z
-modified_at: 2026-12-11T09:30:44.940745503Z
+modified_at: 2026-12-11T09:41:57.366940976Z
 req_type: Bug
 comments:
 - id: 01a2627c-5e6f-7dc2-a1b4-aed523bbc368
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-11T09:30:44.940745503Z
   session_id: 01a26442726e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2647b-13f6-7852-8898-d461be13fbb8
+  author: aida-publication-done
+  content: Implementer push 642b687a7377 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T09:41:57.366940304Z
+  modified_at: 2026-12-11T09:41:57.366940304Z
+  session_id: 01a26442726e
 history:
 - id: 01a2627c-52eb-7d71-a32d-dfc3bc68ec61
   author: joe
@@ -70,6 +76,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2647b-13f6-7852-8898-d45563b116ed
+  author: aida-publication-done
+  timestamp: 2026-12-11T09:41:57.366937999Z
+  session_id: 01a26442726e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
