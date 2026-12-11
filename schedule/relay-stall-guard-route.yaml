@@ -1,14 +1,8 @@
 job: relay-stall-guard-route
-last_run: 2026-12-11T00:26:48.242095838Z
+last_run: 2026-12-11T00:56:34.472957285Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
 note: same stale fault, BUG-2930
-due_since: 2026-12-11T00:55:06.657613174Z
-due_reason: on CronJobFailed:relay-stall-guard
-due_failure:
-  trip_id: relay-stall-guard@2026-12-11T00:44:08.477830988Z
-  job: relay-stall-guard
-  error: 'exit 1: '
