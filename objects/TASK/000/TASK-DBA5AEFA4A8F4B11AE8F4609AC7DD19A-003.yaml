@@ -16,11 +16,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T10:58:38.243056400Z
+modified_at: 2026-12-11T11:06:01.564275848Z
 req_type: Task
 tags:
 - batch:shift-20261211-0931
 - deferred-comment:finding-hash:25ef6377
+- deferred-comment:finding-hash:bfd3e8da
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:major
@@ -125,6 +126,18 @@ comments:
   modified_at: 2026-12-11T10:58:38.243056400Z
   session_id: 01a26488c2a8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a264c8-0bdc-7083-8fe9-89488c8adda3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bfd3e8da
+
+    from-review:TASK-4295
+    Reviewed sha: 937c5c157917cd8ac316a6b8d71803019f9ba788
+
+    aida-cli-lib/src/admission_owner.rs:192 (UNSEEN_HINT): when the holder ran in a sandbox that has itself ended, its PID namespace no longer exists, so a host-shell reader cannot follow 'otherwise in the sandbox or container that holds it', and the receipt stays until a reboot because receipts() drops only Dead rows. The text matches the signed brief and is better than the default branch, which told that reader they were in a sandbox. Possible follow-up: say what to do when that sandbox is gone.
+  created_at: 2026-12-11T11:06:01.564271310Z
+  modified_at: 2026-12-11T11:06:01.564271310Z
+  session_id: 01a264c4f49b
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe
