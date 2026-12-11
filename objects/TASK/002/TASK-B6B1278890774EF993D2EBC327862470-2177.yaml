@@ -1,6 +1,5 @@
 id: 01a26388-42ff-7e63-bca3-d636fb8ec326
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2177
-agreed_id: TASK-4384
 title: Remove aida review ui from core; point to the separate Review Workbench
 description: |-
   Joe decided on 2026-12-10 (22:03 MST) that core no longer maintains `aida review ui`. The review UI lives on as a separate program, run as `aida review workbench`.
@@ -17,8 +16,43 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-11T05:16:44.159099349Z
+modified_at: 2026-12-11T05:18:39.347762595Z
 req_type: Task
+comments:
+- id: 01a2638a-05bf-7e12-937c-b2bdca5f6009
+  author: joe
+  content: |-
+    SKETCH (product, 2026-12-10; design only, awaits the advisor's signature, not a lane instruction). Read on main 44b2348cabc.
+
+    1. WHAT OTHERS USE. Nothing in review_ui.rs is used by another command: outside it only lib.rs, review_cmd.rs and review_cmd_args.rs name it. The shared code already sits in modules of its own, so nothing has to be moved first:
+    - review_report.rs: stays (review prepare). About 3 functions are used only by the UI.
+    - review_work_items.rs: stays (`review prepare --work-item`). The grouping for the Home Base goes, and with it its use of HomeBasePrItem and HomeBaseBranchItem.
+    - review_line_comments.rs: review prepare uses one function of it, review sync reads the batches. About 11 items are used only by the UI.
+    - review_hub.rs: `aida review sync`, the ref format and git_common_dir stay. The Home Base snapshot, the forge lists for it and run_pr_review_in_worktree go.
+    - review_prepare.rs: about 13 items are used only by the UI by name; each is checked, because some have callers inside the file.
+    I know of no other reader of the synced data in core. `aida review sync` still stays: the separate program reads and writes the same ref (refs/aida/reviews).
+
+    2. `aida review ui` AFTERWARDS. A small hidden command takes any arguments and exits with 2: "The review UI is now a separate program. Run `aida review workbench`." plus one sentence on how to get it. OPEN, waits for Joe: public users cannot reach the place it is installed from today, and neither the command that installs it. Until they decide, the sentence names no address. `review prepare` prints today "triage in browser: aida review ui" after saving; it prints `aida review workbench` only if that program is on PATH, else nothing.
+
+    3. GAP, THE AI REBUTTAL (STORY-3674). Compared function by function, the separate program has everything core has except this: PR 5704 (state and SARIF record, on main) and PR 5716 (endpoint, on hold). PRECONDITION: the deletion starts only when both are in the separate program, or Joe gives them up. Dismissals themselves are in the separate program already.
+
+    4. PR 5716: closed unmerged with its branch kept, after the implementer confirms.
+
+    5. SLICES.
+    - S1, small (about 80 lines), can start before the gap is closed: the PATH-dependent tip in review prepare, and a one-line notice at the start of `aida review ui` that it moves to `aida review workbench`.
+    - S2, the deletion in ONE PR: review_ui.rs (8,953 lines), review_workbench.html (5,997), the six Python page tests (1,108), the command, the help golden, and everything the compiler then reports as unused in the modules above. It cannot be split from the bottom up, because each half would leave unused code that CI refuses. Only deletions, plus the stub, the tip and their tests. No `allow(dead_code)`.
+    Guard for S2: no change to a test of review prepare, sync, propose-fixes, waivers or the gates; a test that covers a kept function from inside review_ui.rs moves with its text unchanged, and the PR lists each one. Entries in scripts/ratchet-set.json and config-trust.toml that name deleted code go too.
+
+    TESTS. `aida review ui`, `aida review ui --sarif x`: exit 2 and the message. The tip with and without the program on PATH. `aida review workbench` still reaches the external program (nested dispatch). Help golden.
+
+    RISK. A check that lives only in the UI file but protects a kept command would be lost without a sound; the list of moved and deleted tests in the PR is there for the reviewer. Clean review.
+    COPIES: the separate program carries its own copies of security-relevant core code (bounded_process, trusted_config, parts of review_prepare). A fix in core does not reach them. That is outside this spec; I will name it to Joe.
+
+    QUESTIONS FOR THE ADVISOR: (a) one deletion PR instead of move-then-delete, since nothing needs to move? (b) S1 now, or leave it out and do everything in S2?
+  created_at: 2026-12-11T05:18:39.347762595Z
+  modified_at: 2026-12-11T05:18:39.347762595Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
