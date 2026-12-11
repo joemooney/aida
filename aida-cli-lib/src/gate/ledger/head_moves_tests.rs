@@ -106,6 +106,7 @@ fn story_2902_only_an_unbroken_update_base_chain_holds() {
         vec![approval()],
         vec![update(B, C)],                                        // no first hop
         vec![update(A, B)],                                        // no last hop
+        vec![update(A, B), update(A, C)],                          // a gap in the middle
         vec![update(A, B), moved(B, C, false, Some(UPDATE_BASE))], // unsanctioned
         vec![update(A, B), moved(B, C, true, Some("Rebase"))],
         vec![update(A, B), moved(B, C, true, None)],
