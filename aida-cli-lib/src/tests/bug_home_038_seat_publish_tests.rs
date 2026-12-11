@@ -3967,7 +3967,9 @@ fn task_2902_rotation_retains_intent_and_lease_release_cleans_binding() {
         assert!(!clone.join(".aida/native-publication.json").exists());
         assert_ne!(std::fs::read(&expected).unwrap(), binding);
         if generation.is_some() {
-            assert!(crate::remove_session_lease_record_only(&fx.main, lease));
+            assert!(crate::remove_session_lease_record_only(
+                &fx.main, lease, false
+            ));
         } else {
             crate::session_reap::release_lease_files(&fx.main, lease);
         }

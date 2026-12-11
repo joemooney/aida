@@ -1914,7 +1914,7 @@ impl Drop for SessionStartCleanup {
             }
         }
         if let Some(id) = &self.lease_id {
-            if !remove_session_lease_record_only(&self.root, id) {
+            if !remove_session_lease_record_only(&self.root, id, false) {
                 eprintln!("launch cleanup could not remove lease {id}; inspect `aida session leases --all`");
                 return;
             }
@@ -3855,7 +3855,7 @@ pub(crate) fn session_start_with_receipt(
             &lease.id,
         )?;
         aggregate_session_activity_into_roles(&project_root, &orphan.id);
-        if !remove_session_lease_record_only(&project_root, &orphan.id) {
+        if !remove_session_lease_record_only(&project_root, &orphan.id, false) {
             // Not `aida session end`: that would tear down the adopted tree.
             eprintln!(
                 "{} could not remove the adopted orphaned lease {}; delete {} by hand (its \

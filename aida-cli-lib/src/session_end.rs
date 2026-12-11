@@ -2165,14 +2165,11 @@ pub(crate) fn session_end_with_discard_unpushed(
     // run is fine); other errors warn so the user can clean up manually
     // instead of trusting a stale check mark.
     // trace:BUG-56 | ai:claude
-    match std::fs::remove_file(lease_target) {
+    let removal = std::fs::remove_file(lease_target);
+    match &removal {
         Ok(_) => {
             if let Some((ids, published)) = merge_end.filter(|_| clone_kept) {
                 report_merge_only_end(&project_root, &target, &ids, published);
-            }
-            // trace:BUG-2651 | ai:codex
-            if !clone_kept {
-                crate::seat_target_overlay::cleanup_ended(&project_root, &target.id);
             }
             eprintln!(
                 "{} lease deleted",
@@ -2191,6 +2188,15 @@ pub(crate) fn session_end_with_discard_unpushed(
             );
         }
     }
+    // Build output only: a clone left in place does not keep it.
+    // trace:BUG-2651 | ai:codex
+    // trace:BUG-2828 | ai:claude
+    crate::seat_target_overlay::after_lease_removal(
+        &project_root,
+        &target.id,
+        &removal,
+        unreadable_clone.is_some(),
+    );
     // The lease file's real home is `<main>/.aida/sessions/`, which outlives a
     // removed worktree. trace:STORY-2325 | ai:claude
     let ownership_root = lease_target
