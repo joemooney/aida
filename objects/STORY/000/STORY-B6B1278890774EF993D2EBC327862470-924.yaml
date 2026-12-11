@@ -18,12 +18,12 @@ description: |-
   ## Subsystem & Sequencing
   - Subsystem tag: `area:review-workbench`.
   - Builds cleanly on Files Changed diff view (`STORY-HOME-913` / #5284) and PR Comment Preview (`STORY-3557` / #5287).
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-11T05:08:47.484639402Z
+modified_at: 2026-12-11T05:08:50.239721591Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -2287,6 +2287,15 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26381-07bf-7d61-ae2d-4b8cc94047e1
+  author: joe
+  timestamp: 2026-12-11T05:08:50.239712844Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
