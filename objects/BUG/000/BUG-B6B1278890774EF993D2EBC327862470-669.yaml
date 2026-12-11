@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T20:10:47.644622148Z
-modified_at: 2026-12-11T20:28:39.825546655Z
+modified_at: 2026-12-11T20:28:42.271975228Z
 req_type: Bug
+comments:
+- id: 01a266cb-3261-7421-be71-bd03c1ab878b
+  author: joe
+  content: 'Advisor triage 12-11 13:40: approved, drive. Small mechanics fix (truncate or reject long titles before the store write, with a clear message); integration track, slot-4 candidate. No ruling needed beyond: truncate the derived story title to the cap with an ellipsis rather than refusing.'
+  created_at: 2026-12-11T20:28:42.271975228Z
+  modified_at: 2026-12-11T20:28:42.271975228Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a266cb-2811-7561-8900-5206aeab3726
   author: joe
