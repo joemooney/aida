@@ -13,12 +13,12 @@ description: |
   AC1. A policy test covers: allowed path and flags; /tmp, /dev/shm and a path that only starts with the same letters refused; each missing flag refused; noexec refused; one block over 2 GiB refused; size zero (unlimited) refused.
   AC2. The path check uses the resolved path, so a link at /var/tmp that leads elsewhere is refused.
   AC3. Nothing outside the test kit changes, apart from the ratchet-set entry for the new test.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-11T01:53:26.727143971Z
+modified_at: 2026-12-11T02:01:09.709071805Z
 req_type: Task
 tags:
 - ci
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-11T01:53:26.727143971Z
   session_id: 01a262b864b6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262d5-354d-7c63-a43e-c8c6337e5896
+  author: aida-publication-done
+  content: Implementer push 880329cbcaeb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T02:01:09.709071046Z
+  modified_at: 2026-12-11T02:01:09.709071046Z
+  session_id: 01a262b864b6
 history:
 - id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
   author: joe
@@ -97,6 +103,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a262d5-354d-7c63-a43e-c8b1a2c62996
+  author: aida-publication-done
+  timestamp: 2026-12-11T02:01:09.709068492Z
+  session_id: 01a262b864b6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
