@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:06:59.258989786Z
-modified_at: 2026-12-11T20:57:10.391268124Z
+modified_at: 2026-12-11T21:36:20.521219314Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -43,6 +43,18 @@ comments:
   modified_at: 2026-12-11T19:03:56.909806602Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26709-1e29-7c52-aea8-75f950534296
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9339ffb999d (git diff origin/main...HEAD, 82+/8- in aida-cli-lib/src/lane_job.rs).
+    Acceptance: (a) task_3710_same_time_pid_and_counter_give_different_ids; (b) task_3710_longest_id_passes_the_runner_check (54 bytes with u32::MAX PID and counter, year 9999, valid_id limit 64); (c) task_3710_a_second_submit_with_the_same_id_never_replaces_the_first; (d) task_3710_ids_sort_by_time. All 4 pass; MUST-FAIL checked: without the random part (a) and (b) go red, with the old rename (c) goes red.
+    Probes: every ID check found by rg is valid_id (lane_cmd wait, runner take, last-test evidence); none parses the ID's parts. The temporary .<id>.job.tmp is never taken by the runner (strip_suffix .job fails). The link is made only after the bytes are written, so the runner never reads a partial job.
+    Residual risks: two submitters with the SAME id racing on the shared temporary file could still overwrite each other's bytes before the link (now needs a 48-bit random collision in the same millisecond); hard_link needs a filesystem that supports hard links (the inbox is under .aida/lane-jobs on local disk).
+  created_at: 2026-12-11T21:36:20.521219314Z
+  modified_at: 2026-12-11T21:36:20.521219314Z
+  session_id: 01a266e46d66
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23024-6c27-7ae1-a1b7-850441fc63a8
   author: joe
