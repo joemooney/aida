@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a durable line-cap field: `aida queue rework SPEC --line-cap N [--pr-cap M]` stores the caps on the queued work item, and a fresh lane can carry it from a cap set on the spec; both live in the store, NOT parsed from brief text. Behind a per-project setting (default OFF = today's behaviour), lane publication / `aida ship --from-seat` reads the cap from the STORE and REFUSES when the round's diff exceeds --line-cap (or the PR total vs base exceeds --pr-cap). The refusal names the counts, the caps and how to record a waiver; the work stays retained in the seat.
   - AC2: an ADVISOR can record a waiver for a spec + head in the same store location (role-gated), and a recorded waiver lets that same publish proceed; a waiver for a different head doesn't apply. Tests: knob OFF → unchanged; ON + over cap → refused, work retained; ON + waiver for that head → publishes; no cap set → unchanged.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-11T05:03:34.511859952Z
+modified_at: 2026-12-11T05:03:36.810625827Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -122,6 +122,13 @@ comments:
   modified_at: 2026-12-11T05:03:34.511859952Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2637c-3f6a-7830-95e1-fc116f72c2fb
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: design-fork: The complete durable-cap gate exceeds the 150 changed-line budget. Reused seats retain a clone-creation pin, so a rework assignment needs its own host-bound baseline that survives explicit publication retries. The PR total needs the actual PR base, and failed-lane recovery can independently advance the PR. The required store and CLI integration, both publication paths, and behavioral tests do not fit one 150-line slice. See the implementer self-review for code references.. No triage reason was given.'
+  created_at: 2026-12-11T05:03:36.810621321Z
+  modified_at: 2026-12-11T05:03:36.810621321Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a233d7-0bec-7762-b0ce-5be17dcdb19a
   author: joe
@@ -210,6 +217,15 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2637c-3f6a-7830-95e1-fc0e9210d3cc
+  author: joe
+  timestamp: 2026-12-11T05:03:36.810594657Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
@@ -220,9 +236,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: The complete durable-cap gate exceeds the 150 changed-line budget. Reused seats retain a clone-creation pin, so a rework assignment needs its own host-bound baseline that survives explicit publication retries. The PR total needs the actual PR base, and failed-lane recovery can independently advance the PR. The required store and CLI integration, both publication paths, and behavioral tests do not fit one 150-line slice. See the implementer self-review for code references.
-  lean: Split durable cap, round baseline, and advisor waiver storage from the gated publication and behavior tests. Enable the project setting only after both slices land.
-  raised_by: implementer
-  raised_at: 2026-12-02T00:02:29.514135155Z
