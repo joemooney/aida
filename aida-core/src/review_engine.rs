@@ -4149,6 +4149,13 @@ pub fn sanitize_unescaped_json_inner_quotes(input: &str) -> String {
         let c = chars[i];
         if in_string {
             if escaped {
+                let valid_u = c == 'u'
+                    && chars
+                        .get(i + 1..i + 5)
+                        .is_some_and(|hex| hex.iter().all(|h| h.is_ascii_hexdigit()));
+                if !matches!(c, '"' | '\\' | '/' | 'b' | 'f' | 'n' | 'r' | 't') && !valid_u {
+                    out.push('\\');
+                }
                 out.push(c);
                 escaped = false;
                 continue;

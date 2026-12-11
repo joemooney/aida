@@ -5556,8 +5556,13 @@ fn review_batches(
                     entry.path
                 );
             }
-            // Ask at most once for omitted files (leaving NotUnderstood to BUG-2929). trace:BUG-2931 | ai:antigravity
-            let seen: BTreeSet<_> = files.files.iter().map(|e| &e.path).collect();
+            // Ask at most once for files omitted or skipped without review (leaving NotUnderstood to BUG-2929).
+            let seen: BTreeSet<_> = files
+                .files
+                .iter()
+                .filter(|e| e.status != FileCoverageStatus::Skipped)
+                .map(|e| &e.path)
+                .collect();
             let missed: Vec<_> = batch
                 .files
                 .iter()
@@ -5566,7 +5571,7 @@ fn review_batches(
                 .collect();
             if !retried && !missed.is_empty() {
                 eprintln!(
-                    "review batch {}: omitted {} file(s); retrying once",
+                    "review batch {}: {} file(s) omitted or skipped; retrying once",
                     i + 1,
                     missed.len()
                 );
@@ -5583,7 +5588,7 @@ fn review_batches(
                     .map(|p| format!("- `{p}`"))
                     .collect::<Vec<_>>()
                     .join("\n");
-                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted file(s) and return one raw JSON object:\n{list}\n");
+                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these uncovered file(s) and return one raw JSON object with status \"reviewed\" for each:\n{list}\n");
                 match ask_again("omitted_files", &p) {
                     Ok(reply) => match parse(&reply) {
                         Ok((mut r_rows, mut r_files)) => {
@@ -5605,6 +5610,10 @@ fn review_batches(
                             };
                             r_rows.retain(|r| missed.contains(&r.path) && !dup(r));
                             rows.extend(r_rows);
+                            files.files.retain(|e| {
+                                !(e.status == FileCoverageStatus::Skipped
+                                    && missed.contains(&e.path))
+                            });
                             files.files.extend(
                                 r_files
                                     .files
@@ -5628,7 +5637,23 @@ fn review_batches(
                             .get_or_insert_with(|| sec_prog.display().to_string());
                         metrics.finder_prompt_bytes += sec_prompt_bytes;
                         metrics.finder_response_bytes += sec_out.len();
-                        match aida_core::review_engine::parse_runner_findings_json(&sec_out) {
+                        let sec_parsed = parse(&sec_out).or_else(|first_err| {
+                            let rp = format!(
+                                "{PROMPT_HEAD}{context}\n\nIMPORTANT: Your previous response was not valid JSON ({first_err}). \
+                                 Reply with ONLY one raw JSON object: {{\"findings\":[...],\"files\":[...]}}.\n"
+                            );
+                            metrics.finder_prompt_bytes += rp.len();
+                            let t0 = std::time::Instant::now();
+                            match run_with_transient_retry(sf, &rp) {
+                                Ok((retry_out, _)) => {
+                                    metrics.finder_elapsed_ms += t0.elapsed().as_millis() as u64;
+                                    metrics.finder_response_bytes += retry_out.len();
+                                    parse(&retry_out)
+                                }
+                                Err(_) => Err(first_err),
+                            }
+                        });
+                        match sec_parsed {
                             Ok((mut sec_rows, _)) => {
                                 if let Some(part) = &batch.chunk {
                                     normalize_window(part, &mut sec_rows, None);
