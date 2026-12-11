@@ -5572,7 +5572,14 @@ fn review_batches(
                                 "review batch {} retry cites a path outside its batch",
                                 i + 1
                             );
-                            rows.extend(r_rows.into_iter().filter(|r| missed.contains(&r.path)));
+                            let dup = |r: &RawReviewFinding| {
+                                rows.iter().any(|x| {
+                                    (&x.path, x.start_line, &x.message)
+                                        == (&r.path, r.start_line, &r.message)
+                                })
+                            };
+                            r_rows.retain(|r| missed.contains(&r.path) && !dup(r));
+                            rows.extend(r_rows);
                             files.files.extend(
                                 r_files
                                     .files
