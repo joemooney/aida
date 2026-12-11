@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T17:01:40.054715439Z
+modified_at: 2026-12-11T17:22:18.044110218Z
 req_type: Task
 tags:
 - strict
@@ -388,6 +388,13 @@ comments:
   modified_at: 2026-12-11T01:39:38.881145988Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26620-893c-77a3-983e-94c72248a00a
+  author: dirtlab
+  content: Commit 41e96b3c406 references this requirement
+  created_at: 2026-12-11T17:22:18.044110218Z
+  modified_at: 2026-12-11T17:22:18.044110218Z
+  session_id: 01a2660d5363
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
