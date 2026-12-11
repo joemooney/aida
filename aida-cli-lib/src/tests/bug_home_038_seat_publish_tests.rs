@@ -601,6 +601,52 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     assert_eq!(*opened_for.borrow(), vec!["seat-feat".to_string()]);
 }
 
+/// A title naming a spec the branch skips warns, then opens unchanged.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_seat_pr_warns_before_opening_on_a_title_mismatch() {
+    let fx = fixture();
+    let title = "fix: seat change (BUG-1)";
+    let (clone, _) = seat_with_commit(&fx, "warn", "c0ffee282601", "bug-2-seat", title);
+    let mut store = aida_core::RequirementsStore::new();
+    for id in ["BUG-1", "BUG-2"] {
+        let mut r = aida_core::Requirement::new(format!("{id} title"), String::new());
+        r.spec_id = Some(id.into());
+        store.requirements.push(r);
+    }
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let forge = crate::forge::fake::RecordingForge {
+        opens_as: Some(77),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::<(String, usize)>::new()));
+    let (log, opened) = (seen.clone(), forge.opened.clone());
+    crate::trailer_coverage::WARNED.with(|h| {
+        *h.borrow_mut() = Some(Box::new(move |w: &str| {
+            log.borrow_mut()
+                .push((w.to_string(), opened.lock().unwrap().len()))
+        }))
+    });
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()),
+        after_open: &|_, _| {},
+    };
+    crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+    let opened = forge.opened.lock().unwrap().clone();
+    assert_eq!(opened.len(), 1);
+    assert_eq!(opened[0].title, title);
+    let seen = seen.borrow();
+    assert!(
+        seen.len() == 1 && seen[0].0.contains("names BUG-1"),
+        "{seen:?}"
+    );
+    assert_eq!(seen[0].1, 0, "the warning printed after the PR opened");
+}
+
 // trace:BUG-2604 | ai:codex
 #[test]
 fn bug_2604_seat_publication_selects_track_base() {
