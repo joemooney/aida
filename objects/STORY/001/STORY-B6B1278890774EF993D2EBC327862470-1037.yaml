@@ -1,0 +1,36 @@
+id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1037
+title: One core command runs a model vendor under limits and returns its text, for core's reviewer and for separated parts
+description: |
+  Core has one place that starts a model vendor for a review: under a sandbox, with limits on time and size, with the sign-in of the vendor, and with a check which program may be trusted. Other programs need the same. As a copy or a library it would exist twice, and a security correction would not reach them. So it becomes one command that everybody runs, core's own reviewer first. It is worth having even if nothing ever moves out of core.
+
+  Acceptance:
+  AC1. The request is versioned JSON on stdin: vendor, pass label, prompt, checkout, deadline, size caps, tuning. The answer is versioned JSON on stdout: completed, refused, timed out, vendor error or usage limit, with the text and a redacted end of the error output.
+  AC2. A caller can only tighten limits. There is no option for extra folders, extra environment variables, network, or running without the sandbox; an unknown field is refused. No credential appears in the answer or in an error.
+  AC3. It returns text only: no tools, no writes, no posting. It decides nothing about a landing and needs no seat.
+  AC4. When the caller ends or cancels, the whole process group ends.
+  AC5. Core's own reviewer uses this command's code path for every vendor call, with the same results as before. No file moves.
+  AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
+
+  Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T07:10:24.358235442Z
+modified_at: 2026-12-11T07:10:24.358235442Z
+req_type: Story
+tags:
+- architecture
+- core-boundary
+- review
+- security
+filed_at:
+  code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44b2348cabc
+  vendor: claude
+  session: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
