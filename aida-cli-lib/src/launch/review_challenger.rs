@@ -15,7 +15,7 @@ use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-// trace:STORY-3120 | ai:antigravity
+// trace:STORY-3120 STORY-3933 | ai:antigravity
 const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. \
 For each numbered finding below, try to reproduce the defect from the change shown. \
 Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True in the actual code, \
@@ -30,6 +30,11 @@ corruption or security failure, treat that as change-relevant rather than dismis
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
 restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
+refute speculative malformed-input or schema-validation nits on internal or typed boundaries \
+unless untrusted external input actually reaches the unvalidated path; refute speculative \
+partial-failure cleanup-ordering nits, speculative ReDoS on bounded internal inputs, or \
+speculative host-environment/tooling assumptions unless a concrete data-loss, crash, or exploit \
+scenario holds; \
 for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
 syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
 'what-if' edge-case requests for additional prose rules). \
@@ -850,5 +855,23 @@ mod tests {
         )
         .unwrap();
         assert_eq!(cross_explicit.tuning.effort(), Some("low"));
+    }
+
+    // trace:STORY-3933 | ai:antigravity
+    #[test]
+    fn story3933_challenger_prompt_names_four_speculative_kinds_and_concrete_exceptions() {
+        for phrase in [
+            "speculative malformed-input or schema-validation nits",
+            "unless untrusted external input actually reaches the unvalidated path",
+            "speculative partial-failure cleanup-ordering nits",
+            "speculative ReDoS on bounded internal inputs",
+            "speculative host-environment/tooling assumptions",
+            "unless a concrete data-loss, crash, or exploit scenario holds",
+        ] {
+            assert!(
+                CHALLENGE_HEAD.contains(phrase),
+                "missing STORY-3933 clause: {phrase}"
+            );
+        }
     }
 }
