@@ -829,7 +829,8 @@ fn bug2188_pool_cleanup_keeps_the_lease_when_a_live_process_holds_the_tree() {
     aida_core::worktree_pool::return_to_pool(&root, &plan.launch_cwd).unwrap();
     assert!(remove_session_lease_record_only(
         &root,
-        plan.lease_id.as_deref().unwrap()
+        plan.lease_id.as_deref().unwrap(),
+        false
     ));
 }
 

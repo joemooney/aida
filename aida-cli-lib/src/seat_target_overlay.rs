@@ -502,42 +502,76 @@ pub(crate) fn remove_any(path: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Reclaim only an ended lease's overlay. Retained salvage leases keep theirs.
+/// Settle `lease`'s overlay after the caller tried to delete its lease file,
+/// and print one line about an existing one. `removal` is the result: only
+/// the caller's own successful removal proves that it ended this lease. A
+/// clone the caller could not read keeps its overlay.
+// trace:BUG-2828 | ai:claude
+pub(crate) fn after_lease_removal(
+    project_root: &Path,
+    lease: &str,
+    removal: &std::io::Result<()>,
+    clone_unreadable: bool,
+) {
+    if let Some(line) = settle_overlay(project_root, lease, removal, clone_unreadable) {
+        eprintln!("{line}");
+    }
+}
+
+fn settle_overlay(
+    project_root: &Path,
+    lease: &str,
+    removal: &std::io::Result<()>,
+    clone_unreadable: bool,
+) -> Option<String> {
+    let absent = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
+    let main = crate::main_worktree_root_from(project_root);
+    let overlay = lane_overlay_dir(&main.join("target"), lease);
+    if !crate::lane_job::valid_id(lease)
+        || std::fs::symlink_metadata(&overlay).is_err_and(|e| absent(&e))
+    {
+        return None;
+    }
+    let outcome = match removal {
+        Ok(()) if clone_unreadable => Err("its seat clone could not be read".to_string()),
+        Ok(()) => cleanup_ended(project_root, lease),
+        Err(e) if absent(e) => Err("this command did not end its lease".to_string()),
+        Err(e) => Err(format!("its lease could not be removed: {e}")),
+    };
+    Some(match outcome {
+        Ok(()) => format!("lane build folder {} removed", overlay.display()),
+        Err(why) => format!("lane build folder {} kept: {why}", overlay.display()),
+    })
+}
+
+/// Reclaim only an ended lease's overlay, or say why it stays: every doubt
+/// keeps it. It holds only build output, so no seat clone left behind does.
 // trace:BUG-2651 | ai:codex
-pub(crate) fn cleanup_ended(project_root: &Path, lease: &str) {
+// trace:BUG-2828 | ai:claude
+fn cleanup_ended(project_root: &Path, lease: &str) -> Result<(), String> {
     let main = crate::main_worktree_root_from(project_root);
     let main = main.as_path();
     if !crate::lane_job::valid_id(lease) {
-        return;
+        return Err("its name is not a lease ID".into());
     }
     let sessions = aida_core::liveness::leases_dir(main);
     if !matches!(std::fs::symlink_metadata(sessions.join(format!("{lease}.toml"))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound)
     {
-        return;
-    }
-    if crate::worktree_lifecycle_gc::overlays_retained_for_salvage(main).unwrap_or(true) {
-        return;
+        return Err("its lease still exists or could not be checked".into());
     }
     let overlay = lane_overlay_dir(&main.join("target"), lease);
-    if !overlay.exists() {
-        return;
-    }
     // Refuse cleanup roots redirected through symlinks.
     for ancestor in overlay.ancestors() {
-        if crate::seat_clone::dir_identity(ancestor).is_err() {
-            return;
-        }
+        crate::seat_clone::dir_identity(ancestor)
+            .map_err(|_| format!("{} is not a plain directory", ancestor.display()))?;
     }
-    if aida_core::worktree_holders::check_worktree_removal(&overlay).is_err() {
-        return;
-    }
-    if let Err(error) = remove_any(&overlay) {
-        eprintln!(
-            "warning: could not remove ended lane overlay {}: {error}",
-            overlay.display()
-        );
-    }
+    aida_core::worktree_holders::check_worktree_removal(&overlay).map_err(|e| e.summary())?;
+    // Last, directly before the removal.
+    let proc_root = crate::worktree_lifecycle_gc::test_proc::root();
+    crate::worktree_lifecycle_gc::check_overlay_mounts(&proc_root, &overlay)
+        .map_err(|e| format!("{e:#}"))?;
+    remove_any(&overlay).map_err(|e| format!("it could not be removed completely: {e}"))
 }
 
 /// Pin `generation` for `lease_id` and drop the lease's pins on every

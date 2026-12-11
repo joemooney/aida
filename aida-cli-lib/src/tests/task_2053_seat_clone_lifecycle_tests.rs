@@ -4277,3 +4277,168 @@ fn bug_2844_bwrap_destroy_removes_clone_with_empty_worktrees() {
     );
     assert!(!clone.exists());
 }
+
+/// A lane's build folder with one file in it.
+// trace:BUG-2828 | ai:claude
+fn overlay(fx: &Fixture, id: &str) -> PathBuf {
+    let dir = crate::seat_target_overlay::lane_overlay_dir(&fx.main.join("target"), id);
+    std::fs::create_dir_all(dir.join("upper")).unwrap();
+    std::fs::write(dir.join("upper/out"), "build output").unwrap();
+    dir
+}
+
+// trace:BUG-2828 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2828_each_lease_removal_frees_its_own_overlay_beside_an_unleased_clone() {
+    use crate::leases::{force_cleanup_lease, remove_session_lease_record_only as record_only};
+    use crate::worktree_lifecycle_gc::{overlays_retained_for_salvage, test_proc};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    std::fs::create_dir(fx.root.join(format!("{CLONE_DIR_PREFIX}aida-left"))).unwrap();
+    let lane = |id: &str| {
+        let tree = fx.root.join(format!("tree-{id}"));
+        git_ok(
+            &fx.main,
+            &["worktree", "add", "-q", "--detach", tree.to_str().unwrap()],
+        );
+        write_clone_lease(&fx.main, &tree, id);
+        let path = crate::lease_path(&fx.main, id);
+        let body = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, body.replace("\"clone\"", "\"worktree\"")).unwrap();
+        overlay(&fx, id)
+    };
+    let live = lane("c0ffee282800");
+    assert!(overlays_retained_for_salvage(&fx.main).unwrap());
+    let callers: [(&str, &dyn Fn(&str)); 4] = [
+        ("c0ffee282801", &|id| end_session(id, true).unwrap()),
+        ("c0ffee282802", &|id| {
+            let leases = crate::list_leases(&fx.main);
+            let lease = leases.iter().find(|l| l.id == id).unwrap();
+            assert!(force_cleanup_lease(&fx.main, lease));
+        }),
+        ("c0ffee282803", &|id| {
+            assert!(record_only(&fx.main, id, false))
+        }),
+        ("c0ffee282804", &|id| {
+            crate::session_reap::release_lease_files(&fx.main, id)
+        }),
+    ];
+    for (id, end) in callers {
+        let ended = lane(id);
+        end(id);
+        assert!(!crate::lease_path(&fx.main, id).exists(), "{id}");
+        assert!(!ended.exists(), "{id}: its overlay stayed");
+        assert!(
+            live.join("upper/out").exists(),
+            "{id}: a live lane's overlay"
+        );
+    }
+    // The lease was already gone: this call did not end it.
+    let orphan = overlay(&fx, "c0ffee282805");
+    assert!(record_only(&fx.main, "c0ffee282805", false));
+    assert!(orphan.exists(), "kept on NotFound");
+    // Unreadable mounts keep the folder and never fail the end.
+    let kept = lane("c0ffee282806");
+    let _view = test_proc::mountinfo("");
+    end_session("c0ffee282806", true).unwrap();
+    assert!(!crate::lease_path(&fx.main, "c0ffee282806").exists());
+    assert!(kept.exists(), "kept on unreadable mounts");
+}
+
+// trace:BUG-2828 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_bug_2828_a_clone_left_in_place_loses_only_its_overlay() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let id = "c0ffee282807";
+    let clone = seat(&fx, "left", id);
+    std::fs::write(clone.join("draft.rs"), "draft\n").unwrap();
+    let ended = overlay(&fx, id);
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let bytes = || {
+        let (mut files, mut dirs) = (std::collections::BTreeMap::new(), vec![clone.clone()]);
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.symlink_metadata().unwrap().is_dir() {
+                    dirs.push(path);
+                } else {
+                    files.insert(path.clone(), std::fs::read(path).ok());
+                }
+            }
+        }
+        files
+    };
+    let before = bytes();
+    end_session(id, true).unwrap();
+    assert!(!crate::lease_path(&fx.main, id).exists());
+    let mut after = bytes();
+    // The mail step of every session end writes its source ID; nothing else.
+    after.remove(&clone.join(".aida/mailbox/.source-id"));
+    assert!(after == before, "the clone changed");
+    assert!(!ended.exists());
+}
+
+// trace:BUG-2828 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2828_an_unreadable_clone_keeps_its_overlay() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let path = bwrap_shim_path(&fx, "");
+    let _ambient =
+        crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
+    let id = "c0ffee282808";
+    let clone = seat(&fx, "unread", id);
+    let kept = overlay(&fx, id);
+    crate::session_end::session_end_with_discard_unpushed(
+        Some(id),
+        None,
+        None,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+    )
+    .unwrap();
+    assert!(!crate::lease_path(&fx.main, id).exists());
+    assert!(clone.exists() && kept.exists());
+    // The implementer retry keeps the clone and knows that it was unreadable.
+    write_clone_lease(&fx.main, &clone, id);
+    let dead = |lease: &SessionLease| {
+        let mut report = crate::leases::stale_lease_recovery_for_lease(lease);
+        let dirty_entries = report.dirty.len();
+        assert_eq!(dirty_entries, 1, "{:?}", report.dirty);
+        report.base_verdict = crate::StaleLeaseRecovery::StaleDirty { dirty_entries };
+        report
+    };
+    let retried = crate::leases::reclaim_implementer_retry_predecessor_with(
+        &fx.main,
+        "TASK-2053",
+        0,
+        std::time::Duration::ZERO,
+        dead,
+        |_| {},
+    );
+    assert!(retried.is_ok_and(|lease| lease.is_some()));
+    assert!(!crate::lease_path(&fx.main, id).exists());
+    assert!(kept.exists(), "the retry read the clone as unreadable");
+}
