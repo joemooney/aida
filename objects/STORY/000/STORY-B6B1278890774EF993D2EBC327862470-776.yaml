@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T13:29:24.239220403Z
+modified_at: 2026-12-11T13:29:27.185317847Z
 req_type: Story
 tags:
 - area:deputy
@@ -340,6 +340,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1, head 9755a2605827, compared with main c11b9f9d518e. CHANGES REQUESTED for one p1 regression; four further findings are non-blocking (p3/style). Acceptance: started line (name, seats, policy), claimed (id, submitter, first line), finished (rc, duration, transcript), refused (reason), --quiet, --verbose and local HH:MM:SS: verified by story_2853_script_runner_progress_modes and story_2853_command_runner_progress_modes plus source; idle heartbeat every 10 minutes: verified by story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight (simulated clock), with the re-exec count reset noted as p3; `aida deputy run`: verified, same start() path and the aida() shell function already routes `deputy *`. Authority comparison asked for by the advisor signoff: the human-terminal and wrapper refusal, grant check, runner grant, refresh and mandate stop, seat allow-list, socket peer attestation, claim-time attribution, single-runner and loop locks, TTY-policy claim, setsid and TIOCSCTTY are all present and unchanged. The TTY relay and raw mode are NOT unchanged: they moved from always to --verbose only, which causes the p1 finding. Hiding live output by default is required by the spec and is not objected to. No existing test was removed or ignored; one pty test now selects --verbose. Stale base: the overlap is only the generated help snapshot, and no finding depends on it. CI fast gates and fast compile were still pending at review time; no Cargo was run in this review. PR title and the single commit subject carry (STORY-2853).. No triage reason was given.'
   created_at: 2026-12-11T13:29:24.239218955Z
   modified_at: 2026-12-11T13:29:24.239218955Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2654b-5ad3-7862-9a0e-f24dd9bbbe97
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2853):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9755a2605827
+    Recorded: 2026-12-11T13:27:14.205044284+00:00
+    Findings:
+    1. Default `aida deputy shell run` no longer gives the running job the operator's terminal input, so Ctrl-C during a job now stops the whole deputy. aida-cli-lib/src/deputy_shell/runner.rs, run_on_pty: raw mode and the input relay changed from `cfg.terminal` to `interactive` (terminal only with --verbose). Main c11b9f9d518e29d9d181242bb8c451e5635e88c3 enters raw mode and relays for every job (runner.rs:1132 and :1164 there; docs/advanced/deputies.md:105 'Ctrl-C while a job runs goes to the job'). Scenario: start `aida deputy shell run` (or with --loop) without flags and press Ctrl-C during a job. Main: the byte goes to the job's pty, the script gets SIGINT, and the runner goes on to the next job. This PR: SIGINT reaches the foreground process group and sets the runner's stop flag; the job is killed and the runner exits, taking the submit socket and the review-watch and train services it hosts with it. With --loop the supervisor gets the same SIGINT and exits too, so nothing restarts it. Input typed during a job is also no longer delivered: a script that reads the terminal waits until its timeout (default 2h) and blocks the serial queue, and the typed line stays in the tty buffer for the operator's shell. The spec asks for live OUTPUT only under --verbose; it does not ask to remove input or change Ctrl-C. Suggested correction: keep RawMode and the relay on `cfg.terminal` as on main, gate only `out_fd` and the script display on --verbose, restore the docs sentence, and add a pty test that in default mode Ctrl-C reaches the job and the runner then handles a second job. If the new Ctrl-C behaviour is wanted, it needs an explicit advisor or operator ruling on the spec.
+    2. The script deputy's 'N jobs today' and 'idle since' restart at zero whenever the runner re-executes onto a new live build (`Idle::default()` in runner.rs run()), which happens after promotions. After 12 jobs and a re-exec the next heartbeat says '0 jobs today'. The docs say 'today in this run', but the operator never restarted it. Seeding the count from today's finished job records or the audit log would correct it.
+    3. The one-line start banner drops information main showed: the command deputy no longer says that it stops claiming when the active mandate ends (deputy_cmd.rs mandate_probe_with), nor each TTY entry's remaining time, id and single-use flag; the script deputy no longer shows the grant expiry or mandate. An operator can be surprised by a later stop. Consider adding the mandate end and entry expiry to the started line.
+    4. Command deputy with --verbose: a non-terminal job writes to a pipe owned by the deputy instead of directly to the output file (deputy/worker.rs run_job). A background process the job leaves behind loses its output and can get SIGPIPE once the deputy exits; without --verbose it keeps writing to the file. Document this or let the job write to the file and tail it for the live view.
+    5. Small leftovers: `mandate_probe_with` keeps an unused `_now` parameter that every caller still passes (deputy_cmd.rs). `diagnostic` ends lines with a bare newline, so a refused socket request printed while a --verbose job holds the terminal in raw mode leaves the cursor mid-line.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T13:29:26.995258262Z
+  modified_at: 2026-12-11T13:29:26.995258262Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
