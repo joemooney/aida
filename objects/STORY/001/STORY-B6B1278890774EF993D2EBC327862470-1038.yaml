@@ -23,12 +23,51 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:17:26.311014737Z
-modified_at: 2026-12-11T07:17:26.311014737Z
+modified_at: 2026-12-11T07:19:36.266354876Z
 req_type: Story
 tags:
 - operator-decision
 - privacy
 - store
+comments:
+- id: 01a263f8-c108-7d11-be85-15b4bae58bed
+  author: joe
+  content: |-
+    ADVISOR REVIEW of the story (2026-12-11). The aim is right and can be done. AC1, AC2 and AC4 as written would not prevent a split. What I found, then the replacement text.
+
+    FOUND (main 2bb3ab03ee8)
+    1. About 118 source files hold the literal "origin", among them coordination.rs (claims), git_ops.rs, store_sync.rs, store_push_pull.rs and gate/dispatch_authority.rs. A missed one does not fail: it reads or writes the old store in silence.
+    2. aida-core/src/store_hubs.rs exists already: [store.hubs] declares the server on which claims and numbers are ordered, by URL, and counts only once it is on the shared main. Our config does not use it yet. The new setting should extend this, not stand beside it. A remote NAME would be wrong: names differ per clone, and dell1 and the seat clones know only `origin`.
+    3. Three writers outside the normal path would put the store back on GitHub: the hourly cron on the iMac (`aida remote reconcile --execute`, pushes to both), the git remote `all` (pushes to both), and every clone that still runs an older binary or an older config.
+    4. Claims and numbers are safe only because one server accepts or refuses each push. During a switch with two accepting servers two lanes can hold the same claim.
+    5. GitHub is today also the copy outside the house. GitLab runs on our own server. Without GitHub the store needs another backup off that machine.
+
+    AC1, replace by: The store's one home is declared by URL through [store.hubs]. Without a declaration everything works as today. Every store read and write goes through ONE function that resolves the home; a CI check refuses a new literal "origin" in store code. If a clone has no remote that reaches the home, the command stops with a clear message. If the home does not answer: editing specs continues locally and is marked as not shared, as today; claims, number blocks, verdicts and anything a gate reads are refused. Never another remote instead. The declaration is read from the shared main, never from a working tree or a PR branch, because it decides where private data goes.
+
+    AC2, replace by: TWO guards. (a) The server refuses: a GitHub ruleset on refs/heads/aida-store that blocks updates and re-creation, for everybody, also Joe's token. This is the only guard that also stops old binaries, plain `git push`, the cron and the remote `all`. (b) In `aida`: the store is pushed only to the declared home and to mirrors declared as private; a remote not declared is treated as public. The pre-push hook refuses a store ref to any other URL.
+
+    AC3: choose (a), the small index. A token would have to live in a public repository's CI and opens the whole store to any workflow change on a branch, and CI would need a way into the home network. Conditions: the index holds only ID, status and the documentation mark; it is written by the same step that shares the store, so that a spec filed a minute ago is in it; it carries the store commit and its time; a missing or old index fails the gate, with the reason "index old" so that nobody searches for a wrong ID. The index must never be read by `aida` itself, only by CI.
+
+    AC4, replace by: the order is fence first, then switch.
+     1. Before: the binary with AC1 and AC2 is live on every host and in every seat clone; every clone has a remote to the home and has proved that it can push there. Lanes ended, trains finished, crons off.
+     2. Fence: the GitHub ruleset goes on. From here nobody can write to the old place; a late writer gets an error and loses nothing, because its work stays local.
+     3. Compare: both refs have the same commit. If not, bring the old one's commits over, then compare again.
+     4. The declaration lands on main. Each clone pulls it.
+     5. Test on each host: one claim, one number, one comment, one mail, one release. Then start again.
+     Way back: the same steps with the fence on the other side. Both directions are rehearsed on a throw-away project with two clones, one of them running an old binary. The rehearsal passes only if the old binary is refused and no claim is held twice.
+
+    AC7, new: before the switch there is an automatic daily backup of the store off the GitLab machine, private, and one restore has been tested.
+    AC8, new: the work clone and the home cron are part of the list of writers. Since work pushes only to GitLab, the switch makes their path simpler: the reconcile job ends with it.
+
+    Slices: (1) the document, as proposed, with every literal "origin" sorted into store, code or forge; (2a) the one resolving function, no change of behaviour; (2b) the declaration; (3) the index for CI, running beside the present gates until both agree for a week; (4) push guard and hook; (5) rehearsal; (6) the switch with Joe; (7) deletion on GitHub, on Joe's word. Slices 2b, 4 and the server fence touch authority and need a clean review; gate/ files are merged by Joe.
+
+    For Joe to know now: GitHub keeps old commits for some time after a branch is deleted, whoever knows the number can still open them, and only a request to GitHub support removes them. And the branch is not the only place: PR texts, comments and commit messages carry spec titles and rulings (AC6).
+
+    DISPOSITION: Approved as the container. Only slice 1 may start. Sketch for 2a and 2b comes to me before code.
+  created_at: 2026-12-11T07:19:36.266354876Z
+  modified_at: 2026-12-11T07:19:36.266354876Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
