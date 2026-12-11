@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-907
 agreed_id: STORY-3529
 title: 'Non-''main'' default branch support: audit and fix the origin/main literals (184 non-test files)'
 description: 'Found 2026-12-05 via herdr (default branch aida-main): mandate gates broke because of an origin/main literal. `rg -l ''origin/main'' aida-cli-lib/src --glob ''!tests/*''` lists 184 non-test files; many are comments or messages, but each real ref use silently breaks or degrades in a project whose default branch isn''t ''main''. Every AIDA adopter with master/develop/aida-main hits this. AC1: one resolver (forge::default_branch_of or a core equivalent) is the only way code names the default branch; a ratchet test forbids new ''origin/main'' ref literals outside it (messages may use a placeholder). AC2: burn down the existing literals in slices of at most 300 lines, machinery files on the slow lane and the rest fast. AC3: a CI fixture runs the core flows (ship, land, mandate, review prepare) in a repo whose default branch is ''trunk''. Related: TASK-1416 (rebase helper hardcodes origin/main).'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-11T05:30:27.099672329Z
+modified_at: 2026-12-11T05:33:06.584754387Z
 req_type: Story
 tags:
 - adoption
@@ -134,6 +134,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26397-41d9-7960-bf69-f15c0f7ef6cd
+  author: joe
+  timestamp: 2026-12-11T05:33:06.905716303Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
