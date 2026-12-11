@@ -18,8 +18,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T04:24:07.286094551Z
+modified_at: 2026-12-11T04:32:10.284193387Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1b6020e7
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
   author: joe
@@ -139,6 +141,18 @@ comments:
   created_at: 2026-12-11T04:24:07.286086985Z
   modified_at: 2026-12-11T04:24:07.286086985Z
   session_id: 01a263078c9a
+- id: 01a2635f-762c-7f21-ade1-4b55f4f7b121
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b6020e7
+
+    from-review:BUG-2914
+    Reviewed sha: 796a2e18592e0e47d2f9de3f546455debf96e3b9
+
+    AC3 says the existing environment checks stay, but the removed caller_authority also refused on AIDA_HEADLESS_LANE, and terminal_operator (aida-cli-lib/src/gate/seat_authority.rs:1845) does not check that variable; the deleted unit test was the only completion test of it. No bypass was found: headless lane launches also set AIDA_HEADLESS=1 and descend from an aida or agent process, so the headless and ancestry checks refuse them. Follow-up: add the lane marker to terminal_operator's refusal list, or record on the spec that the ancestry proof replaces it.
+  created_at: 2026-12-11T04:32:10.284188766Z
+  modified_at: 2026-12-11T04:32:10.284188766Z
+  session_id: 01a2635bcab4
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
