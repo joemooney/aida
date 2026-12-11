@@ -22,11 +22,61 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-11T04:40:50.005766108Z
+modified_at: 2026-12-11T04:41:20.504232009Z
 req_type: Bug
 tags:
 - area:train
 - track:integration
+comments:
+- id: 01a26367-dc42-7691-a9a8-171b23e3e42d
+  author: joe
+  content: |
+    SKETCH (integration seat, 2026-12-10 21:55 MST; for the advisor, not a lane instruction). It changes an admission decision: supervised, clean review.
+
+    ## Recommendation
+    Automatic proof, as the advisor proposed, with two changes: use the NSpid line before the ns/pid link, and do not trust the inode of the initial namespace alone.
+
+    ## Measurement (read-only, as user joe / dirtlab, 21:45 MST)
+    | | iMac | dell1 |
+    |---|---|---|
+    | processes | 495 | 611 |
+    | ns/pid link refused | 228 (46%) | 323 (53%) |
+    | of these, NSpid has ONE value | 228 | 323 |
+    | processes in nested namespaces, link readable | 0 | 152 |
+    | processes in nested namespaces, link refused | 0 | 0 |
+
+    - Links alone: the proof would never complete. About half are refused, mostly processes of root.
+    - NSpid is in /proc/<pid>/status, which everybody can read. One value means that the process is in the namespace of this /proc itself, so it is not in a nested one. Only processes with two or more values need the link. With that, nothing was left unknown on either host.
+    - It becomes "unknown" when another user runs a container, for example root through Docker. None ran during this measurement. The receipt then stays, as today.
+    - Trial with `unshare` on the iMac: namespace found while it ran, gone after it ended; one scan took 17 to 25 ms.
+
+    ## The proof: one new function in aida-core, used only by admission receipts
+    `namespace_gone(inode) -> Gone | Present | Unknown(reason)`. Gone only if ALL hold:
+    1. The receipt is complete and its boot ID is the current one.
+    2. The reader sees the whole machine: `LocalView::read()` succeeds (own NSpid is exactly its own PID, no hidepid, no masked /proc entries), the reader's namespace is INITIAL_PID_NAMESPACE_INODE, and `PidNamespaceProbe::read().is_isolated()` is false. The inode alone is not enough: BUG-2212 records that a sandbox can show the initial inode and see only its own processes.
+    3. For every process in /proc: status readable with an NSpid line; one value: skip; more values: the ns/pid inode is read and differs from the receipt's. A process that vanishes during the scan (ENOENT, ESRCH) is skipped. Any other error: Unknown.
+    4. Boot ID and the reader's namespace are the same after the scan.
+    Why one scan is enough: a PID namespace lives only while its first process lives, and the kernel kills all others when it ends. So a live namespace has one process that exists during the whole scan. A namespace without it can get no new process. A reused inode gives Present, which is safe.
+
+    ## Use
+    In `receipts()` only: for ForeignUnknown(NamespaceMismatch), call it; Gone removes the row through `remove_stale`, like a dead holder. One scan per call, shared by all rows. The call is under receipts.lock, as today, so about 20 ms are added there, and only when such a row exists. `observe()` does not change: claims, mail and leases share it. Print one line when a receipt is removed this way (PID, namespace, purpose).
+
+    ## Alternatives
+    - FLOCK (idea in TASK-4295). Every claim holds mode.lock for its lifetime, so an exclusive try-lock that succeeds proves that no claim is alive, in any namespace, without /proc. It is simpler and also works for a reader in a sandbox. Limits: it proves nothing while a review controller holds its shared lock, which is common here; and a surviving child that inherited the descriptor keeps it locked. The ruling of 15:46 today did not approve this idea; its reason is not recorded. I follow that ruling. If the reason was only missing evidence, it could be a second, independent proof.
+    - OPERATOR COMMAND that removes one named receipt, audited. Second choice, as the advisor said: the measurement shows that the automatic proof is usable. It would still help where another user's container makes the proof Unknown. Not in this bug.
+
+    ## Slices
+    1. aida-core: `namespace_gone` with an injectable process list, not wired in. Tests: gone; present; link refused; status unreadable; no NSpid line; process vanishes; reader in a sandbox with the initial inode; other boot ID; hidepid. One real test with `unshare`, skipped with a printed reason where user namespaces are not available. About 180 lines.
+    2. Wire it into `receipts()`. Tests: AC1 to AC3 through `cooperative_train`, and AC4 by showing that `observe()` still answers NamespaceMismatch. About 80 lines.
+    Neither touches gate/.
+
+    ## Open questions for the advisor
+    1. Is the reason known why the flock idea was not approved?
+    2. Should an intent (`*.intent`) use the proof too? I say no: intents expire by themselves.
+  created_at: 2026-12-11T04:41:20.504232009Z
+  modified_at: 2026-12-11T04:41:20.504232009Z
+  session_id: 01a2628c-9591-7451-a277-de1db061fcb2
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 4719d5d98be93b0363abf49ad594a651c3a8e9a4
   branch: integration
