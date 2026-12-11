@@ -1,20 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T12:34:16.762249565Z
+last_run: 2026-12-11T13:56:15.467036826Z
 last_by:
   seat: advisor
-  session: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  session: 01a26529-6235-7412-b177-f0337b2dd161
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  land #5765 (the reconciler shows READY: add to next train) (#5765 is approved at d7181360 and has not landed for 33 min (approved at d718136093a6))
-due_since: 2026-12-11T13:51:48.983048081Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T13:51:48Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    land #5765 (the reconciler shows READY: add to next train) (#5765 is approved at d7181360 and has not landed for 33 min (approved at d718136093a6))
