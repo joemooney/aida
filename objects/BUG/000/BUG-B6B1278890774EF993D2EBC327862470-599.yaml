@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T12:20:39.463886583Z
+modified_at: 2026-12-11T12:22:08.427055857Z
 req_type: Bug
 tags:
 - lanes
@@ -101,6 +101,12 @@ comments:
   content: Implementer push 99a38fa185ff declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T12:21:23.396747723Z
   modified_at: 2026-12-11T12:21:23.396747723Z
+  session_id: 01a264cb7e08
+- id: 01a2650d-bb2b-72c0-927e-765275573bde
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2842-inverted-isolation` at head `99a38fa185ff58fca2b0023473a50ffa1c258499`.'
+  created_at: 2026-12-11T12:22:08.427052882Z
+  modified_at: 2026-12-11T12:22:08.427052882Z
   session_id: 01a264cb7e08
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
