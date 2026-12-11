@@ -8,11 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T12:22:08.427055857Z
+modified_at: 2026-12-11T12:22:42.893149856Z
 req_type: Bug
 tags:
 - lanes
 - test-infra
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2650d-ed0d-75c1-8d2b-e9e85a66c2fe
+  created_at: 2026-12-11T12:22:42.893133023Z
+  created_by: dirtlab
 comments:
 - id: 01a261fc-f84d-7e23-9692-7fd43307e38f
   author: joe
@@ -139,6 +145,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2650e-4c90-7910-b316-2a62bea08cb7
+  author: dirtlab
+  timestamp: 2026-12-11T12:22:45.648558899Z
+  session_id: 01a264cb7e08
+  changes: []
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
