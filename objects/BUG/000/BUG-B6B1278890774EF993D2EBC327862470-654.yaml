@@ -12,12 +12,12 @@ description: |
   AC1. test_ci_test_shards accepts exactly the two complete overrides and fails on a third or on a changed one.
   AC2. test_ci_tiers passes when the running interpreter is not in /usr/bin or /usr/local/bin.
   AC3. No timeout becomes longer.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-11T00:45:16.070360435Z
+modified_at: 2026-12-11T01:54:08.027926609Z
 req_type: Bug
 tags:
 - ci
@@ -141,6 +141,20 @@ history:
   timestamp: 2026-12-11T00:40:09.876162254Z
   session_id: 01a26278b915
   changes: []
+- id: 01a262ce-c5f4-74f2-bb11-d5a0eb68c4a5
+  author: aida-auto-bump
+  timestamp: 2026-12-11T01:54:07.988861520Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a262ce-c61b-7a43-a486-3ef2882c1d3c
+  timestamp: 2026-12-11T01:54:08.027921424Z
+  agent: aida
+  commit_sha: 4df243297ab32bd416bf57aa3fd8ed93bb2bf2b0
+  summary: 'Approved at 9fcdaf8aaafc. CI pending at review time: fast gates and tier checks passed; fast compile and the full lanes were still running, no failures. Nothing was run locally, per reviewer policy. AC1: verified by test_nextest_gates_the_test_lanes (tests/test_ci_test_shards.py:439-461), which compares the complete list of non-serial overrides with exactly the two pinned dictionaries, so a third or a changed one fails; the PR body records both must-fail runs. AC2: verified by source inspection (tests/test_ci_tiers.py:307, 338, 342: the running interpreter''s directory is first on the step PATH and both ledger writers use sys.executable) and by the implementer''s recorded manual venv run, which I did not repeat. No automated regression test; recorded as a deferred follow-up. AC3: verified by the diff and .config/nextest.toml: the new override sets no slow-timeout, so the profile''s 180s applies, and no existing timeout or budget changed. Deep pass: the filter names an existing binary with one test; it does not overlap the other overrides; no test was weakened or removed. Known limits, not introduced here: the override isolates only within one nextest run, so writers from other jobs on the same host can still interfere, and the pin does not cover serial-group overrides. Base: the head is 5 commits behind; the base has not changed the three files in this PR, so nothing here depends on newer base code. Title and commit subject carry the completing trailer (BUG-2927), which is correct because all criteria are met.'
+  review_verdict: approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
@@ -150,3 +164,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T01:54:07.988855048Z
+  completion_sha: 4df243297ab32bd416bf57aa3fd8ed93bb2bf2b0
