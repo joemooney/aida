@@ -2063,9 +2063,11 @@ impl From<RunnerCoverageEntry> for FileCoverageEntry {
     fn from(entry: RunnerCoverageEntry) -> Self {
         Self {
             path: entry.path,
+            // Accept known statuses in any ASCII letter case; unknown statuses
+            // still become NotUnderstood per BUG-2929. trace:BUG-2931 | ai:antigravity
             status: match entry.status.as_str() {
-                Some("reviewed") => FileCoverageStatus::Reviewed,
-                Some("skipped") => FileCoverageStatus::Skipped,
+                Some(s) if s.eq_ignore_ascii_case("reviewed") => FileCoverageStatus::Reviewed,
+                Some(s) if s.eq_ignore_ascii_case("skipped") => FileCoverageStatus::Skipped,
                 _ => FileCoverageStatus::NotUnderstood,
             },
             reason: entry.reason,
@@ -2073,24 +2075,56 @@ impl From<RunnerCoverageEntry> for FileCoverageEntry {
     }
 }
 
+fn parse_runner_object(text: &str) -> Result<(Vec<RawReviewFinding>, CoverageLedger), String> {
+    let env: BatchRunnerOutput = serde_json::from_str(text)
+        .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(text)))
+        .map_err(|e| format!("failed to parse runner output object: {e}"))?;
+    let files = env.files.into_iter().map(Into::into).collect();
+    Ok((env.findings, CoverageLedger { files }))
+}
+
+// Exclusive end byte of a balanced `{...}` object starting at `start`. trace:BUG-2931 | ai:antigravity
+fn balanced_json_object_end(s: &str, start: usize) -> Option<usize> {
+    let bytes = s.as_bytes();
+    if bytes.get(start) != Some(&b'{') {
+        return None;
+    }
+    let (mut depth, mut in_str, mut esc) = (0usize, false, false);
+    for (i, &b) in bytes[start..].iter().enumerate() {
+        match (in_str, esc, b) {
+            (true, true, _) => esc = false,
+            (true, false, b'\\') => esc = true,
+            (true, false, b'"') => in_str = false,
+            (false, _, b'"') => in_str = true,
+            (false, _, b'{') => depth += 1,
+            (false, _, b'}') => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(start + i + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Parse JSON output from an automated batch review runner (`claude --print` or
 /// `AIDA_REVIEW_RUNNER_CMD`). Accepts either a `{ "findings": [...], "files": [...] }`
 /// object or a bare `[ RawReviewFinding, ... ]` array, stripping surrounding markdown
-/// code fences if present.
-// trace:STORY-3120 | ai:codex
+/// code fences if present. If prose surrounds the answer, extracts an embedded object
+/// only when the text holds exactly one complete object matching the answer schema.
+// trace:STORY-3120 BUG-2931 | ai:antigravity
 pub fn parse_runner_findings_json(
     raw: &str,
 ) -> Result<(Vec<RawReviewFinding>, CoverageLedger), String> {
     let raw = raw.trim();
     let trimmed = if let Some(fenced) = raw.strip_prefix("```") {
-        let (language, body) = fenced.split_once('\n').ok_or("missing fenced JSON body")?;
-        if !language.trim().is_empty() && !language.trim().eq_ignore_ascii_case("json") {
-            return Err("expected a JSON code fence".into());
-        }
-        body.trim_end()
-            .strip_suffix("```")
-            .ok_or("unterminated JSON fence")?
-            .trim()
+        fenced
+            .split_once('\n')
+            .filter(|(l, _)| l.trim().is_empty() || l.trim().eq_ignore_ascii_case("json"))
+            .and_then(|(_, body)| body.trim_end().strip_suffix("```").map(str::trim))
+            .unwrap_or(raw)
     } else {
         raw
     };
@@ -2100,11 +2134,26 @@ pub fn parse_runner_findings_json(
             .map_err(|e| format!("failed to parse runner findings array: {e}"))?;
         return Ok((findings, CoverageLedger::default()));
     }
-    let env: BatchRunnerOutput = serde_json::from_str(trimmed)
-        .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
-        .map_err(|e| format!("failed to parse runner output object: {e}"))?;
-    let files = env.files.into_iter().map(Into::into).collect();
-    Ok((env.findings, CoverageLedger { files }))
+    let direct_err = match parse_runner_object(trimmed) {
+        Ok(parsed) => return Ok(parsed),
+        Err(err) => err,
+    };
+    let (mut found, mut cursor) = (None, 0usize);
+    while let Some(rel) = raw[cursor..].find('{') {
+        let start = cursor + rel;
+        if let Some(end) = balanced_json_object_end(raw, start) {
+            if let Ok(parsed) = parse_runner_object(&raw[start..end]) {
+                if found.is_some() {
+                    return Err("runner output contains multiple JSON answer objects".into());
+                }
+                found = Some(parsed);
+                cursor = end;
+                continue;
+            }
+        }
+        cursor = start + 1;
+    }
+    found.ok_or(direct_err)
 }
 
 /// Numeric rank for a review finding severity (`critical`=4, `high`=3, `medium`=2, `low`=1).
@@ -6402,6 +6451,25 @@ mod tests {
             let raw = format!(r#"{{"findings":[],"files":[{entry}]}}"#);
             assert!(parse_runner_findings_json(&raw).is_err(), "{entry}");
         }
+    }
+
+    // trace:BUG-2931 | ai:antigravity
+    #[test]
+    fn bug2931_case_insensitive_status_and_single_json_object_extraction() {
+        let raw = "Summary {not json}:\n```json\n{\"findings\":[{\"path\":\"a.rs\",\"severity\":\"high\",\"category\":\"bug\",\"message\":\"see {\\\"findings\\\":[]}\"}],\"files\":[{\"path\":\"a.rs\",\"status\":\"Reviewed\"},{\"path\":\"b.rs\",\"status\":\"SKIPPED\",\"reason\":\"gen\"}]}\n```\nDone.";
+        let (rows, ledger) = parse_runner_findings_json(raw).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(ledger.files[0].status, FileCoverageStatus::Reviewed);
+        assert_eq!(ledger.files[1].status, FileCoverageStatus::Skipped);
+        let noise = r#"Note {"meta":1} Answer {"findings":[],"files":[{"path":"a.rs","status":"REVIEWED"}]}"#;
+        assert_eq!(
+            parse_runner_findings_json(noise).unwrap().1.files[0].status,
+            FileCoverageStatus::Reviewed
+        );
+        let two = r#"{"findings":[],"files":[{"path":"a.rs","status":"reviewed"}]} {"findings":[],"files":[{"path":"b.rs","status":"reviewed"}]}"#;
+        assert!(parse_runner_findings_json(two)
+            .unwrap_err()
+            .contains("multiple JSON"));
     }
 
     #[test]
