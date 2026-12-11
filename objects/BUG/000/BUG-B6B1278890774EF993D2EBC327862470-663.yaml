@@ -22,12 +22,12 @@ description: |-
   AC4. The time from the merge lease to the merge, for a five-member train on the same host, is stated before and after.
 
   Follow-up to BUG-2584 and TASK-3107. It probably touches gate/ code: sketch first, supervised, clean review.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T05:32:00.561634731Z
+modified_at: 2026-12-11T06:32:12.578709751Z
 req_type: Bug
 tags:
 - area:train
@@ -111,6 +111,13 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: High
+- id: 01a263cd-5c22-7933-863e-ff28c182d0b1
+  author: aida-session-start
+  timestamp: 2026-12-11T06:32:12.578709034Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
