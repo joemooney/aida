@@ -11,12 +11,12 @@ description: |-
   1. A run bound after the fault with the same rotation_role resolves the earlier fault; its detail stays in history.
   2. A run of another role, or one bound before the fault, does not resolve it.
   3. Tests cover both.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
-modified_at: 2026-12-11T14:26:57.116101924Z
+modified_at: 2026-12-11T15:39:01.418906801Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3dbce0ea
@@ -130,6 +130,20 @@ history:
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a265c1-fb8f-71f1-9441-ef854d4f54c1
+  author: aida-auto-bump
+  timestamp: 2026-12-11T15:39:01.391223125Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a265c1-fbaa-7853-9c24-31674416dc2e
+  timestamp: 2026-12-11T15:39:01.418902640Z
+  agent: aida
+  commit_sha: 337ddd285305fc1a9af21d8a7ca64e317cce4332
+  summary: 'Round 1, full sweep of both changed files at 9317e40207ee against main 4ec75e60ed04. The change is patch-identical to PR 5771. AC1 (as narrowed by the advisor ruling on BUG-2930 to the advisor and product roles; same label still settles for every role): verified by bug_2930_a_new_handle_settles_only_a_stopped_advisor_or_product_rotation, which stops claude-product-20, binds claude-product-21, and checks no fault is left, the detail is kept and resolved_at is set (relay_mail.rs settles_earlier_run and the bind_reusing settling loop). AC2: verified by the same test: an earlier product bind, an advisor bind, another implementer and a run with no role all leave the fault. Settling happens only while a successor binds, so an earlier bind cannot settle a later fault. AC3: verified; both directions are in that test. Type protocol BUG-2930 (PR touches at least one test file): met, agent_rotation_tests.rs. The untraced-criteria list is answered by this test, which carries trace:BUG-2930. Deep pass: the capacity count and the settling loop share one predicate; both roles are canonicalized; two runs without a role do not match; live runs are untouched; faults are resolved only after the successor record is written; no grant, lease or reservation check changes. The advisor outage check stays suppressed while the new relay is live. Settling is still bounded by the existing 1024-record list scan, which is unchanged from main. Title and commit trailer complete BUG-2930, which is correct because no claimed criterion is unmet. One p3 documentation follow-up is deferred. CI pending at review time, no failed job seen; no tests were run locally, by policy.'
+  review_verdict: approved
 filed_at:
   code_sha: d3fafb78acbf388ce0e9179b5d7d6a8feeb5ed14
   branch: main
@@ -139,3 +153,7 @@ filed_at:
   vendor: claude
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T15:39:01.391217018Z
+  completion_sha: 337ddd285305fc1a9af21d8a7ca64e317cce4332
