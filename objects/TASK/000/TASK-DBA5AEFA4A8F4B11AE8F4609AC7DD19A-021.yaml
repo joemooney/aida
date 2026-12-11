@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
 agreed_id: TASK-4381
 title: 'Intermittent test: task_4346_linked_thread_lock_works_while_its_file_is_free'
 description: 'mailbox_wake_run::tests::task_4346_linked_thread_lock_works_while_its_file_is_free fails intermittently when the mailbox tests run in parallel: 1 of 5 runs on origin/main cac1b2778fa, 5 of 8 on the branch of PR 5695. A loop on main found the lock busy 25 times in 460257 right after WatchLock was dropped. Likely cause: a child process forked by a parallel test holds the flock descriptor until exec, and ThreadState::open_beside tries the lock only once before it reports the hard link.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T02:50:15.953006057Z
+modified_at: 2026-12-11T04:19:38.594322688Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
@@ -133,6 +133,20 @@ history:
   timestamp: 2026-12-11T02:50:04.534767636Z
   session_id: 01a262c45475
   changes: []
+- id: 01a26353-fdc3-7f91-ba3c-0a6fc894fc85
+  author: aida-auto-bump
+  timestamp: 2026-12-11T04:19:38.563943475Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26353-fde2-7de3-b7b0-9ca95262400d
+  timestamp: 2026-12-11T04:19:38.594318146Z
+  agent: aida
+  commit_sha: 510426b055744f9d9de42ae4a2a8412935a504b2
+  summary: 'TASK-4381 PASS at 32ce1b5e2604746e68d9c19213122b2eb731e2f3; no defects found. The spec has no acceptance section, so the review used its description and the superseding advisor ruling of 2026-12-10 17:10 MST. CI pending at review time (fast compile and fast gates still running); no Cargo was run here. Criteria: 1. A just-released watcher lock linked as thread.lock is retried: verified by ThreadState::open_beside calling lock_within with LOCK_GRACE (500 ms), and by task_4381_recover_takes_a_just_released_linked_lock for watch.lock and serve.lock. 2. The retry in open_beside runs only for the watcher''s own locks: verified by inspection; the dev/inode match short-circuits first, and any other busy lock still goes to the unbounded lock_exclusive. 3. WatchLock::acquire is retried for 500 ms: verified by task_4381_watcher_starts_after_one_that_just_ended. 4. A lock still held is refused with the same messages: verified by task_4381_held_watcher_lock_is_still_refused, which compares both texts and the wait. 5. A non-busy error is returned at once with its path: verified by inspection of lock_within only; no test covers it, as the PR states. It returns an error, so it cannot grant the lock. 6. The TASK-4346 test stays unchanged and is not isolated: verified by the diff. Deep pass: no fail-open path (only a successful flock returns true); re-locking the same descriptor is harmless, also when thread.lock matches both watcher locks; the project-wide handle lock is dropped before open_beside, so the wait does not hold it; start_serving keeps its timeout, messages and regular-file check. No existing test was weakened. The must-fail run and the 10 green filter runs are the implementer''s evidence from the PR text, not repeated here. The head is 4 commits behind main, and none of them touches the two changed files.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: dd71944cd00b8041fa1fa4dc601c3cc4f666ba60
@@ -143,3 +157,7 @@ filed_at:
   vendor: claude
   session: 01a26206c690
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T04:19:38.563935799Z
+  completion_sha: 510426b055744f9d9de42ae4a2a8412935a504b2
