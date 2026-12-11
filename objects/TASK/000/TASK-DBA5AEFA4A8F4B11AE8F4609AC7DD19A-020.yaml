@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T14:49:34.017113558Z
-modified_at: 2026-12-11T00:03:10.177867874Z
+modified_at: 2026-12-11T00:03:35.935202594Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b4f35c9a
@@ -16,6 +16,12 @@ tags:
 - from-advisor:general
 - kind:observation
 - severity:minor
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a26269-5c2e-7401-9d52-ad93bcb03a75
+  created_at: 2026-12-11T00:03:35.935169479Z
+  created_by: dirtlab
 comments:
 - id: 01a26210-2721-77e0-ac1d-adc8c3daf19e
   author: joe
@@ -110,6 +116,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26269-9e29-7f91-970e-349d6a9a6a7f
+  author: dirtlab
+  timestamp: 2026-12-11T00:03:38.665936497Z
+  session_id: 01a2622469a6
+  changes: []
 filed_at:
   code_sha: 4e3c1df02fbc73a98bcae55f1ab9ab16d44612fe
   branch: story-3801-vendor-question
