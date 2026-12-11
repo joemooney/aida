@@ -9,9 +9,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T06:22:54.908705756Z
-modified_at: 2026-12-11T03:50:22.920801638Z
+modified_at: 2026-12-11T03:56:20.762711321Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:c46f4a2e
+- deferred-comment:finding-hash:cfc8d2a6
 - from-implementer:BUG-2845
 - kind:path-classification
 relationships:
@@ -70,6 +72,30 @@ comments:
   created_at: 2026-12-11T02:21:44.327580491Z
   modified_at: 2026-12-11T02:21:44.327580491Z
   session_id: 01a262b5ee9c
+- id: 01a2633e-a910-7cc2-9dc4-bd4f90776706
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c46f4a2e
+
+    from-review:BUG-2855
+    Reviewed sha: 873a3bd59b87af77f4f68e6a87be1dbe3d8e6726
+
+    docs/cli/06-roles-sessions.md:1361 says `aida review watch status` shows the effective pause and outstanding review reservations. It does not mention the new line that names the full log of a change whose newest review attempt exited early or failed. Add one sentence.
+  created_at: 2026-12-11T03:56:20.624449364Z
+  modified_at: 2026-12-11T03:56:20.624449364Z
+  session_id: 01a2633c9151
+- id: 01a2633e-a99a-76b1-9574-565fd00f81ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cfc8d2a6
+
+    from-review:BUG-2855
+    Reviewed sha: 873a3bd59b87af77f4f68e6a87be1dbe3d8e6726
+
+    tests/test_gdma_ci.py has no test for the guard start-error path: `except OSError` in ask_guard (ci/gdma/run-upstream.py). A guard that passes the start check and is then deleted, loses its execute bit or has a bad interpreter is documented as a refusal. By reading, the code refuses correctly; only the regression test is missing. Suggested: a step that removes guard.sh, then assert exit 1, one collection and no later step.
+  created_at: 2026-12-11T03:56:20.762706669Z
+  modified_at: 2026-12-11T03:56:20.762706669Z
+  session_id: 01a2633c9151
 history:
 - id: 01a24a6e-0ff0-74f0-9060-189d1248b021
   author: joe
