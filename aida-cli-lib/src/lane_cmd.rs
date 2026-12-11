@@ -208,6 +208,11 @@ pub(crate) fn wait_in(
             )?;
             Ok(lane_job::STILL_RUNNING_EXIT)
         }
+        // trace:TASK-4370 | ai:claude
+        Waited::Unknown => anyhow::bail!(
+            "no job with the id {id} was submitted in this lane; check the id in the line \
+             \"lane job ... submitted\""
+        ),
     }
 }
 

@@ -864,6 +864,35 @@ pub(crate) fn rc_path(results: &Path, id: &str) -> PathBuf {
     results.join(format!("{id}.rc"))
 }
 
+/// Present while the runner records every job it takes ([`record_taken`]).
+/// A runner of an older binary writes no such file.
+// trace:TASK-4370 | ai:claude
+const RECORDS_TAKEN: &str = "records-taken";
+
+fn taken_path(results: &Path, id: &str) -> PathBuf {
+    results.join(format!("{id}.taken"))
+}
+
+/// Record that the runner takes job `id`. The caller removes the job file
+/// only afterwards, so a job is always in the inbox or on record. When the
+/// record fails, [`RECORDS_TAKEN`] goes: no waiter then calls a job unknown.
+// trace:TASK-4370 | ai:claude
+#[cfg(unix)]
+fn record_taken(lane: &LaneJobs, id: &str) {
+    if let Err(e) = std::fs::write(taken_path(&lane.results, id), "") {
+        let gone = std::fs::remove_file(lane.results.join(RECORDS_TAKEN));
+        lane.log(&format!(
+            "could not record that job {id} was taken: {e} ({RECORDS_TAKEN} removed: {gone:?})"
+        ));
+    }
+}
+
+/// Whether nothing is at `path`. An unreadable path does not count as absent.
+// trace:TASK-4370 | ai:claude
+fn absent(path: &Path) -> bool {
+    matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+}
+
 /// Read job `id`'s exit code, when the job has ended.
 pub(crate) fn read_rc(results: &Path, id: &str) -> Option<i32> {
     std::fs::read_to_string(rc_path(results, id))
@@ -1348,6 +1377,10 @@ impl Runner {
         let stop = Arc::new(AtomicBool::new(false));
         let tally = Arc::new(Tally::default());
         let results = lane.results.clone();
+        // Before the first job is taken. trace:TASK-4370 | ai:claude
+        if let Err(e) = std::fs::write(results.join(RECORDS_TAKEN), "") {
+            lane.log(&format!("could not write {RECORDS_TAKEN}: {e}"));
+        }
         let handle = {
             let stop = stop.clone();
             let tally = tally.clone();
@@ -1695,6 +1728,10 @@ fn next_job(
     seen.insert(id.clone());
     let name = format!("{id}.job");
     let parsed = inbox.read_job(&name);
+    // The record first, the removal second. trace:TASK-4370 | ai:claude
+    if valid_id(&id) {
+        record_taken(lane, &id);
+    }
     inbox.remove(&name);
     if !valid_id(&id) {
         lane.log(&format!("ignored a job file with an invalid id {id:?}"));
@@ -2422,6 +2459,9 @@ pub(crate) enum Waited {
     Done(i32),
     /// Still running (or not yet taken: `taken` is false) when the wait ended.
     Running { taken: bool },
+    /// No job with this id was ever submitted in this lane.
+    // trace:TASK-4370 | ai:claude
+    Unknown,
 }
 
 /// Wait at most `wait` for job `id`, calling `progress(elapsed)` about every
@@ -2440,7 +2480,16 @@ pub(crate) fn wait_for(
         if let Some(rc) = read_rc(results, id) {
             return Waited::Done(rc);
         }
-        let taken = !inbox.join(format!("{id}.job")).exists();
+        let taken = absent(&inbox.join(format!("{id}.job")));
+        // The inbox is read BEFORE the record: the runner writes the record
+        // first and removes the job second. trace:TASK-4370 | ai:claude
+        if taken
+            && absent(&taken_path(results, id))
+            && absent(&out_path(results, id))
+            && results.join(RECORDS_TAKEN).exists()
+        {
+            return read_rc(results, id).map_or(Waited::Unknown, Waited::Done);
+        }
         if started.elapsed() >= wait {
             return Waited::Running { taken };
         }
