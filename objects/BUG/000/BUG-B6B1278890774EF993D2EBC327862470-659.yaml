@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T05:38:21.282620542Z
+modified_at: 2026-12-11T06:21:48.184600560Z
 req_type: Bug
 tags:
 - area:lanes
@@ -119,6 +119,18 @@ comments:
   modified_at: 2026-12-11T04:38:46.113991798Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a263c3-d518-7330-8f19-c9c21d3a5a42
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 846ff8dab855b2dabd124d592723e192e650bd02 (fix round r1, tests only, 2 insertions and 1 deletion).
+    Acceptance evidence: fixture() no longer changes directory; both tests that use it do so after run_path_isolated_test() and before fixture(). no_unisolated_set_current_dir_in_test_code was red before the edit (line 43) and is green now. Final run with filters bug_2932 private_launch_tmp private_tmp test_env_base: 10 passed, 0 failed, 1 ignored. aida-ci-guards 56 passed; gate-path and command-registry tests passed; make check-ci-fast rc=0, 48 gates.
+    Probe findings: the brief's filters match none of the three launch folder tests (module launch::private_tmp::tests), so private_tmp was added. Two of them need the aida binary of the same target; without it they fail with 'build the matching CLI'. Scanner, allow rules, baselines and production code unchanged; no test weakened.
+    Residual risks: the four bug_044_headless_background_tests and contained_headless_args_use_strict_sandbox_settings were not rerun in this lane; full CI decides them.
+  created_at: 2026-12-11T06:21:48.184600560Z
+  modified_at: 2026-12-11T06:21:48.184600560Z
+  session_id: 01a2639bc2fa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
   author: joe
