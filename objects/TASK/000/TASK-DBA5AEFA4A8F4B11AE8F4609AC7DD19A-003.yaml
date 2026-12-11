@@ -19,6 +19,7 @@ created_at: 2026-12-06T08:18:34.370320690Z
 modified_at: 2026-12-11T04:35:39.394328395Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:25ef6377
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:major
@@ -84,6 +85,18 @@ comments:
   created_at: 2026-12-11T04:34:28.994293689Z
   modified_at: 2026-12-11T04:34:28.994293689Z
   session_id: 01a26328ac74
+- id: 01a26362-4bde-7391-898d-db7a3adfb7b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25ef6377
+
+    from-review:TASK-4295
+    Reviewed sha: 4ac7c8bb01ca5b769d1efa0b287b74897be3e0f6
+
+    aida-cli-lib/src/admission_owner.rs:193-204: the sandbox wording is also printed when the claimant is the host and the HOLDER is the one in another PID namespace. proc_identity::judge returns NamespaceMismatch for any inode difference, in either direction, and unchecked() maps it to 'this process runs in a sandbox or container and cannot see it' plus 'Run the command from a normal shell on this machine, outside any sandbox; an ended holder is then removed automatically'. Scenario: a sandboxed or container process writes a receipt and dies without cleanup; a normal host shell then runs the train. Expected: text saying the holder was recorded in a different PID namespace and must be checked from there. Observed (by source): the host user is told they are in a sandbox and to do what they already did, and the receipt is not removed because receipts() only drops Dead rows. The test shows the same false statement, since it makes the holder foreign, not itself. Suggested: neutral wording such as 'the holder is in a different PID namespace from this process', with advice to run from the namespace that holds it, normally a host shell.
+  created_at: 2026-12-11T04:35:16.062101088Z
+  modified_at: 2026-12-11T04:35:16.062101088Z
+  session_id: 01a263607eae
 - id: 01a26362-a702-7931-a61b-a402cc8ceaf4
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4295-unverifiable-holder` at head `unavailable`.'
