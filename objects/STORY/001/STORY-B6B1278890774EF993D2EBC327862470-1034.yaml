@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T06:58:12.847155470Z
+modified_at: 2026-12-11T06:59:27.637961169Z
 req_type: Story
 tags:
 - architecture
@@ -69,6 +69,15 @@ comments:
     ON REVIEW: the record of verdicts, the holds and the rule who may approve are core. The AI reviewer that reads a change and reports findings is a candidate to stand alone, but it changes every week together with core today, so it fails point (c) of the test for now; its edge is made clean first through STORY-HOME-1035.
   created_at: 2026-12-11T06:58:12.847155470Z
   modified_at: 2026-12-11T06:58:12.847155470Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263e6-504a-79d0-999f-5de14fafda14
+  author: joe
+  content: |-
+    JOE ON COMPETE (2026-12-10 23:59 MST): Joe wants to keep `aida compete` and sees it as related to regen; open whether they should be separate. PRODUCT'S RECOMMENDATION: one repository (aida-regen), two commands, one shared runner; not two repositories. Both give the same task to several vendors and models in isolation, check the results with an objective test and compare them. They differ in two points: regen hides the source and measures the SPECS, its result is a score; compete shows the source and measures the BUILDERS, its result is a branch that may land. So compete gets its worktree, and its way to a PR, only through `aida` commands, and the separate part never lands anything itself. Two repositories would duplicate the runner, the sandbox and the comparison.
+    ORDER: regen's scoring first. compete second, after its sketch has checked that the trial runner of aida-regen can carry a task with the source visible. Until then compete stays in core unchanged. The vendor adapter that agent launch and review use stays in core. `aida zen` calls compete today: that call becomes a call of the separate program, or goes.
+  created_at: 2026-12-11T06:59:27.637961169Z
+  modified_at: 2026-12-11T06:59:27.637961169Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
