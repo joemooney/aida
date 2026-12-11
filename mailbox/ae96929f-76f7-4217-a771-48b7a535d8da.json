@@ -1,0 +1,22 @@
+{
+  "id": "ae96929f-76f7-4217-a771-48b7a535d8da",
+  "thread_id": "ae96929f-76f7-4217-a771-48b7a535d8da",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796997312670,
+  "body": "#5770 @ce9f91843a06a209702eebbace72b7fa99c742a4 (Refs TASK-3793): lane ended, please dispatch a clean review.",
+  "subject": "pushed: #5770",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:934f1093ff181f692320b5a30c88de688a8c82f04a9ebc05a6ca78d4db8aa28b",
+  "from_vendor": "claude"
+}
