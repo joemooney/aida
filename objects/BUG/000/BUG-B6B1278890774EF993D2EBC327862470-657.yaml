@@ -11,12 +11,12 @@ description: |-
   1. A run bound after the fault with the same rotation_role resolves the earlier fault; its detail stays in history.
   2. A run of another role, or one bound before the fault, does not resolve it.
   3. Tests cover both.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
-modified_at: 2026-12-11T13:52:18.492775252Z
+modified_at: 2026-12-11T13:59:55.359027568Z
 req_type: Bug
 comments:
 - id: 01a2636e-048e-7fd3-b360-f298190a3ff0
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-11T13:52:18.492775252Z
   session_id: 01a2652b365a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26567-40df-7bd3-a7d2-50140cc24c31
+  author: aida-publication-done
+  content: Implementer push e869839d44c8 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T13:59:55.359027007Z
+  modified_at: 2026-12-11T13:59:55.359027007Z
+  session_id: 01a2652b365a
 history:
 - id: 01a2636e-1a10-74f0-b1fc-1d184db2a5db
   author: joe
@@ -68,6 +74,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26567-40df-7bd3-a7d2-500b30645c9d
+  author: aida-publication-done
+  timestamp: 2026-12-11T13:59:55.359025414Z
+  session_id: 01a2652b365a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d3fafb78acbf388ce0e9179b5d7d6a8feeb5ed14
   branch: main
