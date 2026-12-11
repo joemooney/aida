@@ -1,22 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T20:08:32.195037608Z
+last_run: 2026-12-11T21:06:55.679969412Z
 last_by:
   seat: advisor
-  session: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  session: 01a266ca-1f88-7932-aea1-658a4c9cba23
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  land #5803 (the reconciler shows STALE-CI-BASE: update branch from base) (#5803 is approved at 238e68bc and has not landed for 39 min (approved at 238e68bc96b1))
-  land #5805 (the reconciler shows BLOCKED: wait) (#5805 is approved at 3c204b61 and has not landed for 23 min (approved at 3c204b613564))
-due_since: 2026-12-11T21:03:11.133022740Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T21:03:11Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    land #5803 (the reconciler shows STALE-CI-BASE: update branch from base) (#5803 is approved at 238e68bc and has not landed for 39 min (approved at 238e68bc96b1))
-    land #5805 (the reconciler shows BLOCKED: wait) (#5805 is approved at 3c204b61 and has not landed for 23 min (approved at 3c204b613564))
