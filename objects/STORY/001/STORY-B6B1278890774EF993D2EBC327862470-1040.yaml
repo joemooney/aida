@@ -42,6 +42,11 @@ comments:
   content: 'Auto-completed: PR #5752 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-11T11:31:18.434640761Z
   modified_at: 2026-12-11T11:31:18.434640761Z
+- id: 01a264e1-3974-7d83-ae05-d214f93b8c05
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5752 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-12-11T11:33:31.636214023Z
+  modified_at: 2026-12-11T11:33:31.636214023Z
 history:
 - id: 01a26498-b0ab-75d1-bece-c1b291f4b818
   author: joe
@@ -68,6 +73,20 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a264e1-3974-7d83-ae05-d205f6c817b4
+  author: aida-auto-bump
+  timestamp: 2026-12-11T11:33:31.636198351Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a264e1-d9cf-7643-865f-97c38d2eb683
+  author: aida-pull-merge
+  timestamp: 2026-12-11T11:34:12.687506654Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-11T11:33:31.636193264Z","completion_sha":"b9826de3e124a8915deeef794f53ab668a677eb1"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-11T11:31:18.434638481Z"}'
 filed_at:
   code_sha: dbcdbcd08922e65ad99cb4c4deb573272a46c692
   branch: integration
