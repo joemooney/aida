@@ -366,7 +366,20 @@ pub struct CodegraphProvenance {
     pub status: String,
 }
 
-// trace:STORY-3765 | ai:antigravity
+// trace:STORY-3935 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ContextLimitsProvenance {
+    pub pass0_enabled: bool,
+    pub max_pass0_batches: usize,
+    pub max_lookup_files: usize,
+    pub max_lookup_grep: usize,
+    pub max_per_file_bytes: usize,
+    pub max_total_bytes: usize,
+    pub max_codegraph_callers: usize,
+    pub max_codegraph_callees: usize,
+}
+
+// trace:STORY-3765 STORY-3935 | ai:antigravity
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunProvenance {
     pub aida_version: String,
@@ -378,6 +391,8 @@ pub struct RunProvenance {
     pub follow_up: bool,
     pub adversarial: AdversarialProvenance,
     pub codegraph: CodegraphProvenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_limits: Option<ContextLimitsProvenance>,
 }
 
 /// Complete output of `aida review prepare`.
@@ -977,7 +992,7 @@ fn review_prepare(
             (p, cause)
         });
         let pass0_enabled = rules_cfg.pass0_lookup.unwrap_or(true);
-        let max_pass0_batches = rules_cfg.max_pass0_batches.unwrap_or(4).clamp(1, 8);
+        let max_pass0_batches = rules_cfg.max_pass0_batches.unwrap_or(4).clamp(1, 12);
         let lookup_env = target_rev
             .filter(|_| mode != "scan")
             .map(|rev| Pass0LookupEnv {
@@ -1241,6 +1256,16 @@ fn review_prepare(
             active: codegraph_context.is_some(),
             status: codegraph_status.to_string(),
         },
+        context_limits: Some(ContextLimitsProvenance {
+            pass0_enabled: rules_cfg.pass0_lookup.unwrap_or(true),
+            max_pass0_batches: rules_cfg.max_pass0_batches.unwrap_or(4).clamp(1, 12),
+            max_lookup_files: PASS0_MAX_LOOKUP_FILES,
+            max_lookup_grep: PASS0_MAX_LOOKUP_GREP,
+            max_per_file_bytes: PASS0_MAX_PER_FILE_BYTES,
+            max_total_bytes: PASS0_MAX_TOTAL_BYTES,
+            max_codegraph_callers: CODEGRAPH_MAX_SAMPLE_CALLERS,
+            max_codegraph_callees: CODEGRAPH_MAX_SAMPLE_CALLEES,
+        }),
     };
 
     let mut bundle = ReviewPreparationBundle {
@@ -3823,17 +3848,32 @@ struct Pass0LookupRequest {
     lookup_grep: Vec<String>,
 }
 
+// Fixed upper limits for Pass-0 lookup and CodeGraph cross-file context. trace:STORY-3935 | ai:antigravity
+const PASS0_MAX_LOOKUP_FILES: usize = 6;
+const PASS0_MAX_LOOKUP_GREP: usize = 6;
+const PASS0_MAX_PER_FILE_BYTES: usize = 8_192;
+const PASS0_MAX_HITS_PER_GREP: usize = 3;
+const PASS0_MAX_TOTAL_BYTES: usize = 28_672;
+const PASS0_MAX_TOTAL_PROMPT_BYTES: usize = 256 * 1024;
+const CODEGRAPH_MAX_SAMPLE_CALLERS: usize = 8;
+const CODEGRAPH_MAX_SAMPLE_CALLEES: usize = 8;
+const CODEGRAPH_MAX_UNTOUCHED_SNIPPETS: usize = 5;
+const CODEGRAPH_MAX_SNIPPET_LINES: usize = 80;
+
 /// Prompt prefix for confined, zero-tool Pass-0 cross-file context discovery.
-// trace:STORY-3120 | ai:antigravity
+// trace:STORY-3120 STORY-3935 | ai:antigravity
 const LOOKUP_PROMPT_HEAD: &str = "\
 You are preparing read-only cross-file context BEFORE a code review.\n\
-Given the diff batch and list of other modified files below, identify up to 4 repository \
-files and up to 4 literal code patterns (fixed-string `git grep -F`) from OUTSIDE this \
+Given the diff batch and list of other modified files below, identify up to 6 repository \
+files and up to 6 literal code patterns (fixed-string `git grep -F`) from OUTSIDE this \
 batch that a reviewer needs to see in order to:\n\
-1. Verify parent/base classes, shared types, interfaces, or sibling API usage conventions \
-(for example `CreateCredential(`, `class OmniBaseEntity`, or an imported helper), OR\n\
-2. Check downstream consumers or fallbacks in other files/batches so valid behavior is not \
-misreported as a bug.\n\n\
+1. Verify parent/base classes, shared types, interfaces, called helper/callee implementations \
+(especially error/return semantics or invariants), or sibling API usage conventions \
+(for example `CreateCredential(`, `class OmniBaseEntity`, or an imported helper),\n\
+2. Check cross-layer contracts (config/schema/adapter/UI/serializer/route/CLI-flag producers \
+and consumers) whenever this diff adds, renames, or alters fields, keys, defaults, or endpoints, OR\n\
+3. Check downstream callers, guards, or fallbacks in other files/batches so real defects are \
+surfaced and valid behavior is not misreported as a bug.\n\n\
 Rules:\n\
 - Request ONLY repository-relative source/config paths or literal identifier/call patterns \
 (4-80 chars, no regex).\n\
@@ -3975,11 +4015,11 @@ fn fulfill_pass0_lookup_request(
     excludes: &[(&str, CompiledGlob)],
     req: &Pass0LookupRequest,
 ) -> String {
-    const MAX_LOOKUP_FILES: usize = 4;
-    const MAX_LOOKUP_GREP: usize = 4;
-    const MAX_PER_FILE_BYTES: usize = 6_144;
-    const MAX_HITS_PER_GREP: usize = 2;
-    const MAX_TOTAL_BYTES: usize = 14_336;
+    const MAX_LOOKUP_FILES: usize = PASS0_MAX_LOOKUP_FILES;
+    const MAX_LOOKUP_GREP: usize = PASS0_MAX_LOOKUP_GREP;
+    const MAX_PER_FILE_BYTES: usize = PASS0_MAX_PER_FILE_BYTES;
+    const MAX_HITS_PER_GREP: usize = PASS0_MAX_HITS_PER_GREP;
+    const MAX_TOTAL_BYTES: usize = PASS0_MAX_TOTAL_BYTES;
 
     let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
     let batch_dirs: BTreeSet<&str> = batch_files
@@ -5259,7 +5299,6 @@ fn review_batches(
     // a 45s per-call deadline, and all prompt/response bytes & elapsed ms are
     // accounted in `metrics`. trace:STORY-3120 | ai:antigravity
     if let (Some(lookup_env), Some(vendor)) = (lookup.filter(|l| l.pass0_enabled), call.vendor()) {
-        const MAX_PASS0_TOTAL_PROMPT_BYTES: usize = 96 * 1024;
         let low_effort = vendor.efforts.iter().copied().find(|&e| e == "low");
         let lookup_call = RunnerCall {
             agent: call.agent,
@@ -5271,17 +5310,21 @@ fn review_batches(
             stderr_cap: call.stderr_cap,
             tuning: call.tuning.with_effort(low_effort),
         };
+        let mut batch_order: Vec<(bool, usize)> = batches
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.chunk.is_none() && batch_needs_pass0_lookup(&b.files))
+            .map(|(i, b)| (b.files.iter().all(|p| is_test_like_path(p)), i))
+            .collect();
+        batch_order.sort();
         let mut total_pass0_prompt_bytes = 0usize;
         let mut lookup_jobs: Vec<(usize, String)> = Vec::new();
-        for (i, b) in batches.iter().enumerate() {
+        for (_, i) in batch_order {
             if lookup_jobs.len() >= lookup_env.max_pass0_batches {
                 break;
             }
-            if b.chunk.is_some() || !batch_needs_pass0_lookup(&b.files) {
-                continue;
-            }
             let input = compact_lookup_input(&contexts[i]);
-            if total_pass0_prompt_bytes + input.len() > MAX_PASS0_TOTAL_PROMPT_BYTES {
+            if total_pass0_prompt_bytes + input.len() > PASS0_MAX_TOTAL_PROMPT_BYTES {
                 break;
             }
             total_pass0_prompt_bytes += input.len();
@@ -8991,6 +9034,7 @@ fn build_codegraph_review_context(
 
             let mut total_external_callers = 0usize;
             let mut untouched_external_callers = 0usize;
+            let mut untouched_caller_snippets = 0usize;
             let mut sample_callers = Vec::new();
             let mut seen_callers = BTreeSet::new();
 
@@ -9019,17 +9063,23 @@ fn build_codegraph_review_context(
                     if is_untouched {
                         untouched_external_callers += 1;
                     }
-                    if sample_callers.len() < 6 {
-                        let body_snippet = if is_untouched && sample_callers.len() < 3 {
-                            slice_external_symbol_body(
+                    if sample_callers.len() < CODEGRAPH_MAX_SAMPLE_CALLERS {
+                        let body_snippet = if is_untouched
+                            && untouched_caller_snippets < CODEGRAPH_MAX_UNTOUCHED_SNIPPETS
+                        {
+                            let s = slice_external_symbol_body(
                                 project_root,
                                 head_ref,
                                 &c_path,
                                 excludes,
                                 c_start,
                                 c_end,
-                                70,
-                            )
+                                CODEGRAPH_MAX_SNIPPET_LINES,
+                            );
+                            if s.is_some() {
+                                untouched_caller_snippets += 1;
+                            }
+                            s
                         } else {
                             None
                         };
@@ -9048,6 +9098,7 @@ fn build_codegraph_review_context(
 
             let mut sample_callees = Vec::new();
             let mut seen_callees = BTreeSet::new();
+            let mut untouched_callee_snippets = 0usize;
             if let Ok(callee_rows) = callees_stmt.query_map(rusqlite::params![node_id, raw], |r| {
                 Ok((
                     r.get::<_, Vec<u8>>(0)?,
@@ -9068,18 +9119,24 @@ fn build_codegraph_review_context(
                     if !seen_callees.insert(dedup_key) {
                         continue;
                     }
-                    if sample_callees.len() < 5 {
+                    if sample_callees.len() < CODEGRAPH_MAX_SAMPLE_CALLEES {
                         let is_untouched = !diff_files.contains(t_path.as_slice());
-                        let body_snippet = if is_untouched && sample_callees.len() < 3 {
-                            slice_external_symbol_body(
+                        let body_snippet = if is_untouched
+                            && untouched_callee_snippets < CODEGRAPH_MAX_UNTOUCHED_SNIPPETS
+                        {
+                            let s = slice_external_symbol_body(
                                 project_root,
                                 head_ref,
                                 &t_path,
                                 excludes,
                                 t_start,
                                 t_end,
-                                70,
-                            )
+                                CODEGRAPH_MAX_SNIPPET_LINES,
+                            );
+                            if s.is_some() {
+                                untouched_callee_snippets += 1;
+                            }
+                            s
                         } else {
                             None
                         };
@@ -16119,5 +16176,50 @@ pub fn label() -> &'static str {
             );
             assert!(!out.contains("TOPSECRET"), "{out}");
         }
+    }
+
+    // trace:STORY-3935 | ai:antigravity
+    #[test]
+    fn story3935_pass0_limits_prompt_prod_priority_and_provenance() {
+        assert!(LOOKUP_PROMPT_HEAD.contains("error/return semantics"));
+        assert!(LOOKUP_PROMPT_HEAD.contains("cross-layer contracts"));
+        assert_eq!((PASS0_MAX_LOOKUP_FILES, PASS0_MAX_LOOKUP_GREP), (6, 6));
+        assert_eq!(
+            (PASS0_MAX_PER_FILE_BYTES, PASS0_MAX_TOTAL_BYTES),
+            (8_192, 28_672)
+        );
+        assert_eq!(
+            (CODEGRAPH_MAX_SAMPLE_CALLERS, CODEGRAPH_MAX_SAMPLE_CALLEES),
+            (8, 8)
+        );
+        // Production batches sort ahead of test-only batches.
+        let batches = [
+            vec!["tests/foo_test.rs".to_string()],
+            vec!["src/lib.rs".to_string()],
+            vec!["tests/bar_test.rs".to_string(), "src/util.rs".to_string()],
+        ];
+        let mut order: Vec<(bool, usize)> = batches
+            .iter()
+            .enumerate()
+            .map(|(i, files)| (files.iter().all(|p| is_test_like_path(p)), i))
+            .collect();
+        order.sort();
+        let idxs: Vec<usize> = order.into_iter().map(|(_, i)| i).collect();
+        assert_eq!(idxs, vec![1, 2, 0]);
+        let limits = ContextLimitsProvenance {
+            pass0_enabled: true,
+            max_pass0_batches: 4,
+            max_lookup_files: PASS0_MAX_LOOKUP_FILES,
+            max_lookup_grep: PASS0_MAX_LOOKUP_GREP,
+            max_per_file_bytes: PASS0_MAX_PER_FILE_BYTES,
+            max_total_bytes: PASS0_MAX_TOTAL_BYTES,
+            max_codegraph_callers: CODEGRAPH_MAX_SAMPLE_CALLERS,
+            max_codegraph_callees: CODEGRAPH_MAX_SAMPLE_CALLEES,
+        };
+        let v = serde_json::to_value(&limits).unwrap();
+        assert_eq!(
+            (&v["max_pass0_batches"], &v["max_total_bytes"]),
+            (&serde_json::json!(4), &serde_json::json!(28_672))
+        );
     }
 }
