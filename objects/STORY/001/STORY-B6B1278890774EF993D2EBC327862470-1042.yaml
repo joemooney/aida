@@ -1,5 +1,6 @@
 id: 01a2657c-1880-71a3-9f77-8653d4ee14f4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1042
+agreed_id: STORY-3995
 title: 'Review PR-5772: [AI:claude] feat(queue): a lane can record folded specs and, when a project switches it on, reserve them [promotion 157] (Refs TASK-3870)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-157`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-11T14:23:02.261131937Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26581-c85b-7a11-9d1e-6012e5cf5ef3
+  author: joe
+  timestamp: 2026-12-11T14:28:53.979344276Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:

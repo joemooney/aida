@@ -1,5 +1,6 @@
 id: 01a2657f-a5c2-7510-8198-212171929404
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1043
+agreed_id: STORY-3996
 title: 'Review PR-5773: [AI:claude] chore(integration): the alert of a stopped advisor or product rotation is settled when that seat runs again [promotion 155] (BUG-2930)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-155`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-11T14:26:54.240029978Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26581-c916-73c3-a65a-903bb836f470
+  author: joe
+  timestamp: 2026-12-11T14:28:54.166484232Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
