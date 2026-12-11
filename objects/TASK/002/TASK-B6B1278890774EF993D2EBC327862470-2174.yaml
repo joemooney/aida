@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-11T02:02:10.076730131Z
+modified_at: 2026-12-11T02:02:32.708466733Z
 req_type: Task
 tags:
 - ci
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2174-private-var-tmp` at head `880329cbcaeb5b2c32613e9b14ef3496ab5b7018`.'
   created_at: 2026-12-11T02:01:39.440906696Z
   modified_at: 2026-12-11T02:01:39.440906696Z
+  session_id: 01a262b864b6
+- id: 01a262d6-7984-7be0-b5b3-0308ac7dd450
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2174-private-var-tmp` at head `unavailable`.'
+  created_at: 2026-12-11T02:02:32.708454871Z
+  modified_at: 2026-12-11T02:02:32.708454871Z
   session_id: 01a262b864b6
 history:
 - id: 01a26227-a422-7ad0-8b35-1d30cc31d6dd
