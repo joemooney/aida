@@ -675,14 +675,29 @@ fn review_prepare(
         }
     }
 
-    // 4. Bundle reviewable files into semantic, token-bounded batches.
+    let (codegraph_db, codegraph_status) = if args.no_codegraph {
+        (None, "disabled_flag")
+    } else if inventory.reviewable_files.is_empty() {
+        (None, "skipped_empty_inventory")
+    } else {
+        resolve_trusted_codegraph_db_with_status(&project_root)
+    };
+
+    // 4. Bundle reviewable files into semantic, coupling-aware, token-bounded batches.
     let max_files = rules_cfg
         .max_files_per_batch
         .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
     let windowed: BTreeSet<_> = chunks.keys().cloned().collect();
     let mut ordinary = inventory.reviewable_files.clone();
     ordinary.retain(|f| !chunks.contains_key(&f.path));
-    let mut batches = bundle_review_batches(&ordinary, token_budget, max_files)?;
+    let coupling_edges =
+        collect_changed_file_coupling_edges(codegraph_db.as_deref(), &ordinary, &patches);
+    let mut batches = aida_core::review_engine::bundle_review_batches_with_coupling(
+        &ordinary,
+        token_budget,
+        max_files,
+        &coupling_edges,
+    )?;
     for file in &inventory.reviewable_files {
         for part in chunks.remove(&file.path).into_iter().flatten() {
             let batch_index = batches.len() + 1;
@@ -740,13 +755,6 @@ fn review_prepare(
     )?;
 
     let parent_env = Environment::capture().to_pairs();
-    let (codegraph_db, codegraph_status) = if args.no_codegraph {
-        (None, "disabled_flag")
-    } else if inventory.reviewable_files.is_empty() {
-        (None, "skipped_empty_inventory")
-    } else {
-        resolve_trusted_codegraph_db_with_status(&project_root)
-    };
     let codegraph_context = codegraph_db.and_then(|db| {
         build_codegraph_review_context(
             &db,
@@ -8953,6 +8961,128 @@ fn resolve_trusted_codegraph_db_with_status(checkout: &Path) -> (Option<PathBuf>
 /// the review preparation bundle and batch prompts with AST symbol definitions, inbound
 /// cross-file callers (highlighting callers untouched by this diff), and outbound callees.
 // trace:STORY-3120 STORY-3765 | ai:antigravity
+fn collect_changed_file_coupling_edges(
+    db_path: Option<&Path>,
+    files: &[aida_core::review_engine::ReviewableFile],
+    patches: &BTreeMap<String, String>,
+) -> Vec<(String, String)> {
+    use rusqlite::{Connection, OpenFlags};
+    if files.len() < 2 {
+        return Vec::new();
+    }
+    let mut edges: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut add_edge = |a: &str, b: &str| {
+        if a != b {
+            let pair = if a < b {
+                (a.to_string(), b.to_string())
+            } else {
+                (b.to_string(), a.to_string())
+            };
+            edges.insert(pair);
+        }
+    };
+    let changed: BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
+
+    // 1. Direct CodeGraph edges between changed files (call/import/reference edges).
+    if let Some(db) = db_path {
+        if let Ok(conn) = Connection::open_with_flags(
+            db,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        ) {
+            let _ = conn.busy_timeout(std::time::Duration::from_millis(250));
+            if let Ok(mut stmt) = conn.prepare(
+                "SELECT DISTINCT dst.file_path \
+                 FROM edges e \
+                 JOIN nodes src ON e.source = src.id \
+                 JOIN nodes dst ON e.target = dst.id \
+                 WHERE src.file_path = CAST(?1 AS TEXT) AND dst.file_path != CAST(?1 AS TEXT)",
+            ) {
+                for f in files {
+                    if let Ok(rows) = stmt.query_map([f.path.as_str()], |r| r.get::<_, String>(0)) {
+                        for dst in rows.flatten() {
+                            if changed.contains(dst.as_str()) {
+                                add_edge(&f.path, &dst);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. C/C++ header <-> implementation pairing across directories (e.g. include/foo.hpp + src/foo.cpp).
+    let mut hdrs: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut impls: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for f in files {
+        let p = Path::new(&f.path);
+        let ext = p
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let stem = p
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if stem.is_empty() {
+            continue;
+        }
+        if matches!(ext.as_str(), "h" | "hh" | "hpp" | "hxx") {
+            hdrs.entry(stem).or_default().push(f.path.as_str());
+        } else if matches!(ext.as_str(), "c" | "cc" | "cpp" | "cxx") {
+            impls.entry(stem).or_default().push(f.path.as_str());
+        }
+    }
+    for (stem, hs) in &hdrs {
+        if let Some(cs) = impls.get(stem) {
+            for h in hs {
+                for c in cs {
+                    add_edge(h, c);
+                }
+            }
+        }
+    }
+
+    // 3. Cross-file filename references in diffs (e.g. UI <-> adapter, script <-> launcher).
+    let specific_names: Vec<(&str, &str)> = files
+        .iter()
+        .filter_map(|f| {
+            let name = Path::new(&f.path).file_name().and_then(|s| s.to_str())?;
+            let low = name.to_ascii_lowercase();
+            let generic = matches!(
+                low.as_str(),
+                "mod.rs"
+                    | "lib.rs"
+                    | "main.rs"
+                    | "index.ts"
+                    | "index.tsx"
+                    | "index.js"
+                    | "index.jsx"
+                    | "__init__.py"
+                    | "cargo.toml"
+                    | "cargo.lock"
+                    | "package.json"
+                    | "package-lock.json"
+                    | "readme.md"
+            );
+            (name.len() >= 8 && !generic).then_some((f.path.as_str(), name))
+        })
+        .collect();
+    for (a_path, patch) in patches {
+        if !changed.contains(a_path.as_str()) {
+            continue;
+        }
+        for &(b_path, b_name) in &specific_names {
+            if a_path != b_path && patch.contains(b_name) {
+                add_edge(a_path, b_path);
+            }
+        }
+    }
+
+    edges.into_iter().collect()
+}
+
 fn build_codegraph_review_context(
     db_path: &Path,
     project_root: &Path,

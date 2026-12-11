@@ -1267,6 +1267,20 @@ pub fn bundle_review_batches(
     max_tokens_per_batch: usize,
     max_files_per_batch: usize,
 ) -> anyhow::Result<Vec<ReviewBatch>> {
+    bundle_review_batches_with_coupling(files, max_tokens_per_batch, max_files_per_batch, &[])
+}
+
+/// Bundle reviewable files into semantic, token-bounded batches, keeping files
+/// linked by `coupling_edges` (CodeGraph call/import edges, header/impl pairs, or
+/// cross-file diff references) together inside the same `<= max_files_per_batch` batch
+/// whenever they fit within budget.
+// trace:STORY-3076 | ai:antigravity
+pub fn bundle_review_batches_with_coupling(
+    files: &[ReviewableFile],
+    max_tokens_per_batch: usize,
+    max_files_per_batch: usize,
+    coupling_edges: &[(String, String)],
+) -> anyhow::Result<Vec<ReviewBatch>> {
     let token_cap = max_tokens_per_batch;
     if let Some(file) = files.iter().find(|f| f.estimated_tokens > token_cap) {
         anyhow::bail!(
@@ -1296,7 +1310,7 @@ pub fn bundle_review_batches(
     }
 
     let mut raw_batches: Vec<(String, Vec<&ReviewableFile>)> = Vec::new();
-    let mut unpaired_by_playbook: BTreeMap<String, Vec<&ReviewableFile>> = BTreeMap::new();
+    let mut unpaired: Vec<&ReviewableFile> = Vec::new();
 
     for (stem, group) in by_stem {
         if group.len() > 1 && group.len() <= file_cap {
@@ -1308,7 +1322,105 @@ pub fn bundle_review_batches(
                 continue;
             }
         }
-        for f in group {
+        unpaired.extend(group);
+    }
+
+    // Coupling-aware clustering: absorb coupled unpaired files into existing companion
+    // batches with room, then greedily cluster remaining coupled files up to `file_cap`.
+    let mut placed: BTreeSet<&str> = BTreeSet::new();
+    if !coupling_edges.is_empty() && !unpaired.is_empty() {
+        let by_path: BTreeMap<&str, &ReviewableFile> =
+            unpaired.iter().map(|f| (f.path.as_str(), *f)).collect();
+        let mut adj: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        for (a, b) in coupling_edges {
+            if a != b {
+                adj.entry(a.as_str()).or_default().insert(b.as_str());
+                adj.entry(b.as_str()).or_default().insert(a.as_str());
+            }
+        }
+        // Pass 1: pull coupled unpaired files into companion `module:*` batches that have room.
+        for (_, group) in &mut raw_batches {
+            let mut sum_tokens: usize = group.iter().map(|f| f.estimated_tokens).sum();
+            let mut idx = 0usize;
+            while idx < group.len() && group.len() < file_cap {
+                let path = group[idx].path.as_str();
+                if let Some(nbrs) = adj.get(path) {
+                    let cands: Vec<&ReviewableFile> = nbrs
+                        .iter()
+                        .filter(|n| !placed.contains(**n))
+                        .filter_map(|n| by_path.get(*n).copied())
+                        .collect();
+                    for cand in cands {
+                        if group.len() >= file_cap {
+                            break;
+                        }
+                        if cand.estimated_tokens <= token_cap.saturating_sub(sum_tokens) {
+                            sum_tokens = sum_tokens.saturating_add(cand.estimated_tokens);
+                            placed.insert(cand.path.as_str());
+                            group.push(cand);
+                        }
+                    }
+                }
+                idx += 1;
+            }
+        }
+        // Pass 2: cluster remaining coupled unpaired files (highest degree first, deterministic).
+        let mut seeds: Vec<&ReviewableFile> = unpaired
+            .iter()
+            .copied()
+            .filter(|f| {
+                !placed.contains(f.path.as_str())
+                    && adj.get(f.path.as_str()).is_some_and(|nbrs| {
+                        nbrs.iter()
+                            .any(|n| !placed.contains(*n) && by_path.contains_key(*n))
+                    })
+            })
+            .collect();
+        seeds.sort_by(|a, b| {
+            let da = adj.get(a.path.as_str()).map_or(0, BTreeSet::len);
+            let db = adj.get(b.path.as_str()).map_or(0, BTreeSet::len);
+            db.cmp(&da).then_with(|| a.path.cmp(&b.path))
+        });
+        for seed in seeds {
+            if placed.contains(seed.path.as_str()) {
+                continue;
+            }
+            let mut cluster = vec![seed];
+            let mut sum_tokens = seed.estimated_tokens;
+            let mut cursor = 0usize;
+            while cursor < cluster.len() && cluster.len() < file_cap {
+                let cur = cluster[cursor].path.as_str();
+                if let Some(nbrs) = adj.get(cur) {
+                    for nbr in nbrs {
+                        if cluster.len() >= file_cap {
+                            break;
+                        }
+                        if placed.contains(*nbr) || cluster.iter().any(|x| x.path == *nbr) {
+                            continue;
+                        }
+                        if let Some(&cand) = by_path.get(*nbr) {
+                            if cand.estimated_tokens <= token_cap.saturating_sub(sum_tokens) {
+                                sum_tokens = sum_tokens.saturating_add(cand.estimated_tokens);
+                                cluster.push(cand);
+                            }
+                        }
+                    }
+                }
+                cursor += 1;
+            }
+            if cluster.len() > 1 {
+                for f in &cluster {
+                    placed.insert(f.path.as_str());
+                }
+                let stem = canonical_module_stem(&seed.path);
+                raw_batches.push((format!("coupled:{stem}"), cluster));
+            }
+        }
+    }
+
+    let mut unpaired_by_playbook: BTreeMap<String, Vec<&ReviewableFile>> = BTreeMap::new();
+    for f in unpaired {
+        if !placed.contains(f.path.as_str()) {
             unpaired_by_playbook
                 .entry(f.playbook_id.clone())
                 .or_default()
