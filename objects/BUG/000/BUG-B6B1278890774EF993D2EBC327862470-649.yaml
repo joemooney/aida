@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T05:53:22.344994517Z
+modified_at: 2026-12-11T06:17:20.363555261Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:3e986bfa
 - deferred-comment:finding-hash:727bf29d
 - deferred-comment:finding-hash:8799ec9a
+- deferred-comment:finding-hash:8f3d18ab
 - deferred-comment:finding-hash:b448e1e9
 - deferred-comment:finding-hash:c53f96b7
 relationships:
@@ -283,6 +284,18 @@ comments:
   modified_at: 2026-12-11T05:53:22.344994517Z
   session_id: 01a263952b67
   harness_version: 2.1.337 (Claude Code)
+- id: 01a263bf-beeb-71d3-b4d2-d055a85e182e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f3d18ab
+
+    from-review:BUG-2921
+    Reviewed sha: 0dd04d9c4a1d86b2c4fe97a83d3f0327426f9b03
+
+    The Acknowledged arm of the record filter in refused_entries (aida-core/src/mailbox_logical.rs:2353, 'AckOrigin::Source(n) if index <= n') has no test. The table test covers only records that end up unread or covered by the legacy watermark, because its one receipt is the refused file itself. A change that drops this arm would survive: a checkout whose receipts are refused, while a later worktree holds the receipt, would then name no file. The code is correct by reading, and it only affects the displayed note. Add a case with the refused receipt in main and a readable one in the sibling worktree.
+  created_at: 2026-12-11T06:17:20.363551396Z
+  modified_at: 2026-12-11T06:17:20.363551396Z
+  session_id: 01a263bbd849
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
