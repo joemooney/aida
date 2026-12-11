@@ -16,6 +16,29 @@ pub(crate) const MAX_FOLD: usize = 8;
 pub(crate) const RESERVES_NOTHING: &str =
     "recorded only; this reserves nothing yet, so other lanes can still pick them up";
 
+/// The refusal of a spec another lane folded, with that lane's lease.
+#[derive(Debug)]
+pub struct FoldedAway {
+    pub owner: String,
+    pub lease: String,
+    pub since: String,
+    pub lane: String,
+    spec: String,
+}
+
+impl std::fmt::Display for FoldedAway {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let session: String = self.lease.chars().take(8).collect();
+        let (spec, lane) = (&self.spec, &self.lane);
+        write!(
+            f,
+            "{spec} is folded into {lane}'s lane (session {session}); end that session to free it"
+        )
+    }
+}
+
+impl std::error::Error for FoldedAway {}
+
 /// Only an advisor or dispatch grant may fold specs. Returns its grant ID and
 /// canonical seat.
 pub(crate) fn require_fold_grant(check: GrantCheck) -> Result<(String, String)> {
@@ -56,20 +79,29 @@ thread_local! {
     /// Test hook: the session id the interactive resume picker would return.
     #[cfg(test)]
     pub(crate) static PICKED_RESUME: RefCell<Option<String>> = const { RefCell::new(None) };
-    /// Test hook: runs right before session start takes the admission lock.
+    /// Test hook: runs right before a lease write takes the admission lock.
     #[cfg(test)]
     pub(crate) static BEFORE_LOCK: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
     /// Tests turn the check on here; nothing in production can yet.
     #[cfg(test)]
     pub(crate) static OWNERSHIP_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Every "could not be fully checked" warning this thread printed.
-    #[cfg(test)]
     pub(crate) static WARNED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Print what [`Check::run`] returned, once per spec and cause: one launch
+/// passes several checks.
+pub(crate) fn warn(weak: Option<String>) {
+    let new = |why: &String| !WARNED.with_borrow(|warned| warned.contains(why));
+    if let Some(why) = weak.filter(new) {
+        eprintln!("warning: {why}");
+        WARNED.with_borrow_mut(|warned| warned.push(why));
+    }
+}
+
 /// `[lanes] fold_ownership` in the main checkout's config: whether a fold list
-/// is checked at every lease write. `true` is refused until reviews and direct
-/// launches check folds too.
+/// is checked at every lease write. `true` is refused until the switch, its
+/// texts and its documentation are published.
 pub(crate) fn ownership(root: &Path) -> Result<bool> {
     #[cfg(test)]
     if OWNERSHIP_ON.get() {
@@ -91,7 +123,9 @@ pub(crate) fn ownership(root: &Path) -> Result<bool> {
     };
     match value {
         None | Some(toml::Value::Boolean(false)) => Ok(false),
-        Some(toml::Value::Boolean(true)) => bail!("[lanes] fold_ownership = true is not available yet: reviews and direct launches do not check folds"),
+        Some(toml::Value::Boolean(true)) => {
+            bail!("[lanes] fold_ownership = true is not available yet")
+        }
         Some(other) => bail!("[lanes] fold_ownership = {other} is neither true nor false"),
     }
 }
@@ -161,6 +195,12 @@ impl<'a> Check<'a> {
         Ok(Some(check))
     }
 
+    /// [`Check::new`] for a route that folds nothing.
+    pub(crate) fn plain(root: &Path, spec: &str, own: Option<&str>) -> Result<Option<Self>> {
+        let load = || crate::load_store_for_lookup(root).map(Cow::Owned);
+        Self::new(root, (spec, &[]), own, load)
+    }
+
     fn spec(&self, id: &str) -> Option<&Requirement> {
         let store = self.store.as_deref()?;
         let i = store.resolve_unambiguous_index(id).ok()??;
@@ -173,9 +213,9 @@ impl<'a> Check<'a> {
         key.unwrap_or_else(|| id.trim().to_ascii_lowercase())
     }
 
-    /// Refuse when another lane holds a folded spec in common. `deciding` is
-    /// the run under the admission lock; only it warns about weak evidence.
-    pub(crate) fn run(&self, deciding: bool) -> Result<()> {
+    /// Refuse when another lane holds a folded spec in common. Returns what to
+    /// [`warn`] about when nothing is folded and the evidence is weak.
+    pub(crate) fn run(&self) -> Result<Option<String>> {
         let listed = crate::leases::list_leases_strict_all(&self.root);
         let unsure = if crate::agent_launch::codex_bg_receipt::admission_dir(&self.root).is_none() {
             Some("there is no runtime directory to lock".to_string())
@@ -189,23 +229,57 @@ impl<'a> Check<'a> {
         }
         let leases = listed.unwrap_or_else(|_| crate::list_leases(&self.root));
         let (wanted, resolve) = ((&*self.lead, &*self.folded), |id: &str| self.key(id));
+        let name = |id: &str| self.spec(id).map_or(id.to_string(), |r| r.friendly_id());
         let retained = |l: &SessionLease| crate::ownership::reader::lease_retained(&self.root, l);
         if let Some(owner) = owner_of(&leases, wanted, resolve, self.own.as_deref(), retained) {
             let (key, by_fold) = shared_key(owner, wanted, resolve).unwrap_or_default();
-            let name = |id: &str| self.spec(id).map_or(id.to_string(), |r| r.friendly_id());
-            let (spec, lane) = (name(&key), name(&owner.scope));
-            let session: String = owner.id.chars().take(8).collect();
+            let spec = name(&key);
             if by_fold {
-                bail!("{spec} is folded into {lane}'s lane (session {session}); end that session to free it");
+                bail!(FoldedAway {
+                    owner: owner.owner.clone(),
+                    lease: owner.id.clone(),
+                    since: (owner.started_at).to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true),
+                    lane: name(&owner.scope),
+                    spec,
+                });
             }
+            let session: String = owner.id.chars().take(8).collect();
             bail!("--fold: {spec} is already held by session {session}");
         }
-        if let (Some(why), true) = (unsure, deciding) {
-            eprintln!("warning: folds could not be fully checked: {why}");
-            #[cfg(test)]
-            WARNED.with(|w| w.borrow_mut().push(why));
-        }
-        Ok(())
+        let lead = name(&self.lead);
+        Ok(unsure.map(|why| format!("folds of {lead} could not be fully checked: {why}")))
+    }
+}
+
+/// Run `write` directly after `check` (`None`: ownership is off). Returns what
+/// to [`warn`] about too.
+pub(crate) fn checked<T>(
+    check: Option<&Check>,
+    write: impl FnOnce() -> Result<T>,
+) -> Result<(T, Option<String>)> {
+    let weak = check.map_or(Ok(None), Check::run)?;
+    Ok((write()?, weak))
+}
+
+/// [`checked`] inside the admission lock, for a route that takes that lock
+/// only while ownership is on.
+pub(crate) fn locked<T>(
+    check: Option<&Check>,
+    write: impl FnOnce() -> Result<T>,
+) -> Result<(T, Option<String>)> {
+    use crate::agent_launch::codex_bg_receipt::{admission_dir, with_admission_lock};
+    #[cfg(test)]
+    before_lock();
+    match check.and_then(|check| admission_dir(&check.root)) {
+        Some(dir) => with_admission_lock(&dir, || checked(check, write)),
+        None => checked(check, write),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn before_lock() {
+    if let Some(hook) = BEFORE_LOCK.take() {
+        hook();
     }
 }
 
@@ -325,7 +399,7 @@ pub(crate) fn publish(
     lease_file: &Path,
     body: &str,
 ) -> Result<()> {
-    check.map_or(Ok(()), |check| check.run(true))?;
+    warn(check.map_or(Ok(None), Check::run)?);
     let Some((grant, seat)) = with_state(|s| Ok((s.grant.clone(), s.seat.clone())))? else {
         return aida_core::write_atomic(lease_file, body).map_err(Into::into);
     };

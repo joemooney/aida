@@ -702,7 +702,23 @@ fn task_3870_ownership_with_weak_evidence() {
         assert!(lead_lease(&p.fx.main).is_some());
         let warned = fold::WARNED.take();
         assert!(warned.len() == 1 && warned[0].contains(why), "{warned:?}");
+        // The MCP claim says it in its result text, never through `warn`.
+        let text = crate::mcp::claim_task(&p.fx.main, "TASK-938704").unwrap();
+        assert!(text.starts_with("claimed: lease_id="), "{text}");
+        assert!(text.contains("\nwarning: ") && text.contains(why), "{text}");
+        assert!(fold::WARNED.take().is_empty());
     }
+    // The store as session start and `--fold` see it when it cannot be loaded.
+    let p = project();
+    let _on = Owned::on();
+    let run = |folded| {
+        let check = fold::Check::new(&p.fx.main, (LEAD, folded), None, || None);
+        check.unwrap().unwrap().run()
+    };
+    let why = "the requirement store cannot be read";
+    let err = run(&p.keys[1..2]).unwrap_err().to_string();
+    assert!(err.starts_with("--fold") && err.contains(why), "{err}");
+    assert!(run(&[]).unwrap().unwrap().contains(why));
 }
 
 /// No config value turns the check on yet: an ordinary pickup of a folded spec
@@ -738,5 +754,157 @@ fn task_3870_ownership_cannot_be_switched_on_yet() {
         }
         begin(spec, false).unwrap_or_else(|e| panic!("{value}: {e}"));
     }
+    // A config that cannot be used refuses `--fold` too, and nothing else.
+    let path = main.join(".aida/config.toml");
+    for (body, spec, why) in [
+        ("lanes = 3\n", "TASK-938706", "`lanes` is not a table"),
+        ("[lanes", "TASK-938708", "cannot be read"),
+        ("", "TASK-938709", "directory"),
+    ] {
+        std::fs::remove_file(&path).unwrap();
+        match body {
+            "" => std::fs::create_dir(&path).unwrap(),
+            body => std::fs::write(&path, body).unwrap(),
+        }
+        // The broken config already costs the pickup its grant, so the check is
+        // also asked directly.
+        refused(&p, "--fold TASK-938704");
+        let check = fold::Check::new(main, (LEAD, &p.keys[3..4]), None, || None);
+        let err = check.err().expect(body).to_string();
+        assert!(err.contains("[lanes] fold_ownership"), "{body}: {err}");
+        assert!(err.contains(why), "{body}: {err}");
+        begin(spec, true).unwrap_or_else(|e| panic!("{body}: {e}"));
+    }
     assert!(lead_lease(main).is_none());
+}
+
+const AWAY: &str = "TASK-77 is folded into TASK-938703's lane (session rival000)";
+
+/// A review of a folded spec is refused in every conflict mode, also when the
+/// fold lands after the conflict sweep; a review of the lane's lead is not.
+#[test]
+fn task_3870_ownership_refuses_a_review_of_a_folded_spec() {
+    use crate::ReviewLeaseConflictMode as Mode;
+    let modes = [
+        Mode::AutoReleaseStale,
+        Mode::PromptBeforeRelease,
+        Mode::RefuseStaleNonInteractive,
+    ];
+    for (mode, race) in modes.into_iter().flat_map(|m| [(m, false), (m, true)]) {
+        let p = project();
+        let (main, keys) = (p.fx.main.clone(), p.keys[..1].to_vec());
+        let _ambient = advisor(&main);
+        let _on = Owned::on();
+        let plant = move || drop(rival(&main, "TASK-938703", &keys, true));
+        match race {
+            true => fold::BEFORE_LOCK.set(Some(Box::new(plant))),
+            false => plant(),
+        }
+        let review =
+            |spec: &str| crate::acquire_review_lease_with_mode(&p.fx.main, spec, "b", mode);
+        let err = format!("{:#}", review("TASK-938701").err().expect("refused"));
+        assert!(err.contains(AWAY), "{err}");
+        assert!(
+            err.ends_with("review TASK-938703 or its pull request instead"),
+            "{err}"
+        );
+        // Only the owner's lease is there, its bytes as they were written.
+        let path = crate::leases::lease_path(&p.fx.main, "rival0000001");
+        let after = std::fs::read(&path).unwrap();
+        rival(&p.fx.main, "TASK-938703", &p.keys[..1], true);
+        assert_eq!(after, std::fs::read(&path).unwrap());
+        assert_eq!(crate::list_leases(&p.fx.main).len(), 1);
+        let lead = || review("TASK-938703").err().map(|e| format!("{e:#}"));
+        let on = lead();
+        fold::OWNERSHIP_ON.set(false);
+        assert_eq!(on, lead());
+    }
+}
+
+#[test]
+fn task_3870_ownership_refuses_a_direct_launch_of_a_folded_spec() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let path = rival(main, "TASK-938703", &p.keys[..1], true);
+    let tree = main.with_file_name("a-tree");
+    std::fs::create_dir(&tree).unwrap();
+    let lease = std::fs::read_to_string(&path).unwrap();
+    let lease = lease.replace("worktree_path = \"\"", &format!("worktree_path = {tree:?}"));
+    std::fs::write(&path, lease).unwrap();
+    let launch = |role, spec, cwd| {
+        crate::agent_launch::preflight_agent_launch_lease(main, Some(role), Some(spec), cwd)
+            .map(|lease| lease.map(|l| l.id))
+            .map_err(|e| format!("{e:#}"))
+    };
+    let off = launch("implementer", "TASK-938703", None);
+    assert_eq!(launch("implementer", "TASK-938701", None), Ok(None));
+    let _on = Owned::on();
+    for cwd in [None, Some(tree.as_path())] {
+        let err = launch("implementer", "TASK-938701", cwd).unwrap_err();
+        assert!(err.contains(AWAY), "{err}");
+    }
+    assert_eq!(launch("implementer", "TASK-938703", None), off);
+    assert_eq!(launch("requester", "TASK-938701", None), Ok(None));
+}
+
+/// `claim_task` and `aida claim`: refused for a folded spec, also when the
+/// fold lands right before the lock, and in a linked worktree; off, as today.
+#[test]
+fn task_3870_ownership_covers_claims() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let on = Owned::on();
+    let cli = || crate::claim::handle_claim("TASK-938701", None).map_err(|e| format!("{e:#}"));
+    let mcp = |root: &Path| crate::mcp::claim_task(root, "TASK-77");
+    let plant = || {
+        let (main, keys) = (main.clone(), p.keys[..1].to_vec());
+        let hook = move || drop(rival(&main, "TASK-938703", &keys, true));
+        fold::BEFORE_LOCK.set(Some(Box::new(hook)));
+    };
+    plant();
+    assert!(cli().unwrap_err().contains(AWAY));
+    assert_eq!(crate::list_leases(main).len(), 1);
+    std::fs::remove_dir_all(crate::leases_dir(main)).unwrap();
+    plant();
+    assert_eq!(
+        mcp(main).unwrap(),
+        "already_claimed by o (lease rival0000001 since 2026-12-01T00:00:00Z); \
+         folded into TASK-938703's lane"
+    );
+    assert_eq!(crate::list_leases(main).len(), 1);
+
+    let tree = main.with_file_name("claim-tree");
+    let add = ["worktree", "add", "-q", "-b", "claim-tree"];
+    git_ok(main, &[&add[..], &[tree.to_str().unwrap()]].concat());
+    std::os::unix::fs::symlink(main.join(".aida-store"), tree.join(".aida-store")).unwrap();
+    crate::test_env::write_project_config_fixture(&tree, "store_path = \".aida-store\"\n");
+    let here = crate::test_ambient::Ambient {
+        project_root: tree.clone(),
+        stdin_is_terminal: false,
+        stdout_is_terminal: false,
+        stderr_is_terminal: false,
+    };
+    let before = crate::test_ambient::replace(Some(here));
+    let refused = [cli().unwrap_err(), mcp(&tree).unwrap_err()];
+    let written = crate::leases_dir(&tree).exists();
+    drop(on);
+    cli().unwrap();
+    assert_eq!(crate::list_leases(&tree).len(), 1);
+    std::fs::remove_dir_all(crate::leases_dir(&tree)).unwrap();
+    let text = mcp(&tree).unwrap();
+    crate::test_ambient::replace(before);
+    for err in refused {
+        assert!(
+            err.contains("fold ownership is on: a claim made in this worktree"),
+            "{err}"
+        );
+        assert!(
+            err.ends_with(&format!("run it in {}", main.display())),
+            "{err}"
+        );
+    }
+    assert!(!written);
+    assert!(text.starts_with("claimed: lease_id="), "{text}");
 }

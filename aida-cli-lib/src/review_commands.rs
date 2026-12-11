@@ -634,7 +634,18 @@ pub(crate) fn acquire_review_lease_with_mode(
     let path = lease_path(project_root, &id);
     // STORY-1429: atomic, so a reader never sees a half-written lease.
     // trace:STORY-1429 | ai:claude
-    aida_core::write_atomic(&path, toml::to_string_pretty(&lease)?)?;
+    // With fold ownership on, a spec another lane folded is not reviewed by
+    // its own name. trace:TASK-3870 | ai:claude
+    let body = toml::to_string_pretty(&lease)?;
+    let fold_check = crate::queue_cmd::fold::Check::plain(project_root, spec_id, None)?;
+    let written = crate::queue_cmd::fold::locked(fold_check.as_ref(), || {
+        aida_core::write_atomic(&path, body).map_err(Into::into)
+    });
+    let ((), weak) = written.map_err(|e| match e.downcast::<claim::FoldedAway>() {
+        Ok(f) => anyhow::anyhow!("{f}; review {} or its pull request instead", f.lane),
+        Err(e) => e,
+    })?;
+    crate::queue_cmd::fold::warn(weak);
     // Dual-write: the lease stays authoritative. // trace:STORY-2325 | ai:claude
     crate::ownership::dual::lease_written(project_root, &lease);
     Ok(ReviewLeaseGuard {
