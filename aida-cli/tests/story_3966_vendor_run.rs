@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const CUSTOM: &str = "AIDA_REVIEW_RUNNER_CMD";
+/// A bwrap that runs its command without a sandbox, with shell builtins only.
+const BWRAP: &str = "for a; do shift; [ \"$a\" = -- ] && break; done\nexec \"$@\"";
 
 struct Host {
     dir: tempfile::TempDir,
@@ -68,6 +70,27 @@ impl Host {
     fn ask(&self, more: Value) -> (Value, i32) {
         self.send(request(more).to_string().as_bytes())
     }
+
+    /// Refused in `start` before any fake writes `ran`, and for no other reason:
+    /// the same request runs in a folder without a repository. Gives the detail.
+    fn refused_only_in(&mut self, start: &Path, more: Value) -> String {
+        let ran = self.dir.path().join("ran");
+        let plain = std::mem::replace(&mut self.start, start.to_owned());
+        let (answer, code) = self.ask(more.clone());
+        self.start = plain;
+        let got = (&answer["outcome"], &answer["program"], code);
+        assert_eq!(got, (&json!("refused"), &Value::Null, 10), "{answer}");
+        assert!(!ran.exists(), "started in {}", start.display());
+        let (control, code) = self.ask(more);
+        assert_eq!(code, 0, "{control}");
+        std::fs::remove_file(ran).unwrap();
+        answer["detail"].as_str().unwrap().to_owned()
+    }
+}
+
+fn git(args: &[&str], paths: &[&Path]) {
+    let done = Command::new("git").args(args).args(paths).status();
+    assert!(done.unwrap().success(), "{args:?}");
 }
 
 /// A minimal valid request with `more` laid over it.
@@ -262,6 +285,75 @@ fn story3966_the_start_repository_never_holds_the_vendor_program() {
     }
 }
 
+/// A broken `.git` hides no repository above it, and a linked worktree forbids
+/// the git folder it shares.
+#[test]
+fn story3966_every_git_folder_around_the_start_is_forbidden() {
+    let mut host = Host::new();
+    let repo = host.dir.path().join("repo");
+    let linked = host.dir.path().join("linked");
+    git(&["init", "-q"], &[&repo]);
+    let body = format!(
+        "cat >/dev/null; : >{}/ran",
+        host.dir.path().to_str().unwrap()
+    );
+    for name in ["empty", "garbage", "nowhere"] {
+        std::fs::create_dir(repo.join(name)).unwrap();
+    }
+    std::fs::create_dir(repo.join("empty/.git")).unwrap();
+    std::fs::write(repo.join("garbage/.git"), "\0 no git file").unwrap();
+    std::fs::write(repo.join("nowhere/.git"), "gitdir: /nonexistent/git").unwrap();
+    let tool = host.script("repo/tool", &body);
+    host.vars = vec![(CUSTOM, tool)];
+    for name in ["empty", "garbage", "nowhere"] {
+        let detail = host.refused_only_in(&repo.join(name), json!({}));
+        assert!(detail.contains("outside"), "{name}: {detail}");
+    }
+    let at = repo.to_str().unwrap();
+    let who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    let commit = ["commit", "-q", "--no-verify", "--allow-empty", "-m", "c"];
+    git(&[&["-C", at][..], &who, &commit].concat(), &[]);
+    git(&["-C", at, "worktree", "add", "-q"], &[&linked]);
+    let tool = host.script("repo/.git/tool", &body);
+    host.vars = vec![(CUSTOM, tool)];
+    let detail = host.refused_only_in(&linked, json!({}));
+    assert!(detail.contains("outside"), "{detail}");
+}
+
+/// Neither bwrap nor the vendor's sign-in files come from the start repository,
+/// also when `checkout` names another folder.
+#[test]
+fn story3966_the_start_repository_never_holds_bwrap_or_the_sign_in_files() {
+    let mut host = Host::new();
+    let root = host.dir.path().canonicalize().unwrap();
+    let repo = root.join("repo");
+    git(&["init", "-q"], &[&repo]);
+    let mark = format!(": >{}/ran", root.display());
+    // Builtins only: PATH has no system folder, so no other bwrap either.
+    let codex = format!("{mark}; while read -r _; do :; done; echo ok");
+    host.script("bin/codex", &codex);
+    host.script("repo/bwrap", &format!("{mark}\n{BWRAP}"));
+    let path = format!("{0}/bin:{0}/repo", root.display());
+    host.vars = vec![("PATH", path)];
+    let more = json!({"vendor": "codex", "checkout": root.join("start")});
+    let detail = host.refused_only_in(&repo, more);
+    assert!(detail.contains("bwrap"), "{detail}");
+
+    host.script("bin/bwrap", BWRAP);
+    let auth = r#"{"tokens":{"access_token":"staged-sign-in-1"}}"#;
+    std::fs::write(repo.join("auth.json"), auth).unwrap();
+    let own = root.join("own");
+    std::fs::create_dir(&own).unwrap();
+    std::os::unix::fs::symlink(repo.join("auth.json"), own.join("auth.json")).unwrap();
+    for source in [&repo, &own] {
+        host.vars = vec![("CODEX_HOME", source.display().to_string())];
+        let more = json!({"vendor": "codex", "checkout": root.join("start")});
+        let detail = host.refused_only_in(&repo, more);
+        let folder = format!("lies inside {};", repo.display());
+        assert!(detail.contains(&folder), "{detail}");
+    }
+}
+
 #[test]
 fn story3966_no_secret_is_left_in_text_or_detail() {
     let secret = r#"pw"mid\end-tail"#;
@@ -289,6 +381,15 @@ fn story3966_no_secret_is_left_in_text_or_detail() {
         assert_eq!((code, &answer["stream"]), (14, &json!("stderr")));
         assert!(!detail.contains("tail") && detail.ends_with("zzz"));
     }
+    // A secret that is itself JSON, as a value inside the vendor's JSON.
+    let key = r#"{"type":"service_account","private_key":"abc-1234"}"#;
+    host.vars.push(("GCP_SA_KEY", key.into()));
+    let said = format!(r#"{{"evidence":{key},"n":1}}"#);
+    let body = format!("cat >/dev/null; echo '{said}' >&2; exit 1");
+    host.script("bin/tool", &body);
+    let (answer, code) = host.ask(json!({}));
+    let clean = r#"{"evidence":"[REDACTED]","n":1}"#;
+    assert_eq!((&answer["detail"], code), (&json!(clean), 14));
 }
 
 /// A sign-in value staged for codex is no environment variable, and is redacted.
@@ -299,10 +400,7 @@ fn story3966_a_staged_sign_in_value_is_replaced_and_counted() {
         "bin/codex",
         "cat >/dev/null; echo 'it is staged-sign-in-1 ok'",
     );
-    host.script(
-        "bin/bwrap",
-        "for a; do shift; [ \"$a\" = -- ] && break; done\nexec \"$@\"",
-    );
+    host.script("bin/bwrap", BWRAP);
     let home = host.dir.path().join("home/.codex");
     std::fs::create_dir(&home).unwrap();
     let auth = r#"{"tokens":{"access_token":"staged-sign-in-1"}}"#;

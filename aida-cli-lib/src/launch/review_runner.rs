@@ -508,13 +508,19 @@ impl RunnerCall<'_> {
                 std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
             for path in sources {
                 let real = resolved(&path);
-                let within = |root: &PathBuf| real.starts_with(root);
-                ensure!(
-                    !within(&checkout) && !extra.iter().any(within),
-                    "the {label} review runner's auth source {} lies inside the checkout under \
-                 review; it must be your own vendor config outside the repository",
-                    path.display()
-                );
+                // trace:STORY-3966 | ai:claude
+                let matched = match real.starts_with(&checkout) {
+                    true => Some("the checkout under review".to_owned()),
+                    false => (extra.iter().find(|root| real.starts_with(root)))
+                        .map(|root| root.display().to_string()),
+                };
+                if let Some(folder) = matched {
+                    bail!(
+                        "the {label} review runner's auth source {} lies inside {folder}; it \
+                         must be your own vendor config outside the repository",
+                        path.display()
+                    );
+                }
             }
             let target = home.join(auth.dir);
             for file in auth.files {
