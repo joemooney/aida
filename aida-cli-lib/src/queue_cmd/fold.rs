@@ -17,7 +17,13 @@ pub(crate) const MAX_FOLD: usize = 8;
 pub(crate) const RESERVES_NOTHING: &str =
     "recorded only; this reserves nothing yet, so other lanes can still pick them up";
 /// Printed on success with ownership on.
-pub(crate) const RESERVED: &str = "reserved in this clone only";
+pub(crate) const RESERVED: &str =
+    "reserved in this clone for up to 30 minutes until the agent starts, then while it runs";
+/// How long a lease without an agent yet holds its specs, in seconds.
+const FOLD_START_SECS: i64 = 1800;
+/// An agent this close to that limit counts as late: another lane may already
+/// have read the lease it is being stamped on.
+const LATE_MARGIN_SECS: i64 = 60;
 
 /// The refusal of a spec another lane folded, with that lane's lease.
 #[derive(Debug)]
@@ -85,7 +91,7 @@ thread_local! {
     /// Test hook: runs right before a lease write takes the admission lock.
     #[cfg(test)]
     pub(crate) static BEFORE_LOCK: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
-    /// Test record: the last success line [`consumed`] printed.
+    /// Test record: the last line [`consumed`] or [`say_ended`] printed.
     #[cfg(test)]
     pub(crate) static SAID: RefCell<String> = const { RefCell::new(String::new()) };
     /// Every "could not be fully checked" warning this thread printed.
@@ -124,6 +130,68 @@ pub(crate) fn ownership(root: &Path) -> Result<bool> {
         Some(toml::Value::Boolean(on)) => Ok(*on),
         Some(other) => bail!("[lanes] fold_ownership = {other} is neither true nor false"),
     }
+}
+
+/// Seconds between the lease's start and now, in either direction, so a wrong
+/// clock cannot hold a spec for ever.
+fn age(lease: &SessionLease) -> i64 {
+    (chrono::Utc::now() - lease.started_at).num_seconds().abs()
+}
+
+/// Whether `lease` still waits for the agent its pickup is about to start. A
+/// claim or review has none: its own process decides.
+fn waits_for_agent(lease: &SessionLease) -> bool {
+    lease.active_pid.is_none()
+        && !(lease.claim_verb || lease.review_verb)
+        && lease.interrupted_at.is_none()
+        && lease.ending_retained_at.is_none()
+        && age(lease) < FOLD_START_SECS
+}
+
+/// Whether the fold list of `lease_id` ends if its reservation has run out:
+/// ownership is on and no agent but `starting` works there. Read before the
+/// lease write lock is taken; [`end_if_late`] then decides under it.
+pub(crate) fn may_end(root: &Path, lease_id: &str, starting: Option<u32>) -> bool {
+    let body = std::fs::read_to_string(crate::lease_path(root, lease_id)).unwrap_or_default();
+    toml::from_str::<SessionLease>(&body).is_ok_and(|lease| {
+        !lease.folded.is_empty()
+            && ownership(root).unwrap_or(false)
+            && !crate::ownership::reader::lease_retained_before(root, &lease, starting)
+    })
+}
+
+/// Under the lease write lock, before the agent is stamped on `doc`: drop the
+/// whole fold list if the agent comes too late for it, as another lane may hold
+/// those specs by now. Returns the lease as it was, for [`say_ended`].
+pub(crate) fn end_if_late(may_end: bool, doc: &mut toml_edit::DocumentMut) -> Option<SessionLease> {
+    let lease: SessionLease = may_end.then(|| toml::from_str(&doc.to_string()).ok())??;
+    let late = age(&lease) >= FOLD_START_SECS - LATE_MARGIN_SECS;
+    (late && lease.active_pid.is_none() && !lease.folded.is_empty()).then(|| {
+        doc.remove("folded");
+        lease
+    })
+}
+
+/// After that write, outside the lock: say which reservation ended.
+pub(crate) fn say_ended(root: &Path, ended: Option<SessionLease>) {
+    let Some(lease) = ended else { return };
+    let store = crate::load_store_for_lookup(root);
+    let name = |id: &String| find(store.as_ref(), id).map_or(id.clone(), |r| r.friendly_id());
+    let folded: Vec<String> = lease.folded.iter().map(name).collect();
+    let (folded, lead) = (folded.join(", "), name(&lease.scope));
+    let said = format!(
+        "the reservation of {folded} ended before this lane's agent started; \
+         work on {lead} only, or pick up again with --fold"
+    );
+    eprintln!("warning: {said}");
+    #[cfg(test)]
+    SAID.set(said);
+}
+
+fn find<'s>(store: Option<&'s RequirementsStore>, id: &str) -> Option<&'s Requirement> {
+    let store = store?;
+    let i = store.resolve_unambiguous_index(id).ok()??;
+    Some(&store.requirements[i])
 }
 
 /// The wanted key `lease` also holds, and whether it holds it by folding it.
@@ -214,9 +282,7 @@ impl<'a> Check<'a> {
     }
 
     fn spec(&self, id: &str) -> Option<&Requirement> {
-        let store = self.store.as_deref()?;
-        let i = store.resolve_unambiguous_index(id).ok()??;
-        Some(&store.requirements[i])
+        find(self.store.as_deref(), id)
     }
 
     /// The store key of `id`, or the lowercased text when it has none.
@@ -242,7 +308,9 @@ impl<'a> Check<'a> {
         let leases = listed.unwrap_or_else(|_| crate::list_leases(&self.root));
         let (wanted, resolve) = ((&*self.lead, &*self.folded), |id: &str| self.key(id));
         let name = |id: &str| self.spec(id).map_or(id.to_string(), |r| r.friendly_id());
-        let retained = |l: &SessionLease| crate::ownership::reader::lease_retained(&self.root, l);
+        let retained = |l: &SessionLease| {
+            waits_for_agent(l) || crate::ownership::reader::lease_retained(&self.root, l)
+        };
         if let Some(owner) = owner_of(&leases, wanted, resolve, self.own.as_deref(), retained) {
             let (key, by_fold) = shared_key(owner, wanted, resolve).unwrap_or_default();
             let spec = name(&key);

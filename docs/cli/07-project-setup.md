@@ -1065,15 +1065,23 @@ the project's `.aida/config.toml`:
 fold_ownership = true
 ```
 
-Pickups, direct launches, claims and reviews of B are then refused while A's
-agent runs. Do not put the key in `/etc/aida/lanes.toml`: that file's `[lanes]`
+Pickups, direct launches, claims and reviews of B are then refused while A
+holds it. Do not put the key in `/etc/aida/lanes.toml`: that file's `[lanes]`
 table refuses keys it does not know.
 
 - It covers one clone only. Another clone of the project can still pick B up.
-- It holds only while A has a running agent: not yet between the pickup and the
-  agent's start (for example with `--no-launch`), and no longer once it ended.
+- It holds for up to 30 minutes until A's agent starts, then while that agent
+  runs. Ending A's session ends it at once. An agent that starts later runs
+  without the list.
+- An agent started by hand in the worktree without `aida worktree enter`, more
+  than 30 minutes after the pickup, is not noticed, and neither is a subagent
+  sent there that late. The old list then holds again while it runs, though
+  another lane may have B. Pick A up again after 30 minutes.
+- The warning that a reservation ended goes to the launcher's terminal only, not
+  yet into the lane's log.
 - A claim or review is refused in a worktree that has its own `.aida/sessions`
-  folder, because other lanes would not see it. Run it in the main checkout.
+  folder, or none yet, because other lanes would not see it. Run it in the main
+  checkout.
 - Claims and reviews made in such a worktree before the switch is turned on are
   not seen. End them first.
 - Switch it on only after every long-running AIDA process on the machine runs a
