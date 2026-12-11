@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T02:53:05.307196329Z
+modified_at: 2026-12-11T04:13:15.900170894Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -129,6 +129,32 @@ comments:
   modified_at: 2026-12-11T02:12:35.157571373Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2634e-26fc-7bb1-b2e3-cf95ebd9584f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52 (PR 5720)
+
+    AC1 (remainder): [evidence: behavioral-test] restore_tree creates its directories with mail_dir_builder(); bug_2921_mail_is_readable_whatever_the_sender_umask now also restores a mailbox under umask 000 and 077. Must-fail shown.
+    AC2: [evidence: behavioral-test] bug_2921_inbox_names_a_refused_mail_file_and_its_command_corrects_it runs the printed command in a shell for six cases (message, delivery record, .deliveries directory, canonical file with a quote and a space); the next read is complete and can be acknowledged. Must-fail shown for an empty search and for dropped quoting.
+    AC3: [evidence: manual-inspection] the diff of mailbox_logical.rs only adds lines; owned_ok, the read and the acknowledgement are untouched.
+
+    Probe findings and fixes:
+    - The first draft lost the whole notice when no snapshot existed; corrected before the commit.
+    - A directory without search permission opens, but none of its entries do; the directory itself is named, with u+rwx.
+    - Invisible characters (for example a right-to-left override) are treated like control characters: escaped, no command.
+    - The reader refuses special and hard-linked files for another reason, so they are not named.
+
+    Residual risks:
+    - 292 changed lines, the cap was 260.
+    - macOS: the command form of the brief puts `--` after the mode. As far as I know BSD chmod and chown take it as a file name there: the file is corrected, but the command also prints an error and exits 1. Not tested. Dropping `--` would avoid it; the path is always absolute.
+    - The owner text is tested through the formatting function only.
+    - If another owner's file is also world-writable, the notice names the owner first; the mode shows on the next read.
+    - check-store-writers.py still does not see DirBuilder, so the restore_tree row is gone from the inventory (out of scope here).
+  created_at: 2026-12-11T04:13:15.900170894Z
+  modified_at: 2026-12-11T04:13:15.900170894Z
+  session_id: 01a2630481cc
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
