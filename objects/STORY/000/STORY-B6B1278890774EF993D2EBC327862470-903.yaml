@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444Z
-modified_at: 2026-12-11T18:55:36.100609778Z
+modified_at: 2026-12-11T19:15:50.535299305Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:6cacea76
@@ -527,6 +527,18 @@ comments:
   created_at: 2026-12-11T18:55:36.100606257Z
   modified_at: 2026-12-11T18:55:36.100606257Z
   session_id: 01a26674523d
+- id: 01a26688-7c87-76f1-a5c8-0139fe58dd3f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2d6b5c04eece547f4e0921d29c0d66355f6e9183 (PR 5788, rework round 2; one new commit on 4c78ea17c5b plus the launcher's merge).
+    Acceptance evidence: git() accepts exit 1 as no match only with empty stderr, so a git grep that cannot read a changed blob gives Slow 'Git could not search the changed Rust files'. New test landing_lane_failed_mount_search_is_slow: (a) removes the head blob of a changed .rs file that holds a #[path] mount and expects Slow with the search reason; (b) calls refuse_source_mounts directly with an unknown revision and expects Err. Must-fail shown for None => Ok(()), for dropping the 0|1 code filter, and for ignoring stderr: each fails that test. Targeted run 85 ok, guards 80 + 56 ok, fmt, ratchets --only-set, check-ci-fast rc=0.
+    Probe finding fixed: gate_git_command sets GIT_GRAFT_FILE=/dev/null, so Git 2.43 prints a grafts-deprecated hint on every commit read. Under the stderr rule every healthy no-match turned Slow (two existing fixtures caught it). lane_git now passes -c advice.graftFileDeprecated=false. Only that hint is off, and real errors still print. Strict tier: the change only narrows what counts as no match, so it cannot turn a refusal into an allow. Still no caller of decide(), and no existing test was weakened.
+    Residual risks (in the PR body): mounts split over lines, path alone on its line inside cfg_attr, renamed include (use std::include as inc), macro-built mounts; no caller-set deadline yet. Both are deferred by the advisor to the aida pr lane part, before F7. Any other Git hint that a future Git version prints on a no-match would turn those reads Slow: fail closed, but visible as a spurious Slow.
+  created_at: 2026-12-11T19:15:50.535299305Z
+  modified_at: 2026-12-11T19:15:50.535299305Z
+  session_id: 01a26655b580
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
