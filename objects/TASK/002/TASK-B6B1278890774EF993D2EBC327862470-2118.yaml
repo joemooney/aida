@@ -347,6 +347,13 @@ comments:
   created_at: 2026-12-11T20:55:02.782797565Z
   modified_at: 2026-12-11T20:55:02.782797565Z
   session_id: 01a266e103e1
+- id: 01a266e5-eeb8-7db3-99af-c5e9f6824946
+  author: joe
+  content: 'Advisor ruling 13:58 on #5807 (s2a): the profile.rs move (lists moved, re-indented) and the overrun (421 raw / 359 non-whitespace lines vs 300) are accepted. Both are stated in the PR body, and a fresh Claude review approved head b88ca15ebd70 (clean review for credential code). No fix round.'
+  created_at: 2026-12-11T20:57:54.244147444Z
+  modified_at: 2026-12-11T20:57:54.244147444Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
