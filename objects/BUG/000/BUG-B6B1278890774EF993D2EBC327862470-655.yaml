@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T08:37:09.551214822Z
+modified_at: 2026-12-11T08:37:48.701802473Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3fe9af67
@@ -89,6 +89,13 @@ comments:
   created_at: 2026-12-11T08:37:09.551214822Z
   modified_at: 2026-12-11T08:37:09.551214822Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26440-5ae1-7290-88f0-9409ba7f545d
+  author: joe
+  content: 'PRODUCT 2026-12-11: seen by the advisor during the AC2 build, outside this spec: the main image ignores SIGTERM because the server runs as PID 1, so podman stop ends in SIGKILL. No separate spec is filed: whether the server stays is still an open decision on STORY-3962. If it stays, file this as a small bug then.'
+  created_at: 2026-12-11T08:37:48.701802473Z
+  modified_at: 2026-12-11T08:37:48.701802473Z
+  session_id: 01a26429-4d12-7650-9b67-a101ec1b8ee9
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
