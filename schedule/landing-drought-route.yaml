@@ -5,3 +5,9 @@ last_by:
   session: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   vendor: claude
 result: done
+due_since: 2026-12-11T15:16:51.295757155Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-11T15:12:45.941302635Z
+  job: landing-drought
+  error: 'exit 1: '
