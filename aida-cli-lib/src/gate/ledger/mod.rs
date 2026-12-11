@@ -29,6 +29,7 @@ pub(crate) mod bindings;
 // trace:BUG-2403 | ai:claude
 pub(crate) mod checked;
 pub(crate) mod event;
+pub(crate) mod head_moves;
 pub(crate) mod hold;
 pub(crate) mod legacy;
 // trace:STORY-2324 | ai:claude — the one-time spec_key rewrite.
