@@ -10,12 +10,12 @@ description: |-
   - AC2: the resolved binary path is logged/attested in the review receipt.
   - AC3: tests: a planted codex shim earlier on PATH or in a writable dir is NOT executed; a missing native binary fails closed with a named next step.
   - AC4: #4854 drops this change (or rebases onto this spec once it lands).
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-11T23:06:24.011357304Z
+modified_at: 2026-12-11T23:14:13.257655060Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -328,6 +328,15 @@ history:
   timestamp: 2026-12-11T22:04:05.725354668Z
   session_id: 01a266e85f32
   changes: []
+- id: 01a26762-bc34-74f2-a1ff-54d6899d0bd8
+  author: joe
+  timestamp: 2026-12-11T23:14:13.684656569Z
+  session_id: 01a266c9-e1d8-7353-a629-72a28c4342c2
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
@@ -335,3 +344,6 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c582e32a653
   vendor: claude
+implementation_info:
+  implemented: false
+  reopened_at_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
