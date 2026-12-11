@@ -10,12 +10,12 @@ description: |-
   2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
   3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
   4. ≤300 changed lines.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-11T01:40:20.365592917Z
+modified_at: 2026-12-11T19:35:52.843403497Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -365,6 +365,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2669a-d50b-7681-89ee-fe8de64e8da6
+  author: aida-session-start
+  timestamp: 2026-12-11T19:35:52.843401933Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
