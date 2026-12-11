@@ -1,0 +1,43 @@
+id: 01a263df-eacd-7c40-bf19-9f226272aa77
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1034
+title: 'Core holds only the engine: move the first wave of stand-alone parts out of core (review UI, regeneration experiments, server and web, aida dev)'
+description: |
+  Joe's direction (2026-12-10 23:50 MST): the core must not hold code that can stand alone and is not part of the core engine. The goal is a product that is easier to maintain because separate concerns are separate. Structural changes happen now, while Joe is the only user; compatibility shims are not needed. Binary size and build time are welcome side effects, not the aim.
+
+  This carries on from ADR-601 (accepted by Joe 2026-11-10: every state change goes through core; views and conveniences live outside) and EPIC-613, whose command inventory (SPIKE-714) was never done, so that the part "move things out" never started.
+
+  First wave, measured on main after train 5730 (lines of Rust without the separate test folders; callers found by text search, to be confirmed in each sketch):
+  1. Review UI: TASK-4385, already signed. About 15,000 lines with the page.
+  2. Regeneration experiments: regen (11,500 lines), reconstitute (2,200), the compete command (part of 3,600). Outside its own files and the command registry, regen is used only by the digest and the status line, which read one summary. The vendor adapter in compete.rs is used by agent launch and by review and stays in core.
+  3. Server and web client: aida-server (14,800 lines) is a crate of its own already, next to aida-web-react. Open: the Postgres backend in aida-core, which aida-cli-lib switches on as well.
+  4. `aida dev` (8,200 lines): builds and promotes AIDA itself. No user of AIDA needs it. It has about ten callers in core, so it comes last.
+  Not candidates: store, gates, trains, sessions, leases, queue, lanes, seats, mailbox, containment. They are the engine. The TUI stays, as decided on EPIC-29, unless Joe decides otherwise.
+
+  Acceptance:
+  AC1. One written rule, in ADR-601 or a successor, says what belongs in core, with a test a reviewer can apply to a new command, and where a separated part lives: in its own repository when it needs only the output of `aida` commands, as its own crate and program in this repository when it needs core code.
+  AC2. The rule forbids copies of core code in a separated part, above all security-relevant code. What several parts need is a small shared crate or a command with machine-readable output. The copies in the Review Workbench (bounded_process, trusted_config, parts of review_prepare) get a plan.
+  AC3. A CI check refuses a dependency from a separated part on a store-writer or gate module, and a new top-level command in core without a stated reason.
+  AC4. Each item of the first wave has its own spec with a sketch, the list of callers, and the lines removed from core; it lands as a move or a deletion without a change of behaviour. No more than one such move is in flight at a time, so that the daily work is not blocked by conflicts.
+  AC5. After the wave: lines of aida-cli-lib and the number of top-level commands, before and after, are recorded here.
+
+  Architecture change: sketch and advisor signature before any code.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T06:52:28.749756759Z
+modified_at: 2026-12-11T06:52:28.749756759Z
+req_type: Story
+tags:
+- architecture
+- core-boundary
+- crate-split
+filed_at:
+  code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44b2348cabc
+  vendor: claude
+  session: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
