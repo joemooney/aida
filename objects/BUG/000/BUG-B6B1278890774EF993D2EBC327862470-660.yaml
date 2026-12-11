@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T05:52:42.789381642Z
+modified_at: 2026-12-11T06:38:08.929258287Z
 req_type: Bug
 tags:
 - area:review
@@ -32,6 +32,27 @@ comments:
   modified_at: 2026-12-11T02:20:32.061034004Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a263d2-cc21-7480-814b-3fefc96ed299
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 120bab6dcff1447ade7704fb4f2babe7e3a051dd
+
+    - AC1 PASS [evidence: behavioral-test]: `lockfile_only_diff_is_reviewed`, `lockfile_only_note_is_one_line`, `committed_lockfile_is_lockfile_only_unless_gitignored` (real repository). Both callers print the note and proceed; that wiring is checked by reading, no test drives it.
+    - AC2 PASS [evidence: behavioral-test]: `lockfile_with_build_output_or_ignored_is_refused` (5 refusal cases).
+    - AC3 PASS [evidence: behavioral-test]: `block_message_lists_lockfiles_apart`; a one-kind list keeps its old text in full.
+
+    Probes: both lists are read in one function (`generated_kind`), so the refusal and the lock-file rule cannot disagree; Windows separators and `./` go through the same normalisation; 0/1/N paths covered (empty diff stays Clean). Strict tier: the only new proceed path needs EVERY path to be a non-ignored lock file outside generated directories. Mutations a-d each fail a test. No existing test changed.
+    Fixes made during review: first draft was larger; reduced to one classifying function.
+
+    Residual risks:
+    - 174 changed lines, above the cap of 140.
+    - A list of only lock files where some are gitignored keeps the old text, as the brief asks, so it can still call a non-ignored lock file overwritten.
+    - The limit of 10 on the lock-file list has no test of its own.
+  created_at: 2026-12-11T06:38:08.929258287Z
+  modified_at: 2026-12-11T06:38:08.929258287Z
+  session_id: 01a263a85c99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263a8-bb8a-7153-81a4-5c6136c27ac5
   author: aida-session-start
