@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-11T04:45:20.818918240Z
+modified_at: 2026-12-11T05:38:53.934529581Z
 req_type: Bug
 comments:
 - id: 01a261fd-0ec6-72c1-8a32-e529406fa539
@@ -39,6 +39,30 @@ comments:
   modified_at: 2026-12-11T01:41:17.826415009Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2639c-8d6e-7180-a1ac-cd8c5419be2a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b3d2fda3602f5d4d40fcd6ee6787f0f509c7222 (part 2 only; part 1, the gate/ledger seam, is not covered)
+
+    Acceptance evidence
+    - Recovery closes an open train whose riders all merged: `bug_2847_live_recovery_closes_an_open_train_whose_riders_merged` (LiveTrainForge + RecordingForge through `resume_for`): one close with the comment, journal ended.
+    - Same test: with `false` both ports refuse and nothing is closed; a changed head, branch or base refuses before any close; a close that does not take effect fails and the journal stays.
+    - `resume_for` passes true only when every rider merged, and the ordinary retirement passes false: `bug_2834_train_rebuilds_then_retires_after_riders_merge`.
+    - All four source mutations fail (messages in the PR body).
+
+    Probe findings
+    - Authority: the flag only skips the Git comparison for an OPEN first read. Identity checks, the dispatch check, the confirmed read after the close and the pinned branch deletion are unchanged. An unreadable rider state gives false, so it fails closed.
+    - Multiplicity: one rider merged and one open is tested. An empty car list counts as all merged; `obsolete` already did that before this change.
+    - No existing test was weakened; existing calls only gained `false`.
+
+    Residual risks
+    - Size: 124 added lines against the cap of 90 (14 of them outside tests, cap 25).
+    - The dispatch check before the close is unchanged but not covered by a new test.
+  created_at: 2026-12-11T05:38:53.934529581Z
+  modified_at: 2026-12-11T05:38:53.934529581Z
+  session_id: 01a2636b3a84
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
   author: joe
