@@ -874,6 +874,13 @@ fn bug_2921_mail_is_readable_whatever_the_sender_umask() {
     let original = &sidecar.deliveries[0].delivery_id;
     write_handover(&r.main, &handover_record("m", original, &uuid(2))).unwrap();
     assert_mail_modes(&r.main.join(".aida"), 0o755 & !umask);
+    // So do the directories an undone retirement restores.
+    let restored = r.main.join("restored");
+    let dirs = crate::mailbox::mail_dir_builder();
+    dirs.create(&restored).unwrap();
+    crate::mailbox_lifecycle::retire::restore_tree(&r.main.join(".aida"), &restored).unwrap();
+    assert!(restored.join("mailbox/.deliveries/m.json").exists());
+    assert_mail_modes(&restored, 0o755 & !umask);
 
     let a = reviewer("rev-a", Some(1));
     let (ctx, s) = snap(&r.main, &a);
