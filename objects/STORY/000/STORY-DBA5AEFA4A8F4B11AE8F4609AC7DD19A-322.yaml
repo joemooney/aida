@@ -1,5 +1,6 @@
 id: 01a2663f-69ff-71a3-8199-27a02a629cf3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-322
+agreed_id: STORY-4007
 title: 'Review PR-5788: [AI:claude] feat(landing): decide whether a pull request takes the fast or slow landing lane, changing no gate (Refs STORY-3530)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a265cf`) for branch `story-3530-f2-decide`.
@@ -39,6 +40,12 @@ history:
 - id: 01a26640-a177-7510-9eea-8b13206c1853
   author: joe
   timestamp: 2026-12-11T17:57:21.399790106Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26641-0923-7a02-b567-68ab8e9e93c6
+  author: joe
+  timestamp: 2026-12-11T17:57:47.939518261Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
