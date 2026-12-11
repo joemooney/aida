@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-11T19:52:17.887529482Z
+modified_at: 2026-12-11T20:43:34.599579420Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -498,6 +498,19 @@ comments:
   modified_at: 2026-12-11T19:38:50.000204764Z
   session_id: 01a2661e-1fe2-7630-9990-2d125ad258c1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a266d8-cf47-7773-be00-c9f399158174
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c8eb8e17f3b (PR 5806, part (a) only; spec stays open for part (b)).
+    Acceptance evidence: [evidence: behavioral-test] a/b/c/d helper tests in aida-cli-lib/src/tests/bug_2826_title_warning_tests.rs; e through ship_from_seat::run_from -> open_seat_pr with RecordingForge, order proven by a cfg(test) thread-local hook (trailer_coverage::WARNED) that records forge.opened.len() == 0 at warning time. MUST-FAIL both shown red and restored exactly.
+    Probe findings: (1) Option::map used only for its side effect in the test hook would trip clippy option_map_unit_fn; replaced with iter_mut().for_each before publishing. (2) Dedupe by friendly_id so mixed-case/duplicate title IDs give one name. (3) Multiplicity: several uncovered IDs give one warning; the hint lists all of them in one branch-name suggestion (accurate but long).
+    No gate/ or authority code touched; the warning never blocks, errors or changes the request.
+    Residual risks: clippy runs first in CI (not in check-ci-fast); multi-ID hint wording.
+  created_at: 2026-12-11T20:43:34.599579420Z
+  modified_at: 2026-12-11T20:43:34.599579420Z
+  session_id: 01a266a96886
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
