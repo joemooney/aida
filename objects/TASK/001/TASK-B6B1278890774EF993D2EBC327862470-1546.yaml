@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T06:57:43.025620528Z
+modified_at: 2026-12-11T07:45:58.329580363Z
 req_type: Task
 tags:
 - advisor
@@ -840,6 +840,19 @@ comments:
   content: Commit 607776391fd references this requirement
   created_at: 2026-12-11T06:57:43.025620528Z
   modified_at: 2026-12-11T06:57:43.025620528Z
+  session_id: 01a263d0d543
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26410-e439-7c32-bd96-935498cbdbad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0154ceb383cf9001e9d0896c7990d1f0d802b079 (PR 5739)
+    Acceptance evidence (signed brief 28fe89b6a93f): doc paragraph in git-sync-and-review.md (master and mirror); tests in aida-cli-lib/src/tests/task_3923_fix_first_ruling_tests.rs cover the refusal path without and with an active mandate, the older-approval control, and the newer approval at the same head. Both source mutations fail with the expected message (outputs in the PR body).
+    Probe findings and corrections: (1) the fixture mandate could not cover anything until the store was a clean git repository, so the mandate test was vacuous; now under mutation (a) the ruled head is admitted. (2) the finding is cut by characters, not bytes. (3) the doc now says that a sensitive spec's hold also needs a human clear or a mandate. (4) the finding is shown only when the current verdict is the refusal of the same recorder.
+    Authority: admission logic unchanged, no gate/ file touched; the change only extends refusal text.
+    Residual: under an active mandate the refusal comes from the approval gate, whose text (made under gate/) names neither finding nor recorder. Only the first finding is printed.
+  created_at: 2026-12-11T07:45:58.329580363Z
+  modified_at: 2026-12-11T07:45:58.329580363Z
   session_id: 01a263d0d543
   harness_version: 2.1.337 (Claude Code)
 history:
