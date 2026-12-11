@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T14:58:18.280541858Z
+modified_at: 2026-12-11T15:00:42.197464666Z
 req_type: Story
 tags:
 - area:review-engine
@@ -516,6 +516,15 @@ comments:
     A reference merge (commit b7cc7bbf46a6, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T14:58:18.280530692Z
   modified_at: 2026-12-11T14:58:18.280530692Z
+- id: 01a2659e-e655-77c3-a307-42cd925fbb2a
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] fbae5e8771fe
+    A reference merge (commit fbae5e8771fe, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T15:00:42.197456918Z
+  modified_at: 2026-12-11T15:00:42.197456918Z
+  session_id: 01a26514-19da-7a91-998b-16248ed8d69f
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
