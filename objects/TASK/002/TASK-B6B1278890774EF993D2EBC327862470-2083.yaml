@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T17:57:05.812852103Z
+modified_at: 2026-12-11T17:57:08.996961791Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb80b71b
@@ -480,6 +480,21 @@ comments:
   content: 'Advisor ruling 2026-12-11 10:57 MST, the last comment on TASK-4030 (round 2 of #5793)'
   created_at: 2026-12-11T17:56:57.472985905Z
   modified_at: 2026-12-11T17:56:57.472985905Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26640-704b-76e2-94ab-34619acfce06
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4030):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 41e96b3c4068
+    Recorded: 2026-12-11T17:48:43.410161236+00:00
+    Findings:
+    1. TASK-4030: no test covers the stale-tracking-ref branch of the new gate function. load_human_gates_for_base (aida-cli-lib/src/gate/mandate_gates.rs:635-642) must read the gates at the fetched `tip` when the gate ref is origin/<base>, because --check moves no tracking ref while the live train's fetch_base updates it first. Surviving mutation (found by source reading, not run): replace the whole body with `load_human_gates(repo)`. Every task4030_* case still passes, because ledger_car clones after all origin commits, so the local tracking ref already equals the tip. The existing stale-origin/main test (check_ledger_policy, the `report` closure, aida-cli-lib/src/pr_train_check.rs:1691-1696) passes load_human_gates_at directly and never reaches the new function. On main f3b50edcef05 that test exercised the function production used; this PR moves production to a new function, so the evidence for this behaviour is lost. With the mutation, a config change on origin/main not yet fetched locally makes --check say the ledger car rides while the live train ejects it, or the reverse. Smallest fix: in that `report` closure pass `|r: &Path, tip: &str| load_human_gates_for_base(r, "main", tip)` instead of load_human_gates_at (AIDA_HOME there is already an empty temp home), then show that the mutation fails.
+    2. TASK-4030: the production call in collect_before_deadline (aida-cli-lib/src/pr_train_check.rs:670-673) is not under test. Passing load_human_gates_at there again would leave all tests green, since the tests pass load_human_gates_for_base to stack_report themselves. The PR body discloses this, and the same wiring was untested on main f3b50edcef05. Follow-up: cover the call through the report path or a source assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T17:57:08.811253707Z
+  modified_at: 2026-12-11T17:57:08.811253707Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
