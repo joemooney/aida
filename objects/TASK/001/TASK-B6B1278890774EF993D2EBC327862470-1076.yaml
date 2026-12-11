@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:12:38.760517222Z
+modified_at: 2026-12-11T14:14:02.127980395Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1523,6 +1523,13 @@ comments:
   created_at: 2026-12-11T14:12:38.760512648Z
   modified_at: 2026-12-11T14:12:38.760512648Z
   session_id: 01a2656f9830
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26574-2dcd-7703-aee2-421ea18de021
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-11 07:13 MST) on PR 5770 at ce9f91843a0: the independent review is clean (approved, no blocking finding). It may merge into integration when the dell1 report-only numbers are here and show only ended overlays: no live owner, no mount, no process. Then it goes to main in a promotion of its own. Three follow-ups, recorded here and not filed: (1) the sentence in docs/cli/06-roles-sessions.md about a process whose open files cannot be read is no longer always true; the next slice corrects it. (2) On the iMac the build folder is a bind mount, so the proof never succeeds there and the slice frees nothing on that host; it keeps everything, as before. That is safe and accepted: the disk pressure is on dell1. (3) Three safety branches of prove_disjoint have no test of their own; the next slice that touches worktree_lifecycle_gc_layers.rs adds the unit test the reviewer describes.'
+  created_at: 2026-12-11T14:14:02.127980395Z
+  modified_at: 2026-12-11T14:14:02.127980395Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
