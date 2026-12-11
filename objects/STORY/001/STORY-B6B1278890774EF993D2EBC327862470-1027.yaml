@@ -1,5 +1,6 @@
 id: 01a262ac-8a62-7200-a6fb-8fd713b7d324
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1027
+agreed_id: STORY-3936
 title: 'Review engine: the Finder is told which repo paths named in changed scripts and build files do not exist'
 description: |-
   Problem: the Finder guesses whether a script, workflow or manifest names a path that exists. It misses real broken paths and reports files missing that are there. Git can answer this without a model. A trial exists on branch bench/candidate-v5 (review_path_check.rs, 319 lines).
@@ -21,6 +22,13 @@ modified_at: 2026-12-11T01:16:44.514117057Z
 req_type: Story
 tags:
 - area:review-engine
+history:
+- id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
+  author: joe
+  timestamp: 2026-12-11T01:19:37.151340071Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main

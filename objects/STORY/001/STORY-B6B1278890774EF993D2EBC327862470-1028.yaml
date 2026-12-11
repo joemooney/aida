@@ -1,5 +1,6 @@
 id: 01a262ad-0ba5-7353-93f2-0b2ee68eabc0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1028
+agreed_id: STORY-3934
 title: 'Review engine: the Finder reports every affected sibling file, not only the first'
 description: |-
   Problem: when one mistake is repeated in parallel handlers or sibling files, the Finder often reports the first place and stops. A trial of the prompt text exists on branch bench/candidate-v5.
@@ -19,6 +20,13 @@ modified_at: 2026-12-11T01:17:17.605377335Z
 req_type: Story
 tags:
 - area:review-engine
+history:
+- id: 01a262af-29ec-7be1-a95a-1cce378dc5d9
+  author: joe
+  timestamp: 2026-12-11T01:19:36.428180013Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main

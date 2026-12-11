@@ -1,5 +1,6 @@
 id: 01a262ad-984c-7530-877d-c2678c8447ed
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1029
+agreed_id: STORY-3933
 title: 'Review engine: the Challenger refutes four kinds of speculative finding unless a concrete failure is shown'
 description: |-
   Problem: the Challenger confirms speculative findings about malformed internal input, cleanup order after partial failure, regular expressions on bounded input, and assumptions about the host's tools. A trial of the prompt text exists on branch bench/candidate-v5.
@@ -19,6 +20,13 @@ modified_at: 2026-12-11T01:17:53.612000100Z
 req_type: Story
 tags:
 - area:review-engine
+history:
+- id: 01a262af-28f4-7362-8618-530162bc5d91
+  author: joe
+  timestamp: 2026-12-11T01:19:36.180705639Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main

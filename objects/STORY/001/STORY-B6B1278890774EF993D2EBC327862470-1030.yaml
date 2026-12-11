@@ -1,5 +1,6 @@
 id: 01a262ad-d661-7581-a1ef-696a2da44976
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1030
+agreed_id: STORY-3935
 title: 'Review engine: the Finder gets more context from outside the change (lookup and call-graph budgets)'
 description: |-
   Problem: the lookup before the review and the call-graph context stop at small limits. Batches with only tests can use up the lookup budget before production code gets any. A trial exists on branch bench/candidate-v5 (commit f5f58070436, about 85 lines).
@@ -20,6 +21,13 @@ modified_at: 2026-12-11T01:18:09.505003004Z
 req_type: Story
 tags:
 - area:review-engine
+history:
+- id: 01a262af-2b36-7363-a146-3dd2d33bd59f
+  author: joe
+  timestamp: 2026-12-11T01:19:36.758242167Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
