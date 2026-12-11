@@ -19,9 +19,14 @@ modified_at: 2026-12-11T04:22:09.309041482Z
 req_type: Bug
 tags:
 - area:mailbox
+- deferred-comment:finding-hash:04c7089d
 - deferred-comment:finding-hash:131ec914
+- deferred-comment:finding-hash:1bc13559
+- deferred-comment:finding-hash:3e986bfa
+- deferred-comment:finding-hash:727bf29d
 - deferred-comment:finding-hash:8799ec9a
 - deferred-comment:finding-hash:b448e1e9
+- deferred-comment:finding-hash:c53f96b7
 relationships:
 - rel_type:
     custom: implemented-by
@@ -167,6 +172,66 @@ comments:
   created_at: 2026-12-11T04:20:41.668185949Z
   modified_at: 2026-12-11T04:20:41.668185949Z
   session_id: 01a2630481cc
+- id: 01a26354-fedd-7b41-8f83-380e11c1d4ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e986bfa
+
+    from-review:BUG-2921
+    Reviewed sha: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52
+
+    AC2 is unmet for read markers and read receipts. Criterion: 'when a file is refused because of its owner or mode, the partial notice names the file, the reason and the command that corrects it.' RefusedEntries::search (aida-core/src/mailbox_logical.rs:2355) visits only the mailbox, .deliveries and the handover directory, and only *.json files. The reader also opens .aida/mailbox/.read/<key>.txt (watermark) and .aida/mailbox/.read-receipts/<key>/<id>.txt (key_evidence, receipt_at), judges them with the same owned_ok, and on refusal sets that source to Error(OwnershipRefused) (read_evidence, mailbox_logical.rs:3390 and 3410). Input: a checkout with one unread message and .read, .read/operator.txt or .read-receipts/operator world-writable, which a umask-000 session left behind before slice 1 (the slice 1 self-review says these files had the same flaw). Expected: the file, the reason and a chmod command. Observed by source reading: refused_entries runs for the source, finds nothing, and the notice stays '<checkout> (OwnershipRefused)'; the view stays partial and mail cannot be acknowledged. The brief also asks to visit the same directories the reader visits. Correction: also visit .read and .read-receipts/<key> of local sources, for the keys the reader looks up, and add cases to the table test.
+  created_at: 2026-12-11T04:20:44.381862082Z
+  modified_at: 2026-12-11T04:20:44.381862082Z
+  session_id: 01a263516b00
+- id: 01a26354-ff80-7800-868b-5774f7cd5070
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:727bf29d
+
+    from-review:BUG-2921
+    Reviewed sha: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52
+
+    Refusals outside the mail sources still name no file: the receipt ledger under the common Git directory (anchor_error, shown as 'receipts (OwnershipRefused)') and the retained copies (retained_open_error, 'retained mail (OwnershipRefused)'). refused_entries only looks at snapshot.sources. Same as main and outside the signed brief; a follow-up.
+  created_at: 2026-12-11T04:20:44.544126699Z
+  modified_at: 2026-12-11T04:20:44.544126699Z
+  session_id: 01a263516b00
+- id: 01a26355-0015-73a2-8e69-5cd5ec051769
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c53f96b7
+
+    from-review:BUG-2921
+    Reviewed sha: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52
+
+    When the search hits its one-second or entry limit before it finds anything, inbox_partial_note says nothing (aida-cli-lib/src/mailbox_view.rs: 'found.stopped_early && !found.first.is_empty()'). The reader cannot tell 'nothing found' from 'gave up'. Print the stopped-early line in that case too.
+  created_at: 2026-12-11T04:20:44.693481276Z
+  modified_at: 2026-12-11T04:20:44.693481276Z
+  session_id: 01a263516b00
+- id: 01a26355-00a7-7502-9dce-a429d0b89c1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:04c7089d
+
+    from-review:BUG-2921
+    Reviewed sha: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52
+
+    The MCP read_inbox tool is also an explicit read (BindWait::Explicit, explicit_limits) but returns view.partial_note() (aida-mcp/src/mcp.rs:3233), so an agent that reads mail through MCP gets neither the file nor a pointer to `aida mailbox inbox`. Same as main; a follow-up.
+  created_at: 2026-12-11T04:20:44.839984113Z
+  modified_at: 2026-12-11T04:20:44.839984113Z
+  session_id: 01a263516b00
+- id: 01a26355-012e-7cd2-9dfc-9a45dc0407cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bc13559
+
+    from-review:BUG-2921
+    Reviewed sha: f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52
+
+    Two parts of the new search are untested: no case refuses a file in the handover directory, so dropping HANDOVER_DIR from the search would survive, and no test checks the printed 'the search stopped early' line (only the stopped_early field).
+  created_at: 2026-12-11T04:20:44.974611995Z
+  modified_at: 2026-12-11T04:20:44.974611995Z
+  session_id: 01a263516b00
 - id: 01a26355-8657-74d2-a826-4a345d74e608
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2921-s2-name-the-file` at head `f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52`.'
