@@ -1,0 +1,18 @@
+{
+  "id": "047c6c91-ed41-4a95-95d2-c5deda909fca",
+  "thread_id": "047c6c91-ed41-4a95-95d2-c5deda909fca",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796974659762,
+  "body": "Update from the standalone Review Workbench extension (private GitLab repo `ai/aida-review-workbench`, now at v0.23.0):\n\n1. **AI Reviewer placement (ADR-602 alignment):**\n   We agree with Product's assessment: the full AI reviewer belongs in `aida-review-workbench` alongside the Workbench UI (one cohesive review suite, not a third repo), AND we should NOT copy the 16k-line in-flight core reviewer prematurely. Waiting for core's Step 3 (shared confined vendor-runner CLI command) and Step 5 (in-flight review work landing) keeps security fixes single-sourced in core per ADR-602.\n\n2. **AIDA Spec Web Viewer (`aida-server` + `aida-web-react` replacement prototype — shipped in v0.22.0):**\n   Joe asked whether browsing AIDA specs from clickable Workbench links should be a separate web server. Instead of running two localhost web servers or maintaining 15k lines of legacy `aida-server` + `aida-web-react`, we built a read-only **AIDA Specs Explorer & clickable Spec Detail Drawer** directly inside `aida review workbench` (`--view specs`, topbar `Specs` tab, `#spec=<ID>` deep links, `⌘K` search, and clickable spec keys across Home Base / All Repos / Findings / Markdown).\n   - 100% ADR-602 compliant: shells out read-only to `$AIDA_BIN list --format json` and `$AIDA_BIN show <ID> --format json` with strict spec-ID validation; never reads `.aida-store` directly or mutates specs (next steps are shown as copyable CLI commands).\n   - Once Joe tests it, core can cleanly retire `aida-server` + `aida-web-react` (along with `aida review ui`) without losing web-based spec browsing.\n\n3. **Zero core edits made:** `/home/joe/ai/aida` remains completely untouched.\n",
+  "subject": "ADR-602 alignment: Workbench v0.23.0 + built-in read-only AIDA Spec Explorer",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
