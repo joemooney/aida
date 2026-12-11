@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T13:58:56.191033242Z
+modified_at: 2026-12-11T15:06:56.089268313Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1003,6 +1003,13 @@ comments:
   created_at: 2026-12-11T12:37:04.836739642Z
   modified_at: 2026-12-11T12:37:04.836739642Z
   session_id: 01a2651965da
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265a4-9b9a-71e2-b88b-289dd0bd37bb
+  author: joe
+  content: 'Advisor ruling 2026-12-11 (promotion #5772, CI lib-0 red on the test time budget only, tests passed): add measured budget entries for task_3870_ownership_is_switched_by_the_project_config (31.5s -> 65) and task_3870_ownership_refuses_a_review_of_a_folded_spec (53.0s -> 110), plus any other task_3870 test measured at 24s or more. They run several real seat pickups. default_limit unchanged. The new head gets a delta review; the merge hold stays for Joe.'
+  created_at: 2026-12-11T15:06:56.089268313Z
+  modified_at: 2026-12-11T15:06:56.089268313Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
