@@ -1,5 +1,6 @@
 id: 01a26388-42ff-7e63-bca3-d636fb8ec326
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2177
+agreed_id: TASK-4385
 title: Remove aida review ui from core; point to the separate Review Workbench
 description: |-
   Joe decided on 2026-12-10 (22:03 MST) that core no longer maintains `aida review ui`. The review UI lives on as a separate program, run as `aida review workbench`.
@@ -57,6 +58,12 @@ history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
   author: joe
   timestamp: 2026-12-11T05:18:45.244593671Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a2638a-bd0e-78b3-9941-9e7a244110f2
+  author: joe
+  timestamp: 2026-12-11T05:19:26.478250947Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
   changes: []
