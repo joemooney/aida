@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:23:51.799586113Z
-modified_at: 2026-12-11T03:48:47.832737321Z
+modified_at: 2026-12-11T03:48:50.156392951Z
 req_type: Bug
 tags:
 - ci
@@ -88,6 +88,13 @@ comments:
   created_at: 2026-12-10T22:56:41.576240402Z
   modified_at: 2026-12-10T22:56:41.576240402Z
   session_id: 01a2622a7381
+- id: 01a26337-ca23-7912-b6ef-58e5b8a5230e
+  author: joe
+  content: 'ADVISOR (advisor-125, 2026-12-10 20:48 MST): both criteria verified on main 05f8e54c9ec. ci/gdma/run-upstream.py:292 matches apt-install.sh; tests/test_gdma_ci.py has test_unmapped_install_through_the_apt_helper_is_refused and the helper check in test_every_current_package_install_is_mapped.'
+  created_at: 2026-12-11T03:48:50.156392951Z
+  modified_at: 2026-12-11T03:48:50.156392951Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26212-2da9-78a3-8e2d-c437cea5b1f2
   author: joe
