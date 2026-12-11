@@ -24,6 +24,8 @@ modified_at: 2026-12-11T01:27:29.323598821Z
 req_type: Bug
 tags:
 - ci
+- deferred-comment:finding-hash:89584050
+- deferred-comment:finding-hash:c2062b8b
 - test-fixtures
 relationships:
 - rel_type:
@@ -73,6 +75,30 @@ comments:
   created_at: 2026-12-11T01:26:18.533149176Z
   modified_at: 2026-12-11T01:26:18.533149176Z
   session_id: 01a26270b428
+- id: 01a262b6-58cb-7c33-83dc-ee0b7c4b0a42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2062b8b
+
+    from-review:BUG-2926
+    Reviewed sha: 23f7978e3c598b86e2c76897ee768aedd7324935
+
+    PR-5702's description is the text of PR-5701: it says 'Completes BUG-2795' and describes the aida-core/src/fs_atomic.rs staging-file change, its mutations and its gates. None of that is in this diff. Nothing is mis-completed: the title trailer names BUG-2926 and the landing path (trailer_coverage::restrict_body_to_claims, pr_train.rs car_message) demotes the body's '(BUG-2795)' line to a reference. But a reader, or a landed commit that reuses the body, gets the wrong evidence. Replace the body with BUG-2926's own before landing; the head does not change.
+  created_at: 2026-12-11T01:27:27.179101054Z
+  modified_at: 2026-12-11T01:27:27.179101054Z
+  session_id: 01a262b44c18
+- id: 01a262b6-5960-7342-89c1-57e14962c2f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89584050
+
+    from-review:BUG-2926
+    Reviewed sha: 23f7978e3c598b86e2c76897ee768aedd7324935
+
+    aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:1908 and :1961 (b2643pushed1, b2643punted1) still use Fixture::new and launch through fx.run_with_pr -> fx.run, the same path as the four converted tests. They therefore still hit lane_disk_preflight with the default 60 GiB floor against the host's real free space, and fail on a runner below it. Switch them to Fixture::rework. The 2488 and 3608 resume tests (:1480, :1525) also keep the default floor; check whether their resume path reaches the preflight.
+  created_at: 2026-12-11T01:27:27.328480324Z
+  modified_at: 2026-12-11T01:27:27.328480324Z
+  session_id: 01a262b44c18
 - id: 01a262b6-612b-7623-9c8e-0143ae8e0046
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2926-fixture-process` at head `unavailable`.'
