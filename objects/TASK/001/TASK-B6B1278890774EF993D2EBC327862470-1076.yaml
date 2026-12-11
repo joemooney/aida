@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T15:48:11.122798929Z
+modified_at: 2026-12-11T16:42:58.388965442Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1661,6 +1661,19 @@ comments:
   modified_at: 2026-12-11T14:50:19.583027243Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
+- id: 01a265fc-87d5-7392-be52-e7fbf871f2db
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e90eb94ba67 (slice S1b-2b-3, Refs only)
+    Acceptance: the rule is in strict_fd_hold/unlisted_own (aida-core/src/worktree_holders.rs). cwd, root and exe come first; only EACCES on the fd directory, all four uids ours and not exited gives 'skipped'. All other states stay holder unknown, each with a row. check_cache_unheld_in still refuses; the worktree scan is unchanged. The check_layer_proof table also runs with a refused fd directory. prove_disjoint has direct tests for finding bfa27060 points 1 and 3. Must-fail (a) to (d), plus removal of the skipped clause, each fail in their own test.
+    Probes: multiplicity: every skipped pid is listed, and a real holder or an unknown one still wins. Fail-open: no error path gives 'free' that did not before; a process of ours that /proc shows as root's was passed over and is now skipped, which is stricter. Races: the links are read again at the refusal; remove_target repeats the verdict.
+    Fixes made in review: the namespace row first skipped itself because pid 1's mountinfo was readable; it now uses a write-only host file and ran in this lane.
+    Residual risks: open files and mappings of such a process stay unverified (accepted 2026-12-09 10:26). The skipped-clause row needs unprivileged user namespaces and a non-root host user, else it does not run and says so. Point 2 of bfa27060 stays uncovered.
+  created_at: 2026-12-11T16:42:58.388965442Z
+  modified_at: 2026-12-11T16:42:58.388965442Z
+  session_id: 01a265ca1edd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
