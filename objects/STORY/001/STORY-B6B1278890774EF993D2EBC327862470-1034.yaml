@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T06:54:15.489608048Z
+modified_at: 2026-12-11T06:55:22.968494877Z
 req_type: Story
 tags:
 - architecture
@@ -46,6 +46,17 @@ comments:
     ORDER proposed by product: (1) core's UI is deleted (TASK-4385), which removes the largest duplicate, as soon as the AI rebuttal is moved; (2) no further core code is copied into the Workbench from now on; (3) a spec lists each thing the Workbench needs from core, names the existing command for it, or the missing machine-readable output, and then the copies are deleted one group at a time, the engine and the runner first. The Workbench states the lowest `aida` version it needs and refuses an older one with a clear message.
   created_at: 2026-12-11T06:54:15.489608048Z
   modified_at: 2026-12-11T06:54:15.489608048Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263e2-9421-7022-af5d-185ace591b77
+  author: joe
+  content: |-
+    CHECKED AGAINST COMMON PRACTICE (product, 2026-12-11 00:05; Joe asked for choices that rest on it). Cargo tells external tools to run the cargo program and read its versioned JSON, because its library interface may change without notice (doc.rust-lang.org/cargo/reference/external-tools.html); Git separates stable building blocks from convenience commands; gh extensions are separate repositories that are run as gh-NAME. The Fowler article 'Monolith First' warns against splitting before the boundary is known.
+    Proposed test for AC1, to be confirmed by the advisor and Joe. A part leaves core only if ALL hold: (a) the engine works without it; (b) few places in core call it, and they can be cut; (c) it seldom changes together with core, measured in the commit history; (d) everything it needs fits a small set of command outputs. If one fails, it stays, as a module with a clear edge. Before moving something, ask first whether it is still used: deleting is cheaper than moving.
+    A process call suits long or rare work such as a review. It does not suit many small calls, or a security check that the part must do inside its own process; there one shared crate is right, never a copy. A separate repository is justified only by its own release rhythm or its own audience; otherwise a separate program in this repository.
+    The order: define and test the command output first, switch the separated part to it, delete the copies last. The Workbench was split before that output existed, which is why it had to copy.
+  created_at: 2026-12-11T06:55:22.968494877Z
+  modified_at: 2026-12-11T06:55:22.968494877Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
