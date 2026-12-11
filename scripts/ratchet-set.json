@@ -175,7 +175,8 @@
         "story3120_propose_fixes_parse_apply_merge_and_unified_patch",
         "story3120_sarif_workbench_extract_and_apply_triage_roundtrip",
         "story3120_in_code_waivers_parse_match_base_trust_and_format",
-        "bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage"
+        "bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage",
+        "bug2931_case_insensitive_status_and_single_json_object_extraction"
       ]
     },
     {
@@ -280,7 +281,8 @@
         "story3120_uncommitted_tracked_files_warning_reports_dirty_files",
         "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
         "bug2856_bounded_lookup_past_64k_prefix_never_panics",
-        "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak"
+        "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak",
+        "bug2931_finder_retry_recovers_once_records_reason_and_fails_closed"
       ],
       "scope": "module"
     },
@@ -662,7 +664,9 @@
         "task3684_standalone_review_watch_labels_forge_calls",
         "task3684_main_watch_labels_forge_calls",
         "task3684_seat_watcher_labels_forge_calls",
-        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes",
+        "task4013_checks_merge_and_timeline_launches_are_recorded_once",
+        "task4013_a_merge_attempt_the_guard_refuses_is_not_recorded"
       ]
     },
     {

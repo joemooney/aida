@@ -254,7 +254,11 @@ fn story_2401_no_new_raw_gh_reads_outside_forge() {
 fn task3682_forge_command_allowlist() {
     let function = regex::Regex::new(r"(?m)^\s*(?:pub(?:\([^\n]*?\))? )?(?:async )?fn\s+").unwrap();
     let github = regex::Regex::new(r#"\b(?:resolve_gh_binary(?:_for_probe)?|forge_read_command|watcher_command)\s*\(|resolve_forge_cli\s*\(\s*(?:crate::forge::)?ForgeKind::GitHub|Command\s*::\s*new\s*\(\s*(?:"gh"|&self\.forge_cli|&?gh_bin\b)"#).unwrap();
-    let attributed = regex::Regex::new(r"\.spawn(?:_retrying_etxtbsy)?\(\)(?:\s*\.with_context\([^\n]*\)\?;|\?;|\s*\{)\s*(?:let deadline = [^;]*;\s*if self.kind == ForgeKind::GitHub \{\s*)?crate::forge_calls::record(?:_command)?\(").unwrap();
+    let attributed = regex::Regex::new(r"\.spawn(?:_retrying_etxtbsy)?\(\)(?:\s*\.(?:with_context|map_err)\([^\n]*\)\?;|\?;|\s*\{)\s*(?:let deadline = [^;]*;\s*if self.kind == ForgeKind::GitHub \{\s*)?crate::forge_calls::record(?:_command)?\(").unwrap();
+    // trace:TASK-4013 | ai:claude
+    let mapped = ".spawn()\n.map_err(|e| format!(\"{e}\"))?;\n";
+    assert!(attributed.is_match(&format!("{mapped}crate::forge_calls::record();")));
+    assert!(!attributed.is_match(&format!("{mapped}child.wait();")));
     let launch = regex::Regex::new(r"(?:\.\s*(?:spawn|output|status)(?:_retrying_etxtbsy)?|\bCommand\s*::\s*(?:spawn|output|status)|\bcommand_output_retrying(?:_etxtbsy)?)\s*\(").unwrap();
     let retry = "process_retry::command_output_retrying_etxtbsy(&mut command);";
     assert_eq!(launch.find_iter(&retry.repeat(2)).count(), 2);
@@ -286,8 +290,8 @@ fn task3682_forge_command_allowlist() {
     // The PR check-row read now uses the deadline_output boundary.
     // trace:BUG-2836 | ai:codex
     let allowed = "
-        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:5
-        aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2 aida-cli-lib/history_timeline.rs:1
+        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:3
+        aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2
         aida-cli-lib/orchestrator_leases.rs:2 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
         aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
         aida-cli-lib/status_awaiting.rs:1 aida-cli-lib/worktree_reclaim.rs:1 aida-tui/board.rs:1 aida-tui/welcome.rs:1";

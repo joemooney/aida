@@ -23823,6 +23823,84 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+===== aida vendor
+Run a model vendor under fixed limits, for programs
+
+Usage: aida vendor [OPTIONS] <COMMAND>
+
+Commands:
+  run   Run one prompt: a JSON request on stdin, a JSON answer on stdout
+  help  Print this message or the help of the given subcommand(s)
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida vendor run
+Run one prompt: a JSON request on stdin, a JSON answer on stdout
+
+Request, at most 16 MiB; an unknown field is refused:
+  schema (1), vendor, pass (a short label), prompt, deadline_ms
+  optional: checkout, stdout_max, stderr_max, model, effort
+Limits can only be tightened: at most 900000 ms, counted from the start
+of this command, 4194304 bytes of output and 1048576 of error output. A
+larger or zero value is refused.
+The vendor program may not lie in the repository this command is started
+in, nor in `checkout`, an absolute folder.
+
+Answer, always exactly one object:
+  schema, outcome, text, redacted, vendor, program, detail, stream,
+  sign_in, elapsed_ms
+`redacted` counts the places in `text` where a secret was replaced.
+
+Outcome and exit code:
+  completed     0   the vendor ended normally and its text is whole;
+                    it says nothing about what the text claims
+  refused      10   bad request, or no safe program or sandbox
+  signed_out   11   `sign_in` says how to sign in
+  usage_limit  12   the vendor's usage or rate limit is reached
+  timed_out    13   the deadline passed
+  vendor_error 14   bad exit, too much output, prompt not read whole,
+                    or processes left behind
+
+AIDA_REVIEW_RUNNER_CMD in your environment replaces the vendor: that
+program runs WITHOUT the sandbox, and the answer names vendor "custom".
+
+This protects against mistakes and against what reviewed content tries.
+It does not protect against a hostile program of the same user.
+
+Usage: aida vendor run [OPTIONS]
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
 ===== aida report
 Report generation commands
 
@@ -57953,6 +58031,57 @@ Working on aida itself
       }
     ],
     "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "vendor"
+    ],
+    "about": "Run a model vendor under fixed limits, for programs",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": true
+  },
+  {
+    "path": [
+      "aida",
+      "vendor",
+      "run"
+    ],
+    "about": "Run one prompt: a JSON request on stdin, a JSON answer on stdout",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": true
   },
   {
     "path": [
