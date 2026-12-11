@@ -2,6 +2,8 @@
 # Build stage: Node.js + Vite, Runtime: nginx
 
 FROM docker.io/library/node:22-alpine AS builder
+# trace:TASK-HOME-2175 | ai:claude
+ARG NPM_REGISTRY=https://registry.npmjs.org/
 
 WORKDIR /app
 
@@ -14,7 +16,7 @@ COPY aida-web-react ./aida-web-react
 WORKDIR /app/aida-web-react
 
 # Install dependencies and build
-RUN npm ci
+RUN npm ci --registry="$NPM_REGISTRY"
 RUN npm run build
 
 # Runtime: lightweight nginx to serve static files
