@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-11T00:32:21.691147950Z
+modified_at: 2026-12-11T15:59:53.214110740Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f9ef8e8
@@ -187,6 +187,13 @@ comments:
     A reference merge (commit 1362aef669ef, `(Refs BUG-2858)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T00:32:21.691140588Z
   modified_at: 2026-12-11T00:32:21.691140588Z
+- id: 01a265d5-1643-7c23-b8a9-def9d411f176
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-11: brief .aida/tmp/brief-BUG-2858-s3.md, sha256 ccf584756c48, signed unchanged (tests only, base integration, cap 90, normal Claude review). It covers deferred findings 47025aa4 and 96692ff8. Accepted as final: bug_045_contained_launch_child_without_a_keyring_key_is_refused keeps its whole skip, because it prints an explicit reason and fails in required-live mode, which is what AC1 asks. The advisor closes BUG-2858 when this slice is on main.'
+  created_at: 2026-12-11T15:59:53.214110740Z
+  modified_at: 2026-12-11T15:59:53.214110740Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24ba9-5006-7c53-8deb-6be6735c5ef5
   author: aida-session-start
