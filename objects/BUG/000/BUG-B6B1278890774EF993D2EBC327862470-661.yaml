@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:59:03.840738236Z
-modified_at: 2026-12-11T04:13:04.538089631Z
+modified_at: 2026-12-11T05:24:49.360389503Z
 req_type: Bug
 tags:
 - ci
@@ -31,6 +31,19 @@ comments:
   modified_at: 2026-12-11T03:01:17.642794102Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2638f-aa50-7523-a514-fb78cd77883a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b2978bb7141029c4a63e05d714a050807a30cdc9
+    AC1: both remaining inspectable() users moved to fixture_processes(None), assertions unchanged; inspectable() removed. AC2: only cfg(test) items, test modules and the structural exclusion list changed. AC3: bug_2934_fixture_view_holds_only_this_process; the every-readable-process mutation makes it fail.
+    Probes: the neighbour is killed and reaped before any assertion; its readability is asserted, so the test is not vacuous; no refusal test weakened (task_3793 passes untouched).
+    Runs: 10/10 green in the lane job runner; CI guards, gate/registry tests and make check-ci-fast all rc 0.
+    Residual: in a shell with its own PID namespace the two removal tests still fail, because the scan refuses there by design. The non-Linux variant was not compiled here.
+  created_at: 2026-12-11T05:24:49.360389503Z
+  modified_at: 2026-12-11T05:24:49.360389503Z
+  session_id: 01a2634dbc38
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2634d-fa9a-7f13-905a-eb1139fbc8d3
   author: aida-session-start
