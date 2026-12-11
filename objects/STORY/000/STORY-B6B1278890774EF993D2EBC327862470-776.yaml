@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-776
 agreed_id: STORY-2853
 title: 'aida deputy shell run shows timestamped progress: job claimed, script started, finished with rc, idle heartbeat; --quiet to suppress'
 description: 'Operator report 2026-11-15 21:48 MST: the ''aida deputy shell run'' terminals show very little, so the operator can''t tell whether a deputy is idle, running a job, or stuck. Acceptance: by default the runner prints one timestamped line per event: started (name, allowed seats, policy), job claimed (id, submitting seat/handle, script first line), finished (rc, duration, transcript path), refused (reason), plus an idle heartbeat every 10 minutes (''idle since HH:MM, N jobs today''). --quiet keeps only refusals and errors; --verbose adds the script''s live output. Times are local, HH:MM:SS. Same behaviour for ''aida deputy run'' (the command deputy).'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T14:59:50.359741900Z
+modified_at: 2026-12-11T16:15:43.887818331Z
 req_type: Story
 tags:
 - area:deputy
@@ -631,6 +631,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a265e3-96ec-7690-a0e7-6a2e47d5a3d2
+  author: aida-auto-bump
+  timestamp: 2026-12-11T16:15:43.852557949Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a265e3-970f-7922-a175-5263e5227f9d
+  timestamp: 2026-12-11T16:15:43.887814807Z
+  agent: aida
+  commit_sha: 16dc48273f9a797ac93fada66df341583c11ebe7
+  summary: 'Round 2, head 314d8a60b68a, compared with main 4ec75e60ed04. APPROVED; CI pending at review time (fast gates and fast compile still running, no failure reported). No Cargo was run in this review. The round 1 p1 finding is fixed: in deputy_shell/runner.rs run_on_pty, raw mode and the input relay use cfg.terminal in every mode and raw mode starts before the spawn. A direct comparison of run_on_pty and everything after it with main shows only the started line, a cursor return and the --verbose filter on the live output. story_2853_ctrl_c_and_typed_lines_reach_the_job_in_every_mode (deputy_shell/tests.rs) covers default, --quiet and --verbose: Ctrl-C ends the first job with rc 130 reason exit, the runner runs the second job, and a typed line reaches it. By source reading it would fail at 9755a260582, where the relay was absent without --verbose. The docs say again that Ctrl-C goes to the job in every mode. Acceptance for STORY-2853: started, claimed, finished, refused, --quiet, --verbose and local HH:MM:SS PASS (story_2853_script_runner_progress_modes, story_2853_command_runner_progress_modes, source); idle heartbeat every 10 minutes PASS (story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight, simulated clock); same behaviour for aida deputy run PASS (same start() path). Authority: the diff against main removes or weakens no grant, seat, attribution, lease, mandate, TTY-policy, socket-peer, setsid or TIOCSCTTY check, and no test was removed or ignored. One existing pty test selects --verbose because live output is now behind that flag. The regenerated JSON audit lists aida deputy run and aida vendor run. Stale base: the one newer main commit touches no deputy file and no finding depends on it. The four non-blocking findings of round 1 are already recorded as comments on STORY-2853 and were ruled out of this round; they still apply and are not repeated. New non-blocking findings are attached as follow-ups. PR title and completing commit subjects carry (STORY-2853), which is correct since no claimed criterion is unmet.'
+  punted:
+  - 'punted: Round 1, head 9755a2605827, compared with main c11b9f9d518e. CHANGES REQUESTED for one p1 regression; four further findings are non-blocking (p3/style). Acceptance: started line (name, seats, policy), claimed (id, submitter, first line), finished (rc, duration, transcript), refused (reason), --quiet, --verbose and local HH:MM:SS: verified by story_2853_script_runner_progress_modes and story_2853_command_runner_progress_modes plus source; idle heartbeat every 10 minutes: verified by story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight (simulated clock), with the re-exec count reset noted as p3; `aida deputy run`: verified, same start() path and the aida() shell function already routes `deputy *`. Authority comparison asked for by the advisor signoff: the human-terminal and wrapper refusal, grant check, runner grant, refresh and mandate stop, seat allow-list, socket peer attestation, claim-time attribution, single-runner and loop locks, TTY-policy claim, setsid and TIOCSCTTY are all present and unchanged. The TTY relay and raw mode are NOT unchanged: they moved from always to --verbose only, which causes the p1 finding. Hiding live output by default is required by the spec and is not objected to. No existing test was removed or ignored; one pty test now selects --verbose. Stale base: the overlap is only the generated help snapshot, and no finding depends on it. CI fast gates and fast compile were still pending at review time; no Cargo was run in this review. PR title and the single commit subject carry (STORY-2853).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 5d58626acc0e98c27039a492db3a3c3f15b5a2ad
@@ -642,4 +658,6 @@ filed_at:
   session: 01a1e1eb-147e-7ea0-b2f9-9e89606a9a89
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T16:15:43.852550843Z
+  completion_sha: 16dc48273f9a797ac93fada66df341583c11ebe7
   reopened_at_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
