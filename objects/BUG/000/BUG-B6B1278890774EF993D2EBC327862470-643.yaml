@@ -13,12 +13,12 @@ description: |
   2. The refusal text names that exact command or steps.
   3. Agents and headless sessions still cannot override; the existing environment and TTY checks stay.
   4. A test drives the documented path end to end: the refusal, then the documented step, then completion with the `completion_override` change recorded.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T16:25:14.066552313Z
-modified_at: 2026-12-11T04:23:21.433229930Z
+modified_at: 2026-12-11T04:23:52.350113367Z
 req_type: Bug
 comments:
 - id: 01a260c9-87d4-7f43-9cfb-ba49f53e1d22
@@ -127,6 +127,12 @@ comments:
   modified_at: 2026-12-11T04:23:21.433229930Z
   session_id: 01a263078c9a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26357-dd1e-7bc3-b856-32f99d5fc75a
+  author: aida-publication-done
+  content: Implementer push 796a2e18592e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T04:23:52.350112730Z
+  modified_at: 2026-12-11T04:23:52.350112730Z
+  session_id: 01a263078c9a
 history:
 - id: 01a260c9-7bbb-7850-a7ae-dbb52ba92613
   author: joe
@@ -144,6 +150,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26357-dd1e-7bc3-b856-32e4a69e5df6
+  author: aida-publication-done
+  timestamp: 2026-12-11T04:23:52.350110974Z
+  session_id: 01a263078c9a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 72a4eee95316f3630fb8131f53ebc180bad9cfb3
   branch: main
