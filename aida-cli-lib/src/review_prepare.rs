@@ -7437,13 +7437,13 @@ fn open_confined_leaf(dir: PinnedDir, name: &OsStr) -> Result<Confined> {
     })
 }
 
-fn resolve_linked_specs(
+/// IDs from `--specs`, else from the commits of the change. trace:TASK-4277 | ai:claude
+fn linked_spec_ids(
     project_root: &Path,
-    storage: &Storage,
     args: &ReviewPrepareArgs,
     merge_base: Option<&str>,
     head_ref: Option<&str>,
-) -> Result<Vec<LinkedSpecAcceptance>> {
+) -> Result<Vec<String>> {
     let mut spec_ids: Vec<String> = Vec::new();
     if let Some(csv) = &args.specs {
         spec_ids.extend(
@@ -7471,7 +7471,17 @@ fn resolve_linked_specs(
         spec_ids.extend(cov.delivered);
         spec_ids.extend(cov.slice_refs);
     }
+    Ok(spec_ids)
+}
 
+fn resolve_linked_specs(
+    project_root: &Path,
+    storage: &Storage,
+    args: &ReviewPrepareArgs,
+    merge_base: Option<&str>,
+    head_ref: Option<&str>,
+) -> Result<Vec<LinkedSpecAcceptance>> {
+    let spec_ids = linked_spec_ids(project_root, args, merge_base, head_ref)?;
     // IDs resolve only through the loaded AIDA store, never a file of the
     // reviewed tree. Explicit `--specs` refuse a missing store or an unknown
     // ID instead of silently reviewing without criteria. trace:TASK-3869 | ai:claude
