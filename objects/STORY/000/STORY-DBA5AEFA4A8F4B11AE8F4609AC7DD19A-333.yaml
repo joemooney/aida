@@ -1,5 +1,6 @@
 id: 01a26719-f943-70f0-9591-df2f16314084
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-333
+agreed_id: STORY-4020
 title: 'Review PR-5811: [AI:claude] fix(review): a review story for a PR with a long title gets a title cut to 200 characters with an ellipsis (BUG-2942)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a266dc`) for branch `bug-2942-long-review-title`.
@@ -67,6 +68,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-11T22:15:46.330629462Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-11T22:11:54.888137970Z"}'
+- id: 01a26753-f465-7ea3-a70c-a6df32c1a6a2
+  author: joe
+  timestamp: 2026-12-11T22:58:05.029877804Z
+  changes: []
 filed_at:
   code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
   branch: main

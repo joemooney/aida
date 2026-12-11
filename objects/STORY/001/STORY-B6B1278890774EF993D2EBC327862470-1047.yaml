@@ -1,5 +1,6 @@
 id: 01a2672f-73b3-7913-ae8a-4be870bd52e6
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1047
+agreed_id: STORY-4019
 title: 'Review PR-5815: [AI:claude] chore(integration): a long PR title gives a review story cut to 200 characters, and the launch tests run in their own PID namespace [promotion 160] (BUG-2942)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-160`.
@@ -52,6 +53,10 @@ history:
   timestamp: 2026-12-11T22:18:40.340679977Z
   session_id: 01a266b9-97b7-7983-b92c-012faeb63355
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26753-f422-7210-82d5-00f5b224f977
+  author: joe
+  timestamp: 2026-12-11T22:58:04.962270851Z
   changes: []
 filed_at:
   code_sha: 61ebcd5bd8d59eab9fc5d937423e0cf3bb07ae4d

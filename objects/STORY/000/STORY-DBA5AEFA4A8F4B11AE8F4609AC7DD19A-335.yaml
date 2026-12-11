@@ -1,5 +1,6 @@
 id: 01a26722-0783-7ca0-ba9f-54b61ede25ac
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-335
+agreed_id: STORY-4025
 title: 'Review PR-5814: [AI:claude] fix(review): the review runner names an API key it does not pass on and counts only a login it can use (TASK-3972)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a266e8`) for branch `task-3972-login-notice`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T22:03:51.079903228Z
   session_id: 01a266e85f32
+  changes: []
+- id: 01a26753-f5d3-7500-be4a-c655d0c362bc
+  author: joe
+  timestamp: 2026-12-11T22:58:05.395757684Z
   changes: []
 filed_at:
   code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904

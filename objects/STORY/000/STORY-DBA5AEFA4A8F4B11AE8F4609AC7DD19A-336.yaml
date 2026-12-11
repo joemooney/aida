@@ -1,5 +1,6 @@
 id: 01a26747-11ed-72b1-99dd-87bcbb00dd0b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-336
+agreed_id: STORY-4024
 title: 'Review PR-5817: [AI:claude] test(keyring): an isolated test sees the Codex live flag, and a test that skips only its key checks says so (Refs BUG-2858)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2671c`) for branch `bug-2858-live-flag-forward`.
@@ -69,6 +70,10 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-11T22:52:16.196463104Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-11T22:52:23.489286862Z"}'
+- id: 01a26753-f569-7cf3-b929-d69f8a7eb452
+  author: joe
+  timestamp: 2026-12-11T22:58:05.289059914Z
+  changes: []
 filed_at:
   code_sha: fe2da789397687a53089052d1f43e58d19d492f4
   branch: main

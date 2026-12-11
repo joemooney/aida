@@ -1,5 +1,6 @@
 id: 01a2671e-0873-7db1-8d1b-0b7eea259658
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-334
+agreed_id: STORY-4022
 title: 'Review PR-5813: [AI:claude] fix(lane-job): two jobs submitted in the same millisecond get different IDs (TASK-3710)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a266e4`) for branch `task-3710-job-id`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T21:59:24.361072831Z
   session_id: 01a266e46d66
+  changes: []
+- id: 01a26753-f503-7323-b211-dc344efb1e9f
+  author: joe
+  timestamp: 2026-12-11T22:58:05.187932970Z
   changes: []
 filed_at:
   code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904

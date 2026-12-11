@@ -1,5 +1,6 @@
 id: 01a26713-61d4-7732-b928-a90973469d7b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-332
+agreed_id: STORY-4021
 title: 'Review PR-5809: [AI:claude] feat(train): a member''s edit to a registered generated file is left to the train''s regeneration (Refs TASK-3973)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a266cf`) for branch `task-3973-s3a-derived-exclusion`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T21:47:44.592966181Z
   session_id: 01a266cf7b12
+  changes: []
+- id: 01a26753-f469-7220-848b-c59b010d60cd
+  author: joe
+  timestamp: 2026-12-11T22:58:05.033327730Z
   changes: []
 filed_at:
   code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
