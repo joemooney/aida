@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T01:29:54.435146344Z
+modified_at: 2026-12-11T01:33:23.265353195Z
 req_type: Bug
 tags:
 - area:lanes
@@ -34,6 +34,15 @@ comments:
   content: 'Advisor ruling 2026-12-10 18:31 MST: approved, high, main track, directly after the CI specs and BUG-2929. Supervised with a clean review, because AC4 deletes folders. Binding for the brief: the cleanup removes only a folder that this launch created and recorded, never a path taken from the environment or from a name pattern; when it cannot prove that no process of the session lives, it keeps the folder. If AC4 makes the change large, split it: first AC1, AC2, AC3 and AC5 (Refs), then AC4.'
   created_at: 2026-12-11T01:29:54.435146344Z
   modified_at: 2026-12-11T01:29:54.435146344Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262bb-c904-7612-afeb-f16d70862dd5
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-10 18:37 MST: brief 0334e36f1a27 is SIGNED with one correction to point 1: the ID is the first 16 hex characters of the SHA-256 of the full session (lease) ID, never a prefix of the ID itself. Session IDs begin with a timestamp, so two launches close together share most of their first characters, and an existing folder would then be accepted and shared. Add a test: two IDs that differ only in their last character give different folders.
+    AC4 amended: the existing scratch reclaim (nothing written for three days) is accepted for these folders and no new deleting code is added. Reason: it is the rule that already applies to the shared folder these launches use today, and a headless launch ends long before three days without a write. This replaces the liveness proof in my ruling of 18:31. The clean review stays, because this is launch code.
+  created_at: 2026-12-11T01:33:23.265353195Z
+  modified_at: 2026-12-11T01:33:23.265353195Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
 history:
