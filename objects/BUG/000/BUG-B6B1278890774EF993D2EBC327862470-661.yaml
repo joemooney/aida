@@ -1,0 +1,34 @@
+id: 01a2630a-3820-7b52-9cee-f030cbc729c1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-661
+agreed_id: BUG-2934
+title: Disk floor test fails when a neighbour process becomes unreadable during the overlay scan
+description: |
+  ## What happened
+  Train PR 5714, CI (lib-1), 2026-12-10: doctor_cmd::bug_1675_disk_headroom_light_tests::bug_2681_scheduled_floor_breach_reclaims_lane_overlay failed at line 438, assertion !overlay.exists(). Its stderr: "could not check worktree .../lane-overlay/ended for live processes: could not read the open files of pid 57138 (Permission denied)". 7011 other tests passed. None of the three members touches this test or the code it runs.
+
+  ## Cause
+  The test uses worktree_lifecycle_gc::test_proc::inspectable(). That view lists the processes whose links are readable at that moment. A neighbour test process that becomes unreadable between the snapshot and the scan (exec, exit, a change of its dumpable flag) makes the scan refuse, which is the correct production behaviour. TASK-3821 and BUG-2926 already moved the neighbouring tests to fixture_processes(), which lists only the test's own process.
+
+  ## Acceptance
+  AC1. Every test that expects a removal and uses inspectable() uses fixture_processes() instead (test_proc::fixture_processes becomes pub(crate)), unless the test needs other host processes; the PR names those.
+  AC2. No production code changes; the scan still refuses on an unreadable process.
+  AC3. A test shows that an unreadable neighbour process that starts after the view was made does not change the result.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T02:59:03.840738236Z
+modified_at: 2026-12-11T02:59:03.840738236Z
+req_type: Bug
+tags:
+- ci
+- flaky-test
+filed_at:
+  code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3436f1aa973
+  vendor: claude
+  session: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
