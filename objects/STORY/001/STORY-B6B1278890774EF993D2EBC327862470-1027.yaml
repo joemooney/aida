@@ -1,0 +1,32 @@
+id: 01a262ac-8a62-7200-a6fb-8fd713b7d324
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1027
+title: 'Review engine: the Finder is told which repo paths named in changed scripts and build files do not exist'
+description: |-
+  Problem: the Finder guesses whether a script, workflow or manifest names a path that exists. It misses real broken paths and reports files missing that are there. Git can answer this without a model. A trial exists on branch bench/candidate-v5 (review_path_check.rs, 319 lines).
+
+  Acceptance (numbered points, one PR of at most 300 changed lines, tests included; cut the trial down or split it):
+  AC1. For changed shell scripts, Makefiles, Dockerfiles, package.json, Cargo.toml and workflow files, the prompt lists repo-relative paths that are named there and are absent from the reviewed commit, with file and line.
+  AC2. The file list comes from the pinned commit through the existing bounded git read. The working tree is never read. If the read fails, times out or is cut, the prompt says nothing about paths and the review goes on.
+  AC3. Generated and ignored paths, URLs, globs, variables that cannot be resolved, and paths with '..' are not reported.
+  AC4. Paths from the PR are untrusted text: they go through the same cleaning as the lockfile summary, and the number listed per batch is capped, with a line that says how many were left out.
+  AC5. The section is an input for the Finder, not a finding of its own.
+  AC6. A switch repo_path_check in review-rules.toml, read from the trusted base only, turns it off.
+  AC7. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T01:16:44.514117057Z
+modified_at: 2026-12-11T01:16:44.514117057Z
+req_type: Story
+tags:
+- area:review-engine
+filed_at:
+  code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 67fc8ebb3a7
+  vendor: claude
+  session: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
