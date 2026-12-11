@@ -1,5 +1,6 @@
 id: 01a2628a-cc1a-7442-90df-9a63e17c20ab
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-270
+agreed_id: STORY-3932
 title: 'Review PR-5697: [AI:claude] fix(ci): the machine-wide retirement test runs alone and the CI tier test uses its own Python (BUG-2927)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26278`) for branch `bug-2927-ci-test-isolation`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T00:40:04.457928610Z
   session_id: 01a26278b915
+  changes: []
+- id: 01a2628b-4033-71d1-be3e-b5d482f06803
+  author: joe
+  timestamp: 2026-12-11T00:40:22.835056190Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: d3fafb78acbf388ce0e9179b5d7d6a8feeb5ed14
