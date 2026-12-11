@@ -420,8 +420,12 @@ fn task_home_2151_sequence() {
         });
         exit(status.unwrap());
     }
-    // trace:TASK-4355 | ai:codex
-    assert!(Command::new("python3").args(["-c", r#"
+    // Cargo/Nextest can leave glibc-reserved signals ignored across posix_spawn.
+    // This driver needs default actions so its self-signaling children really die.
+    // trace:TASK-4355 BUG-2926 | ai:claude
+    let mut driver = Command::new("python3");
+    crate::launch::parent::restore_reserved_sequence_fixture(&mut driver);
+    assert!(driver.args(["-c", r#"
 import fcntl, os, pty, resource, select, shlex, signal as s, subprocess as sp, sys, tempfile, termios
 cmd = [sys.argv[1], '--exact', sys.argv[2], '--nocapture']
 signals = [s.SIGINT, s.SIGTERM, s.SIGHUP]
