@@ -108,6 +108,24 @@ pub(crate) struct RunnerCall<'a> {
     pub tuning: ReviewTuning,
 }
 
+/// What one run may add to a [`RunnerCall`], and what it reports back even when
+/// it fails. The default adds nothing.
+// trace:STORY-3966 | ai:claude
+#[derive(Default)]
+pub(crate) struct RunGuard {
+    /// Folders besides the checkout that may hold neither the program nor the
+    /// vendor's sign-in; canonical paths.
+    pub forbidden: Vec<PathBuf>,
+    /// Redact a secret in its JSON-escaped forms too.
+    pub all_forms: bool,
+    /// Sign-in values staged for this run, for the caller's own redaction.
+    pub secrets: Vec<String>,
+    /// The file that was started; `None` when nothing was.
+    pub program: Option<PathBuf>,
+    /// The stream a failed run's explanation came from.
+    pub stream: Option<&'static str>,
+}
+
 impl RunnerCall<'_> {
     pub(crate) fn var(&self, key: &str) -> Option<&OsStr> {
         let found = self
@@ -143,7 +161,7 @@ impl RunnerCall<'_> {
 
     /// `agent`'s binary on the operator's PATH, as `run` would resolve it.
     pub(crate) fn on_path(&self, agent: &ReviewVendor) -> Option<PathBuf> {
-        self.find_on_path(agent.program)
+        self.find_on_path(agent.program, &[])
     }
 
     /// Resolve `agent`'s binary on `PATH`, skipping untrusted shims while
@@ -151,7 +169,7 @@ impl RunnerCall<'_> {
     /// a Codex npm wrapper whose native platform binary is missing).
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn resolve_vendor_on_path(&self, agent: &ReviewVendor) -> Result<Option<PathBuf>> {
-        let roots = self.forbidden_writable_roots()?;
+        let roots = self.forbidden_writable_roots(&[])?;
         let mut trusted_dir_err = None;
         let mut untrusted_dir_err = None;
         for dir in std::env::split_paths(self.var("PATH").unwrap_or_default()) {
@@ -160,7 +178,7 @@ impl RunnerCall<'_> {
                 continue;
             }
             let dir_untrusted = is_dir_untrusted(&dir, &roots);
-            match self.validate_program_candidate(&candidate) {
+            match self.validate_program_candidate(&candidate, &[]) {
                 Ok(real) => return Ok(Some(real)),
                 Err(e) if dir_untrusted => {
                     if untrusted_dir_err.is_none() {
@@ -180,20 +198,21 @@ impl RunnerCall<'_> {
         }
     }
 
-    fn find_on_path(&self, program: &str) -> Option<PathBuf> {
+    fn find_on_path(&self, program: &str, extra: &[PathBuf]) -> Option<PathBuf> {
         std::env::split_paths(self.var("PATH").unwrap_or_default())
             .map(|dir| dir.join(program))
             .filter(|p| p.is_absolute() && p.is_file())
-            .find_map(|p| self.validate_program_candidate(&p).ok())
+            .find_map(|p| self.validate_program_candidate(&p, extra).ok())
     }
 
     /// Writable roots that must never host a review runner executable: the
     /// checkout under review, its git common-dir if linked, and any explicit
-    /// writable lane/temp/cache roots in `parent_env`.
+    /// writable lane/temp/cache roots in `parent_env`, plus the caller's `extra`.
     // trace:TASK-3972 | ai:antigravity
-    fn forbidden_writable_roots(&self) -> Result<Vec<PathBuf>> {
+    fn forbidden_writable_roots(&self, extra: &[PathBuf]) -> Result<Vec<PathBuf>> {
         let checkout = self.checkout.canonicalize()?;
         let mut roots = vec![checkout.clone()];
+        roots.extend_from_slice(extra);
         // If `checkout/.git` is a linked-worktree pointer file, forbid its gitdir too.
         let dot_git = checkout.join(".git");
         if dot_git.is_file() {
@@ -236,10 +255,10 @@ impl RunnerCall<'_> {
     /// (before or after symlink/wrapper resolution) inside the checkout or any
     /// writable lane/temp root.
     // trace:TASK-3972 | ai:antigravity
-    fn validate_program_candidate(&self, path: &Path) -> Result<PathBuf> {
+    fn validate_program_candidate(&self, path: &Path, extra: &[PathBuf]) -> Result<PathBuf> {
         use std::os::unix::fs::MetadataExt;
         ensure!(path.is_absolute(), "{RUNNER_CMD} must be an absolute path");
-        let roots = self.forbidden_writable_roots()?;
+        let roots = self.forbidden_writable_roots(extra)?;
         let checkout = &roots[0];
         let check_outside_roots = |candidate: &Path| -> Result<()> {
             ensure!(
@@ -326,6 +345,17 @@ impl RunnerCall<'_> {
         text: &str,
     ) -> String {
         let mut out = text.to_owned();
+        for secret in Self::env_secrets(parent_env) {
+            out = out.replace(&secret, "[REDACTED]");
+        }
+        out
+    }
+
+    /// The credential and secret values in `parent_env`: the one list every
+    /// redaction uses.
+    // trace:TASK-3972 STORY-3765 STORY-3966 | ai:antigravity+claude
+    pub(crate) fn env_secrets(parent_env: &[(OsString, OsString)]) -> Vec<String> {
+        let mut out = Vec::new();
         for (key, value) in parent_env {
             let k = key.to_string_lossy();
             let upper = k.to_ascii_uppercase();
@@ -337,8 +367,8 @@ impl RunnerCall<'_> {
                 || upper.ends_with("_GRANT");
             if is_secret_key {
                 let v = value.to_string_lossy();
-                if v.len() >= 4 && out.contains(v.as_ref()) {
-                    out = out.replace(v.as_ref(), "[REDACTED]");
+                if v.len() >= 4 {
+                    out.push(v.into_owned());
                 }
             }
         }
@@ -354,6 +384,15 @@ impl RunnerCall<'_> {
             }
         }
         out
+    }
+
+    /// `text` without any form of the same secrets, and how many places were
+    /// replaced.
+    // trace:STORY-3966 | ai:claude
+    pub(crate) fn redact_all_forms(&self, text: &str, extra_secrets: &[String]) -> (String, u64) {
+        let mut secrets = Self::env_secrets(self.parent_env);
+        secrets.extend_from_slice(extra_secrets);
+        super::vendor_redact::redact_all_forms(text, &secrets)
     }
 
     /// Stage a keyring-backed OAuth token into `stage_dir` (`0600`) when the
@@ -413,9 +452,10 @@ impl RunnerCall<'_> {
         executable: &Path,
         stage_dir: Option<&Path>,
         extra_secrets: &mut Vec<String>,
+        extra: &[PathBuf],
     ) -> Result<Command> {
         let label = self.label();
-        let bwrap = self.find_on_path("bwrap").with_context(|| {
+        let bwrap = self.find_on_path("bwrap", extra).with_context(|| {
             format!(
                 "bubblewrap (bwrap) not found on PATH: the {label} review runner runs only \
                  inside it so that it cannot read your files; install bubblewrap, or \
@@ -467,12 +507,20 @@ impl RunnerCall<'_> {
             let sources =
                 std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
             for path in sources {
-                ensure!(
-                    !resolved(&path).starts_with(&checkout),
-                    "the {label} review runner's auth source {} lies inside the checkout under \
-                 review; it must be your own vendor config outside the repository",
-                    path.display()
-                );
+                let real = resolved(&path);
+                // trace:STORY-3966 | ai:claude
+                let matched = match real.starts_with(&checkout) {
+                    true => Some("the checkout under review".to_owned()),
+                    false => (extra.iter().find(|root| real.starts_with(root)))
+                        .map(|root| root.display().to_string()),
+                };
+                if let Some(folder) = matched {
+                    bail!(
+                        "the {label} review runner's auth source {} lies inside {folder}; it \
+                         must be your own vendor config outside the repository",
+                        path.display()
+                    );
+                }
             }
             let target = home.join(auth.dir);
             for file in auth.files {
@@ -557,6 +605,12 @@ impl RunnerCall<'_> {
     /// unconfined and `AIDA_REVIEW_RUNNER_CMD` pass.
     // trace:TASK-3670 | ai:claude
     pub(crate) fn sandbox_check(&self, limit: Duration) -> Result<()> {
+        self.sandbox_check_outside(limit, &[])
+    }
+
+    /// [`Self::sandbox_check`] that also takes no bwrap from `extra`.
+    // trace:STORY-3966 | ai:claude
+    pub(crate) fn sandbox_check_outside(&self, limit: Duration, extra: &[PathBuf]) -> Result<()> {
         let Some(agent) = self.vendor().filter(|v| v.confined_auth.is_some()) else {
             return Ok(());
         };
@@ -583,7 +637,7 @@ impl RunnerCall<'_> {
             );
         }
         let mut ignored_secrets = Vec::new();
-        let mut cmd = self.confined(None, &probe, path, None, &mut ignored_secrets)?;
+        let mut cmd = self.confined(None, &probe, path, None, &mut ignored_secrets, extra)?;
         cmd.env_clear()
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -625,10 +679,16 @@ impl RunnerCall<'_> {
     /// before bubblewrap binds it.
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn program(&self) -> Result<PathBuf> {
+        self.program_outside(&[])
+    }
+
+    /// [`Self::program`] that also refuses a program inside `extra`.
+    // trace:STORY-3966 | ai:claude
+    fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
         match (self.var(RUNNER_CMD), self.agent) {
-            (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd)),
+            (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd), extra),
             (None, Some(agent)) => {
-                let roots = self.forbidden_writable_roots()?;
+                let roots = self.forbidden_writable_roots(extra)?;
                 let mut trusted_dir_err = None;
                 let mut untrusted_dir_err = None;
                 for dir in std::env::split_paths(self.var("PATH").unwrap_or_default()) {
@@ -637,7 +697,7 @@ impl RunnerCall<'_> {
                         continue;
                     }
                     let dir_untrusted = is_dir_untrusted(&dir, &roots);
-                    match self.validate_program_candidate(&candidate) {
+                    match self.validate_program_candidate(&candidate, extra) {
                         Ok(real) => return Ok(real),
                         Err(e) if dir_untrusted => {
                             if untrusted_dir_err.is_none() {
@@ -682,19 +742,37 @@ impl RunnerCall<'_> {
     /// result then: the countdown starts before preparation, not after it.
     // trace:BUG-2904 | ai:claude
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
+        self.run_guarded(prompt, cutoff, &mut RunGuard::default())
+    }
+
+    /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
+    // trace:STORY-3966 | ai:claude
+    pub(crate) fn run_guarded(
+        &self,
+        prompt: &str,
+        cutoff: Option<Instant>,
+        guard: &mut RunGuard,
+    ) -> Result<String> {
+        let RunGuard {
+            forbidden,
+            all_forms,
+            secrets: extra_secrets,
+            program: started,
+            stream: said_on,
+        } = guard;
         let expired = || cutoff.is_some_and(|end| Instant::now() >= end);
-        let program = self.program()?;
+        let program = self.program_outside(forbidden)?;
         let vendor = self.vendor();
         let workdir = tempfile::tempdir()?;
         let auth_stage = tempfile::tempdir()?;
-        let mut extra_secrets = Vec::new();
         let mut cmd = match vendor.and_then(|agent| agent.confined_auth.as_ref()) {
             Some(auth) => self.confined(
                 Some(auth),
                 &program,
                 &program,
                 Some(auth_stage.path()),
-                &mut extra_secrets,
+                extra_secrets,
+                forbidden,
             )?,
             None => Command::new(&program),
         };
@@ -790,6 +868,7 @@ impl RunnerCall<'_> {
         let mut child = cmd
             .spawn()
             .with_context(|| format!("spawn {}", program.display()))?;
+        *started = Some(program.clone());
         let group = child.id() as libc::pid_t;
         let pipes = pipe_ids([
             child.stdin.as_ref().map(|p| p.as_raw_fd()),
@@ -905,11 +984,14 @@ impl RunnerCall<'_> {
         // Redact secrets on the full output BEFORE truncating to `STDERR_TAIL`
         // or extracting bounded quota detail so a secret split across the tail
         // boundary cannot leak. trace:TASK-3958 TASK-3972 | ai:antigravity
-        let redacted_stderr =
-            self.redact_credentials_with(&String::from_utf8_lossy(&stderr), &extra_secrets);
-        let redacted_stdout =
-            self.redact_credentials_with(&String::from_utf8_lossy(&stdout), &extra_secrets);
+        let redact = |text: &str| match all_forms {
+            true => self.redact_all_forms(text, extra_secrets).0,
+            false => self.redact_credentials_with(text, extra_secrets),
+        };
+        let redacted_stderr = redact(&String::from_utf8_lossy(&stderr));
+        let redacted_stdout = redact(&String::from_utf8_lossy(&stdout));
         let (stream, said) = runner_said(redacted_stderr.as_bytes(), redacted_stdout.as_bytes());
+        *said_on = Some(stream);
         let failed_auth = |a: &&ReviewVendor| {
             a.auth_failed(&stderr) || (stream == "stdout" && a.auth_failed(&stdout))
         };
@@ -930,7 +1012,7 @@ impl RunnerCall<'_> {
                         .then(|| a.quota_failed(redacted_stdout.as_bytes()))
                         .flatten()
                 })
-                .map(|d| (a, self.redact_credentials_with(&d, &extra_secrets)))
+                .map(|d| (a, redact(&d)))
         }) {
             return Err(QuotaExceeded {
                 vendor: agent.program,
@@ -985,7 +1067,7 @@ fn print_timeout(deadline: Duration) -> u64 {
 /// The last `STDERR_TAIL` bytes of `stderr` on one line, so an agent-mode
 /// error summary (its first line) keeps the cause.
 // trace:BUG-2775 | ai:claude
-fn stderr_tail(stderr: &[u8]) -> String {
+pub(crate) fn stderr_tail(stderr: &[u8]) -> String {
     let text = String::from_utf8_lossy(stderr);
     let lines: Vec<_> = text
         .lines()
