@@ -14,18 +14,17 @@ description: |
   AC1. A PR that changes only lock files which the repository tracks and does not ignore is reviewed, with a one-line note that it is a lock-only change.
   AC2. A PR that changes only build output (target/, *.min.js, ignored paths) is still refused, also when a lock file is in it.
   AC3. A test for both; the refusal text no longer says that a tracked lock file is overwritten.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T08:10:27.041325210Z
+modified_at: 2026-12-11T09:25:34.573423193Z
 req_type: Bug
 tags:
 - area:review
 - deferred-comment:finding-hash:3f64c47d
 - deferred-comment:finding-hash:9de91272
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -143,6 +142,20 @@ history:
   session_id: 01a26369-b080-7720-b0ea-27ebcae0927d
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a2646c-14d0-7393-9508-c79c8fd461f2
+  author: aida-auto-bump
+  timestamp: 2026-12-11T09:25:34.544170670Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2646c-14ed-7c61-acad-ce42938be697
+  timestamp: 2026-12-11T09:25:34.573418771Z
+  agent: aida
+  commit_sha: 4b3a00d17ac899e70bd97522d964ac7f81a40b2b
+  summary: 'Round 1, head 45968d842777, 3 commits behind main; no base change touches a file in this diff. CI pending at review time; no local tests run. The two commits have the same patch-ids as PR 5732 and PR 5737, and the diff holds nothing else. BUG-2933 PASS. AC1: verified by lockfile_only_diff_is_reviewed, committed_lockfile_is_lockfile_only_unless_gitignored and lockfile_only_note_is_one_line (pr_rebase.rs, task_471 tests); both caller arms print the note and proceed, checked by reading. AC2: verified by lockfile_with_build_output_or_ignored_is_refused. AC3: verified by block_message_lists_lockfiles_apart and the tests above; one narrow wording case is deferred. TASK-4383 PASS (no acceptance section; reviewed against title and description): the test holds EnvVarsGuard with its own AIDA_HOME for its whole body (agent_launch.rs:8729), and no assertion changed. Two non-blocking findings, both already deferred on BUG-2933 in the PR 5732 review and still present here, are repeated with the same text. Completing trailers for both specs are correct.'
+  review_verdict: approved
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
@@ -152,3 +165,7 @@ filed_at:
   vendor: claude
   session: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T09:25:34.544163762Z
+  completion_sha: 4b3a00d17ac899e70bd97522d964ac7f81a40b2b
