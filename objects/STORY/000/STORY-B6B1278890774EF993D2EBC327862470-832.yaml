@@ -15,11 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-10T18:41:13.678067196Z
+modified_at: 2026-12-11T15:44:26.947044241Z
 req_type: Story
 tags:
 - agents
-- batch:shift-20261210-1840
+- batch:shift-20261211-1543
 - deferred-comment:finding-hash:200bcac8
 - deferred-comment:finding-hash:48972db9
 - deferred-comment:finding-hash:ae11cbed
@@ -797,6 +797,10 @@ history:
 - id: 01a26142-709c-7eb2-a1fa-ea8e27f67807
   author: joe
   timestamp: 2026-12-10T18:41:13.884521985Z
+  changes: []
+- id: 01a265c6-f412-71c3-b1ef-8ae4bb223aa9
+  author: joe
+  timestamp: 2026-12-11T15:44:27.154711379Z
   changes: []
 execution_mode: drain
 filed_at:
