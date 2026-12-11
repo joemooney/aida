@@ -251,6 +251,29 @@ active_pid = {}
     });
     std::fs::write(ownership.journal_path(), format!("{release}\n")).unwrap();
     assert!(scan()[0].summary.ends_with("waiting 61m"));
+
+    // trace:BUG-2923 | ai:claude
+    for (branch, cross, listed) in [
+        ("train/x", serde_json::json!(false), false),
+        ("train/x", serde_json::json!(true), true),
+        ("train/x", serde_json::Value::Null, true),
+        ("train/x", serde_json::json!("false"), true),
+        ("fix", serde_json::json!(false), true),
+    ] {
+        let mut pr = serde_json::json!({
+            "number": 1, "headRefOid": head, "headRefName": branch,
+            "title": "Fix review (STORY-1)",
+        });
+        if !cross.is_null() {
+            pr["isCrossRepository"] = cross.clone();
+        }
+        let findings = scan_open(&exec, TimeDelta::minutes(60), |_| Ok(vec![pr])).unwrap();
+        assert_eq!(
+            findings.iter().any(|f| f.summary.ends_with("waiting 61m")),
+            listed,
+            "{branch} {cross}"
+        );
+    }
 }
 
 #[test]
