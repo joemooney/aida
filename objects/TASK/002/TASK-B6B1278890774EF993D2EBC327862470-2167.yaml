@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2167
 agreed_id: TASK-4371
 title: Throughput guard routes the stuck PRs it already read when it hits its time limit
 description: 'STORY-3502 slice (advisor 12-07 named it as the next slice; filed 12-10 per the advisor''s triage ruling). Today, when the throughput guard hits its time limit, the PRs it already examined are lost. It should still route those findings, each with its prescribed action and owner seat, and say that the scan was cut short and where. Size: small. Track: main.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T09:50:57.394166117Z
+modified_at: 2026-12-11T16:58:10.697031689Z
 req_type: Task
 tags:
 - STORY-3502
@@ -70,6 +70,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2660a-7389-7001-88f8-cf9db393e542
+  author: aida-session-start
+  timestamp: 2026-12-11T16:58:10.697029300Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
