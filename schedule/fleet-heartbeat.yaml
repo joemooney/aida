@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-11T00:07:26.977771444Z
+last_run: 2026-12-11T01:16:43.432263880Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-note: running 0 local lanes; dell1 3 of 4 lanes; train 5693 in CI
-due_since: 2026-12-11T01:10:27.523301159Z
-due_reason: every 1h
+note: 4 dell1 lanes, 1 train, 1 reviewer
