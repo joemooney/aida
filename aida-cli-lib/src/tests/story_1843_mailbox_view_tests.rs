@@ -1758,3 +1758,115 @@ fn bug_2921_canonical_mail_is_readable_whatever_the_umask() {
         assert_eq!(mode(&dir.join(file)), 0o600, "{file}");
     }
 }
+
+fn chmod(path: &Path, mode: u32) {
+    let mode = std::os::unix::fs::PermissionsExt::from_mode(mode);
+    std::fs::set_permissions(path, mode).unwrap();
+}
+
+// trace:BUG-2921 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2921_inbox_names_a_refused_mail_file_and_its_command_corrects_it() {
+    use aida_core::mailbox_delivery::{handover_record, write_handover, RecipientUuid};
+    let uuid = "00000000-0000-4000-8000-000000000002";
+    let handover = format!(".aida/mailbox/.deliveries/handover/q.{uuid}.json");
+    let taker = RecipientUuid::parse(uuid).unwrap();
+    for (target, mode, command) in [
+        (".aida/mailbox/m.json", 0o666, "o-w"),
+        (".aida/mailbox/m.json", 0o000, "u+rw"),
+        (".aida/mailbox/.deliveries/q.json", 0o666, "o-w"),
+        (".aida/mailbox/.deliveries", 0o777, "o-w"),
+        (".aida/mailbox/.deliveries", 0o600, "u+rwx"),
+        (&handover, 0o666, "o-w"),
+        (".aida/mailbox/.read/operator.txt", 0o666, "o-w"),
+        (".aida/mailbox/.read-receipts/operator/s.txt", 0o666, "o-w"),
+        (".aida/mailbox/.read-receipts/operator", 0o777, "o-w"),
+        // A name the shell would split, in the canonical store.
+        (".aida-store/mailbox/it's q.json", 0o666, "o-w"),
+    ] {
+        let r = mail_repo();
+        let queued = aida_core::mailbox_delivery::DeliverySidecar::queued("q", "x", 10);
+        let (q, m) = (mail("q", "x", 10, false), mail("m", "operator", 10, false));
+        crate::mailbox_store::write_message_with_deliveries(&r.main, &q, Some(&queued)).unwrap();
+        crate::mailbox_store::write_message(&r.main, &m).unwrap();
+        let original = &queued.deliveries[0].delivery_id;
+        write_handover(&r.main, &handover_record("q", original, &taker)).unwrap();
+        // `s` is read, so `m` stays unread when its marks can be read again.
+        crate::mailbox_store::write_message(&r.main, &mail("s", "operator", 5, false)).unwrap();
+        crate::mailbox_store::record_seen(&r.main, "operator", &["s"]).unwrap();
+        crate::mailbox_store::set_watermark(&r.main, "operator", 5).unwrap();
+        put_canonical(&r.store, &q);
+        let canonical = r.store.join("mailbox");
+        std::fs::rename(canonical.join("q.json"), canonical.join("it's q.json")).unwrap();
+        let path = r.main.join(target);
+        chmod(&path, mode);
+
+        let view = view_from(&r.main, &r.store, &operator());
+        let rows: Vec<_> = view.records().iter().collect();
+        assert!(view.is_partial());
+        assert!(rows.is_empty() || matches!(plan_ack(&view, &rows), Err(AckError::Partial)));
+        let note = view.inbox_partial_note().unwrap();
+        let shown = path.to_str().unwrap().escape_debug().to_string();
+        assert!(note.contains(&format!("\n  {shown} (")), "{target}: {note}");
+        assert!(!view.partial_note().unwrap().contains("chmod"));
+        let (_, printed) = note.split_once("run: ").expect(&note);
+        let command = format!("chmod {command} -- '/");
+        assert!(printed.starts_with(&command), "{note}");
+        let out = Command::new("sh").args(["-c", printed]).output().unwrap();
+        assert!(out.status.success(), "{printed}: {out:?}");
+
+        let view = view_from(&r.main, &r.store, &operator());
+        assert_eq!(view.coverage(), &Coverage::Complete);
+        assert_eq!(ids(&view.unread()), ["m"]);
+        ack_displayed(&r.main, &view, &view.records().iter().collect::<Vec<_>>()).unwrap();
+    }
+}
+
+// trace:BUG-2921 | ai:claude
+#[test]
+fn bug_2921_inbox_bounds_the_refused_files_and_skips_links() {
+    let r = mail_repo();
+    let mailbox = r.main.join(".aida/mailbox");
+    std::fs::create_dir_all(&mailbox).unwrap();
+    let outside = r.main.join("outside.json");
+    let files: Vec<_> = (0..5).map(|n| mailbox.join(format!("{n}.json"))).collect();
+    for path in files.iter().chain([&outside]) {
+        std::fs::write(path, "{}").unwrap();
+        chmod(path, 0o666);
+    }
+    let view = view_from(&r.main, &r.store, &operator());
+    std::os::unix::fs::symlink(&outside, mailbox.join("link.json")).unwrap();
+    let note = view.inbox_partial_note().unwrap();
+    assert_eq!(note.matches("chmod o-w").count(), 3, "{note}");
+    assert!(note.ends_with("\n  and 2 more"), "{note}");
+    let expired = ReadLimits::with_deadline(Instant::now());
+    let note = view.inbox_note_within(&expired).unwrap();
+    assert!(note.lines().nth(1).unwrap().contains("stopped early"));
+    files.iter().for_each(|path| chmod(path, 0o600));
+    let note = view.inbox_partial_note().unwrap();
+    assert_eq!(note.lines().count(), 1, "{note}");
+}
+
+// trace:BUG-2921 | ai:claude
+#[test]
+fn bug_2921_refused_line_warns_of_another_owner_and_prints_no_unsafe_command() {
+    let line = |name: &[u8], refusal| {
+        refused_line(&RefusedEntry {
+            root: "/r".into(),
+            path: <std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(name).into(),
+            directory: false,
+            refusal,
+        })
+    };
+    assert_eq!(
+        line(b"m.json", Refusal::OtherOwner { uid: 7, own: 8 }),
+        "/r/m.json (owned by another user, uid 7: look at it before you trust it); \
+         only then run: sudo chown 8 -- '/r/m.json'"
+    );
+    for name in [&b"a\nb"[..], "a\u{202e}b".as_bytes(), b"a\xff"] {
+        let text = line(name, Refusal::WorldWritable);
+        assert!(text.ends_with(" (world-writable)"), "{text}");
+        assert!(!text.contains(['\n', '\u{202e}']), "{text}");
+    }
+}
