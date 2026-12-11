@@ -12,12 +12,12 @@ description: |-
   AC4. The lookup prompt asks for helper return and error behaviour and for both sides of a changed contract, as in the trial.
   AC5. The run record shows the limits really used.
   AC6. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers. Duration and tokens are the point to watch here.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:18:09.505003004Z
-modified_at: 2026-12-11T01:18:09.505003004Z
+modified_at: 2026-12-11T01:20:19.244862230Z
 req_type: Story
 tags:
 - area:review-engine
@@ -28,6 +28,15 @@ history:
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262af-d12c-7b81-973d-02093e809653
+  author: joe
+  timestamp: 2026-12-11T01:20:19.244858256Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
