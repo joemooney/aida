@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-11T05:45:28.845605099Z
+modified_at: 2026-12-11T05:47:23.976826041Z
 req_type: Task
 tags:
 - decomposed
@@ -152,6 +152,13 @@ comments:
   created_at: 2026-12-11T05:45:28.845601252Z
   modified_at: 2026-12-11T05:45:28.845601252Z
   session_id: 01a26362aabc
+- id: 01a263a4-569a-7ce1-9b8c-a022c5df2651
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 23:08 MST) on PR 5728 at 96e4a3f1e8b: approved, lands. Accepted for now: a session claim is never refreshed and counts as stale after 30 minutes, and most lanes run longer, so a live remote lane soon drops into the hidden count and its spec shows as orphaned again. That limits the use of this feature, so it gets its own follow-up spec (product files it): the wording first, ''no sign of life for N min'' and not ''orphaned''; whether session claims get refreshed is a liveness change that needs a sketch. The test for the JSON key and the paragraph in docs/cli/06 go into the same follow-up.'
+  created_at: 2026-12-11T05:47:23.976826041Z
+  modified_at: 2026-12-11T05:47:23.976826041Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
   author: joe
