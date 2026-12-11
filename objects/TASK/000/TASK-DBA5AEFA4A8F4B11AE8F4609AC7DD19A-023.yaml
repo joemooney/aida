@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:56:17.747509901Z
-modified_at: 2026-12-11T07:48:05.262334581Z
+modified_at: 2026-12-11T07:48:17.776961018Z
 req_type: Task
 tags:
 - from-advisor:BUG-2925
@@ -53,6 +53,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4383-launch-context-env` at head `73a6d46d3c4b46193bc452d4599f3a6e1a7532a7`.'
   created_at: 2026-12-11T07:47:39.874867280Z
   modified_at: 2026-12-11T07:47:39.874867280Z
+  session_id: 01a263ddeab3
+- id: 01a26413-04f0-71d0-8111-813ae0669bce
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4383-launch-context-env` at head `unavailable`.'
+  created_at: 2026-12-11T07:48:17.776955317Z
+  modified_at: 2026-12-11T07:48:17.776955317Z
   session_id: 01a263ddeab3
 history:
 - id: 01a2629d-0701-7813-8621-02e0cb3f0935
