@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-11T19:36:19.655993151Z
+modified_at: 2026-12-11T20:44:25.600094190Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -272,6 +272,19 @@ comments:
   modified_at: 2026-12-11T01:40:20.365592917Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a266d9-9680-7cc0-931d-dce14eecfff2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b88ca15ebd70 (git diff origin/main...HEAD).
+    Acceptance evidence: [behavioral-test] 4 unit tests in launch/credential_posture.rs (parser; full role x vehicle x mode table against a literal expected value; unknown role/vehicle/mode error give the strictest result; exact-name allow list). All four brief MUST-FAILs turned red and were restored exactly. [manual-inspection] scope: no launch wiring, enforcement off, env_policy set unchanged (COMMON and vendor keys moved verbatim).
+    Probe findings fixed: (1) an unknown role or vehicle under ambient first returned an empty posture; it now gives the strictest. (2) the vendor-literal ratchet forbade LaunchVendor outside vendors/, so lane_env_allowed takes Option<&VendorProfile> with VendorProfile::own_keys().
+    Fail-open check: mode Err and None never resolve to ambient (tested). Warn never fills enforce (tested).
+    Residual risks: the raw diff is over the 300-line cap only because the profile.rs lists moved and re-indented (-w: +337/-22); scoped lanes get no DISPLAY keys; the remainders named in the module (XDG_RUNTIME_DIR, CARGO_HOME, proxies, npmrc, docker) are for the wiring slice.
+  created_at: 2026-12-11T20:44:25.600094190Z
+  modified_at: 2026-12-11T20:44:25.600094190Z
+  session_id: 01a2669a7da2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
