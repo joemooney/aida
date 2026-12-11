@@ -8,11 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444Z
-modified_at: 2026-12-11T18:20:39.505182210Z
+modified_at: 2026-12-11T18:55:36.100609778Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:6cacea76
+- deferred-comment:finding-hash:956b1a4d
 - deferred-comment:finding-hash:d68e747c
+- deferred-comment:finding-hash:e5487851
 - deferred-comment:finding-hash:ea972278
 - review-adoption
 relationships:
@@ -501,6 +503,30 @@ comments:
   modified_at: 2026-12-11T17:01:15.090038202Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26675-f420-78a3-8e3c-e794a52b717e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5487851
+
+    from-review:PR-5788
+    Reviewed sha: 2d6b5c04eece547f4e0921d29c0d66355f6e9183
+
+    Residual-risk note not updated as the round-2 advisor ruling asked (text-only item): it should name the line-split `path`, multi-line `cfg_attr(..., path = ...)` and renamed-include (`use std::include as inc; inc!(..)`) spellings that escape the line-by-line SOURCE_MOUNT search. The PR body still lists only macro-built mounts, and no code comment in landing_lane.rs names them. No behavior impact: decide() has no callers and [landing.lanes] stays review-all. Follow-up: update the PR body or the SOURCE_MOUNT doc comment before F7 (the wider pattern is already a deferred finding, hash 6cacea76).
+  created_at: 2026-12-11T18:55:35.968985025Z
+  modified_at: 2026-12-11T18:55:35.968985025Z
+  session_id: 01a26674523d
+- id: 01a26675-f4a4-78a0-9396-11162875e0de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:956b1a4d
+
+    from-review:PR-5788
+    Reviewed sha: 2d6b5c04eece547f4e0921d29c0d66355f6e9183
+
+    PR body evidence section is stale: it reports evidence at 4c78ea17c5b and its `git log` shows one commit, but the reviewed head 2d6b5c04eece adds the round-2 commit (stderr-aware exit-1 handling plus landing_lane_failed_mount_search_is_slow). Follow-up: refresh the body's evidence and must-fail notes for the current head.
+  created_at: 2026-12-11T18:55:36.100606257Z
+  modified_at: 2026-12-11T18:55:36.100606257Z
+  session_id: 01a26674523d
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
