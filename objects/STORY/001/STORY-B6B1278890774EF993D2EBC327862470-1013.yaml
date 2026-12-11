@@ -16,13 +16,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T17:18:30.130054461Z
+modified_at: 2026-12-11T17:33:36.855876643Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:114cf674
 - deferred-comment:finding-hash:20c83fd5
+- deferred-comment:finding-hash:38ad6784
+- deferred-comment:finding-hash:48d1d117
 - deferred-comment:finding-hash:820fb32e
+- deferred-comment:finding-hash:966badaf
+- deferred-comment:finding-hash:b57d2b1d
 - deferred-comment:finding-hash:cded1cc4
+- deferred-comment:finding-hash:d4a8bfe3
 - deferred-comment:finding-hash:d9cd3721
 - deferred-comment:finding-hash:dadf0b38
 comments:
@@ -158,6 +163,66 @@ comments:
   modified_at: 2026-12-11T17:18:30.130054461Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2662a-e0b3-7b31-9107-e3e79d4536aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:966badaf
+
+    from-review:STORY-3861
+    Reviewed sha: 6efb2bbbe129bb38ee361b4f355295d69db99630
+
+    Claimed criterion 'An unknown profile name is refused before any model is called' (product scope point 3; the PR body extends it to both sources, 'even when overridden') is not met for the base source. resolve_review_profile (aida-cli-lib/src/review_prepare.rs:395-417) validates only the winning value. Input: review_profile = "turbo" committed at the base, run with --profile fast. Expected: refusal before any agent starts. Observed from source: the base value is never looked at and the review runs as fast. Also, --profile "" is filtered out after `.or(...)`, so it skips a base review_profile = "thorough" and resolves to balanced instead of refusing. Validate both sources, and refuse an empty --profile.
+  created_at: 2026-12-11T17:33:35.795770185Z
+  modified_at: 2026-12-11T17:33:35.795770185Z
+  session_id: 01a26628e000
+- id: 01a2662a-e1bd-7de0-96e4-c10505081b20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4a8bfe3
+
+    from-review:STORY-3861
+    Reviewed sha: 6efb2bbbe129bb38ee361b4f355295d69db99630
+
+    The wiring of the committed base profile is still untested, although the PR body says it is covered. In story3861_profiles_precedence_unknown_refusal_and_trusted_base, base_cfg (review_profile = thorough) is only resolved with Some("fast"), and the end-to-end case only shows that an untracked worktree file is ignored. Deleting `.or(rules.review_profile.as_deref())` (review_prepare.rs:401) leaves the test green. No test passes a profile effort to resolve_challenger_with_profile or challenger_call_with_profile. Add: resolve_review_profile(None, false, &base_cfg) gives thorough/xhigh, and one Challenger row each for 'profile effort applied' and 'challenger_effort overrides it'.
+  created_at: 2026-12-11T17:33:36.061055627Z
+  modified_at: 2026-12-11T17:33:36.061055627Z
+  session_id: 01a26628e000
+- id: 01a2662a-e2a3-7ed1-a54a-e7e8c4e6301f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48d1d117
+
+    from-review:STORY-3861
+    Reviewed sha: 6efb2bbbe129bb38ee361b4f355295d69db99630
+
+    run_provenance.profile.effort (ResolvedReviewProfile, review_prepare.rs) still holds the profile's nominal effort with no comment saying so, while the struct's other fields are effective values. With base default_effort = high and --profile fast it records medium although the Finder ran at high. The effort really used is in run_provenance.finder.effort and adversarial.challenger_effort. The PR body says the field is named default_effort; at this head it is `effort`. Rename or document it.
+  created_at: 2026-12-11T17:33:36.291289772Z
+  modified_at: 2026-12-11T17:33:36.291289772Z
+  session_id: 01a26628e000
+- id: 01a2662a-e3a0-7df0-917d-8f818c349ba0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38ad6784
+
+    from-review:STORY-3861
+    Reviewed sha: 6efb2bbbe129bb38ee361b4f355295d69db99630
+
+    docs/review-process.md 'Reasoning effort' (lines 323-336) is unchanged although the PR body says it is updated. It gives the Finder and Challenger order without review_profile, and neither review_profile nor the new --profile flag is described anywhere in docs/. The doc comments on resolve_for_run and resolve_challenger in aida-cli-lib/src/launch/review_tuning.rs still state the old order. Name the three profiles and their efforts, their place in the order, and that an explicit default_effort beats --profile.
+  created_at: 2026-12-11T17:33:36.544514285Z
+  modified_at: 2026-12-11T17:33:36.544514285Z
+  session_id: 01a26628e000
+- id: 01a2662a-e4d7-7631-ac5d-75d3762c6d7b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b57d2b1d
+
+    from-review:STORY-3861
+    Reviewed sha: 6efb2bbbe129bb38ee361b4f355295d69db99630
+
+    resolve_challenger (review_tuning.rs) and challenger_call (review_challenger.rs) are called only from tests, so the resolve_challenger import at review_challenger.rs:10 is unused in a non-test build. The advisor ruled this optional. Mark the wrappers #[cfg(test)], or drop them and pass None in the tests.
+  created_at: 2026-12-11T17:33:36.855872410Z
+  modified_at: 2026-12-11T17:33:36.855872410Z
+  session_id: 01a26628e000
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
   author: joe
