@@ -20,12 +20,12 @@ description: |
 
   ## Workaround in use
   Every `queue rework` carries an explicit `--ruling` naming the binding brief.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T12:32:43.049875566Z
+modified_at: 2026-12-11T12:39:52.358418012Z
 req_type: Bug
 tags:
 - lanes
@@ -81,6 +81,12 @@ comments:
   modified_at: 2026-12-11T12:32:43.049875566Z
   session_id: 01a264e0db9e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2651d-f726-79b0-919e-10d03f6651c4
+  author: aida-publication-done
+  content: Implementer push 7a487df791bf declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T12:39:52.358416612Z
+  modified_at: 2026-12-11T12:39:52.358416612Z
+  session_id: 01a264e0db9e
 history:
 - id: 01a26201-2036-71e2-bcfd-c1fb338b1278
   author: joe
@@ -98,6 +104,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2651d-f726-79b0-919e-10c0a72869ac
+  author: aida-publication-done
+  timestamp: 2026-12-11T12:39:52.358415137Z
+  session_id: 01a264e0db9e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
