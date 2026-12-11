@@ -1,5 +1,6 @@
 id: 01a26653-3deb-7841-8e0c-7d754d41f99f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1045
+agreed_id: STORY-4009
 title: 'Review PR-5797: [AI:claude] chore(integration): a base branch that only origin has gives the session its own branch, and a cut-short throughput-guard mail names what it skipped [promotion 159] (TASK-4'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-159`.
@@ -46,6 +47,12 @@ history:
   author: joe
   timestamp: 2026-12-11T18:18:14.665394487Z
   session_id: 01a26601-c44e-7a83-8c03-1c931e0feaed
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26679-fbc6-75c0-bfbe-e63f6f3a2b67
+  author: joe
+  timestamp: 2026-12-11T19:00:00.070573375Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
