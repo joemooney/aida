@@ -4255,3 +4255,25 @@ fn bug_2844_destroy_refuses_primary_before_probing() {
     destroy(&fx.main, &absent, mode, None).unwrap();
     assert_primary_survives(&made.path);
 }
+
+/// An ended lane's clean, published clone with an empty `.git/worktrees` goes.
+// trace:BUG-2844 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2844_bwrap_destroy_removes_clone_with_empty_worktrees() {
+    if !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let clone = seat(&fx, "empty-worktrees", "c0ffee002844");
+    seat_commit(&clone, "published.txt");
+    seat_git(&clone, &["push", "-q", "origin", "feat"]);
+    std::fs::create_dir(clone.join(".git/worktrees")).unwrap();
+    let removed = destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap();
+    assert!(
+        matches!(removed, Destroyed::Removed { salvage: None }),
+        "{removed:?}"
+    );
+    assert!(!clone.exists());
+}
