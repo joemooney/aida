@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-11T05:09:04.604007416Z
+modified_at: 2026-12-11T05:19:01.241749353Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -552,6 +552,13 @@ comments:
   content: 'COVERAGE CHECK (product, 2026-12-10, against core main 098baea610f; not a lane instruction): stays OPEN for now. AC1 and AC2 are in the separate Review Workbench. AC3 and AC4, the AI rebuttal check and its record in SARIF, are NOT: the code from #5704 (core main) and #5716 (open) has no counterpart there. It is rejected here once that code is in the Workbench or Joe drops it.'
   created_at: 2026-12-11T05:09:04.604007416Z
   modified_at: 2026-12-11T05:09:04.604007416Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2638a-5b3c-7122-af66-c1caa83864f1
+  author: joe
+  content: The removal of the UI from core is TASK-HOME-2177. It deletes nothing of the AI rebuttal before that is in the separate Workbench or Joe gives it up.
+  created_at: 2026-12-11T05:19:01.241749353Z
+  modified_at: 2026-12-11T05:19:01.241749353Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
 history:
