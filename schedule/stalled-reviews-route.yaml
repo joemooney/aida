@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-10T23:49:11.962810038Z
+last_run: 2026-12-11T00:16:42.944906974Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-note: supervised train job 01a26259 is running for 5684 5660 5686 5688 5691
-due_since: 2026-12-11T00:07:41.554521468Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-11T00:01:58.941126046Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: approved PRs are on train 5693 or queued in job 01a26273; 5696 has a reviewer
