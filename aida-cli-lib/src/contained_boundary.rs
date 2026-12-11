@@ -24,6 +24,7 @@
 //! worktree, pool or named), never from a requested path the warm pool may have
 //! replaced. trace:BUG-1928 | ai:claude
 
+use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
 use std::path::{Component, Path, PathBuf};
 
 /// The built-in Claude Code tools that write files. All use the Read/Edit path
@@ -119,13 +120,21 @@ pub(crate) fn path_deny_rules(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// BUG-2911: the host-run Claude Code config under each write root, by fixed
-/// path only (hook commands are not read): `.claude/settings.json`,
-/// `.claude/settings.local.json`, every existing `.claude/settings*.json`,
-/// `.claude/hooks` and `.mcp.json`, plus the canonical target of each that
-/// exists. A path that cannot be expressed as a rule or resolved, a fixed
-/// name of the wrong kind, or more than 64 discovered files refuses the
-/// launch; no grant is ever changed instead.
+/// The largest settings file whose hooks the launcher reads; a bigger one
+/// refuses the launch before its contents are buffered.
+// trace:BUG-2911 | ai:claude
+pub(crate) const HOOK_SETTINGS_MAX_READ: u64 = 1024 * 1024;
+
+/// BUG-2911: the host-run Claude Code config under each write root:
+/// `.claude/settings.json`, `.claude/settings.local.json`, every existing
+/// `.claude/settings*.json`, `.claude/hooks`, `.mcp.json`, and the script each
+/// hook command in the two read settings files runs ([`hook_command_script`]),
+/// plus the canonical target of each that exists. A path that cannot be
+/// expressed as a rule or resolved, a fixed name of the wrong kind, a hook
+/// command outside the grammar, a hook entry with `args` or a `shell` other
+/// than `bash`, or more than 64 discovered files refuses the launch; no grant
+/// is ever changed instead. A settings file whose hooks are read must be a
+/// regular file of at most [`HOOK_SETTINGS_MAX_READ`] bytes.
 // trace:BUG-2911 | ai:claude
 pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Result<Vec<PathBuf>> {
     let refused = |p: &Path, e: std::io::Error| {
@@ -185,7 +194,74 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
                 }
             }
         }
+        // Slice 2: the script each accepted hook command runs, in its canonical
+        // spelling (and its alias when expressible). trace:BUG-2911 | ai:claude
+        for file in ["settings.json", "settings.local.json"].map(|n| dir.join(n)) {
+            let Some(target) = real(&file)? else {
+                continue;
+            };
+            let shown = file.display();
+            // One no-follow, nonblocking open of the canonical target: the
+            // regular-file and size checks apply to the handle that is read.
+            // trace:BUG-2911 | ai:claude
+            let text = read_regular_file_result_with_limit(&target, HOOK_SETTINGS_MAX_READ)
+                .map_err(|e| {
+                    anyhow::anyhow!(
+                        "contained launch refused: cannot read {shown} as a regular \
+                         file of at most 1 MiB ({e})"
+                    )
+                })?;
+            let settings: HookSettings = serde_json::from_str(&text)
+                .map_err(|e| anyhow::anyhow!("contained launch refused: {shown}: {e}"))?;
+            for hook in settings.hooks.into_values().flatten().flat_map(|m| m.hooks) {
+                // The grammar reads `command` as a whole bash command line;
+                // either field changes what runs. trace:BUG-2911 | ai:claude
+                anyhow::ensure!(
+                    hook.args.is_none() && hook.shell.as_ref().is_none_or(|s| s == "bash"),
+                    "contained launch refused: hook entry with `args` or a `shell` other \
+                     than bash in {shown}: {}",
+                    hook.command.as_deref().unwrap_or_default()
+                );
+                let Some(command) = hook.command else {
+                    continue;
+                };
+                let script = hook_command_script(&command, root, write_roots).map_err(|why| {
+                    anyhow::anyhow!(
+                        "contained launch refused: hook command outside the accepted \
+                         grammar in {shown}: {command}: {why}"
+                    )
+                })?;
+                let Some((script, args)) = script else {
+                    continue;
+                };
+                let why = format!("hook command in {shown} runs a directory: {command}");
+                anyhow::ensure!(!script.is_dir(), "contained launch refused: {why}");
+                let target = real(&script)?;
+                let inside = |p: &PathBuf| write_roots.iter().any(|r| p.starts_with(r));
+                // What the program resolves to decides: an interpreter, or a
+                // program outside every root given arguments, refuses.
+                // trace:BUG-2911 | ai:claude
+                let resolved = target.as_ref().unwrap_or(&script);
+                let name = resolved.file_name().unwrap_or_default().to_string_lossy();
+                anyhow::ensure!(
+                    !interpreter_name(&name) && (!args || inside(resolved)),
+                    "contained launch refused: hook command outside the accepted grammar \
+                     in {shown}: {command}: it runs {} as an interpreter or with \
+                     arguments outside every write root",
+                    resolved.display()
+                );
+                if inside(&script) || target.as_ref().is_some_and(inside) {
+                    // The alias only when expressible, unless it is all there is.
+                    if target.is_none() || root_rule_path(&script).is_some() {
+                        denied.push(script);
+                    }
+                    denied.extend(target);
+                }
+            }
+        }
     }
+    let mut seen = std::collections::HashSet::new();
+    denied.retain(|p| seen.insert(p.clone()));
     if let Some(p) = denied.iter().find(|p| root_rule_path(p).is_none()) {
         anyhow::bail!(
             "contained launch refused: cannot express a deny rule for {} (a glob, \
@@ -201,6 +277,129 @@ pub(crate) fn claude_config_deny_paths(write_roots: &[PathBuf]) -> anyhow::Resul
          ({discovered}, limit 64; {bytes} bytes of rules, limit 65536)"
     );
     Ok(denied)
+}
+
+/// The hook shape Claude Code reads from a settings file; any other shape
+/// refuses the launch. trace:BUG-2911 | ai:claude
+#[derive(serde::Deserialize)]
+struct HookSettings {
+    #[serde(default)]
+    hooks: std::collections::BTreeMap<String, Vec<HookMatcher>>,
+}
+#[derive(serde::Deserialize)]
+struct HookMatcher {
+    #[serde(default)]
+    hooks: Vec<HookEntry>,
+}
+#[derive(serde::Deserialize)]
+struct HookEntry {
+    command: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    args: Option<serde_json::Value>,
+    #[serde(default, deserialize_with = "present")]
+    shell: Option<serde_json::Value>,
+}
+
+/// A key that is present is `Some`, whatever its value (`null` and `[]` too).
+/// trace:BUG-2911 | ai:claude
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<serde_json::Value>, D::Error> {
+    serde::Deserialize::deserialize(d).map(Some)
+}
+
+/// The script a hook command runs under the closed grammar, `Ok(None)` for the
+/// bare `aida` program (resolved through the host's PATH), or why the command
+/// is outside it. Accepted: `<rooted script> [args]` and `bash|sh|python3
+/// <rooted script> [args]`, where a rooted path starts with `/` or with
+/// `$CLAUDE_PROJECT_DIR` (substituted by `project_dir`, quoted or not, only at
+/// the start of a word), and every argument is a literal without `/`. A rooted
+/// script named like an interpreter ([`interpreter_name`]) refuses, and so does
+/// one given arguments whose literal path is outside every one of `write_roots`
+/// (or goes through `..`): it would run a working-directory-relative file. All
+/// roots count, because a symlinked worktree is a write root under both its
+/// spellings. The flag says whether arguments follow; the caller checks what
+/// the script resolves to. trace:BUG-2911 | ai:claude
+pub(crate) fn hook_command_script(
+    command: &str,
+    project_dir: &Path,
+    write_roots: &[PathBuf],
+) -> Result<Option<(PathBuf, bool)>, String> {
+    let project_dir = project_dir
+        .to_str()
+        .ok_or("the project directory is not UTF-8")?;
+    let (mut words, mut word, mut quote, mut open) = (Vec::new(), String::new(), None, false);
+    let mut rest = command;
+    while let Some(ch) = rest.chars().next() {
+        let ident = |c: char| c == '_' || c.is_ascii_alphanumeric();
+        let placeholder = ["${CLAUDE_PROJECT_DIR}", "$CLAUDE_PROJECT_DIR"]
+            .into_iter()
+            .find(|p| rest.starts_with(p) && !rest[p.len()..].starts_with(ident));
+        if let (Some(p), true, false) = (placeholder, word.is_empty(), quote == Some('\'')) {
+            (word, open, rest) = (project_dir.to_string(), true, &rest[p.len()..]);
+            continue;
+        }
+        rest = &rest[ch.len_utf8()..];
+        match (quote, ch) {
+            (Some(q), c) if c == q => quote = None,
+            (None, '"' | '\'') => (quote, open) = (Some(ch), true),
+            (None, ' ' | '\t') => {
+                words.extend(open.then(|| std::mem::take(&mut word)));
+                open = false;
+            }
+            (_, c) if c.is_control() || "$`\\;|&<>(){}*?[".contains(c) => {
+                return Err(format!("`{}` is not accepted", c.escape_default()));
+            }
+            (_, c) => {
+                word.push(c);
+                open = true;
+            }
+        }
+    }
+    if quote.is_some() {
+        return Err("an unclosed quote".into());
+    }
+    words.extend(open.then_some(word));
+    let first = words.first().ok_or("an empty command")?.as_str();
+    if first.contains('=') || words.iter().any(|w| w.starts_with('~')) {
+        return Err("an environment assignment or a home-directory word".into());
+    }
+    let at = usize::from(["bash", "sh", "python3"].contains(&first));
+    let args = if first == "aida" { 1 } else { at + 1 };
+    if words.iter().skip(args).any(|w| w.contains('/')) {
+        return Err("an argument containing /".into());
+    }
+    if first == "aida" {
+        return Ok(None);
+    }
+    match words.get(at) {
+        Some(script) if script.starts_with('/') => {
+            // trace:BUG-2911 | ai:claude
+            let (script, args) = (PathBuf::from(script), words.len() > at + 1);
+            let name = script.file_name().unwrap_or_default().to_string_lossy();
+            if interpreter_name(&name) {
+                return Err(format!("the interpreter `{name}` as a rooted program"));
+            }
+            let up = script
+                .components()
+                .any(|c| c == std::path::Component::ParentDir);
+            if args && (up || !write_roots.iter().any(|r| script.starts_with(r))) {
+                return Err("arguments to a program outside every write root".into());
+            }
+            Ok(Some((script, args)))
+        }
+        Some(w) if w.starts_with('-') => Err("an interpreter option".into()),
+        Some(_) => Err("a script not rooted at $CLAUDE_PROJECT_DIR or /".into()),
+        None => Err("an interpreter without a script".into()),
+    }
+}
+
+/// A program name that runs code from its arguments, stdin or environment
+/// (`python3.12` counts as `python`). trace:BUG-2911 | ai:claude
+fn interpreter_name(name: &str) -> bool {
+    let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    let names = [
+        "bash", "sh", "dash", "zsh", "python", "env", "node", "perl", "ruby",
+    ];
+    names.contains(&base)
 }
 
 /// BUG-1929: the main checkout's AIDA store and cache, which a contained
