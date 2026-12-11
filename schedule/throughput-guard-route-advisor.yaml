@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T15:25:35.763867095Z
+last_run: 2026-12-11T15:55:36.006519011Z
 last_by:
   seat: advisor
   session: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 715 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5767 is approved at 314d8a60 and has not landed for 55 min (approved at 314d8a60b68a) -> land #5767 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5778 at d0c12c6d has had no verdict and no reviewer for 77 min -> launch a reviewer for #5778 at d0c12c6d; [STUCK-REVIEW] #5780 at 84f1f31c has had no verdict and no reviewer for 70 min -> launch a reviewer for #5780 at 84f1f31c'
-due_since: 2026-12-11T15:44:50.138029608Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T15:44:50Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 715 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5767 is approved at 314d8a60 and has not landed for 55 min (approved at 314d8a60b68a) -> land #5767 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5778 at d0c12c6d has had no verdict and no reviewer for 77 min -> launch a reviewer for #5778 at d0c12c6d; [STUCK-REVIEW] #5780 at 84f1f31c has had no verdict and no reviewer for 70 min -> launch a reviewer for #5780 at 84f1f31c'
