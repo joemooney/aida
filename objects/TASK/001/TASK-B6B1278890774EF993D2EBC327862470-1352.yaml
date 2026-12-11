@@ -9,12 +9,12 @@ description: |
   - AC1: The launcher / lane ship declaration accepts a multi-ID completing trailer `(ID-A ID-B ...)` when every listed spec is approved and assigned to that lane's PR, and refuses unknown or unassigned IDs with a clear message.
   - AC2: Test: a folded lane publishes a PR whose title carries all listed IDs, and landing completes all of them.
   Until this lands: ONE spec per lane (related specs as Refs only).
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T12:37:04.836745815Z
+modified_at: 2026-12-11T12:42:58.177516489Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1143,6 +1143,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26520-d982-7f43-b280-a4868c9acb54
+  author: joe
+  timestamp: 2026-12-11T12:43:01.378255132Z
+  session_id: 01a26514-19da-7a91-998b-16248ed8d69f
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
