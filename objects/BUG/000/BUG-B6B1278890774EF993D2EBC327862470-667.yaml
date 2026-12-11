@@ -8,12 +8,12 @@ description: |
   AC1. Every entry in the file names a test that exists under that crate or test target. Moved tests get their new key with the same limit; entries for deleted tests are removed.
   AC2. A check that CI already runs fails when an entry names no existing test, and prints the entry.
   No limit is raised.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T11:10:47.949185935Z
+modified_at: 2026-12-11T12:25:33.011869Z
 req_type: Bug
 tags:
 - ci
@@ -36,6 +36,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26510-da53-7e61-9a44-9a3493d02c5e
+  author: aida-session-start
+  timestamp: 2026-12-11T12:25:33.011866792Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: aebea4b09057433be912db15720839847dd306b4
   branch: main
