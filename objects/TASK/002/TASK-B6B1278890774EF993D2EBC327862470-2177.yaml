@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:16:44.159099349Z
-modified_at: 2026-12-11T05:21:44.265013231Z
+modified_at: 2026-12-11T06:51:57.051007059Z
 req_type: Task
 comments:
 - id: 01a2638a-05bf-7e12-937c-b2bdca5f6009
@@ -69,6 +69,13 @@ comments:
   created_at: 2026-12-11T05:21:44.265013231Z
   modified_at: 2026-12-11T05:21:44.265013231Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263df-6ff6-7851-9f50-0187a907c095
+  author: joe
+  content: 'JOE''S DECISION (2026-12-10 23:50 MST, in the product seat): Joe is the only user today. Getting the review UI out of core is a win; proceed, if the separate program has everything. So precondition 2 of the ruling of 22:30 is answered: no public install address is needed first, and the message of the stub names only `aida review workbench`. Precondition 1 stays open: the AI rebuttal (PR 5704, PR 5716) is not in the separate program at its version 0.19.1 (product searched it at 23:55: no trace of it). Precondition 3 is unchanged.'
+  created_at: 2026-12-11T06:51:57.051007059Z
+  modified_at: 2026-12-11T06:51:57.051007059Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2638a-1bfc-7531-9a2a-3aea8e162f6e
