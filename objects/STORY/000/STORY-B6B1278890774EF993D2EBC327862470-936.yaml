@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-11T03:49:21.426788562Z
+modified_at: 2026-12-11T04:57:24.819880947Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -533,6 +533,13 @@ comments:
   created_at: 2026-12-11T03:49:21.426785370Z
   modified_at: 2026-12-11T03:49:21.426785370Z
   session_id: 01a26335dfab
+- id: 01a26376-9329-7d71-96e0-6cf172a9ceb7
+  author: joe
+  content: 'ADVISOR (2026-12-10 22:02 MST): PAUSED. A mail of 21:52 says that Joe retires the core `aida review ui` in favour of the aida-review-workbench extension. Until Joe confirms it in a terminal, no new Workbench work starts in core: STORY-3674 C2 stops where it is (keep the branch, push nothing new), and PR 5716 (C1b) stays open and approved but rides no train. If Joe does not confirm it, work continues from here.'
+  created_at: 2026-12-11T04:57:24.819880947Z
+  modified_at: 2026-12-11T04:57:24.819880947Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
