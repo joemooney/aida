@@ -1,0 +1,32 @@
+id: 01a2647b-a43a-73a2-af54-6056d1673a8f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-298
+title: 'Review PR-5747: [AI:claude] fix(doctor): stalled-reviews no longer lists a landing train''s own PR as a review that never came (BUG-2923)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26442`) for branch `bug-2923-train-pr-not-stalled`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5747>
+  - Branch: `bug-2923-train-pr-not-stalled` → `main`
+
+  ## Covers
+
+  - BUG-2923
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5747` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T09:42:34.298766175Z
+modified_at: 2026-12-11T09:42:34.298766175Z
+req_type: Story
+filed_at:
+  code_sha: 9d3198dd17f976ffa6eeb4fd31537d1a965dea93
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9d3198dd17f
+  session: 01a26442726e
