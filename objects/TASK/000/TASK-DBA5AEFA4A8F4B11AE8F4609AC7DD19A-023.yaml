@@ -1,0 +1,25 @@
+id: 01a26299-d253-7f91-b13b-5e6eaf45a9b9
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-023
+title: launch_context_limits_interactive_native_guidance_to_implementers races other tests on AIDA_HOME
+description: 'Seen once on 2026-12-10 while testing BUG-2925 (local lane run). The test in agent_launch.rs, task_1806_launch_mandate_tests, holds no env guard and compares two renders of the launch context. rendered_launch_context_carries_the_active_mandate sets AIDA_HOME process-wide and starts a mandate there at the same time, so one render shows a ''## Mandate'' section and the other does not. Not caused by BUG-2925: the test and the AIDA_HOME guard are both older. Suggested correction: let the test hold an EnvVarsGuard with its own AIDA_HOME.'
+status: Draft
+priority: Medium
+owner: dirtlab
+feature: Uncategorized
+created_at: 2026-12-11T00:56:17.747509901Z
+modified_at: 2026-12-11T00:56:17.747509901Z
+req_type: Task
+tags:
+- from-advisor:BUG-2925
+- kind:observation
+- linked:BUG-2925
+- severity:minor
+filed_at:
+  code_sha: 0573af7ffb49020a101818c4bc90b2df11bd5a86
+  branch: bug-2925-fixture-identity
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d3fafb78acb
+  vendor: claude
+  session: 01a2626ce614
+  harness_version: 2.1.337 (Claude Code)
