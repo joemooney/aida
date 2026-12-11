@@ -1,5 +1,6 @@
 id: 01a2651f-3995-7ba1-90de-f999aca1ed26
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-308
+agreed_id: STORY-3987
 title: 'Review PR-5763: [AI:claude] fix(queue): a brief file given to a lane leads its prompt and older comments become background (BUG-2918)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a264e0`) for branch `bug-2918-brief-leads`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T12:41:27.789260591Z
   session_id: 01a264e0db9e
+  changes: []
+- id: 01a26522-53a4-7391-aa29-11ba803bf585
+  author: joe
+  timestamp: 2026-12-11T12:44:38.181005709Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 221451c8fbec8c785ecaac86205555568c572a50

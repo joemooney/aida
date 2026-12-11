@@ -1,5 +1,6 @@
 id: 01a2651a-5814-72e1-a2af-e6a13e920f35
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-307
+agreed_id: STORY-3988
 title: 'Review PR-5762: [AI:claude] fix(train): a short GitHub outage no longer ends the CI wait of a landing train (BUG-2939)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a264dc`) for branch `bug-2939-ci-wait-outage`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T12:36:05.580687337Z
   session_id: 01a264dc18f6
+  changes: []
+- id: 01a26522-551f-7580-afc1-be088bcdb4c5
+  author: joe
+  timestamp: 2026-12-11T12:44:38.559505739Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 221451c8fbec8c785ecaac86205555568c572a50
