@@ -1,5 +1,6 @@
 id: 01a26538-2bf1-7e41-946f-7c21a1c3c3b2
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1041
+agreed_id: STORY-3990
 title: 'Review PR-5765: [AI:claude] chore(integration): a short GitHub outage no longer ends a train''s CI wait, every test time budget entry names a real test [promotion 154] (TASK-4295 BUG-2939 BUG-2940)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-154`.
@@ -75,6 +76,12 @@ history:
   author: joe
   timestamp: 2026-12-11T13:09:26.825979193Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26548-155e-75d0-a389-91358cca9bd8
+  author: joe
+  timestamp: 2026-12-11T13:25:52.606114664Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
