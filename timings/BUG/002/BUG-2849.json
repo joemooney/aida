@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2849",
+  "publishes": [
+    {
+      "at": "2026-12-11T00:29:55.210240388Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T08:40:30.166170872Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5238,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b775d05544a57df7eb95890ab5baa7e88c8ba33c"
+      }
+    },
+    {
+      "ts": "2026-12-06T08:41:44.513218318Z",
+      "spec": "BUG-2849",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 REQUEST CHANGES for BUG-2849 (completing spec). Reviewed the entire four-file landed diff, byte-checked against supplied evidence. Protected base 1c1801055ba163513e805907c340b57ba2bbda60; landed tree 3dd204bbb0d2438dd29ea754821a7e3a26267682; attested PR head b775d05544a57df7eb95890ab5baa7e88c8ba33c. The PR is one commit behind main. That commit changes review tooling; no finding depends on code changed by that commit. Findings are attributed using the merge-base diff. Previous reviewed head: unknown (round 1).\n\nBUG-2849 AC1 — unverified. “Mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense.” The ordinary writable-counter happy path is covered by the inline recovery test. Successful dispensing can still leave a stale or absent mirror on I/O failures, supported separate Git directories and counter-read-only allocation.\nBUG-2849 AC2 — unverified. “Aida node recover (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower).” The unit tests cover per-type object-stem maxima and the CLI source routes acquire to bootstrap. Recovery misses metadata IDs and can accept an incomplete store inventory or an unconfirmed mirror.\nBUG-2849 AC3 — verified by source inspection of bug_2849_recovers_the_same_node_above_every_issued_id and the author-reported result of cargo test --profile agent -p aida-core --lib -- work_binding (21 passed). The test deletes the counter with the binding retained and again with the binding removed. The next IDs are 004 and 005 after issuing 001–003. This verifies the required test scenario.\nBUG-2849 (bug protocol): the PR touches at least one test file — met. aida-core/src/work_binding.rs adds three inline #[test] cases, which protocol_gate::bug_test_item counts.\nWorksheet's additional no-mirror and foreign-mirror cases: missing mirror with both Git records absent and a valid tracked mirror have test evidence; a different node with a retained binding is tested. Malformed tracked files and unconfirmed tracking are covered by findings below.\n\nExisting exact-head CI: FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed. FULL test shards were skipped. No local tests or builds were run. Whole-checkout deletion remains dependent on preserving the mirror as disclosed by the author.",
+        "recovery_hint": "address the review findings, move BUG-2849 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T08:52:20.245304577Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T13:38:08.937962910Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T15:13:45.555785960Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5238,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "35888d937e3dfb759f2acc01f3798aff8b036950"
+      }
+    },
+    {
+      "ts": "2026-12-06T15:17:26.051575178Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5238,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "35888d937e3dfb759f2acc01f3798aff8b036950"
+      }
+    },
+    {
+      "ts": "2026-12-06T15:19:04.209029147Z",
+      "spec": "BUG-2849",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 REQUEST CHANGES for BUG-2849. Reviewed the complete landed diff at 3eecf323d878e4c6ea27aba0055a526415be81d7 against protected main eacf5def68fc13cd3795457cd72b1e01a5d20838, attributing the changes against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. Attesting original head 35888d937e3dfb759f2acc01f3798aff8b036950. ❌ FAIL — BUG-2849 AC1. Ordinary and prepared allocation publish the mirror before issuing IDs. Contained linked seats fail with the production write boundary, and fresh linked entry through a separate Git directory loses the primary mirror destination. ❌ FAIL — BUG-2849 AC2. Standard-layout tests cover retained and named recovery, including object and metadata floors. Linked separate-directory recovery cannot find the mirror, and staged deletions can hide an ID that remains in the committed store. Named adoption also lacks a verified namespace transfer. ✅ PASS — BUG-2849 AC3 test criterion. bug_2849_recovers_the_same_node_above_every_issued_id deletes the counter, recovers the same node, and asserts the next sequences in its standard-layout fixture. The test’s scope leaves the AC1 and AC2 failures open. Four findings block. Two further findings are deferred follow-ups. The findings do not depend on the overlapping base edits to git_ops.rs and scripts/store-writers.toml, which concern store publication and its inventory. GitHub FAST gates, compile and aggregate Build passed at the original head. The merge-hold status was pending. Review used source and existing evidence, including the prior lane reproduction. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move BUG-2849 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T15:25:16.552811477Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:08:40.894489260Z",
+      "spec": "BUG-2849",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "BUG-2849",
+        "branch": "origin/bug-2849-dispenser-mirror",
+        "first_seen": "2026-12-06T18:08:40.894442036+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:03:25.539819046Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:56:19.876093836Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5686,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d6032db49f2f357a56209de297419931d9394371"
+      }
+    },
+    {
+      "ts": "2026-12-11T00:26:55.959484855Z",
+      "spec": "BUG-2849",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5686
+      }
+    },
+    {
+      "ts": "2026-12-11T00:29:54.884652864Z",
+      "spec": "BUG-2849",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "50f2109a004238a15c079661c16eee79c5a9cb0e",
+        "pr": 5686,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
