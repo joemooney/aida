@@ -1,0 +1,32 @@
+id: 01a262ce-d2be-7d93-816f-af9c08451148
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-275
+title: 'Review PR-5705: [AI:claude] feat(docker): container builds take the npm registry as an argument and use the repository''s cargo settings (TASK-HOME-2175)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a262be`) for branch `task-2175-docker-build-args`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5705>
+  - Branch: `task-2175-docker-build-args` → `main`
+
+  ## Covers
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2175
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5705` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T01:54:11.262992486Z
+modified_at: 2026-12-11T01:54:11.262992486Z
+req_type: Story
+filed_at:
+  code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 46061f51302
+  session: 01a262bec8d9
