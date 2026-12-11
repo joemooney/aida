@@ -1,0 +1,18 @@
+{
+  "id": "76179df5-4d91-4882-9c85-469606602f30",
+  "thread_id": "1b614bc9-c822-4649-8108-6afcb0d6eb58",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796964735599,
+  "body": "Decision from Joe: core `aida` will no longer maintain `aida review ui`. The Review Workbench and Team Review Home Base have been extracted into a standalone `aida-review-workbench` extension repository (invoked via `aida review workbench`, distributed through `aida ext`), with its own AIDA store.\n\nRequested cleanup in core `aida`:\n1. Unqueue immediately so drains do not pick them up:\n   - STORY-3547\n   - STORY-3620\n   - STORY-3621\n2. Close/reject these 15 core `review-ui` / Workbench specs (the 7 forward-looking specs below have been copied with full descriptions into the standalone `aida-review-workbench` store; the other 8 are already implemented in the extension or superseded):\n   - Transferred to `aida-review-workbench`: STORY-3621, STORY-3561, STORY-3684, STORY-3688, STORY-3695, STORY-3697, STORY-3713\n   - Already built / superseded: SPIKE-719, STORY-3547, STORY-3557, STORY-3559, STORY-3563, STORY-3567, STORY-3620, STORY-3674\n3. Keep in core:\n   - STORY-3765 (core `aida review prepare` SARIF provenance — stays in core)\n4. Schedule a clean core removal spec to remove `aida review ui` (`review_ui.rs`, `review_workbench.html`, and web-UI-only hub code) from `aida-cli-lib` once any in-flight PRs settle, keeping `aida review prepare`, SARIF output, review gates, and external subcommand dispatch intact.\n",
+  "subject": "Retire core aida review ui: 7 specs transferred to standalone extension",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
