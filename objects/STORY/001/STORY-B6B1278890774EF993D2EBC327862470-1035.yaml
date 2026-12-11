@@ -24,6 +24,10 @@ tags:
 - architecture
 - core-boundary
 - review
+relationships:
+- rel_type: Parent
+  target_id: 01a2640b-8600-7830-a8e4-3c6a77bf6bf2
+  created_at: 2026-12-11T07:41:29.784411185Z
 comments:
 - id: 01a263e8-04db-7db2-998f-6948bfee9135
   author: joe
@@ -167,6 +171,12 @@ history:
       AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
 
       Not before the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861) have landed. First slice: AC1 only. Sketch and advisor signature before code.
+- id: 01a2640c-ef91-70a0-b924-b701d4a86f82
+  author: joe
+  timestamp: 2026-12-11T07:41:39.089059904Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
