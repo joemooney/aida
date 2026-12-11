@@ -49,6 +49,7 @@ use aida_core::mailbox_logical::{
     ReadLimit, ReadLimits, ResolvedAudience, SnapshotRecord, SourceErrorCode, SourceKind,
     SourceStatus,
 };
+use aida_core::mailbox_logical::{refused_entries, Refusal, RefusedEntry};
 use anyhow::{Context, Result};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -206,8 +207,14 @@ impl OwnMail {
         self.format_partial_note(None)
     }
 
+    /// [`Self::partial_note`] for the explicit inbox read, which also names
+    /// the files refused for owner or mode.
     // trace:BUG-2892 | ai:codex
     pub(crate) fn inbox_partial_note(&self) -> Option<String> {
+        self.inbox_note_within(&explicit_limits())
+    }
+
+    fn inbox_note_within(&self, limits: &ReadLimits) -> Option<String> {
         let only_history = self
             .truncated_history()
             .is_some_and(|s| !s.retained_inventory_incomplete);
@@ -277,7 +284,21 @@ impl OwnMail {
             }
             text
         });
-        self.format_partial_note(places.filter(|text| !text.is_empty()))
+        let mut note = self.format_partial_note(places.filter(|text| !text.is_empty()))?;
+        // trace:BUG-2921 | ai:claude
+        let basis = self.ack_basis.as_ref();
+        let found = basis.map(|(_, s)| refused_entries(s, &self.audience, limits));
+        let found = found.unwrap_or_default();
+        for entry in &found.first {
+            note.push_str(&format!("\n  {}", refused_line(entry)));
+        }
+        if found.more > 0 {
+            note.push_str(&format!("\n  and {} more", found.more));
+        }
+        if found.stopped_early {
+            note.push_str("\n  the search for refused files stopped early; some may not be named");
+        }
+        Some(note)
     }
 
     fn format_partial_note(&self, places: Option<String>) -> Option<String> {
@@ -336,6 +357,34 @@ impl OwnMail {
             parts.join(", ")
         ))
     }
+}
+
+/// The escaped path, the reason and one command. A path that does not print as
+/// it is (not UTF-8, control characters) gets no command.
+// trace:BUG-2921 | ai:claude
+fn refused_line(entry: &RefusedEntry) -> String {
+    // Collecting drops the slash that joining an empty path leaves.
+    let path: PathBuf = entry.root.join(&entry.path).components().collect();
+    let (reason, run, command) = match entry.refusal {
+        Refusal::WorldWritable => ("world-writable".into(), "run", "chmod o-w".into()),
+        Refusal::NoAccess if entry.directory => ("no access".into(), "run", "chmod u+rwx".into()),
+        Refusal::NoAccess => ("no access".into(), "run", "chmod u+rw".into()),
+        Refusal::OtherOwner { uid, own } => (
+            format!("owned by another user, uid {uid}: look at it before you trust it"),
+            "only then run",
+            format!("sudo chown {own}"),
+        ),
+    };
+    let Some(text) = path.to_str() else {
+        return format!("{path:?} ({reason})");
+    };
+    let shown = text.escape_debug();
+    let unquoted = text.replace(['\\', '\'', '"'], "");
+    if unquoted.escape_debug().to_string() != unquoted {
+        return format!("{shown} ({reason})");
+    }
+    let quoted = text.replace('\'', r"'\''");
+    format!("{shown} ({reason}); {run}: {command} -- '{quoted}'")
 }
 
 // trace:TASK-3846 | ai:codex

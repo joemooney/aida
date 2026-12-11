@@ -1154,14 +1154,16 @@ fn finish_abort(entry: &JournalEntry) -> Result<()> {
     prune_journal(entry)
 }
 
-fn restore_tree(src: &Path, dst: &Path) -> Result<()> {
+pub(crate) fn restore_tree(src: &Path, dst: &Path) -> Result<()> {
     for (name, path, meta) in sorted_entries(src)? {
         if stale_staging(&name, &path, &meta)? {
             continue;
         }
         let target = dst.join(&name);
         if meta.file_type().is_dir() {
-            std::fs::create_dir_all(&target)?;
+            // trace:BUG-2921 | ai:claude
+            let mut dirs = crate::mailbox::mail_dir_builder();
+            dirs.recursive(true).create(&target)?;
             restore_tree(&path, &target)?;
         } else if std::fs::symlink_metadata(&target).is_err() {
             match copy_verified(&path, &target)? {

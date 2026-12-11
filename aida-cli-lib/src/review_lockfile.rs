@@ -8,7 +8,7 @@ use aida_core::review_engine::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::fmt::Write;
 use std::path::Path;
@@ -434,13 +434,231 @@ pub fn collect_manifest_lockfile_checks(
     chg: &BTreeSet<String>,
     ex: Ex<'_>,
 ) -> Vec<ManifestLockfileCheck> {
-    ms.iter()
-        .filter(|m| {
-            !path_excluded(m, ex, false)
-                && Path::new(m).file_name() == Some(OsStr::new("package.json"))
+    let mut out = Vec::new();
+    for m in ms {
+        if path_excluded(m, ex, false) {
+            continue;
+        }
+        match Path::new(m).file_name().and_then(OsStr::to_str) {
+            Some("package.json") => out.push(check_npm(r, rev, m, chg, ex)),
+            Some("Cargo.toml") => out.push(check_cargo(r, rev, m, chg, ex)),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn push_dis(ds: &mut Vec<LockfileDisagreement>, tr: &mut usize, s: &str, n: &str, detail: String) {
+    if ds.len() < MAX_DISAGREEMENTS {
+        ds.push(LockfileDisagreement {
+            section: s.into(),
+            name: n.into(),
+            detail,
+        });
+    } else {
+        *tr += 1;
+    }
+}
+
+fn read_toml_tbl(
+    r: &Path,
+    rev: &str,
+    p: &str,
+    cap: usize,
+    miss: NotCheckedReason,
+) -> Result<toml::Table, NotCheckedReason> {
+    let b = match read_pinned_blob(r, rev, p, cap) {
+        BlobRead::Ok(b) => b,
+        BlobRead::Oversize => return Err(NotCheckedReason::Oversize),
+        BlobRead::Missing => return Err(miss),
+        BlobRead::Error => return Err(NotCheckedReason::ReadError),
+    };
+    let s = std::str::from_utf8(&b).map_err(|_| NotCheckedReason::Unparseable)?;
+    s.parse::<toml::Table>()
+        .map_err(|_| NotCheckedReason::Unparseable)
+}
+
+fn glob_list_matches(arr: Option<&Vec<toml::Value>>, rk: &str) -> bool {
+    arr.into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+        .any(|raw| {
+            let n = raw.trim().trim_start_matches("./").trim_end_matches('/');
+            !n.is_empty()
+                && compile_exclusions(&[n.into()])
+                    .is_ok_and(|gs| gs.iter().any(|(_, g)| g.matches(rk)))
         })
-        .map(|m| check_npm(r, rev, m, chg, ex))
-        .collect()
+}
+
+fn check_cargo_table(
+    sec: &str,
+    tbl: &toml::Table,
+    ws: Option<&toml::Table>,
+    lv: &BTreeMap<String, Vec<semver::Version>>,
+    is_target: bool,
+    ds: &mut Vec<LockfileDisagreement>,
+    tr: &mut usize,
+) {
+    for (key, val) in tbl {
+        let (mut opt, mut pkg) = (false, key.as_str());
+        let vs: Option<&str> = match val {
+            toml::Value::String(s) => Some(s.as_str()),
+            toml::Value::Table(t) => {
+                opt = t.get("optional").and_then(toml::Value::as_bool) == Some(true);
+                if let Some(p) = t.get("package").and_then(toml::Value::as_str) {
+                    pkg = p;
+                }
+                if t.contains_key("path") || t.contains_key("git") {
+                    None
+                } else if t.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
+                    match ws.and_then(|w| w.get(key)) {
+                        Some(toml::Value::String(s)) => Some(s.as_str()),
+                        Some(toml::Value::Table(wt))
+                            if !wt.contains_key("path") && !wt.contains_key("git") =>
+                        {
+                            if let Some(p) = wt.get("package").and_then(toml::Value::as_str) {
+                                pkg = p;
+                            }
+                            wt.get("version").and_then(toml::Value::as_str)
+                        }
+                        _ => None,
+                    }
+                } else {
+                    t.get("version").and_then(toml::Value::as_str)
+                }
+            }
+            _ => None,
+        };
+        let Some(req) = vs.and_then(|s| semver::VersionReq::parse(s).ok()) else {
+            continue;
+        };
+        match lv.get(pkg) {
+            Some(list) if list.iter().any(|v| req.matches(v)) => {}
+            Some(list) => {
+                let have: Vec<_> = list.iter().map(ToString::to_string).collect();
+                push_dis(
+                    ds,
+                    tr,
+                    sec,
+                    pkg,
+                    format!(
+                        "manifest requires {req}, Cargo.lock has {}",
+                        have.join(", ")
+                    ),
+                );
+            }
+            None if opt || is_target => {}
+            None => push_dis(
+                ds,
+                tr,
+                sec,
+                pkg,
+                format!("manifest requires {req}, missing"),
+            ),
+        }
+    }
+}
+
+fn check_cargo(
+    r: &Path,
+    rev: &str,
+    m: &str,
+    chg: &BTreeSet<String>,
+    ex: Ex<'_>,
+) -> ManifestLockfileCheck {
+    use NotCheckedReason as R;
+    let mut lp = None;
+    let res = (|| -> Result<(Vec<LockfileDisagreement>, usize), R> {
+        let mt = read_toml_tbl(r, rev, m, MAX_MANIFEST_BYTES, R::ReadError)?;
+        let f = find_ancestor_lockfile(r, rev, m, "Cargo.lock", ex)?.ok_or(R::MissingLockfile)?;
+        let (ld, md) = (
+            f.rsplit_once('/').map_or("", |x| x.0),
+            m.rsplit_once('/').map_or("", |x| x.0),
+        );
+        let rk = md.strip_prefix(ld).unwrap_or("").trim_start_matches('/');
+        let wp = format!("{ld}{}Cargo.toml", if ld.is_empty() { "" } else { "/" });
+        let wt = if rk.is_empty() {
+            mt.clone()
+        } else {
+            if path_excluded(&wp, ex, false) {
+                return Err(R::Excluded);
+            }
+            let rt = read_toml_tbl(r, rev, &wp, MAX_MANIFEST_BYTES, R::MissingLockfile)?;
+            let wsec = rt
+                .get("workspace")
+                .and_then(toml::Value::as_table)
+                .ok_or(R::MissingLockfile)?;
+            let mem = wsec.get("members").and_then(toml::Value::as_array);
+            let exc = wsec.get("exclude").and_then(toml::Value::as_array);
+            if !glob_list_matches(mem, rk) || glob_list_matches(exc, rk) {
+                return Err(R::MissingLockfile);
+            }
+            rt
+        };
+        lp = Some(f.clone());
+        let lt = read_toml_tbl(r, rev, &f, MAX_LOCKFILE_BYTES, R::ReadError)?;
+        let pkgs = lt
+            .get("package")
+            .and_then(toml::Value::as_array)
+            .ok_or(R::Unparseable)?;
+        let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
+        for p in pkgs.iter().filter_map(toml::Value::as_table) {
+            if let (Some(n), Some(vs)) = (
+                p.get("name").and_then(toml::Value::as_str),
+                p.get("version").and_then(toml::Value::as_str),
+            ) {
+                if let Ok(v) = semver::Version::parse(vs) {
+                    lv.entry(n.into()).or_default().push(v);
+                }
+            }
+        }
+        let ws = wt
+            .get("workspace")
+            .and_then(toml::Value::as_table)
+            .and_then(|w| w.get("dependencies").and_then(toml::Value::as_table));
+        let (mut ds, mut tr) = (Vec::new(), 0);
+        for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
+            if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
+                check_cargo_table(sec, t, ws, &lv, false, &mut ds, &mut tr);
+            }
+        }
+        for (cfg, tv) in mt
+            .get("target")
+            .and_then(toml::Value::as_table)
+            .into_iter()
+            .flatten()
+        {
+            let Some(tt) = tv.as_table() else { continue };
+            for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
+                if let Some(t) = tt.get(sec).and_then(toml::Value::as_table) {
+                    check_cargo_table(
+                        &format!("target.{cfg}.{sec}"),
+                        t,
+                        ws,
+                        &lv,
+                        true,
+                        &mut ds,
+                        &mut tr,
+                    );
+                }
+            }
+        }
+        Ok((ds, tr))
+    })();
+    let (status, disagreements, truncated_count) = match res {
+        Ok((ds, tr)) if ds.is_empty() => (LockfileCheckStatus::Consistent, ds, tr),
+        Ok((ds, tr)) => (LockfileCheckStatus::Mismatch, ds, tr),
+        Err(reason) => (LockfileCheckStatus::NotChecked(reason), Vec::new(), 0),
+    };
+    let lockfile_modified_in_pr = lp.as_ref().is_some_and(|p| chg.contains(p));
+    ManifestLockfileCheck {
+        manifest_path: m.into(),
+        lockfile_path: lp,
+        lockfile_modified_in_pr,
+        status,
+        disagreements,
+        truncated_count,
+    }
 }
 
 #[cfg(test)]
@@ -608,6 +826,66 @@ mod tests {
         assert_eq!(
             st("HEAD", "package.json", &[]),
             S::NotChecked(R::MissingLockfile)
+        );
+    }
+
+    #[test]
+    fn cargo_lockfile_workspace_rename_optional_and_mismatch() {
+        use {LockfileCheckStatus as S, NotCheckedReason as R};
+        let d = tempfile::tempdir().unwrap();
+        let g = |a: &[&str]| {
+            assert!(Command::new("git")
+                .current_dir(d.path())
+                .args(a)
+                .status()
+                .unwrap()
+                .success())
+        };
+        let put = |fs: &[(&str, &str)]| {
+            for (p, b) in fs {
+                let fp = d.path().join(p);
+                let _ = fp.parent().map(std::fs::create_dir_all);
+                std::fs::write(fp, b).unwrap();
+            }
+            g(&["add", "-A"]);
+            g(&[
+                "-c",
+                "user.email=t@e",
+                "-c",
+                "user.name=t",
+                "commit",
+                "-qm",
+                "c",
+            ]);
+        };
+        g(&["init", "-q"]);
+        let root_m = "[workspace]\nmembers=[\"crates/*\"]\nexclude=[\"crates/standalone\"]\n[workspace.dependencies]\nserde=\"1.0\"\nal={package=\"real-c\",version=\"2.1\"}\n";
+        let app_m = "[package]\nname=\"app\"\nversion=\"0.1.0\"\n[dependencies]\nserde={workspace=true}\nal={workspace=true}\nopt={version=\"1.0\",optional=true}\nloc={path=\"../loc\"}\n[target.'cfg(windows)'.dependencies]\nwin=\"0.3\"\n";
+        let lock = "version=3\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n[[package]]\nname=\"real-c\"\nversion=\"2.1.4\"\n";
+        put(&[
+            ("Cargo.toml", root_m),
+            ("crates/app/Cargo.toml", app_m),
+            ("crates/standalone/Cargo.toml", app_m),
+            ("Cargo.lock", lock),
+        ]);
+        let chg = BTreeSet::from(["crates/app/Cargo.toml".into()]);
+        let run = |m: &str, ex: Ex<'_>| {
+            collect_manifest_lockfile_checks(d.path(), "HEAD", &[m.into()], &chg, ex)
+        };
+        assert_eq!(run("crates/app/Cargo.toml", &[])[0].status, S::Consistent);
+        assert_eq!(
+            run("crates/standalone/Cargo.toml", &[])[0].status,
+            S::NotChecked(R::MissingLockfile)
+        );
+        let bad = "[package]\nname=\"app\"\nversion=\"0.1.0\"\n[dependencies]\nserde=\"2.0\"\nmiss=\"1.0\"\n";
+        put(&[("crates/app/Cargo.toml", bad)]);
+        let mm = run("crates/app/Cargo.toml", &[]);
+        assert!(mm[0].status == S::Mismatch && mm[0].disagreements.len() == 2);
+        let pats = ["Cargo.lock".to_owned()];
+        let ex = compile_exclusions(&pats).unwrap();
+        assert_eq!(
+            run("crates/app/Cargo.toml", &ex)[0].status,
+            S::NotChecked(R::Excluded)
         );
     }
 }

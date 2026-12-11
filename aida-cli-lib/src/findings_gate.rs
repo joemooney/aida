@@ -138,6 +138,7 @@ pub(crate) fn findings_promote_auto_complete_write(
         &display_id,
         sha,
         "promote",
+        completion::Authority::Evidence,
         |r, prior| {
             r.comments.extend(comments);
             record_promote_completion(r, prior, now);

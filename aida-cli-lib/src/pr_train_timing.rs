@@ -100,7 +100,12 @@ impl Drop for PhaseScope {
     }
 }
 
-pub(super) struct LandingClock;
+/// Also keeps the parsed store objects of the landing: its gates read the
+/// whole store about 30 times per member, nearly always unchanged.
+// trace:BUG-2936 | ai:claude
+pub(super) struct LandingClock {
+    _parsed: aida_core::object_store::ParseScope,
+}
 impl LandingClock {
     pub(super) fn start(pr: u64, green: DateTime<Utc>, build: Option<DateTime<Utc>>) -> Self {
         let wall = Utc::now();
@@ -131,7 +136,8 @@ impl LandingClock {
                 started: Instant::now(),
             })
         });
-        Self
+        let _parsed = aida_core::object_store::ParseScope::enter();
+        Self { _parsed }
     }
 
     pub(super) fn recorded(dir: Option<&Path>) {

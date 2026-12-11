@@ -2067,6 +2067,10 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 self.lifecycle_forge,
             ) {
                 Ok(pr_rebase::IntermediateOnlyOutcome::Clean) => {}
+                // trace:BUG-2933 | ai:claude
+                Ok(pr_rebase::IntermediateOnlyOutcome::LockfileOnly { lockfiles }) => {
+                    eprintln!("  {}", pr_rebase::lockfile_only_note(pr as u64, &lockfiles));
+                }
                 Ok(pr_rebase::IntermediateOnlyOutcome::SourcePlusIntermediate { intermediate }) => {
                     eprintln!(
                         "  {} {}",

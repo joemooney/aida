@@ -3036,3 +3036,7 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
     };
     assert!(refused.contains("do not approve"), "{refused}");
 }
+
+// A child, because the fixture above is private. trace:TASK-3923 | ai:claude
+#[path = "task_3923_fix_first_ruling_tests.rs"]
+mod task_3923;

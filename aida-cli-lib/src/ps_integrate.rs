@@ -2839,7 +2839,8 @@ pub(crate) fn handle_ps(json: bool, all: bool) -> Result<()> {
     // trace:STORY-2254 | ai:claude
     let project_root = ps_project_root(&project_root);
 
-    let (rows, orphans) = gather_running_work(&project_root);
+    // trace:TASK-4323 | ai:claude
+    let (rows, orphans, remote) = crate::ps_remote::gather(&project_root, all, chrono::Utc::now());
     let liveness_warning = ps_liveness_warning(&rows);
     if !json {
         if let Some(warning) = &liveness_warning {
@@ -2994,6 +2995,7 @@ pub(crate) fn handle_ps(json: bool, all: bool) -> Result<()> {
             crate::cache_output::json_pretty(&serde_json::json!({
                 "sessions": sessions,
                 "orphaned": orphaned,
+                "remote_sessions": remote.shown,
                 // trace:STORY-1653 | ai:claude
                 "driven": driven,
                 // STORY-769: last-human-input oracle, null when never stamped.
@@ -3056,6 +3058,9 @@ pub(crate) fn handle_ps(json: bool, all: bool) -> Result<()> {
             .count();
         println!("orphaned: {}", orphans.len() - driven_orphans);
         println!("driven: {driven_orphans}");
+        // trace:TASK-4323 | ai:claude
+        println!("remote_sessions: {}", remote.shown.len());
+        println!("remote_stale_hidden: {}", remote.hidden);
         if let Some(lock) = &live_wave {
             println!(
                 "wave_id: {}",
@@ -3165,6 +3170,7 @@ pub(crate) fn handle_ps(json: bool, all: bool) -> Result<()> {
                 &run
             )
         );
+        println!("{}", remote.toon());
         // trace:STORY-1653 | ai:claude — driven specs are not orphans.
         let orph: Vec<Vec<String>> = orphans
             .iter()
@@ -3641,6 +3647,8 @@ pub(crate) fn handle_ps(json: bool, all: bool) -> Result<()> {
             }
         }
     }
+
+    print!("{}", remote.human()); // trace:TASK-4323 | ai:claude
 
     // TASK-1064: split the no-live-spec-lease specs into two honestly-framed
     // groups. A flag-only spec while a fan-out is live is most likely being
