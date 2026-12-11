@@ -19,10 +19,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-11T13:42:56.855235639Z
+modified_at: 2026-12-11T13:49:16.760005481Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
+- deferred-comment:finding-hash:b989e1a3
+- deferred-comment:finding-hash:fdd3616c
 - disk
 - lanes
 relationships:
@@ -503,6 +505,30 @@ comments:
   modified_at: 2026-12-11T13:42:56.855235639Z
   session_id: 01a2651988aa
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2655d-81cd-72c3-8ed0-84286f1ca909
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b989e1a3
+
+    from-review:PR-5769
+    Reviewed sha: f362b40fbf4f56f3b74d4ef9faa3a567ff1caba0
+
+    aida-cli-lib/src/doctor/worktrees.rs:1550: the new `unread = before.is_some()` argument in attest_clone_lease has no test, as the PR body says; setting it to false would stay green. The function had no test on main (c11b9f9d518) either, and main passed no such guard at all. The effect is limited to whether rebuildable compiler output is kept when an unverified clone is moved to salvage; the holder and mount checks still apply. Follow-up: split the confirmed part from the stdin prompt and assert the overlay stays.
+  created_at: 2026-12-11T13:49:16.621487999Z
+  modified_at: 2026-12-11T13:49:16.621487999Z
+  session_id: 01a2655affb7
+- id: 01a2655d-8258-76f3-8976-4304bedafcc9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fdd3616c
+
+    from-review:PR-5769
+    Reviewed sha: f362b40fbf4f56f3b74d4ef9faa3a567ff1caba0
+
+    aida-cli-lib/src/worktree_lifecycle_gc.rs:711: the doc comment on overlays_retained_for_salvage still says it preserves the fast session-end cleanup behavior. After this change only the lane-preparation gc() uses it. Reword it in a later slice.
+  created_at: 2026-12-11T13:49:16.760001511Z
+  modified_at: 2026-12-11T13:49:16.760001511Z
+  session_id: 01a2655affb7
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
