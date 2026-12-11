@@ -13,12 +13,12 @@ description: |
   AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
 
   Not before the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861) have landed. First slice: AC1 only. Sketch and advisor signature before code.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:09:47.828875808Z
+modified_at: 2026-12-11T07:09:49.599724897Z
 req_type: Story
 tags:
 - architecture
@@ -85,6 +85,15 @@ history:
       AC5. The reviewer names the lowest `aida` version it works with, and is installed in one step wherever AIDA is installed.
 
       Not before the open reviewer specs (STORY-3758, 3934, 3936, 3935, 3933, 3861) have landed. First slice: AC1 only. Sketch and advisor signature before code.
+- id: 01a263ef-cc9f-7482-aca2-04623ceb2e26
+  author: joe
+  timestamp: 2026-12-11T07:09:49.599721472Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
