@@ -2,49 +2,59 @@ id: 01a262e7-8a49-70c0-b9cd-e613250b6163
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-277
 agreed_id: STORY-3945
 title: 'Review PR-5710: [AI:claude] fix(coordination): a main checkout with a separate Git directory is never called a seat (BUG-2855)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a262b5`) for branch `bug-2855-checkout-kind`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a262b5`) for branch `bug-2855-checkout-kind`.
 
   - PR: <https://github.com/joemooney/aida/pull/5710>
-
   - Branch: `bug-2855-checkout-kind` → `integration`
-
 
   ## Covers
 
-
   - BUG-2855
-
 
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 5710` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 5710` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-11 02:21:11.113594+00:00
-modified_at: 2026-12-11 02:21:11.113594+00:00
+created_at: 2026-12-11T02:21:11.113594Z
+modified_at: 2026-12-11T02:34:22.472790518Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a24a05-0dbc-7bc1-84d0-6019279e7377
+  created_at: 2026-12-11T02:21:19.157050Z
+  created_by: dirtlab
+comments:
+- id: 01a262f3-9d89-7233-b5e4-f1b06ec6183e
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5710 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-11T02:34:22.473736019Z
+  modified_at: 2026-12-11T02:34:22.473736019Z
 history:
 - id: 01a262e7-b46d-7ca1-b888-cb75d363a671
   author: dirtlab
-  timestamp: 2026-12-11 02:21:21.901356+00:00
+  timestamp: 2026-12-11T02:21:21.901356Z
   session_id: 01a262b5ee9c
   changes: []
 - id: 01a262e7-c9e5-7e02-b1fb-de9a1d401161
   author: joe
-  timestamp: 2026-12-11 02:21:27.397493+00:00
+  timestamp: 2026-12-11T02:21:27.397493Z
   session_id: 01a262d7-8bd5-79a0-be98-0732328f6d54
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262f3-9d89-7233-b5e4-f1c9f8796c00
+  author: aida-auto-bump
+  timestamp: 2026-12-11T02:34:22.473858520Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
@@ -52,9 +62,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 46061f51302
   session: 01a262b5ee9c
-relationships:
-- rel_type:
-    custom: implements
-  target_id: 01a24a05-0dbc-7bc1-84d0-6019279e7377
-  created_at: 2026-12-11 02:21:19.157050+00:00
-  created_by: dirtlab
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T02:34:22.473733602Z
