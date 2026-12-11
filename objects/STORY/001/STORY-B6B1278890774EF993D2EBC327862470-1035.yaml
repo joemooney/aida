@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:10:01.056948552Z
+modified_at: 2026-12-11T07:10:22.633121759Z
 req_type: Story
 tags:
 - architecture
@@ -52,6 +52,13 @@ comments:
   created_at: 2026-12-11T07:10:01.056948552Z
   modified_at: 2026-12-11T07:10:01.056948552Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263f0-4e78-7220-8fcc-3921219f2fca
+  author: joe
+  content: 'NOTE (product, 2026-12-11 00:14): the table also lists every line group that exists only in the Workbench''s versions (review_engine, review_work_items, review_hub, review_prepare, review_ui, the page), says what it does and whether core needs it, so that it is carried over before any copy is replaced. Nobody has checked yet that nothing would be lost.'
+  created_at: 2026-12-11T07:10:22.633121759Z
+  modified_at: 2026-12-11T07:10:22.633121759Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263ed-60e3-70f2-ac4b-73731b407585
