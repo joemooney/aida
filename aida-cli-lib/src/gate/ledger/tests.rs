@@ -101,6 +101,8 @@ fn kinds(events: &[GateEvent]) -> Vec<&'static str> {
             EventBody::TrainCoverage { .. } => "train-coverage",
             EventBody::TrainMandateCoverage { .. } => "train-mandate-coverage",
             EventBody::RereviewAdmitted { .. } => "rereview-admitted",
+            EventBody::HeadMoved { .. } => "head-moved",
+            EventBody::HeadMoveNotice { .. } => "head-move-notice",
             EventBody::Verdict { .. } => "verdict",
             EventBody::LegacyImported { .. } => "legacy-imported",
             EventBody::Hold { .. } => "hold",
