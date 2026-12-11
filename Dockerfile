@@ -9,11 +9,16 @@
 #   The cache rebuilds automatically on first read inside the container.
 #   For legacy SQLite-canonical projects, mount the directory containing
 #   requirements.db at /data instead.
+#
+# To install the dashboard's npm packages from another registry, pass its URL as NPM_REGISTRY:
+#   docker build --build-arg NPM_REGISTRY=<registry-url> -t aida .
 
 # =============================================================================
 # Stage 1: Build React dashboard
 # =============================================================================
 FROM node:22-bookworm-slim AS frontend-builder
+# trace:TASK-HOME-2175 | ai:claude
+ARG NPM_REGISTRY=https://registry.npmjs.org/
 
 WORKDIR /build
 
@@ -22,7 +27,7 @@ COPY shared/ shared/
 
 # Copy React app sources
 COPY aida-web-react/package.json aida-web-react/package-lock.json aida-web-react/
-RUN cd aida-web-react && npm ci
+RUN cd aida-web-react && npm ci --registry="$NPM_REGISTRY"
 
 COPY aida-web-react/ aida-web-react/
 RUN cd aida-web-react && npm run build
@@ -39,6 +44,8 @@ WORKDIR /build
 
 # Copy workspace manifest and lockfile
 COPY Cargo.toml Cargo.lock ./
+# trace:TASK-HOME-2175 | ai:claude
+COPY .cargo/config.toml .cargo/config.toml
 
 # Copy workspace crates (5 active crates after the 2026-05-02 desktop/web
 # extraction — see /docs/archive/ for what was removed).
