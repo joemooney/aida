@@ -9,15 +9,15 @@ description: |
 
   DECISION
   1. Core is the engine: specs and their store, queue, sessions and claims, gates, verdicts and holds, landing, seats, and the one place that starts vendor programs under limits.
-  2. A separated part is a program of its own. It reaches core only by running `aida` and reading versioned machine output. Core reaches it only by starting it as a program. Neither links the other, and no file is copied between them. Small published libraries that anybody uses are fine.
-  3. What may leave core. First a veto: whatever writes the store, decides or records what may land, or handles credentials stays. Then all of these hold:
+  2. A separated part is a program of its own. A part in another repository reaches core only by running `aida` and reading versioned machine output. A part in this repository may also use its crates, as point 5 says. Core reaches a part only by starting it as a program. No file is copied between them. Small published libraries that anybody uses are fine.
+  3. What may leave core. First a veto: whatever writes the store other than through an `aida` command, decides or records what may land, or handles the sign-in of a model vendor, or a grant, lease or approval, stays. Then all of these hold:
    a. The engine works without the part. When it is missing, every gate answers as strictly as before; missing never counts as passed.
    b. Core calls it, if at all, only as one program. The sketch lists today's callers.
-   c. At most 1 commit in 5 over 60 days would touch both sides, counted as if the planned interface existed.
+   c. At most 1 commit in 5 over 60 days touch both sides, counted from the real history after core's own code has used the interface for at least two weeks.
    d. Everything the part needs fits a few command outputs.
    e. Somebody uses it. If not, it is deleted, not moved.
    f. Its new home can review, test and land changes by itself on the day of the move.
-  4. The order of every move: the command output first, with a test in core that fails when a field goes away; then core's own code uses it; then the part moves with its history; the old copy is deleted last. One move at a time. Behaviour does not change in a move.
+  4. The order of every move: the command output first, with a test in core that fails when a field goes away; then core's own code uses it; then the part moves with its history; the old copy is deleted last. One move at a time. Behaviour does not change in a move. A part that has moved can be taken back: the last core version that still holds it is named in the spec of the move.
   5. A program gets its own repository when it has its own rhythm of releases or its own users. Otherwise it is a program of its own in this repository; then it may use this repository's crates, but no store writer and no gate module.
   6. A part is installed in one step wherever AIDA is installed, and `aida` says clearly when it is missing or too old.
   7. A new top-level command in core states in its spec why it is engine. A CI check refuses a command without that statement and a forbidden dependency.
@@ -32,7 +32,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:08:02.520989358Z
-modified_at: 2026-12-11T07:09:46.531410859Z
+modified_at: 2026-12-11T07:10:17.905518239Z
 req_type: Decision
 tags:
 - architecture
@@ -52,6 +52,64 @@ comments:
   modified_at: 2026-12-11T07:09:46.531410859Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a263f0-3b31-7722-bafd-5751d6988021
+  author: joe
+  timestamp: 2026-12-11T07:10:17.905517715Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      STATUS: Draft, waits for Joe's signature. Replaces points 2 and 3 of ADR-601 (read-only library interface for separated parts; one part built either linked in or standing alone). Points 1, 4 and 5 of ADR-601 stay.
+
+      CONTEXT: Joe's direction of 2026-12-10 and 11: core holds only the engine; stand-alone concerns live outside; nothing exists twice; what a separated part needs from core, it gets by running `aida` as a process. The Review Workbench shows the cost of the other way: it was split off before core offered the output it needed, and carries thousands of copied lines that corrections in core do not reach.
+
+      DECISION
+      1. Core is the engine: specs and their store, queue, sessions and claims, gates, verdicts and holds, landing, seats, and the one place that starts vendor programs under limits.
+      2. A separated part is a program of its own. It reaches core only by running `aida` and reading versioned machine output. Core reaches it only by starting it as a program. Neither links the other, and no file is copied between them. Small published libraries that anybody uses are fine.
+      3. What may leave core. First a veto: whatever writes the store, decides or records what may land, or handles credentials stays. Then all of these hold:
+       a. The engine works without the part. When it is missing, every gate answers as strictly as before; missing never counts as passed.
+       b. Core calls it, if at all, only as one program. The sketch lists today's callers.
+       c. At most 1 commit in 5 over 60 days would touch both sides, counted as if the planned interface existed.
+       d. Everything the part needs fits a few command outputs.
+       e. Somebody uses it. If not, it is deleted, not moved.
+       f. Its new home can review, test and land changes by itself on the day of the move.
+      4. The order of every move: the command output first, with a test in core that fails when a field goes away; then core's own code uses it; then the part moves with its history; the old copy is deleted last. One move at a time. Behaviour does not change in a move.
+      5. A program gets its own repository when it has its own rhythm of releases or its own users. Otherwise it is a program of its own in this repository; then it may use this repository's crates, but no store writer and no gate module.
+      6. A part is installed in one step wherever AIDA is installed, and `aida` says clearly when it is missing or too old.
+      7. A new top-level command in core states in its spec why it is engine. A CI check refuses a command without that statement and a forbidden dependency.
+
+      CONSEQUENCES: Command output becomes a contract with versions and tests. Two programs must fit together, so each part names the lowest `aida` version it needs. A change that needs both sides takes two steps. In return a correction in core reaches every part at once, and a part can break without breaking the engine.
+
+      REJECTED: a shared library across repositories (pinned to a version, so security corrections arrive late; the copy problem under another name). Copies kept in step by hand. Moving first and cutting the interface later.
+
+      FIRST USES, in this order: review UI (deletion), a core command that runs a vendor under limits, regeneration scoring, the AI reviewer, compete, server and web if they are used, `aida dev`.
+    new_value: |
+      STATUS: Draft, waits for Joe's signature. Replaces points 2 and 3 of ADR-601 (read-only library interface for separated parts; one part built either linked in or standing alone). Points 1, 4 and 5 of ADR-601 stay.
+
+      CONTEXT: Joe's direction of 2026-12-10 and 11: core holds only the engine; stand-alone concerns live outside; nothing exists twice; what a separated part needs from core, it gets by running `aida` as a process. The Review Workbench shows the cost of the other way: it was split off before core offered the output it needed, and carries thousands of copied lines that corrections in core do not reach.
+
+      DECISION
+      1. Core is the engine: specs and their store, queue, sessions and claims, gates, verdicts and holds, landing, seats, and the one place that starts vendor programs under limits.
+      2. A separated part is a program of its own. A part in another repository reaches core only by running `aida` and reading versioned machine output. A part in this repository may also use its crates, as point 5 says. Core reaches a part only by starting it as a program. No file is copied between them. Small published libraries that anybody uses are fine.
+      3. What may leave core. First a veto: whatever writes the store other than through an `aida` command, decides or records what may land, or handles the sign-in of a model vendor, or a grant, lease or approval, stays. Then all of these hold:
+       a. The engine works without the part. When it is missing, every gate answers as strictly as before; missing never counts as passed.
+       b. Core calls it, if at all, only as one program. The sketch lists today's callers.
+       c. At most 1 commit in 5 over 60 days touch both sides, counted from the real history after core's own code has used the interface for at least two weeks.
+       d. Everything the part needs fits a few command outputs.
+       e. Somebody uses it. If not, it is deleted, not moved.
+       f. Its new home can review, test and land changes by itself on the day of the move.
+      4. The order of every move: the command output first, with a test in core that fails when a field goes away; then core's own code uses it; then the part moves with its history; the old copy is deleted last. One move at a time. Behaviour does not change in a move. A part that has moved can be taken back: the last core version that still holds it is named in the spec of the move.
+      5. A program gets its own repository when it has its own rhythm of releases or its own users. Otherwise it is a program of its own in this repository; then it may use this repository's crates, but no store writer and no gate module.
+      6. A part is installed in one step wherever AIDA is installed, and `aida` says clearly when it is missing or too old.
+      7. A new top-level command in core states in its spec why it is engine. A CI check refuses a command without that statement and a forbidden dependency.
+
+      CONSEQUENCES: Command output becomes a contract with versions and tests. Two programs must fit together, so each part names the lowest `aida` version it needs. A change that needs both sides takes two steps. In return a correction in core reaches every part at once, and a part can break without breaking the engine.
+
+      REJECTED: a shared library across repositories (pinned to a version, so security corrections arrive late; the copy problem under another name). Copies kept in step by hand. Moving first and cutting the interface later.
+
+      FIRST USES, in this order: review UI (deletion), a core command that runs a vendor under limits, regeneration scoring, the AI reviewer, compete, server and web if they are used, `aida dev`.
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
