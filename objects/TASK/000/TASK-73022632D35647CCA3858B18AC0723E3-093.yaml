@@ -8,7 +8,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-11-30T16:06:59.258989786Z
-modified_at: 2026-12-10T22:09:33.020392138Z
+modified_at: 2026-12-11T01:40:42.517585890Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -29,6 +29,13 @@ comments:
   modified_at: 2026-12-10T22:09:11.306506922Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a262c2-7d03-7241-a5e7-ec1276f57c5f
+  author: joe
+  content: 'BRIEF NOTE (product, 2026-12-10): with the advisor''s leave of 18:34 MST the paragraph TEMP FILES (work in your own mktemp -d folder, see BUG-2932) was appended to the signed brief brief-TASK-3710.md. Nothing else changed. Signed sha256 75af2c602581, now 00131568e738.'
+  created_at: 2026-12-11T01:40:42.517585890Z
+  modified_at: 2026-12-11T01:40:42.517585890Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23024-6c27-7ae1-a1b7-850441fc63a8
   author: joe
