@@ -3,13 +3,24 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-671
 agreed_id: BUG-2944
 title: A review's verdict ledger alternates request-changes and approved at one head with the same summary and findings
 description: 'Seen on PR-5822 (TASK-4375), .aida/gate-ledger/PR-5822.jsonl, head e86561379d7, seqs 2-5, all from one reviewer session: seq 2 verdict request-changes (sweep_pending=true), seq 3 approved (sweep_pending=false), seq 4 request-changes (mode orchestrator-phase-3, sweep_pending=true), seq 5 approved (mode orchestrator-phase-3, sweep_pending=false). All four rows carry the identical summary, which begins ''APPROVED.'', the same two findings (a test gap and a doc wording nit), needs=[] and the same finding_dispositions (both deferred, below the blocking tier). So the request-changes rows contradict their own summary and dispositions. If sweep_pending marks a provisional verdict before the finding sweep, the provisional value should not be request-changes when nothing blocks, or the row should not use the final verdict field at all. A reader that takes a sweep_pending row, or the wrong one of two rows at the same head, holds or lands the PR wrongly (the integration seat''s watcher counts verdict records per head without telling them apart). Expected: one final verdict per review round at a head, or provisional rows clearly marked so that every reader skips them; and a verdict field that agrees with needs and the dispositions.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:46:41.838569061Z
-modified_at: 2026-12-11T23:46:41.838569061Z
+modified_at: 2026-12-11T23:47:35.158412142Z
 req_type: Bug
+history:
+- id: 01a26781-4676-7753-922d-fe0023056d07
+  author: joe
+  timestamp: 2026-12-11T23:47:35.158404657Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 326ba46173a1fb678dbd8c5a5508a1e192f0c698
   branch: integration
