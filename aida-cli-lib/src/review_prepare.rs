@@ -11815,6 +11815,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
                 stderr: "Not logged in".into(),
                 sign_in: "run `codex login`",
                 confined: false,
+                key_hint: None,
             });
             runner_failure(&call(pass), "b 1", e).to_string()
         };
@@ -14989,6 +14990,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             stderr: "not logged in".into(),
             sign_in: "codex login",
             confined: true,
+            key_hint: None,
         }
         .into();
         assert!(!is_transient_runner_error(&auth));
