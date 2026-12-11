@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T03:32:35.552940852Z
+modified_at: 2026-12-11T04:25:42.577097554Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
@@ -52,6 +52,20 @@ comments:
   modified_at: 2026-12-11T01:41:14.919836922Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26359-8bb1-7d82-8429-d3372bb5bdd0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4ac7c8bb01ca5b769d1efa0b287b74897be3e0f6 (diff against origin/integration; 60 changed lines, admission_owner.rs only).
+    AC [evidence: behavioral-test]: task4295_refusal_says_when_a_holder_cannot_be_checked covers a live holder (exact text), live plus foreign (one reason, one closing advice) and foreign only (still refused, receipt kept). Three source mutations each fail it.
+    Probes: (1) UNSEEN_HINT is one constant, used both to append and to split. Production callers match the AdmissionBusy type, not its text. (2) No parsed format involved. (3) 0 rows keep the old text; 1 and N rows are tested. (4) A holder that dies between the scan and the message keeps its plain row. (5) No path grants or bypasses admission; receipts() and acquire_mode are unchanged, and the refusal path is the tested one.
+    Fix made: gave_up() appended its wait text after the advice, so the advice was not last on the default bounded path. It is now.
+    Residual: wording for OtherNode, MissingIdentity and Unreadable has no test; OtherNode cannot occur here today. The cause of the 2026-12-05 block stays unproven, as the advisor ruled.
+    Gates: check-ci-fast rc=0 (48 gates); admission_owner 41 passed; gate-path, registry and task4295 filter 81 passed; aida-ci-guards 56 passed.
+  created_at: 2026-12-11T04:25:42.577097554Z
+  modified_at: 2026-12-11T04:25:42.577097554Z
+  session_id: 01a26328ac74
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe
