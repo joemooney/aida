@@ -17,5 +17,6 @@ pub mod glyphs;
 pub mod network_retry;
 pub mod output_format;
 pub mod process_retry;
+pub mod terminal_text;
 pub mod toon;
 pub mod usage;

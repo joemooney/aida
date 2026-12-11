@@ -5,7 +5,7 @@
 //!
 //! Security guarantees:
 //! - Every dynamic string rendered to the terminal passes through
-//!   [`sanitize_terminal_text`], stripping all raw C0/C1 control characters,
+//!   [`aida_term::terminal_text::sanitize_terminal_text`], stripping all raw C0/C1 control characters,
 //!   ANSI CSI/OSC escape sequences, and bidirectional override characters
 //!   before coloring.
 //! - Every dynamic string interpolated into the HTML report passes through
@@ -16,6 +16,7 @@
 
 use crate::review_prepare::ReviewPreparationBundle;
 use aida_core::review_engine::{format_codegraph_batch_context_markdown, RawReviewFinding};
+use aida_term::terminal_text::sanitize_terminal_text;
 use std::path::Path;
 
 /// Output format selected for `aida review prepare` when writing to stdout
@@ -50,93 +51,6 @@ pub(crate) fn resolve_review_prepare_stdout_mode(
     } else {
         ReviewPrepareStdoutMode::Markdown
     }
-}
-
-/// Strip ANSI/VT escape sequences (`\x1b[...`, `\x1b]...`, `\x1b(...)`, `\x1b<c>`,
-/// and 8-bit CSI `\u{9b}...`) plus all C0/C1 control characters (`\x00`..`\x1f`
-/// except `\n` and `\t` when `allow_newlines` is true, and `\x7f`..`\x9f`), plus
-/// bidirectional override characters (`U+202A`..`U+202E`, `U+2066`..`U+2069`),
-/// expanding `\t` to 4 spaces. Guarantees untrusted repo or LLM strings cannot
-/// inject terminal escape codes.
-// trace:STORY-3283 | ai:antigravity
-pub(crate) fn sanitize_terminal_text(raw: &str, allow_newlines: bool) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            match chars.peek().copied() {
-                Some('[') => {
-                    chars.next();
-                    while let Some(&nc) = chars.peek() {
-                        chars.next();
-                        if ('\x40'..='\x7e').contains(&nc) {
-                            break;
-                        }
-                    }
-                }
-                Some(']') | Some('P') | Some('X') | Some('^') | Some('_') => {
-                    chars.next();
-                    while let Some(nc) = chars.next() {
-                        if nc == '\x07' || nc == '\u{9c}' {
-                            break;
-                        }
-                        if nc == '\x1b' && chars.peek() == Some(&'\\') {
-                            chars.next();
-                            break;
-                        }
-                    }
-                }
-                Some('(') | Some(')') | Some('*') | Some('+') | Some('-') | Some('.')
-                | Some('/') => {
-                    chars.next();
-                    chars.next();
-                }
-                Some(_) => {
-                    chars.next();
-                }
-                None => {}
-            }
-            continue;
-        }
-        if c == '\u{9b}' {
-            while let Some(&nc) = chars.peek() {
-                chars.next();
-                if ('\x40'..='\x7e').contains(&nc) {
-                    break;
-                }
-            }
-            continue;
-        }
-        if c == '\r' {
-            continue;
-        }
-        if c == '\n' {
-            if allow_newlines {
-                out.push('\n');
-            } else {
-                out.push(' ');
-            }
-            continue;
-        }
-        if c == '\t' {
-            if allow_newlines {
-                out.push_str("    ");
-            } else {
-                out.push(' ');
-            }
-            continue;
-        }
-        let code = c as u32;
-        if c.is_control()
-            || (0x7f..=0x9f).contains(&code)
-            || (0x202a..=0x202e).contains(&code)
-            || (0x2066..=0x2069).contains(&code)
-        {
-            continue;
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// Escape `&`, `<`, `>`, `"`, and `'` for safe HTML text and attribute interpolation,
@@ -2227,15 +2141,6 @@ mod tests {
     // trace:STORY-3283 | ai:antigravity
     #[test]
     fn story3283_ansi_osc_csi_injection_stripped_from_terminal_cards() {
-        let hostile =
-            "bad\x1b[2J\x1b]52;c;aGVsbG8=\x07\u{9b}31m\x00\x08\x7f\u{202e}text\tline\nnext";
-        let single = sanitize_terminal_text(hostile, false);
-        assert_eq!(single, "badtext line next");
-        assert!(!single.contains('\x1b') && !single.contains('\u{9b}'));
-
-        let multi = sanitize_terminal_text(hostile, true);
-        assert_eq!(multi, "badtext    line\nnext");
-
         let mut bundle = sample_bundle();
         if let Some(findings) = &mut bundle.anchored_findings {
             findings[0].message = "Inject \x1b[31mCSI\x1b]0;title\x07 and \u{202e}bidi".into();
