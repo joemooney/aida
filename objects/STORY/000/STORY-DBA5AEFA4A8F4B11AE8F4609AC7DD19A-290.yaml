@@ -2,59 +2,80 @@ id: 01a26403-9ed7-7101-8a08-bdb6cff26b00
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-290
 agreed_id: STORY-3967
 title: 'Review PR-5735: [AI:claude] perf(train): a landing parses an unchanged spec file once instead of at every store lookup (BUG-2936)'
-description: |
-  Auto-filed by `aida session end` (backup trigger) (session `01a263cd`) for branch `bug-2936-parse-memory`.
+description: 'Auto-filed by `aida session end` (backup trigger) (session `01a263cd`) for branch `bug-2936-parse-memory`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5735>
+
   - Branch: `bug-2936-parse-memory` → `main`
+
 
   ## Covers
 
+
   - BUG-2936
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5735` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5735` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-11T07:31:28.599653625Z
-modified_at: 2026-12-11T08:43:59.025699442Z
+created_at: 2026-12-11 07:31:28.599653+00:00
+modified_at: 2026-12-11 08:43:59.025699+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a26388-5bd4-7762-a48b-b6938e992131
-  created_at: 2026-12-11T07:31:43.706354323Z
+  created_at: 2026-12-11 07:31:43.706354+00:00
   created_by: dirtlab
 comments:
 - id: 01a26446-00b1-7a50-ae60-4f2f639ed692
   author: aida-auto-bump
   content: 'Auto-completed: PR #5735 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-11T08:43:59.025895691Z
-  modified_at: 2026-12-11T08:43:59.025895691Z
+  created_at: 2026-12-11 08:43:59.025895+00:00
+  modified_at: 2026-12-11 08:43:59.025895+00:00
   session_id: 01a26429-4d12-7650-9b67-a101ec1b8ee9
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26446-9039-7750-bd19-6eb692984d07
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5735 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-11 08:44:35.769596+00:00
+  modified_at: 2026-12-11 08:44:35.769596+00:00
 history:
 - id: 01a26403-ea75-77d2-bca2-d26e5aaaf3b8
   author: dirtlab
-  timestamp: 2026-12-11T07:31:47.957980063Z
+  timestamp: 2026-12-11 07:31:47.957980+00:00
   session_id: 01a263cd20e4
   changes: []
 - id: 01a26408-480a-7f41-a911-d87a8c57cc6e
   author: joe
-  timestamp: 2026-12-11T07:36:34.058067178Z
+  timestamp: 2026-12-11 07:36:34.058067+00:00
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
   changes: []
 - id: 01a26446-00b1-7a50-ae60-4f3ce11f7f4c
   author: aida-auto-bump
-  timestamp: 2026-12-11T08:43:59.025900954Z
+  timestamp: 2026-12-11 08:43:59.025900+00:00
   session_id: 01a26429-4d12-7650-9b67-a101ec1b8ee9
   harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a26446-9039-7750-bd19-6ecbd2d0d6c8
+  author: aida-auto-bump
+  timestamp: 2026-12-11 08:44:35.769601+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -68,4 +89,4 @@ filed_at:
   session: 01a263cd20e4
 implementation_info:
   implemented: false
-  completed_at: 2026-12-11T08:43:59.025894356Z
+  completed_at: 2026-12-11 08:43:59.025894+00:00
