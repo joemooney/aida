@@ -111,6 +111,31 @@ A `pull` writes into the distributed store like any other node, so the specs it 
 
 This is the pair the chapter intro warned about. Read both entries together once and the distinction sticks: **`doc` (singular) writes narrative *into* the graph; `docs` (plural) renders the graph *out* as files.** Same root word, opposite direction of data flow.
 
+### `aida vendor`
+
+**One line** — run one prompt through a model vendor under fixed limits, for programs.
+
+**Mental model.** `aida vendor run` is the same guarded start that AIDA's own code review uses, offered to other programs: the sandbox, the time and size limits, the vendor's sign-in and the check of the vendor program all come with it. One JSON request goes in on stdin, one versioned JSON answer comes out on stdout, and a caller can tighten a limit but never loosen one.
+
+| Outcome | Exit code | Meaning |
+|---|---|---|
+| `completed` | 0 | The vendor ended normally and its whole text is in the answer |
+| `refused` | 10 | Bad request, or no safe program or sandbox |
+| `signed_out` | 11 | `sign_in` in the answer says how to sign in |
+| `usage_limit` | 12 | The vendor's usage or rate limit is reached |
+| `timed_out` | 13 | The deadline passed |
+| `vendor_error` | 14 | Bad exit, too much output, prompt not read whole, or processes left behind |
+| *(no answer)* | 15 | The reader of stdout went away, so the run was cancelled |
+| *(no answer)* | the signal | TERM, INT or HUP arrived, so the run was cancelled |
+
+**Reach for it when** — your own program needs a model's text and should not carry a second copy of the sandbox and sign-in rules.
+
+**Don't reach for it when** — you want an agent that edits files (`aida agent`) or a review of a change (`aida review`). The vendor starts in an empty folder here and cannot read your repository.
+
+**Gotchas.** `completed` says that the text is whole, not that what it claims is true; retries are up to you. Use a pipe for stdout if closing it should cancel the run: a file or a terminal is not watched. After a cancel there is no answer to parse, so look at how the command ended first. If the command itself is killed hard the vendor ends too, but short-lived helpers it started can live on for a moment.
+
+**Chains with** — the vendor's own sign-in before it; whatever your program does with the text after it.
+
 ### `aida doc`
 
 **One line** — capture living-documentation entries: hand-written narrative tied to the specs it explains.
