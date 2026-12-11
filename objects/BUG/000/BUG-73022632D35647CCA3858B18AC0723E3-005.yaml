@@ -3,12 +3,12 @@ spec_id: BUG-73022632d35647cca3858b18ac0723e3-005
 agreed_id: BUG-2795
 title: Create atomic mode-preserving staging files exclusively
 description: During STORY-2838 self-review, aida-core/src/fs_atomic.rs write_atomic_mode_owner was found to reuse an existing staging path with create and truncate. Refuse collisions before modifying an existing entry, and clean up only a staging file created by this invocation. Cover retained files and links. Shared helper work was explicitly excluded from the review slice.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-12-11T01:10:17.955548088Z
+modified_at: 2026-12-11T01:23:14.452949687Z
 req_type: Bug
 comments:
 - id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-11T01:10:17.955548088Z
   session_id: 01a2628c87da
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262b2-7d94-75a1-96df-3958a7e778b8
+  author: aida-publication-done
+  content: Implementer push 90cfeefd090d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T01:23:14.452947844Z
+  modified_at: 2026-12-11T01:23:14.452947844Z
+  session_id: 01a2628c87da
 history:
 - id: 01a22906-8515-7c90-8256-66d37f61e882
   author: joe
@@ -81,6 +87,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a262b2-7d94-75a1-96df-39410d15e8d7
+  author: aida-publication-done
+  timestamp: 2026-12-11T01:23:14.452945986Z
+  session_id: 01a2628c87da
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
