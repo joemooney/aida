@@ -920,6 +920,50 @@ comments:
   created_at: 2026-12-11T12:31:24.381352267Z
   modified_at: 2026-12-11T12:31:24.381352267Z
   session_id: 01a264d049b0
+- id: 01a26516-82eb-73b1-b765-4cc12b987f95
+  author: joe
+  content: |
+    ## SKETCH, S1b-1d: a fold list holds from the lease write until the agent starts (integration seat, 2026-12-11; for the advisor's signoff, no brief before it)
+
+    Answers point 3 of the ruling of 2026-12-11 05:30 MST. Base: integration after PR 5761.
+
+    **What happens today.** `fold::Check::run` counts another lane's lease only if `ownership::reader::lease_retained` does. A fresh pickup's lease has no `active_pid` until its agent is started, so for a lease without a process `lease_state_for` looks for a live agent in the worktree, finds none, and the fold does not hold. The gap has two sides: lane A folded B and has no agent yet, and B is picked up; or lane B has no agent yet, and A is picked up with `--fold B`.
+
+    **Rule.** With ownership on, a lease also counts in `Check::run` while it WAITS FOR ITS AGENT:
+    - it has no `active_pid`,
+    - it is not a claim and not a review (their own process decides, as today),
+    - `interrupted_at` and `ending_retained_at` are absent,
+    - `started_at` is less than `FOLD_START_SECS` = 1800 away from now, in either direction, so a wrong clock cannot hold it for ever.
+    The rule is one function in queue_cmd/fold.rs, used only there, and covers both sides above. `lease_retained` does not change: other readers (pickup gate, adoption, session start) decide as today.
+    Why 30 minutes: the same limit as `DEFAULT_AWAITING_AGENT_GRACE_SECS` for a hand-entered worktree. The wait for a lane slot (`Startup::reserve_pickup`) comes before the lease write in `queue work`, so it does not use up the time. Ending the session removes the lease and so ends the hold at once. An agent that started and ended holds nothing, as today.
+
+    **An agent that starts after the limit.** B may have a new owner by then, so the old list must not come back to life. When the first agent is stamped on a lease (`stamp_lease_holder_at`, under the lease write lock), or a person enters the worktree (the `manual_enter_at` stamp), and
+    - ownership is on, the list is not empty, there is no `active_pid`, `lease_retained` is false, and the lease is older than 1800 s minus a margin of 60 s,
+    then the list is removed from the lease, with one line: `warning: the reservation of A, B ended before this lane's agent started; they are no longer folded into it`. The agent starts anyway. This follows the rule of the `folded` field: fold authority is lost, never gained. The margin covers a stamp that is written while another lane reads the old lease. No admission lock is needed, because the end depends on time alone.
+
+    **Texts.** Success with ownership on: `folded A, B into this lane's lease: reserved in this clone for up to 30 minutes until the agent starts, then while it runs`. Docs: the second bullet of "Fold ownership" says the same, and names the late start. `--fold` help does not change.
+
+    **Tests** (config file, real pickups, `started_at` moved in the lease file, no sleep):
+    1. A picked up with `--fold B`, no agent: a pickup of B, `aida claim B`, the MCP claim and a review of B are refused. The same with the lease 1801 s old: they go on.
+    2. B picked up, no agent: a pickup of A with `--fold B` is refused; with B's lease 1801 s old it goes on.
+    3. A claim and a review whose process is dead, 10 s old: no hold.
+    4. A lease with a dead `active_pid`, 10 s old: no hold. `started_at` one day in the future: no hold.
+    5. Late start: lease 1750 s old, then the agent stamp: the list is gone, the line is printed, `active_pid` is set. 1000 s old: the list stays. Ownership off: the list stays at every age.
+    6. The same late start through the worktree entry; with a live agent in the worktree the list stays.
+    Must-fail: (a) without the waiting rule, 1 and 2 fail; (b) without the time limit, the 1801 s rows fail; (c) without the claim/review exception, 3 fails; (d) without the `active_pid` condition, 4 fails; (e) without the removal at the stamp, 5 fails.
+
+    **Size:** about 70 production lines and 140 test lines, cap 250. No file under gate/, no grant or mandate code. Files: queue_cmd/fold.rs, session/lease_lock.rs, orchestrator_leases.rs (the entry stamp), the fold tests, docs/cli/07-project-setup.md.
+
+    **Left open:**
+    - An agent started by hand in the worktree, without `aida worktree enter`, after the limit: nothing stamps it, so the list is not removed and holds again while that agent runs. The docs tell the operator to pick up again after 30 minutes.
+    - Between two runs of one lane (the first agent ended, a resume follows) the list does not hold, as today.
+    - Other clones (S1b-2) and open changes (S1b-3).
+
+    **Questions for the signoff:** (1) is 30 minutes right, as a constant and not a setting? (2) is removing the list on a late start right, or should the start be refused? I recommend removing it: a refused start leaves a lane that cannot run, while the removed list costs only the reservation.
+  created_at: 2026-12-11T12:31:43.646436804Z
+  modified_at: 2026-12-11T12:31:43.646436804Z
+  session_id: 01a2650b-7766-73e3-9efc-140190c39b51
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
