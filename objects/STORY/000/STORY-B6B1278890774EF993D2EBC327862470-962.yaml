@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T01:59:32.000980987Z
+modified_at: 2026-12-11T02:16:10.938635459Z
 req_type: Story
 tags:
 - area:review-engine
@@ -309,6 +309,17 @@ comments:
   created_at: 2026-12-11T01:59:32.000976906Z
   modified_at: 2026-12-11T01:59:32.000976906Z
   session_id: 01a262d11c0c
+- id: 01a262e2-f692-7111-88c3-1bab3f283520
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-125, 2026-12-10 19:30 MST) on PR 5707 at 98e20244cb2: one fix round, same branch, one commit.
+    Must be fixed: (1) the p1: in the posted report every manifest path, lockfile path, dependency name and version goes through code_span or fenced, like the other untrusted text. Extend s5_posted_comment_renders_agent_text_inert with a real Mismatch check that has a scoped name (@babel/core) and a hostile name; do not empty the vector in that test. (2) Finding 9d9fa006: a package.json that is not matched by the root workspaces patterns is reported NOT CHECKED, never MISMATCH. The signed sketch asks for it, and a false alarm makes the whole check useless.
+    May stay out, for the next slice: 82318f2c (file:/git+ references), 8d60a3d1 (caps and cache), 68f6c466 (optionalDependencies), 15bf5194 (other test gaps). List them in the PR text.
+    Cap: 350 changed lines for the PR in total. The PR stays '(Refs STORY-3758)'. The merge hold stays until the new head has an approval.
+  created_at: 2026-12-11T02:16:10.938635459Z
+  modified_at: 2026-12-11T02:16:10.938635459Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
