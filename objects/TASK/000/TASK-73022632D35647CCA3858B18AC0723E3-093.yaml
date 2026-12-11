@@ -3,12 +3,12 @@ spec_id: TASK-73022632d35647cca3858b18ac0723e3-093
 agreed_id: TASK-3710
 title: Concurrent lane job submissions can share a receipt for different commands
 description: During TASK-092 two concurrent submissions reported j20261130T154713851-2-0. The cargo guard-suite client reported acceptance, the make client reported ENOENT, and jobs.log shows the launcher actually executed make check-ci-fast under that ID. Resubmitting the guard suite separately produced a distinct ID.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:06:59.258989786Z
-modified_at: 2026-12-11T21:50:31.664623049Z
+modified_at: 2026-12-11T21:57:58.767862065Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -62,6 +62,12 @@ comments:
   modified_at: 2026-12-11T21:50:31.664623049Z
   session_id: 01a266e46d66
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2671c-ed6f-71f2-a989-b5063441425d
+  author: aida-publication-done
+  content: Implementer push 9b14124f76af declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T21:57:58.767861443Z
+  modified_at: 2026-12-11T21:57:58.767861443Z
+  session_id: 01a266e46d66
 history:
 - id: 01a23024-6c27-7ae1-a1b7-850441fc63a8
   author: joe
@@ -97,6 +103,14 @@ history:
   session_id: 01a266e46d66
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2671c-ed6f-71f2-a989-b4f0d2373e0c
+  author: aida-publication-done
+  timestamp: 2026-12-11T21:57:58.767858267Z
+  session_id: 01a266e46d66
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
