@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
   - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-11T01:39:47.629884180Z
+modified_at: 2026-12-11T17:15:18.770186987Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -544,6 +544,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2661a-2372-7362-b82c-4f9994aa111d
+  author: aida-session-start
+  timestamp: 2026-12-11T17:15:18.770184942Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
