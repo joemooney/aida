@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T12:13:25.999251304Z
+modified_at: 2026-12-11T12:14:57.461834658Z
 req_type: Bug
 tags:
 - lanes
@@ -70,6 +70,13 @@ comments:
   modified_at: 2026-12-11T12:13:25.999251304Z
   session_id: 01a264cb7e08
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26507-287c-7c63-a10f-befbde658eb9
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-11 05:16 MST): #5759 lands as (Refs BUG-2842); the spec stays open. AC1 is not met (8 and 5 tests still fail in the lane sandbox; the 47 ''No such file or directory'' failures are gone). AC2 is not met (story_2254_bg_conflicting_spec_forms_refuse reads the host checkout''s .aida/launch-profile.toml). AC3 is met by the extended source check in place of a CI job, as signed. The rest is one more test-only slice, cap 150.'
+  created_at: 2026-12-11T12:14:57.461834658Z
+  modified_at: 2026-12-11T12:14:57.461834658Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
