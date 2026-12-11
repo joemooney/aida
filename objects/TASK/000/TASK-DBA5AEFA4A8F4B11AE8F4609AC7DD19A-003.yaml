@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T04:35:39.394328395Z
+modified_at: 2026-12-11T04:38:48.903547069Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:25ef6377
@@ -103,6 +103,13 @@ comments:
   created_at: 2026-12-11T04:35:39.394325284Z
   modified_at: 2026-12-11T04:35:39.394325284Z
   session_id: 01a26328ac74
+- id: 01a26365-8c64-73f0-ba9e-64307a9981f0
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 21:42 MST): PR 5722 is approved at 4ac7c8bb01c and merges into integration as (Refs TASK-4295). Its P2 finding is not blocking: the text is wrong only when the holder, not the reader, ran in the sandbox. Slice 2 corrects that. Brief brief-TASK-4295-s2.md is SIGNED at sha256 61b992784cea; integration track, slot 4 after BUG-2933.'
+  created_at: 2026-12-11T04:38:48.903547069Z
+  modified_at: 2026-12-11T04:38:48.903547069Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
   author: joe
