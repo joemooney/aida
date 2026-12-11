@@ -46,6 +46,18 @@
       ]
     },
     {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "bounded_private_tmpfs_requires_the_known_path_size_and_safety_flags",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "bounded_private_tmpfs_requires_the_known_path_size_and_safety_flags"
+      ]
+    },
+    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
