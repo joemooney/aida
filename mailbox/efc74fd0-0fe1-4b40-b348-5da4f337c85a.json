@@ -1,0 +1,22 @@
+{
+  "id": "efc74fd0-0fe1-4b40-b348-5da4f337c85a",
+  "thread_id": "efc74fd0-0fe1-4b40-b348-5da4f337c85a",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797023822875,
+  "body": "Comparison at head: ns 356/356 x2; without 7 failed + 21 NO PID lines. BUG-2858 s3 released.",
+  "subject": "#5805 merged = 3874ad182a6 (BUG-2842 s2, Refs)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
