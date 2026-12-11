@@ -1,0 +1,36 @@
+id: 01a26338-bfd0-7173-a331-5ec0426c699e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1032
+title: 'Review PR-5718: [AI:claude] chore(integration): no seat label for separate Git directories, optional settings for the GitLab adapter, watch status names the failed review''s log [promotion 149] (BUG-28'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-149`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5718>
+  - Branch: `promote/integration-149` → `main`
+
+  ## Covers
+
+  - BUG-2855
+  - TASK-4380
+  - STORY-3291
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5718` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T03:49:53.232645527Z
+modified_at: 2026-12-11T03:49:53.232645527Z
+req_type: Story
+filed_at:
+  code_sha: 4719d5d98be93b0363abf49ad594a651c3a8e9a4
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4ef5de85087
+  vendor: claude
+  session: 01a2628c-9591-7451-a277-de1db061fcb2
+  harness_version: 2.1.345 (Claude Code)
