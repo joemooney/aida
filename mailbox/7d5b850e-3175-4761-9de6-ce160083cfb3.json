@@ -1,0 +1,18 @@
+{
+  "id": "7d5b850e-3175-4761-9de6-ce160083cfb3",
+  "thread_id": "7d5b850e-3175-4761-9de6-ce160083cfb3",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796967636038,
+  "body": "This run did not read every open change.\n\n- [STUCK-REVIEW] #5729 at 1b3d2fda has had no verdict and no reviewer for 31 min\n  -> launch a reviewer for #5729 at 1b3d2fda\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
