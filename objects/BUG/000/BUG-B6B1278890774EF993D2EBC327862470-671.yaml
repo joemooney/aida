@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:46:41.838569061Z
-modified_at: 2026-12-11T23:47:35.158412142Z
+modified_at: 2026-12-11T23:47:37.708214744Z
 req_type: Bug
+comments:
+- id: 01a26781-5132-7ba1-bcf5-b3fb3e7c195a
+  author: joe
+  content: 'Advisor triage 16:48: approved, drive, integration track, low priority. Known pattern: sweep_pending rows are provisional and readers must route only the final verdict. Preferred fix: mark sweep_pending rows so that every verdict reader (review verdict, train admission, stall guards) skips them, rather than changing what the provisional row records. Small; a slot-4 candidate.'
+  created_at: 2026-12-11T23:47:37.708214744Z
+  modified_at: 2026-12-11T23:47:37.708214744Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26781-4676-7753-922d-fe0023056d07
   author: joe
