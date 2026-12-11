@@ -1,0 +1,22 @@
+{
+  "id": "3b110396-bf5c-435b-89f7-12a807f64f42",
+  "thread_id": "3b110396-bf5c-435b-89f7-12a807f64f42",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797033271733,
+  "body": "Same as signed 0db5d695003c, base -> integration. F3 not delivered on integration. Order after BUG-2913 (same file).",
+  "subject": "TASK-3883 F3 integration brief to re-sign: a43607219f39",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
