@@ -1130,7 +1130,17 @@ fn local_checkout_is_primary(root: &Path) -> Option<bool> {
     if git.is_dir() {
         return Some(true);
     }
-    (git.is_file() && !crate::store_local::is_primary_checkout(root)).then_some(false)
+    // Only a linked worktree's metadata proves a seat. A separate Git directory,
+    // a submodule or an unreadable pointer stays unknown.
+    // trace:BUG-2855 | ai:claude
+    let pointer = std::fs::read_to_string(&git).ok()?;
+    let target = root.join(
+        pointer
+            .strip_prefix("gitdir: ")?
+            .trim_end_matches(['\n', '\r']),
+    );
+    let in_worktrees = target.parent()?.file_name()? == "worktrees";
+    (in_worktrees && target.join("commondir").is_file()).then_some(false)
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -4439,8 +4449,18 @@ mod tests {
         assert!(out.status.success(), "{out:?}");
         let private = temp.path().join("aida-seat-private");
         std::fs::create_dir_all(private.join(".git")).unwrap();
+        // trace:BUG-2855 | ai:claude
+        let relative = temp.path().join("relative worktree");
+        std::fs::create_dir(&relative).unwrap();
+        let admin = std::fs::read_dir(primary.join(".git/worktrees")).unwrap();
+        let admin = admin.map(|e| e.unwrap().file_name()).next().unwrap();
+        let pointer = format!(
+            "gitdir: ../project checkout/.git/worktrees/{}\n",
+            admin.display()
+        );
+        std::fs::write(relative.join(".git"), pointer).unwrap();
         let claim = temp.path().join("claim.toml");
-        for seat in [worktree, private] {
+        for seat in [worktree, relative, private] {
             let holder = build_claim(temp.path(), "BUG-2845", &seat, "implementer", false);
             let refusal = implementer_refusal("BUG-2845", &holder, &claim);
             assert!(
@@ -4451,6 +4471,38 @@ mod tests {
                 !refusal.contains("primary=") && !refusal.contains("never delete"),
                 "{refusal}"
             );
+        }
+    }
+
+    #[test]
+    // trace:BUG-2855 | ai:claude
+    fn bug2855_separate_git_dir_or_malformed_pointer_is_kind_unknown() {
+        let temp = tempfile::tempdir().unwrap();
+        let checkout = temp.path().join("checkout");
+        let assert_unknown = |case: &str| {
+            let holder = build_claim(temp.path(), "BUG-2855", &checkout, "implementer", false);
+            let refusal = implementer_refusal("BUG-2855", &holder, &checkout.join("claim.toml"));
+            assert!(
+                refusal.contains("kind unknown; never delete it")
+                    && !refusal.contains("seat=")
+                    && !refusal.contains(&holder.clone_path),
+                "{case}: {refusal}"
+            );
+        };
+        std::fs::create_dir(temp.path().join("worktrees")).unwrap();
+        for metadata in ["metadata", "worktrees/metadata"] {
+            let _ = std::fs::remove_dir_all(&checkout);
+            let out = crate::test_git::git_command()
+                .args(["init", "--separate-git-dir"])
+                .args([&temp.path().join(metadata), &checkout])
+                .output()
+                .unwrap();
+            assert!(out.status.success() && checkout.join(".git").is_file());
+            assert_unknown(metadata);
+        }
+        for pointer in ["", "gitdir: ", "not a pointer\n"] {
+            std::fs::write(checkout.join(".git"), pointer).unwrap();
+            assert_unknown(pointer);
         }
     }
 

@@ -1,8 +1,10 @@
 # trace:STORY-2606 | ai:codex
 import importlib.util
+import io
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -185,7 +187,8 @@ class ExpressionTests(unittest.TestCase):
 
 
 class ExecutionTests(unittest.TestCase):
-    def run_workflow(self, steps, lane="gates", full=True, before="a" * 40, job_settings=None, stale=False):
+    def run_workflow(self, steps, lane="gates", full=True, before="a" * 40, job_settings=None, stale=False,
+                     environ=None, guard=None):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
@@ -204,10 +207,16 @@ class ExecutionTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("stale")
         (workflows / "ci.yml").write_text(yaml.safe_dump(workflow))
+        if isinstance(guard, Path):
+            (root / "guard.sh").symlink_to(guard)
+        elif guard:
+            (root / "guard.sh").write_text('#!/bin/sh\necho "$1" >> calls\n' + guard)
+            (root / "guard.sh").chmod(0o755)
+        environ = environ or ({"GDMA_STEP_GUARD": "guard.sh"} if guard else {})
         with patch.object(adapter, "ROOT", root), \
                 patch.object(adapter, "full_ci", return_value=full):
             code = adapter.main(["--lane", lane], environ={
-                "CI_COMMIT_BEFORE_SHA": before, "CI_PIPELINE_SOURCE": "push"})
+                "CI_COMMIT_BEFORE_SHA": before, "CI_PIPELINE_SOURCE": "push", **environ})
         return code, root
 
     # trace:TASK-3896 | ai:codex
@@ -453,6 +462,88 @@ class ExecutionTests(unittest.TestCase):
         self.assertTrue((root / "cleanup-ran").exists())
         self.assertFalse((root / "target/nextest/ci/junit-late.xml").exists())
         self.assertFalse((root / ".ci-artifacts/nextest/ci/junit-late.xml").exists())
+
+    # trace:TASK-4380 | ai:claude
+    def assert_gone(self, pids):
+        command = ["cat", *(f"/proc/{pid}/cmdline" for pid in pids)]  # Empty for a zombie.
+        deadline = time.monotonic() + 5
+        while (left := subprocess.run(command, capture_output=True).stdout) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(left, b"")
+
+    def test_unset_or_empty_settings_change_no_command_or_environment(self):
+        empty = dict.fromkeys(("GDMA_STEP_GUARD", "GDMA_PROFILE_DEBUG", "GDMA_RUNNER_TEMP_PARENT"), "")
+        step = {"run": "true", "env": {"CARGO_PROFILE_DEV_DEBUG": "0"}}
+        for extra in ({}, empty):
+            with patch.object(adapter.subprocess, "Popen", wraps=subprocess.Popen) as spawn:
+                _, root = self.run_workflow([step], environ=extra)
+                self.assertEqual(Path(spawn.call_args.kwargs["env"].pop("RUNNER_TEMP")).parent, root / "target")
+                spawn.assert_called_once_with(
+                    ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", "true"],
+                    cwd=root, stdin=subprocess.DEVNULL, start_new_session=True, env={
+                        "CI_COMMIT_BEFORE_SHA": "a" * 40, "CI_PIPELINE_SOURCE": "push", **extra, **step["env"],
+                        "GDMA_LANE": "gates", "GDMA_BASE_REF": "main", "GDMA_EVENT_NAME": "push",
+                        "GITHUB_EVENT_NAME": "push", "GLOBAL_VALUE": "global", "JOB_VALUE": "gates",
+                        "GITHUB_STEP_SUMMARY": str(root / "target/ci-summary.md")})
+
+    def test_invalid_settings_are_refused_by_name_before_any_step(self):
+        guards = ("missing.sh", ".github", ".github/workflows/ci.yml", "/bin/sh", "../" * 30 + "bin/sh", "guard.sh")
+        for name, value in [*(("GDMA_STEP_GUARD", guard) for guard in guards), ("GDMA_PROFILE_DEBUG", "2"),
+                            ("GDMA_RUNNER_TEMP_PARENT", "."), ("GDMA_RUNNER_TEMP_PARENT", "/missing/x")]:
+            with self.subTest(name=name, value=value), patch.object(adapter, "clean_artifacts") as clean:
+                with self.assertRaisesRegex(ValueError, name):  # guard.sh links to the outside.
+                    self.run_workflow([{"run": "true"}], environ={"GDMA_STEP_GUARD": "", name: value},
+                                      guard=Path("/bin/sh"))
+                clean.assert_not_called()  # It comes before every step.
+
+    def test_profile_and_temp_parent_win_over_the_defaults(self):
+        with tempfile.TemporaryDirectory() as parent:
+            _, root = self.run_workflow([{
+                "run": 'echo "$CARGO_PROFILE_DEV_DEBUG $CARGO_PROFILE_TEST_DEBUG $RUNNER_TEMP" > seen',
+                "env": {"CARGO_PROFILE_DEV_DEBUG": "0"}}], environ={
+                    "GDMA_PROFILE_DEBUG": "line-tables-only", "GDMA_RUNNER_TEMP_PARENT": parent})
+            *profiles, temp = (root / "seen").read_text().split()
+            self.assertEqual(profiles + [str(Path(temp).parent)], ["line-tables-only"] * 2 + [parent])
+
+    def run_refused(self, step, guard):
+        with patch.object(adapter, "collect_artifacts", wraps=adapter.collect_artifacts) as collect, \
+                patch.object(adapter.sys, "stderr", io.StringIO()) as errors:
+            code, root = self.run_workflow([{"name": "held", "run": step}, {"run": "touch later"},
+                                            {"if": "always()", "run": "touch later"}], guard=guard)
+        self.assertEqual(code, 1)
+        collect.assert_called_once_with()
+        self.assertFalse((root / "later").exists())
+        return root, errors.getvalue()
+
+    def test_guard_refusal_kills_the_step_group_and_ends_the_job(self):
+        started = time.monotonic()
+        with patch.object(adapter, "GUARD_INTERVAL", 0.2):
+            root, errors = self.run_refused(
+                "sleep 60 & echo $$ $! > pids; sleep 60",
+                '[ "$1" = 0 ] && exit 0\nuntil [ -s pids ]; do sleep 0.05; done\n'
+                "printf 'first\\n\\033disk full\\n\\n' >&2; exit 7\n")
+        self.assertLess(time.monotonic() - started, 30)
+        self.assert_gone(pids := (root / "pids").read_text().split())
+        self.assertEqual((root / "calls").read_text().split(), ["0", pids[0]])
+        self.assertEqual(errors, "Step guard refused: held: guard exit code 7: disk full\n")
+
+    def test_refusal_or_hang_before_the_start_runs_no_step(self):
+        self.run_refused("touch later", "exit 3\n")
+        with patch.object(adapter, "GUARD_LIMIT", 2):
+            root, errors = self.run_refused("touch later", "sleep 60 & echo $$ $! > pids; wait\n")
+        self.assertIn("longer than 2 seconds", errors)
+        self.assert_gone((root / "pids").read_text().split())
+
+    def test_agreeing_guard_keeps_the_result_and_the_timeout_of_a_step(self):
+        ends = "until [ -e asked ]; do sleep 0.05; done; exit "
+        for step, guard, expected, ran in ((ends + "0", 0, 0, ["next", "always"]), (ends + "3", 0, 1, ["always"]),
+                                           (ends + "0", 1, 1, []), ("sleep 60", 0, 1, ["always"])):
+            with self.subTest(step=step, guard=guard), patch.object(adapter, "GUARD_INTERVAL", 0.2):
+                code, root = self.run_workflow([
+                    {"run": step, "timeout-minutes": 0.02 if step == "sleep 60" else 1},
+                    {"run": "touch next"}, {"if": "always()", "run": "touch always"}],
+                    guard=f'[ "$1" = 0 ] && exit 0\ntouch asked; sleep 0.5; exit {guard}\n')
+                self.assertEqual((code, [n for n in ("next", "always") if (root / n).exists()]), (expected, ran))
 
     def test_literal_jobs_match_upstream_lane_set(self):
         config = yaml.safe_load((ROOT / ".gitlab/ci/gdma.yml").read_text())
