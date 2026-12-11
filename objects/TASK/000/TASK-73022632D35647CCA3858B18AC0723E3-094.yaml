@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-11T00:18:29.605283784Z
+modified_at: 2026-12-11T00:22:42.800600587Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:268bef6c
@@ -79,6 +79,13 @@ comments:
   created_at: 2026-12-11T00:18:29.877365614Z
   modified_at: 2026-12-11T00:18:29.877365614Z
   session_id: 01a26274b5a1
+- id: 01a2627b-142e-7423-b2d5-f256f356f808
+  author: joe
+  content: 'Advisor ruling 2026-12-10 17:25 MST on PR-5696 at da01a56f523, for fix round r1, which starts after the present lane has ended: the blocking finding stands (a contained pickup that gets a linked worktree, with integration only on origin, checks out a new local branch ''integration'' instead of the spec branch; main does not do this). Fix it and nothing else: every linked-worktree launch forks the spec branch from origin/integration, for example by resolving an origin-only base in session_start where the tree kind is known; clone launches keep the bare name. Test: a contained worktree pickup with an origin-only integration asserts that the checked-out branch is the spec branch and that no local ''integration'' was created. Also correct the PR text. The three deferred findings (stale local integration, unfetched tracking ref, two untested rules) are follow-ups, not part of r1.'
+  created_at: 2026-12-11T00:22:42.800600587Z
+  modified_at: 2026-12-11T00:22:42.800600587Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
