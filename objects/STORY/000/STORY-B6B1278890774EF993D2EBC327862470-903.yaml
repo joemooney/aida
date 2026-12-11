@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444Z
-modified_at: 2026-12-11T17:00:38.736134095Z
+modified_at: 2026-12-11T17:01:01.508241092Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:6cacea76
@@ -475,6 +475,13 @@ comments:
     SIZE: this round may add up to 80 lines, so 380 in all. No other change. [landing.lanes] mode stays review-all. Joe merges this PR (gate/ file).
   created_at: 2026-12-11T17:00:38.736134095Z
   modified_at: 2026-12-11T17:00:38.736134095Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2660d-0e19-7722-ad03-689e423609b8
+  author: joe
+  content: 'Advisor ruling 2026-12-11 10:02 MST, the last comment on STORY-3530 (rework round 2 of #5788)'
+  created_at: 2026-12-11T17:01:01.337082171Z
+  modified_at: 2026-12-11T17:01:01.337082171Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
