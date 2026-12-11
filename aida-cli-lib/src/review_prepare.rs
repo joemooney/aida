@@ -10,8 +10,8 @@ use crate::launch::review_runner::{
     DeadlineExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
 };
 use crate::launch::review_tuning::{
-    committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
-    trusted_review_base_for, TrustedBase,
+    committed_review_rules, resolve_for_run, resolve_for_run_with_profile, trusted_default_vendor,
+    trusted_review_base, trusted_review_base_for, TrustedBase,
 };
 use crate::review_report::{
     render_bundle_html, render_bundle_human_cards, resolve_review_prepare_stdout_mode,
@@ -292,6 +292,12 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub second_finder_effort: Option<String>,
 
+    /// Review profile preset (`fast`, `balanced`, or `thorough`).
+    // trace:STORY-3861 | ai:antigravity
+    #[clap(long, value_name = "PROFILE")]
+    #[clap(help_heading = "Advanced")]
+    pub profile: Option<String>,
+
     /// Emit machine-readable JSON output.
     #[clap(long)]
     #[clap(help_heading = "Advanced")]
@@ -373,7 +379,60 @@ pub struct FinderRetryRecord {
     pub reason: String,
 }
 
-// trace:STORY-3765 BUG-2931 | ai:antigravity
+// trace:STORY-3861 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ResolvedReviewProfile {
+    pub name: String,
+    pub max_files_per_batch: usize,
+    pub pass0_lookup: bool,
+    pub max_pass0_batches: usize,
+    pub follow_up_pass: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort: Option<String>,
+}
+
+// trace:STORY-3861 | ai:antigravity
+fn resolve_review_profile(
+    cli_profile: Option<&str>,
+    cli_follow_up: bool,
+    rules: &ProjectReviewRulesConfig,
+) -> Result<ResolvedReviewProfile> {
+    let raw = cli_profile
+        .or(rules.review_profile.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let name = raw
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_else(|| "balanced".into());
+    // Measured 8-case ladder: shrinking batch size (<8) hurts recall while effort scales cleanly
+    // (`fast` = medium -44% wall, `balanced` = default, `thorough` = xhigh +4.6 pp High F1).
+    let p_effort = match name.as_str() {
+        "fast" => Some("medium"),
+        "balanced" => None,
+        "thorough" => Some("xhigh"),
+        _ => anyhow::bail!(
+            "unknown review profile {:?}: expected fast, balanced, or thorough",
+            raw.unwrap_or(&name)
+        ),
+    };
+    Ok(ResolvedReviewProfile {
+        name,
+        max_files_per_batch: rules
+            .max_files_per_batch
+            .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH)
+            .max(1),
+        pass0_lookup: rules.pass0_lookup.unwrap_or(true),
+        max_pass0_batches: rules.max_pass0_batches.unwrap_or(4).clamp(1, 8),
+        follow_up_pass: if cli_follow_up {
+            true
+        } else {
+            rules.follow_up_pass.unwrap_or(false)
+        },
+        effort: p_effort.map(str::to_owned),
+    })
+}
+
+// trace:STORY-3765 BUG-2931 STORY-3861 | ai:antigravity
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunProvenance {
     pub aida_version: String,
@@ -387,6 +446,7 @@ pub struct RunProvenance {
     pub codegraph: CodegraphProvenance,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub finder_retries: Vec<FinderRetryRecord>,
+    pub profile: ResolvedReviewProfile,
 }
 
 /// Complete output of `aida review prepare`.
@@ -676,9 +736,9 @@ fn review_prepare(
     }
 
     // 4. Bundle reviewable files into semantic, token-bounded batches.
-    let max_files = rules_cfg
-        .max_files_per_batch
-        .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
+    let resolved_profile =
+        resolve_review_profile(args.profile.as_deref(), args.follow_up, &rules_cfg)?;
+    let max_files = resolved_profile.max_files_per_batch;
     let windowed: BTreeSet<_> = chunks.keys().cloned().collect();
     let mut ordinary = inventory.reviewable_files.clone();
     ordinary.retain(|f| !chunks.contains_key(&f.path));
@@ -848,7 +908,13 @@ fn review_prepare(
         };
         ensure_agent_installed(&call)?;
         let flags = (args.effort.as_deref(), args.model.as_deref());
-        call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, trusted)?;
+        call.tuning = resolve_for_run_with_profile(
+            call.vendor(),
+            &parent_env,
+            flags,
+            resolved_profile.effort.as_deref(),
+            trusted,
+        )?;
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
@@ -937,8 +1003,14 @@ fn review_prepare(
             };
             let authors = change_authors(&project_root, log)?;
             let effort = args.challenger_effort.as_deref();
-            let (pass, summary) =
-                challenger::challenger_call(&call, &authors, forced, effort, trusted)?;
+            let (pass, summary) = challenger::challenger_call_with_profile(
+                &call,
+                &authors,
+                forced,
+                effort,
+                resolved_profile.effort.as_deref(),
+                trusted,
+            )?;
             if let Some(note) = &summary.note {
                 eprintln!("adversarial review: {note}");
             }
@@ -1003,8 +1075,8 @@ fn review_prepare(
             let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
             (p, cause)
         });
-        let pass0_enabled = rules_cfg.pass0_lookup.unwrap_or(true);
-        let max_pass0_batches = rules_cfg.max_pass0_batches.unwrap_or(4).clamp(1, 8);
+        let pass0_enabled = resolved_profile.pass0_lookup;
+        let max_pass0_batches = resolved_profile.max_pass0_batches;
         let lookup_env = target_rev
             .filter(|_| mode != "scan")
             .map(|rev| Pass0LookupEnv {
@@ -1024,7 +1096,7 @@ fn review_prepare(
             prompt,
             &inventory,
         )?;
-        let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
+        let effective_follow_up = resolved_profile.follow_up_pass;
         effective_follow_up_used = effective_follow_up;
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
             run_sibling_followup_pass(
@@ -1269,6 +1341,7 @@ fn review_prepare(
             status: codegraph_status.to_string(),
         },
         finder_retries: runner_metrics.finder_retries.clone(),
+        profile: resolved_profile,
     };
 
     let mut bundle = ReviewPreparationBundle {
@@ -16399,5 +16472,148 @@ pub fn label() -> &'static str {
         let p = std::fs::read_to_string(&plog).unwrap();
         assert_eq!((n().as_str(), res.1.files.len()), ("2", 1));
         assert!(p.contains(&window), "{p}");
+    }
+
+    // trace:STORY-3861 | ai:antigravity
+    #[test]
+    fn story3861_profiles_precedence_unknown_refusal_and_trusted_base() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let def = ProjectReviewRulesConfig::default();
+        assert_eq!(
+            resolve_review_profile(None, false, &def).unwrap(),
+            ResolvedReviewProfile {
+                name: "balanced".into(),
+                max_files_per_batch: 8,
+                pass0_lookup: true,
+                max_pass0_batches: 4,
+                follow_up_pass: false,
+                effort: None,
+            }
+        );
+        assert_eq!(
+            resolve_review_profile(Some("fast"), false, &def).unwrap(),
+            ResolvedReviewProfile {
+                name: "fast".into(),
+                max_files_per_batch: 8,
+                pass0_lookup: true,
+                max_pass0_batches: 4,
+                follow_up_pass: false,
+                effort: Some("medium".into()),
+            }
+        );
+        assert_eq!(
+            resolve_review_profile(Some("thorough"), false, &def).unwrap(),
+            ResolvedReviewProfile {
+                name: "thorough".into(),
+                max_files_per_batch: 8,
+                pass0_lookup: true,
+                max_pass0_batches: 4,
+                follow_up_pass: false,
+                effort: Some("xhigh".into()),
+            }
+        );
+        // Precedence: CLI > single trusted-base switch > profile > built-in default.
+        let base_cfg: ProjectReviewRulesConfig = toml::from_str(
+            "review_profile = \"thorough\"\nmax_files_per_batch = 6\ndefault_effort = \"high\"\n",
+        )
+        .unwrap();
+        let p = resolve_review_profile(Some("fast"), false, &base_cfg).unwrap();
+        assert_eq!(
+            (p.name.as_str(), p.max_files_per_batch, p.effort.as_deref()),
+            ("fast", 6, Some("medium"))
+        );
+        assert!(
+            resolve_review_profile(Some("fast"), true, &base_cfg)
+                .unwrap()
+                .follow_up_pass
+        );
+        assert!(resolve_review_profile(Some("turbo"), false, &def).is_err());
+        let codex = review_vendor("codex").unwrap();
+        let mut base_with_rules = TrustedBase::default();
+        base_with_rules.rules = base_cfg;
+        assert_eq!(
+            resolve_for_run_with_profile(
+                Some(codex),
+                &[],
+                (None, None),
+                Some("xhigh"),
+                &TrustedBase::default()
+            )
+            .unwrap()
+            .effort(),
+            Some("xhigh")
+        );
+        assert_eq!(
+            resolve_for_run_with_profile(
+                Some(codex),
+                &[],
+                (None, None),
+                Some("medium"),
+                &base_with_rules
+            )
+            .unwrap()
+            .effort(),
+            Some("high")
+        );
+        assert_eq!(
+            resolve_for_run_with_profile(
+                Some(codex),
+                &[],
+                (Some("low"), None),
+                Some("xhigh"),
+                &base_with_rules
+            )
+            .unwrap()
+            .effort(),
+            Some("low")
+        );
+        // End-to-end: unknown profile refuses before calling runner; worktree profile is ignored.
+        let td = tempfile::tempdir().unwrap();
+        let (root, run, marker) = (
+            td.path().join("repo"),
+            td.path().join("run"),
+            td.path().join("ran"),
+        );
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(&run, format!("#!/bin/sh\ncat >/dev/null\ntouch \"{}\"\necho '{{\"findings\":[],\"files\":[{{\"path\":\"a.rs\",\"status\":\"reviewed\"}}]}}'\n", marker.display())).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let _g = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_REVIEW_RUNNER_CMD", run.to_str())],
+        );
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "fn a() { 1; }\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "review_profile = \"thorough\"\n",
+        )
+        .unwrap();
+        let mut args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            profile: Some("bogus".into()),
+            ..Default::default()
+        };
+        assert!(handle_review_prepare(&args, &store).is_err() && !marker.exists());
+        args.profile = None;
+        handle_review_prepare(&args, &store).unwrap();
+        let out: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        assert_eq!(out["run_provenance"]["profile"]["name"], "balanced");
+        assert_eq!(
+            out["run_provenance"]["profile"]["effort"],
+            serde_json::Value::Null
+        );
     }
 }

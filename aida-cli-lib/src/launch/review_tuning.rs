@@ -200,6 +200,17 @@ pub(crate) fn resolve_for_run(
     flags: (Option<&str>, Option<&str>),
     base: &TrustedBase,
 ) -> Result<ReviewTuning> {
+    resolve_for_run_with_profile(agent, parent_env, flags, None, base)
+}
+
+// trace:STORY-3861 | ai:antigravity
+pub(crate) fn resolve_for_run_with_profile(
+    agent: Option<&ReviewVendor>,
+    parent_env: &[(OsString, OsString)],
+    flags: (Option<&str>, Option<&str>),
+    profile_effort: Option<&str>,
+    base: &TrustedBase,
+) -> Result<ReviewTuning> {
     let rules = &base.rules;
     let env = |key| env_value(parent_env, key);
     let (seat, seat_effort, seat_model) = seat_sources(agent, base)?;
@@ -208,6 +219,7 @@ pub(crate) fn resolve_for_run(
         ("--effort", flags.0),
         ("AIDA_REVIEW_EFFORT", env("AIDA_REVIEW_EFFORT")),
         ("review-rules.toml default_effort", rules_effort.as_deref()),
+        ("review_profile", profile_effort),
         (&seat_effort, seat.effort.as_deref()),
     ];
     let model = [
@@ -258,6 +270,17 @@ pub(crate) fn resolve_challenger(
     flag: Option<&str>,
     base: &TrustedBase,
 ) -> Result<ReviewTuning> {
+    resolve_challenger_with_profile(agent, parent_env, flag, None, base)
+}
+
+// trace:STORY-3861 | ai:antigravity
+pub(crate) fn resolve_challenger_with_profile(
+    agent: Option<&ReviewVendor>,
+    parent_env: &[(OsString, OsString)],
+    flag: Option<&str>,
+    profile_effort: Option<&str>,
+    base: &TrustedBase,
+) -> Result<ReviewTuning> {
     let (seat, seat_effort, seat_model) = seat_sources(agent, base)?;
     let effort = [
         ("--challenger-effort", flag),
@@ -269,6 +292,7 @@ pub(crate) fn resolve_challenger(
             "review-rules.toml challenger_effort",
             base.rules.challenger_effort.as_deref(),
         ),
+        ("review_profile", profile_effort),
         (&seat_effort, seat.effort.as_deref()),
     ];
     resolve(agent, &effort, &[(&seat_model, seat.model.as_deref())])

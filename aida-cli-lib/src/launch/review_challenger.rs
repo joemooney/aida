@@ -6,7 +6,9 @@
 //! authored none of the change.
 
 use super::review_runner::RunnerCall;
-use super::review_tuning::{resolve_challenger, step_up_challenger_effort, TrustedBase};
+use super::review_tuning::{
+    resolve_challenger, resolve_challenger_with_profile, step_up_challenger_effort, TrustedBase,
+};
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, ReviewVendor, REVIEW_VENDORS,
 };
@@ -143,6 +145,18 @@ pub(crate) fn challenger_call<'a>(
     effort_flag: Option<&str>,
     base: &TrustedBase,
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
+    challenger_call_with_profile(finder, authors, forced, effort_flag, None, base)
+}
+
+// trace:STORY-3861 | ai:antigravity
+pub(crate) fn challenger_call_with_profile<'a>(
+    finder: &RunnerCall<'a>,
+    authors: &BTreeSet<&str>,
+    forced: Option<&'static ReviewVendor>,
+    effort_flag: Option<&str>,
+    profile_effort: Option<&str>,
+    base: &TrustedBase,
+) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
             // Refused before batch 1, preserving typed resolution errors (such as
@@ -175,7 +189,13 @@ pub(crate) fn challenger_call<'a>(
         stderr_cap: finder.stderr_cap,
         tuning: Default::default(),
     };
-    call.tuning = resolve_challenger(call.vendor(), finder.parent_env, effort_flag, base)?;
+    call.tuning = resolve_challenger_with_profile(
+        call.vendor(),
+        finder.parent_env,
+        effort_flag,
+        profile_effort,
+        base,
+    )?;
     // Challenger effort fallback when no explicit flag/env/config/seat effort was set:
     // - Same-vendor opposition steps up one tier (`low` -> `medium` -> `high` -> `xhigh`).
     // - Cross-vendor opposition defaults to `high` (when supported by the challenger vendor)
