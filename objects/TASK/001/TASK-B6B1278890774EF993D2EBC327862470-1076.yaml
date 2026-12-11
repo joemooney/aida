@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T18:04:42.635782265Z
+modified_at: 2026-12-11T19:14:08.791336955Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1691,6 +1691,18 @@ comments:
   content: Reference merge `67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-11T17:30:50.868989684Z
   modified_at: 2026-12-11T17:30:50.868989684Z
+- id: 01a26686-ef17-77a1-bc79-f46457206c7e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9e07f85ec3d (slice S1b-2b-4, Refs only, PR 5799 against integration)
+    Acceptance: the rule is in Known/HostChain (worktree_lifecycle_gc_layers.rs). The host lookup records the chains prove accepted, with their O_PATH fds held open. The process side tries prove first, then completes at the first statx (dev, ino) match: the steps up to and including it must be listed on the same device, with no bind exit before it. The chain keeps the process steps and adds the host rest. confirm() walks every reused chain again and needs equal identities and mount IDs through roots. Known is per layer; the process side never adds a chain. All brief rows are present (bind fixture ran in the lane, plus pure rows). Must-fail (a) to (e) each fail; messages are in the PR body.
+    Probes: EAGAIN from openat2 RESOLVE_BENEATH under concurrent renames was measured (4945 in 200k); it retains. The new tests raised its odds for the old st/l/ID row, so verdict rows now repeat 9 times and must hold every time (stricter for retained rows). Multiplicity: the first matching host chain is the one reused and confirmed. Fail-open: no new error path is eligible.
+    Residual: (a) to (c) mutants ran on dc7667efc6f, before a test-only change to the pure 'another parent' row; the fixture's move row covers (b) on the final head. An unlisted process-side mount ID looked up by the first prove still fails the re-read, as before (described, not changed).
+  created_at: 2026-12-11T19:14:08.791336955Z
+  modified_at: 2026-12-11T19:14:08.791336955Z
+  session_id: 01a26646a230
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
