@@ -21,11 +21,14 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T05:18:02.416048396Z
+modified_at: 2026-12-11T05:28:03.841682541Z
 req_type: Story
 tags:
 - area:review-engine
 - deferred-comment:finding-hash:15bf5194
+- deferred-comment:finding-hash:1f87bb45
+- deferred-comment:finding-hash:265619b7
+- deferred-comment:finding-hash:3053f4b4
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:5153d18d
 - deferred-comment:finding-hash:55384cbb
@@ -40,6 +43,9 @@ tags:
 - deferred-comment:finding-hash:8e2bf738
 - deferred-comment:finding-hash:8f883147
 - deferred-comment:finding-hash:9d9fa006
+- deferred-comment:finding-hash:a353dab8
+- deferred-comment:finding-hash:ac0a5d56
+- deferred-comment:finding-hash:cef58aa1
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
@@ -349,6 +355,78 @@ comments:
   modified_at: 2026-12-11T05:18:02.416040086Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26392-9ee3-7c50-b46e-83d65f013ad9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f87bb45
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs check_cargo: a change to the root [workspace.dependencies] is not checked. Criterion 2 asks for 'any concrete ... version/spec disagreements between the head manifest and head lockfile'. Input: a virtual root Cargo.toml whose PR changes [workspace.dependencies] serde from "1.0" to "2.0", with Cargo.lock still at serde 1.0.210 and no member manifest changed. Expected: MISMATCH. Observed: only dependencies, dev-dependencies, build-dependencies and target tables of the changed manifest are read, so the root reports CONSISTENT. Members that inherit it with workspace = true are unchanged and so never checked. This repository keeps its shared versions there, so it is the usual kind of bump. Compare version conflicts for [workspace.dependencies] entries (skip missing ones, which may simply be unused), or report that the table was not checked. Main at 44b2348cabc has no Cargo check, so this is not a regression.
+  created_at: 2026-12-11T05:28:03.043537721Z
+  modified_at: 2026-12-11T05:28:03.043537721Z
+  session_id: 01a26390665e
+- id: 01a26392-9f88-74d3-ae1a-4f9e78026962
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a353dab8
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs check_cargo_table: entries whose requirement cannot be read are skipped silently and the result can still be CONSISTENT. Cases: VersionReq::parse fails, or { workspace = true } names a key that is absent from the root [workspace.dependencies] (Cargo rejects that manifest). The signed sketch (comments[1], point 1) asks for a skipped counter, and the advisor's rule is that 'not checked' must never look like 'consistent'. Report a skipped count or a disagreement. A [[package]] entry with an unparseable version is also dropped and then reads as 'missing'.
+  created_at: 2026-12-11T05:28:03.208305236Z
+  modified_at: 2026-12-11T05:28:03.208305236Z
+  session_id: 01a26390665e
+- id: 01a26392-a027-7142-8963-0eeabda2f0e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac0a5d56
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs check_cargo matches each requirement against every [[package]] in Cargo.lock, not the member's own entry. A dependency newly added to a member that is already in the lock through another crate reads CONSISTENT even when Cargo.lock was not updated (cargo --locked would fail). This PR's own semver addition without its Cargo.lock line would be an example. Likewise a bump satisfied only by another crate's copy, and a dependency removed from the manifest, are not reported. The signed sketch accepts name and version presence, so this is an improvement: compare names with the dependencies array of the member's own [[package]] entry, which lists them offline.
+  created_at: 2026-12-11T05:28:03.367012941Z
+  modified_at: 2026-12-11T05:28:03.367012941Z
+  session_id: 01a26390665e
+- id: 01a26392-a0c2-7db2-84ac-d4525ab56ef4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:265619b7
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs check_cargo: workspace exclude is matched as a whole-path glob, while Cargo treats it as a path prefix. With members = ["crates/**"] and exclude = ["crates/legacy"], crates/legacy/foo/Cargo.toml is treated as a member and can give a false MISMATCH instead of NOT CHECKED (missing_lockfile). CompiledGlob also lowercases and expands braces, which Cargo member globs do not. From knowledge of Cargo's behaviour; not reproduced here.
+  created_at: 2026-12-11T05:28:03.522940025Z
+  modified_at: 2026-12-11T05:28:03.522940025Z
+  session_id: 01a26390665e
+- id: 01a26392-a168-7131-b116-2b8a956e4180
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3053f4b4
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs Cargo test gaps: cargo_lockfile_workspace_rename_optional_and_mismatch does not assert the disagreement text, and no Cargo test covers target-table version conflicts, dev/build dependencies, git dependencies, an unparseable or oversize Cargo.lock, a ReadError revision, an excluded root Cargo.toml, lockfile_modified_in_pr true, or the 20-entry truncation. The advisor's signoff asks for a test per NOT CHECKED reason; the Cargo path covers only missing_lockfile and excluded. The code is correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T05:28:03.688277824Z
+  modified_at: 2026-12-11T05:28:03.688277824Z
+  session_id: 01a26390665e
+- id: 01a26392-a201-72a2-b573-1338f6fe26e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cef58aa1
+
+    from-review:PR-5725
+    Reviewed sha: 99db9a7d4a5aa7eed034c9969ec2d70e681a592a
+
+    aida-cli-lib/src/review_lockfile.rs caps: the signed limits of 16 manifests per PR and 60 disagreements in total are still absent (already recorded as 8d60a3d1), and this PR extends them to Cargo: each changed member re-reads and re-parses the same root manifest and Cargo.lock. The new 'Cargo.lock has ...' detail joins every locked version with no length limit; the markdown trims it to 120 bytes but the JSON bundle does not.
+  created_at: 2026-12-11T05:28:03.841678697Z
+  modified_at: 2026-12-11T05:28:03.841678697Z
+  session_id: 01a26390665e
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
