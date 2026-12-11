@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-11T21:01:51.920380841Z
+modified_at: 2026-12-11T21:46:23.430846669Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -177,6 +177,20 @@ comments:
   modified_at: 2026-12-11T01:40:46.637558632Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26712-5146-7b90-8658-248f68e69a22
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e26e56e585a0 (branch task-3972-login-notice).
+    Acceptance evidence: [behavioral-test] launch::review_runner::tests::task3972_withheld_key_is_named_and_unreadable_keyring_login_does_not_count covers brief cases a-e (login file + key: one notice naming the key, key withheld; no login: no notice, key passed; agy marker + failing keyring helper: key passed, API-key settings, 'could not be read' notice; agy marker + working helper: token staged from the per-call stage dir, key withheld, one notice; codex quota failure ends with the same hint). Marker values searched in notices, errors and output. Existing exact-credential-set test unchanged and green.
+    Must-fail: counting the marker alone as a login -> red at case c; removing the notice -> red at case a; both restored exactly.
+    Probes: names come from env keys only, never values; the sign-in probe call prints no notice (one line per review call); empty values do not count (var() filters them); which credential wins is unchanged.
+    Deviation: the error hint needed a key_hint field on AuthRequired/QuotaExceeded (vendors/review_runner.rs Display) plus two test constructors in review_prepare.rs, so the error text ends with the hint and downcasts keep working.
+    Residual: size is ~225 changed lines vs the 150 cap (one test of ~85 lines covering all five cases). Duplicate env entries of one key would be named twice (cosmetic).
+  created_at: 2026-12-11T21:46:23.430846669Z
+  modified_at: 2026-12-11T21:46:23.430846669Z
+  session_id: 01a266e85f32
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
