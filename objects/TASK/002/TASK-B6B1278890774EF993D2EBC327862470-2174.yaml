@@ -13,12 +13,12 @@ description: |
   AC1. A policy test covers: allowed path and flags; /tmp, /dev/shm and a path that only starts with the same letters refused; each missing flag refused; noexec refused; one block over 2 GiB refused; size zero (unlimited) refused.
   AC2. The path check uses the resolved path, so a link at /var/tmp that leads elsewhere is refused.
   AC3. Nothing outside the test kit changes, apart from the ratchet-set entry for the new test.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-10T22:58:36.992226911Z
+modified_at: 2026-12-11T01:29:56.402171830Z
 req_type: Task
 tags:
 - ci
@@ -76,6 +76,13 @@ history:
       AC1. A policy test covers: allowed path and flags; /tmp, /dev/shm and a path that only starts with the same letters refused; each missing flag refused; noexec refused; one block over 2 GiB refused; size zero (unlimited) refused.
       AC2. The path check uses the resolved path, so a link at /var/tmp that leads elsewhere is refused.
       AC3. Nothing outside the test kit changes, apart from the ratchet-set entry for the new test.
+- id: 01a262b8-9fb2-7760-be30-7f49d51cd7e3
+  author: aida-session-start
+  timestamp: 2026-12-11T01:29:56.402165652Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
