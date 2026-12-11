@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:27:58.272178819Z
+modified_at: 2026-12-11T14:28:16.529867260Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1557,6 +1557,28 @@ comments:
     FOR THE FOLLOW-UP: with the fd class sent to the proof, its cwd, root and exe are still checked directly; only its open files and mappings stay unverified. That is less than what is already accepted for a process whose cwd is unreadable.
   created_at: 2026-12-11T14:27:58.272178819Z
   modified_at: 2026-12-11T14:27:58.272178819Z
+  session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26581-36d9-7f92-896e-ea5bee4ad4f3
+  author: joe
+  content: |
+    SKETCH S1b-2b-3 (integration seat, 2026-12-11; not a lane instruction, needs the advisor's signoff before the brief): a process of ours whose open files cannot be listed goes to the layer proof.
+
+    WHY: the measurement above. On a busy lane host the check always ends at a live lane's sandbox helper, so PR 5770 frees nothing there.
+
+    CHANGE (aida-core/src/worktree_holders.rs, cache-removal scan only; the worktree-removal scan does not change):
+    1. After cwd, root and exe of a process were read and none lies inside the candidate, and opening its `fd` DIRECTORY fails with EACCES, the process is put on the skipped list if its readable status shows all four uids ours and it has not exited. Same tests as `uninspectable_own`, with the fd directory in place of the cwd.
+    2. Everything else stays "holder unknown": another errno, an unreadable single fd link, a list cut at the limit, unreadable status, mixed uids. A cwd, root or exe inside the candidate is still a holder and is reported before the fd step.
+    3. The rule tests this state and never the process name.
+    4. `check_cache_unheld_in` still refuses on any skipped process, so its callers keep everything they keep today. Only the lane-overlay verdict, which runs the proof, can change.
+
+    WHAT IT GIVES UP: open files and mappings of such a process stay unverified. This is the residual risk accepted on 2026-12-09 10:26 for an unreadable cwd, and smaller, because here cwd, root and exe are verified.
+
+    TESTS: fake proc view with a process whose fd directory is mode 000: skipped and named; the same with its cwd, root or exe inside the candidate: holder; unreadable status or one foreign uid: holder unknown; an fd link that cannot be read in a readable directory: holder unknown; through `target_verdict`: eligible with disjoint layers, retained with an overlapping one; `check_cache_unheld_in` refuses. Must-fail by source mutation: (a) the fd class treated as free without the proof; (b) the uid test removed; (c) the fd step moved before the cwd/root/exe check.
+
+    SIZE: about 150 changed lines with tests. Own promotion. Before the merge the integration seat repeats the report-only dell1 measurement while lanes run; there must be at least one run in which the proof is reached, and no offered overlay may have a lease, a mount or a visible process.
+  created_at: 2026-12-11T14:28:16.529867260Z
+  modified_at: 2026-12-11T14:28:16.529867260Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
   harness_version: 2.1.345 (Claude Code)
 history:
