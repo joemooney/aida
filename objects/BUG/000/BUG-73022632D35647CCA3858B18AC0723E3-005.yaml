@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-12-11T00:42:02.958236475Z
+modified_at: 2026-12-11T01:08:39.419116563Z
 req_type: Bug
 comments:
 - id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
@@ -25,6 +25,32 @@ comments:
   modified_at: 2026-12-10T22:35:54.897547842Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262a5-237b-7ea1-aa72-20ecd5ff2b37
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 90cfeefd0908 (base origin/integration 1d131a067ff)
+
+    Acceptance evidence (aida-core/src/fs_atomic.rs, tests in `fs_atomic::tests::bug_2795`):
+    - A collision is refused before an existing entry is modified: `create_staging` opens with `create_new`; `leftover_file_is_kept`, `leftover_link_is_kept`.
+    - At most 16 names, then AlreadyExists naming the target: `all_names_taken_is_refused`.
+    - Only a staging file this call created is removed: `failed_rename_removes_only_its_own_file`.
+    - Source mutations (create+truncate, remove on collision, no retry) each fail the required tests.
+
+    Probe findings:
+    - Name format, mode, owner, chown-then-rename order and public signatures are unchanged.
+    - No caller of write_atomic_mode / write_atomic_mode_owner in the files checked (dispenser, work_binding, config_cmd, init_allowlist_report, pr_train_promotion) handles AlreadyExists specially; the new error propagates.
+
+    Fix made in review: the rename test also passed with the retry removed, because the write failed before the rename. It now asserts the error is not AlreadyExists.
+
+    Residual:
+    - The change is over the 80-line cap (fs_atomic.rs +116/-14, plus 6 replaced inventory rows).
+    - `write_atomic` still reuses an existing staging name; the brief puts it out of scope.
+    - Leftover staging files are skipped, never cleaned up.
+  created_at: 2026-12-11T01:08:39.419116563Z
+  modified_at: 2026-12-11T01:08:39.419116563Z
+  session_id: 01a2628c87da
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22906-8515-7c90-8256-66d37f61e882
   author: joe
