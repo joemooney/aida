@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T10:50:42.823010303Z
+modified_at: 2026-12-11T10:51:06.956869352Z
 req_type: Bug
 tags:
 - lanes
@@ -47,6 +47,13 @@ comments:
   created_at: 2026-12-11T10:50:42.823010303Z
   modified_at: 2026-12-11T10:50:42.823010303Z
   session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264ba-6610-7393-89ff-be7a1c8f6df8
+  author: joe
+  content: 'ADVISOR 2026-12-11 03:51 MST: approved, brief SIGNED (.aida/tmp/brief-BUG-2842.md, sha256 2aa5f3d2065a), integration track. I checked the cause on origin/main: run_path_isolated_test() returns true in the parent, and line 922 of story_2254_codex_bg_supervisor_tests.rs returns on ''!'', so the body runs in the shared test process. AC3 is replaced: instead of a CI job for the batch, the source check that CI already runs reports the inverted form. The three tests that failed in one run only are a separate question and do not block completion. ORDER: next in slot 4, directly after TASK-4295 slice 2, because this makes agent-launch lanes fail their own gate.'
+  created_at: 2026-12-11T10:51:06.956869352Z
+  modified_at: 2026-12-11T10:51:06.956869352Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
