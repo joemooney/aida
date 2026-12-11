@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-11T02:33:00.930962557Z
+modified_at: 2026-12-11T02:33:24.372339082Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1015,6 +1015,13 @@ comments:
   created_at: 2026-12-11T02:33:00.930962557Z
   modified_at: 2026-12-11T02:33:00.930962557Z
   session_id: 01a262d7-8bd5-79a0-be98-0732328f6d54
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262f2-bba3-7c70-8ba8-15116478c501
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 19:33 MST): brief-BUG-2844-empty-worktrees.md sha256 1ecb51b311e2, as written, after BUG-2923, CLEAN review. Why it is safe: Git registers a linked worktree as an entry in .git/worktrees, so an empty folder is no more evidence than an absent one, which this guard already accepts; the project-root rule, the .git link rule and all read errors still refuse. The reviewer lists every caller of refuse_primary_checkout and remove_checkout and checks that each can only be given a seat path or applies its own ended, clean and published proof.'
+  created_at: 2026-12-11T02:33:24.372339082Z
+  modified_at: 2026-12-11T02:33:24.372339082Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
