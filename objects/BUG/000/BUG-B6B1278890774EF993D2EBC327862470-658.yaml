@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T09:50:27.946939804Z
+modified_at: 2026-12-11T11:04:39.277955193Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -173,6 +173,23 @@ comments:
   modified_at: 2026-12-11T09:16:37.908295229Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
+- id: 01a264c6-ca6d-7b82-be70-5e8b8eec7ab6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 10f0f72e989 (PR 5731, one new commit on 6eeb869c223, 249 changed lines)
+
+    Acceptance: AC1 and AC2 unchanged from the earlier commits (aida-core test bug2931_case_insensitive_status_and_single_json_object_extraction). AC3 to AC6: bug2931_finder_retry_recovers_once_records_reason_and_fails_closed, which reads the written report for every unusable second answer. Undoing each of items 1, 2, 3 and the existing_code comparison makes the test fail; the table is in the PR text.
+
+    Probe finding, corrected here: a stray path in the second answer after a MALFORMED first one also stopped the run without a report. It is now rejected like the omitted-files case, and tested.
+
+    Residual risks: (1) a sign-in or quota error in a second request now gives a written failed report instead of stopping the run, following item 3 literally; no test covers these two error types there. (2) The parse error of a second answer is on stderr only. (3) Two existing assertions changed because they expected the error that item 3 removes. (4) Text starting with '[' stays out of this round.
+
+    Gates: review_prepare::tests plus the two CI guard modules 176 passed, aida-ci-guards 56 passed, make check-ci-fast rc=0, fmt and ratchets clean.
+  created_at: 2026-12-11T11:04:39.277955193Z
+  modified_at: 2026-12-11T11:04:39.277955193Z
+  session_id: 01a2648291f0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263c0-d870-7f71-9746-0e63e28567d2
   author: joe
