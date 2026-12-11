@@ -258,6 +258,12 @@ fn scan_open(
             specs.push("unknown spec".into());
         }
         let Some((at, verdict)) = latest else {
+            // A landing train's own PR gets no review: its members were reviewed
+            // at their own heads. A fork can pick any branch name, so only a
+            // literal `false` counts as ours. trace:BUG-2923 | ai:claude
+            if branch.starts_with(crate::land::TRAIN_PREFIX) && pr["isCrossRepository"] == false {
+                continue;
+            }
             if !specs.iter().any(|spec| lanes.covers(&store, spec, branch)) {
                 if let Some(detail) = uncovered_age(number, head, &specs)
                     .unwrap_or_else(|e| Some(format!("age unknown: {e:#}")))
