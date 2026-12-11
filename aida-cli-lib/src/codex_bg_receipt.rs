@@ -122,6 +122,9 @@ pub(crate) struct OccupancyProbe<'a> {
     /// of this user whose details are unreadable (a PAM helper, a process
     /// holding capabilities) and that started strictly before it cannot be
     /// the attempt's work; without this bound, unreadable means unknown.
+    /// A younger one is passed over only when its chain of parents proves it
+    /// unrelated ([`proven_unrelated`]): every ssh login starts a process of
+    /// this user that hides its details.
     pub not_before: Option<u64>,
 }
 
@@ -138,7 +141,9 @@ impl ProcId {
 /// A FRESH scan (never cached) of every process. Processes of another user
 /// whose details are unreadable cannot be this user's worker and are
 /// skipped; any process of THIS user that vanishes is skipped, but one that
-/// is present and unreadable makes the result `Unknown`. A process whose
+/// is present and unreadable makes the result `Unknown`, unless it predates
+/// the attempt or [`proven_unrelated`] holds (an ssh login during the scan
+/// must not keep a finished launch's scope). A process whose
 /// cwd was deleted but lay inside the tree still counts as occupying it.
 // trace:STORY-2254 | ai:claude
 pub(crate) fn scan_occupancy(
@@ -236,6 +241,8 @@ pub(crate) fn scan_occupancy_in_with_owner(
         // process that could be the attempt's: one started before the
         // attempt's first process cannot be.
         let predates = matches!((probe.not_before, started), (Some(bound), Some(at)) if at < bound);
+        // trace:BUG-2941 | ai:claude
+        let unrelated = || proven_unrelated(proc_root, probe, pid, &stat, &is_ours) == Some(true);
         let (Some(pgrp), Some(sid)) = (
             fields.get(2).and_then(|f| f.parse::<u32>().ok()),
             fields.get(3).and_then(|f| f.parse::<u32>().ok()),
@@ -300,7 +307,7 @@ pub(crate) fn scan_occupancy_in_with_owner(
                         return Occupancy::Occupied(format!("pid {pid} names attempt {attempt}"));
                     }
                 }
-                Err(e) if gone(&e) || !ours || predates => {}
+                Err(e) if gone(&e) || !ours || predates || unrelated() => {}
                 Err(e) => {
                     return Occupancy::Unknown(format!(
                         "process {pid}'s command line is unreadable: {e}"
@@ -320,7 +327,7 @@ pub(crate) fn scan_occupancy_in_with_owner(
                         ));
                     }
                 }
-                Err(e) if gone(&e) || !ours || predates => {}
+                Err(e) if gone(&e) || !ours || predates || unrelated() => {}
                 Err(e) => {
                     return Occupancy::Unknown(format!("process {pid}'s cwd is unreadable: {e}"))
                 }
@@ -331,6 +338,61 @@ pub(crate) fn scan_occupancy_in_with_owner(
         return Occupancy::Unknown(format!("{} lists no processes", proc_root.display()));
     }
     Occupancy::Clear
+}
+
+/// `[parent, group, session, start tick]` from the text of a `stat` file.
+// trace:BUG-2941 | ai:claude
+fn lineage(stat: &str) -> Option<[u64; 4]> {
+    let fields: Vec<&str> = stat.rsplit_once(')')?.1.split_whitespace().collect();
+    let field = |i: usize| fields.get(i)?.parse::<u64>().ok();
+    Some([field(1)?, field(2)?, field(3)?, field(19)?])
+}
+
+/// Whether the parents of `pid` prove that it is not the attempt's work,
+/// although its details are unreadable. `Some(true)` only for the shape of an
+/// ssh login: a direct parent no older than the attempt, then at least one
+/// parent older than it, all of another user, up to PID 1. Anything that
+/// cannot be read or parsed is no proof. `stat` is what the scan read.
+// trace:BUG-2941 | ai:claude
+fn proven_unrelated(
+    proc_root: &Path,
+    probe: &OccupancyProbe<'_>,
+    pid: u32,
+    stat: &str,
+    is_ours: &impl Fn(&std::fs::Metadata) -> bool,
+) -> Option<bool> {
+    const MAX_PARENTS: usize = 64;
+    let bound = probe.not_before?;
+    let read = |base: &Path| lineage(&std::fs::read_to_string(base.join("stat")).ok()?);
+    let [own_parent, _, _, own_start] = lineage(stat)?;
+    let (mut parent, mut child_start) = (own_parent, own_start);
+    let mut older_parent = false;
+    for step in 0..MAX_PARENTS {
+        let base = proc_root.join(parent.to_string());
+        let meta = std::fs::metadata(&base).ok()?;
+        let [next, group, session, start] = read(&base)?;
+        // A parent younger than its child is a reused PID, not its parent.
+        if start > child_start
+            || probe.group.map(u64::from) == Some(group)
+            || probe.session.map(u64::from) == Some(session)
+        {
+            return Some(false);
+        }
+        if parent == 1 {
+            // PID 1 proves nothing itself, so a parent before it must have.
+            // The process must still be the one this chain was read for.
+            let [now_parent, _, _, now_start] = read(&proc_root.join(pid.to_string()))?;
+            return Some(older_parent && (now_parent, now_start) == (own_parent, own_start));
+        }
+        // An older direct parent may have ADOPTED the process: an orphan of
+        // the attempt goes to the nearest subreaper, which predates it.
+        if is_ours(&meta) || (step == 0 && start < bound) {
+            return Some(false);
+        }
+        older_parent |= start < bound;
+        (parent, child_start) = (next, start);
+    }
+    Some(false)
 }
 
 // The recovery CLI has one positional UUID and one boolean switch.
