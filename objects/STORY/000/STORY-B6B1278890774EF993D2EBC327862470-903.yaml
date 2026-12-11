@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444Z
-modified_at: 2026-12-11T17:01:09.630081023Z
+modified_at: 2026-12-11T17:01:15.573473042Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:6cacea76
@@ -482,6 +482,23 @@ comments:
   content: 'Advisor ruling 2026-12-11 10:02 MST, the last comment on STORY-3530 (rework round 2 of #5788)'
   created_at: 2026-12-11T17:01:01.337082171Z
   modified_at: 2026-12-11T17:01:01.337082171Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2660d-43d2-7d71-a389-5af131463028
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5788):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4c78ea17c5b4
+    Recorded: 2026-12-11T16:55:42.624140084+00:00
+    Findings:
+    1. landing_lane.rs refuse_source_mounts/git(): an unreadable changed Rust blob is judged Fast, not Slow. `git grep` exits 1 (its 'no match' code) when it cannot read a blob, and `git()` discards stderr, so `Some((false, _)) => Ok(())` treats a failed read as 'no mount found'. Reproduced with git 2.43 and the PR's exact diff and grep arguments: head changes sat/a.rs to contain `#[path = "../core/x.rs"]`; with the blob present grep lists the file, rc=0; with that loose blob object removed, `diff --raw` still succeeds (it needs only trees) and grep prints `error: ... unable to read <blob>` with rc=1. Expected per the signed brief ('every arm in the sketch's Slow-whenever list ... fails closed', which includes 'git fails') and the PR body ('a Git read fails' is Slow): Slow 'Git could not search the changed Rust files'. Observed from the code path: Fast. A real blobless partial clone is fine (grep exits 128 under GIT_NO_LAZY_FETCH). Nothing calls decide() yet, so no landing is affected today. Remedy: accept exit 1 as 'no match' only when stderr is empty, or first prove that each changed Rust blob is readable on both sides.
+    2. landing_lane.rs: the failed-search refusal that guards Fast has no test. By reading the tests, two fail-open mutations in new gate code survive: (a) in refuse_source_mounts, change `None => Err(..)` to `None => Ok(())`; (b) in git(), drop the `matches!(code, 0 | 1)` filter, so a fatal `git grep` (exit 128) reads as 'no match'. Both turn a failed search into Fast. No fixture makes the grep fail. The D4 sketch section 6, binding through the brief, also lists 'timed-out git' among the F2 fixtures; the PR body says that arm has no test. Remedy: one fixture that removes a changed .rs blob and expects Slow (it also covers the previous finding), plus a direct call of refuse_source_mounts with an unknown revision that expects Err.
+    3. landing_lane.rs SOURCE_MOUNT is matched line by line, so valid Rust spellings escape it. Run through `git grep -E` with the PR's pattern, none of these matched: `#[cfg_attr(all(),\npath\n= "x.rs")]` (path alone on its line inside cfg_attr), `include\n!("x.rs")`, and `use std::include as inc; inc!("x.rs")`. The PR discloses only macro-built mounts as an escape. Follow-up before F7: extend the pattern to these forms, or name them in the residual-risk note.
+    4. landing_lane.rs: the doc of git() says 'One bounded Git read', but deadline_output is unbounded unless the caller has set a forge lookup deadline, decide() sets none, and resolve_verified_local_default_branch never uses the deadline. A hung Git read therefore hangs decide() instead of giving Slow. Follow-up: have decide() or its first caller set a deadline, or correct the comment. Also stale: tests/story_1888_gate_paths_tests.rs:3597 still calls landing_lane.rs a 'Pure lane decision', though it now runs Git.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T17:01:15.090038202Z
+  modified_at: 2026-12-11T17:01:15.090038202Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
