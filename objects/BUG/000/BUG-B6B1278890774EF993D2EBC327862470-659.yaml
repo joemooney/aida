@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T02:33:18.841492653Z
+modified_at: 2026-12-11T04:01:50.416414771Z
 req_type: Bug
 tags:
 - area:lanes
@@ -52,6 +52,18 @@ comments:
   modified_at: 2026-12-11T01:41:25.117326876Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26343-b150-7eb1-8428-cd5993f47bf6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 18fcb0c313283f7a139e5e5e3c9ba142db3f95d2.
+    Acceptance evidence: AC1/AC2/AC5 concurrent_launches_keep_their_own_files_and_a_resume_finds_them; AC3 and amended AC4 folder_is_private_short_distinct_and_reclaimed_when_idle; refusal path an_unsafe_folder_refuses_the_launch_by_path (fresh launch and both resumes, nothing started). Targeted run 83 passed rc=0, aida-ci-guards 56 passed, check-ci-fast rc=0. Mutations a, b, c each fail the named test; source restored.
+    Probe findings and fixes: (1) the two resume launches do not use spawn_agent and would have returned to the shared folder; covered through the same function. (2) The drain's Codex resume passed the thread ID, giving another folder; it now uses the AIDA session ID. (3) Under bwrap /tmp is a private tmpfs where the folder would not exist; left unchanged. (4) The exec-context ratchet refused a direct PATH read in the test; replaced by the environment capture.
+    Residual risks: a host whose /tmp/claude-UID is wider than 0700 refuses headless launches until corrected (as ruled). A nested headless launch inside a sandboxed lane needs write access to /tmp/claude-UID. 294 changed lines, above the cap of 220. Six tests of a wider run fail in this lane only for sandbox reasons (4 disk floor, 1 foreign namespace, 1 fails the same way on main's sources); CI is the evidence for them.
+  created_at: 2026-12-11T04:01:50.416414771Z
+  modified_at: 2026-12-11T04:01:50.416414771Z
+  session_id: 01a262f26369
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
   author: joe
