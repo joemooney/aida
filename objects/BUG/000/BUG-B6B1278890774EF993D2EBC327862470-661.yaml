@@ -18,11 +18,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T02:59:03.840738236Z
-modified_at: 2026-12-11T02:59:03.840738236Z
+modified_at: 2026-12-11T03:01:17.642794102Z
 req_type: Bug
 tags:
 - ci
 - flaky-test
+comments:
+- id: 01a2630c-439a-7f81-bd7a-d1dac5d5ec0c
+  author: joe
+  content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 20:01 MST): brief-BUG-2934.md sha256 3e36423c8f0b, as written. AC3 is replaced by the brief''s stronger form: the view holds exactly self and the test''s own process, and a readable neighbour that already runs is not in it. My wording would have passed with the old view. No really unreadable process is started in a test. Normal review, first main slot once BUG-2926 is on main.'
+  created_at: 2026-12-11T03:01:17.642794102Z
+  modified_at: 2026-12-11T03:01:17.642794102Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
