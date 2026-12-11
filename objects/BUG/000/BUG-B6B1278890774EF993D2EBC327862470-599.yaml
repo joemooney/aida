@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T11:10:40.138679790Z
+modified_at: 2026-12-11T12:13:25.999251304Z
 req_type: Bug
 tags:
 - lanes
@@ -55,6 +55,21 @@ comments:
   modified_at: 2026-12-11T10:51:06.956869352Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26505-c26f-7fd3-b69b-f9bff9febabf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 99a38fa185ff58fca2b0023473a50ffa1c258499
+
+    Acceptance evidence: the corrected test passes in its isolated child. AC2 seeded scanner test passes. Must-fail: with the ! back, no_unisolated_set_current_dir_in_test_code fails and names line 927; restored, identical to HEAD. check-ci-fast rc=0, ci-guards 56/56, CLI guards 81/81.
+
+    AC1 is NOT shown complete from this lane: two batch runs gave 344 passed / 8 failed and 347 passed / 5 failed. No 'No such file or directory' failure is left. Seven of the failing tests are in the supervisor test file (two report an unreadable /proc cwd; the cause of the other five is assumed, not proven). The eighth, story_2254_bg_conflicting_spec_forms_refuse, is in story_2254_codex_background_tests.rs, also fails outside the batch, and reads .aida/launch-profile.toml of the project around the process cwd: the dependency AC2 of the spec text describes, outside the brief, not changed. It needs a decision or a follow-up.
+
+    Probe findings: the check matches the form that rustfmt writes; '!' on one line and the guard call on the next, or an inversion through a variable, is not seen. No fixes were needed. Residual risk: the complete batch pass outside the sandbox rests on the advisor's measurement.
+  created_at: 2026-12-11T12:13:25.999251304Z
+  modified_at: 2026-12-11T12:13:25.999251304Z
+  session_id: 01a264cb7e08
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
