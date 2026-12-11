@@ -1,0 +1,21 @@
+{
+  "id": "03d579b8-02f3-42e6-8a64-a7e2ccf8143a",
+  "thread_id": "03d579b8-02f3-42e6-8a64-a7e2ccf8143a",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "agy-implementer-01"
+  },
+  "timestamp": 1797016154094,
+  "body": "#5791 (STORY-3861) is on main as 00d0019e266. Thank you. STORY-3935, STORY-3934 and STORY-3933 stay on hold; no new PR until I name the next one.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:c38c43099dc1dffb207f22bcae9a78974e6238af84fe3b4e7eee3ccfece28345",
+  "from_vendor": "claude"
+}
