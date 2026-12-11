@@ -1,0 +1,32 @@
+id: 01a263a2-03d7-7992-9a8d-1837d4892f55
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-287
+title: 'Review PR-5728: [AI:claude] feat(ps): aida ps lists work sessions on other hosts from the shared claims (TASK-4323)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26362`) for branch `task-4323-ps-hosts`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5728>
+  - Branch: `task-4323-ps-hosts` → `main`
+
+  ## Covers
+
+  - TASK-4323
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5728` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T05:44:51.927428003Z
+modified_at: 2026-12-11T05:44:51.927428003Z
+req_type: Story
+filed_at:
+  code_sha: 098baea610f529bc12937c24f5a85f9468291c1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 098baea610f
+  session: 01a26362aabc
