@@ -9,17 +9,16 @@ description: |
   AC1. A test in core compares the complete set of field names and the version number of manifest.json and corpus.json, nested rows, relationships and comments included, with a fixed expected form. A field that goes away, is renamed or is added makes it fail, with a message that names the version number.
   AC2. The test covers the field `dirty`, which is present only when true, and fields without a value.
   AC3. Only tests change.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:41:45.154996766Z
-modified_at: 2026-12-11T10:14:27.476429996Z
+modified_at: 2026-12-11T11:33:09.691425388Z
 req_type: Task
 tags:
 - core-boundary
 - regen
-- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
@@ -130,6 +129,20 @@ history:
   session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a264e0-e39f-7241-8d0f-6237b4f23ddf
+  author: aida-auto-bump
+  timestamp: 2026-12-11T11:33:09.663699267Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a264e0-e3bb-7d23-8a02-ae349b7d48b0
+  timestamp: 2026-12-11T11:33:09.691421205Z
+  agent: aida
+  commit_sha: b9826de3e124a8915deeef794f53ab668a677eb1
+  summary: 'Both specs PASS; no findings. Whole diff read (2 files, +125/-2) against main 5d5c03353f4; the PR tree equals the pinned landed tree 2ea068a9875. Both commits have the same patch-ids as the reviewed PRs 5745 and 5750. TASK-HOME-2179: AC1 verified by corpus_format_version_1_keeps_every_field in aida-cli-lib/src/regen.rs: it compares whole key sets of manifest, corpus, row, relationship, comment and reply, and version 1 in both files; the failure message names format_version. AC2 verified by the same test: dirty is absent from a clean export and true for a changed store; a row without optional values keeps null and empty-list fields. AC3 verified by the diff: the regen commit adds lines only in the tests module. BUG-2938: acc2c86c verified by append() in aida-cli-lib/src/forge_calls.rs: 5 ms steps up to 250 ms, only for lock contention, other errors return at once; production calls come only from the append worker and the 5 s exit flush is unchanged. ac452ca7 verified by bug2938_append_waits_a_bounded_time_for_a_busy_lock: a lock held for 50 ms by another open file keeps the record, a lock held past the bound returns the contention error and writes nothing. ac4f28ab verified: the task3682 test is unchanged, and CI lib-0 and lib-1 passed on PR 5745 with the same patch. CI pending at review time on this head. Note: CI (gates) on PR 5745 failed in the step ''Help golden snapshot co-change guard'', which skipped the later gates of that job. Its log could not be read from this sandbox, so the cause there is not confirmed. The guard script run here against main 5d5c03353f4 exits 0, and neither changed file is in its scope, so it does not apply to this head; CI (gates) on this head must still pass before landing. Title and commit subjects complete both specs, which is correct because no claimed criterion is unmet.'
+  review_verdict: approved
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
@@ -139,3 +152,7 @@ filed_at:
   vendor: claude
   session: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T11:33:09.663693046Z
+  completion_sha: b9826de3e124a8915deeef794f53ab668a677eb1
