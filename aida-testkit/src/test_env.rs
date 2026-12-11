@@ -167,11 +167,27 @@ fn create_bwrap_fixture_scratch(
         // SAFETY: statfs fills info on success, and path is NUL-terminated.
         let status = unsafe { libc::statfs(path.as_ptr(), info.as_mut_ptr()) };
         ensure!(status == 0, "statfs: {}", std::io::Error::last_os_error());
-        let fs_type = unsafe { info.assume_init() }.f_type;
+        let info = unsafe { info.assume_init() };
+        let fs_type = info.f_type;
         // The legacy BUG-2169 caller binds its private TMPDIR fixture back in.
         let restored =
             fallback_ci.is_some() && parent.starts_with("/tmp") && parent == std::env::temp_dir();
-        ensure!(fs_type != libc::TMPFS_MAGIC || restored, "tmpfs parent");
+        let private_tmpfs = if fs_type == libc::TMPFS_MAGIC && parent.starts_with("/var/tmp") {
+            let mut mount = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+            // SAFETY: statvfs writes the result for the same checked filesystem path.
+            let status = unsafe { libc::statvfs(path.as_ptr(), mount.as_mut_ptr()) };
+            ensure!(status == 0, "statvfs: {}", std::io::Error::last_os_error());
+            let flags = unsafe { mount.assume_init() }.f_flag as u64;
+            // A missing parent is still unresolved, so resolve what was measured.
+            let measured = ancestor.canonicalize().context("resolve ancestor")?;
+            bounded_private_fixture_tmpfs(&parent, &measured, &info, flags)
+        } else {
+            false
+        };
+        ensure!(
+            fs_type != libc::TMPFS_MAGIC || restored || private_tmpfs,
+            "tmpfs parent"
+        );
     }
     if let Some(target) = cargo_targets
         .iter()
@@ -190,6 +206,27 @@ fn create_bwrap_fixture_scratch(
         .prefix(BWRAP_FIXTURE_PREFIX)
         .tempdir_in(&parent)
         .with_context(|| format!("create fixture scratch in {}", parent.display()))
+}
+
+// A CI runner can have a small private tmpfs at /var/tmp. `measured` is the
+// resolved ancestor that `info` and `flags` describe: above /var/tmp it says
+// nothing about a mount there, and a link can lead it elsewhere.
+// trace:TASK-HOME-2174 | ai:claude
+#[cfg(target_os = "linux")]
+fn bounded_private_fixture_tmpfs(
+    parent: &Path,
+    measured: &Path,
+    info: &libc::statfs,
+    flags: u64,
+) -> bool {
+    let required = (libc::ST_NOSUID | libc::ST_NODEV) as u64;
+    let capacity = (info.f_blocks as u128).checked_mul(info.f_bsize as u128);
+    [parent, measured].iter().all(|p| p.starts_with("/var/tmp"))
+        && info.f_type == libc::TMPFS_MAGIC
+        && flags & required == required
+        && flags & (libc::ST_NOEXEC as u64) == 0
+        // A tmpfs without a size limit reports zero blocks.
+        && capacity.is_some_and(|bytes| (1..=2 * 1024 * 1024 * 1024).contains(&bytes))
 }
 
 #[cfg(test)]
