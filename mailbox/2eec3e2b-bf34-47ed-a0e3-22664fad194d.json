@@ -1,0 +1,22 @@
+{
+  "id": "2eec3e2b-bf34-47ed-a0e3-22664fad194d",
+  "thread_id": "2eec3e2b-bf34-47ed-a0e3-22664fad194d",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796966700180,
+  "body": "Promotion 150: BUG-2914 completes, Refs TASK-4295. Head 3f839dda1039761d3c87e8bc7ef14e3c9fb12c90, built on main 44b2348cabc. Local checks rc=0. Review queued. integration is at 201913869d8.",
+  "subject": "pushed: #5726 @3f839dda103 (promotion 150)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:fd0d94fc6d7fddbd82795a40ab2d2d0a1e71bcd68c2eed08a9369677d559561d",
+  "from_vendor": "claude"
+}
