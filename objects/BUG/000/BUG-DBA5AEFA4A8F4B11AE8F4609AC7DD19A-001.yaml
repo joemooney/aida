@@ -9,7 +9,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T06:22:54.908705756Z
-modified_at: 2026-12-11T02:21:31.177860389Z
+modified_at: 2026-12-11T02:21:44.327583929Z
 req_type: Bug
 tags:
 - from-implementer:BUG-2845
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2855-checkout-kind` at head `5f71706e798aa5252ab466a122f3a6cf70bad832`.'
   created_at: 2026-12-11T02:20:58.959246596Z
   modified_at: 2026-12-11T02:20:58.959246596Z
+  session_id: 01a262b5ee9c
+- id: 01a262e8-0c07-7ed2-9e37-0ebd1d3648dc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2855-checkout-kind` at head `unavailable`.'
+  created_at: 2026-12-11T02:21:44.327580491Z
+  modified_at: 2026-12-11T02:21:44.327580491Z
   session_id: 01a262b5ee9c
 history:
 - id: 01a24a6e-0ff0-74f0-9060-189d1248b021
