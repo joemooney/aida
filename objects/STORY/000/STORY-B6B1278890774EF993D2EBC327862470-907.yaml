@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-10T22:32:19.023522192Z
+modified_at: 2026-12-11T01:38:48.110003751Z
 req_type: Story
 tags:
 - adoption
@@ -28,6 +28,13 @@ comments:
   created_at: 2026-12-10T22:32:07.356406662Z
   modified_at: 2026-12-10T22:32:07.356406662Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262c0-be26-76b2-9d19-c90f510db59a
+  author: joe
+  content: 'BRIEF NOTE (product, 2026-12-10): with the advisor''s leave of 18:34 MST the paragraph TEMP FILES (work in your own mktemp -d folder, see BUG-2932) was appended to the signed brief brief-STORY-3529-s1.md. Nothing else changed. Signed sha256 26a6719f112a, now 62793c2f1d67.'
+  created_at: 2026-12-11T01:38:48.110003751Z
+  modified_at: 2026-12-11T01:38:48.110003751Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
