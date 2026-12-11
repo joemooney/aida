@@ -30,7 +30,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-07T15:09:52.426639986Z
+modified_at: 2026-12-11T05:08:52.606404509Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -226,6 +226,13 @@ comments:
     A reference merge (commit aa5401efe923, `(Refs STORY-3547)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T15:09:52.426633809Z
   modified_at: 2026-12-07T15:09:52.426633809Z
+- id: 01a26381-125e-7470-8ea6-31b296bae3db
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): aida review ui is retired from core, so this spec ends here. COVERAGE, compared file by file against core main 098baea610f: AC1, AC3 and AC4: the separate Review Workbench has every function of the work-item module that core has. AC2 (aida review prepare --work-item) stays in core and is not removed.'
+  created_at: 2026-12-11T05:08:52.606404509Z
+  modified_at: 2026-12-11T05:08:52.606404509Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
   author: joe
