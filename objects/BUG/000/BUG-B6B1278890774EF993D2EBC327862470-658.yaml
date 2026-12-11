@@ -16,12 +16,12 @@ description: |-
   6. Tests cover each point, including text with two JSON objects and a second failure.
 
   Size: at most 300 changed lines, one PR against main.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T11:13:07.094732115Z
+modified_at: 2026-12-11T12:14:14.835620127Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -252,6 +252,23 @@ history:
   timestamp: 2026-12-11T11:12:57.295545071Z
   session_id: 01a2648291f0
   changes: []
+- id: 01a26506-810d-7640-a40e-627d940bbbd1
+  author: aida-auto-bump
+  timestamp: 2026-12-11T12:14:14.797282515Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26506-8133-7881-b526-b0495a1c7826
+  timestamp: 2026-12-11T12:14:14.835616289Z
+  agent: aida
+  commit_sha: 1adc2448d12c0ccb7c2e0344fe79a0c5303fea31
+  summary: 'Recording the independent reviewer''s unrecorded draft, unchanged (its recording failed in the GitHub outage of 03:57 MST). Round 3 at 10f0f72e989b, reviewed as it lands on main aebea4b0905. All six criteria of BUG-2931 are met by source inspection; no tests were run locally. CI pending at review time: fast compile and fast gates were still running at this head. Type protocol: BUG-2931 (bug protocol), the PR touches at least one test: met (review_prepare.rs, review_engine.rs, and both tests are in scripts/ratchet-set.json). AC1 PASS: review_engine.rs, known statuses match in any ASCII case, all others stay NotUnderstood; the BUG-2929 test is unchanged. AC2 PASS: parse_runner_findings_json accepts an embedded object only when exactly one fits the schema; two are refused and tested. AC3 PASS: at most one extra request per batch (the retried guard). The second request for omitted files is built with only those files and without the list of other files. Tested by call counts, including malformed then omitted, and an unknown status that is not asked for again. AC4 PASS: a second answer that is malformed, cites a stray path, omits files again, or never arrives leaves the files uncovered; the report is written, coverage fails and the run returns an error. AC5 PASS: run_provenance.finder_retries holds the batch and the reason, also in the failed runs; asserted on the written report. AC6 PASS: the test table covers these cases, a patch that contains the heading, a windowed batch, and two findings that differ only in existing_code. Earlier findings, all present at the previous reviewed head 6eeb869c223359e2cdcde2d0e7697cc23dbc6f9e and fixed here: the prompt cut that could drop part of the diff (now a parameter on the prompt builder), the stray path that aborted the run, no report after two malformed answers, the AC6 test gaps, and the duplicate check without existing_code. The completing (BUG-2931) trailer in the title and commits is now correct. The note about text that starts with ''['' behaves as on main and was deferred by the advisor; it is already recorded on the spec. The PR is 3 commits behind its base; main has not changed review_prepare.rs or review_engine.rs since, so no conclusion depends on that. One deferred style follow-up.'
+  punted:
+  - 'punted: BUG-2931 PARTIAL, round 1 at 4c159e82fa3b99834487b364c0be3b3de3f2fa1c against main 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f. Blocking: the omitted-file retry can cut the diff out of its own prompt and still pass coverage; a stray path in the second answer discards the report; completing trailer with AC4/AC5 partly unmet. AC1: verified by bug2931_case_insensitive_status_and_single_json_object_extraction and the existing bug2929 test (eq_ignore_ascii_case, other values stay NotUnderstood). AC2: verified by the same test (prose around one object, a non-fitting object beside it, two fitting objects refused); bracketed preamble noted as p3. AC3: verified by bug2931_finder_retry_recovers_once_records_reason_and_fails_closed (two calls, omitted prompt names only b.rs) for the tested shapes; the method used to strip the sibling list is defective, see finding 1. AC4: unverified - met when the second answer still omits the file (test asserts unaccounted_files); not met for malformed twice or a stray path in the second answer. AC5: unverified - met when a report is written; not met for malformed twice, where no run record exists. AC6: unverified - two JSON objects and second failures are tested, but the second malformed answer is not checked against the report, with further gaps listed. Type protocol, BUG-2931 (bug protocol) the PR touches at least one test file: met (tests added in both changed source modules). The criteria listed as untraced have tests through trace:BUG-2931 on the two new tests, with the gaps above. Spec status is approved, so no status reset is needed. Evidence: source inspection and a small simulation of the cut; no cargo run. CI pending at review time (fast gates and fast compile in progress).'
+  - 'punted: Round 2 at 6eeb869c2233: request changes. The only change since the previous reviewed head 4c159e82fa3 (8 added lines, 1 removed) is the duplicate check when the second answer is merged. It addresses advisor ruling item 5: by reading, s3a2_run_review_refuses_findings_outside_the_inventory now gets 2 findings as expected; CI has not confirmed it. Ruling items 1 to 4, binding for this same round, are not done and their code is unchanged. Two defects are regressions against main 2bb3ab03ee8: the text cut can send a truncated patch and still count the file as reviewed, and a stray path in the second answer aborts the run and loses the first answer''s findings. Acceptance: AC1 pass (review_engine.rs RunnerCoverageEntry conversion, tested); AC2 pass (single-object extraction, two objects refused, tested); AC3 partial (one extra request and only omitted files named, but the patch can be cut); AC4 fail; AC5 partial (recorded for omitted files, lost for malformed twice); AC6 partial. Checklist: BUG-2931 (bug protocol), the PR touches at least one test file: met, through in-file test modules in review_prepare.rs and review_engine.rs. The earlier note about answers that start with ''['' stays a follow-up on the spec by advisor ruling; main behaves the same. The head is 3 commits behind main; none of those commits touch review_prepare.rs or review_engine.rs, so no finding depends on them. CI pending at review time (fast compile and fast gates still running). No local builds or tests were run. Findings come from reading the source.'
+  review_verdict: approved
 filed_at:
   code_sha: 67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee
   branch: main
@@ -261,11 +278,7 @@ filed_at:
   vendor: claude
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 2 at 6eeb869c2233: request changes. The only change since the previous reviewed head 4c159e82fa3 (8 added lines, 1 removed) is the duplicate check when the second answer is merged. It addresses advisor ruling item 5: by reading, s3a2_run_review_refuses_findings_outside_the_inventory now gets 2 findings as expected; CI has not confirmed it. Ruling items 1 to 4, binding for this same round, are not done and their code is unchanged. Two defects are regressions against main 2bb3ab03ee8: the text cut can send a truncated patch and still count the file as reviewed, and a stray path in the second answer aborts the run and loses the first answer''s findings. Acceptance: AC1 pass (review_engine.rs RunnerCoverageEntry conversion, tested); AC2 pass (single-object extraction, two objects refused, tested); AC3 partial (one extra request and only omitted files named, but the patch can be cut); AC4 fail; AC5 partial (recorded for omitted files, lost for malformed twice); AC6 partial. Checklist: BUG-2931 (bug protocol), the PR touches at least one test file: met, through in-file test modules in review_prepare.rs and review_engine.rs. The earlier note about answers that start with ''['' stays a follow-up on the spec by advisor ruling; main behaves the same. The head is 3 commits behind main; none of those commits touch review_prepare.rs or review_engine.rs, so no finding depends on them. CI pending at review time (fast compile and fast gates still running). No local builds or tests were run. Findings come from reading the source.'
-  recovery_hint: address the review findings, move BUG-2931 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-11T07:03:20.349881852Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T12:14:14.797275976Z
+  completion_sha: 1adc2448d12c0ccb7c2e0344fe79a0c5303fea31
