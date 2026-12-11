@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T19:03:39.611562450Z
+modified_at: 2026-12-11T19:03:42.347611951Z
 req_type: Bug
 tags:
 - lanes
@@ -140,6 +140,13 @@ comments:
   created_at: 2026-12-11T16:23:59.389027589Z
   modified_at: 2026-12-11T16:23:59.389027589Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2667d-60d6-7f70-88fc-1215c6e64c51
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:06 MST: execution mode drive. Its PRs land by ordinary train after an independent approval at the exact head; no gate/ or authority code expected. A PR that turns out to touch gate/ goes back to supervised.'
+  created_at: 2026-12-11T19:03:42.347611951Z
+  modified_at: 2026-12-11T19:03:42.347611951Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
