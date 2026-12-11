@@ -1,0 +1,18 @@
+{
+  "id": "6f6c9e53-f6f7-40f6-9905-6dd8e1400d38",
+  "thread_id": "6f6c9e53-f6f7-40f6-9905-6dd8e1400d38",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796988261753,
+  "body": "- [STUCK-MERGE] #5749 is approved at 5009e196 and has not landed for 99 min (approved at 5009e196c1a6)\n  -> land #5749 (the reconciler shows STALE-CI-BASE: update branch from base)\n- [STUCK-MERGE] #5752 is approved at 74544912 and has not landed for 64 min (approved at 74544912142b)\n  -> land #5752 (the reconciler shows STALE-CI-BASE: wait)\n\n3 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
