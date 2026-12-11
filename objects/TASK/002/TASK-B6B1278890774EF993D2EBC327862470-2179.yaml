@@ -9,12 +9,12 @@ description: |
   AC1. A test in core compares the complete set of field names and the version number of manifest.json and corpus.json, nested rows, relationships and comments included, with a fixed expected form. A field that goes away, is renamed or is added makes it fail, with a message that names the version number.
   AC2. The test covers the field `dirty`, which is present only when true, and fields without a value.
   AC3. Only tests change.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:41:45.154996766Z
-modified_at: 2026-12-11T09:42:51.912282290Z
+modified_at: 2026-12-11T09:50:19.196088456Z
 req_type: Task
 tags:
 - core-boundary
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-11T09:42:51.912282290Z
   session_id: 01a2644dd039
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26482-bc3c-7d40-861e-0fd3480c5803
+  author: aida-publication-done
+  content: Implementer push 66c286b470a9 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T09:50:19.196087958Z
+  modified_at: 2026-12-11T09:50:19.196087958Z
+  session_id: 01a2644dd039
 history:
 - id: 01a2640e-194d-7302-aefd-d8b4548397c1
   author: joe
@@ -83,6 +89,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26482-bc3c-7d40-861e-0fcf296c54c1
+  author: aida-publication-done
+  timestamp: 2026-12-11T09:50:19.196085657Z
+  session_id: 01a2644dd039
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
