@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:34.735828630Z
-modified_at: 2026-12-11T01:33:41.242302101Z
+modified_at: 2026-12-11T02:13:40.613009554Z
 req_type: Task
 tags:
 - ci
@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-11T01:33:41.242294239Z
   modified_at: 2026-12-11T01:33:41.242294239Z
   session_id: 01a262abcd23
+- id: 01a262e0-ab41-7593-b1c5-2442d5c8d8b5
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 19:25 MST): PR 5703 cannot be reviewed as it is. The reviewer pickup refuses a PR that changes only a lock file, and there is no override. One more commit on the same branch settles it and is right in itself: in the root Cargo.toml, [workspace.dependencies], hyper = { version = "1.9", features = ["full"] } instead of "1.0", so that a later lock file update cannot go back to a version that needs pin-utils. This widens AC1: Cargo.lock still changes only hyper and pin-utils. Check: cargo metadata --locked passes. Then a normal review and ci:full.'
+  created_at: 2026-12-11T02:13:40.613009554Z
+  modified_at: 2026-12-11T02:13:40.613009554Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26227-a2dc-7e32-8141-be59df09f96d
   author: joe
