@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T07:56:10.721363095Z
+modified_at: 2026-12-11T08:20:16.328008366Z
 req_type: Bug
 tags:
 - docker
@@ -43,6 +43,21 @@ comments:
   modified_at: 2026-12-11T01:38:39.249140252Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26430-4b48-7940-860f-a6cfef2d62d8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 637a323de99ed1ea25824dfd3090d899d60dd0b6
+    AC1: [evidence: configuration-validation] met. The files each Dockerfile copies pass cargo metadata --locked --offline in a scratch directory (2394 files, rc 0 for both).
+    AC2: [evidence: manual-inspection] OPEN. Podman cannot start in the lane; a person has to build both images. The commands are in the PR body.
+    AC3: [evidence: behavioral-test] met. tests/test_docker_workspace.py; red when a COPY line is removed from either file and when a fourteenth member is added.
+    Probe finding, corrected: the first listing of include! uses was cut off and missed data/token-rates/v1.toml (aida-cli-lib/src/token_ledger.rs:19). A full scan of the scratch copy found it; both files copy it now.
+    Deviation: cargo check ran in the lane checkout (rc 0, also aida-server with postgres), because the lane job runner refuses another directory.
+    Residual risks: the tag rust:1.99-bookworm was not confirmed on the registry (blocked by the sandbox); the test does not cover files embedded from outside the crates, so a new one can break the images without a red test.
+  created_at: 2026-12-11T08:20:16.328008366Z
+  modified_at: 2026-12-11T08:20:16.328008366Z
+  session_id: 01a26419ee60
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
   author: joe
