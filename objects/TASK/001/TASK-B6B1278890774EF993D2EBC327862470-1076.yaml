@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1076
 agreed_id: TASK-3793
 title: 'worktree gc: delete orphaned target and lane-overlay build outputs safely'
 description: 'Deferred from PR-4062 (BUG-2587), where target cleanup was made report-only on 2026-11-14. Before deletion is enabled: (1) detect live users of an overlay through active overlay mounts or validated runner/mount ownership, fail closed on unreadable evidence, test a surviving-overlay-user case (seat_target_overlay.rs mounts at the seat target profile, so cwd/fd prefix matching misses them); (2) validate the sessions inventory directory itself (dangling symlink = unknown ownership); (3) bytes_until must not turn PermissionDenied on a populated directory into a complete size. Plus the canonicalized-root and symlink-parent guards already on the PR.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T19:24:08.173372846Z
+modified_at: 2026-12-11T20:00:39.743055020Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1715,6 +1715,11 @@ comments:
   created_at: 2026-12-11T19:24:08.173365932Z
   modified_at: 2026-12-11T19:24:08.173365932Z
   session_id: 01a26646a230
+- id: 01a266b1-853f-7452-b088-38e9e60f503d
+  author: lane-recovery
+  content: Reference merge `67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T20:00:39.743041446Z
+  modified_at: 2026-12-11T20:00:39.743041446Z
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
@@ -1966,6 +1971,13 @@ history:
   session_id: 01a26646a230
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a266b1-853f-7452-b088-38fdae425c04
+  author: lane-recovery
+  timestamp: 2026-12-11T20:00:39.743054876Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
