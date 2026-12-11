@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T07:54:23.675446691Z
+modified_at: 2026-12-11T07:54:30.682081986Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -797,6 +797,13 @@ comments:
   content: 'ADVISOR 2026-12-11 00:54 MST: correction, the S1b-1b brief I signed is 89162ea1127e (I wrote a89162ea1127 by mistake).'
   created_at: 2026-12-11T07:54:23.675446691Z
   modified_at: 2026-12-11T07:54:23.675446691Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26418-b6ad-78e2-b050-b73283c99100
+  author: joe
+  content: 'ADVISOR 2026-12-11 00:54 MST: S1b-1b brief v2 signed, sha256 533da2279ad3 (brief-TASK-3870-S1b1b-v2.md: 89162ea1127e plus the five additions). Launch with this file once #5738 is merged into integration.'
+  created_at: 2026-12-11T07:54:30.682081986Z
+  modified_at: 2026-12-11T07:54:30.682081986Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
 history:
