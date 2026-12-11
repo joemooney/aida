@@ -386,6 +386,12 @@ comments:
   created_at: 2026-12-11T15:56:21.690322577Z
   modified_at: 2026-12-11T15:56:21.690322577Z
   session_id: 01a265ce2b74
+- id: 01a265d2-1f1e-70a3-b72d-069618ef7f22
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3966-v2-vendor-cancel` at head `b9ed51a2098903aebc40bcb37fbc2b41dd6754fd`.'
+  created_at: 2026-12-11T15:56:39.070200498Z
+  modified_at: 2026-12-11T15:56:39.070200498Z
+  session_id: 01a26576df4e
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
