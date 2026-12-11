@@ -6145,6 +6145,18 @@ pub(crate) fn handle_queue_work(
                     .unwrap_or(plan.anchor_display.as_str());
                 crate::ci_failures::section_for_spec(root, spec_id)
             });
+        // Delivery reads the briefs again after setup; this only decides
+        // whether a spec comment may be worded as binding.
+        // trace:BUG-2918 | ai:claude
+        let brief_leads = brief_pickup
+            && !crate::brief::pickup_briefs(
+                &project_root,
+                launch_vendor.as_str(),
+                &plan.entries[0].spec_id,
+                &plan.anchor_display,
+                explicit_brief.as_ref(),
+            )?
+            .is_empty();
         let mut prompt = crate::rework_direction::assemble_pickup_prompt(
             &crate::rework_direction::PickupInputs {
                 plan: &plan,
@@ -6157,6 +6169,7 @@ pub(crate) fn handle_queue_work(
                 spec_comments: &spec_comments,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
+                brief_leads,
             },
         );
         // trace:TASK-3815 | ai:codex
@@ -6998,6 +7011,7 @@ pub(crate) fn handle_queue_work(
             let mut launch_vendor = launch_vendor;
             let mut resolved_model = resolved_model.clone();
             let mut prompt = prompt.clone();
+            let mut conflict_task = String::new();
             if !no_launch && !plan_only && !guided && role == "implementer" {
                 if let Some((pr, branch)) = rework_pr.as_ref() {
                     // Route first, then reserve; the reservation is recorded on
@@ -7029,7 +7043,7 @@ pub(crate) fn handle_queue_work(
                         &project_root,
                         files,
                         conflict,
-                        &mut prompt,
+                        &mut conflict_task,
                         &mut resolved_model,
                         |subject, body| {
                             crate::ship_from_seat::advisor_request(&project_root, subject, body)
@@ -7059,7 +7073,16 @@ pub(crate) fn handle_queue_work(
             if let Some(attempt) = &attempt {
                 attempt.set_briefs(briefs.iter().map(|b| b.path.clone()).collect());
             }
-            crate::brief::append_pickup_briefs(&mut prompt, &briefs);
+            // The prompt already calls the spec's comments background.
+            // trace:BUG-2918 | ai:claude
+            anyhow::ensure!(
+                !brief_leads || !briefs.is_empty(),
+                "the pickup brief was taken by another launch; retry the pickup"
+            );
+            if !briefs.is_empty() {
+                prompt = crate::vendors::headless::expand_invocation(launch_vendor, prompt);
+            }
+            crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);
                 agent.starting()
