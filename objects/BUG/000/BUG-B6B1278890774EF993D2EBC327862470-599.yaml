@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T20:43:54.319244910Z
+modified_at: 2026-12-11T21:16:50.945201982Z
 req_type: Bug
 tags:
 - lanes
@@ -173,6 +173,13 @@ comments:
   created_at: 2026-12-11T20:43:54.319241813Z
   modified_at: 2026-12-11T20:43:54.319241813Z
   session_id: 01a266934a76
+- id: 01a266f7-4687-78b1-b0cd-1787ae2e3b5d
+  author: joe
+  content: 's2 merged into integration as 3874ad182a6 (#5805, Refs). Pre-merge comparison at PR head 3c204b61356 on dell1, lane bwrap args, a process of this user started every 20 ms, 4 lanes running (load 10-13): with the PID namespace 356 passed / 0 failed in both runs (agent_launch cli_help --test-threads=2); the same binary with unshare failing: 349 passed / 7 failed, 21 ''NO PID NAMESPACE'' lines (one per guarded test). No bug_2385 rest this time (matching aida binary used). AC3 (CI batch job) stays open; spec stays in-progress.'
+  created_at: 2026-12-11T21:16:50.945201982Z
+  modified_at: 2026-12-11T21:16:50.945201982Z
+  session_id: 01a266b9-97b7-7983-b92c-012faeb63355
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
