@@ -794,6 +794,82 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
     );
 }
 
+/// A pruned worktree's admin name is held by any checkout whose basename git
+/// could have suffixed into it, and by nothing else.
+// trace:TASK-3574 | ai:claude
+#[cfg(unix)]
+#[test]
+fn agent_gc_matches_a_collision_suffixed_leftover_owner() {
+    use crate::agent_registry_root::LeftoverOwners;
+    use aida_core::liveness::LeaseState;
+    use aida_core::mailbox_lifecycle::leftovers::{Owner, OwnerLiveness};
+    let judge = |lease: Option<(&str, LeaseState)>, cwd: Option<&str>, admin: &str| {
+        LeftoverOwners {
+            leases: lease.into_iter().map(|(p, s)| (p.into(), s)).collect(),
+            session_cwds: cwd.into_iter().map(PathBuf::from).collect(),
+            complete: true,
+        }
+        .judge(&Owner::Worktree(admin.into()))
+    };
+    let live = |path, admin| judge(Some((path, LeaseState::Live)), None, admin);
+    for admin in ["lane", "lane1", "lane12"] {
+        assert_eq!(live("/w/lane", admin), OwnerLiveness::Live, "{admin}");
+    }
+    for admin in ["lane2x", "1lane", "lane-1", "lan"] {
+        assert_eq!(live("/w/lane", admin), OwnerLiveness::Dead, "{admin}");
+    }
+    assert_eq!(live("/w/other", "lane1"), OwnerLiveness::Dead);
+    assert_eq!(live("/", "1"), OwnerLiveness::Dead);
+    let nested = judge(None, Some("/w/lane/sub"), "lane1");
+    assert_eq!(nested, OwnerLiveness::Live);
+    let leased = |state| judge(Some(("/w/lane", state)), None, "lane1");
+    assert_eq!(leased(LeaseState::Dormant), OwnerLiveness::Live);
+    assert_eq!(leased(LeaseState::Unknown), OwnerLiveness::Unknown);
+}
+
+/// A reaping scan keeps the era marker of pruned `lane1` while `lane` is
+/// held, and still removes an unheld worktree's marker.
+// trace:TASK-3574 | ai:claude
+#[cfg(unix)]
+#[test]
+fn agent_gc_reap_keeps_a_collision_suffixed_leftover_marker() {
+    use crate::agent_registry_root::LeftoverOwners;
+    use aida_core::mailbox_lifecycle::leftovers::{scan_scoped, OwnerLiveness, Scope};
+    use std::os::unix::fs::PermissionsExt;
+    let repo = repo();
+    let root = repo.path().canonicalize().unwrap();
+    let owners = LeftoverOwners {
+        leases: vec![("/w/lane".into(), aida_core::liveness::LeaseState::Live)],
+        session_cwds: vec![],
+        complete: true,
+    };
+    let judge = |owner: &_| owners.judge(owner);
+    let scope = Scope {
+        min_age: None,
+        owner: &judge,
+    };
+    // The first scan creates the anchor.
+    scan_scoped(&root, false, &scope);
+    let era = root.join(".git/aida/mail-lifecycle/nonce-era");
+    std::fs::create_dir_all(&era).unwrap();
+    let marker = |admin: &str| {
+        let path = era.join(admin);
+        let admin_dir = root.join(".git/worktrees").join(admin);
+        let record =
+            serde_json::json!({"admin": admin, "admin_dir": admin_dir, "dev": 1, "ino": 2});
+        std::fs::write(&path, record.to_string()).unwrap();
+        std::fs::set_permissions(&path, PermissionsExt::from_mode(0o600)).unwrap();
+        path
+    };
+    let (kept, gone) = (marker("lane1"), marker("gone1"));
+    let report = scan_scoped(&root, true, &scope);
+    assert_eq!(report.reapable, [gone.clone()], "{report:?}");
+    assert_eq!(report.held.len(), 1, "{report:?}");
+    assert_eq!(report.held[0].path, kept);
+    assert_eq!(report.held[0].owner, OwnerLiveness::Live);
+    assert!(kept.is_file() && !gone.exists());
+}
+
 fn end_removing(id: &str, force: bool) -> anyhow::Result<()> {
     crate::session_end::session_end(
         Some(id),
