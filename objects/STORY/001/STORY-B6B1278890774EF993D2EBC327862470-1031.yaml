@@ -1,5 +1,6 @@
 id: 01a262cb-6fce-7cd0-a879-abfa1ce56a68
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1031
+agreed_id: STORY-3942
 title: 'Review PR-5706: [AI:claude] chore(integration): integration-track pickups start from integration, atomic writes keep leftover staging files, GitLab guard sees the apt helper [promotion 148] (BUG-2922 '
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-148`.
@@ -59,6 +60,10 @@ history:
   timestamp: 2026-12-11T01:51:22.840441862Z
   session_id: 01a2628c-9591-7451-a277-de1db061fcb2
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a262d0-4cfb-7521-85f3-50e6e9e85bb3
+  author: joe
+  timestamp: 2026-12-11T01:55:48.091053733Z
   changes: []
 filed_at:
   code_sha: 56349fdb71cd61d4a5eaaf0ca1abf3a00bf435b0
