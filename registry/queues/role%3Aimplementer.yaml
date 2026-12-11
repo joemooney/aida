@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
+  position: -2233000
+  added_by: role:implementer
+  added_at: 2026-12-11T04:33:01.138199443Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a261e9-764e-7380-beb6-75f62930724f
   position: -2232000
   added_by: role:implementer
@@ -15,13 +21,6 @@
   position: -2229000
   added_by: role:implementer
   added_at: 2026-12-10T22:54:57.563648661Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
-  position: -2228000
-  added_by: role:implementer
-  note: 'FINAL tests-only round r2 on #5667'
-  added_at: 2026-12-10T20:17:01.754354150Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
