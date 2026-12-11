@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T04:10:19.339190505Z
+modified_at: 2026-12-11T04:10:32.528155241Z
 req_type: Bug
 tags:
 - area:lanes
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2932-private-launch-tmp` at head `18fcb0c313283f7a139e5e5e3c9ba142db3f95d2`.'
   created_at: 2026-12-11T04:09:53.833754713Z
   modified_at: 2026-12-11T04:09:53.833754713Z
+  session_id: 01a262f26369
+- id: 01a2634b-a8d0-7573-83f6-837ab6a83890
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2932-private-launch-tmp` at head `unavailable`.'
+  created_at: 2026-12-11T04:10:32.528151264Z
+  modified_at: 2026-12-11T04:10:32.528151264Z
   session_id: 01a262f26369
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
