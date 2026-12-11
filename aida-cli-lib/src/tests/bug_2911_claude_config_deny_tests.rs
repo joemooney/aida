@@ -27,6 +27,9 @@ fn fixture(setup: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
 /// The launch settings for `main`, and the allow list main's code builds for
 /// it (the same write set without the BUG-2911 denies).
 fn launch(main: &Path) -> (anyhow::Result<Json>, Json) {
+    // Both compositions read XDG_RUNTIME_DIR, which sibling tests pin under
+    // the env lock. trace:BUG-2911 | ai:claude
+    let _env = crate::test_env::env_lock();
     let (launcher, roots) = (launcher_main(), contained_write_roots(main));
     let host = launcher.as_deref();
     let set = contained_write_set(host, &roots).unwrap();
@@ -197,5 +200,421 @@ fn bug_2911_discovered_settings_inventory_capped_at_64() {
         let refusal = "too many Claude settings files to deny (65, limit 64";
         let refused = error.as_deref().map(|e| e.contains(refusal));
         assert_eq!(refused, (n == 65).then_some(true), "{error:?}");
+    }
+}
+
+/// The hook grammar for a launch whose only write root is `root`.
+/// trace:BUG-2911 | ai:claude
+fn hook_command_script(command: &str, root: &Path) -> Result<Option<(PathBuf, bool)>, String> {
+    crate::contained_boundary::hook_command_script(command, root, &[root.to_path_buf()])
+}
+
+/// Slice 2: `.claude/settings.json` running `commands` as hooks.
+fn write_hooks(main: &Path, commands: &[&str]) {
+    write_hooks_in(main, "settings.json", commands);
+}
+
+/// `.claude/<file>` running `commands` as hooks. trace:BUG-2911 | ai:claude
+fn write_hooks_in(main: &Path, file: &str, commands: &[&str]) {
+    let hooks: Vec<Json> = commands
+        .iter()
+        .map(|c| serde_json::json!({"command": c}))
+        .collect();
+    let settings = serde_json::json!({"hooks": {"PreToolUse": [{"hooks": hooks}]}});
+    std::fs::write(main.join(".claude").join(file), settings.to_string()).unwrap();
+}
+
+/// `path` carries exactly its own `Edit` deny rules and its own sandbox
+/// `denyWrite` entry (both layers). trace:BUG-2911 | ai:claude
+fn assert_exact_denies(settings: &Json, main: &Path, path: &Path) {
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    let rules = crate::contained_boundary::path_deny_rules(path);
+    assert_eq!(rules.len(), 2, "{path:?}");
+    for rule in rules {
+        assert!(
+            deny.contains(&Json::String(rule.clone())),
+            "{rule}: {settings:#}"
+        );
+    }
+    assert_denied(settings, main, path, path);
+}
+
+#[test]
+fn bug_2911_hooks_declared_only_in_settings_local_json_are_denied() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::fs::write(main.join("tools/local.sh"), "").unwrap();
+        write_hooks_in(
+            main,
+            "settings.local.json",
+            &["$CLAUDE_PROJECT_DIR/tools/local.sh"],
+        );
+    });
+    assert!(!main.join(".claude/settings.json").exists());
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/local.sh"));
+    assert!(writable(&settings, &main, &main.join("tools/other.sh")));
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_alias_outside_hooks_directory_denied_with_its_target() {
+    let (_tmp, main) = fixture(|main| {
+        for dir in ["tmpl", "bin", "sub", "tools"] {
+            std::fs::create_dir(main.join(dir)).unwrap();
+        }
+        std::fs::write(main.join("tmpl/run.sh"), "").unwrap();
+        std::os::unix::fs::symlink("../tmpl/run.sh", main.join("bin/run.sh")).unwrap();
+        std::fs::write(main.join("tools/up.sh"), "").unwrap();
+        let commands = [
+            "$CLAUDE_PROJECT_DIR/bin/run.sh",
+            // An existing parent-directory spelling: no rule can express it.
+            "$CLAUDE_PROJECT_DIR/sub/../tools/up.sh",
+        ];
+        write_hooks(main, &commands);
+    });
+    let (settings, main_allow) = launch(&main);
+    let settings = settings.unwrap();
+    // The expressible alias and its canonical target: both, in both layers.
+    assert_exact_denies(&settings, &main, &main.join("bin/run.sh"));
+    assert_exact_denies(&settings, &main, &main.join("tmpl/run.sh"));
+    // The `..` spelling: only its canonical target is denied.
+    assert_exact_denies(&settings, &main, &main.join("tools/up.sh"));
+    let deny = settings["permissions"]["deny"].as_array().unwrap();
+    let deny_write = settings["sandbox"]["filesystem"]["denyWrite"].as_array();
+    let all = deny.iter().chain(deny_write.unwrap());
+    let dotted = all.filter_map(Json::as_str).any(|r| r.contains("/sub/"));
+    assert!(!dotted, "{settings:#}");
+    assert!(writable(&settings, &main, &main.join("sub/a.sh")));
+    assert_eq!(settings["permissions"]["allow"], main_allow);
+}
+
+#[test]
+fn bug_2911_oversized_settings_file_refused_before_it_is_read() {
+    let (_tmp, main) = fixture(|main| {
+        // Sparse, so only a read that buffers it would cost the bytes.
+        let file = std::fs::File::create(main.join(".claude/settings.local.json")).unwrap();
+        file.set_len(1 << 36).unwrap();
+    });
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let file = main
+        .join(".claude/settings.local.json")
+        .display()
+        .to_string();
+    let named = format!("contained launch refused: cannot read {file} as a regular file");
+    assert!(error.contains(&named), "{error}");
+    let cap = crate::contained_boundary::HOOK_SETTINGS_MAX_READ;
+    let (_tmp, main) = fixture(|main| {
+        let pad = " ".repeat(cap as usize - 2);
+        std::fs::write(main.join(".claude/settings.json"), format!("{{{pad}}}")).unwrap();
+    });
+    assert!(launch(&main).0.is_ok(), "a file at the cap is read");
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_grammar_accepts_template_forms_and_denies_canonical_scripts() {
+    let names = ["g1.sh", "q.sh", "b.sh", "p.py"];
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tmpl")).unwrap();
+        for name in names.iter().chain(&["other.sh"]) {
+            std::fs::write(main.join("tmpl").join(name), "").unwrap();
+            let link = main.join(".claude/hooks").join(name);
+            std::os::unix::fs::symlink(Path::new("../../tmpl").join(name), link).unwrap();
+        }
+        write_hooks(
+            main,
+            &[
+                "$CLAUDE_PROJECT_DIR/.claude/hooks/g1.sh",
+                "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/q.sh claude",
+                "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/b.sh",
+                "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/p.py\" x",
+                "aida hook notice",
+                "/usr/bin/true",
+            ],
+        );
+    });
+    let (settings, main_allow) = launch(&main);
+    let settings = settings.unwrap();
+    for name in names {
+        let canonical = main.join("tmpl").join(name);
+        assert_denied(&settings, &main, &canonical, &canonical);
+    }
+    assert!(writable(&settings, &main, &main.join("tmpl/other.sh")));
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
+    assert_eq!(settings["permissions"]["allow"], main_allow);
+}
+
+#[test]
+fn bug_2911_grammar_refuses_every_other_form() {
+    let root = Path::new("/r/proj");
+    for command in [
+        "x.sh",
+        "./x.sh",
+        ".claude/hooks/x.sh",
+        "bash x.sh",
+        "bash -c 'echo'",
+        "python3 -m m",
+        "bash",
+        "A=1 $CLAUDE_PROJECT_DIR/x.sh",
+        "$CLAUDE_PROJECT_DIR/x.sh 2>/dev/null",
+        "$CLAUDE_PROJECT_DIR/*.sh",
+        "cd sub && $CLAUDE_PROJECT_DIR/x.sh",
+        "make",
+        "$CLAUDE_PROJECT_DIR/x.sh ../y",
+        "$CLAUDE_PROJECT_DIRX/x.sh",
+        "/a/$CLAUDE_PROJECT_DIR",
+        "$HOME/x.sh",
+        "~/x.sh",
+        "`x`",
+        "/a/x.sh \"open",
+        "/a/x\\ y.sh",
+        "/a/x.sh\n/b.sh",
+        "node /a/x.js",
+        "aida x > /a/y",
+        // Review r6: an absolute interpreter is not a rooted script.
+        "/bin/bash x.sh",
+        "/usr/bin/env bash x.sh",
+        "/usr/bin/python3 x.py",
+        "/bin/sh -c 'sh x.sh'",
+        "/usr/bin/env",
+        "/usr/local/bin/tool x",
+        "$CLAUDE_PROJECT_DIR/../tool x",
+        "bash /usr/local/bin/tool x",
+        // r2: each half alone; trace:BUG-2911 | ai:claude
+        "/bin/bash",
+        "/opt/tool x.sh",
+    ] {
+        let result = hook_command_script(command, root);
+        assert!(result.is_err(), "{command:?} accepted: {result:?}");
+    }
+    let script = hook_command_script("'$CLAUDE_PROJECT_DIR'/x.sh", root);
+    assert_eq!(
+        script,
+        Err("`$` is not accepted".into()),
+        "single quotes keep `$` literal"
+    );
+    let (_tmp, main) = fixture(|main| write_hooks(main, &["bash x.sh"]));
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let file = main.join(".claude/settings.json").display().to_string();
+    let named = format!("outside the accepted grammar in {file}: bash x.sh: ");
+    assert!(
+        error.starts_with("contained launch refused: ") && error.contains(&named),
+        "{error}"
+    );
+}
+
+/// Each refused shell character on a command accepted without it, so that
+/// character is the row's only reason. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_grammar_refuses_each_shell_character_alone() {
+    let root = Path::new("/r/proj");
+    for (tail, refused) in [
+        (" && make", '&'),
+        (" ; make", ';'),
+        (" | make", '|'),
+        (" `make`", '`'),
+        (" <f", '<'),
+        (" >f", '>'),
+        (" (a", '('),
+        (" a)", ')'),
+        (" {a", '{'),
+        (" a}", '}'),
+        (" a?", '?'),
+        (" [a", '['),
+        (" a\\b", '\\'),
+        (" a*", '*'),
+        (" $a", '$'),
+        ("\nmake", '\n'),
+    ] {
+        for program in ["$CLAUDE_PROJECT_DIR/x.sh", "aida x"] {
+            let command = format!("{program}{tail}");
+            let without = format!("{program}{}", tail.replace(refused, ""));
+            let accepted = hook_command_script(&without, root);
+            assert!(accepted.is_ok(), "{command:?} has a second reason");
+            let why = format!("`{}` is not accepted", refused.escape_default());
+            assert_eq!(hook_command_script(&command, root), Err(why), "{command:?}");
+        }
+    }
+}
+
+#[test]
+fn bug_2911_hook_running_a_directory_or_malformed_settings_refuses_launch() {
+    for (settings, why) in [
+        (
+            r#"{"hooks": {"Stop": [{"hooks": [{"command": "$CLAUDE_PROJECT_DIR"}]}]}}"#,
+            "runs a directory",
+        ),
+        (r#"{"hooks": {"Stop": {"hooks": []}}}"#, "invalid type"),
+    ] {
+        let (_tmp, main) =
+            fixture(|main| std::fs::write(main.join(".claude/settings.json"), settings).unwrap());
+        let error = format!("{:#}", launch(&main).0.unwrap_err());
+        assert!(
+            error.starts_with("contained launch refused: ") && error.contains(why),
+            "{error}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_resolving_to_an_interpreter_refuses_launch() {
+    // r2: each row has one reason: an interpreter without arguments, or a
+    // non-interpreter outside every root with them. trace:BUG-2911 | ai:claude
+    for (target, args) in [
+        ("/usr/bin/env", " bash x.sh"),
+        ("/bin/bash", ""),
+        ("/usr/bin/true", " x"),
+    ] {
+        let (_tmp, main) = fixture(|main| {
+            let link = main.join(".claude/hooks/run.sh");
+            std::os::unix::fs::symlink(target, link).unwrap();
+            let command = format!("$CLAUDE_PROJECT_DIR/.claude/hooks/run.sh{args}");
+            write_hooks(main, &[&command]);
+        });
+        let error = format!("{:#}", launch(&main).0.expect_err(target));
+        assert!(
+            error.contains("as an interpreter or with arguments"),
+            "{error}"
+        );
+    }
+}
+
+/// A symlinked worktree is a write root under both its spellings: a hook with
+/// an argument may name either one. trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_with_argument_accepted_under_either_write_root_spelling() {
+    let (tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::fs::write(main.join("tools/report.sh"), "").unwrap();
+    });
+    let link = std::fs::canonicalize(tmp.path()).unwrap().join("link");
+    std::os::unix::fs::symlink(&main, &link).unwrap();
+    assert_eq!(contained_write_roots(&link), [link.clone(), main.clone()]);
+    let scripts = [&main, &link].map(|root| root.join("tools/report.sh"));
+    let commands = scripts
+        .each_ref()
+        .map(|s| format!("{} claude", s.display()));
+    write_hooks(&main, &commands.each_ref().map(String::as_str));
+    let settings = launch(&link).0.unwrap();
+    // The canonical target and the expressible alias, each in both layers.
+    for script in &scripts {
+        assert_exact_denies(&settings, &main, script);
+    }
+    assert!(writable(&settings, &main, &main.join("tools/other.sh")));
+}
+
+/// A program whose literal path is under a write root but which resolves
+/// outside every one refuses when given an argument, and only then.
+/// trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_hook_with_argument_resolving_outside_every_root_refuses_launch() {
+    for (args, refuses) in [(" claude", true), ("", false)] {
+        let (tmp, main) = fixture(|main| {
+            let outside = main.parent().unwrap().join("outside.sh");
+            std::fs::write(&outside, "").unwrap();
+            std::fs::create_dir(main.join("tools")).unwrap();
+            std::os::unix::fs::symlink(&outside, main.join("tools/out.sh")).unwrap();
+        });
+        let link = std::fs::canonicalize(tmp.path()).unwrap().join("link");
+        std::os::unix::fs::symlink(&main, &link).unwrap();
+        for root in [&main, &link] {
+            let command = format!("{}/tools/out.sh{args}", root.display());
+            write_hooks(&main, &[&command]);
+            let error = launch(&link).0.err().map(|e| format!("{e:#}"));
+            assert_eq!(error.is_some(), refuses, "{command}: {error:?}");
+            let why = "with arguments outside every write root";
+            assert!(error.is_none_or(|e| e.contains(why)), "{command}");
+        }
+    }
+}
+
+/// A declared hook script that does not exist yet is denied by its literal
+/// path, so the seat cannot create it. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_missing_hook_script_denied_by_its_literal_path() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/tools/later.sh"]);
+    });
+    let script = main.join("tools/later.sh");
+    assert!(!script.exists());
+    assert_exact_denies(&launch(&main).0.unwrap(), &main, &script);
+}
+
+/// A missing script has no canonical target to deny, so one whose path no rule
+/// can express refuses the launch. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_missing_hook_script_with_an_inexpressible_path_refuses_launch() {
+    let (_tmp, main) = fixture(|main| {
+        for dir in ["sub", "tools"] {
+            std::fs::create_dir(main.join(dir)).unwrap();
+        }
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/sub/../tools/later.sh"]);
+    });
+    assert!(!main.join("tools/later.sh").exists());
+    let error = format!("{:#}", launch(&main).0.unwrap_err());
+    let script = main.join("sub/../tools/later.sh").display().to_string();
+    let why = format!("launch refused: cannot express a deny rule for {script} ");
+    assert!(error.contains(&why), "{error}");
+}
+
+/// An in-root alias of an outside program launches without arguments, and the
+/// seat cannot replace the alias. trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_in_root_hook_alias_of_an_outside_target_denied() {
+    let (_tmp, main) = fixture(|main| {
+        let outside = main.parent().unwrap().join("outside.sh");
+        std::fs::write(&outside, "").unwrap();
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::os::unix::fs::symlink(&outside, main.join("tools/out.sh")).unwrap();
+        write_hooks(main, &["$CLAUDE_PROJECT_DIR/tools/out.sh"]);
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/out.sh"));
+}
+
+/// A hook path outside every root that resolves inside one: the in-root target
+/// is denied. trace:BUG-2911 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2911_outside_hook_path_resolving_in_root_denies_the_target() {
+    let (_tmp, main) = fixture(|main| {
+        std::fs::create_dir(main.join("tools")).unwrap();
+        std::fs::write(main.join("tools/in.sh"), "").unwrap();
+        let outside = main.parent().unwrap().join("outside.sh");
+        std::os::unix::fs::symlink(main.join("tools/in.sh"), &outside).unwrap();
+        write_hooks(main, &[outside.to_str().unwrap()]);
+    });
+    let settings = launch(&main).0.unwrap();
+    assert_exact_denies(&settings, &main, &main.join("tools/in.sh"));
+}
+
+/// The grammar covers only `command` run by bash: `args` (even empty) and any
+/// other `shell` refuse. trace:BUG-2911 | ai:claude
+#[test]
+fn bug_2911_hook_entry_with_args_or_a_non_bash_shell_refuses_launch() {
+    for (entry, refuses) in [
+        (
+            r#"{"command":"/usr/bin/timeout","args":["5","tools/x.sh"]}"#,
+            true,
+        ),
+        (r#"{"command":"/usr/bin/true","args":[]}"#, true),
+        (r#"{"command":"/usr/bin/true","args":null}"#, true),
+        (r#"{"command":"/usr/bin/true","shell":"powershell"}"#, true),
+        (r#"{"command":"/usr/bin/true","shell":"bash"}"#, false),
+    ] {
+        let (_tmp, main) = fixture(|main| {
+            let settings = format!(r#"{{"hooks":{{"Stop":[{{"hooks":[{entry}]}}]}}}}"#);
+            std::fs::write(main.join(".claude/settings.json"), settings).unwrap();
+        });
+        let error = launch(&main).0.err().map(|e| format!("{e:#}"));
+        assert_eq!(error.is_some(), refuses, "{entry}: {error:?}");
+        let why = "launch refused: hook entry with `args` or a `shell` other than bash";
+        assert!(error.is_none_or(|e| e.contains(why)), "{entry}");
     }
 }
