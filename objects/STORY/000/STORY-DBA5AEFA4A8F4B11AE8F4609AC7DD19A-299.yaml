@@ -1,0 +1,34 @@
+id: 01a26480-c2d0-7ec2-8dec-00f2b0eaff79
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-299
+title: 'Review PR-5749: [AI:claude] fix(seat): an empty worktrees folder no longer makes a lane''s own clone count as a primary checkout (Refs BUG-2844)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2644c`) for branch `bug-2844-empty-worktrees`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5749>
+  - Branch: `bug-2844-empty-worktrees` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2844
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5749` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T09:48:09.808271892Z
+modified_at: 2026-12-11T09:48:09.808271892Z
+req_type: Story
+filed_at:
+  code_sha: 9d3198dd17f976ffa6eeb4fd31537d1a965dea93
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9d3198dd17f
+  session: 01a2644c5b9a
