@@ -21,6 +21,10 @@ feature: Uncategorized
 created_at: 2026-12-10T20:17:53.019897669Z
 modified_at: 2026-12-11T22:45:54.173582388Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:410904fe
+- deferred-comment:finding-hash:5bd85d81
+- deferred-comment:finding-hash:f794de71
 comments:
 - id: 01a261fd-a38c-74b0-8162-f9cfcdc969cb
   author: joe
@@ -61,6 +65,42 @@ comments:
   modified_at: 2026-12-11T22:37:27.073553045Z
   session_id: 01a26716aa91
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26746-8e12-7142-b70c-13a1c977cf07
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f794de71
+
+    from-review:BUG-2919
+    Reviewed sha: 6c89a13ac9fb6bad39d0744c34a2ba7476be57d6
+
+    AC3 follow-up (BUG-2919): Directory::log checks the size only when the controller spawns a worker (advisor_loop_service.rs tick_with -> dir.log(SERVICE_LOG)). The worker is long-lived (10 s pass loop) and holds the O_APPEND descriptor, so between spawns service.log grows without limit (about one ~150-byte pass line per 10 s plus diagnostics). Workers are respawned on every image promotion and every failure, so in practice the file is rotated often and this is no worse than main (34ec9bc), where a worker's lifetime output was likewise unbounded; a size check inside the worker or a periodic controller rotation would make AC3 hold for a worker that runs for days.
+  created_at: 2026-12-11T22:43:26.866850537Z
+  modified_at: 2026-12-11T22:43:26.866850537Z
+  session_id: 01a26744c62c
+- id: 01a26746-8e96-78a2-a738-e63251bd4002
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:410904fe
+
+    from-review:BUG-2919
+    Reviewed sha: 6c89a13ac9fb6bad39d0744c34a2ba7476be57d6
+
+    AC2 follow-up (BUG-2919): the PR adds no header line when a worker starts; each pass is delimited by the pre-existing timestamped pass line (pass_log_line, written at the END of a pass), which append mode now keeps in order. Undated output emitted before a worker's first pass line (e.g. 'review-watch discovery refused: ...') therefore is not preceded by a dated line from that worker. Consider a dated start line from tick_with before spawn.
+  created_at: 2026-12-11T22:43:26.998055203Z
+  modified_at: 2026-12-11T22:43:26.998055203Z
+  session_id: 01a26744c62c
+- id: 01a26746-8f19-7641-a006-d16834ae7f5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5bd85d81
+
+    from-review:BUG-2919
+    Reviewed sha: 6c89a13ac9fb6bad39d0744c34a2ba7476be57d6
+
+    Test-gap follow-up (BUG-2919 AC4): bug2919_worker_error_before_its_pass_line_leaves_one_dated_line covers log_early_exit directly; no test drives tick_with's exited branch to prove the call site passes state.worker.recorded_at and last_exit (the implementer named this residual risk). Not gate/authority code; log-only diagnostics.
+  created_at: 2026-12-11T22:43:27.129909799Z
+  modified_at: 2026-12-11T22:43:27.129909799Z
+  session_id: 01a26744c62c
 - id: 01a26748-cd7d-7bb2-a74b-af1f8ca31c78
   author: aida-publication-done
   content: Implementer push 6c89a13ac9fb declared this spec complete for its scope; Done until it lands.
