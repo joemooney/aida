@@ -919,7 +919,8 @@ fn story_2254_bg_occupancy_scan_unreadable_is_unknown() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_launch_status_and_recover_launch_cli() {
-    if !crate::test_env::run_path_isolated_test() {
+    // trace:BUG-2842 | ai:claude
+    if crate::test_env::run_path_isolated_test() {
         return;
     }
     let h = harness("TASK-2266");
