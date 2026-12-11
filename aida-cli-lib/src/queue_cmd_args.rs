@@ -1215,8 +1215,8 @@ pub enum QueueCommand {
         strict: bool,
         /// Record these specs (comma-separated, at most 8) on this lane's
         /// lease as folded into it. Needs an advisor or dispatch grant and a
-        /// fresh lease. This is recorded only; this reserves nothing yet, so
-        /// other lanes can still pick them up.
+        /// fresh lease. Recorded only, unless the project sets
+        /// `[lanes] fold_ownership = true`, which reserves them in this clone.
         // trace:TASK-3870 | ai:claude
         #[clap(long, value_delimiter = ',', value_name = "IDS", requires = "id",
             conflicts_with_all = ["auto_complete", "drain", "batch", "batches"])]

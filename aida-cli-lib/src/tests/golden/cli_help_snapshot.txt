@@ -27358,8 +27358,8 @@ Options:
 
       --fold <IDS>
           Record these specs (comma-separated, at most 8) on this lane's lease as folded into it.
-          Needs an advisor or dispatch grant and a fresh lease. This is recorded only; this reserves
-          nothing yet, so other lanes can still pick them up
+          Needs an advisor or dispatch grant and a fresh lease. Recorded only, unless the project
+          sets `[lanes] fold_ownership = true`, which reserves them in this clone
 
   -h, --help
           Print help (see a summary with '-h')
@@ -61255,7 +61255,7 @@ Working on aida itself
       {
         "name": "fold",
         "takes_value": true,
-        "help": "Record these specs (comma-separated, at most 8) on this lane's lease as folded into it. Needs an advisor or dispatch grant and a fresh lease. This is recorded only; this reserves nothing yet, so other lanes can still pick them up"
+        "help": "Record these specs (comma-separated, at most 8) on this lane's lease as folded into it. Needs an advisor or dispatch grant and a fresh lease. Recorded only, unless the project sets `[lanes] fold_ownership = true`, which reserves them in this clone"
       },
       {
         "name": "force",
