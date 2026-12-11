@@ -10,12 +10,12 @@ description: |-
   2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
   3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
   4. ≤300 changed lines.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-11T20:44:25.600094190Z
+modified_at: 2026-12-11T20:52:23.236783263Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -285,6 +285,12 @@ comments:
   modified_at: 2026-12-11T20:44:25.600094190Z
   session_id: 01a2669a7da2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a266e0-e044-7c22-bb46-a364cb1b0637
+  author: aida-publication-done
+  content: Implementer push b88ca15ebd70 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T20:52:23.236782740Z
+  modified_at: 2026-12-11T20:52:23.236782740Z
+  session_id: 01a2669a7da2
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
@@ -391,6 +397,14 @@ history:
   session_id: 01a2669a7da2
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a266e0-e044-7c22-bb46-a35378f78804
+  author: aida-publication-done
+  timestamp: 2026-12-11T20:52:23.236781055Z
+  session_id: 01a2669a7da2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
