@@ -1,5 +1,6 @@
 id: 01a26338-bfd0-7173-a331-5ec0426c699e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1032
+agreed_id: STORY-3950
 title: 'Review PR-5718: [AI:claude] chore(integration): no seat label for separate Git directories, optional settings for the GitLab adapter, watch status names the failed review''s log [promotion 149] (BUG-28'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-149`.
@@ -58,6 +59,12 @@ history:
   author: joe
   timestamp: 2026-12-11T03:50:37.558954386Z
   session_id: 01a2628c-9591-7451-a277-de1db061fcb2
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a2633a-35b8-7d13-bbba-a28fa74836ca
+  author: joe
+  timestamp: 2026-12-11T03:51:28.952366982Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
