@@ -12,12 +12,12 @@ description: |-
   2. A reviewable file with an unrecognized status (NotUnderstood) is retried once and succeeds when the retry returns unambiguous Reviewed.
   3. A windowed chunk whose initial answer marks the window Skipped or NotUnderstood is retried once, strips the stale entry on unambiguous Reviewed, and passes coverage (no exit 6).
   4. If the retry returns NotUnderstood or mixes Reviewed and NotUnderstood for the same path, fail-closed BUG-2929 ambiguity rejection is preserved.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T21:00:53.620523574Z
-modified_at: 2026-12-11T22:36:39.566925342Z
+modified_at: 2026-12-11T23:33:30.077275908Z
 req_type: Bug
 comments:
 - id: 01a26740-5852-7951-ae8d-743e5a00bfe0
@@ -37,6 +37,20 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26774-613f-7933-8a61-dcd8aba32b54
+  author: aida-auto-bump
+  timestamp: 2026-12-11T23:33:30.047657288Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a26774-615d-7f73-8ea5-7566c3408a52
+  timestamp: 2026-12-11T23:33:30.077271062Z
+  agent: aida
+  commit_sha: f2ecb2e3f0698e657ed44d796460793ce7735e34
+  summary: 'BUG-2943 PASS; all 4 ACs verified by tests. The covered set in review_batches (aida-cli-lib/src/review_prepare.rs:5654-5672) is now paths whose only status is Reviewed. Skipped, NotUnderstood, mixed and omitted reviewable files get one retry (''uncovered_files'' when listed, ''omitted_files'' when absent). Each original entry is replaced only by the retry entry for the same missed path. AC1 (Skipped -> Reviewed passes, 2 calls) and AC2 (zorblax -> Reviewed passes): verified by the new BUG-2943 loop in bug2931_finder_retry_recovers_once_records_reason_and_fails_closed. AC3 (windowed chunk with skipped/zorblax, then Reviewed): verified by the review_batches call asserting 2 calls and exactly one Reviewed entry, which is the chunk-count condition behind exit 6. AC4: verified by the table row (&unknown, &unknown) failing with reason uncovered_files and by the mixed reviewed+zorblax retry failing with ambiguous_files=[b.rs]. Adversarial pass: a retry that returns Skipped for an initially NotUnderstood file swaps in Skipped, which the ledger filter at :5840 drops, so the file stays unaccounted (still fail-closed). A retry that omits the file keeps the original entry. Stray paths are still rejected by in_batch. Malformed-JSON retry still prevents a second retry. No consumer outside this module relies on the reason strings. Protocol checklist: ''the PR touches at least one test file'' met (the #[cfg(test)] module in review_prepare.rs). Title and commit both carry a completing (BUG-2943), which fits all ACs being met. Base is 1 commit behind main; no finding depends on it. CI pending at review time. No findings.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
@@ -45,3 +59,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 00d0019e266
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T23:33:30.047646405Z
+  completion_sha: f2ecb2e3f0698e657ed44d796460793ce7735e34
