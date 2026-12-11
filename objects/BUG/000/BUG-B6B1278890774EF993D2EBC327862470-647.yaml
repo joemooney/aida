@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:17:53.019897669Z
-modified_at: 2026-12-11T21:51:24.388773177Z
+modified_at: 2026-12-11T22:37:27.073553045Z
 req_type: Bug
 comments:
 - id: 01a261fd-a38c-74b0-8162-f9cfcdc969cb
@@ -50,6 +50,17 @@ comments:
   modified_at: 2026-12-11T19:04:03.264883345Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26741-10a1-7693-9759-23ba2b8f0775
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6c89a13ac9fb. Acceptance: (1) Directory::log in review_watch.rs opens with O_APPEND under the same checks (O_NOFOLLOW, regular file, nlink 1, mode 600, own uid) through a shared open_checked; service.log uses it for stdout and stderr (try_clone shares the append description); open_file/state files unchanged. (2) >1 MiB -> rename to service.log.1 via the pinned dir handle, error ignored. (3) log_early_exit: exit != 0 and no pass report since the worker's recorded_at -> one dated line with the status. Tests a-d: bug2919_* (6 runs, both service variants) ok; MUST-FAIL append->write turns test a red (left: "second\nass\n"), restored exactly.
+    Probes: symlink/FIFO refused before any rename (the rename only follows a successful checked open). Multiplicity: only one .1 kept, a second rotation replaces it (tested).
+    Residual risks: last_exit can be stale on the NotOurs reap path (the same signal record_failure already uses); test d covers the helper, not a full tick_with run; stat-then-rename is racy only against another controller, which the admission lock excludes.
+  created_at: 2026-12-11T22:37:27.073553045Z
+  modified_at: 2026-12-11T22:37:27.073553045Z
+  session_id: 01a26716aa91
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26201-4177-7431-bda8-a80f38002b75
   author: joe
