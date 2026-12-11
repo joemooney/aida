@@ -39,6 +39,8 @@ pub(crate) struct DeputyArgs {
 
 #[derive(Args, Debug, Clone)]
 pub(crate) struct DeputyStartArgs {
+    #[command(flatten)]
+    pub progress: crate::deputy::progress::Progress,
     /// Name of this deputy; each name has its own queue and ledger.
     #[arg(long, default_value = "default")]
     pub name: String,
@@ -70,6 +72,9 @@ pub(crate) struct DeputyStartArgs {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum DeputyCommand {
+    // trace:STORY-2853 | ai:claude
+    /// Run the command deputy in your terminal.
+    Run(DeputyStartArgs),
     /// Queue a job for the deputy and print its id.
     Submit(DeputySubmitArgs),
     /// Show a job's state and result.

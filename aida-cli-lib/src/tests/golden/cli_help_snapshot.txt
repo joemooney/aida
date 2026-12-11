@@ -31841,6 +31841,7 @@ Usage: aida deputy [OPTIONS]
        aida deputy <COMMAND>
 
 Commands:
+  run     Run the command deputy in your terminal
   submit  Queue a job for the deputy and print its id
   status  Show a job's state and result
   log     Print a job's output
@@ -31870,6 +31871,12 @@ Options:
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
       --name <NAME>
           Name of this deputy; each name has its own queue and ledger
           
@@ -31896,6 +31903,66 @@ Options:
           is never stopped for it; its --timeout still applies
           
           [default: 10s]
+
+      --keep-after-mandate
+          Keep running after the mandate active at start expires or is stopped. Without it the
+          deputy stops claiming then and exits once its running jobs finish. It always does so when
+          your grant ends
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida deputy run
+Run the command deputy in your terminal
+
+Usage: aida deputy run [OPTIONS]
+
+Options:
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
+      --name <NAME>
+          Name of this deputy; each name has its own queue and ledger
+          
+          [default: default]
+
+      --workers <WORKERS>
+          How many jobs run at once
+          
+          [default: 2]
+
+      --allow-tty <PREFIX>
+          A command prefix that may run on a terminal (repeatable), e.g. 'aida merge-hold clear'
+
+      --ttl <TTL>
+          How long each --allow-tty entry lasts (capped at your grant's expiry)
+          
+          [default: 8h]
+
+      --allow-exec <PATH>
+          An executable other than `aida` that jobs may run (repeatable)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --tty-idle <TTY_IDLE>
+          A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It
+          is never stopped for it; its --timeout still applies
+          
+          [default: 10s]
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --keep-after-mandate
           Keep running after the mandate active at start expires or is stopped. Without it the
@@ -32320,6 +32387,12 @@ Start the script deputy in this terminal (your terminal only)
 Usage: aida deputy shell run [OPTIONS]
 
 Options:
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
       --loop
           Restart the runner after exits, with exponential backoff up to 60 seconds
 
@@ -32340,14 +32413,6 @@ Options:
           
           [default: 12h]
 
-      --keep-days <DAYS>
-          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
-          `.aida/config.toml`, else 30)
-
-      --keep-after-mandate
-          Keep running after the mandate active at start expires or is stopped. Without it the
-          deputy stops claiming then
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -32358,9 +32423,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --keep-days <DAYS>
+          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
+          `.aida/config.toml`, else 30)
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --keep-after-mandate
+          Keep running after the mandate active at start expires or is stopped. Without it the
+          deputy stops claiming then
 
   -h, --help
           Print help (see a summary with '-h')
@@ -65900,6 +65973,11 @@ Working on aida itself
         "help": "Name of this deputy; each name has its own queue and ledger"
       },
       {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
         "name": "ttl",
         "takes_value": true,
         "help": "How long each --allow-tty entry lasts (capped at your grant's expiry)"
@@ -65908,6 +65986,82 @@ Working on aida itself
         "name": "tty-idle",
         "takes_value": true,
         "help": "A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It is never stopped for it; its --timeout still applies"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
+      },
+      {
+        "name": "workers",
+        "takes_value": true,
+        "help": "How many jobs run at once"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "deputy",
+      "run"
+    ],
+    "about": "Run the command deputy in your terminal",
+    "flags": [
+      {
+        "name": "allow-exec",
+        "takes_value": true,
+        "help": "An executable other than `aida` that jobs may run (repeatable)"
+      },
+      {
+        "name": "allow-tty",
+        "takes_value": true,
+        "help": "A command prefix that may run on a terminal (repeatable), e.g. 'aida merge-hold clear'"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "keep-after-mandate",
+        "takes_value": false,
+        "help": "Keep running after the mandate active at start expires or is stopped. Without it the deputy stops claiming then and exits once its running jobs finish. It always does so when your grant ends"
+      },
+      {
+        "name": "name",
+        "takes_value": true,
+        "help": "Name of this deputy; each name has its own queue and ledger"
+      },
+      {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
+        "name": "ttl",
+        "takes_value": true,
+        "help": "How long each --allow-tty entry lasts (capped at your grant's expiry)"
+      },
+      {
+        "name": "tty-idle",
+        "takes_value": true,
+        "help": "A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It is never stopped for it; its --timeout still applies"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
       },
       {
         "name": "workers",
@@ -66389,9 +66543,19 @@ Working on aida itself
         "help": "Name of this script deputy; each name has its own queue and audit log"
       },
       {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
         "name": "refresh",
         "takes_value": true,
         "help": "Re-mint the grant this often, between jobs"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
       }
     ],
     "hidden": false
