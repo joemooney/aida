@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:26:50.127535291Z
-modified_at: 2026-12-11T23:26:17.378447285Z
+modified_at: 2026-12-11T23:27:29.084245869Z
 req_type: Bug
 comments:
 - id: 01a22d05-4f59-7cf1-be79-6f39c72418af
@@ -70,6 +70,12 @@ comments:
   content: Implementer push d312c3eb7b12 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T23:26:17.378446372Z
   modified_at: 2026-12-11T23:26:17.378446372Z
+  session_id: 01a267279962
+- id: 01a2676e-df3c-7473-aa9b-9748ad20e6d5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2798-spec-origin` at head `d312c3eb7b1288203c25054d5bc9b852c24aa438`.'
+  created_at: 2026-12-11T23:27:29.084241783Z
+  modified_at: 2026-12-11T23:27:29.084241783Z
   session_id: 01a267279962
 history:
 - id: 01a26201-4cc9-7282-8ddb-393b319ce4e1
