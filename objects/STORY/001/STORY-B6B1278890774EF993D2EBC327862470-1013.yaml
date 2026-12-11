@@ -11,12 +11,12 @@ description: |-
   2. Read all profile and lever configuration strictly from the trusted base branch (`committed_review_rules`), never from an untrusted PR head or working tree; allow operator CLI overrides (e.g. `--profile <fast|balanced|thorough>` and explicit lever flags) with clear precedence: CLI > explicit per-lever base-config > `review_profile` defaults > built-in defaults.
   3. Record the resolved effective profile and active levers in `run_provenance` JSON / SARIF properties (extending STORY-3765) so every benchmark and production review is reproducible.
   4. Keep `balanced` backwards-compatible with existing defaults; add unit tests for profile expansion, CLI override precedence, unknown profile refusal, and trusted-base isolation.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T01:18:42.353684905Z
+modified_at: 2026-12-11T01:20:28.987692275Z
 req_type: Story
 comments:
 - id: 01a2620d-6945-7a90-81c5-266b3a7e1497
@@ -55,6 +55,15 @@ history:
   session_id: 01a25caa-08c6-7d82-a49c-072bd563546a
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a262af-f73b-7e11-bb41-20966994f891
+  author: joe
+  timestamp: 2026-12-11T01:20:28.987688736Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: b644f7fef0632256b4a419c95886529aa5889946
   branch: main
