@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T18:59:37.213003907Z
+modified_at: 2026-12-11T18:59:39.308261538Z
 req_type: Task
 tags:
 - STORY-3502
@@ -161,6 +161,13 @@ comments:
   created_at: 2026-12-11T18:24:04.150398387Z
   modified_at: 2026-12-11T18:24:04.150398387Z
   session_id: 01a266571c93
+- id: 01a26679-ab77-75f0-8a71-9e49828433b3
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:00 MST: execution mode set to drive (it was unset, which the train reads as supervised). Reason: approved at its head by an independent review, no gate/ file, low risk; it may ride an ordinary train.'
+  created_at: 2026-12-11T18:59:39.308261538Z
+  modified_at: 2026-12-11T18:59:39.308261538Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
   author: joe
