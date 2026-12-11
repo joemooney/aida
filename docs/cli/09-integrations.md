@@ -115,7 +115,7 @@ This is the pair the chapter intro warned about. Read both entries together once
 
 **One line** — run one prompt through a model vendor under fixed limits, for programs.
 
-**Mental model.** `aida vendor run` is the same guarded start that AIDA's own code review uses, offered to other programs: the sandbox, the time and size limits, the vendor's sign-in and the check of the vendor program all come with it. One JSON request goes in on stdin, one versioned JSON answer comes out on stdout, and a caller can tighten a limit but never loosen one.
+**Mental model.** `aida vendor run` is the same guarded start that AIDA's own code review uses, offered to other programs: the time and size limits, the vendor's sign-in and the check of the vendor program all come with it. How the vendor is kept from your files depends on the vendor, see below. One JSON request goes in on stdin, one versioned JSON answer comes out on stdout, and a caller can tighten a limit but never loosen one.
 
 | Outcome | Exit code | Meaning |
 |---|---|---|
@@ -124,15 +124,37 @@ This is the pair the chapter intro warned about. Read both entries together once
 | `signed_out` | 11 | `sign_in` in the answer says how to sign in |
 | `usage_limit` | 12 | The vendor's usage or rate limit is reached |
 | `timed_out` | 13 | The deadline passed |
-| `vendor_error` | 14 | Bad exit, too much output, prompt not read whole, or processes left behind |
+| `vendor_error` | 14 | Bad exit, too much output, prompt not read whole, processes left behind, or no answer to the sign-in check |
 | *(no answer)* | 15 | The reader of stdout went away, so the run was cancelled |
+| *(no answer)* | SIGPIPE | The reader of stdout went away while the answer was being written |
 | *(no answer)* | the signal | TERM, INT or HUP arrived, so the run was cancelled |
+
+**Example.** The request:
+
+```json
+{"schema": 1, "vendor": "claude", "pass": "summary", "prompt": "Say hello.", "deadline_ms": 60000}
+```
+
+and its answer (one line in reality); what does not apply is `null`:
+
+```json
+{"schema": 1, "outcome": "completed", "text": "Hello!\n", "redacted": 0,
+ "vendor": "claude", "program": "/home/you/.local/bin/claude", "detail": null,
+ "stream": null, "sign_in": null, "elapsed_ms": 2140}
+```
+
+**What the vendor can read.** Every vendor starts in an empty folder. Beyond that:
+
+- `codex` and `agy` run in a bubblewrap sandbox and see only system files and their own sign-in and settings files.
+- `claude` runs without that sandbox, with its tools turned off.
+- `opencode` and `pi` are refused by this command. Where AIDA's review uses them, they run without that sandbox, with their tools turned off by configuration, and this has not been verified.
+- A program from `AIDA_REVIEW_RUNNER_CMD` replaces the vendor, runs without the sandbox and has your file access.
 
 **Reach for it when** — your own program needs a model's text and should not carry a second copy of the sandbox and sign-in rules.
 
-**Don't reach for it when** — you want an agent that edits files (`aida agent`) or a review of a change (`aida review`). The vendor starts in an empty folder here and cannot read your repository.
+**Don't reach for it when** — you want an agent that edits files (`aida agent`) or a review of a change (`aida review`). The vendor starts in an empty folder here and is not given your repository.
 
-**Gotchas.** `completed` says that the text is whole, not that what it claims is true; retries are up to you. Use a pipe for stdout if closing it should cancel the run: a file or a terminal is not watched. After a cancel there is no answer to parse, so look at how the command ended first. If the command itself is killed hard the vendor ends too, but short-lived helpers it started can live on for a moment.
+**Gotchas.** `completed` says that the text is whole, not that what it claims is true; retries are up to you. Unless `codex` runs on an API key alone, it is first asked whether it is signed in, which takes up to 20 seconds at worst and counts against the deadline; the other vendors have no such check, and their sign-in failure shows when they run. Use a pipe for stdout if closing it should cancel the run: a file, a terminal or a socket is not watched. Some runtimes, Node.js among them, give a child a socket when the program asks for a pipe; send TERM to cancel there. After a cancel there is no answer to parse, so look at how the command ended first. If the command itself is killed hard the vendor ends too, but short-lived helpers it started can live on for a moment.
 
 **Chains with** — the vendor's own sign-in before it; whatever your program does with the text after it.
 
