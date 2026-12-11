@@ -38,7 +38,7 @@ const MAX_CONTENT_ROUNDS: usize = 3;
 pub(crate) const INTEGRATION_BRANCH: &str = "integration";
 /// The branch trains land on.
 const MAIN_BRANCH: &str = "main";
-const TRAIN_PREFIX: &str = "train/";
+pub(crate) const TRAIN_PREFIX: &str = "train/";
 /// A promotion of integration to main. It is reviewed and boards a train
 /// like any change, and no lane ever reworks it.
 const PROMOTE_PREFIX: &str = "promote/";
