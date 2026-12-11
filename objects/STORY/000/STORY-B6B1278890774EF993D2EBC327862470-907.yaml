@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-907
 agreed_id: STORY-3529
 title: 'Non-''main'' default branch support: audit and fix the origin/main literals (184 non-test files)'
 description: 'Found 2026-12-05 via herdr (default branch aida-main): mandate gates broke because of an origin/main literal. `rg -l ''origin/main'' aida-cli-lib/src --glob ''!tests/*''` lists 184 non-test files; many are comments or messages, but each real ref use silently breaks or degrades in a project whose default branch isn''t ''main''. Every AIDA adopter with master/develop/aida-main hits this. AC1: one resolver (forge::default_branch_of or a core equivalent) is the only way code names the default branch; a ratchet test forbids new ''origin/main'' ref literals outside it (messages may use a placeholder). AC2: burn down the existing literals in slices of at most 300 lines, machinery files on the slow lane and the rest fast. AC3: a CI fixture runs the core flows (ship, land, mandate, review prepare) in a repo whose default branch is ''trunk''. Related: TASK-1416 (rebase helper hardcodes origin/main).'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-11T06:33:47.397425400Z
+modified_at: 2026-12-11T08:10:10.697866915Z
 req_type: Story
 tags:
 - adoption
@@ -175,6 +175,11 @@ comments:
   created_at: 2026-12-11T06:33:47.397421714Z
   modified_at: 2026-12-11T06:33:47.397421714Z
   session_id: 01a263a605af
+- id: 01a26427-0d89-7853-afd9-b0719c97f508
+  author: lane-recovery
+  content: Reference merge `98eff97b65aa9bbc716adf42c4dda8e6a6f5b21a` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T08:10:10.697859860Z
+  modified_at: 2026-12-11T08:10:10.697859860Z
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
   author: joe
@@ -212,6 +217,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26427-0d89-7853-afd9-b0815bcaf039
+  author: lane-recovery
+  timestamp: 2026-12-11T08:10:10.697866649Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main

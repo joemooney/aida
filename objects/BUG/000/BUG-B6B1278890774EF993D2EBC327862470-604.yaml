@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-604
 agreed_id: BUG-2847
 title: 'BUG-2834 residuals: pre-create rider re-read seam in gate/ledger (floor) and all-merged check before the recovery Git-confirmation return (train-only)'
 description: 'Deferred from the advisor override of #5199 r3 (BUG-2834) at 2026-12-05 21:38 MST. (1) open_change_bound_with_riders owns duplicate discovery plus open_change, and its only callback runs after create, so a sole rider that merges during discovery can still get a train PR. It needs a minimal pre-create seam in gate/ledger/mod.rs; salvage/bug-2834-r2 ebc6450588a has a +10 candidate hook. Floor: Claude lane, codex floor review, operator train. (2) Recovery with a recorded train PR, stable OPEN metadata and base tree == train tip stops at Git confirmation before the close-with-comment path. Check all-merged first. Train-only, ≤40.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-11T05:47:33.151406926Z
+modified_at: 2026-12-11T08:09:57.065709559Z
 req_type: Bug
 comments:
 - id: 01a261fd-0ec6-72c1-8a32-e529406fa539
@@ -82,6 +82,11 @@ comments:
   created_at: 2026-12-11T05:47:33.151403429Z
   modified_at: 2026-12-11T05:47:33.151403429Z
   session_id: 01a2636b3a84
+- id: 01a26426-d849-7833-8483-fd737e0e6e10
+  author: lane-recovery
+  content: Reference merge `ce3b96d463da3593bfb1e62d26778cabaec93636` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T08:09:57.065698217Z
+  modified_at: 2026-12-11T08:09:57.065698217Z
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
   author: joe
@@ -99,6 +104,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26426-d849-7833-8483-fd8cd4eec2aa
+  author: lane-recovery
+  timestamp: 2026-12-11T08:09:57.065709442Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
