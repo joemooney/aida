@@ -10,12 +10,12 @@ description: |
   - AC2: --check and the live train resolve the gate-policy base ref ONCE, from the same source (test with a master-default fixture).
   - AC3: an agreement test: for the same inputs (readable and unreadable config), --check's eligibility matches what the train would admit.
   - The real admission paths stay fail-closed (mandate_ship refusal; LiveTrainForge Transient).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T01:39:38.881145988Z
+modified_at: 2026-12-11T17:01:40.054715439Z
 req_type: Task
 tags:
 - strict
@@ -516,6 +516,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2660d-a556-7e73-b821-2ae3afb80b74
+  author: aida-session-start
+  timestamp: 2026-12-11T17:01:40.054714560Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
