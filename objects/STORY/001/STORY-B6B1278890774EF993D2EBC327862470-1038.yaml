@@ -1,0 +1,40 @@
+id: 01a263f6-c4a7-79d0-8ba9-19e03e1b3413
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1038
+title: The spec store can live on a private remote while the code stays on GitHub for CI
+description: |
+  Joe's decision (2026-12-11 00:16 MST): the spec store leaves the public GitHub repository. GitHub is there only for CI. The direction may change later, so it must be a setting that can be turned back, not a one-way move.
+
+  Today the branch `aida-store` lives on `origin` (GitHub) and is pushed on to GitLab as a mirror. It holds every spec, comment, ruling and the mailbox, all public. The code can stay on GitHub while the store has another home.
+
+  What depends on the store being on GitHub (found on main 2bb3ab03ee8, to be completed in the sketch): two CI gates that fetch `origin aida-store` (the check that the IDs in commits exist, and the check that a change of commands is documented), the manual check that reads it when it is there, the report of trace coverage, the lane host and every seat clone, whose store remote is origin, the fan-out to the mirror (`[store.sync] mirror_remotes`), and whatever counts drift between the two.
+
+  Acceptance:
+  AC1. A project setting names the remote that holds the store; without it everything works as today (origin). Pull, push, number allocation, claims, mailbox, doctor and seat clones follow it. A missing or unreachable store remote is refused with a clear message; nothing falls back to another remote in silence.
+  AC2. The store and the mailbox are never pushed to a remote the project has marked as public. This is enforced where the push happens, for every command, hook and mirror.
+  AC3. The CI gates keep their strictness without the store on GitHub. The sketch chooses between (a) a small index with only spec ID, status and the documentation mark, no titles or texts, published for CI, and (b) CI reading the private store with a read-only token. A gate without its data fails; it does not skip.
+  AC4. The switch is a documented sequence for a running fleet: stop writers, compare both stores, switch every clone, start again, with a check at the end that no clone still writes to the old place. The way back is the same sequence and is tested on a throw-away project first.
+  AC5. Only after Joe's explicit word is the branch deleted on GitHub. The text says openly that copies already made by others cannot be recalled.
+  AC6. A list of what else shows internal content on GitHub after the switch: pull request texts and comments, commit messages, docs/plans, the changelog. Joe decides on each; nothing there changes under this spec.
+
+  Earlier work to read first: EPIC-44 (GitLab as the main hub), BUG-714 and STORY-760 (drift between two hubs), SPIKE-79.
+  Slices: (1) AC6 and the full list of dependants, as a document; (2) the setting, with today's value as default; (3) the CI gates; (4) the push guard; (5) the switch, with Joe. Sketch and advisor signature before any code: an error here splits the store.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T07:17:26.311014737Z
+modified_at: 2026-12-11T07:17:26.311014737Z
+req_type: Story
+tags:
+- operator-decision
+- privacy
+- store
+filed_at:
+  code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44b2348cabc
+  vendor: claude
+  session: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
