@@ -8,12 +8,12 @@ description: |
   AC1. Every entry in the file names a test that exists under that crate or test target. Moved tests get their new key with the same limit; entries for deleted tests are removed.
   AC2. A check that CI already runs fails when an entry names no existing test, and prints the entry.
   No limit is raised.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T12:37:46.122346865Z
+modified_at: 2026-12-11T12:43:44.635043444Z
 req_type: Bug
 tags:
 - ci
@@ -57,6 +57,12 @@ comments:
   modified_at: 2026-12-11T12:37:46.122346865Z
   session_id: 01a2650b-7766-73e3-9efc-140190c39b51
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26521-827b-7713-8d43-2e9c190206b3
+  author: aida-publication-done
+  content: Implementer push f4e1cd1e181a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T12:43:44.635041956Z
+  modified_at: 2026-12-11T12:43:44.635041956Z
+  session_id: 01a265107c02
 history:
 - id: 01a264c8-238c-7a52-adde-90dc32ef3407
   author: joe
@@ -80,6 +86,14 @@ history:
   session_id: 01a265107c02
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26521-827b-7713-8d43-2e834cd0363c
+  author: aida-publication-done
+  timestamp: 2026-12-11T12:43:44.635040360Z
+  session_id: 01a265107c02
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: aebea4b09057433be912db15720839847dd306b4
   branch: main
