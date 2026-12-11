@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T12:30:39.111619929Z
+modified_at: 2026-12-11T12:36:27.928687578Z
 req_type: Bug
 tags:
 - ci
@@ -31,6 +31,18 @@ comments:
   content: Commit f4e1cd1e181 references this requirement
   created_at: 2026-12-11T12:30:39.111619929Z
   modified_at: 2026-12-11T12:30:39.111619929Z
+  session_id: 01a265107c02
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2651a-d898-7ae0-9add-3deed6368645
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f4e1cd1e181a62fe800eee7463f7b4228f1cba2f.
+    AC evidence: stale keys corrected (budget file); item 2/5 tests test_entry_without_a_test_in_a_binary_that_ran_fails and test_overrun_names_the_same_tests_entry_under_another_binary; item 3/4 tests test_unknown_lib_budget_entry_fails_the_lane_after_its_tests and test_budget_entries_name_existing_binaries (includes the committed budget against real cargo metadata). Both must-fail probes fail as expected. Unit tests rc=0, make check-ci-fast rc=0.
+    Probe findings: the second renamed test already had an entry with the same limit, so the old key is only removed (duplicate TOML key otherwise); bin unit-test ids (package::bin/name) are accepted; a resource breach keeps no JUnit report under the globbed name, so it cannot raise the new violation.
+    Residual: the artifact check against run 48761803211 was not possible here (artifact host refused by the sandbox); the integration seat must run it. Module paths were checked by reading the source, not by listing the test binary.
+  created_at: 2026-12-11T12:36:27.928687578Z
+  modified_at: 2026-12-11T12:36:27.928687578Z
   session_id: 01a265107c02
   harness_version: 2.1.337 (Claude Code)
 history:
