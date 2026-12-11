@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T01:43:02.626915436Z
+modified_at: 2026-12-11T02:40:46.625151227Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
@@ -42,6 +42,28 @@ comments:
   modified_at: 2026-12-11T01:38:21.026302411Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262f9-7a21-7342-94db-4bd11761dd57
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 32ce1b5e2604746e68d9c19213122b2eb731e2f3
+
+    Acceptance evidence (tests in mailbox_wake_run_tests.rs):
+    - Just-released linked lock: task_4381_recover_takes_a_just_released_linked_lock (watch.lock and serve.lock).
+    - Next watcher start: task_4381_watcher_starts_after_one_that_just_ended.
+    - Refusal path: task_4381_held_watcher_lock_is_still_refused compares both messages word for word and the wait (400 ms to 5 s).
+    - Must-fail with a limit of 0 ms: all three red, then restored exactly.
+    - Filter mailbox_wake_run: 10 of 10 runs green, 50 tests each, the existing TASK-4346 test unchanged. make check-ci-fast rc=0, both CI guard runs rc=0.
+
+    Probe findings: no fail-open. A lock that is still busy at the deadline is refused, and any error that is not "busy" is returned with its path. After open_beside takes the lock in the retry, the following lock_exclusive on the same descriptor changes nothing. The project-wide handle lock is released before open_beside, so the wait does not hold it.
+
+    Fixes: none needed after the review.
+
+    Residual risks: a session whose thread.lock is really linked to a held watcher lock costs 500 ms in each pass. The non-busy error path is checked by reading only. A host that delays the releasing thread by more than 400 ms could turn the two 100 ms tests red. Size is 118 changed lines, 8 over the cap.
+  created_at: 2026-12-11T02:40:46.625151227Z
+  modified_at: 2026-12-11T02:40:46.625151227Z
+  session_id: 01a262c45475
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26265-0719-76f1-be0f-18cfa88fa4fa
   author: joe
