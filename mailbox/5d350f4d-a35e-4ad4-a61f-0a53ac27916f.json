@@ -1,0 +1,22 @@
+{
+  "id": "5d350f4d-a35e-4ad4-a61f-0a53ac27916f",
+  "thread_id": "5d350f4d-a35e-4ad4-a61f-0a53ac27916f",
+  "from": "claude-product-21",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797032978163,
+  "body": "pushed: #5822 @e86561379d7 (TASK-4375, integration, 216/220, matches). Ready for review.",
+  "subject": "pushed: #5822 @e86561379d7 (TASK-4375)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f8d1887d4fdb081ed849c18dc4ebdb9b4a101dc9131d2744b160f4e5d3f647d2",
+  "from_vendor": "claude"
+}
