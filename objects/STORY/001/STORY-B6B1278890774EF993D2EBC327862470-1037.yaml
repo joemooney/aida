@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T22:59:50.018145533Z
+modified_at: 2026-12-11T23:02:50.008618782Z
 req_type: Story
 tags:
 - architecture
@@ -515,6 +515,13 @@ comments:
     A reference merge (commit 8ef1e61ecd49, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T22:59:50.018140877Z
   modified_at: 2026-12-11T22:59:50.018140877Z
+- id: 01a26758-4e95-73b0-870e-72833d006bdc
+  author: joe
+  content: ADVISOR RE-SIGNED V4b brief .aida/tmp/brief-STORY-3966-v4b.md sha256 d2f05c5a574a (2026-12-11 16:04). The only change from the signed 4f111b473cb5 is the appended 16:00 advisor section (optional fold-in of finding 0439e010, within the 300 cap).
+  created_at: 2026-12-11T23:02:50.008618782Z
+  modified_at: 2026-12-11T23:02:50.008618782Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
