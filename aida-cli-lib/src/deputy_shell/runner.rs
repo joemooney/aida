@@ -1,10 +1,10 @@
 //! The script deputy's runner: claim ONE job at a time from the queue, check
-//! who submitted it, show the script on the operator's terminal, run it as a
+//! who submitted it, report progress, run it as a
 //! child `bash --noprofile --norc <script.sh>` on a fresh pty (its own
 //! session, the pty its controlling terminal and fds 0-2), relay the
-//! operator's terminal to it, tee every byte to the job's transcript, and
-//! file the result. Between jobs it refreshes the grant on a clock, prunes
-//! old jobs, and honours pause, cancel, the mandate and the grant's end.
+//! operator's keyboard (and, in verbose mode, the job's output), copy output to
+//! the job's transcript, and file the result. Between jobs it refreshes the
+//! grant on a clock, prunes old jobs, and honours pause, cancel, the mandate and the grant's end.
 // trace:STORY-2338 | ai:claude
 
 use anyhow::{Context, Result};
@@ -23,6 +23,7 @@ use super::{
     script_digest, Attribution, Clock, JobState, Queue, RunnerInfo, RunnerRef, ShellJob,
     ShellState, JOB_ENV, NAME_ENV, OPERATOR_TTY, RC_CANCELLED, RC_REFUSED, RC_TIMEOUT, SCHEMA,
 };
+use crate::deputy::progress::{diagnostic, preview, single_line, Idle, Progress};
 use crate::deputy::worker::{GrantState, MandateProbe};
 
 /// The validity of a grant id, as the runner sees it.
@@ -44,6 +45,8 @@ pub(crate) struct Terminal {
 
 #[derive(Clone)]
 pub(crate) struct RunnerConfig {
+    // trace:STORY-2853 | ai:claude
+    pub progress: Progress,
     pub project_root: PathBuf,
     /// The grant the runner starts under (the operator's shell's).
     pub grant_id: String,
@@ -325,6 +328,10 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
     let mut grant_id = cfg.grant_id.clone();
     let now = (cfg.clock)();
     write_runner_info(q, cfg, &grant_id, now)?;
+    cfg.progress.event(now, format_args!(
+        "started script deputy {:?}, allowed seats: {}, policy: attributed scripts run as you at this terminal, keep {} days",
+        q.name, cfg.submit_seats.join(", "), cfg.keep_days
+    ));
     q.audit_event(now, "runner-start", None, &actor(&grant_id), |r| {
         r.detail = Some(serde_json::json!({
             "pid": me,
@@ -332,7 +339,7 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
             "keep_days": cfg.keep_days,
         }))
     });
-    note_legacy_incoming(q, cfg, &grant_id, now);
+    note_legacy_incoming(q, &grant_id, now);
     q.prune(now, cfg.keep_days);
     let mut last_prune = now;
     let mut last_refresh = now;
@@ -342,6 +349,7 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
     let mut rounds = 0usize;
     let mut stale: Option<Stale> = None;
     let mut next_check = Instant::now();
+    let mut idle = Idle::default();
     let stop_why: String = loop {
         if stop.load(Ordering::SeqCst) {
             break "stopped at the operator's terminal".into();
@@ -382,9 +390,13 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
                         service_host.refreshed(&grant_id);
                         last_refresh = now;
                         let _ = write_runner_info(q, cfg, &grant_id, now);
-                        say(
-                            cfg,
-                            &format!("[deputy shell] grant refreshed: {}\r\n", prefix(&grant_id)),
+                        cfg.progress.event(
+                            now,
+                            format_args!(
+                                "script deputy {}: grant refreshed: {}",
+                                q.name,
+                                prefix(&grant_id)
+                            ),
                         );
                     }
                     Err(e) => {
@@ -392,12 +404,10 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
                         q.audit_event(now, "role-refresh-failed", None, &actor(&grant_id), |r| {
                             r.reason = Some(format!("{e:#}"))
                         });
-                        say(
-                            cfg,
-                            &format!(
-                                "[deputy shell] could not refresh the grant: {e:#}. Claiming no more jobs; the runner exits when the grant expires.\r\n"
-                            ),
-                        );
+                        diagnostic(now, format_args!(
+                            "script deputy {}: could not refresh the grant: {e:#}. Claiming no more jobs; the runner exits when the grant expires.",
+                            q.name
+                        ));
                     }
                 }
             }
@@ -414,6 +424,14 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
                 OPERATOR_TTY,
                 |_| {},
             );
+            cfg.progress.event(
+                now,
+                format_args!(
+                    "script deputy {}: {}",
+                    q.name,
+                    if paused { "paused" } else { "resumed" }
+                ),
+            );
             was_paused = paused;
         }
         if now - last_prune >= PRUNE_EVERY {
@@ -423,12 +441,16 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
         handled += sweep_cancels(q, cfg, now);
         if !paused && !refresh_failed {
             match q.check() {
-                Err(e) => eprintln!(
-                    "deputy shell {}: queue check failed, not claiming: {e:#}",
-                    q.name
+                Err(e) => diagnostic(
+                    now,
+                    format_args!(
+                        "deputy shell {}: queue check failed, not claiming: {e:#}",
+                        q.name
+                    ),
                 ),
                 Ok(()) => {
                     if let Some(id) = q.queued_ids().into_iter().next() {
+                        idle.observe(cfg.progress, now, true, handled);
                         handle(q, cfg, &id, &grant_id, stop);
                         handled += 1;
                         continue;
@@ -446,6 +468,7 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
                 break "re-exec onto the live build".into();
             }
         }
+        idle.observe(cfg.progress, (cfg.clock)(), false, handled);
         std::thread::sleep(cfg.poll);
     };
     // Before the socket goes: submits that then find none wait for the new
@@ -469,7 +492,8 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
             found.old_sha, found.new_sha, found.reason
         );
         let _ = super::supervisor::record_exit(q, &line);
-        say(cfg, &format!("[deputy shell] {line}\r\n"));
+        cfg.progress
+            .event(now, format_args!("script deputy {}: {line}", q.name));
         drop(_train_services);
         drop(_services);
         drop(_lock);
@@ -485,7 +509,17 @@ pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<us
     let _ = std::fs::remove_file(q.runner_json());
     // trace:STORY-2775 | ai:codex
     super::supervisor::record_exit(q, &format!("rc=0 reason={stop_why}"))?;
-    say(cfg, &format!("[deputy shell] stopped: {stop_why}\r\n"));
+    if stop.load(Ordering::SeqCst) || stop_why == "test limit reached" {
+        cfg.progress.event(
+            now,
+            format_args!("script deputy {} stopped: {stop_why}", q.name),
+        );
+    } else {
+        diagnostic(
+            now,
+            format_args!("script deputy {} stopped: {stop_why}", q.name),
+        );
+    }
     Ok(handled)
 }
 
@@ -525,13 +559,12 @@ fn tty_name(fd: RawFd) -> Option<String> {
         .map(|p| p.display().to_string())
 }
 
-/// Write `text` to the operator's terminal, if there is one.
 /// Jobs left in the retired submitter-writable `incoming/` directory (from
 /// before submit moved to the socket) are never claimed: nothing vouches for
 /// who wrote them. Say so once at start, on the terminal and in the audit, so
 /// they do not simply vanish; `status`/`wait` report them as unknown.
 // trace:STORY-2343 | ai:claude
-fn note_legacy_incoming(q: &Queue, cfg: &RunnerConfig, grant_id: &str, now: DateTime<Utc>) {
+fn note_legacy_incoming(q: &Queue, grant_id: &str, now: DateTime<Utc>) {
     let legacy = q.root.join("incoming");
     let ids: Vec<String> = std::fs::read_dir(&legacy)
         .into_iter()
@@ -556,20 +589,10 @@ fn note_legacy_incoming(q: &Queue, cfg: &RunnerConfig, grant_id: &str, now: Date
             r.detail = Some(serde_json::json!({ "dir": legacy, "files": ids }));
         },
     );
-    say(
-        cfg,
-        &format!(
-            "[deputy shell] {} job file(s) in {} predate the socket submit and will never run; resubmit them, then remove that directory\r\n",
-            ids.len(),
-            legacy.display()
-        ),
-    );
-}
-
-fn say(cfg: &RunnerConfig, text: &str) {
-    if let Some(t) = cfg.terminal {
-        write_fd(t.output, text.as_bytes());
-    }
+    diagnostic(now, format_args!(
+        "script deputy {}: {} job file(s) in {} predate socket submit and will never run; resubmit them, then remove that directory",
+        q.name, ids.len(), legacy.display()
+    ));
 }
 
 fn write_fd(fd: RawFd, mut bytes: &[u8]) {
@@ -668,6 +691,8 @@ fn sweep_cancels(q: &Queue, cfg: &RunnerConfig, now: DateTime<Utc>) -> usize {
                     r.rc = Some(RC_CANCELLED);
                     r.reason = Some("cancelled before it ran".into());
                 });
+                cfg.progress
+                    .event(now, format_args!("job {id} cancelled before start"));
                 notify(q, cfg, &job, &state);
                 n += 1;
             }
@@ -717,9 +742,12 @@ fn claim(q: &Queue, id: &str, now: DateTime<Utc>) -> Option<Claimed> {
                     r.rc = Some(RC_REFUSED);
                     r.reason = Some(format!("refused:schema: {why}"));
                 });
-                eprintln!(
-                    "deputy shell {}: refused job {id}: its id is already in use",
-                    q.name
+                diagnostic(
+                    now,
+                    format_args!(
+                        "deputy shell {}: refused job {id}: its id is already in use",
+                        q.name
+                    ),
                 );
             }
         }
@@ -814,9 +842,12 @@ fn file_schema_refusal(
         r.rc = Some(RC_REFUSED);
         r.reason = Some(format!("refused:schema: {why}"));
     });
-    eprintln!(
-        "deputy shell {}: refused job {id}: refused:schema: {why}",
-        q.name
+    diagnostic(
+        now,
+        format_args!(
+            "deputy shell {}: refused job {id}: refused:schema: {why}",
+            q.name
+        ),
     );
 }
 
@@ -840,9 +871,12 @@ fn notify(q: &Queue, cfg: &RunnerConfig, job: &ShellJob, state: &ShellState) {
         return;
     }
     if let Err(e) = super::mail_result(q, job, state) {
-        eprintln!(
-            "deputy shell {}: could not mail the result of job {}: {e:#}",
-            q.name, job.id
+        diagnostic(
+            (cfg.clock)(),
+            format_args!(
+                "deputy shell {}: could not mail the result of job {}: {e:#}",
+                q.name, job.id
+            ),
         );
     }
 }
@@ -857,6 +891,15 @@ fn handle(q: &Queue, cfg: &RunnerConfig, id: &str, grant_id: &str, stop: &Atomic
         Ok(job) => job,
         Err(why) => return file_schema_refusal(q, id, queued_at, now, &why),
     };
+    // trace:STORY-2853 | ai:claude
+    let first_line = preview(job.script.lines().next().unwrap_or(""));
+    cfg.progress.event(
+        now,
+        format_args!(
+            "job {id} claimed from {}: {first_line}",
+            job.submitter.actor()
+        ),
+    );
     let mut state = ShellState::queued(queued_at);
     state.claimed_at = Some(now);
     state.runner = Some(RunnerRef {
@@ -882,6 +925,8 @@ fn handle(q: &Queue, cfg: &RunnerConfig, id: &str, grant_id: &str, stop: &Atomic
             r.rc = Some(RC_CANCELLED);
             r.reason = Some("cancelled before it ran".into());
         });
+        cfg.progress
+            .event(now, format_args!("job {id} cancelled before start"));
         notify(q, cfg, &job, &state);
         return;
     }
@@ -907,7 +952,23 @@ fn handle(q: &Queue, cfg: &RunnerConfig, id: &str, grant_id: &str, stop: &Atomic
     state.state = JobState::Running;
     state.started_at = Some((cfg.clock)());
     let _ = q.write_state(id, &state);
-    show_header(cfg, &job);
+    if let Some(terminal) = cfg.terminal.filter(|_| cfg.progress.verbose()) {
+        let script = job
+            .script
+            .lines()
+            .map(single_line)
+            .collect::<Vec<_>>()
+            .join("\r\n");
+        write_fd(
+            terminal.output,
+            format!(
+                "script job {id} sha256 {}\r\n{script}\r\n-----\r\n",
+                job.sha256
+            )
+            .as_bytes(),
+        );
+    }
+    let elapsed = Instant::now();
     q.audit_event(
         state.started_at.unwrap_or(now),
         "started",
@@ -945,13 +1006,18 @@ fn handle(q: &Queue, cfg: &RunnerConfig, id: &str, grant_id: &str, stop: &Atomic
         r.rc = Some(outcome.rc);
         r.reason = Some(outcome.reason.clone());
     });
-    say(
-        cfg,
-        &format!(
-            "\r\n\x1b[1m== script job {} finished: rc {} ({}) ==\x1b[0m\r\n",
-            job.id, outcome.rc, outcome.reason
-        ),
+    let message = format!(
+        "job {id} finished: rc {} ({}) in {:.2}s, transcript {}",
+        outcome.rc,
+        outcome.reason,
+        elapsed.elapsed().as_secs_f64(),
+        q.transcript_path(id).display()
     );
+    if outcome.rc != 0 {
+        diagnostic(finished, format_args!("{message}"));
+    } else {
+        cfg.progress.event(finished, format_args!("{message}"));
+    }
     notify(q, cfg, &job, &state);
 }
 
@@ -986,33 +1052,17 @@ fn refuse(
         r.rc = Some(RC_REFUSED);
         r.reason = Some(format!("{}: {}", refusal.reason(), refusal.why));
     });
-    say(
-        cfg,
-        &format!(
-            "[deputy shell] refused script job {}: {}: {}\r\n",
+    diagnostic(
+        now,
+        format_args!(
+            "deputy shell {}: refused job {}: {}: {}",
+            q.name,
             job.id,
             refusal.reason(),
             refusal.why
         ),
     );
     notify(q, cfg, job, &state);
-}
-
-/// Show the job before it runs: id, submitter, sha256, and the script.
-fn show_header(cfg: &RunnerConfig, job: &ShellJob) {
-    let mut text = format!(
-        "\r\n\x1b[1m== script job {} from {} (session {}) ==\x1b[0m\r\nsha256 {}\r\n",
-        job.id,
-        job.submitter.actor(),
-        job.submitter.session_id.as_deref().unwrap_or("?"),
-        job.sha256
-    );
-    for line in job.script.lines() {
-        text.push_str(line);
-        text.push_str("\r\n");
-    }
-    text.push_str("-----\r\n");
-    say(cfg, &text);
 }
 
 /// Raw mode on the operator's terminal for a job's duration; restored on
@@ -1129,6 +1179,9 @@ fn run_on_pty(
             Ok(())
         });
     }
+    // trace:STORY-2853 | ai:claude
+    // In every mode the keyboard belongs to the running job. Raw mode starts
+    // before the spawn, so a Ctrl-C typed now reaches the job, not the runner.
     let raw = cfg.terminal.map(|t| RawMode::enter(t.input));
     let spawned = cmd.spawn();
     drop(cmd);
@@ -1140,12 +1193,22 @@ fn run_on_pty(
             return fail(e.to_string());
         }
     };
+    cfg.progress
+        .event((cfg.clock)(), format_args!("job {} started", job.id));
+    if let Some(t) = cfg.terminal {
+        // Raw mode does not turn that line's "\n" into "\r\n".
+        write_fd(t.output, b"\r");
+    }
     let mut master_out = std::fs::File::from(master);
     let master_in = master_out.try_clone().ok();
     // Held here for resizes: the master sets the size the job's pty reports.
     let master_ctl = master_out.try_clone().ok();
     let done = Arc::new(AtomicBool::new(false));
-    let out_fd = cfg.terminal.map(|t| t.output);
+    // Only --verbose shows the job's output live.
+    let out_fd = cfg
+        .terminal
+        .filter(|_| cfg.progress.verbose())
+        .map(|t| t.output);
     let mut sink = transcript;
     let reader = std::thread::spawn(move || {
         let mut buf = [0u8; 4096];

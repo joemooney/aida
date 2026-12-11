@@ -3,7 +3,7 @@
 
 /// Run a model vendor under fixed limits, for programs.
 #[derive(clap::Parser, Debug)]
-#[clap(name = "vendor", hide = true)]
+#[clap(name = "vendor")]
 pub(crate) struct VendorArgs {
     #[clap(subcommand)]
     pub inner: VendorCommand,
@@ -22,7 +22,7 @@ pub(crate) enum VendorCommand {
     /// The vendor program may not lie in the repository this command is started
     /// in, nor in `checkout`, an absolute folder.
     ///
-    /// Answer, always exactly one object:
+    /// Answer, exactly one object unless the run was cancelled:
     ///   schema, outcome, text, redacted, vendor, program, detail, stream,
     ///   sign_in, elapsed_ms
     /// `redacted` counts the places in `text` where a secret was replaced.
@@ -36,6 +36,16 @@ pub(crate) enum VendorCommand {
     ///   timed_out    13   the deadline passed
     ///   vendor_error 14   bad exit, too much output, prompt not read whole,
     ///                     or processes left behind
+    /// A signed-out codex can run until its deadline and is then timed_out.
+    ///
+    /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it;
+    /// a file or a terminal is not watched. The vendor ends with its descendants,
+    /// there is no answer, and this command ends
+    ///   by that same signal, or
+    ///   with exit code 15 when the reader of stdout is gone.
+    /// A cancel during the sandbox check before the start (codex, agy) can take
+    /// up to 20 seconds. If this command itself is killed hard, the vendor ends
+    /// too, but short-lived helpers it started can live on for a moment.
     ///
     /// AIDA_REVIEW_RUNNER_CMD in your environment replaces the vendor: that
     /// program runs WITHOUT the sandbox, and the answer names vendor "custom".
