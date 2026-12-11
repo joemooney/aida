@@ -1,7 +1,7 @@
 job: landing-health-guard-route
-last_run: 2026-12-11T11:19:20.825780399Z
+last_run: 2026-12-11T11:21:45.000370792Z
 last_by:
-  seat: advisor
-  session: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  seat: product
+  session: 01a26455-74fa-7b51-881c-1ceb6b75614f
   vendor: claude
 result: done
