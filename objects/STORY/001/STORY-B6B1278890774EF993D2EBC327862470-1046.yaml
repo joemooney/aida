@@ -1,5 +1,6 @@
 id: 01a266b8-826a-7301-a319-d05cefff801c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1046
+agreed_id: STORY-4014
 title: 'Review PR-5802: [AI:claude] chore(integration): worktree gc may free ended lane overlays held only by uninspectable processes of ours, by a layer proof that also crosses podman''s bind mount [promotion'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-156`.
@@ -37,6 +38,12 @@ history:
   timestamp: 2026-12-11T20:09:55.145572834Z
   session_id: 01a266b9-97b7-7983-b92c-012faeb63355
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a266ca-b21f-79d0-a777-86ae5f85d52a
+  author: joe
+  timestamp: 2026-12-11T20:28:09.631062235Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 285821b3d3bac0c9aeb4ed31413b879401d43448
