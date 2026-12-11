@@ -6,6 +6,8 @@
 //! authored none of the change.
 
 use super::review_runner::RunnerCall;
+#[cfg(test)]
+use super::review_tuning::resolve_challenger;
 use super::review_tuning::{resolve_challenger_with_model, step_up_challenger_effort, TrustedBase};
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, ReviewVendor, REVIEW_VENDORS,

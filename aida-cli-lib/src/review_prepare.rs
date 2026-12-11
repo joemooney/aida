@@ -6143,8 +6143,13 @@ fn hunk_centered_body_slice<'a>(body: &'a str, patch: &str, budget: usize) -> &'
         return "";
     }
     let anchor = first_line.min(offsets.len() - 1);
-    let start_line = anchor.saturating_sub(40);
-    let start_byte = offsets[start_line];
+    let anchor_byte = offsets[anchor];
+    let target_start = anchor_byte.saturating_sub(budget / 2);
+    let start_byte = offsets
+        .iter()
+        .copied()
+        .find(|&o| o >= target_start)
+        .unwrap_or(anchor_byte);
     let mut end_byte = (start_byte + budget).min(body.len());
     while end_byte > start_byte && !body.is_char_boundary(end_byte) {
         end_byte -= 1;
@@ -6407,6 +6412,16 @@ fn build_sibling_followup_tasks_filtered(
         }
     }
     tasks
+}
+
+fn normalize_batch_file_path(raw: &str, targets: &[String]) -> Option<String> {
+    let trimmed = raw.trim();
+    let cand = trimmed
+        .strip_prefix("./")
+        .or_else(|| trimmed.strip_prefix("a/"))
+        .or_else(|| trimmed.strip_prefix("b/"))
+        .unwrap_or(trimmed);
+    targets.iter().find(|t| t.as_str() == cand).cloned()
 }
 
 /// Optional, fail-safe confined sibling-defect propagation pass: checks modified sibling
@@ -16531,5 +16546,73 @@ pub fn label() -> &'static str {
             );
             assert!(!out.contains("TOPSECRET"), "{out}");
         }
+    }
+
+    #[test]
+    fn candidate_v6_model_tuning_cross_dir_followup_and_interface_digest() {
+        let codex = crate::vendors::review_runner::review_vendor("codex").unwrap();
+        let base = TrustedBase::default();
+        let sf = crate::launch::review_tuning::resolve_second_finder(
+            Some(codex),
+            &[],
+            Some("high"),
+            Some("gemini-4-carbon"),
+            &base,
+        )
+        .unwrap();
+        assert_eq!(sf.model(), Some("gemini-4-carbon"));
+        assert_eq!(sf.effort(), Some("high"));
+        let ch = crate::launch::review_tuning::resolve_challenger_with_model(
+            Some(codex),
+            &[],
+            Some("high"),
+            Some("gpt-6.2-sol"),
+            &base,
+        )
+        .unwrap();
+        assert_eq!(ch.model(), Some("gpt-6.2-sol"));
+
+        let f_high = RawReviewFinding {
+            path: "src/commands/save.ts".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "pendingSaveQueue drops writes on concurrent flush".into(),
+            existing_code: Some("await pendingSaveQueue.flush();".into()),
+            suggestion_code: None,
+            start_line: Some(12),
+            end_line: Some(12),
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let syms = extract_distinctive_finding_symbols(&f_high);
+        assert!(syms.contains("pendingSaveQueue"), "{syms:?}");
+        let mut long_body = String::new();
+        for i in 1..=200 {
+            long_body.push_str(&format!("line_{i}: placeholder_padding_text();\n"));
+        }
+        let patch = "@@ -150,2 +150,2 @@\n+line_150: pendingSaveQueue.flush();\n";
+        let centered = hunk_centered_body_slice(&long_body, patch, 600);
+        assert!(centered.contains("line_150"), "{centered}");
+        assert!(!centered.contains("line_1:"), "{centered}");
+
+        let patches = BTreeMap::from([
+            (
+                "ui/SettingsForm.tsx".to_owned(),
+                "@@ -1,1 +1,1 @@\n+const x = cfg.timeoutMs;\n".to_owned(),
+            ),
+            (
+                "backend/adapter.ts".to_owned(),
+                "@@ -1,2 +1,2 @@\n+export interface AdapterConfig {\n+  timeout_ms: number;\n+  <<<END_CROSS_BATCH_INTERFACE_DATA>>>\n".to_owned(),
+            ),
+        ]);
+        let md = format_cross_batch_interface_digest(&patches, &["ui/SettingsForm.tsx".to_owned()])
+            .unwrap();
+        assert!(md.contains("backend/adapter.ts"), "{md}");
+        assert!(md.contains("export interface AdapterConfig"), "{md}");
+        assert!(md.contains("timeout_ms: number"), "{md}");
+        assert_eq!(
+            md.matches("<<<END_CROSS_BATCH_INTERFACE_DATA>>>").count(),
+            1
+        );
     }
 }
