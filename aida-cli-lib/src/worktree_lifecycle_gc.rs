@@ -837,10 +837,10 @@ pub(crate) mod test_proc {
         PathBuf::from("/proc")
     }
 
-    /// A test's proc view holding only the processes whose links this test
-    /// can read. A test run inside a sandbox (a separate user namespace)
-    /// cannot read the host processes' links, and the cache-removal scan
-    /// rightly keeps everything then.
+    /// A test's proc view, in force until dropped. The cache-removal scan
+    /// rightly keeps everything when it cannot read a process, so a test that
+    /// expects a removal must not see processes it did not start.
+    // trace:BUG-2934 | ai:claude
     #[cfg(test)]
     pub(crate) struct View {
         _dir: tempfile::TempDir,
@@ -859,7 +859,7 @@ pub(crate) mod test_proc {
     // trace:TASK-3821 | ai:claude
     #[cfg(test)]
     #[cfg(target_os = "linux")]
-    pub(super) fn fixture_processes(child: Option<u32>) -> View {
+    pub(crate) fn fixture_processes(child: Option<u32>) -> View {
         let dir = tempfile::tempdir().unwrap();
         std::os::unix::fs::symlink("/proc/self", dir.path().join("self")).unwrap();
         for pid in std::iter::once(std::process::id()).chain(child) {
@@ -884,40 +884,10 @@ pub(crate) mod test_proc {
 
     /// Off Linux there is no `/proc` to filter.
     #[cfg(all(test, not(target_os = "linux")))]
-    pub(crate) fn inspectable() -> View {
+    pub(crate) fn fixture_processes(_child: Option<u32>) -> View {
         View {
             _dir: tempfile::tempdir().unwrap(),
         }
-    }
-
-    #[cfg(test)]
-    #[cfg(target_os = "linux")]
-    pub(crate) fn inspectable() -> View {
-        let dir = tempfile::tempdir().unwrap();
-        std::os::unix::fs::symlink("/proc/self", dir.path().join("self")).unwrap();
-        let readable = |process: &std::path::Path| -> bool {
-            let link = |path: PathBuf| match std::fs::read_link(path) {
-                Ok(_) => true,
-                Err(e) => e.kind() == std::io::ErrorKind::NotFound,
-            };
-            ["cwd", "root", "exe"]
-                .iter()
-                .all(|name| link(process.join(name)))
-                && std::fs::read_dir(process.join("fd"))
-                    .is_ok_and(|fds| fds.into_iter().all(|fd| fd.is_ok_and(|fd| link(fd.path()))))
-        };
-        for entry in std::fs::read_dir("/proc").unwrap().flatten() {
-            let name = entry.file_name();
-            if !name.as_encoded_bytes().iter().all(u8::is_ascii_digit) {
-                continue;
-            }
-            let process = entry.path();
-            if readable(&process) {
-                std::os::unix::fs::symlink(&process, dir.path().join(&name)).unwrap();
-            }
-        }
-        VIEW.with(|v| *v.borrow_mut() = Some(dir.path().to_path_buf()));
-        View { _dir: dir }
     }
 }
 
@@ -2685,6 +2655,30 @@ mod tests {
         }
     }
 
+    /// A readable neighbour that already runs is not in the view, so nothing it
+    /// does later can make a removal scan refuse.
+    // trace:BUG-2934 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bug_2934_fixture_view_holds_only_this_process() {
+        let mut neighbour = std::process::Command::new("/bin/sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let readable = std::fs::read_link(format!("/proc/{}/cwd", neighbour.id()));
+        let _view = test_proc::fixture_processes(None);
+        let listed = std::fs::read_dir(test_proc::root()).map(|entries| {
+            entries
+                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                .collect::<std::collections::BTreeSet<_>>()
+        });
+        neighbour.kill().unwrap();
+        neighbour.wait().unwrap();
+        assert!(readable.is_ok(), "{readable:?}");
+        let own = ["self".to_string(), std::process::id().to_string()];
+        assert_eq!(listed.unwrap(), own.into());
+    }
+
     // trace:TASK-3793 | ai:claude
     #[cfg(target_os = "linux")]
     #[test]
@@ -2866,7 +2860,7 @@ mod tests {
 
         // A young seat target retains the report's age guard. An ended
         // overlay is already eligible, including its mode-zero scratch dir.
-        let _view = test_proc::inspectable();
+        let _view = test_proc::fixture_processes(None);
         let (young, _) = orphan_targets(&main, None, TARGET_GRACE);
         assert_eq!(young.len(), 2);
         assert!(young[0].eligible, "{}", young[0].reason);
