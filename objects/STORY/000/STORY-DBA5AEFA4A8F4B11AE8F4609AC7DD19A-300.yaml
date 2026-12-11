@@ -2,32 +2,46 @@ id: 01a26483-88c0-7013-a451-2c4f958bf5d7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-300
 agreed_id: STORY-3978
 title: 'Review PR-5750: [AI:claude] test(regen): the spec export keeps every field and its version number (TASK-HOME-2179)'
-description: |
-  Auto-filed by `aida session end` (backup trigger) (session `01a2644d`) for branch `task-2179-corpus-fields`.
+description: 'Auto-filed by `aida session end` (backup trigger) (session `01a2644d`) for branch `task-2179-corpus-fields`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5750>
+
   - Branch: `task-2179-corpus-fields` → `integration`
+
 
   ## Covers
 
+
   - TASK-B6B1278890774EF993D2EBC327862470-2179
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5750` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5750` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-11T09:51:11.552666163Z
-modified_at: 2026-12-11T09:51:11.552666163Z
+created_at: 2026-12-11 09:51:11.552666+00:00
+modified_at: 2026-12-11 09:51:11.552666+00:00
 req_type: Story
 history:
+- id: 01a26483-af28-7ec3-8dda-f8e6dfdf0de7
+  author: dirtlab
+  timestamp: 2026-12-11 09:51:21.384934+00:00
+  session_id: 01a2644dd039
+  changes: []
 - id: 01a26483-e1ec-72b2-a381-45b906244eec
   author: joe
-  timestamp: 2026-12-11T09:51:34.380144095Z
+  timestamp: 2026-12-11 09:51:34.380144+00:00
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
   changes: []
@@ -38,3 +52,9 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 9d3198dd17f
   session: 01a2644dd039
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a2640d-0742-76c1-8c85-c6d50edf714d
+  created_at: 2026-12-11 09:51:18.599596+00:00
+  created_by: dirtlab
