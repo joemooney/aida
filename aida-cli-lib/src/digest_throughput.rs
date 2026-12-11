@@ -77,25 +77,28 @@ fn windows(raw: &str) -> Result<Vec<(String, Duration)>> {
 }
 
 fn read_landings(root: &Path, since: DateTime<Utc>, until: DateTime<Utc>) -> Result<Vec<Landing>> {
-    // Explicit main ref and first-parent traversal exclude lane commits and merge-side history.
-    // Refuse a missing main rather than silently reporting the current branch or zero activity.
+    // Origin's default branch and first-parent traversal exclude lane commits and merge-side history.
+    // Refuse a missing one rather than silently reporting the current branch or zero activity.
+    // trace:STORY-3529 | ai:claude
+    let landed = crate::default_branch::origin_default_branch_ref(root)?;
     let output = Command::new("git")
         .current_dir(root)
         .args([
             "log",
-            "origin/main",
             "--first-parent",
             "--since-as-filter",
             &since.to_rfc3339(),
             &format!("--until={}", until.to_rfc3339()),
             "--format=%cI%x09%s",
+            "--end-of-options",
+            &landed,
             "--",
         ])
         .output()
-        .context("read main landing history")?;
+        .with_context(|| format!("read {landed} landing history"))?;
     anyhow::ensure!(
         output.status.success(),
-        "cannot read origin/main landing history: {}",
+        "cannot read {landed} landing history: {}",
         String::from_utf8_lossy(&output.stderr).trim()
     );
     String::from_utf8(output.stdout)?
@@ -103,7 +106,7 @@ fn read_landings(root: &Path, since: DateTime<Utc>, until: DateTime<Utc>) -> Res
         .map(|line| {
             let (at, subject) = line
                 .split_once('\t')
-                .context("invalid main landing record")?;
+                .with_context(|| format!("invalid {landed} landing record"))?;
             Ok(Landing {
                 at: DateTime::parse_from_rfc3339(at)?.with_timezone(&Utc),
                 pr: crate::extract_pr_number_from_commit_subject(subject),
@@ -603,5 +606,20 @@ mod tests {
             assert!(windows(invalid).is_err(), "{invalid}");
         }
         assert_eq!(windows("1h,24h,7d").unwrap().len(), 3);
+    }
+
+    // trace:STORY-3529 | ai:claude
+    #[test]
+    fn throughput_landings_read_the_default_branch_on_origin() {
+        use crate::default_branch::{landed_fixture, TWO_LANDED};
+        let read = |origin| {
+            let until = Utc::now() + Duration::days(1);
+            let since = DateTime::UNIX_EPOCH;
+            read_landings(landed_fixture(origin).path(), since, until)
+        };
+        let counts = TWO_LANDED.map(|origin| read(origin).map_or(0, |l| l.len()));
+        assert_eq!(counts, [2, 2, 2], "{TWO_LANDED:?}");
+        let error = read(&[]).unwrap_err().to_string();
+        assert!(error.contains("default branch on origin"), "{error}");
     }
 }
