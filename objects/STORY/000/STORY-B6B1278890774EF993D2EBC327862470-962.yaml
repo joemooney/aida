@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T11:47:35.366379611Z
+modified_at: 2026-12-11T13:27:22.753399883Z
 req_type: Story
 tags:
 - area:review-engine
@@ -456,6 +456,19 @@ comments:
   created_at: 2026-12-11T11:47:35.366379611Z
   modified_at: 2026-12-11T11:47:35.366379611Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26549-764a-7152-a5dc-32678da1d5d6
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 06:27 MST) on PR 5766 at 7ae2739f992: one fix round, same branch, ONE new commit (no amend, no force push), ending in (Refs STORY-3758). Both p1 findings are confirmed in the source.
+    1. BLOCKING. An unused root [workspace.dependencies] entry gives a false MISMATCH (check_cargo, the call for "workspace.dependencies"). Leaving out only the missing names is not enough: an unused entry whose package is locked at another version through some other crate would still read MISMATCH. Do: compare a root entry only if a local package uses it. Local packages are the [[package]] entries of Cargo.lock without a "source" key; the first word of each string in their "dependencies" list is a used package name. An entry that no local package uses is legal and is passed over without a mismatch and without a skipped count. A used entry with a version conflict stays a MISMATCH.
+       Tests: unused and not in the lock file: CONSISTENT. Unused, but locked at another version through a crate that has a "source": CONSISTENT. Used with a conflict: MISMATCH. The test story3758_1c_root_workspace_deps_checked_against_lockfile asserts the wrong behaviour today; correct it.
+    2. BLOCKING. Manifests over the limit of 16 vanish without a trace. Do: list each one as NOT CHECKED with a reason of its own (manifest limit) and read no blob for it, so that it shows in the JSON, in the batch text and in the report. Extend the test of the limit: the omitted manifests are visible.
+    3. Not in this round: the p3 test gap and the cosmetic point. They stay as comments here.
+    Size: the whole PR may grow to 380 changed lines for this. Then a fresh review of the new head.
+  created_at: 2026-12-11T13:27:22.753399883Z
+  modified_at: 2026-12-11T13:27:22.753399883Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
