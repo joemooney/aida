@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-11T19:04:06.591446824Z
+modified_at: 2026-12-11T19:04:09.446498925Z
 req_type: Bug
 tags:
 - coordination
@@ -53,6 +53,13 @@ comments:
   created_at: 2026-12-11T05:55:14.198390275Z
   modified_at: 2026-12-11T05:55:14.198390275Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2667d-caa5-7122-b04c-989663b8afcd
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:06 MST: execution mode drive. Its PRs land by ordinary train after an independent approval at the exact head; no gate/ or authority code expected. A PR that turns out to touch gate/ goes back to supervised.'
+  created_at: 2026-12-11T19:04:09.446498925Z
+  modified_at: 2026-12-11T19:04:09.446498925Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263a8-f191-77b0-ae2f-c743699c1538
