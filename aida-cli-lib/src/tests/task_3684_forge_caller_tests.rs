@@ -212,3 +212,89 @@ fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     assert!(start.elapsed() < Duration::from_secs(2));
     assert_eq!(callers(), ["cli", "stalled-log"]);
 }
+
+/// One call to each formerly unrecorded launch, labelled by site. The merge
+/// is pinned, so it makes no other GitHub read.
+// trace:TASK-4013 | ai:claude
+fn call_each_site(root: &Path, gh: &str) -> [anyhow::Result<()>; 3] {
+    use crate::{forge_calls::scope, history_timeline::ForgeTimeSource as _};
+    crate::test_exec::write_executable(&root.join("gh"), gh);
+    let _checks = scope("checks-site"); // The innermost scope labels a call.
+    let checks = crate::forge::github_required_checks(root, &change()).map(drop);
+    let _merge = scope("merge-site");
+    let merge = merge(root, &mut || Ok(()));
+    let _timeline = scope("timeline-site");
+    let source = crate::history_timeline::GhTimeSource::new(root);
+    let timeline = source.pr_checks(9).map(drop);
+    [checks, merge, timeline.map_err(anyhow::Error::msg)]
+}
+
+fn change() -> crate::forge::ChangeRef {
+    crate::forge::ChangeRef {
+        id: 9,
+        url: String::new(),
+        branch: "topic".into(),
+        base: "main".into(),
+        title: None,
+    }
+}
+
+fn merge(root: &Path, guard: &mut dyn FnMut() -> anyhow::Result<()>) -> anyhow::Result<()> {
+    use crate::forge::Forge as _;
+    let mut opts = crate::forge::MergeOptions::squash();
+    opts.match_head = Some("abc".into());
+    let forge = crate::forge::GitHubForge::new(root);
+    let sink = &mut crate::network_retry::NoopSink;
+    forge.merge_change_guarded(&change(), &opts, sink, guard)?;
+    Ok(())
+}
+
+#[test]
+fn task4013_checks_merge_and_timeline_launches_are_recorded_once() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    // Only the fixture is on PATH, so a failed start cannot reach a real gh.
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    let [checks, merge, timeline] = call_each_site(&root, "#!/nonexistent/interpreter\n");
+    assert!(checks.unwrap_err().is::<std::io::Error>());
+    assert!(format!("{:#}", merge.unwrap_err()).contains("could not invoke `gh pr merge`"));
+    assert!(timeline.unwrap_err().to_string().contains("could not run"));
+    crate::forge_calls::flush_for_tests();
+    assert!(!log_path().exists());
+
+    for result in call_each_site(&root, "#!/bin/sh\necho '[]'\n") {
+        result.unwrap();
+    }
+    assert_eq!(callers(), ["checks-site", "merge-site", "timeline-site"]);
+}
+
+#[test]
+fn task4013_a_merge_attempt_the_guard_refuses_is_not_recorded() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let config = "[orchestrator]\nretry_max_attempts = 3\nretry_base_delay_ms = 0\n";
+    std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    let gh = "#!/bin/sh\necho launched >> launches\necho 'error connecting to api' >&2\nexit 1\n";
+    crate::test_exec::write_executable(&root.join("gh"), gh);
+    let _env = EnvVarsGuard::set(&[("PATH", root.to_str().unwrap())]);
+    // Refused at once, then refused only before the retry.
+    for allowed in [0, 1] {
+        let mut attempts = 0;
+        let error = merge(&root, &mut || {
+            attempts += 1;
+            anyhow::ensure!(attempts <= allowed, "guard refused");
+            Ok(())
+        });
+        assert!(format!("{:#}", error.unwrap_err()).contains("guard refused"));
+        crate::forge_calls::flush_for_tests();
+        assert_eq!(root.join("launches").exists(), allowed == 1);
+        assert_eq!(log_path().exists(), allowed == 1);
+    }
+    assert_eq!(std::fs::read(root.join("launches")).unwrap(), b"launched\n");
+    assert_eq!(callers(), ["cli"]);
+}

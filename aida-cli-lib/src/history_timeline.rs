@@ -1785,6 +1785,8 @@ fn bounded_output(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("could not run `gh`: {}", e))?;
+    // trace:TASK-4013 | ai:claude
+    crate::forge_calls::record();
     let deadline = std::time::Instant::now() + limit;
     loop {
         match child.try_wait() {
