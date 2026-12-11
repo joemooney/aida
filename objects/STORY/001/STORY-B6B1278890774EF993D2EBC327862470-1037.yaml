@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T16:01:03.041738635Z
+modified_at: 2026-12-11T16:12:32.262722769Z
 req_type: Story
 tags:
 - architecture
@@ -403,6 +403,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-11 on PR #5782 @b9ed51a2098 (V2): size accepted (536 added, about half are tests from the brief; reviewed in full, no blocking finding). It lands as it is; no new push. The four deferred findings are binding items of slice V4, before its own work: (1) FIRST, correct the manual: only codex and agy run in bubblewrap, claude has its tools turned off, and an AIDA_REVIEW_RUNNER_CMD program runs unconfined with the user''s file access, so ''cannot read your repository'' is not true in general; add the missing example request and answer. (2) A socket as stdout: say in help and manual that it is not watched, or watch it (Node.js hands a child a socket pair); the lane chooses the smaller correct one. (3) Say that a reader gone during the answer write ends the command by SIGPIPE, not exit 15. (4) A unit test for Drop for Started.'
   created_at: 2026-12-11T16:01:03.041738635Z
   modified_at: 2026-12-11T16:01:03.041738635Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265e0-ad1e-7550-ab68-ffc2d375e222
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-11: brief .aida/tmp/brief-STORY-3966-v4a.md, sha256 c1756b2390d4, signed unchanged. It starts only when PR #5782 is on main; clean independent review. Answers: (1) order stays V4a, V4b, V3: V4b is what outside callers need, V3 changes only core''s own calls. (2) No answer of the sign-in check within 20 s = vendor_error (14); the request''s own deadline = timed_out (13): yes. (3) An unclear check prints nothing and the run goes on, also after a refusal before the probe started: yes.'
+  created_at: 2026-12-11T16:12:32.262722769Z
+  modified_at: 2026-12-11T16:12:32.262722769Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
 history:
