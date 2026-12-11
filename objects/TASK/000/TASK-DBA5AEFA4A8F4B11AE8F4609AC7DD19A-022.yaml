@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T16:02:38.867423384Z
+modified_at: 2026-12-11T16:40:58.546930922Z
 req_type: Task
 tags:
 - from-advisor:TASK-3709
@@ -23,6 +23,18 @@ comments:
   modified_at: 2026-12-11T09:48:51.957282319Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
+- id: 01a265fa-b3b3-70f2-b33e-ecf92494f271
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4bbcdf398302eeeab37ae258fb5192409c04eb46
+    Acceptance evidence: AC1 and AC2 each have a behavioral test that failed before the change (lease bug-1, worktree on integration) and passes now. AC3: local branch ahead, tag, and HEAD cases pass; the tag case fails with the new condition removed.
+    Probe findings: (2) a check for refs/tags/X alone would move --base HEAD to origin/HEAD in a normal clone, so the condition is 'X^{commit} does not resolve'; this includes the tag and differs from the brief's wording. (1, 3, 4) no defect found. (5) no authority, gate or lease code touched; no existing test changed.
+    Residual risks: the HEAD case was not separately shown to fail under the mutation, because the test stops at the tag case. The base still comes from the last fetched origin/X, as git itself did.
+  created_at: 2026-12-11T16:40:58.546930922Z
+  modified_at: 2026-12-11T16:40:58.546930922Z
+  session_id: 01a265d73c03
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26282-6eda-7881-9811-8cbdbcb74e13
   author: joe
