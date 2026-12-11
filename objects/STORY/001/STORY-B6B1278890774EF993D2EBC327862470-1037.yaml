@@ -19,11 +19,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T07:35:20.918938689Z
+modified_at: 2026-12-11T07:50:53.057618240Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
+- docs:impacted
 - review
 - security
 comments:
@@ -137,6 +138,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26415-6381-7013-aee9-ade90c4c4738
+  author: dirtlab
+  timestamp: 2026-12-11T07:50:53.057617403Z
+  session_id: 01a26406e7cc
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: architecture, core-boundary, review, security
+    new_value: architecture, core-boundary, docs:impacted, review, security
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
