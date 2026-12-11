@@ -55,6 +55,67 @@ pub(crate) fn prepare_fast_gate_signals(cmd: &mut Command) {
     }
 }
 
+/// Exact non-AIDA names every vendor child receives.
+// trace:STORY-2326 TASK-4306 | ai:claude
+pub(crate) const COMMON: &[&str] = &[
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "TERM",
+    "COLORTERM",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TZ",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_CACHE_HOME",
+    "XDG_STATE_HOME",
+    "XDG_RUNTIME_DIR",
+    "SSH_AUTH_SOCK",
+    "GIT_SSH_COMMAND",
+    "GIT_CONFIG_GLOBAL",
+    "CARGO_HOME",
+    "RUSTUP_HOME",
+    "CARGO_TARGET_DIR",
+    "RUSTC_WRAPPER",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+];
+
+/// Each vendor's own sign-in and configuration names.
+// trace:STORY-2326 TASK-4306 | ai:claude
+fn vendor_keys(vendor: LaunchVendor) -> &'static [&'static str] {
+    aida_core::vendors::VendorValues::<&[&str]> {
+        claude: &[
+            "CLAUDE_CONFIG_DIR",
+            "ANTHROPIC_API_KEY",
+            "ANTHROPIC_BASE_URL",
+            "CLAUDE_CODE_OAUTH_TOKEN",
+        ],
+        codex: &["CODEX_HOME", "OPENAI_API_KEY", "OPENAI_BASE_URL"],
+        agy: &[
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "GOOGLE_APPLICATION_CREDENTIALS",
+        ],
+    }
+    .get(vendor)
+}
+
 /// The effectful half of the vendor profile, keyed by the existing closed enum.
 // trace:STORY-2539 | ai:codex
 pub(crate) struct VendorProfile(&'static aida_core::vendors::VendorProfile);
@@ -62,6 +123,12 @@ pub(crate) struct VendorProfile(&'static aida_core::vendors::VendorProfile);
 impl VendorProfile {
     pub(crate) fn for_vendor(vendor: LaunchVendor) -> Self {
         Self(aida_core::vendors::profile(vendor))
+    }
+
+    /// This vendor's own sign-in and configuration names.
+    // trace:TASK-4306 | ai:claude
+    pub(crate) fn own_keys(&self) -> &'static [&'static str] {
+        vendor_keys(self.0.vendor)
     }
 
     /// Exact non-AIDA configuration for each vendor; no prefix forwarding.
@@ -74,59 +141,7 @@ impl VendorProfile {
         use aida_core::launch_policy::{
             EnvPolicy, EnvRecipient, Owned, AMBIENT_AIDA_KEYS, OWNED_KEYS,
         };
-        const COMMON: &[&str] = &[
-            "PATH",
-            "HOME",
-            "USER",
-            "LOGNAME",
-            "SHELL",
-            "TERM",
-            "COLORTERM",
-            "LANG",
-            "LC_ALL",
-            "LC_CTYPE",
-            "TZ",
-            "TMPDIR",
-            "TMP",
-            "TEMP",
-            "XDG_CONFIG_HOME",
-            "XDG_DATA_HOME",
-            "XDG_CACHE_HOME",
-            "XDG_STATE_HOME",
-            "XDG_RUNTIME_DIR",
-            "SSH_AUTH_SOCK",
-            "GIT_SSH_COMMAND",
-            "GIT_CONFIG_GLOBAL",
-            "CARGO_HOME",
-            "RUSTUP_HOME",
-            "CARGO_TARGET_DIR",
-            "RUSTC_WRAPPER",
-            "HTTP_PROXY",
-            "HTTPS_PROXY",
-            "ALL_PROXY",
-            "NO_PROXY",
-            "http_proxy",
-            "https_proxy",
-            "all_proxy",
-            "no_proxy",
-            "SSL_CERT_FILE",
-            "SSL_CERT_DIR",
-        ];
-        let vendor_keys = aida_core::vendors::VendorValues::<&[&str]> {
-            claude: &[
-                "CLAUDE_CONFIG_DIR",
-                "ANTHROPIC_API_KEY",
-                "ANTHROPIC_BASE_URL",
-                "CLAUDE_CODE_OAUTH_TOKEN",
-            ],
-            codex: &["CODEX_HOME", "OPENAI_API_KEY", "OPENAI_BASE_URL"],
-            agy: &[
-                "GEMINI_API_KEY",
-                "GOOGLE_API_KEY",
-                "GOOGLE_APPLICATION_CREDENTIALS",
-            ],
-        }
-        .get(self.0.vendor);
+        let vendor_keys = vendor_keys(self.0.vendor);
         // trace:BUG-2848 | ai:codex
         let display_keys = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"]
             .into_iter()
