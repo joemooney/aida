@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-11T19:38:50.247578131Z
+modified_at: 2026-12-11T19:52:17.887529482Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -679,6 +679,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a266a9-dcdf-72f2-bb25-feb8c7cc5295
+  author: aida-session-start
+  timestamp: 2026-12-11T19:52:17.887526257Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
