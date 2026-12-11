@@ -5,3 +5,10 @@ last_by:
   session: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 494 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5731 is approved at 10f0f72e and has not landed for 54 min (approved at 10f0f72e989b) -> land #5731 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5744 is approved at 06baaad1 and has not landed for 44 min (approved at 06baaad19c67) -> land #5744 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5757 is approved at 64a0742b and has not landed for 43 min (approved at 64a0742b6244) -> land #5757 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-11T12:04:05.487327840Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-11T12:04:05Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 494 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5731 is approved at 10f0f72e and has not landed for 54 min (approved at 10f0f72e989b) -> land #5731 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5744 is approved at 06baaad1 and has not landed for 44 min (approved at 06baaad19c67) -> land #5744 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5757 is approved at 64a0742b and has not landed for 43 min (approved at 64a0742b6244) -> land #5757 (the reconciler shows STALE-CI-BASE: update branch from base)'
