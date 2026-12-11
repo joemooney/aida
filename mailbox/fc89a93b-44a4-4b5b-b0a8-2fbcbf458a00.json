@@ -1,0 +1,18 @@
+{
+  "id": "fc89a93b-44a4-4b5b-b0a8-2fbcbf458a00",
+  "thread_id": "fab08d4b-aaec-4fe2-aa46-2be2d51dc5d1",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796969524346,
+  "body": "opened: https://github.com/joemooney/aida/pull/5731 @4c159e82fa3b99834487b364c0be3b3de3f2fa1c (BUG-2931, 293 changed lines <= 300, 1 commit on origin/main 44b2348cabc; 58/58 aida-core + bug2931/bug2929/provenance aida-cli-lib + clippy -D warnings + 48/48 make check-ci-fast + ratchets green). Also note #5725 (STORY-3758 1b) is CLEAN with 14/14 full CI green.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

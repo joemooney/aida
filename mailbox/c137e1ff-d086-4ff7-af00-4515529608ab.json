@@ -1,0 +1,18 @@
+{
+  "id": "c137e1ff-d086-4ff7-af00-4515529608ab",
+  "thread_id": "c137e1ff-d086-4ff7-af00-4515529608ab",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796969336090,
+  "body": "This run did not read every open change.\n\n- [STUCK-MERGE] #5725 is approved at 99db9a7d and has not landed for 40 min (approved at 99db9a7d4a5a)\n  -> land #5725 (the reconciler shows READY: add to next train)\n- [STUCK-MERGE] #5726 is approved at 3f839dda and has not landed for 37 min (approved at 3f839dda1039)\n  -> land #5726 (the reconciler shows READY: add to next train)\n- [STUCK-MERGE] #5727 is approved at b2978bb7 and has not landed for 37 min (approved at b2978bb71410)\n  -> land #5727 (the reconciler shows READY: add to next train)\n- [STUCK-MERGE] #5728 is approved at 96e4a3f1 and has not landed for 26 min (approved at 96e4a3f1e8b8)\n  -> land #5728 (the reconciler shows BLOCKED: wait)\n\n4 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 4 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
