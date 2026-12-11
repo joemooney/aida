@@ -18,10 +18,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-11T01:20:15.247344760Z
+modified_at: 2026-12-11T01:20:37.922138087Z
 req_type: Story
 tags:
 - area:review-engine
+comments:
+- id: 01a262b0-1c92-7d82-a947-9e914109f9da
+  author: joe
+  content: 'Advisor ruling 2026-12-10 18:22 MST: approved as written (for STORY-3861: with the product scope comment of 18:25). Written by the Antigravity implementer, no dell1 lane. Order, one at a time, each after the one before has landed: BUG-2931, STORY-3934, STORY-3936, STORY-3935, STORY-3933, STORY-3861. Supervised: each PR gets an independent Claude review that checks the measurement table against its acceptance points. The measurement must not use Joe''s Codex account before 2026-12-15 12:27 MST; until then measure with Claude or Antigravity models, the same ones on both sides.'
+  created_at: 2026-12-11T01:20:37.922138087Z
+  modified_at: 2026-12-11T01:20:37.922138087Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
   author: joe
