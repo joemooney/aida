@@ -250,6 +250,13 @@ comments:
   created_at: 2026-12-11T04:22:09.309036312Z
   modified_at: 2026-12-11T04:22:09.309036312Z
   session_id: 01a2630481cc
+- id: 01a26356-69d4-7c13-9d61-2ab6ca32f195
+  author: joe
+  content: 'ADVISOR RULING (advisor-125, 2026-12-10 21:22 MST) on PR 5720 at f976bc7b4e7: one fix round, same branch, one commit, the completing trailer stays. Must: (1) RefusedEntries::search also visits .read/<key>.txt and .read-receipts/<key>/<id>.txt, which the reader refuses by the same owned_ok, with one test each (mode 666: exact path and chmod o-w in the notice). (2) When the search stops early and found nothing, the notice says that it stopped early; one test for that line. (3) One test with a refused file in the handover directory. Not in this round, follow-ups: refusals of the receipt ledger and of retained mail, and the MCP read_inbox note. Cap: 340 changed lines for the PR in total.'
+  created_at: 2026-12-11T04:22:17.038562291Z
+  modified_at: 2026-12-11T04:22:17.038562291Z
+  session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
