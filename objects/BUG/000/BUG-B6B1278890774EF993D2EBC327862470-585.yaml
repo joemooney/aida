@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-11T12:35:17.039323823Z
+modified_at: 2026-12-11T13:42:56.855235639Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -490,6 +490,19 @@ comments:
   modified_at: 2026-12-11T01:39:15.732231975Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26557-b657-7c02-a59e-f3bb4725358b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f362b40fbf4f56f3b74d4ef9faa3a567ff1caba0 (S1, Refs only)
+    Acceptance evidence: all four lease-removal callers tested for removal beside an unleased clone; own clone left in place loses only its overlay (file-by-file compare); kept when the lease exists, the mounts match or cannot be read, the clone is unreadable (session end, implementer retry), or the lease was already missing. Four must-fail checks went red and were restored exactly; output in the PR body.
+    Probe findings: the implementer retry and doctor's clone attestation also release a lease while knowing the clone was not readable; both now keep the overlay (condition 3).
+    Gates: bug_2828 4/4, aida-ci-guards 56/56, check-ci-fast 48 gates rc=0. The brief's wider targeted filter is rc=101 in this lane: 13 older tests fail on the lane sandbox (read-only filesystem, bash traps); not compared against main, CI must confirm.
+    Residual risks: the holder check does not stop on a process whose cwd cannot be read (accepted 2026-12-07); the attestation line has no test (interactive confirmation); 389 changed lines against a cap of 200, mostly tests.
+  created_at: 2026-12-11T13:42:56.855235639Z
+  modified_at: 2026-12-11T13:42:56.855235639Z
+  session_id: 01a2651988aa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
