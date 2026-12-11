@@ -1,0 +1,28 @@
+id: 01a266e8-a9f4-77d3-b00e-b584eb8e16fa
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-670
+agreed_id: BUG-2943
+title: 'Review engine: retry omitted, skipped, and unrecognized-status reviewable files once (including windowed chunks)'
+description: |-
+  Problem: BUG-2931's omitted-file retry builds its seen set from every entry in files.files without checking FileCoverageStatus. When the Finder marks a reviewable file 'skipped' or emits an unrecognized status (FileCoverageStatus::NotUnderstood), the 1-shot retry never fires. On regular batches, Skipped entries are filtered out and NotUnderstood entries fail coverage (exit 1); on windowed chunks, stale non-Reviewed entries are never stripped, causing files.files.len() != 1 and exit 6 (not_reviewable_by_batch).
+
+  Fix: In review_batches (aida-cli-lib/src/review_prepare.rs), compute the covered set as files that are unambiguously Reviewed (status == Reviewed and not also NotUnderstood), retry omitted/skipped/unrecognized-status reviewable files once (reason = 'uncovered_files', including windowed chunks) instructing the Finder to return exact status 'reviewed', and replace stale non-Reviewed entries ONLY when the retry returns an unambiguous Reviewed status. If the retry still returns NotUnderstood, mixes Reviewed with NotUnderstood for the same path, omits the file, or fails, preserve the fail-closed BUG-2929 ambiguity guard.
+
+  Acceptance criteria:
+  1. A reviewable file marked Skipped is retried once and succeeds when the retry returns Reviewed.
+  2. A reviewable file with an unrecognized status (NotUnderstood) is retried once and succeeds when the retry returns unambiguous Reviewed.
+  3. A windowed chunk whose initial answer marks the window Skipped or NotUnderstood is retried once, strips the stale entry on unambiguous Reviewed, and passes coverage (no exit 6).
+  4. If the retry returns NotUnderstood or mixes Reviewed and NotUnderstood for the same path, fail-closed BUG-2929 ambiguity rejection is preserved.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T21:00:53.620523574Z
+modified_at: 2026-12-11T21:00:53.620523574Z
+req_type: Bug
+filed_at:
+  code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 00d0019e266
+  vendor: antigravity
