@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T13:59:06.484158423Z
+modified_at: 2026-12-11T14:07:25.037620692Z
 req_type: Story
 tags:
 - architecture
@@ -232,6 +232,13 @@ comments:
     2. REGEN SCORING: it must not be lost. Core's scorer goes to aida-regen with its history before core deletes it. Order: (a) the source with history into aida-regen, as a reference folder that is not built there; (b) the rules that make a score trustworthy are rebuilt in aida-regen and compared with results recorded from core's last scorer; (c) then core deletes its copy. The other features (install phase, name adapter, crash or wrong answer, completeness, report, checks to clauses) stay in the reference folder with their tests until somebody needs one.
   created_at: 2026-12-11T13:59:06.484158423Z
   modified_at: 2026-12-11T13:59:06.484158423Z
+  session_id: 01a26514-19da-7a91-998b-16248ed8d69f
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2656e-1faa-74f0-8379-d6f0cd007bec
+  author: joe
+  content: 'REGEN, step (a) DONE (2026-12-11): core''s scorer is in aida-regen with its history, in reference/core-scorer/, identical to core at c11b9f9d518 (its commit c10c254, reviewed by the advisor). Core''s copy stays until step (b), the trust rules rebuilt there and compared with results recorded from core''s scorer.'
+  created_at: 2026-12-11T14:07:25.037620692Z
+  modified_at: 2026-12-11T14:07:25.037620692Z
   session_id: 01a26514-19da-7a91-998b-16248ed8d69f
   harness_version: 2.1.345 (Claude Code)
 history:
