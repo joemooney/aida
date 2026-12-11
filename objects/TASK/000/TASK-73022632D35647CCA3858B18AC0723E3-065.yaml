@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3478.
   Branch: task-3478-gc-mailbox-temps  ·  Commit: ae8d56e450  (PR #4777)
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-11T15:51:49.450049183Z
+modified_at: 2026-12-11T16:53:51.005299106Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -558,6 +558,25 @@ history:
   timestamp: 2026-12-11T15:51:38.705969116Z
   session_id: 01a265a31e48
   changes: []
+- id: 01a26606-7cfe-7210-af99-62463fb04c37
+  author: aida-auto-bump
+  timestamp: 2026-12-11T16:53:50.974815498Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26606-7d1d-7a80-a8ce-09491cea17d7
+  timestamp: 2026-12-11T16:53:51.005295522Z
+  agent: aida
+  commit_sha: 61226fa0180bb8ed7675f6a08589ace740fa3a1a
+  summary: 'TASK-3574 PASS at ce06e086596e, reviewed as landed tree 0f728b02658a on main 1d6cde7e0b55. No defects found. CI pending at review time (ci-tier: fast, publish-merge-hold-status). Criteria come from the 2026-11-29 acceptance comment and the 2026-12-10 advisor sketch that Joe agreed to; the sketch replaces the 12-01 two-way-proof wording. Criteria (tests read, not run by this reviewer; the PR body reports them passing): - admin lane1 with a live lease on lane is Live: verified by agent_gc_matches_a_collision_suffixed_leftover_owner. - process nested below lane keeps lane1: verified by the same test (/w/lane/sub). - lane1 with only an unrelated live checkout is Dead: verified by the same test (/w/other). - lane2x and 1lane do not match lane: verified by the same test, which also covers lane-1 and lan. - a Dormant or Unknown lease is never Dead: verified by the same test (Live and Unknown). - leftovers-scanner path in reap mode: verified by agent_gc_reap_keeps_a_collision_suffixed_leftover_marker, which runs scan_scoped(reap=true): lane1 is held and stays on disk, gone1 is removed. - only retains more than main: verified by inspection. Old equality is the empty-counter case of the new prefix-plus-digits match, named() only feeds holder detection, and lease-state handling, held_by, complete and Checkout/Unattributed owners are unchanged. - sanitised basenames: not-applicable-because no Git refname sanitiser exists in the repo (rg), so the sketch allows a documented known limit; it is in the doc comment, with git worktree move. Deep pass: an empty or root component cannot match; non-UTF-8 basenames matched nothing before either; the counter check is ASCII digits only; no fail-open path is added; the refusal-to-reap path is tested; no existing test was weakened or removed. Accepted by the sketch: a held lane also retains the marker of a dead, unrelated lane1. The implementer''s must-fail result (both tests fail with equality restored) was not rerun, but follows from the assertions. The head is 2 commits behind main; those commits touch neither changed file. Title and commit trailer (TASK-3574) are correct for a completing PR.'
+  punted:
+  - 'punted: TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review. The generated worksheet links one spec and has no inline Acceptance section. The approval and strict-review comments supply the criteria below. AC1 — A collision-suffixed admin name maps through Git''s admin path to the correct live lease after pruning: verified by cargo test --profile dev -p aida-cli-lib --lib -- agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path, passed in the exact-head FAST CI ratchet job. The test uses two linked worktrees with basename lane and checks the lane1 lease. AC2 — A truly dead owner still returns Dead: verified by the same hosted test, which removes the matching lease and asserts Dead while leaving the other lane lease live. AC3 — GC deletion routines, age checks and lock checks stay unchanged: verified by the complete pinned landing diff and inspection of the existing admission and removal paths. AC4 — Other liveness judgments are preserved: unverified. Source inspection shows a previously protected live owner can now be judged Dead when the forward pointer is unavailable (finding 1). Reviewed the full protected-base-to-landed-tree diff, including all six changed files. The head is one commit behind the pinned protected base. The finding applies to both the PR head and the pinned landing tree. FAST CI passed at the original head, including the focused ratchet regression. No local tests or builds ran.'
+  - 'punted: TASK-3574 strict review. PASS: the regression maps the collision-suffixed lane1 admin path to a live lease and confirms Dead with only a resolved nonmatching linked-worktree lease. PASS: the new reap-mode fixture retains the marker for a live lease with a missing pointer. The marker deletion mechanics are unchanged. FAIL: the broader requirement to retain the marker on unresolved liveness still fails for nested live checkouts with a missing pointer and for live leases with malformed pointers. Both findings apply on the pinned landed tree and are independent of the extra protected-base commit. The ratchet entry survives that commit. Exact-head FAST source gates, compile and aggregate Build passed, and merge-hold-gate was pending. No local tests were run under reviewer policy.'
+  - 'punted: TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review: FAIL against the round-three requirement to obtain positive ownership evidence before reaping. The collision-suffixed lease and resolved dead-owner cases are covered, and the new regression covers the reported missing-pointer and NUL cases. Two remaining paths can still mark a possibly live owner Dead and admit its nonce-era marker for deletion. The deletion routine itself is unchanged. Reviewed the pinned main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee to landed tree 76dc42845c95ffcb57a134a0d5924f0c0b4086ba diff. CI fast gates passed and FAST compile was pending at review time. Source review only, with no local build or test execution.'
+  - 'punted: TASK-3574 — FAIL. Reviewed the complete six-file landed diff against protected main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The original head has the pinned landed tree be5c439928bd93f336c82e2b72c87a9a20477f99. The generated worksheet has no inline Acceptance section. The criteria below come from the recorded approval and advisor rulings. 1. Collision-suffixed lane1 maps to its live lease — verified by source inspection of the real Git fixture and its Live assertions, with prior implementer execution reported for cargo test -p aida-cli-lib agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path. 2. A resolved owner with no matching live holder is Dead — verified by the same fixture''s Dead assertion after removal of the matching lease while the other lane''s lease remains. 3. A pruned owner with a missing checkout pointer and a live lease retains its marker — verified by the reap-mode missing-pointer assertion and the Unknown early return when the admin backlink is absent. 4. A pruned owner with a malformed checkout pointer and a live lease retains its marker — verified by the reap-mode NUL fixture for the specified pruned case, where the missing admin itself forces Unknown. General validation of unresolved mapping is covered separately below. 5. A live process in or below the nested checkout keeps the marker when the middle checkout''s pointer and admin are gone — verified by the reap-mode nested process and third-checkout process assertions. The third-checkout lease case also holds the marker. 6. An empty-HEAD non-admin target with a live lease keeps a pruned marker — verified by the reap-mode fixture for the specified pruned case. The pre-prune judge assertion also checks a target outside worktrees and a real admin whose backlink names the wrong checkout. 7. An unresolved mapping can never yield Dead and no checkout may borrow resolution across levels — unverified. The absolute backlink path bypasses Git mapping verification and can yield Dead for an unresolved owner. See finding 1. 8. Only a real Git worktree admin under the common Git directory with a reciprocal backlink counts as resolved evidence — unverified. The absolute backlink path skips the proof, and the new validator can accept a directory with an empty HEAD and self-described common directory. See findings 1 and 2. 9. Deletion mechanisms and scoped admission rules stay unchanged — verified by inspection of the pinned diff and the unchanged age, stale-identity and lifecycle-lock checks in aida-core/src/mailbox_lifecycle/leftovers.rs and mod.rs. 10. Standalone-checkout over-retention — not-applicable-because the advisor explicitly deferred F3 on TASK-3574. Exact-head GitHub FAST compile, FAST gates and Ubuntu aggregate passed. The merge-hold gate was pending at review time. Focused test evidence comes from source and the recorded implementer run. No local test or build was run. The final-round advisor ruling calls for leaving PR #5013 open and escalating to Joe if a blocker remains.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
@@ -570,4 +589,6 @@ filed_at:
   harness_version: 2.1.319 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T16:53:50.974809907Z
+  completion_sha: 61226fa0180bb8ed7675f6a08589ace740fa3a1a
   reopened_at_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
