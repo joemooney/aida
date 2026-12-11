@@ -16,12 +16,12 @@ description: |-
   6. Tests cover each point, including text with two JSON objects and a second failure.
 
   Size: at most 300 changed lines, one PR against main.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T09:16:38.093849220Z
+modified_at: 2026-12-11T09:50:27.946939804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -184,6 +184,13 @@ history:
   timestamp: 2026-12-11T07:03:20.784921172Z
   session_id: 01a263e82f10
   changes: []
+- id: 01a26482-de6a-7bb1-b51f-58f04208f824
+  author: aida-session-start
+  timestamp: 2026-12-11T09:50:27.946938732Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee
   branch: main
