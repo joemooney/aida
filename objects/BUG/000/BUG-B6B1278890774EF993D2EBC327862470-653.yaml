@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-11T01:25:54.298876544Z
+modified_at: 2026-12-11T01:26:18.533155139Z
 req_type: Bug
 tags:
 - ci
@@ -60,6 +60,12 @@ comments:
   content: Implementer push 23f7978e3c59 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T01:25:54.298875877Z
   modified_at: 2026-12-11T01:25:54.298875877Z
+  session_id: 01a26270b428
+- id: 01a262b5-4ca5-7c60-9822-846f673e15fc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2926-fixture-process` at head `23f7978e3c598b86e2c76897ee768aedd7324935`.'
+  created_at: 2026-12-11T01:26:18.533149176Z
+  modified_at: 2026-12-11T01:26:18.533149176Z
   session_id: 01a26270b428
 history:
 - id: 01a2622c-ae7e-7212-a17e-18a2975d92b6
