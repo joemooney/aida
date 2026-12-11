@@ -34,6 +34,11 @@ use std::sync::{Mutex, MutexGuard};
 /// than skipping.
 pub const REQUIRE_BWRAP_LIVE_ENV: &str = "AIDA_REQUIRE_BWRAP_LIVE";
 
+/// Set by the live Codex containment suite: same contract as
+/// [`REQUIRE_BWRAP_LIVE_ENV`].
+// trace:BUG-2858 | ai:claude
+pub const REQUIRE_CODEX_CONTAINMENT_LIVE_ENV: &str = "AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE";
+
 // trace:TASK-3838 | ai:codex
 pub const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
 
@@ -378,9 +383,11 @@ fn run_path_isolated_test_output_with_cwd(
     }
     // The live-bwrap CI gate turns a bwrap skip into a failure; the child must
     // see it too, or an isolated live test skips silently under the gate.
-    // trace:TASK-2161 | ai:claude
-    if let Some(live) = std::env::var_os(REQUIRE_BWRAP_LIVE_ENV) {
-        command.env(REQUIRE_BWRAP_LIVE_ENV, live);
+    // trace:TASK-2161 trace:BUG-2858 | ai:claude
+    for flag in [REQUIRE_BWRAP_LIVE_ENV, REQUIRE_CODEX_CONTAINMENT_LIVE_ENV] {
+        if let Some(live) = env.get(flag) {
+            command.env(flag, live);
+        }
     }
     let output = command.output().expect("spawn isolated test");
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -831,6 +838,36 @@ mod tests {
             !std::env::split_paths(&fence).any(|real| real == home),
             "the assigned temporary home must not become a fenced operator home"
         );
+    }
+
+    /// BUG-2858: with only the Codex live flag set, the isolated child sees
+    /// it, so a keyring skip there fails instead of passing. The guard lives
+    /// on a helper thread: this thread must isolate without holding the lock.
+    // trace:BUG-2858 | ai:claude
+    #[test]
+    fn isolated_child_sees_the_codex_live_flag() {
+        if is_path_isolated_process() {
+            let env = aida_core::exec_context::Environment::capture();
+            let flag = env.get(REQUIRE_CODEX_CONTAINMENT_LIVE_ENV);
+            assert_eq!(flag, Some(OsStr::new("1")));
+            assert_eq!(env.get(REQUIRE_BWRAP_LIVE_ENV), None);
+            return;
+        }
+        let (set, is_set) = std::sync::mpsc::channel();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        let holder = std::thread::spawn(move || {
+            let _env = EnvVarsGuard::apply(&[
+                (REQUIRE_CODEX_CONTAINMENT_LIVE_ENV, Some("1")),
+                (REQUIRE_BWRAP_LIVE_ENV, None),
+            ]);
+            set.send(()).unwrap();
+            let _ = released.recv();
+        });
+        is_set.recv().unwrap();
+        let output = run_path_isolated_test_output();
+        drop(release);
+        holder.join().unwrap();
+        assert!(output.is_some());
     }
 
     /// TASK-1559 AC1: a second `env_lock()` on a thread that already holds it
