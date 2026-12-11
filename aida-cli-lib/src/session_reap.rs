@@ -1737,22 +1737,33 @@ pub(crate) fn release_protected_lease(
 /// before its log goes away. Touches no worktree and no branch.
 // trace:TASK-1784 | ai:claude
 pub(crate) fn release_lease_files(project_root: &std::path::Path, lease_id: &str) {
-    crate::session_reap::release_lease_files_with_reason(project_root, lease_id, "lease reaped");
+    crate::session_reap::release_lease_files_with_reason(
+        project_root,
+        lease_id,
+        "lease reaped",
+        false,
+    );
 }
 
 pub(crate) fn release_lease_files_with_reason(
     project_root: &std::path::Path,
     lease_id: &str,
     reason: &str,
+    clone_unreadable: bool,
 ) {
     aggregate_session_activity_into_roles(project_root, lease_id);
     // BUG-2139: a reaped lease takes its headless child's grant with it.
     // trace:BUG-2139 | ai:claude
     crate::session::revoke_lease_child_grant(&lease_path(project_root, lease_id));
-    if std::fs::remove_file(lease_path(project_root, lease_id)).is_ok() {
-        // trace:BUG-2651 | ai:codex
-        crate::seat_target_overlay::cleanup_ended(project_root, lease_id);
-    }
+    let removal = std::fs::remove_file(lease_path(project_root, lease_id));
+    // trace:BUG-2651 | ai:codex
+    // trace:BUG-2828 | ai:claude
+    crate::seat_target_overlay::after_lease_removal(
+        project_root,
+        lease_id,
+        &removal,
+        clone_unreadable,
+    );
     // trace:TASK-2902 | ai:codex
     crate::native_publication::release(project_root, lease_id);
     // trace:STORY-2325 | ai:claude

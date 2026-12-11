@@ -3778,10 +3778,10 @@ pub(crate) fn force_cleanup_lease(project_root: &std::path::Path, lease: &Sessio
     // BUG-2139: a headless child's grant ends with its lease.
     // trace:BUG-2139 | ai:claude
     crate::session::revoke_lease_child_grant(lease_target);
-    if std::fs::remove_file(lease_target).is_ok() {
-        // trace:BUG-2651 | ai:codex
-        crate::seat_target_overlay::cleanup_ended(project_root, &lease.id);
-    }
+    let removal = std::fs::remove_file(lease_target);
+    // trace:BUG-2651 | ai:codex
+    // trace:BUG-2828 | ai:claude
+    crate::seat_target_overlay::after_lease_removal(project_root, &lease.id, &removal, false);
     // trace:STORY-2325 | ai:claude
     crate::ownership::dual::lease_released(project_root, &lease.id, "lease cleaned up");
 
@@ -5208,18 +5208,26 @@ pub(crate) fn release_dead_phase_predecessor_leases(
 pub(crate) fn remove_session_lease_record_only(
     project_root: &std::path::Path,
     lease_id: &str,
+    clone_unreadable: bool,
 ) -> bool {
     let lease_file = lease_path(project_root, lease_id);
     // trace:BUG-2139 | ai:claude
     crate::session::revoke_lease_child_grant(&lease_file);
-    let removed = match std::fs::remove_file(&lease_file) {
+    let removal = std::fs::remove_file(&lease_file);
+    let removed = match &removal {
         Ok(()) => true,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
         Err(_) => false,
     };
+    // trace:BUG-2651 | ai:codex
+    // trace:BUG-2828 | ai:claude
+    crate::seat_target_overlay::after_lease_removal(
+        project_root,
+        lease_id,
+        &removal,
+        clone_unreadable,
+    );
     if removed {
-        // trace:BUG-2651 | ai:codex
-        crate::seat_target_overlay::cleanup_ended(project_root, lease_id);
         // trace:TASK-2902 | ai:codex
         crate::native_publication::release(project_root, lease_id);
         // trace:STORY-2325 | ai:claude
@@ -5284,7 +5292,11 @@ pub(crate) fn reclaim_implementer_retry_predecessor_with(
         // override. trace:BUG-1947 | ai:claude
         match report.base_verdict {
             StaleLeaseRecovery::ReclaimableClean { .. } | StaleLeaseRecovery::StaleDirty { .. } => {
-                if !remove_session_lease_record_only(project_root, &conflict.id) {
+                // An unreadable clone is reported as one `?? (why)` entry.
+                // trace:BUG-2828 | ai:claude
+                let unreadable = conflict.tree_kind == crate::seat_clone::TreeKind::Clone
+                    && report.dirty.iter().any(|entry| entry.starts_with("?? ("));
+                if !remove_session_lease_record_only(project_root, &conflict.id, unreadable) {
                     return Err(auto_complete::PhaseFailure::of(
                         auto_complete::FailureKind::LeaseConflict,
                         format!(
