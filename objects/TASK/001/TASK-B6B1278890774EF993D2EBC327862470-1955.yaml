@@ -14,10 +14,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-10T18:41:03.746704388Z
+modified_at: 2026-12-11T15:44:25.497933845Z
 req_type: Task
 tags:
-- batch:shift-20261210-1840
+- batch:shift-20261211-1543
 relationships:
 - rel_type: References
   target_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
@@ -558,6 +558,10 @@ history:
 - id: 01a26142-6b12-7801-ba49-4cbee0a303e9
   author: joe
   timestamp: 2026-12-10T18:41:12.466768830Z
+  changes: []
+- id: 01a265c6-ee57-7741-8c07-98408bcf261c
+  author: joe
+  timestamp: 2026-12-11T15:44:25.687324115Z
   changes: []
 execution_mode: drain
 filed_at:
