@@ -8,13 +8,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:56:17.747509901Z
-modified_at: 2026-12-11T07:47:39.874870980Z
+modified_at: 2026-12-11T07:48:05.262334581Z
 req_type: Task
 tags:
 - from-advisor:BUG-2925
 - kind:observation
 - linked:BUG-2925
 - severity:minor
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a26412-9fc9-7473-baac-2dc6ccc1d87b
+  created_at: 2026-12-11T07:48:05.262311579Z
+  created_by: dirtlab
 comments:
 - id: 01a2636d-f938-7d92-9c14-6fe32a3797ba
   author: joe
@@ -79,6 +85,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26412-deff-77a0-a4b9-f45a26d44486
+  author: dirtlab
+  timestamp: 2026-12-11T07:48:08.063421914Z
+  session_id: 01a263ddeab3
+  changes: []
 filed_at:
   code_sha: 0573af7ffb49020a101818c4bc90b2df11bd5a86
   branch: bug-2925-fixture-identity
