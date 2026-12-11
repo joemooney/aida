@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T17:25:11.809011094Z
+modified_at: 2026-12-11T17:50:04.724812949Z
 req_type: Task
 tags:
 - STORY-3502
@@ -53,6 +53,19 @@ comments:
   content: Commit 106722ca73e references this requirement
   created_at: 2026-12-11T17:25:11.809011094Z
   modified_at: 2026-12-11T17:25:11.809011094Z
+  session_id: 01a2660a31c0
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26639-f7b4-7463-9c80-48bbb494e456
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 106722ca73eca464d5ba5cf84ce8628a8ee8d959
+    AC1-AC4: [evidence: behavioral-test] task_4371_a_cut_short_run_names_the_changes_it_did_not_read checks the due note and the mail; must-fail (notice without the numbers) fails at AC1. land::stalls::tests 31 passed; check-ci-fast 48 gates passed; aida-ci-guards 56 passed.
+    Probes: 0/1/N skipped numbers handled (nothing to name keeps the plain sentence); a first stall too long to fit behind the list keeps the plain sentence, so the stall stays whole (tested at 3800 chars); the new Report fields are serde-skipped, so JSON and state.json are unchanged (JSON tested). No authority, lease or transport code touched; routing selection unchanged.
+    Fixes in review: replaced a helper struct by two fields to stay in the cap (47 production lines, 119 in all).
+    Residual risk: the single assignment in observe that copies the skipped numbers and the discovery cut into the report has no test of its own.
+  created_at: 2026-12-11T17:50:04.724812949Z
+  modified_at: 2026-12-11T17:50:04.724812949Z
   session_id: 01a2660a31c0
   harness_version: 2.1.337 (Claude Code)
 history:
