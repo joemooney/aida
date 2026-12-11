@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T04:35:26.715736829Z
+modified_at: 2026-12-11T04:35:39.394328395Z
 req_type: Task
 tags:
 - from-implementer:BUG-2830
@@ -83,6 +83,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4295-unverifiable-holder` at head `4ac7c8bb01ca5b769d1efa0b287b74897be3e0f6`.'
   created_at: 2026-12-11T04:34:28.994293689Z
   modified_at: 2026-12-11T04:34:28.994293689Z
+  session_id: 01a26328ac74
+- id: 01a26362-a702-7931-a61b-a402cc8ceaf4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4295-unverifiable-holder` at head `unavailable`.'
+  created_at: 2026-12-11T04:35:39.394325284Z
+  modified_at: 2026-12-11T04:35:39.394325284Z
   session_id: 01a26328ac74
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
