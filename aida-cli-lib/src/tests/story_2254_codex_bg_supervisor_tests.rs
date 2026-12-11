@@ -353,6 +353,9 @@ fn wait_gone(p: &ProcId) -> bool {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2254");
     let init = h.init(h.sleep_worker("2"));
     let sleep = canonical_program("sleep");
@@ -462,6 +465,9 @@ fn story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_parent_exit_before_transfer_stops_worker_unrun() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2255");
     let init = h.init(h.marker_worker());
     let mut run = start(&mut h, init, no_faults);
@@ -484,6 +490,9 @@ fn story_2254_bg_parent_exit_before_transfer_stops_worker_unrun() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2256");
     let init = h.init(h.sleep_worker("0.3"));
     let mut run = start(&mut h, init, no_faults);
@@ -504,6 +513,9 @@ fn story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_transfer_before_drop_never_rolls_back() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2257");
     let stranger = ProcId {
         pid: 1,
@@ -572,6 +584,9 @@ fn story_2254_bg_transfer_before_drop_never_rolls_back() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2259");
     let init = h.init(h.marker_worker());
     let path = h.dir.join("attempts").join(format!("{}.json", h.attempt));
@@ -614,6 +629,9 @@ fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_killed_bootstrap_is_not_acceptance() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2260");
     let init = h.init(h.sleep_worker("5"));
     let mut run = start(&mut h, init, |step, worker| {
@@ -644,6 +662,9 @@ fn story_2254_bg_killed_bootstrap_is_not_acceptance() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_strict_authorship_write_failure_refuses_before_exec() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2261");
     // The ledger path is a directory: the append fails for real.
     std::fs::create_dir_all(h.root().join(".aida/review-authorship.jsonl/blocked")).unwrap();
@@ -679,6 +700,9 @@ fn story_2254_bg_strict_authorship_write_failure_refuses_before_exec() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_registry_failure_rolls_back_exactly() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2262");
     std::fs::write(h.root().join(".aida/agents"), "not a directory").unwrap();
     let init = h.init(h.marker_worker());
@@ -710,6 +734,9 @@ fn story_2254_bg_registry_failure_rolls_back_exactly() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_generation_cas_cleanup_never_clobbers() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2263");
     let init = h.init(h.sleep_worker("1"));
     let mut run = start(&mut h, init, no_faults);
@@ -743,6 +770,9 @@ fn story_2254_bg_generation_cas_cleanup_never_clobbers() {
 // trace:TASK-HOME-2146.AC4 | ai:codex
 #[test]
 fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2264");
     let init = h.init(h.sleep_worker("0.3"));
     let root = h.root().to_path_buf();
@@ -795,6 +825,9 @@ fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2265");
     let own = own_process_chain();
     // A dead worker that left a descendant in its process group.
@@ -879,6 +912,9 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_occupancy_scan_unreadable_is_unknown() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
     let none = std::collections::HashSet::new();
     let probe = receipt::OccupancyProbe {
@@ -920,7 +956,7 @@ fn story_2254_bg_occupancy_scan_unreadable_is_unknown() {
 #[test]
 fn story_2254_bg_launch_status_and_recover_launch_cli() {
     // trace:BUG-2842 | ai:claude
-    if crate::test_env::run_path_isolated_test() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
         return;
     }
     let h = harness("TASK-2266");
@@ -1043,6 +1079,9 @@ fn story_2254_bg_abort_kills_owned_barrier_and_reaps_supervisor() {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_until_exit_signals_group_before_reaping_leader() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2267");
     let mut leader = std::process::Command::new("sh")
         .args(["-c", "sleep 30 & echo $!"])
@@ -1092,6 +1131,9 @@ fn story_2254_bg_until_exit_signals_group_before_reaping_leader() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_until_exit_holds_scope_while_worktree_occupied() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2268");
     let mut lingerer = std::process::Command::new("sleep")
         .arg("30")
@@ -1231,6 +1273,9 @@ fn post_exit_case(role: &str, code: i32, linger: bool) -> PostExitCase {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_commits_pending_work_after_clean_exit() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 0, false);
     assert_eq!(case.calls.len(), 1, "the post-exit step ran once");
     let (tree, spec, clean) = &case.calls[0];
@@ -1247,6 +1292,9 @@ fn task_2712_bg_lane_commits_pending_work_after_clean_exit() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_failed_exit_commits_salvage_with_refs() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 3, false);
     assert_eq!(case.calls.len(), 1);
     assert!(!case.calls[0].2, "a non-zero exit is not clean");
@@ -1264,6 +1312,9 @@ fn task_2712_bg_lane_failed_exit_commits_salvage_with_refs() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_non_implementer_commits_nothing() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("reviewer", 0, false);
     assert!(case.calls.is_empty(), "{:?}", case.calls);
     assert!(case.pending, "the reviewer's tree was committed");
@@ -1276,6 +1327,9 @@ fn task_2712_bg_lane_non_implementer_commits_nothing() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_unproven_exit_commits_nothing() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 0, true);
     assert!(case.calls.is_empty(), "{:?}", case.calls);
     assert!(case.pending);
@@ -1286,6 +1340,9 @@ fn task_2712_bg_lane_unproven_exit_commits_nothing() {
 #[test]
 #[cfg(target_os = "linux")]
 fn bug_2467_detached_registry_retains_requested_selection_for_resume() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     for selection in [Vec::new(), vec!["reviewer".to_string()]] {
         let mut h = harness_delegating("BUG-2467", "advisor", &selection);
         let effective = h.grant().delegable_seats;
