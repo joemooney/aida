@@ -1,5 +1,6 @@
 id: 01a2654e-fb69-7170-ad67-bc74b020be97
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-310
+agreed_id: STORY-3991
 title: 'Review PR-5767: [AI:claude] feat(deputy): deputy runs print timestamped claimed, started, finished and idle lines, with --quiet and --verbose (STORY-2853)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26526`) for branch `story-2853-deputy-progress`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T13:33:47.462528673Z
   session_id: 01a26526aa2a
+  changes: []
+- id: 01a2655a-2d62-7533-824c-6be4c0600b2b
+  author: joe
+  timestamp: 2026-12-11T13:45:38.402028204Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
