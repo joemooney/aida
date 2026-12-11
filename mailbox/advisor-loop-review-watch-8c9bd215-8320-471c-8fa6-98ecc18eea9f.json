@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-review-watch-8c9bd215-8320-471c-8fa6-98ecc18eea9f",
+  "thread_id": "advisor-loop-review-watch-8c9bd215-8320-471c-8fa6-98ecc18eea9f",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797007786436,
+  "body": "review-watch failed 3 consecutive times. Last failure: review-watch state is unusable; inspect .aida/review-watch/state.json: advisor loop controller binding superseded. Inspect aida advisor loops status and train-status, and .aida/review-watch/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "review-watch: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
