@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-11T15:05:36.693695205Z
+modified_at: 2026-12-11T15:42:43.638910942Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -368,6 +368,23 @@ comments:
   modified_at: 2026-12-11T01:39:29.294485917Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a265c5-5fb6-7f30-92c4-afaf43b54954
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ce06e086596efdff35c1f38b46d5014ee8ee7775 (one commit, 92 changed lines, two files).
+
+    - [evidence: behavioral-test] Owner `lane1` with a live lease on `/w/lane` is Live. Live process below `/w/lane/sub`: Live. Dormant lease: Live. Unknown lease: Unknown. Only `/w/other` held: Dead. `lane2x`, `1lane`, `lane-1`, `lan` do not match `lane`. Test: agent_gc_matches_a_collision_suffixed_leftover_owner.
+    - [evidence: behavioral-test] Reap mode through scan_scoped: the `lane1` marker survives while `/w/lane` is held, and an unheld `gone1` marker is removed. Test: agent_gc_reap_keeps_a_collision_suffixed_leftover_marker.
+    - Must-fail: with plain equality restored, both new tests fail (Dead instead of Live; the scan deleted the lane1 marker).
+    - Retains only more (manual inspection): the old equality is the empty-counter case of the new match, so every old match still holds. Leases, held_by, state handling and `complete` are untouched, and no pointer is read.
+    - Probes: an empty component or `/` never matches; only ASCII digits count as a counter. No existing test was changed.
+    - Residual, documented on judge: a worktree renamed with `git worktree move`, and a basename git sanitised (the repository has no helper for that), are not matched. A held `lane` also keeps the marker of an unrelated dead `lane1`; that is the intended over-retention.
+    - No defects found, no fixes needed.
+  created_at: 2026-12-11T15:42:43.638910942Z
+  modified_at: 2026-12-11T15:42:43.638910942Z
+  session_id: 01a265a31e48
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
