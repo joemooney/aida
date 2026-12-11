@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2167
 agreed_id: TASK-4371
 title: Throughput guard routes the stuck PRs it already read when it hits its time limit
 description: 'STORY-3502 slice (advisor 12-07 named it as the next slice; filed 12-10 per the advisor''s triage ruling). Today, when the throughput guard hits its time limit, the PRs it already examined are lost. It should still route those findings, each with its prescribed action and owner seat, and say that the scan was cut short and where. Size: small. Track: main.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T17:55:06.643798915Z
+modified_at: 2026-12-11T17:58:28.863005738Z
 req_type: Task
 tags:
 - STORY-3502
@@ -94,6 +94,12 @@ comments:
   created_at: 2026-12-11T17:55:06.643795164Z
   modified_at: 2026-12-11T17:55:06.643795164Z
   session_id: 01a2663d0191
+- id: 01a26641-a8ff-7253-8beb-38edefe9776f
+  author: aida-publication-done
+  content: Implementer push 106722ca73ec declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T17:58:28.863004919Z
+  modified_at: 2026-12-11T17:58:28.863004919Z
+  session_id: 01a2660a31c0
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
   author: joe
@@ -123,6 +129,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26641-a8fe-7363-9e95-adc7ed03d668
+  author: aida-publication-done
+  timestamp: 2026-12-11T17:58:28.863001947Z
+  session_id: 01a2660a31c0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
