@@ -1019,10 +1019,14 @@ opening a PR. AIDA reads the policy at the merge base with the target branch.
 mode = "warn" # off by default; block currently behaves like warn
 fail_on = "high" # default; accepts critical, high, medium, low
 paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
+spec_tags = ["security", "architecture"] # default none
 min_changed_lines = 20 # additions plus deletions across the diff; default 0
 ```
 
-An empty path list disables the trigger. AIDA prints findings at or above
+A tag in `spec_tags` on a spec named in the commit messages also triggers the
+review; `min_changed_lines` applies to both. If tags cannot be checked, AIDA says
+so with the reason and continues.
+An empty path list disables the path trigger. AIDA prints findings at or above
 `fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
 and review errors are advisory. Independent approval and merge gates still apply.
 If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
