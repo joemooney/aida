@@ -1,0 +1,35 @@
+id: 01a26426-5555-7d41-962b-4e1bbc89925e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1039
+title: 'Review PR-5740: [AI:claude] chore(integration): a reviewer pickup reviews a PR that changes only lock files, a launch-context test no longer races on AIDA_HOME [promotion 152] (BUG-2933 TASK-4383)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-152`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5740>
+  - Branch: `promote/integration-152` → `main`
+
+  ## Covers
+
+  - BUG-2933
+  - TASK-4383
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5740` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T08:09:23.541839286Z
+modified_at: 2026-12-11T08:09:23.541839286Z
+req_type: Story
+filed_at:
+  code_sha: c02ad41171eb2b9763f035727594bd3c96cefa9a
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a180b0d0a49
+  vendor: claude
+  session: 01a26369-b080-7720-b0ea-27ebcae0927d
+  harness_version: 2.1.345 (Claude Code)
