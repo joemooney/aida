@@ -9,6 +9,7 @@ struct Policy {
     mode: Option<String>,
     fail_on: Option<String>,
     paths: Vec<String>,
+    spec_tags: Vec<String>, // trace:TASK-4277 | ai:claude
     min_changed_lines: usize,
 }
 
@@ -50,7 +51,12 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
     ];
     let stats = git_bytes(root, &args.map(OsStr::new))?;
     let (matched, lines) = change_stats(&stats, &paths)?;
-    if !matched || lines < policy.min_changed_lines {
+    if lines < policy.min_changed_lines {
+        return Ok(());
+    }
+    // The path trigger never depends on the store. trace:TASK-4277 | ai:claude
+    let tags = &policy.spec_tags;
+    if !matched && (tags.is_empty() || !tag_trigger(root, &base, &head, tags, output)?) {
         return Ok(());
     }
 
@@ -65,6 +71,48 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
     };
     let storage = Storage::new(crate::main_worktree_root_from(root).join(".aida-store"));
     review_prepare(&args, &storage, root.to_owned(), Some((rank, output)))
+}
+
+/// Whether a spec named in `base..head` carries one of `tags`; tags that could not
+/// be checked are reported, never read as "no match". trace:TASK-4277 | ai:claude
+fn tag_trigger(
+    root: &Path,
+    base: &str,
+    head: &str,
+    tags: &[String],
+    output: &mut dyn std::io::Write,
+) -> Result<bool> {
+    use aida_core::db::{DatabaseBackend, GitBackend};
+    let (mut hit, mut unchecked) = (None, Vec::new());
+    let mut check = || -> Result<()> {
+        let store = crate::main_worktree_root_from(root).join(".aida-store");
+        let store = GitBackend::open_existing(&store)?.load()?;
+        for id in linked_spec_ids(root, &Default::default(), Some(base), Some(head))? {
+            let mut specs = store.requirements.iter();
+            let Some(spec) = specs.find(|spec| spec.matches_id_ignore_case(&id)) else {
+                let id = aida_core::node_alias::display_spec_id(&id);
+                unchecked.push(format!("{id} is not in the store"));
+                continue;
+            };
+            let carried = |tag: &&String| spec.tags.iter().any(|t| t.eq_ignore_ascii_case(tag));
+            if let (None, Some(tag)) = (&hit, tags.iter().find(carried)) {
+                hit = Some(format!("{} carries the tag {tag:?}", spec.friendly_id()));
+            }
+        }
+        Ok(())
+    };
+    if let Err(err) = check() {
+        unchecked.push(format!("{err:#}").replace(['\n', '\r'], " "));
+    }
+    if !unchecked.is_empty() {
+        let why = unchecked.join("; ");
+        let line = format!("spec tags were not checked ({why})");
+        writeln!(output, "  pre-PR review: {line}")?;
+    }
+    if let Some(hit) = &hit {
+        writeln!(output, "  pre-PR review: {hit}")?;
+    }
+    Ok(hit.is_some())
 }
 
 fn change_stats(stats: &[u8], paths: &[(&str, CompiledGlob)]) -> Result<(bool, usize)> {
@@ -99,6 +147,11 @@ mod tests {
     use super::*;
 
     fn exercise(base_policy: &str) -> (String, usize) {
+        exercise_specs(base_policy, None, "(TASK-1)")
+    }
+
+    /// `tag` is the tag of TASK-1; `None` leaves a store that cannot be loaded.
+    fn exercise_specs(base_policy: &str, tag: Option<&str>, refs: &str) -> (String, usize) {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("repo");
         let runner = temp.path().join("runner");
@@ -121,10 +174,20 @@ mod tests {
             "docs/**"
         };
         let head_policy = format!("[pre_pr_review]\nmode = 'warn'\npaths = ['{path}']\n");
-        std::fs::write(&rules, head_policy).unwrap();
+        std::fs::write(&rules, head_policy + "spec_tags = ['security']\n").unwrap();
         std::fs::write(root.join("auth.rs"), "fn new() {}\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
-        let head = crate::test_git::commit_fixture(&root);
+        git_text(&root, &["config", "user.name", "f"]).unwrap();
+        git_text(&root, &["config", "user.email", "f@localhost"]).unwrap();
+        let head = crate::test_git::submodule::commit(&root, &format!("feat: change {refs}"));
+        let store = temp.path().join("store"); // an unbound clone refuses new spec IDs
+        let mut spec = aida_core::Requirement::new("t".into(), "d".into());
+        spec.spec_id = Some("TASK-1".into());
+        spec.tags.extend(tag.map(str::to_owned));
+        aida_core::object_store::write_object(&store.join("objects"), &spec).unwrap();
+        let metadata = tag.map_or("[", |_| "name: test");
+        std::fs::write(store.join("metadata.yaml"), metadata).unwrap();
+        std::fs::rename(store, root.join(".aida-store")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(&runner, r#"#!/bin/sh
 cat >/dev/null
@@ -159,5 +222,39 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
         assert_eq!(exercise(below), off);
         let unrelated = "[pre_pr_review]\nmode = 'warn'\npaths = ['docs/**']";
         assert_eq!(exercise(unrelated), off);
+    }
+
+    // trace:TASK-4277 | ai:claude
+    #[test]
+    fn pre_pr_review_spec_tags_trigger_and_report_what_was_not_checked() {
+        let policy = |path: &str| {
+            format!("[pre_pr_review]\nmode='warn'\nspec_tags=['Security']\npaths=['{path}']\n")
+        };
+        let (tags, path) = (policy("docs/**"), policy("**/auth.rs"));
+        let below = format!("{tags}min_changed_lines = 100");
+        let head_only = "[pre_pr_review]\nmode = 'warn'\npaths = []";
+        let (one, two, hit) = ("(TASK-1)", "(TASK-9, TASK-1)", "TASK-1 carries the tag");
+        let missing = "spec tags were not checked (TASK-9 is not in the store)";
+        // policy, tag of TASK-1 (None: unreadable store), IDs, reviews, lines about tags
+        for (policy, tag, refs, reviews, lines) in [
+            (tags.as_str(), Some("security"), one, 1, vec![hit]),
+            (&tags, Some("security"), "(Refs task-1)", 1, vec![hit]),
+            (&tags, Some("security-x"), one, 0, vec![]),
+            (&path, None, one, 1, vec![]),
+            (&tags, None, one, 0, vec!["spec tags were not checked ("]),
+            (&below, Some("security"), one, 0, vec![]),
+            (head_only, Some("security"), one, 0, vec![]),
+            (&tags, Some("security"), two, 1, vec![missing, hit]),
+            (&tags, Some("other"), two, 0, vec![missing]),
+        ] {
+            let (output, archives) = exercise_specs(policy, tag, refs);
+            let case = format!("{policy} {tag:?} {refs}: {output}");
+            assert_eq!(archives, reviews, "{case}");
+            let about = |l: &&str| l.contains("carries the tag") || l.contains("spec tags were");
+            assert_eq!(output.lines().filter(about).count(), lines.len(), "{case}");
+            assert!(lines.iter().all(|line| output.contains(line)), "{case}");
+            let nothing_else = output.lines().count() == lines.len();
+            assert!(reviews == 1 || nothing_else, "{case}");
+        }
     }
 }
