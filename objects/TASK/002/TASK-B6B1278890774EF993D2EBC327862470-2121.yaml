@@ -19,10 +19,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-11T05:36:11.240098707Z
+modified_at: 2026-12-11T05:42:13.057456616Z
 req_type: Task
 tags:
 - decomposed
+- deferred-comment:finding-hash:3dbb849a
+- deferred-comment:finding-hash:f38907d6
+- deferred-comment:finding-hash:f75f1703
 relationships:
 - rel_type: Child
   target_id: 01a1d2e6-3ee2-76c1-9301-d86cc8a606aa
@@ -90,6 +93,42 @@ comments:
   modified_at: 2026-12-11T05:36:11.240098707Z
   session_id: 01a26362aabc
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2639f-963a-7d50-bdc4-c42f7f4c6459
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3dbb849a
+
+    from-review:TASK-4323
+    Reviewed sha: 96e4a3f1e8b89e08bc96789bd61676e7c1897c5d
+
+    aida-cli-lib/src/ps_remote.rs gather: a session claim's heartbeat is never refreshed after it is taken (coordination.rs documents this; only heartbeat_lock_claim, for drain/solo locks, updates it) and the TTL is 1800s. A lane on another host that runs longer than 30 minutes is therefore classed stale: aida ps hides it behind the stale count and lists its spec as orphaned again. Follow-up: refresh session claims, or word the hidden count and orphan row so a long-running remote lane is not read as dead.
+  created_at: 2026-12-11T05:42:12.794516169Z
+  modified_at: 2026-12-11T05:42:12.794516169Z
+  session_id: 01a2639dead7
+- id: 01a2639f-96bd-7bd0-b840-c8e29ad0ae77
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f38907d6
+
+    from-review:TASK-4323
+    Reviewed sha: 96e4a3f1e8b89e08bc96789bd61676e7c1897c5d
+
+    aida-cli-lib/src/ps_integrate.rs handle_ps: the remote_sessions JSON key, the two agent-mode counts and the human print are not asserted by any test with a claim of another host. The fixtures call gather and the renderers directly, so removing the JSON key would leave the task_4323 tests green. Follow-up: one end-to-end aida ps --json case with a foreign claim in the fixture store.
+  created_at: 2026-12-11T05:42:12.925713814Z
+  modified_at: 2026-12-11T05:42:12.925713814Z
+  session_id: 01a2639dead7
+- id: 01a2639f-9741-74f1-a8e5-592f8e50e0e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f75f1703
+
+    from-review:TASK-4323
+    Reviewed sha: 96e4a3f1e8b89e08bc96789bd61676e7c1897c5d
+
+    docs/cli/06-roles-sessions.md documents the other aida ps JSON fields (hook_activity, review_watch_ready) but not the new remote_sessions array, the Other hosts section, or that it is only as fresh as the last store sync. Follow-up: add a short paragraph.
+  created_at: 2026-12-11T05:42:13.057447626Z
+  modified_at: 2026-12-11T05:42:13.057447626Z
+  session_id: 01a2639dead7
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
   author: joe
