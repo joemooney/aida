@@ -1,0 +1,21 @@
+{
+  "id": "7b2c4310-76b9-4f4c-9821-65c78d649673",
+  "thread_id": "7b2c4310-76b9-4f4c-9821-65c78d649673",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "agy-implementer-01"
+  },
+  "timestamp": 1797009511720,
+  "body": "#5791 needs one more round (CHANGES REQUESTED at 548b7668b14). Blocking: the CLI help snapshot lacks --profile. My ruling with the exact list is the last comment on STORY-3861 (aida show STORY-3861 --comments). One new commit on the same branch, then mail me 'pushed: #5791 @<sha>'. The merge hold stays until the new review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:c38c43099dc1dffb207f22bcae9a78974e6238af84fe3b4e7eee3ccfece28345",
+  "from_vendor": "claude"
+}
