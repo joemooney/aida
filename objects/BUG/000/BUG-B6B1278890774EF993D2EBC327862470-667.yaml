@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T12:43:44.635043444Z
+modified_at: 2026-12-11T12:44:44.804755891Z
 req_type: Bug
 tags:
 - ci
@@ -62,6 +62,12 @@ comments:
   content: Implementer push f4e1cd1e181a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T12:43:44.635041956Z
   modified_at: 2026-12-11T12:43:44.635041956Z
+  session_id: 01a265107c02
+- id: 01a26522-6d84-7093-b26d-2adf0fc30545
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2940-test-budget-keys` at head `f4e1cd1e181a62fe800eee7463f7b4228f1cba2f`.'
+  created_at: 2026-12-11T12:44:44.804752328Z
+  modified_at: 2026-12-11T12:44:44.804752328Z
   session_id: 01a265107c02
 history:
 - id: 01a264c8-238c-7a52-adde-90dc32ef3407
