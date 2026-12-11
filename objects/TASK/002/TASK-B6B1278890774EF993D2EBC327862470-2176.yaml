@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-11T02:05:30.129614463Z
+modified_at: 2026-12-11T02:13:09.940269165Z
 req_type: Task
 tags:
 - ci
@@ -53,6 +53,29 @@ comments:
   modified_at: 2026-12-11T01:38:33.913026322Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262e0-32b4-79e0-ab54-a9e73ce5f094
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ab3d0073521
+
+    Acceptance (all [evidence: behavioral-test] in tests/test_gdma_ci.py, except AC5):
+    - AC1: test_unset_or_empty_settings_change_no_command_or_environment; it also passes against the base branch's adapter.
+    - AC2: test_guard_refusal_kills_the_step_group_and_ends_the_job (step and background child gone, one collection, no later or always() step, exit 1).
+    - AC3: test_invalid_settings_are_refused_by_name_before_any_step (missing, directory, not executable, outside, ../ escape, link to the outside) and test_refusal_or_hang_before_the_start_runs_no_step.
+    - AC4: the invalid-settings test and test_profile_and_temp_parent_win_over_the_defaults.
+    - AC5 [evidence: documentation-inspection]: ci/gdma/README.md, 12 added lines, names no site.
+
+    Probes: guard start errors, time limit, non-zero exit and a failing error file are all refusals (ask_guard returns only on exit code 0). No existing test was changed apart from two optional run_workflow parameters. No defect left open from the probes.
+
+    Residual risks:
+    - As the brief requires, the group is signalled only while the step is not reaped. If the step's shell ended by itself while the guard ran and the guard then refused, background children of that step are not killed.
+    - A guard call can run past the step's timeout by at most its 20 seconds.
+    - RUNNER_TEMP under a deployment's own parent is not removed by the adapter (README says so).
+  created_at: 2026-12-11T02:13:09.940269165Z
+  modified_at: 2026-12-11T02:13:09.940269165Z
+  session_id: 01a262d8ed2a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2622d-0f28-7b43-bb11-38b92463dd8c
   author: joe
