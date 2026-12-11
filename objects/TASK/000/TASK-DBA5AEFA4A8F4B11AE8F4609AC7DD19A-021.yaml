@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T02:48:29.343068368Z
+modified_at: 2026-12-11T02:48:54.124676492Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
@@ -69,6 +69,12 @@ comments:
   content: Implementer push 32ce1b5e2604 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T02:48:29.343064778Z
   modified_at: 2026-12-11T02:48:29.343064778Z
+  session_id: 01a262c45475
+- id: 01a26300-ea6c-7020-83d1-0539f5a77d3d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4381-lock-grace` at head `32ce1b5e2604746e68d9c19213122b2eb731e2f3`.'
+  created_at: 2026-12-11T02:48:54.124672579Z
+  modified_at: 2026-12-11T02:48:54.124672579Z
   session_id: 01a262c45475
 history:
 - id: 01a26265-0719-76f1-be0f-18cfa88fa4fa
