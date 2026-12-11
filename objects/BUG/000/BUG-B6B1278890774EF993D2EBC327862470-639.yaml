@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:58:58.660861318Z
-modified_at: 2026-12-10T18:16:52.002881072Z
+modified_at: 2026-12-11T23:53:13.575515028Z
 req_type: Bug
 tags:
 - codex
@@ -503,6 +503,13 @@ comments:
     A reference merge (commit 0c0369891f85, `(Refs BUG-2910)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T18:16:52.002876989Z
   modified_at: 2026-12-10T18:16:52.002876989Z
+- id: 01a26786-7143-7ab2-8ac1-824d756dbd45
+  author: joe
+  content: 'Advisor 16:56: closing. Five Refs slices are on main (#5557, #5632 r3, #5640 s4, and the linked-layout tests 16032ba14b6b / 0c0369891f85), covering AC2-AC6. AC1 (a real contained Claude plus native Codex run) is operator evidence, not lane work. It stays on Joe''s list as an operator follow-up, and if it fails it gets a new BUG.'
+  created_at: 2026-12-11T23:53:13.575515028Z
+  modified_at: 2026-12-11T23:53:13.575515028Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2588f-1324-7e01-9b4d-b9a2adf2124b
   author: joe
