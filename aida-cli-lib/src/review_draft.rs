@@ -1618,8 +1618,30 @@ mod standalone_review_verdict_parent_tests {
                 ("AIDA_SESSION_ID", None),
                 ("AIDA_AGENT_TYPE", Some("codex")),
                 ("AIDA_AGENT_NAME", Some("stub-reviewer")),
+                // The stub `ssh` on PATH must win over a host override.
+                // trace:BUG-2925 | ai:claude
+                ("GIT_SSH_COMMAND", None),
+                ("GIT_SSH", None),
             ]);
             let head = crate::test_git::commit_fixture(&root);
+            // This local fixture supplies its own default-branch evidence.
+            // trace:BUG-2925 | ai:claude
+            for args in [
+                ["update-ref", "refs/remotes/origin/main", "HEAD"],
+                [
+                    "symbolic-ref",
+                    "refs/remotes/origin/HEAD",
+                    "refs/remotes/origin/main",
+                ],
+            ] {
+                assert!(crate::test_git::git_command()
+                    .arg("-C")
+                    .arg(&root)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success());
+            }
             let parent = sa::test_support::mint_grant_for(
                 &root,
                 &crate::current_user_id(None),
@@ -1732,6 +1754,29 @@ mod standalone_review_verdict_parent_tests {
         assert!(child.wait().unwrap().success());
         let draft = launch.read().unwrap();
         let reviewer = f.reviewer().unwrap().with_draft(&launch, &draft).unwrap();
+        // The full-CI fixture installs a synthetic GitHub origin. Later reads
+        // must resolve against this local repository instead of contacting it.
+        // trace:BUG-2925 | ai:claude
+        let remote = f.tmp.path().join("fixture-remote.git");
+        assert!(crate::test_git::git_command()
+            .args(["clone", "--bare", "-q"])
+            .arg(&f.root)
+            .arg(&remote)
+            .status()
+            .unwrap()
+            .success());
+        crate::test_exec::write_executable(
+            &f.root.join("ssh"),
+            &format!(
+                "#!/bin/sh\n[ \"$1\" = -G ] && exit 0\n\
+                 for arg in \"$@\"; do last=$arg; done\n\
+                 if [ \"$last\" != \"git-upload-pack 'o/r.git'\" ]; then\n\
+                 touch '{}'\nexit 99\nfi\n\
+                 exec git upload-pack '{}'\n",
+                f.root.join(".aida/unexpected-ssh").display(),
+                remote.display()
+            ),
+        );
         f._env
             .set_key("PATH", format!("{}:/usr/bin:/bin", f.root.display()));
         crate::review_watch::test_apply_recorded_full_ci(&f.root, 59, &f.head, || {
@@ -1807,6 +1852,10 @@ mod standalone_review_verdict_parent_tests {
             f.record(&draft.verdict, &draft.findings, Some(&reviewer))
                 .is_err(),
             "older replay must not displace a later review"
+        );
+        assert!(
+            !f.root.join(".aida/unexpected-ssh").exists(),
+            "the synthetic forge fixture must query only its local upload-pack"
         );
 
         let _ = &f.tmp;

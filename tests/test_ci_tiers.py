@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
+import sys
 import unittest
 
 import yaml
@@ -301,7 +302,10 @@ class CiTiers(unittest.TestCase):
                 git('commit', '-m', 'trusted base')
                 base = git('rev-parse', 'HEAD')
                 git('remote', 'add', 'origin', str(root))
-                env = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'RUSTC_WRAPPER': ''}
+                # Match the interpreter running this fixture, not an older host Python.
+                # trace:BUG-2927 | ai:claude
+                env = {'PATH': str(Path(sys.executable).parent) + ':/usr/local/bin:/usr/bin:/bin',
+                       'RUSTC_WRAPPER': ''}
                 # Resolve exactly the environment supplied by the FAST workflow.
                 expected = '${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}'
                 self.assertEqual(step['env'][variable], expected)
@@ -331,11 +335,11 @@ class CiTiers(unittest.TestCase):
                 if variable == 'EXEC_CONTEXT_BASE':
                     write('aida-core/src/legacy.rs', 'fn f() { std::env::var("NEW"); }')
                     # Capture a matching expanded ledger without a base check.
-                    subprocess.run(['python3', 'scripts/check-exec-context.py', '--write-ledger'],
+                    subprocess.run([sys.executable, 'scripts/check-exec-context.py', '--write-ledger'],
                                    cwd=root, check=True, capture_output=True)
                 elif variable == 'GATE_DEPENDENCIES_BASE':
                     write('aida-cli-lib/src/gate/new.rs', 'fn f() { crate::session::launch(); }')
-                    subprocess.run(['python3', 'scripts/check-gate-dependencies.py', '--write-ledger'],
+                    subprocess.run([sys.executable, 'scripts/check-gate-dependencies.py', '--write-ledger'],
                                    cwd=root, check=True, capture_output=True)
                 else:
                     write('aida-core/src/legacy.rs', 'use crate::*;')

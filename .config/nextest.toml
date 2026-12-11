@@ -56,6 +56,13 @@ serial = { max-threads = 1 }
 filter = 'package(aida-cli) & binary(task_1283_protocol_cli)'
 test-group = "serial"
 
+# The positive retirement retry scans machine-wide writers. Run it alone so
+# temporary writers from other fixtures cannot invalidate its positive control.
+# trace:STORY-1843 BUG-2927 | ai:claude
+[[profile.ci.overrides]]
+filter = 'package(aida-cli) & binary(story_1843_c2_session_end_retention)'
+threads-required = "num-test-threads"
+
 # Three 48+ MiB source commits cross the full relay and cold inventory boundary.
 # Reserve the runner while measuring this CPU-heavy fixture. Its subprocess
 # has its own 480s cap; other tests retain 180s.

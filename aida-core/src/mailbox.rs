@@ -1325,7 +1325,8 @@ pub fn write_local_message_with_deliveries(
     if let Some(sidecar) = deliveries {
         crate::mailbox_delivery::write_sidecar(project_root, sidecar)?;
     }
-    crate::write_atomic(&path, json.as_bytes())?;
+    // trace:BUG-2921 | ai:claude
+    crate::write_atomic_mode(&path, json.as_bytes(), MAIL_FILE_MODE)?;
     // The message is written; a row left behind is reaped once this process
     // is proven dead, so a failed release must not report the write failed.
     #[cfg(all(unix, feature = "native"))]
@@ -1333,6 +1334,22 @@ pub fn write_local_message_with_deliveries(
         let _ = permit.complete();
     }
     Ok(())
+}
+
+/// Mode of every file AIDA writes into a mailbox, whatever the umask: the
+/// reader refuses a world-writable file, and only the owner reads mail.
+// trace:BUG-2921 | ai:claude
+pub const MAIL_FILE_MODE: u32 = 0o600;
+
+/// Builder for a directory that holds mail: mode 0755 at most, which the
+/// umask can only tighten. A directory that exists keeps its mode.
+// trace:BUG-2921 | ai:claude
+pub fn mail_dir_builder() -> std::fs::DirBuilder {
+    #[cfg_attr(not(unix), allow(unused_mut))]
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o755);
+    builder
 }
 
 /// Create the LOCAL mailbox directory if it is absent. Where mail retention
@@ -1344,7 +1361,7 @@ pub fn ensure_local_mailbox_dir(project_root: &Path) -> std::io::Result<()> {
     #[cfg(all(unix, feature = "native"))]
     return crate::mailbox_lifecycle::create_mailbox_dir(&dir);
     #[cfg(not(all(unix, feature = "native")))]
-    std::fs::create_dir_all(&dir)
+    mail_dir_builder().recursive(true).create(&dir)
 }
 
 /// Read every message in the LOCAL layer (`<project_root>/.aida/mailbox/`).

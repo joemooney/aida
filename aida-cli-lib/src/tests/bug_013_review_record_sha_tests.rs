@@ -433,6 +433,10 @@ fn interactive_review_anchor_refusals_are_collected_and_held() {
             ("AIDA_CONTAINED", None),
             ("AIDA_FROM_PR_HEAD_SHA", Some(&head)),
             (crate::gate::seat_authority::GRANT_ENV, None),
+            // The stub `ssh` on PATH must win over a host override.
+            // trace:BUG-2925 | ai:claude
+            ("GIT_SSH_COMMAND", None),
+            ("GIT_SSH", None),
         ]);
         // Exercise the actual parent's forge-label side effect as well as
         // its local hold. A pure-git fixture silently skips label sync.
@@ -454,9 +458,49 @@ fn interactive_review_anchor_refusals_are_collected_and_held() {
             "[forge]\nprovider = \"github\"\n",
         )
         .unwrap();
+        // The fixture's forge URL must not trigger a live default-branch probe.
+        // trace:BUG-2522 BUG-2925 | ai:claude
+        for args in [
+            ["update-ref", "refs/remotes/origin/main", "HEAD"],
+            [
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/main",
+            ],
+        ] {
+            assert!(crate::test_git::git_command()
+                .arg("-C")
+                .arg(root.path())
+                .args(args)
+                .status()
+                .unwrap()
+                .success());
+        }
         let bin = root.path().join("bin");
         std::fs::create_dir(&bin).unwrap();
         let gh = bin.join("gh");
+        // Serve any Git probe from the fixture, never the synthetic forge host.
+        // trace:BUG-2522 BUG-2925 | ai:claude
+        let remote = root.path().join("fixture-remote.git");
+        assert!(crate::test_git::git_command()
+            .args(["clone", "--bare", "-q"])
+            .arg(root.path())
+            .arg(&remote)
+            .status()
+            .unwrap()
+            .success());
+        crate::test_exec::write_executable(
+            &bin.join("ssh"),
+            &format!(
+                "#!/bin/sh\n[ \"$1\" = -G ] && exit 0\n\
+                 for arg in \"$@\"; do last=$arg; done\n\
+                 if [ \"$last\" != \"git-upload-pack 'fixture/review.git'\" ]; then\n\
+                 touch '{}'\nexit 99\nfi\n\
+                 exec git upload-pack '{}'\n",
+                root.path().join(".aida/unexpected-ssh").display(),
+                remote.display()
+            ),
+        );
         crate::test_exec::write_executable(
             &gh,
             "#!/bin/sh\nif [ \"$1 $2\" = 'pr edit' ]; then\n  printf '%s\\n' \"$@\" >> .aida/label-calls\n  if [ -f .aida/refuse-label ]; then\n    echo 'forge unavailable' >&2\n    exit 1\n  fi\n  exit 0\nfi\nexit 1\n",
@@ -586,14 +630,19 @@ fn interactive_review_anchor_refusals_are_collected_and_held() {
         checks.head_sha = Some(head.clone());
         let lock = crate::gate::merge_hold_core::hold_lock_path(root.path(), 2522);
         std::fs::create_dir_all(&lock).unwrap();
-        let error = collect_and_protect_interactive_refusal(
+        // Test the refusal without spending six production-length lock waits.
+        // trace:BUG-2522 BUG-2925 | ai:claude
+        let previous_wait = crate::gate::merge_hold_core::HOLD_LOCK_WAIT_OVERRIDE
+            .with(|wait| wait.replace(Some(std::time::Duration::from_millis(200))));
+        let result = collect_and_protect_interactive_refusal(
             root.path(),
             2522,
             "BUG-2522",
             launched_at,
             &checks,
-        )
-        .unwrap_err();
+        );
+        crate::gate::merge_hold_core::HOLD_LOCK_WAIT_OVERRIDE.with(|wait| wait.set(previous_wait));
+        let error = result.unwrap_err();
         assert!(error.to_string().contains("could not protect"), "{error:#}");
         assert!(
             !label_calls.exists(),
@@ -634,6 +683,10 @@ fn interactive_review_anchor_refusals_are_collected_and_held() {
             "the interactive parent must apply the labels, retrying a forge failure"
         );
         let label_state = crate::gate::merge_hold_core::read_label_state(root.path(), 2522);
+        assert!(
+            !root.path().join(".aida/unexpected-ssh").exists(),
+            "the synthetic forge fixture must query only its local upload-pack"
+        );
         if label_fails {
             assert_eq!(
                 label_state,

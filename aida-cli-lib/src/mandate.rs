@@ -1642,7 +1642,8 @@ mod task_3816_tests {
         let tmp = tempfile::tempdir().unwrap();
         let _env = crate::gate::test_support::AmbientGuard::hermetic(tmp.path(), None);
         let _reset = ResetCap;
-        let principal = crate::gate::mandate::operator_principal();
+        // This fixture exercises cap diagnostics, not host identity discovery.
+        let principal = "mandate-status-fixture";
         TEST_MAX_TTL.with(|c| {
             c.set(Some(HourCap {
                 hours: 72,
@@ -1654,7 +1655,7 @@ mod task_3816_tests {
         let m = start(
             &dir,
             &|| Ok(()),
-            &principal,
+            principal,
             chrono::Duration::hours(72),
             None,
             false,
@@ -1667,7 +1668,7 @@ mod task_3816_tests {
                 source: CapSource::Project,
             }))
         });
-        let (valid, warnings) = load_valid(&dir, &principal, now);
+        let (valid, warnings) = load_valid(&dir, principal, now);
         assert!(valid.is_empty());
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains(&m.id));

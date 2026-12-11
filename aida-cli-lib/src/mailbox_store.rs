@@ -12,7 +12,8 @@
 //! this module is only the file I/O around it. trace:STORY-493 trace:TASK-603 | ai:claude
 
 use aida_core::mailbox::{
-    message_state_rank, timestamp_is_known, timestamp_is_stamped, written_timestamp, Message,
+    mail_dir_builder, message_state_rank, timestamp_is_known, timestamp_is_stamped,
+    written_timestamp, Message, MAIL_FILE_MODE,
 };
 use aida_core::mailbox_lifecycle::CanonicalPermit;
 use anyhow::{Context, Result};
@@ -96,12 +97,15 @@ pub(crate) fn canonical_dir(store_root: &Path) -> PathBuf {
 // trace:STORY-1843 | ai:claude
 fn write_message_in(dir: &Path, msg: &Message, _admitted: &CanonicalPermit) -> Result<()> {
     aida_core::mailbox::mailbox_dir_guard(dir)?; // trace:STORY-1843 | ai:claude
-    std::fs::create_dir_all(dir)
+                                                 // trace:BUG-2921 | ai:claude
+    mail_dir_builder()
+        .recursive(true)
+        .create(dir)
         .with_context(|| format!("creating mailbox dir {}", dir.display()))?;
     let path = dir.join(format!("{}.json", sanitize_id(&msg.id)));
     let json =
         aida_core::mailbox::encode_message_file(msg).context("serializing mailbox message")?;
-    aida_core::write_atomic(&path, json.as_bytes())
+    aida_core::write_atomic_mode(&path, json.as_bytes(), MAIL_FILE_MODE)
         .with_context(|| format!("writing message {}", path.display()))?;
     Ok(())
 }
@@ -352,19 +356,23 @@ pub(crate) fn set_watermark(project_root: &Path, agent: &str, ts: i64) -> Result
             mailbox_dir(project_root).display()
         )
     })?;
-    std::fs::create_dir_all(&dir)
+    // trace:BUG-2921 | ai:claude
+    mail_dir_builder()
+        .recursive(true)
+        .create(&dir)
         .with_context(|| format!("creating read-marker dir {}", dir.display()))?;
     let path = dir.join(format!("{}.txt", sanitize_id(agent)));
     let current = read_watermark(project_root, agent).unwrap_or(i64::MIN);
     if ts <= current {
         return Ok(());
     }
-    aida_core::write_atomic(&path, ts.to_string().as_bytes())
+    aida_core::write_atomic_mode(&path, ts.to_string().as_bytes(), MAIL_FILE_MODE)
         .with_context(|| format!("writing read-marker {}", path.display()))?;
     let seen_path = read_marker_dir(project_root).join(format!("{}.seen", sanitize_id(agent)));
-    aida_core::write_atomic(
+    aida_core::write_atomic_mode(
         &seen_path,
         chrono::Utc::now().timestamp_millis().to_string().as_bytes(),
+        MAIL_FILE_MODE,
     )
     .with_context(|| format!("writing read timestamp {}", seen_path.display()))?;
     Ok(())
@@ -384,12 +392,12 @@ pub(crate) fn record_seen(project_root: &Path, agent: &str, message_ids: &[&str]
         .join(".read-receipts")
         .join(sanitize_id(agent));
     aida_core::mailbox::ensure_local_mailbox_dir(project_root)?; // trace:BUG-b6b1278890774ef993d2ebc327862470-011 | ai:claude
-    std::fs::create_dir_all(&dir)?;
+    mail_dir_builder().recursive(true).create(&dir)?; // trace:BUG-2921 | ai:claude
     let now = chrono::Utc::now().timestamp_millis().to_string();
     for id in message_ids {
         let path = dir.join(format!("{}.txt", sanitize_id(id)));
         if !path.exists() {
-            aida_core::write_atomic(&path, now.as_bytes())?;
+            aida_core::write_atomic_mode(&path, now.as_bytes(), MAIL_FILE_MODE)?;
         }
     }
     Ok(())
