@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-10T22:58:42.441332665Z
+modified_at: 2026-12-11T00:59:20.812236101Z
 req_type: Task
 tags:
 - ci
@@ -76,6 +76,13 @@ history:
       AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
       AC3. One sentence in the Docker documentation names the argument.
       AC4. No address other than the public registry appears in the files.
+- id: 01a2629c-9e87-7881-90a7-8726aa738c80
+  author: joe
+  timestamp: 2026-12-11T00:59:21.095532422Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
