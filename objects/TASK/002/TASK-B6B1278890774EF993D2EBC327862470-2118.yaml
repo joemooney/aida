@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-10T22:00:35.579882643Z
+modified_at: 2026-12-11T01:40:20.365592917Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -265,6 +265,13 @@ comments:
   modified_at: 2026-12-10T22:00:35.579868927Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a262c2-261b-7180-a617-5cf808368d3c
+  author: joe
+  content: 'BRIEF NOTE (product, 2026-12-10): with the advisor''s leave of 18:34 MST the paragraph TEMP FILES (work in your own mktemp -d folder, see BUG-2932) was appended to the signed brief brief-TASK-4306-s2a.md. Nothing else changed. Signed sha256 879757579e80, now 115286d04404.'
+  created_at: 2026-12-11T01:40:20.365592917Z
+  modified_at: 2026-12-11T01:40:20.365592917Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
