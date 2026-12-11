@@ -25,6 +25,10 @@ spec = importlib.util.spec_from_file_location('ci_gates', ROOT / 'scripts/check-
 gates = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gates)
 WATCHED_OK = (0, (None, None), None)  # run_watched: exit 0, no breach. trace:BUG-2768 | ai:claude
+# main() reads the committed budget, which names none of a fixture's tests or
+# binaries. trace:BUG-2940 | ai:claude
+ANY_LIB_ENTRY = patch.object(shards, 'unknown_lib_entries', lambda *_: [])
+ANY_BINARY = patch.object(shards, 'unknown_budget_binaries', lambda *_: [])
 
 
 def target(name, kind='test'):
@@ -137,6 +141,7 @@ class ShardsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             shards.lib_halves(['only::one'])
 
+    @ANY_LIB_ENTRY
     def test_lib_lane_runs_its_half_as_filters(self):
         names = ['a::one', 'b::two', 'b::three']
         with patch.object(shards, 'lib_test_names', return_value=names), \
@@ -156,6 +161,39 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(command[command.index('--') + 1:], list(shards.lib_halves(names)[1]))
         self.assertEqual(command[command.index('--') - 2:command.index('--')], ['--cargo-profile', 'agent'])
         self.assertEqual(keep.call_args.args[1:], ('lib-1', 0))
+
+    # trace:BUG-2940 | ai:claude
+    def test_unknown_lib_budget_entry_fails_the_lane_after_its_tests(self):
+        names = ['a::one', 'b::two']
+        entries = {'aida-cli-lib a::one': 20, 'aida-cli-lib a::gone': 20,
+                   'aida-cli-lib::path_isolation x': 20, 'aida-core a::gone': 20}
+        self.assertEqual(shards.unknown_lib_entries(entries, names), ['aida-cli-lib a::gone'])
+        self.assertEqual(shards.unknown_lib_entries({}, names), [])
+        # None of the committed lib entries is in `names`, so main reports them.
+        with patch.object(shards, 'lib_test_names', return_value=names), \
+                patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call, \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err:
+            status = shards.main(['--shard', 'lib-0'])
+        self.assertEqual((status, call.call_count), (1, 1))
+        self.assertTrue(err.getvalue().startswith('::error::scripts/test-time-budget.toml names tests'))
+
+    # trace:BUG-2940 | ai:claude
+    def test_budget_entries_name_existing_binaries(self):
+        packages = [dict(name='aida-cli', targets=[target('aida', 'bin'), target('one')]),
+                    dict(name='aida-core', targets=[target('aida_core', 'lib')])]
+        known = ['aida-core db::t', 'aida-cli::one t', 'aida-cli::bin/aida t', 'doctests:gone']
+        unknown = ['aida-cli t', 'aida-cli::two t', 'gone t']
+        self.assertEqual(shards.unknown_budget_binaries(known + unknown, packages), unknown)
+        metadata = json.loads(subprocess.check_output(
+            ['cargo', 'metadata', '--no-deps', '--format-version', '1'], cwd=ROOT))
+        committed = tomllib.loads((ROOT / 'scripts/test-time-budget.toml').read_text())['budget']
+        self.assertEqual(shards.unknown_budget_binaries(committed, metadata['packages']), [])
+        with patch.object(shards, 'unknown_budget_binaries', return_value=['gone t']), \
+                patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call, \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err:
+            status = shards.main(['--shard', 'rest'])
+        self.assertEqual((status, call.call_count), (1, 0))
+        self.assertTrue(err.getvalue().startswith('::error::scripts/test-time-budget.toml names test binaries'))
 
     # trace:BUG-2859 | ai:codex
     def assert_union_refusal(self, shard, problems, diagnostic):
@@ -264,6 +302,7 @@ class ShardsTest(unittest.TestCase):
         # Only an armed watch moves the lane out of the terminal's process group.
         self.assertEqual((watch.armed, quiet.armed), (True, False))
 
+    @ANY_LIB_ENTRY
     def test_breach_kills_the_lane_and_main_fails_with_the_cause(self):
         watch = shards.ResourceWatch('rest', {'AIDA_CI_TEST_DEADLINE_SECS': '1'})
         with patch('sys.stderr', new_callable=io.StringIO) as err:
@@ -281,6 +320,7 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(shards.run_watched(['true'], ROOT, clean, period=0.2), (0, (None, None), None))
 
     # trace:BUG-2871 | ai:claude
+    @ANY_BINARY
     def test_ordinary_failure_with_a_vm_wide_oom_keeps_full_continuation(self):
         watcher, real_run, ran = sys.modules[shards.run_watched.__module__], shards.run_watched, []
         with tempfile.TemporaryDirectory() as directory:
@@ -380,6 +420,7 @@ class ShardsTest(unittest.TestCase):
                    '     Summary [   1.0s] 7 tests run: 4 passed, 1 failed, 1 exec failed, 1 timed out, 0 skipped']
             self.assertEqual(shards.totals(log), dict(passed=104, failed=3, ignored=0), header)
 
+    @ANY_LIB_ENTRY
     def test_totals_count_only_ignored_tests_in_a_filtered_lib_lane(self):
         # lib-0 under nextest: the other half's 5260 tests are skipped too.
         log = ['+ cargo test -p aida-cli-lib --lib -- --list --format terse',
@@ -472,6 +513,7 @@ class ShardsTest(unittest.TestCase):
                 self.assertLessEqual(budget, test_kill)
 
     # trace:TASK-4308 | ai:codex
+    @ANY_BINARY
     def test_missing_nextest_falls_back_locally_and_fails_in_ci(self):
         packages = [dict(name='aida-cli', targets=[target('one'), target('two')]),
                     dict(name='aida-cli-lib', targets=[dict(target('lib', 'lib'), doctest=True)])]

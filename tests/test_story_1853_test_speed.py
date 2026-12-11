@@ -151,7 +151,7 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(v, [])
         self.assertEqual(sum(n.startswith("runner stall") for n in notes), 3)
         # Over budget at different times: each is a regression, not a stall.
-        v, _ = tt.check([row("x a", 0, 12.0), row("x b", 30, 12.0)], b)
+        v, _ = tt.check([row("x a", 0, 12.0), row("x b", 30, 12.0), row("x c", 50, 1.0)], b)
         self.assertEqual(len(v), 2)
         # A log row has no timestamp and never clusters.
         v, _ = tt.check([tt.Binary("doctests:x", 1, 0, 0, 12.0), tt.Binary("doctests:y", 1, 0, 0, 12.0)], b)
@@ -198,13 +198,35 @@ class BudgetTest(unittest.TestCase):
                 self.assertIsNone(tt.span(a))
                 self.assertEqual(len(tt.check([a, b], budget)[0]), 2)
 
-    def test_note_only_for_a_budgeted_test_whose_binary_ran(self):
+    # trace:BUG-2940 | ai:claude
+    def test_entry_without_a_test_in_a_binary_that_ran_fails(self):
         b = tt.Budget(10, {"bin-a gone": 20, "bin-b other_lane": 20, "aida-cli-lib other::half": 20})
         # The lib binary runs split across two lanes: its other half is silent.
-        v, notes = tt.check([tt.Binary("bin-a kept", 1, 0, 0, 1.0),
-                             tt.Binary("aida-cli-lib this::half", 1, 0, 0, 1.0)], b)
-        self.assertEqual(v, [])
-        self.assertEqual(notes, ["bin-a gone: budgeted but did not run in this log"])
+        rows = [tt.Binary("bin-a kept", 1, 0, 0, 1.0), tt.Binary("aida-cli-lib this::half", 1, 0, 0, 1.0)]
+        v, notes = tt.check(rows, b)
+        self.assertEqual((len(v), notes), (1, []))
+        self.assertTrue(v[0].startswith("bin-a gone: budgeted but did not run in this log."), v)
+        for text in ("Correct the name", "remove the entry", "or the test is ignored"):
+            self.assertIn(text, v[0])
+        # An untouched-test tolerance does not soften it; a failed row anywhere does.
+        self.assertEqual(tt.check(rows, b, touched=set()), (v, []))
+        self.assertEqual(tt.check(rows + [tt.Binary("bin-c broken", 0, 1, 0, 1.0)], b), ([], v))
+
+    # trace:BUG-2940 | ai:claude
+    def test_overrun_names_the_same_tests_entry_under_another_binary(self):
+        rows = [tt.Binary("guards m::slow", 1, 0, 0, 12.0)]
+        hint = "The same test has a limit of 60 s as lib m::slow; give this binary its own entry."
+        b = tt.Budget(10, {"lib m::slow": 60, "lib other::slow": 70})
+        v, notes = tt.check(rows, b)
+        self.assertEqual((len(v), notes), (1, []))
+        self.assertTrue(v[0].endswith(hint), v)
+        v, notes = tt.check(rows, b, touched=set())
+        self.assertEqual((v, len(notes)), ([], 1))
+        self.assertTrue(notes[0].startswith("untouched test over its limit") and notes[0].endswith(hint), notes)
+        self.assertNotIn("same test", tt.check(rows, tt.Budget(10, {"lib other::slow": 70}))[0][0])
+        # Keys without a test name (doctests, cargo test logs) never match each other.
+        rows = [tt.Binary("doctests:a", 1, 0, 0, 12.0)]
+        self.assertNotIn("same test", tt.check(rows, tt.Budget(10, {"doctests:b": 60}))[0][0])
 
     def test_main_exit_codes_and_outputs(self):
         with tempfile.TemporaryDirectory() as d:
