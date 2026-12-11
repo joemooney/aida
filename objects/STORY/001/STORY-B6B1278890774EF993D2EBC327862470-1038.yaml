@@ -5,26 +5,26 @@ title: The spec store can live on a private remote while the code stays on GitHu
 description: |
   Joe's decision (2026-12-11 00:16 MST): the spec store leaves the public GitHub repository. GitHub is there only for CI. The direction may change later, so it must be a setting that can be turned back, not a one-way move.
 
-  Today the branch `aida-store` lives on `origin` (GitHub) and is pushed on to GitLab as a mirror. It holds every spec, comment, ruling and the mailbox, all public. The code can stay on GitHub while the store has another home.
+  Today the branch `aida-store` lives on GitHub and is pushed on to GitLab as a mirror. It holds every spec, comment, ruling and the mailbox, all public. The code can stay on GitHub while the store has another home.
 
-  What depends on the store being on GitHub (found on main 2bb3ab03ee8, to be completed in the sketch): two CI gates that fetch `origin aida-store` (the check that the IDs in commits exist, and the check that a change of commands is documented), the manual check that reads it when it is there, the report of trace coverage, the lane host and every seat clone, whose store remote is origin, the fan-out to the mirror (`[store.sync] mirror_remotes`), and whatever counts drift between the two.
+  Acceptance (AC1 to AC4, AC7 and AC8 as replaced by the advisor's review of 2026-12-11; the findings behind them are in that comment):
+  AC1. The store's one home is declared by URL through the existing [store.hubs]. Without a declaration everything works as today. Every store read and write goes through ONE function that resolves the home; a CI check refuses a new literal "origin" in store code. A clone without a remote that reaches the home stops with a clear message. If the home does not answer, editing specs continues locally and is marked as not shared; claims, number blocks, verdicts and anything a gate reads are refused. Never another remote instead. The declaration is read from the shared main, never from a working tree or a PR branch.
+  AC2. Two guards. (a) The server refuses: a GitHub ruleset on refs/heads/aida-store blocks updates and re-creation for everybody. (b) In `aida`: the store is pushed only to the declared home and to mirrors declared as private; a remote that is not declared counts as public. The pre-push hook refuses a store ref to any other URL.
+  AC3. CI reads a small index with only ID, status and the documentation mark, written by the same step that shares the store, with the store commit and its time. A missing or old index fails the gate with the reason "index old". `aida` itself never reads the index.
+  AC4. Fence first, then switch: new binary and proven access everywhere, lanes and trains ended, crons off; the ruleset goes on; both refs are compared and made equal; the declaration lands and each clone pulls it; one claim, number, comment, mail and release are tested on each host. The way back is the same with the fence on the other side. Both directions are rehearsed on a throw-away project with two clones, one with an old binary; the rehearsal passes only if the old binary is refused and no claim is held twice.
+  AC5. Only after Joe's explicit word is the branch deleted on GitHub. Copies made by others cannot be recalled; GitHub serves old commits for some time to whoever knows the number, and only a request to its support removes them.
+  AC6. A list of what else shows internal content on GitHub: pull request texts and comments, commit messages, docs/plans, the changelog. Joe decides on each; nothing there changes under this spec.
+  AC7. Before the switch there is an automatic daily private backup of the store off the GitLab machine, and one restore has been tested.
+  AC8. The clone that pushes only to GitLab and the home cron are part of the list of writers; the reconcile job ends with the switch.
 
-  Acceptance:
-  AC1. A project setting names the remote that holds the store; without it everything works as today (origin). Pull, push, number allocation, claims, mailbox, doctor and seat clones follow it. A missing or unreachable store remote is refused with a clear message; nothing falls back to another remote in silence.
-  AC2. The store and the mailbox are never pushed to a remote the project has marked as public. This is enforced where the push happens, for every command, hook and mirror.
-  AC3. The CI gates keep their strictness without the store on GitHub. The sketch chooses between (a) a small index with only spec ID, status and the documentation mark, no titles or texts, published for CI, and (b) CI reading the private store with a read-only token. A gate without its data fails; it does not skip.
-  AC4. The switch is a documented sequence for a running fleet: stop writers, compare both stores, switch every clone, start again, with a check at the end that no clone still writes to the old place. The way back is the same sequence and is tested on a throw-away project first.
-  AC5. Only after Joe's explicit word is the branch deleted on GitHub. The text says openly that copies already made by others cannot be recalled.
-  AC6. A list of what else shows internal content on GitHub after the switch: pull request texts and comments, commit messages, docs/plans, the changelog. Joe decides on each; nothing there changes under this spec.
-
-  Earlier work to read first: EPIC-44 (GitLab as the main hub), BUG-714 and STORY-760 (drift between two hubs), SPIKE-79.
-  Slices: (1) AC6 and the full list of dependants, as a document; (2) the setting, with today's value as default; (3) the CI gates; (4) the push guard; (5) the switch, with Joe. Sketch and advisor signature before any code: an error here splits the store.
+  Earlier work to read first: EPIC-44, BUG-714, STORY-760, SPIKE-79.
+  Slices: (1) the document: all dependants, every literal "origin" sorted into store, code or forge, and AC6; (2a) the resolving function, no change of behaviour; (2b) the declaration; (3) the index, beside today's gates until both agree for a week; (4) push guard and hook; (5) rehearsal; (6) the switch, with Joe; (7) deletion, on Joe's word. Only slice 1 may start. Slices 2b, 4 and the server fence need a clean review; gate/ files are merged by Joe.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:17:26.311014737Z
-modified_at: 2026-12-11T07:19:39.523171478Z
+modified_at: 2026-12-11T07:21:35.607577703Z
 req_type: Story
 tags:
 - operator-decision
@@ -85,6 +85,47 @@ history:
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a263fa-9277-70d1-97e4-78e62b15ff2b
+  author: joe
+  timestamp: 2026-12-11T07:21:35.607576921Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Joe's decision (2026-12-11 00:16 MST): the spec store leaves the public GitHub repository. GitHub is there only for CI. The direction may change later, so it must be a setting that can be turned back, not a one-way move.
+
+      Today the branch `aida-store` lives on `origin` (GitHub) and is pushed on to GitLab as a mirror. It holds every spec, comment, ruling and the mailbox, all public. The code can stay on GitHub while the store has another home.
+
+      What depends on the store being on GitHub (found on main 2bb3ab03ee8, to be completed in the sketch): two CI gates that fetch `origin aida-store` (the check that the IDs in commits exist, and the check that a change of commands is documented), the manual check that reads it when it is there, the report of trace coverage, the lane host and every seat clone, whose store remote is origin, the fan-out to the mirror (`[store.sync] mirror_remotes`), and whatever counts drift between the two.
+
+      Acceptance:
+      AC1. A project setting names the remote that holds the store; without it everything works as today (origin). Pull, push, number allocation, claims, mailbox, doctor and seat clones follow it. A missing or unreachable store remote is refused with a clear message; nothing falls back to another remote in silence.
+      AC2. The store and the mailbox are never pushed to a remote the project has marked as public. This is enforced where the push happens, for every command, hook and mirror.
+      AC3. The CI gates keep their strictness without the store on GitHub. The sketch chooses between (a) a small index with only spec ID, status and the documentation mark, no titles or texts, published for CI, and (b) CI reading the private store with a read-only token. A gate without its data fails; it does not skip.
+      AC4. The switch is a documented sequence for a running fleet: stop writers, compare both stores, switch every clone, start again, with a check at the end that no clone still writes to the old place. The way back is the same sequence and is tested on a throw-away project first.
+      AC5. Only after Joe's explicit word is the branch deleted on GitHub. The text says openly that copies already made by others cannot be recalled.
+      AC6. A list of what else shows internal content on GitHub after the switch: pull request texts and comments, commit messages, docs/plans, the changelog. Joe decides on each; nothing there changes under this spec.
+
+      Earlier work to read first: EPIC-44 (GitLab as the main hub), BUG-714 and STORY-760 (drift between two hubs), SPIKE-79.
+      Slices: (1) AC6 and the full list of dependants, as a document; (2) the setting, with today's value as default; (3) the CI gates; (4) the push guard; (5) the switch, with Joe. Sketch and advisor signature before any code: an error here splits the store.
+    new_value: |
+      Joe's decision (2026-12-11 00:16 MST): the spec store leaves the public GitHub repository. GitHub is there only for CI. The direction may change later, so it must be a setting that can be turned back, not a one-way move.
+
+      Today the branch `aida-store` lives on GitHub and is pushed on to GitLab as a mirror. It holds every spec, comment, ruling and the mailbox, all public. The code can stay on GitHub while the store has another home.
+
+      Acceptance (AC1 to AC4, AC7 and AC8 as replaced by the advisor's review of 2026-12-11; the findings behind them are in that comment):
+      AC1. The store's one home is declared by URL through the existing [store.hubs]. Without a declaration everything works as today. Every store read and write goes through ONE function that resolves the home; a CI check refuses a new literal "origin" in store code. A clone without a remote that reaches the home stops with a clear message. If the home does not answer, editing specs continues locally and is marked as not shared; claims, number blocks, verdicts and anything a gate reads are refused. Never another remote instead. The declaration is read from the shared main, never from a working tree or a PR branch.
+      AC2. Two guards. (a) The server refuses: a GitHub ruleset on refs/heads/aida-store blocks updates and re-creation for everybody. (b) In `aida`: the store is pushed only to the declared home and to mirrors declared as private; a remote that is not declared counts as public. The pre-push hook refuses a store ref to any other URL.
+      AC3. CI reads a small index with only ID, status and the documentation mark, written by the same step that shares the store, with the store commit and its time. A missing or old index fails the gate with the reason "index old". `aida` itself never reads the index.
+      AC4. Fence first, then switch: new binary and proven access everywhere, lanes and trains ended, crons off; the ruleset goes on; both refs are compared and made equal; the declaration lands and each clone pulls it; one claim, number, comment, mail and release are tested on each host. The way back is the same with the fence on the other side. Both directions are rehearsed on a throw-away project with two clones, one with an old binary; the rehearsal passes only if the old binary is refused and no claim is held twice.
+      AC5. Only after Joe's explicit word is the branch deleted on GitHub. Copies made by others cannot be recalled; GitHub serves old commits for some time to whoever knows the number, and only a request to its support removes them.
+      AC6. A list of what else shows internal content on GitHub: pull request texts and comments, commit messages, docs/plans, the changelog. Joe decides on each; nothing there changes under this spec.
+      AC7. Before the switch there is an automatic daily private backup of the store off the GitLab machine, and one restore has been tested.
+      AC8. The clone that pushes only to GitLab and the home cron are part of the list of writers; the reconcile job ends with the switch.
+
+      Earlier work to read first: EPIC-44, BUG-714, STORY-760, SPIKE-79.
+      Slices: (1) the document: all dependants, every literal "origin" sorted into store, code or forge, and AC6; (2a) the resolving function, no change of behaviour; (2b) the declaration; (3) the index, beside today's gates until both agree for a week; (4) push guard and hook; (5) rehearsal; (6) the switch, with Joe; (7) deletion, on Joe's word. Only slice 1 may start. Slices 2b, 4 and the server fence need a clean review; gate/ files are merged by Joe.
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
