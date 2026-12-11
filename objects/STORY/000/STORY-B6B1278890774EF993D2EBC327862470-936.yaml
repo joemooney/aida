@@ -19,19 +19,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-09T08:25:00.789994295Z
+modified_at: 2026-12-11T01:37:16.834779706Z
 req_type: Story
 tags:
 - area:review-workbench
 - deferred-comment:finding-hash:3b6b0ec4
+- deferred-comment:finding-hash:3ec38b56
 - deferred-comment:finding-hash:48dd2901
 - deferred-comment:finding-hash:56806057
+- deferred-comment:finding-hash:59c5b702
 - deferred-comment:finding-hash:6db7ba1e
 - deferred-comment:finding-hash:70283007
 - deferred-comment:finding-hash:726a0ece
 - deferred-comment:finding-hash:80c55a8a
 - deferred-comment:finding-hash:916607c1
 - deferred-comment:finding-hash:9a0527f4
+- deferred-comment:finding-hash:d38b555f
 - deferred-comment:finding-hash:e91cdf2d
 - deferred-comment:finding-hash:fd027932
 comments:
@@ -415,6 +418,42 @@ comments:
   modified_at: 2026-12-09T08:25:00.789994295Z
   session_id: 01a25980-eb74-7a63-9dc9-bc461676cc89
   harness_version: 2.1.340 (Claude Code)
+- id: 01a262bf-56af-7622-905f-cf8d5a2a64cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d38b555f
+
+    from-review:PR-5704
+    Reviewed sha: c1224a032bda59edff98ca73b4591cff79ae86fe
+
+    aida-cli-lib/src/review_ui.rs:2938 and :2999: apply_fix and the acknowledged branch of undo_fix clear dismiss_reason but not the new f.rebuttal, unlike reopen (:3233). Scenario: sign off a waiver with a matching rebuttal, then POST /api/undo: the finding is pending again but the serialized state still carries the old rebuttal. The exported SARIF is not affected, because the suppression is removed for pending/applied findings and any later dismiss or waiver overwrites the field. Clear f.rebuttal in both places before the C2 page renders it.
+  created_at: 2026-12-11T01:37:16.463967115Z
+  modified_at: 2026-12-11T01:37:16.463967115Z
+  session_id: 01a262bd72f6
+- id: 01a262bf-5776-7291-b3f8-d1f11ee47e2d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ec38b56
+
+    from-review:PR-5704
+    Reviewed sha: c1224a032bda59edff98ca73b4591cff79ae86fe
+
+    aida-cli-lib/src/review_ui.rs:4321 extract_sarif_rebuttal: verdict and summary from a loaded SARIF are normalised, but recorded_at is kept as any string, with no control-character stripping, length cap or timestamp check, and is written back by export_sarif_json (:2648). Limited to values already in the loaded report. Validate it as RFC 3339 or pass it through the same sanitiser.
+  created_at: 2026-12-11T01:37:16.662921159Z
+  modified_at: 2026-12-11T01:37:16.662921159Z
+  session_id: 01a262bd72f6
+- id: 01a262bf-5822-70e3-9b17-e60c9f98dab6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59c5b702
+
+    from-review:PR-5704
+    Reviewed sha: c1224a032bda59edff98ca73b4591cff79ae86fe
+
+    aida-cli-lib/src/review_ui.rs:8888: the new test covers dismiss, rationale mismatch, reload, reopen and the generation bump, but not the new rebuttal binding in acknowledge_in_code (:3151-3158) nor the restoration of f.rebuttal when the dismiss auto-save fails (:3217). Removing either line leaves the test passing. Add both cases in slice C1b. This is report metadata, not gate or containment code.
+  created_at: 2026-12-11T01:37:16.834774861Z
+  modified_at: 2026-12-11T01:37:16.834774861Z
+  session_id: 01a262bd72f6
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
