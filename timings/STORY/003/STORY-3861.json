@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3861",
+  "publishes": [
+    {
+      "at": "2026-12-11T19:07:14.086047486Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T17:11:56.390923834Z",
+      "spec": "STORY-3861",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5791,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "548b7668b14a89ff50aa7ba1069ae7cba37f4927"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:12:07.643284107Z",
+      "spec": "STORY-3861",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES: one blocking finding (p1), six non-blocking follow-ups. Round 1, head 548b7668b14, compared with main a11e8fb7dba; landed tree diff read in full.\nBlocking: the new --profile flag is missing from the CLI help golden snapshot, so help_surface_matches_golden_snapshot, which is in the CI ratchet set, fails at this head. Established from source; not run locally, and CI's ratchet step was still in progress at review time.\nAcceptance, as narrowed by the binding product scope comment of 2026-12-10 18:25 and the advisor rulings:\nAC1 (presets and levers): verified by review_engine.rs review_profile, resolve_review_profile, and the per-profile rows of story3861_profiles_precedence_unknown_refusal_and_trusted_base. lockfile_check, contract_pairing and challenger_severity_first are not applicable because the product scope excludes them.\nAC2 (trusted base only, precedence CLI > base switch > profile > built-in): verified by source (rules_cfg comes from trusted.rules or committed_review_rules at the merge base) and by the test's precedence and worktree-ignored cases. Selection of a committed base profile and the Challenger wiring are correct in source but untested (follow-up).\nAC3 (provenance): verified by source and by the JSON assertion in the test; run_provenance is also copied to SARIF by attach_run_provenance_sarif_telemetry. The meaning of profile.effort is a follow-up.\nAC4 (balanced unchanged, tests): verified by source and by the balanced row 8/on/4/off/None; an unknown name is refused before the runner starts.\nScope point 7: the changed profile numbers are disclosed as the scope allows, the 8-case comparison is accepted by the advisor ruling, and the F1, precision and percentage figures in the main table recompute correctly from the counts given. The benchmark runs themselves were not reproduced.\nAll vendors and the custom runner accept medium and xhigh. No authority, sandbox or seat path is loosened and no existing test is weakened. The diff is 296 changed lines, under the 300 cap; regenerating the snapshot will add a few generated lines.\nCI pending at review time.",
+        "recovery_hint": "address the review findings, move STORY-3861 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:33:40.617931163Z",
+      "spec": "STORY-3861",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5791,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6efb2bbbe129bb38ee361b4f355295d69db99630"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:33:53.246771912Z",
+      "spec": "STORY-3861",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 at 6efb2bbbe129. Request changes. The round 1 blocker is fixed in source: the help snapshot now has --profile in both the help text and the JSON catalog, matching the flag definition, with no other change. New blocker (p1): the PR body claims source validation, a default_effort field, docs and tests that are not at this head or on the pushed branch, while the title and first commit still complete STORY-3861. Items 1-4 of the advisor's round 2 ruling are not done; most likely a commit was not pushed. The other five findings are outside the blocking classes and repeat round 1 points that remain open. Acceptance: presets PASS (8/4/off batching with effort medium/none/xhigh, a change of numbers that scope point 7 allows and the PR explains); trusted-base read PASS; precedence PASS in source; balanced equals today's defaults PASS; unknown-name refusal PARTIAL; run record PARTIAL (effort field is nominal); tests PARTIAL; measurement text PASS (bytes, not tokens, and the meaning of balanced are now stated). I did not reproduce the measurements. Spec status is approved, not done, so no status reset is needed. Stale base: the head is 1 commit behind main f3b50edcef0, which also changed cli_help_snapshot.txt; the landed tree merges cleanly and no finding depends on that commit. CI pending at review time: fast gates and fast compile were still running, with no failed job. No local builds or tests were run.",
+        "recovery_hint": "address the review findings, move STORY-3861 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:49:09.027498001Z",
+      "spec": "STORY-3861",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cf641098fef9790630e4674989bf704fd351ba1f"
+      }
+    },
+    {
+      "ts": "2026-12-11T19:05:14.560535078Z",
+      "spec": "STORY-3861",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5791
+      }
+    },
+    {
+      "ts": "2026-12-11T19:07:13.747728171Z",
+      "spec": "STORY-3861",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2ad97e99708ed25be497c3412a9ef31cda925b97",
+        "pr": 5791,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
