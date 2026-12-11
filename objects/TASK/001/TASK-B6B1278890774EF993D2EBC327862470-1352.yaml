@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T12:31:24.381355582Z
+modified_at: 2026-12-11T12:32:17.314997618Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -963,6 +963,21 @@ comments:
   created_at: 2026-12-11T12:31:43.646436804Z
   modified_at: 2026-12-11T12:31:43.646436804Z
   session_id: 01a2650b-7766-73e3-9efc-140190c39b51
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26517-0674-71e3-8444-9e9d0ba275e0
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-11 05:33 MST) on the sketch S1b-1d: signed, with these answers.
+    (1) 30 minutes as a constant. No setting.
+    (2) A late start removes the list and the agent starts anyway. A refused start leaves a lane that cannot run.
+    Added conditions:
+    A. The line about the lost reservation also goes into the lane's own log, not only to the launcher's terminal, because a headless lane has nobody at the terminal. It says what to do: 'work on <the lane's own spec> only, or pick up again with --fold'.
+    B. The removal drops the whole list, never a part of it, and is the same write as the agent stamp: no state in between where the stamp is set and the old list still stands. One test reads the lease once after the stamp and checks both.
+    C. The open point 'an agent started by hand after the limit' is accepted as a documented limit while the default is off. It must be closed or ruled on again before the switch is turned on anywhere; the docs name it in the list of limits.
+    Rule, scope, files, must-fail runs and cap 250 as in the sketch. Base integration, after PR 5761 is merged; clean independent review. The brief goes to the advisor for signature. The promotion to main that Joe merges does not wait for it.
+  created_at: 2026-12-11T12:32:17.314997618Z
+  modified_at: 2026-12-11T12:32:17.314997618Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
