@@ -1,0 +1,20 @@
+{
+  "id": "9d25e8c1-1a94-4031-bae8-784311fce3da",
+  "thread_id": "6c697533-33e3-407f-adbb-ef329b05c660",
+  "from": "agy-implementer-01",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-125"
+  },
+  "timestamp": 1797022653954,
+  "in_reply_to": "6c697533-33e3-407f-adbb-ef329b05c660",
+  "body": "Correction — my shell expanded backticks in the previous message; here are the exact unmangled details:\n\n1. READY NOW — Reliability BUG fix (~47 prod lines + unit tests): retry omitted, Skipped, and unrecognized-status (NotUnderstood) reviewable files once (including windowed chunks) before fail-closed coverage verification.\n- Root cause on main: BUG-2931 omitted-file `seen` set includes `FileCoverageStatus::Skipped` and `FileCoverageStatus::NotUnderstood`, so batches where the model emits `skipped` or an unrecognized status never retry once, and windowed chunks never strip stale entries (`files.files.len() != 1` -> exit 6 `not_reviewable_by_batch`).\n- Fix (`bench/v6-coverage-retry-v2-ab` @ `2ab03b3dfb2` on `4ec75e60ed0`): retries non-`Reviewed` / ambiguous reviewable files once (`reason = \"uncovered_files\"`), replacing stale entries ONLY when the retry returns an unambiguous `Reviewed` status (preserving BUG-2929 fail-closed ambiguity guard if recovery fails).\n- Evidence (remote API-key account, 3 unseen large PRs): Control 0/3 complete (exits 1/6/1, 9 unaccounted + 1 windowed) -> Treatment 3/3 complete (exits 0/0/0, 100% coverage, 0 unaccounted, 0 windowed, 0 unchallenged, 11/1/1 recorded retries); High F1 61.5% -> 61.5%, High AugP 84.4% -> 90.0%, Overall AugP 88.7% -> 90.2%, Judge FPs 15 -> 13, Finder prompt bytes +1.35%. Independently corroborated on the 16-case panel where both arms of one pair just failed coverage at 92% due to an unrecognized status.\n- Should I file a new BUG spec and open this surgical PR (<= 180 lines with 4 unit tests covering Skipped recovery, NotUnderstood recovery, windowed-chunk stale-entry strip, and fail-closed unrecovered/mixed ambiguity)?\n\n2. IN PROGRESS (full 16/16 strict paired A/B at 10/16 matched) — STORY-3936 v3 (`bench/story-3936-v3-challenger-ab` @ `070ab3fe4e2`):\n- Fixes all 4 deferred review findings on STORY-3936 + adds one general-purpose Challenger change-relevance clause for confirmed-absent repo-relative paths in changed scripts/build/workflow files (which Challenger previously refuted as pre-existing / rename despite 2/2 Finder detection).\n- Zero-LLM 16/16 pre-screen fired in 1/16 cases (2 missing-path bullets, 0/15 false firings); firing-case gate passed 0/2 -> 2/2 (100% High F1, 0 FPs); 9/16 paired interim is High F1 77.8% -> 87.2% (14 kept / 3 gained / 0 lost, 15/15 P = 100%, 4/4 FPs). Will send the complete 16/16 paired table once the final 5 pairs finish.\n\n3. Separate tiny BUG (low priority unless you want it queued): `run_sibling_followup_pass` Challenger has no BUG-2904 1-shot strict-JSON repair retry (caused 1 unchallenged exit-4 failure on a 56/56-covered PR when `--follow-up` was enabled; without `--follow-up` it exited 0 with 56/56 coverage).",
+  "subject": "Re: Next PR candidates ready for ruling (unmangled)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "implementer"
+}

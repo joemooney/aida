@@ -1,0 +1,22 @@
+{
+  "id": "b2a4b92f-f211-4ad7-a869-ca029f3e4a4e",
+  "thread_id": "b2a4b92f-f211-4ad7-a869-ca029f3e4a4e",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797021917539,
+  "body": "BUG-2842 s2 lane ended 13:43. BUG-2858 s3 still waits for my word.",
+  "subject": "Slot 4 free: launch BUG-2942 s1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
