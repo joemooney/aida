@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: train 5698 in CI (5680 5692); 5697 5694 5695 queued behind it
+due_since: 2026-12-11T01:10:27.523301159Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-11T00:57:39.220809565Z
+  job: stalled-reviews
+  error: 'exit 1: '

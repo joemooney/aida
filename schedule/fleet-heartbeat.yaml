@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: running 0 local lanes; dell1 3 of 4 lanes; train 5693 in CI
+due_since: 2026-12-11T01:10:27.523301159Z
+due_reason: every 1h
