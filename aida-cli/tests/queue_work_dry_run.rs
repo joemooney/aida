@@ -1886,3 +1886,57 @@ fn task_3709_missing_integration_branch_refuses_before_setup() {
     assert!(!ok && text.contains(expected), "{text}");
     assert!(created.is_empty(), "{created}");
 }
+
+/// A real contained pickup into a linked worktree keeps the spec's own branch:
+/// it forks from origin when only origin has the base, else from the local one.
+// trace:TASK-3709 | ai:claude
+#[test]
+fn task_3709_contained_worktree_pickup_gets_its_spec_branch() {
+    for local_ahead in [false, true] {
+        let base = tempfile::tempdir().unwrap();
+        let (repo, home, spec) = init_codex_only_project(base.path());
+        let config = "[agents]\nenabled = [\"codex\"]\n[contained]\nseat_tree = \"worktree\"\n";
+        std::fs::write(repo.join(".aida/config.toml"), config).unwrap();
+        let origin = base.path().join("origin.git");
+        let origin = origin.to_str().unwrap();
+        git(&repo, &["init", "-q", "--bare", origin]);
+        git(&repo, &["remote", "add", "origin", origin]);
+        git(&repo, &["checkout", "-q", "-b", "integration"]);
+        git(&repo, &["commit", "-q", "--allow-empty", "-m", "ahead"]);
+        git(&repo, &["push", "-q", "origin", "main", "integration"]);
+        if local_ahead {
+            git(&repo, &["commit", "-q", "--allow-empty", "-m", "local"]);
+        }
+        let read = |dir: &Path, args: &[&str]| {
+            let mut cmd = test_git::git_command();
+            let out = cmd.current_dir(dir).args(args).output().unwrap();
+            String::from_utf8(out.stdout).unwrap().trim().to_string()
+        };
+        let tip = read(&repo, &["rev-parse", "HEAD"]);
+        git(&repo, &["checkout", "-q", "main"]);
+        if !local_ahead {
+            git(&repo, &["branch", "-q", "-D", "integration"]);
+        }
+        let mut pickup = aida(&repo, &home);
+        pickup.env("AIDA_TRACK", "integration");
+        pickup.args(["queue", "work", &spec, "--sandbox"]);
+        let out = pickup.args(["--no-launch", "--no-pull"]).output().unwrap();
+        let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+        assert!(out.status.success(), "{text}");
+        let [lease] = &list_session_files(&repo)[..] else {
+            panic!("expected one lease: {text}");
+        };
+        let lease = std::fs::read_to_string(repo.join(".aida/sessions").join(lease)).unwrap();
+        let lease: toml::Value = toml::from_str(&lease).unwrap();
+        let seat = Path::new(lease["worktree_path"].as_str().unwrap());
+        let branch = read(seat, &["branch", "--show-current"]);
+        assert!(branch.starts_with(&spec.to_lowercase()), "{branch}: {text}");
+        assert_eq!(lease["branch"].as_str(), Some(&*branch));
+        assert!(seat.join(".git").is_file(), "not a linked worktree: {text}");
+        assert_eq!(read(seat, &["rev-parse", "HEAD"]), tip, "{text}");
+        let local = read(&repo, &["branch", "--list", "integration"]);
+        assert_eq!(!local.is_empty(), local_ahead, "{local}");
+        assert_eq!(lease["parent_branch"].as_str(), Some("integration"));
+        assert_eq!(lease["parent_branch_sha"].as_str(), Some(&*tip));
+    }
+}
