@@ -4779,7 +4779,12 @@ pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<St
         .find_map(|f| f.summary.find("STUCK:").map(|i| &f.summary[i..]));
     // trace:TASK-HOME-2123 | ai:codex
     let growth = findings.iter().find(|f| f.id == "disk-headroom-growth");
-    let reason = match stuck.or(growth.map(|f| f.summary.as_str())) {
+    // Both details when both exist, STUCK first. trace:TASK-4375 | ai:claude
+    let detail = match (stuck, growth.map(|f| f.summary.as_str())) {
+        (Some(stuck), Some(growth)) => Some(format!("{stuck}; {growth}")),
+        (stuck, growth) => stuck.or(growth).map(str::to_owned),
+    };
+    let reason = match detail {
         Some(detail) => format!("{detail} — {tail}"),
         None => tail,
     };
