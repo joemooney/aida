@@ -1,0 +1,40 @@
+id: 01a263a5-7f47-7a61-8b87-21a7ff3fbf61
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-664
+agreed_id: BUG-2937
+title: aida ps calls a live lane on another host orphaned after 30 minutes, because session claims are never refreshed
+description: |
+  A session claim in the shared registry is written once and never refreshed. It counts as stale 30 minutes after the session started. Most lanes run longer, so since TASK-4323 `aida ps` shows a live lane on another host only for its first 30 minutes. After that the lane moves into the hidden count and its spec is listed as orphaned again, although work goes on.
+
+  Background: BUG-1765 chose not to refresh session claims and kept a claim past the limit only where its liveness can be probed, which is on the same host. BUG-2902 stopped the removal of such claims without proof. This spec is about what the user is told, and then about a sign of life across hosts.
+
+  Slice 1 (display only, no change to any liveness rule):
+  AC1. A claim of another host that is past the limit is described by what is known: "no sign of life for N min". It is not called dead.
+  AC2. A spec held by such a claim is not called orphaned in `aida ps`. Human, agent and JSON output show it as held elsewhere without a recent sign of life.
+  AC3. The number of such claims and how to list them stay visible without `--all`.
+  AC4. A test runs the command and checks the `remote_sessions` key in the JSON output, with a claim of another host past the limit and one within it.
+  AC5. docs/cli/06 gets a paragraph on sessions of other hosts: where the data comes from, how fresh it is, what the age means.
+
+  Slice 2 (needs a sketch and the advisor's signature before any code):
+  AC6. A decision is recorded on whether a running session refreshes its claim, what drives the refresh, how often the store is pushed for it, and what that costs with many lanes. Claims of ended sessions must still become reclaimable.
+
+  Not in scope: `aida integrate`, `aida human` and `aida awaiting` keep their own orphan list until a later decision.
+  Source: advisor ruling of 2026-12-10 23:08 MST on TASK-4323.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T05:48:40.135339831Z
+modified_at: 2026-12-11T05:48:40.135339831Z
+req_type: Bug
+tags:
+- coordination
+- ps
+filed_at:
+  code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 098baea610f
+  vendor: claude
+  session: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
