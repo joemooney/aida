@@ -1,0 +1,22 @@
+{
+  "id": "dd346d75-9f0d-4cd8-8b0a-e20b36b3fde9",
+  "thread_id": "dd346d75-9f0d-4cd8-8b0a-e20b36b3fde9",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796993884289,
+  "body": "#5759 is merged into integration (6d76e7a2cfd). BUG-2941 (brief c719ff594cbb, signed) may launch in slot 4 after BUG-2930.",
+  "subject": "BUG-2941 may launch",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:934f1093ff181f692320b5a30c88de688a8c82f04a9ebc05a6ca78d4db8aa28b",
+  "from_vendor": "claude"
+}

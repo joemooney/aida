@@ -1,0 +1,22 @@
+{
+  "id": "d9d7e220-5114-47cf-b6dc-f444e4bd678a",
+  "thread_id": "d9d7e220-5114-47cf-b6dc-f444e4bd678a",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796994587192,
+  "body": "#5765 @d718136093a67fcaccaa49155327729930d087ba, completes TASK-4295 BUG-2939 BUG-2940, Refs BUG-2842. I add ci:full myself.",
+  "subject": "pushed: #5765 promotion 154",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:934f1093ff181f692320b5a30c88de688a8c82f04a9ebc05a6ca78d4db8aa28b",
+  "from_vendor": "claude"
+}
