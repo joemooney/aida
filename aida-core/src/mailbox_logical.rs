@@ -2295,6 +2295,136 @@ fn read_source(
     }))
 }
 
+// ── Naming refused entries ──────────────────────────────────────────────────
+
+/// Why the reader refuses an entry with [`SourceErrorCode::OwnershipRefused`].
+// trace:BUG-2921 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refusal {
+    /// Owned by `uid`, while this process runs as `own`.
+    OtherOwner {
+        uid: u32,
+        own: u32,
+    },
+    WorldWritable,
+    NoAccess,
+}
+
+#[derive(Debug)]
+pub struct RefusedEntry {
+    pub root: PathBuf,
+    /// Relative to the source `root`.
+    pub path: PathBuf,
+    pub directory: bool,
+    pub refusal: Refusal,
+}
+
+/// What [`refused_entries`] found: at most three entries, how many `more`,
+/// and whether a limit cut the search short.
+#[derive(Debug, Default)]
+pub struct RefusedEntries {
+    pub first: Vec<RefusedEntry>,
+    pub more: usize,
+    pub stopped_early: bool,
+}
+
+/// The entries that made [`read_source`] refuse a source for owner or mode.
+/// Read-only, for display: it visits the same directories, no-follow, judges
+/// with the same [`owned_ok`], and stops at `limits` or after one second.
+// trace:BUG-2921 | ai:claude
+pub fn refused_entries(sources: &[SourceReport], limits: &ReadLimits) -> RefusedEntries {
+    let mut budget = Budget::new(limits);
+    budget.deadline = limits.deadline.min(Instant::now() + Duration::from_secs(1));
+    let mut found = RefusedEntries::default();
+    for source in sources {
+        let (root, mailbox) = match &source.kind {
+            SourceKind::Local(root) => (root, ".aida/mailbox"),
+            SourceKind::Canonical(root) => (root, "mailbox"),
+        };
+        if source.status == SourceStatus::Error(SourceErrorCode::OwnershipRefused) {
+            found.stopped_early |= found.search(root, mailbox, &mut budget).is_none();
+        }
+    }
+    found
+}
+
+impl RefusedEntries {
+    fn search(&mut self, root: &Path, mailbox: &str, budget: &mut Budget) -> Option<()> {
+        let mut path = PathBuf::new();
+        let mut next = self.open(None, root, &path, true);
+        let mut components = mailbox.split('/').chain([DELIVERIES_DIR, HANDOVER_DIR]);
+        while let Some(dir) = next {
+            if path.starts_with(mailbox) {
+                for name in budget.names(&dir).ok()? {
+                    if budget.expired() {
+                        return None;
+                    }
+                    if name.ends_with(b".json") && !name.starts_with(b".") {
+                        let file = path.join(OsStr::from_bytes(&name));
+                        self.open(Some(&dir), root, &file, false);
+                    }
+                }
+            }
+            next = components.next().and_then(|component| {
+                path.push(component);
+                self.open(Some(&dir), root, &path, true)
+            });
+        }
+        Some(())
+    }
+
+    /// Open `path` (the root itself without a `parent`) as the reader does,
+    /// or record why the reader refuses it.
+    fn open(
+        &mut self,
+        parent: Option<&PinnedDir>,
+        root: &Path,
+        path: &Path,
+        directory: bool,
+    ) -> Option<PinnedDir> {
+        let name = path.file_name().unwrap_or(root.as_os_str());
+        let flags = libc::O_RDONLY | if directory { libc::O_DIRECTORY } else { 0 };
+        // A directory without search permission opens, but no entry of it does.
+        let opened = openat(parent.map(|d| &d.fd), name, flags).and_then(|fd| {
+            if directory {
+                openat(Some(&fd), OsStr::new("."), flags)?;
+            }
+            Ok(PinnedDir { fd })
+        });
+        let (meta, refusal) = match opened {
+            Ok(entry) => {
+                let meta = entry.metadata().ok()?;
+                // The reader never judges the root's owner, and refuses a
+                // special or linked file as unsafe before it judges that.
+                let judged = directory || (meta.is_file() && meta.nlink() == 1);
+                if parent.is_none() || !judged || owned_ok(&meta) {
+                    return Some(entry);
+                }
+                (meta, Refusal::WorldWritable)
+            }
+            // It cannot be opened, so only its path can tell the owner.
+            Err(e) if errno_code(&e) == SourceErrorCode::OwnershipRefused => {
+                let meta = std::fs::symlink_metadata(root.join(path)).ok();
+                (meta.filter(|m| !m.is_symlink())?, Refusal::NoAccess)
+            }
+            Err(_) => return None,
+        };
+        if self.first.len() == 3 {
+            self.more += 1;
+            return None;
+        }
+        let (uid, own) = (meta.uid(), unsafe { libc::geteuid() });
+        let other = (uid != own).then_some(Refusal::OtherOwner { uid, own });
+        self.first.push(RefusedEntry {
+            root: root.to_path_buf(),
+            path: path.to_path_buf(),
+            directory,
+            refusal: other.unwrap_or(refusal),
+        });
+        None
+    }
+}
+
 // ── Delivery ownership (slice D1) ───────────────────────────────────────────
 
 /// How a message with a delivery sidecar relates to this audience.
