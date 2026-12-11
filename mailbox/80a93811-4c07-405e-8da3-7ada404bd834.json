@@ -1,0 +1,22 @@
+{
+  "id": "80a93811-4c07-405e-8da3-7ada404bd834",
+  "thread_id": "80a93811-4c07-405e-8da3-7ada404bd834",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797028012265,
+  "body": "STORY-...-1047 in reviewer queue; ci:full added 15:25:57 once.",
+  "subject": "#5815 (160): review queued, full run 48888909219",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
