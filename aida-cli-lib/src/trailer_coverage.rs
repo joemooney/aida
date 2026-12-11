@@ -217,6 +217,66 @@ pub(crate) fn lease_scopes_for_branch(project_root: &std::path::Path, branch: &s
         .collect()
 }
 
+/// The warning for a PR on `branch` whose `title` names a spec the branch does
+/// not cover; `None` when covered, unresolved or the coverage is unknown.
+// trace:BUG-2826 | ai:claude
+pub(crate) fn title_coverage_warning(
+    root: &std::path::Path,
+    branch: &str,
+    title: &str,
+) -> Option<String> {
+    let store = crate::load_store_for_lookup(root)?;
+    let coverage = crate::gate::trailer_coverage::pr_trailer_coverage(root, &store, branch, None)?;
+    let push = |v: &mut Vec<String>, f: String| {
+        if !v.contains(&f) {
+            v.push(f)
+        }
+    };
+    let mut named = Vec::new();
+    for id in crate::pr_ship::extract_authorship_spec_ids_from_subject(title) {
+        if let Some(r) = coverage.uncovered(&store, &id) {
+            push(&mut named, r.friendly_id());
+        }
+    }
+    if named.is_empty() {
+        return None;
+    }
+    let leases = lease_scopes_for_branch(root, branch);
+    let mut claimed = Vec::new();
+    let texts = std::iter::once(branch).chain(leases.iter().map(String::as_str));
+    for id in texts.flat_map(crate::pr_ship::extract_spec_ids_from_text) {
+        let req = store.get_requirement_unambiguous(&id).ok().flatten();
+        push(&mut claimed, req.map_or(id, |r| r.friendly_id()));
+    }
+    let named = named.join(", ");
+    Some(format!(
+        "warning: the PR title names {named}, which branch `{branch}` does not cover \
+         (it claims {}). An approval for {named} cannot be recorded on this PR. To review \
+         {named}, publish the same commit on a branch whose name contains {named}.",
+        claimed.join(", ")
+    ))
+}
+
+/// Prints [`title_coverage_warning`] to stderr. Never blocks the open.
+// trace:BUG-2826 | ai:claude
+pub(crate) fn warn_title_coverage(root: &std::path::Path, branch: &str, title: &str) {
+    if let Some(warning) = title_coverage_warning(root, branch, title) {
+        #[cfg(test)]
+        WARNED.with(|hook| hook.borrow_mut().iter_mut().for_each(|h| h(&warning)));
+        eprintln!("{warning}");
+    }
+}
+
+#[cfg(test)]
+thread_local! { // Test seam: observes each warning as it prints.
+    pub(crate) static WARNED: std::cell::RefCell<Option<Box<dyn FnMut(&str)>>> =
+        std::cell::RefCell::new(None);
+}
+
+#[cfg(test)]
+#[path = "tests/bug_2826_title_warning_tests.rs"]
+mod bug_2826_title_warning_tests;
+
 pub(crate) fn short_title(title: &str) -> String {
     const MAX: usize = 60;
     if title.chars().count() <= MAX {
