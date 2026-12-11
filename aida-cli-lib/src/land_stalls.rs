@@ -907,6 +907,11 @@ pub(crate) struct Report {
     pub changes: Vec<PrLine>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub partial: Option<String>,
+    /// The same cut as data, for the routed notice. trace:TASK-4371 | ai:claude
+    #[serde(skip)]
+    pub skipped: Vec<u64>,
+    #[serde(skip)]
+    pub discovery_cut: bool,
     pub stuck: Vec<Item>,
     pub landings: Landings,
     pub hosts: Vec<HostLine>,
@@ -1028,6 +1033,8 @@ pub(crate) fn build_report(
     Report {
         at: now,
         partial: None,
+        skipped: Vec::new(),
+        discovery_cut: false,
         changes,
         stuck,
         landings: Landings {
@@ -1510,7 +1517,7 @@ fn guard_rows(
     end: std::time::Instant,
     per_pr: std::time::Duration,
     mut read: impl FnMut(&super::Pr) -> (super::Row, PrFact),
-) -> (Vec<super::Row>, (Vec<PrFact>, Option<String>)) {
+) -> (Vec<super::Row>, (Vec<PrFact>, Option<String>, Vec<u64>)) {
     use std::time::Instant;
     let mut rows = Vec::new();
     let mut facts = Vec::new();
@@ -1534,7 +1541,7 @@ fn guard_rows(
         let covered: Vec<_> = rows.iter().map(|row| row.pr).collect();
         format!("PARTIAL: covered PRs {covered:?}, skipped PRs {skipped:?} (deadline)")
     });
-    (rows, (facts, partial))
+    (rows, (facts, partial, skipped))
 }
 
 type Reruns = BTreeMap<String, Vec<u64>>;
@@ -1554,7 +1561,7 @@ fn observe(
     let started = Instant::now();
     let end = started + run_budget;
     let mut setup_time = StdDuration::ZERO;
-    let (pass, (mut prs, partial)) = crate::forge_lookup::with_forge_lookup_deadline(
+    let (pass, (mut prs, partial, skipped)) = crate::forge_lookup::with_forge_lookup_deadline(
         end.saturating_duration_since(Instant::now()),
         || {
             super::live_pass_with(start, |changes, evidence| {
@@ -1671,6 +1678,7 @@ fn observe(
     let mut proposed = Memory::default();
     let mut report = build_report(&facts, policy, &mut proposed, now);
     report.partial = partial;
+    (report.skipped, report.discovery_cut) = (skipped, pass.discovery_cut);
     eprintln!(
         "throughput-guard timings: setup={setup_time:?} observations={:?} details/report={:?}",
         observed.duration_since(started).saturating_sub(setup_time),
@@ -1802,6 +1810,32 @@ fn raise_due(
 pub(crate) type Mailer<'a> = &'a dyn Fn(&Path, &aida_core::mailbox::Message) -> Result<()>;
 
 const PARTIAL_NOTICE: &str = "This run did not read every open change.\n\n";
+const MAX_LISTED_SKIPPED: usize = 20;
+
+/// The notice of a cut-short run: which changes it did not read. A `first`
+/// stall too long to fit behind that list keeps the plain notice.
+// trace:TASK-4371 | ai:claude
+fn partial_notice(report: &Report, first: &Item) -> String {
+    let ids: Vec<String> = report.skipped.iter().map(u64::to_string).collect();
+    let mut parts = Vec::new();
+    if !ids.is_empty() {
+        let shown = ids[..ids.len().min(MAX_LISTED_SKIPPED)].join(", ");
+        parts.push(match ids.len().saturating_sub(MAX_LISTED_SKIPPED) {
+            0 => format!("skipped PRs {shown}"),
+            more => format!("skipped PRs {shown} and {more} more"),
+        });
+    }
+    if report.discovery_cut {
+        parts.push("changes past the discovery deadline unknown".into());
+    }
+    let notice = format!("{PARTIAL_NOTICE}Cut short: {}.\n\n", parts.join("; "));
+    // 32: the class label and the marks around a stall in the mail.
+    let size = [&notice, &first.summary, &first.action].map(|text| text.chars().count());
+    if parts.is_empty() || size.iter().sum::<usize>() + 32 > MAX_EVIDENCE_CHARS {
+        return PARTIAL_NOTICE.to_string();
+    }
+    notice
+}
 
 /// A short `[fyi]` mail to the seat: the wake for a session that watches
 /// its mail and not its due jobs.
@@ -2021,10 +2055,11 @@ fn route_partial(root: &Path, report: &Report, memory: &mut Memory, mailer: Mail
         }
     }
     for (seat, mut items) in seats {
-        let mut evidence = PARTIAL_NOTICE.to_string();
+        let notice = partial_notice(report, items[0]);
+        let mut evidence = notice.clone();
         items.retain(|item| {
             let line = format!("{} ({})\n", item.action, item.summary);
-            let fits = evidence == PARTIAL_NOTICE
+            let fits = evidence == notice
                 || evidence.chars().count() + line.chars().count() <= MAX_EVIDENCE_CHARS;
             if fits {
                 evidence.push_str(&line);
@@ -2037,7 +2072,7 @@ fn route_partial(root: &Path, report: &Report, memory: &mut Memory, mailer: Mail
         memory
             .routed
             .extend(items.iter().map(|item| (item.key.clone(), now)));
-        if let Err(err) = mail_wake(root, seat, &items, items.len(), now, mailer, PARTIAL_NOTICE) {
+        if let Err(err) = mail_wake(root, seat, &items, items.len(), now, mailer, &notice) {
             eprintln!("warning: throughput guard could not mail the {seat} seat: {err:#}");
             memory
                 .mail_pending

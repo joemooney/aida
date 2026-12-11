@@ -1940,3 +1940,102 @@ fn task_3709_contained_worktree_pickup_gets_its_spec_branch() {
         assert_eq!(lease["parent_branch_sha"].as_str(), Some(&*tip));
     }
 }
+
+/// Starts an uncontained session with `--base name`, through `session start`
+/// when `direct`, else through `queue work`. Origin has an `integration` ahead
+/// of `main`; the local branch is gone before `prepare` runs its git commands.
+/// The session must have the spec's own branch, at `tip`. Returns the lease's
+/// parent branch and whether a local `integration` exists afterwards.
+// trace:TASK-4382 | ai:claude
+fn start_on_base(prepare: &[&[&str]], direct: bool, name: &str, tip: &str) -> (String, bool) {
+    let base = tempfile::tempdir().unwrap();
+    let (repo, home, spec) = init_codex_only_project(base.path());
+    let origin = base.path().join("origin.git");
+    let origin = origin.to_str().unwrap();
+    let origin_only: [&[&str]; 7] = [
+        &["init", "-q", "--bare", origin],
+        &["remote", "add", "origin", origin],
+        &["checkout", "-q", "-b", "integration"],
+        &["commit", "-q", "--allow-empty", "-m", "ahead"],
+        &["push", "-q", "origin", "main", "integration"],
+        &["checkout", "-q", "main"],
+        &["branch", "-q", "-D", "integration"],
+    ];
+    for args in origin_only.iter().chain(prepare) {
+        git(&repo, args);
+    }
+    let read = |dir: &Path, args: &[&str]| {
+        let mut cmd = test_git::git_command();
+        let out = cmd.current_dir(dir).args(args).output().unwrap();
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    };
+    let tip = read(&repo, &["rev-parse", "--verify", tip]);
+    let mut start = aida(&repo, &home);
+    if direct {
+        start.args(["session", "start", "--owns", &spec]);
+    } else {
+        start.args(["queue", "work", &spec, "--no-launch", "--no-pull"]);
+    }
+    let out = start.args(["--base", name]).output().unwrap();
+    let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+    assert!(out.status.success(), "{text}");
+    let [lease] = &list_session_files(&repo)[..] else {
+        panic!("expected one lease: {text}");
+    };
+    let lease = std::fs::read_to_string(repo.join(".aida/sessions").join(lease)).unwrap();
+    let lease: toml::Value = toml::from_str(&lease).unwrap();
+    let seat = Path::new(lease["worktree_path"].as_str().unwrap());
+    let branch = read(seat, &["branch", "--show-current"]);
+    assert_eq!(lease["branch"].as_str(), Some(&*branch), "{text}");
+    assert!(branch.starts_with(&spec.to_lowercase()), "{branch}: {text}");
+    assert_eq!(read(seat, &["rev-parse", "HEAD"]), tip, "{text}");
+    let local = read(&repo, &["branch", "--list", "integration"]);
+    let parent = lease["parent_branch"].as_str().unwrap_or_default();
+    (parent.to_string(), !local.is_empty())
+}
+
+// trace:TASK-4382 | ai:claude
+#[test]
+fn task_4382_queue_work_on_an_origin_only_base_gets_its_spec_branch() {
+    let started = start_on_base(&[], false, "integration", "origin/integration");
+    assert_eq!(started, ("integration".to_string(), false));
+}
+
+// trace:TASK-4382 | ai:claude
+#[test]
+fn task_4382_session_start_on_an_origin_only_base_gets_its_spec_branch() {
+    let started = start_on_base(&[], true, "integration", "origin/integration");
+    assert_eq!(started, ("integration".to_string(), false));
+}
+
+// trace:TASK-4382 | ai:claude
+#[test]
+fn task_4382_a_local_base_ahead_of_origin_wins() {
+    let ahead: [&[&str]; 3] = [
+        &["checkout", "-q", "-b", "integration", "origin/integration"],
+        &["commit", "-q", "--allow-empty", "-m", "local"],
+        &["checkout", "-q", "main"],
+    ];
+    let (_, local) = start_on_base(&ahead, true, "integration", "refs/heads/integration");
+    assert!(local);
+}
+
+/// A base git resolves itself is not replaced by origin's branch of that name:
+/// a tag, and `HEAD` in a clone that has `origin/HEAD`.
+// trace:TASK-4382 | ai:claude
+#[test]
+fn task_4382_a_base_git_resolves_itself_wins_over_origin() {
+    let prepare: [&[&str]; 4] = [
+        &["commit", "-q", "--allow-empty", "-m", "tagged"],
+        &["tag", "integration"],
+        &["commit", "-q", "--allow-empty", "-m", "later"],
+        &["remote", "set-head", "origin", "integration"],
+    ];
+    for (name, tip) in [
+        ("integration", "refs/tags/integration"),
+        ("HEAD", "refs/heads/main"),
+    ] {
+        let (_, local) = start_on_base(&prepare, true, name, tip);
+        assert!(!local, "{name}");
+    }
+}
