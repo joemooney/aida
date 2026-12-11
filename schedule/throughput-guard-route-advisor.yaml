@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T05:47:11.807440626Z
+last_run: 2026-12-11T06:16:52.268154030Z
 last_by:
   seat: advisor
   session: 01a26357-be96-72b0-a002-3796253969fe
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  land #5725 (the reconciler shows READY: add to next train) (#5725 is approved at 99db9a7d and has not landed for 40 min (approved at 99db9a7d4a5a))
-  land #5726 (the reconciler shows READY: add to next train) (#5726 is approved at 3f839dda and has not landed for 37 min (approved at 3f839dda1039))
-  land #5727 (the reconciler shows READY: add to next train) (#5727 is approved at b2978bb7 and has not landed for 37 min (approved at b2978bb71410))
-  land #5728 (the reconciler shows BLOCKED: wait) (#5728 is approved at 96e4a3f1 and has not landed for 26 min (approved at 96e4a3f1e8b8))
-due_since: 2026-12-11T06:08:56.090775893Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T06:08:56Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    land #5725 (the reconciler shows READY: add to next train) (#5725 is approved at 99db9a7d and has not landed for 40 min (approved at 99db9a7d4a5a))
-    land #5726 (the reconciler shows READY: add to next train) (#5726 is approved at 3f839dda and has not landed for 37 min (approved at 3f839dda1039))
-    land #5727 (the reconciler shows READY: add to next train) (#5727 is approved at b2978bb7 and has not landed for 37 min (approved at b2978bb71410))
-    land #5728 (the reconciler shows BLOCKED: wait) (#5728 is approved at 96e4a3f1 and has not landed for 26 min (approved at 96e4a3f1e8b8))
