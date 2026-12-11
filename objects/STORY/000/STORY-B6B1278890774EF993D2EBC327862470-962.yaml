@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T13:27:22.753399883Z
+modified_at: 2026-12-11T13:53:50.404236321Z
 req_type: Story
 tags:
 - area:review-engine
@@ -29,8 +29,10 @@ tags:
 - deferred-comment:finding-hash:1f87bb45
 - deferred-comment:finding-hash:265619b7
 - deferred-comment:finding-hash:3053f4b4
+- deferred-comment:finding-hash:471124b0
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:5153d18d
+- deferred-comment:finding-hash:52f96ecf
 - deferred-comment:finding-hash:55384cbb
 - deferred-comment:finding-hash:5554f4bd
 - deferred-comment:finding-hash:56c5b264
@@ -46,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:a353dab8
 - deferred-comment:finding-hash:ac0a5d56
 - deferred-comment:finding-hash:cef58aa1
+- deferred-comment:finding-hash:eb1bdba9
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
@@ -470,6 +473,42 @@ comments:
   modified_at: 2026-12-11T13:27:22.753399883Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26561-adf8-7bf1-880d-1662f3931cd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:471124b0
+
+    from-review:PR-5766
+    Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
+
+    aida-cli-lib/src/review_lockfile.rs check_cargo, the [workspace.dependencies] call: 'used' is decided by package name only, so an entry that nobody inherits still reads MISMATCH when a local package depends on the same package directly at another version. Input: root [workspace.dependencies] foo="2.0" that no member inherits, member a with its own foo="1.0", and Cargo.lock correctly holding only foo 1.x. Cargo accepts this; the check reports '[workspace.dependencies] foo: manifest requires ^2.0, Cargo.lock has 1.x'. Cargo.lock does not record which members inherit an entry, so a precise answer needs the member manifests; otherwise the text could say 'the entry may be unused'. From knowledge of Cargo's behaviour; not run.
+  created_at: 2026-12-11T13:53:50.072958276Z
+  modified_at: 2026-12-11T13:53:50.072958276Z
+  session_id: 01a2655f975c
+- id: 01a26561-ae9d-7622-a943-6f11dc2a077b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb1bdba9
+
+    from-review:PR-5766
+    Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
+
+    aida-cli-lib/src/review_lockfile.rs tests: three paths added by this PR still have no test: the npm non-string value skip in check_npm, a result with both disagreements and skipped entries (MISMATCH that also prints the skipped line), and the Unparseable result for a [workspace] or [workspace.dependencies] that is not a table. Also untested: the rename case (package = "...") of the new used-name filter. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T13:53:50.237402904Z
+  modified_at: 2026-12-11T13:53:50.237402904Z
+  session_id: 01a2655f975c
+- id: 01a26561-af44-71d3-b7c1-f9d9c7122fc2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52f96ecf
+
+    from-review:PR-5766
+    Reviewed sha: 87774b2fd8512fc7e7cba6709ab862fc6dbba2e4
+
+    aida-cli-lib/src/review_lockfile.rs check_npm keeps its own `add` closure with the same cap and truncation logic as CheckBuf::push, then builds a CheckBuf by hand in two places. Using CheckBuf directly would leave one copy of the cap rule.
+  created_at: 2026-12-11T13:53:50.404232282Z
+  modified_at: 2026-12-11T13:53:50.404232282Z
+  session_id: 01a2655f975c
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
