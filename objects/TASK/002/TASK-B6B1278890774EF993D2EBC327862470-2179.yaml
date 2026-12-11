@@ -14,11 +14,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:41:45.154996766Z
-modified_at: 2026-12-11T07:46:43.085793383Z
+modified_at: 2026-12-11T07:49:06.448048954Z
 req_type: Task
 tags:
 - core-boundary
 - regen
+- track:integration
 relationships:
 - rel_type: Child
   target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
@@ -53,6 +54,15 @@ history:
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26413-c310-7141-967c-a3d7d53491dd
+  author: joe
+  timestamp: 2026-12-11T07:49:06.448047869Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: core-boundary, regen
+    new_value: core-boundary, regen, track:integration
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
