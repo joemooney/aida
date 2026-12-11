@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:21:08.777931560Z
-modified_at: 2026-12-11T10:29:08.069413040Z
+modified_at: 2026-12-11T11:17:50.593105060Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -51,6 +51,20 @@ comments:
   modified_at: 2026-12-11T01:39:03.444204034Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a264d2-dd81-7e91-82b9-be85ca9cd99d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 64a0742b62445f0734be6952f20f0b97bdf267eb (slice 1, Refs only; 102 insertions, 6 deletions)
+    Acceptance evidence: the required-checks read, each gh pr merge attempt and the timeline read record one launch each after a successful start (task4013_* tests, 145 targeted tests pass). Allowlist: forge.rs 5 to 3, history_timeline.rs removed, no other count changed. Three must-fail runs each turned the site test and the allowlist test red; all restored.
+    Merge site: only the launch expression changed. Check order, guard, before_train_forge_call, retry loop, arguments, timing phases and error texts are as before. Refusal path proven: a refused attempt has no launch and no record, also when the guard refuses only before a retry.
+    Probes: output_at_launch has the same stdio and ETXTBSY retry as before; recording is best effort and cannot fail the call. No fixes were needed.
+    Gates: aida-ci-guards 56 pass, make check-ci-fast 48 gates pass, ratchet set matches.
+    Residual: AC1 (one boundary, empty allowlist), AC2 (basename rule in tracks) and the rest of AC3 stay open.
+  created_at: 2026-12-11T11:17:50.593105060Z
+  modified_at: 2026-12-11T11:17:50.593105060Z
+  session_id: 01a264a6056e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23254-9afb-7f01-bdb3-312abdcb8b7e
   author: joe
