@@ -1,5 +1,6 @@
 id: 01a2640b-8600-7830-a8e4-3c6a77bf6bf2
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2178
+agreed_id: TASK-4386
 title: The function that cleans terminal text moves from the AI reviewer to aida-term, so that core keeps it
 description: |
   The function that removes control characters from text before it is shown in a terminal lives in the AI reviewer's module (review_report). Core uses it too, in completion.rs, so that the text of a spec cannot hide a line when a person confirms a completion. The reviewer moves to another repository later (STORY-3963); this safety function must not move with it.
@@ -44,6 +45,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26411-e448-7713-8507-41c864c06be2
+  author: joe
+  timestamp: 2026-12-11T07:47:03.880587586Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main

@@ -1,5 +1,6 @@
 id: 01a2640d-0742-76c1-8c85-c6d50edf714d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2179
+agreed_id: TASK-4387
 title: A test fixes every field of the spec export of aida regen corpus, before other programs depend on it
 description: |
   `aida regen corpus` writes the specs of a project as fixed JSON (manifest.json and corpus.json, version 1). Regeneration scoring moves to the separate program aida-regen (STORY-3962), which then depends on this format. Today no test notices when a field is renamed or goes away, and the only code that reads every field of the manifest is leaving core.
@@ -46,6 +47,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26411-e4d0-7043-909b-8d4239995db7
+  author: joe
+  timestamp: 2026-12-11T07:47:04.016537893Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
