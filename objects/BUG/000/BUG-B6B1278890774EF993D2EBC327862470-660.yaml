@@ -14,12 +14,12 @@ description: |
   AC1. A PR that changes only lock files which the repository tracks and does not ignore is reviewed, with a one-line note that it is a lock-only change.
   AC2. A PR that changes only build output (target/, *.min.js, ignored paths) is still refused, also when a lock file is in it.
   AC3. A test for both; the refusal text no longer says that a tracked lock file is overwritten.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:14:42.338002395Z
-modified_at: 2026-12-11T06:38:08.929258287Z
+modified_at: 2026-12-11T06:46:12.043338320Z
 req_type: Bug
 tags:
 - area:review
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-11T06:38:08.929258287Z
   session_id: 01a263a85c99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a263da-2b4b-70a0-8491-7f5812749c0b
+  author: aida-publication-done
+  content: Implementer push 120bab6dcff1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T06:46:12.043337716Z
+  modified_at: 2026-12-11T06:46:12.043337716Z
+  session_id: 01a263a85c99
 history:
 - id: 01a263a8-bb8a-7153-81a4-5c6136c27ac5
   author: aida-session-start
@@ -67,6 +73,14 @@ history:
   session_id: 01a263a85c99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a263da-2b4b-70a0-8491-7f4eecbd15ce
+  author: aida-publication-done
+  timestamp: 2026-12-11T06:46:12.043335652Z
+  session_id: 01a263a85c99
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
