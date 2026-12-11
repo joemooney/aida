@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T08:40:05.309390410Z
+modified_at: 2026-12-11T08:41:57.067154827Z
 req_type: Story
 tags:
 - architecture
@@ -157,6 +157,16 @@ comments:
   created_at: 2026-12-11T08:40:05.309390410Z
   modified_at: 2026-12-11T08:40:05.309390410Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26444-2512-7133-ab4b-319ac0981c63
+  author: joe
+  content: |-
+    PRODUCT 2026-12-11: brief for slice V2 (caller ends, then the vendor ends) is written, sha256 e8428798ae18, and waits for the advisor's signature and for V1 on main. Not a lane instruction.
+    MEASURED (claude 2.1.345 with the reviewer's fixed arguments, two traced runs): the sketch was wrong to assume that claude starts no children. Each run started 18 (12 git, 4 rg, one sh with ps), all in the first 0.5 s, none longer than 0.13 s, two of them in a session of their own. So V2 also kills the descendants that left the process group. Known rest: if the command itself is killed hard in that first half second, such a helper can live on until it ends by itself.
+    SIGNED-OUT CODEX, proposal: settled in V4, before V3, because V4 holds the two checks. The sign-in check is split: a part that prints nothing and returns signed in, signed out, no answer or unclear, and the reviewer's part that prints as today. execute calls the silent part after the sandbox check, with the same forbidden folders, cutoff and cancel flag: signed out gives signed_out; unclear continues; no answer gives vendor_error with a detail. Order: V2, V4, V3.
+  created_at: 2026-12-11T08:41:57.067154827Z
+  modified_at: 2026-12-11T08:41:57.067154827Z
+  session_id: 01a26429-4d12-7650-9b67-a101ec1b8ee9
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
