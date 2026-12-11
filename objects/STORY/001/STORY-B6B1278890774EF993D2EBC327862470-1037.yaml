@@ -14,12 +14,12 @@ description: |
   AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
 
   Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T07:29:46.548302105Z
+modified_at: 2026-12-11T07:35:20.918938689Z
 req_type: Story
 tags:
 - architecture
@@ -130,6 +130,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26407-2a56-74e3-81b9-02c959b1772f
+  author: aida-session-start
+  timestamp: 2026-12-11T07:35:20.918937438Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
