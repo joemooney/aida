@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T06:53:26.207158157Z
+modified_at: 2026-12-11T06:54:15.489608048Z
 req_type: Story
 tags:
 - architecture
@@ -37,6 +37,17 @@ relationships:
   target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
   created_at: 2026-12-11T06:53:25.798200641Z
   created_by: joe
+comments:
+- id: 01a263e1-8cb0-73b0-a979-50dcc6099798
+  author: joe
+  content: |-
+    JOE'S RULE (2026-12-10 23:53 MST, in the product seat), binding for this story and for every separated part: no duplicated functionality. A separated part never carries a copy of core code. If it needs something core does, it starts `aida` as another process and reads its output. This makes AC2 firm: the process boundary is the default; a shared crate is only for parts in this repository.
+    MEASURED (23:58) on the Review Workbench 0.19.1 against core main: about 22,000 lines are copies of files that stay in core, most of them identical line for line: review_engine 7,665, launch/review_runner 3,002, review_work_items 3,112, review_prepare 1,056, review_line_comments 930, bounded_process 832, review_report 678, vendors/review_runner 640, trusted_config 568, review_tuning 576, the rest smaller; about half of review_hub (4,204) comes on top. So today it reviews with its own copy of the engine, and a correction in core does not reach it until someone copies it again.
+    ORDER proposed by product: (1) core's UI is deleted (TASK-4385), which removes the largest duplicate, as soon as the AI rebuttal is moved; (2) no further core code is copied into the Workbench from now on; (3) a spec lists each thing the Workbench needs from core, names the existing command for it, or the missing machine-readable output, and then the copies are deleted one group at a time, the engine and the runner first. The Workbench states the lowest `aida` version it needs and refuses an older one with a clear message.
+  created_at: 2026-12-11T06:54:15.489608048Z
+  modified_at: 2026-12-11T06:54:15.489608048Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
