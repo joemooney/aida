@@ -14,12 +14,12 @@ description: |
   AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
 
   Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T19:46:06.008466902Z
+modified_at: 2026-12-11T22:56:49.462559547Z
 req_type: Story
 tags:
 - architecture
@@ -496,6 +496,11 @@ comments:
   modified_at: 2026-12-11T19:49:15.386715793Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26752-cd36-7412-9f9c-d32edc6c7108
+  author: lane-recovery
+  content: Reference merge `97f5aad06bceb9da92ec14dce9bdff4b86e74f73` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T22:56:49.462546123Z
+  modified_at: 2026-12-11T22:56:49.462546123Z
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
@@ -601,6 +606,13 @@ history:
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26752-cd36-7412-9f9c-d33a428a34e9
+  author: lane-recovery
+  timestamp: 2026-12-11T22:56:49.462559424Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
