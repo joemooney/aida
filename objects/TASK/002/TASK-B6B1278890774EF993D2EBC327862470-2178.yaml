@@ -8,12 +8,12 @@ description: |
   Acceptance:
   AC1. The function and its tests are in the crate aida-term. completion.rs and the reviewer call it there; no second copy is left.
   AC2. The behaviour does not change: the existing tests move with their text unchanged and pass.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:40:06.528288797Z
-modified_at: 2026-12-11T08:42:43.323031841Z
+modified_at: 2026-12-11T10:05:46.986337979Z
 req_type: Task
 tags:
 - core-boundary
@@ -108,6 +108,20 @@ history:
   timestamp: 2026-12-11T08:42:30.170712664Z
   session_id: 01a26420a72c
   changes: []
+- id: 01a26490-e441-7200-96c2-1ba26bc5784b
+  author: aida-auto-bump
+  timestamp: 2026-12-11T10:05:46.945009101Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26490-e468-7570-9ea1-90841184688b
+  timestamp: 2026-12-11T10:05:46.986330008Z
+  agent: aida
+  commit_sha: 9c57da5147d5b858b168f0b0d8db0456f9589858
+  summary: 'TASK-4386 passes; no actionable defects. Round 1, full diff (4 files) read against base 9d3198dd17f9; head is 4 commits behind, and no conclusion depends on code changed in the base since. AC1: verified by source: the only definition in the landed tree is aida-term/src/terminal_text.rs:11, with its tests in the same file; completion.rs:80 calls it by path and review_report.rs:19 imports it. No second copy and no wrapper. AC2: verified by a mechanical comparison: the function body is identical to the base apart from pub(crate) becoming pub. The direct assertions moved with values unchanged (story3283_ansi_osc_csi_injection_stripped), and the rendered-card assertions stay in review_report.rs. One new test covers the remaining escape families. Both criteria listed as untraced are covered by these tests. Adversarial pass: both completion.rs and the report keep the same arguments, so operator-confirmation text is cleaned as before; no authority check changed; aida-cli-lib already depends on aida-term; no test assertion was lost. The title and commit complete TASK-4386, which is correct because both criteria are met. CI: fast gates and fast compile passed at the exact head; CI pending at review time for the full shards (lib, cli, rest, gates, contracts). No local tests were run, per reviewer policy.'
+  review_verdict: approved
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
@@ -117,3 +131,7 @@ filed_at:
   vendor: claude
   session: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T10:05:46.944998450Z
+  completion_sha: 9c57da5147d5b858b168f0b0d8db0456f9589858
