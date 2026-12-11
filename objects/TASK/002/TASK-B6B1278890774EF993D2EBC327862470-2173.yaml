@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:34.735828630Z
-modified_at: 2026-12-11T01:16:13.681086884Z
+modified_at: 2026-12-11T01:24:49.032901055Z
 req_type: Task
 tags:
 - ci
@@ -26,6 +26,22 @@ comments:
   modified_at: 2026-12-10T22:56:47.379530272Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262b3-ef08-7423-a283-e1d1954ee554
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: df1dccbf98dbf0062884ef929e0a96f1b67898b2 (PR 5703)
+    - AC1: met. Cargo.lock has hyper 1.9.0 and no pin-utils; diff is one file, +2/-9, no other package entry touched.
+    - AC2, first half: met. cargo tree -i pin-utils --locked matches no package (run with a temporary cargo home, because the shared registry is read-only here).
+    - AC2, second half (workspace builds with --locked): NOT verified locally. The lane job runner is offline and lacks the crate, so the aida-server tests and the aida-cli-lib guard tests ended rc=101 before compiling. CI must prove it.
+    - Gates: check-ci-fast rc=0, aida-ci-guards 56 passed, fmt rc=0, ratchets rc=0.
+    - Probes: compared the 1.8.1 and 1.9.0 crate sources. Server-relevant: HTTP/1 keep-alive after a body with trailers, case-insensitive Trailer names. hyper now needs h2 >= 0.4.6; the locked resolution accepts the existing h2 entry.
+    - Fixes: none needed.
+    - Residual risk: untested=true for hyper 1.9.0 until CI is green. hyper CHANGELOG not checked (host not reachable).
+  created_at: 2026-12-11T01:24:49.032901055Z
+  modified_at: 2026-12-11T01:24:49.032901055Z
+  session_id: 01a262abcd23
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26227-a2dc-7e32-8141-be59df09f96d
   author: joe
