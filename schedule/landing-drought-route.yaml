@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 5697 5694 5695 on the running train; 5699 full CI requested; 5696 in review
+due_since: 2026-12-11T01:58:51.317207396Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-11T01:53:59.401742952Z
+  job: landing-drought
+  error: 'exit 1: '
