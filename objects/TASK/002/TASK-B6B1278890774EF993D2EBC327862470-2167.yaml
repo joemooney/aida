@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T09:50:39.275878882Z
+modified_at: 2026-12-11T09:50:57.394166117Z
 req_type: Task
 tags:
 - STORY-3502
@@ -40,6 +40,13 @@ comments:
   created_at: 2026-12-11T09:50:39.275878882Z
   modified_at: 2026-12-11T09:50:39.275878882Z
   session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26483-5232-7813-9f83-73d10325c90a
+  author: joe
+  content: 'ADVISOR 2026-12-11 02:50 MST: brief signed (.aida/tmp/brief-TASK-4371.md, sha256 ddc3fadb2487), slot 4 after TASK-4382, integration track. Worth a lane: half of the guard''s runs are cut short, and the same PR stayed unread five times with nobody told. The change adds text to the mail and the due note only; what is routed stays as it is.'
+  created_at: 2026-12-11T09:50:57.394166117Z
+  modified_at: 2026-12-11T09:50:57.394166117Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
