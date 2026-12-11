@@ -2,32 +2,46 @@ id: 01a26412-9fc9-7473-baac-2dc6ccc1d87b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-291
 agreed_id: STORY-3968
 title: 'Review PR-5737: [AI:claude] fix(tests): the launch-context guidance test uses its own AIDA_HOME, so a mandate started by another test cannot change it (TASK-4383)'
-description: |
-  Auto-filed by `aida session end` (backup trigger) (session `01a263dd`) for branch `task-4383-launch-context-env`.
+description: 'Auto-filed by `aida session end` (backup trigger) (session `01a263dd`) for branch `task-4383-launch-context-env`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5737>
+
   - Branch: `task-4383-launch-context-env` → `integration`
+
 
   ## Covers
 
+
   - TASK-4383
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5737` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5737` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-11T07:47:51.881808413Z
-modified_at: 2026-12-11T07:47:51.881808413Z
+created_at: 2026-12-11 07:47:51.881808+00:00
+modified_at: 2026-12-11 07:47:51.881808+00:00
 req_type: Story
 history:
+- id: 01a26412-c9ab-70e2-a95c-56946b4bbc2e
+  author: dirtlab
+  timestamp: 2026-12-11 07:48:02.603882+00:00
+  session_id: 01a263ddeab3
+  changes: []
 - id: 01a26412-e0e3-76b1-9c48-112f037acb04
   author: joe
-  timestamp: 2026-12-11T07:48:08.547385342Z
+  timestamp: 2026-12-11 07:48:08.547385+00:00
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
   changes: []
@@ -38,3 +52,9 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 2bb3ab03ee8
   session: 01a263ddeab3
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a26299-d253-7f91-b13b-5e6eaf45a9b9
+  created_at: 2026-12-11 07:47:59.834350+00:00
+  created_by: dirtlab
