@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T19:28:22.421992903Z
+modified_at: 2026-12-11T20:28:06.365147135Z
 req_type: Bug
 tags:
 - lanes
@@ -148,6 +148,19 @@ comments:
   modified_at: 2026-12-11T19:03:42.347611951Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a266ca-a55d-7281-89bb-5393b7a6eeef
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3c204b61356 (diff vs origin/integration: 3 files, +181/-8, under the 190 cap).
+    Acceptance evidence: AC1 pid_isolated_child_sees_its_own_shell_as_process_one passes (child's /proc/1 cmdline is the guard's sh -c ... <test name>); AC2 no_pid_namespace_line_names_test_and_cause covers a failed exit and a missing program; AC3 batch agent_launch cli_help --test-threads=2 with the matching CLI built: 356 passed, 0 failed, 3 ignored; 0 lines about a missing namespace. MUST-FAIL (a) child without the namespace arguments: AC1 fails (pid 1 = systemd); (b) guard out of ISOLATED_GUARD_CALLS: the scanner's seeded case fails (fixture-pid reported). Both restored byte for byte (sha256 matches).
+    Probes: the scanner matches the literal call text, so the qualified path aida_testkit::test_env::run_pid_isolated_test() is covered; the inverted form is still reported. No silent skip: if unshare passes the probe but fails for the real child, the child exits non-zero and the test fails loudly. Signals in the child become sh exit 128+n, which is a failure.
+    Fixes during review: AC1 first looked for pid 1 at the start of a line, but libtest prints the test header on the same line; now it uses contains.
+    Residual risks: one probe fork per test (cheap); the comparison under constant process starts is still owed by the integration seat at the PR head. Before the CLI was built the first batch run also failed 2 task_4292 tests that do not use the guard; they passed on the rerun.
+  created_at: 2026-12-11T20:28:06.365147135Z
+  modified_at: 2026-12-11T20:28:06.365147135Z
+  session_id: 01a266934a76
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
   author: joe
