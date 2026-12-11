@@ -1,0 +1,34 @@
+id: 01a262a3-85e5-7690-aaa5-4122bab3c206
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-658
+agreed_id: BUG-2931
+title: 'Review engine: one malformed or incomplete Finder answer fails the whole review instead of being asked again once'
+description: |-
+  The review Finder sometimes returns an answer that cannot be used as it is: JSON with prose around it, a file status written in another case ("Reviewed"), or an answer that omits files it was given. Today each of these fails the run. Seen in benchmark runs; a trial change exists as commit 73a1f4323ec.
+
+  Builds on BUG-2929 (null reason, unknown file status), which lands on main first. This spec must not repeat or undo it: an unknown status keeps its findings and marks the entry.
+
+  Acceptance:
+  1. A known file status is accepted in any letter case. An unknown status is handled as BUG-2929 says.
+  2. If the Finder's answer is not valid JSON, the JSON object is taken from the text only when the text holds exactly one complete object that fits the answer schema. Two or more candidates count as a malformed answer.
+  3. A malformed answer, or one that omits files, is asked for again at most once. The second request for omitted files names only those files.
+  4. If the second answer is also unusable, the run fails closed as today: no file counts as reviewed without an answer for it, and the report says which files were not covered.
+  5. The run record says that a second request was made and why.
+  6. Tests cover each point, including text with two JSON objects and a second failure.
+
+  Size: at most 300 changed lines, one PR against main.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T01:06:53.541832761Z
+modified_at: 2026-12-11T01:06:53.541832761Z
+req_type: Bug
+filed_at:
+  code_sha: 67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d3fafb78acb
+  vendor: claude
+  session: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
