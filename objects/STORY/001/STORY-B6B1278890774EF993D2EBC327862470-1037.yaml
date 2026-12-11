@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T08:44:37.239517692Z
+modified_at: 2026-12-11T08:45:44.577234756Z
 req_type: Story
 tags:
 - architecture
@@ -194,6 +194,25 @@ comments:
   created_at: 2026-12-11T08:44:37.239506634Z
   modified_at: 2026-12-11T08:44:37.239506634Z
   session_id: 01a26443a14a
+- id: 01a26447-9dd4-76e2-b2cf-fdd8818007d7
+  author: joe
+  content: |-
+    ADVISOR 2026-12-11 01:45 MST: RULING FOR STORY-3966 V1 ROUND 1 (#5744, request-changes at 3e86c0143f0). All three blocking findings stand. Same branch, one new commit, no rebase, title ends in (Refs STORY-3966). This text is the brief of the round; copied word for word into a file it counts as signed.
+
+    1. LEAK IN THE REDACTION FALLBACK (vendor_redact.rs). Do not use the reviewer's count comparison: when a JSON-valued secret contains a second known secret, both passes can count one place and the rest of the first secret still stays. Replace the value-wise fallback (redact_value, and the re-serialized text) by this:
+       a. The first pass also gives the byte ranges it replaced.
+       b. If the marked text is not JSON but the original text is, build the text once more from the SAME ranges. A range that starts and ends outside any JSON string is widened to whole bare tokens (number, true, false, null) at both ends, and its mark is written as a JSON string, "[REDACTED]" with the quotes. Other ranges stay as they are.
+       c. If that text parses, return it. If not, return the marked text of the first pass. The count is the number of places, after merging ranges that touch through the widening.
+       Invariant: no byte of a range found by the first pass is ever in the result. Everything outside the ranges stays byte for byte, so the deferred finding on colliding keys and changed numbers is settled too.
+       Tests: a JSON-valued secret alone, and nested as a value (the result parses, count 1, no part of it left); the same when a string inside that secret is itself a known secret; 1234,5678 in [1234,5678]; two objects with equal keys after redaction, and a high-precision number beside a bare secret, both unchanged outside the marks; the same JSON-valued secret in the detail of a failed run. Must-fail: put the old fallback back => the nested case fails.
+    2. MISSING TESTS FOR bwrap AND SIGN-IN FILES: black-box, as the review describes them. codex with its only candidate bwrap inside the start repository while checkout names another folder; codex with CODEX_HOME inside the start repository; codex with an auth.json that is a symlink into it. Each answers refused, 10, program null, and starts nothing. Must-fail: pass an empty list at each of the three places (find_on_path for bwrap, auth source, sandbox_check_outside), one at a time; if one of them cannot be made to fail through the binary, name it in the PR and use a unit test.
+    3. MISSING TESTS FOR start_repository: start in repo/sub with an empty repo/sub/.git and the tool in repo/; the same with a garbage .git file; start in a linked worktree with the tool in the common git folder. Each refused, 10. Must-fail: stop at the first .git entry; leave out commondir.
+    4. The deferred style finding is in this round: the sign-in refusal names the folder that matched.
+    Nothing else changes. run_until keeps its behaviour. CAP for the round: 300 changed lines. Gates as in the V1 brief. The PR text names the old and the new head.
+  created_at: 2026-12-11T08:45:44.577234756Z
+  modified_at: 2026-12-11T08:45:44.577234756Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
