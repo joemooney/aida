@@ -1,5 +1,6 @@
 id: 01a26403-9ed7-7101-8a08-bdb6cff26b00
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-290
+agreed_id: STORY-3967
 title: 'Review PR-5735: [AI:claude] perf(train): a landing parses an unchanged spec file once instead of at every store lookup (BUG-2936)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a263cd`) for branch `bug-2936-parse-memory`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T07:31:47.957980063Z
   session_id: 01a263cd20e4
+  changes: []
+- id: 01a26408-480a-7f41-a911-d87a8c57cc6e
+  author: joe
+  timestamp: 2026-12-11T07:36:34.058067178Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
