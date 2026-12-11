@@ -25,12 +25,12 @@ description: |-
   - AC2: `aida review prepare --run-review` accepts `--work-item <KEY>` (and auto-enriches from detected keys when `[work_items].enabled = true`) to feed untrusted-framed `WorkItem` acceptance criteria into the Finder + Challenger prompt without leaking credentials into the sandbox.
   - AC3: `aida review ui` Home Base exposes a **Work Items in Flight** view grouping associated open PRs/MRs and local branches under each resolved `WorkItem` (with provider badge, external link, AC checklist, and an Unlinked bucket), plus a collapsible pinned **Work Item & Acceptance Criteria** drawer beside the diff & SARIF findings when reviewing any linked PR.
   - AC4: All external ticket fields are strictly HTML-escaped in the workbench UI; unit tests cover key extraction, AC parsing (Markdown + Jira ADF), custom-cmd and AIDA providers, Home Base grouping, and XSS/untrusted-data safety.
-status: Approved
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-11T05:08:52.606404509Z
+modified_at: 2026-12-11T05:08:56.225582567Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -260,6 +260,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26381-1f21-7ac1-b5c8-65d191879a66
+  author: joe
+  timestamp: 2026-12-11T05:08:56.225577802Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
