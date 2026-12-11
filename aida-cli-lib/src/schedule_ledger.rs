@@ -32,7 +32,8 @@ const MAX_RETRIES: u32 = 10;
 /// Keep enough immutable trips to correlate a routed event after newer runs,
 /// while placing a deterministic ceiling on the git-canonical ledger.
 // trace:BUG-1573 | ai:codex
-pub(crate) const MAX_FAILURE_TRIPS: usize = 20;
+// trace:TASK-4259 | ai:claude (shared with the store's two-clone merge)
+pub(crate) const MAX_FAILURE_TRIPS: usize = aida_core::git_ops::SCHEDULE_MAX_FAILURE_TRIPS;
 pub(crate) const MAX_PERFORMANCE_AUDITS: usize = 20;
 
 /// Allow-listed performance evidence emitted by `doctor check performance`.
