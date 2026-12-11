@@ -15,12 +15,12 @@ description: |
   3. A launcher started with SIGHUP ignored (nohup) behaves as today.
 
   A sketch comes first, after TASK-HOME-2155 is merged (advisor, 2026-12-08).
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-11T05:01:18.613416276Z
+modified_at: 2026-12-11T05:01:21.866170455Z
 req_type: Task
 tags:
 - machinery
@@ -92,6 +92,16 @@ history:
   session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2637a-304a-7cc0-bc6e-a1f64242fb6c
+  author: joe
+  timestamp: 2026-12-11T05:01:21.866166931Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration
