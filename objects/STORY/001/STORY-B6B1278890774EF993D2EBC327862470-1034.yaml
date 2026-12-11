@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T07:23:21.029208539Z
+modified_at: 2026-12-11T07:34:38.715429526Z
 req_type: Story
 tags:
 - architecture
@@ -172,6 +172,19 @@ comments:
   content: 'JOE (2026-12-11, about 00:25 MST, product seat): ADR-602 is approved in full. A separate repository for a part, with its own AIDA database, is welcome; he will have one command that upgrades all programs together. Product reads this as: for a part that passes the rule, its own repository is the default. For the server and the web client this has still to be confirmed against what they use of core''s crates (a part in another repository may only run aida), so their dependencies are listed first. PACE: preparation that only reads or writes documents runs side by side from now on (the reviewer table of STORY-3963 AC1, the regen comparison, the dependencies of server and web, the sketch of STORY-3966). Moves themselves stay one at a time, as the rule says.'
   created_at: 2026-12-11T07:23:21.029208539Z
   modified_at: 2026-12-11T07:23:21.029208539Z
+  session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26406-868e-73d3-99a3-c493d2e0b977
+  author: joe
+  content: |
+    RESULTS OF THE PREPARATION (product, 2026-12-11, core a180b0d0a49; read, not built). Files in the product queue folder: drafts/regen-move-comparison.md, drafts/server-web-dependencies.md.
+
+    REGEN. The two scorers are not copies: same idea, different rules, so the same input can give different numbers. The one real duplicate is aida-regen's own spec export; it should run `aida regen corpus`. Core's scorer shows no use on the machine that was checked (no trial record, no setting, no stored oracle), so point 3e of ADR-602 applies to it. Proposed, needs Joe's word: aida-regen takes over the few rules that make a score trustworthy (checks known by name, controls that refuse, a sandbox while scoring, a fixed oracle, a strict consensus, a record with hashes), core's other scoring features are dropped, the last core version is named here. About 10,800 lines leave core, and the digest and status lines with them. `reconstitute` (2,200 lines) moves later, after STORY-3966. First slice in core: a test that fixes every field of the export. First slices in aida-regen: CI and one change reviewed, tested and landed there (point 3f, not met today), then the export.
+    OPEN FOR THE ADVISOR: aida-regen starts the agents of a trial itself, with their sign-in. ADR-602 gives a veto against that, and the vendor command returns only text, so it cannot run a trial.
+
+    SERVER AND WEB CLIENT. They cannot leave as they are: the server writes the store itself (50 save calls, queue and mail besides), sets a status without the checks of `aida edit`, and calls model vendors. The web client needs only the server's routes and one generated type file. All 11 commits of 60 days that touched either also touched core. About 8,000 lines appear unused: gRPC, written twice, with its client command, the old v1 routes, the mode for many projects. Proposed, needs Joe's word: delete the unused part first, then replace the server's writes by `aida` commands group by group, then decide on the repository; both answers need the same steps until then, and an own repository costs about a third to a half more work (a guess).
+  created_at: 2026-12-11T07:34:38.715429526Z
+  modified_at: 2026-12-11T07:34:38.715429526Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
 history:
