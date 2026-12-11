@@ -18,10 +18,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-11T13:25:35.896670043Z
+modified_at: 2026-12-11T15:16:23.740211893Z
 req_type: Story
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:2befa1c1
+- deferred-comment:finding-hash:33298157
+- deferred-comment:finding-hash:49b2c9ee
+- deferred-comment:finding-hash:8a4ecc17
 comments:
 - id: 01a262b0-1c92-7d82-a947-9e914109f9da
   author: joe
@@ -44,6 +48,54 @@ comments:
   modified_at: 2026-12-11T13:25:35.896670043Z
   session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
+- id: 01a265ad-42a4-7192-9756-3232c8d53eec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a4ecc17
+
+    from-review:PR-5776
+    Reviewed sha: be039701e175f295207cf7c84e8b5ff8b8d7620d
+
+    aida-cli-lib/src/review_path_check.rs:133-157,189-205: AC1 asks for repo-relative paths, but every candidate is resolved only against the repository root, never against the naming file's own directory. Example: a changed crates/foo/Cargo.toml with path = "src/main.rs" in a repo that also has a root src/ directory. crates/foo/src/main.rs is tracked, yet the prompt says `src/main.rs` is absent from the reviewed commit. Nested package.json, Makefiles and workflow steps with working-directory behave the same. Also skip (or report nothing for) a candidate that exists relative to the source file's directory.
+  created_at: 2026-12-11T15:16:23.332169523Z
+  modified_at: 2026-12-11T15:16:23.332169523Z
+  session_id: 01a265ab6150
+- id: 01a265ad-432c-7251-a1ab-7c2bcf5f1958
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2befa1c1
+
+    from-review:PR-5776
+    Reviewed sha: be039701e175f295207cf7c84e8b5ff8b8d7620d
+
+    aida-cli-lib/src/review_path_check.rs:114-126: build_repo_path_index drops excluded and non-UTF-8 entries before recording their parent directories. A tracked directory holding only such files is then missing from tracked_dirs, while the directory path itself does not match the exclusion. Example: scripts/deps/vendor/a.sh is tracked and a script runs cp -r scripts/deps/vendor; the candidate scripts/deps/vendor is reported absent although it is in the commit. A gitlink has the same effect for paths below a submodule. Record the parent directories before filtering, and skip candidates below a gitlink.
+  created_at: 2026-12-11T15:16:23.468071120Z
+  modified_at: 2026-12-11T15:16:23.468071120Z
+  session_id: 01a265ab6150
+- id: 01a265ad-43b2-7930-aacb-83492ce3c12e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49b2c9ee
+
+    from-review:PR-5776
+    Reviewed sha: be039701e175f295207cf7c84e8b5ff8b8d7620d
+
+    aida-cli-lib/src/review_path_check.rs:134,197: whitespace-only tokenizing plus trimming of outer punctuation yields false absences for common joined forms: a Docker volume scripts/a.sh:/app/a.sh, a pipe scripts/a.sh|tee, a compact array ["scripts/a.sh","scripts/b.sh"]. Each becomes one nonexistent path although the named file exists. A Dockerfile COPY destination (a container path such as ./scripts/new.sh) is also treated as a repo reference. Conversely --config=scripts/x.toml and FOO=scripts/x.sh are never checked. Split on or reject these separators.
+  created_at: 2026-12-11T15:16:23.602817504Z
+  modified_at: 2026-12-11T15:16:23.602817504Z
+  session_id: 01a265ab6150
+- id: 01a265ad-443c-78c1-bc4d-06be96501428
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33298157
+
+    from-review:PR-5776
+    Reviewed sha: be039701e175f295207cf7c84e8b5ff8b8d7620d
+
+    aida-cli-lib/src/review_path_check.rs:245-288: the only test calls the two helpers directly. Nothing tests the wiring in aida-cli-lib/src/review_prepare.rs:864-903: no section when the key is unset, a section when the trusted base sets true, and no effect when only the reviewed head sets it. The config assertion only parses false, not the None default. The truncated-tree branch, the reported line number and eligibility of the other AC1 file types are also unasserted.
+  created_at: 2026-12-11T15:16:23.740207277Z
+  modified_at: 2026-12-11T15:16:23.740207277Z
+  session_id: 01a265ab6150
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
   author: joe
