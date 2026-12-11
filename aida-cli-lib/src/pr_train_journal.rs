@@ -817,7 +817,7 @@ impl ForgeRails<'_> {
             }
             activate(&dir, entry.clone())?;
             before("recover train")?;
-            let recovered = self.ports.recover_change(&entry);
+            let recovered = self.ports.recover_change(&entry, obsolete); // trace:BUG-2847 | ai:claude
             if matches!(&recovered, Err(error) if error.is::<ObsoleteTrain>()) {
                 skip_open()?;
                 continue;
@@ -825,7 +825,8 @@ impl ForgeRails<'_> {
             let (change, state) = recovered?;
             if obsolete && state != ChangeState::Merged {
                 let why = "All member PRs are already merged. Closing this train.";
-                self.ports.retire_checked(&change, &entry.train, why)?;
+                self.ports
+                    .retire_checked(&change, &entry.train, why, obsolete)?;
                 self.intent(&change, &entry.train, Some(Step::Done))?;
                 continue;
             }
