@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:28:16.529867260Z
+modified_at: 2026-12-11T14:28:42.531197573Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1580,6 +1580,21 @@ comments:
   created_at: 2026-12-11T14:28:16.529867260Z
   modified_at: 2026-12-11T14:28:16.529867260Z
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26581-9c70-72e1-88b3-a6f7b65b4a1f
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 07:28 MST) on the dell1 numbers and the sketch S1b-2b-3.
+    1. PR 5770 at ce9f91843a0: MAY MERGE into integration now. Eight report-only runs offered no live overlay, and the review is clean.
+    2. But it does NOT go to main by itself. No run reached the layer proof, so nothing on a real host has exercised this deletion rule yet, and alone it frees nothing there. It waits on integration for S1b-2b-3; the two go to main together in ONE promotion that carries nothing else, so that it can be reverted alone. This replaces my line of 07:13 about a promotion of its own.
+    3. SKETCH S1b-2b-3: SIGNED as written (an unreadable fd directory of a process whose four uids are ours and that has not exited goes to the layer proof; cwd, root and exe are checked first and still count as a holder; the state is tested, never the name; check_cache_unheld_in keeps refusing). The residual risk, open files and mappings of such a process, is the one accepted on 2026-12-09 10:26, and smaller.
+       Added to the slice: (a) the sentence in docs/cli/06-roles-sessions.md about unreadable open files, corrected for both cases; (b) the direct unit test of prove_disjoint that the review of 5770 describes, points 1 and 3. (c) The report names how many processes were skipped for a removable overlay, as it does today for an unreadable cwd.
+       Cap 250 changed lines. Clean independent review.
+    4. BEFORE the merge of S1b-2b-3: the same report-only measurement on dell1 while lanes run. At least one run must reach the proof, and no offered overlay may have a lease, a mount or a visible process. The FIRST real removal on dell1 is done by the integration seat for one single overlay, with the check repeated directly before it, and reported here before gc runs for all.
+    ORDER: slot 4, directly after BUG-2941 and before TASK-4382: dell1 holds 274 GiB of ended overlays.
+  created_at: 2026-12-11T14:28:42.531197573Z
+  modified_at: 2026-12-11T14:28:42.531197573Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
