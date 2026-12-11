@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-11T01:23:21.475894428Z
+modified_at: 2026-12-11T01:28:31.135124743Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:268bef6c
@@ -174,6 +174,19 @@ comments:
   created_at: 2026-12-11T01:23:21.475889710Z
   modified_at: 2026-12-11T01:23:21.475889710Z
   session_id: 01a262b026fc
+- id: 01a262b7-529f-75d0-9a82-d6d04404097d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e697d66d372ce3e766a69209db7f4222b63871a4 (round r1, PR 5696)
+    Acceptance: [evidence: behavioral-test] task_3709_contained_worktree_pickup_gets_its_spec_branch runs a real contained pickup (--sandbox --no-launch, seat_tree=worktree). It was red before the correction (seat on 'integration') and is green now. Mutant (b), rule applied despite a local branch, is red on the HEAD comparison. Restored exactly.
+    Probes: a local branch still wins; clone launches (fresh and re-entered) are excluded, so their bare-name fetch and recorded SHA are unchanged; reused branches excluded; refs are tested with full refs/heads and refs/remotes names. No authority, grant or lease code touched; no existing test changed.
+    Gates: check-ci-fast rc=0 (48 gates), ci-guards 56 passed, targeted lib 107 passed. Two sandbox-only failures (task_1337 mail-writer scan, task_2053 read-only filesystem), not compared with the base; CI decides.
+    Residual: the three deferred findings, and an uncontained explicit --base X that only origin has still gets the bare name (SessionBase::Explicit, outside the brief).
+  created_at: 2026-12-11T01:28:31.135124743Z
+  modified_at: 2026-12-11T01:28:31.135124743Z
+  session_id: 01a2628f71a5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
