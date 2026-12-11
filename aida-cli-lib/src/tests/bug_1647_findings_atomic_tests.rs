@@ -447,6 +447,7 @@ fn bug_1647_atomic_transition_emits_one_ship_record_per_real_completion() {
         SPEC,
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |r, prior| {
             assert!(matches!(r.status, RequirementStatus::Completed));
             assert!(matches!(prior, RequirementStatus::Done));
@@ -466,6 +467,7 @@ fn bug_1647_atomic_transition_emits_one_ship_record_per_real_completion() {
         SPEC,
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |_, _| panic!("prepare must not run for an already-Completed spec"),
     )
     .unwrap();
@@ -481,6 +483,7 @@ fn bug_1647_atomic_transition_emits_one_ship_record_per_real_completion() {
         SPEC,
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |_, _| panic!("prepare must not run for a deleted spec"),
     )
     .unwrap();

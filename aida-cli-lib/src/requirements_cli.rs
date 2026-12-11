@@ -1697,8 +1697,15 @@ pub(crate) enum DeferredStatus {
     Restore,
 }
 
-fn complete_explicitly(req: &mut Requirement, root: Option<&std::path::Path>) -> bool {
-    completion::mark_completed(req, root, completion::caller_authority(root)).is_ok()
+// trace:BUG-2914 | ai:claude
+fn complete_explicitly(
+    req: &mut Requirement,
+    root: Option<&std::path::Path>,
+    authority: completion::Authority,
+) -> Result<()> {
+    completion::mark_completed(req, root, authority)
+        .map(|_| ())
+        .map_err(|_| completion::not_completed(req, completion::CRITERIA_CHANGED))
 }
 
 pub(crate) fn edit_requirement_cli_with(
@@ -1722,6 +1729,25 @@ pub(crate) fn edit_requirement_cli_with(
     // Load requirements
     let store_for_lookup = storage.load()?;
     let id = parse_requirement_id(id_str, &store_for_lookup)?;
+
+    // The save below writes the whole store, so ask before loading its copy.
+    // trace:BUG-2914 | ai:claude
+    let mut authority = completion::Authority::Evidence;
+    let completes = (status.as_deref()).is_some_and(|s| s.eq_ignore_ascii_case("completed"));
+    if completes && deferred_status == DeferredStatus::Refuse {
+        let mut asked = store_for_lookup
+            .get_requirement_by_id(&id)
+            .context("Requirement not found")?
+            .clone();
+        asked.description = description.clone().unwrap_or(asked.description);
+        if deferred_status_edit_refusal(&asked).is_none()
+            && forbidden_attention_transition(&asked.status, &RequirementStatus::Completed)
+                .is_none()
+        {
+            let root = queue_cmd::requeue_project_root(storage);
+            authority = completion::authority_or_withhold(&asked, Some(&root))?;
+        }
+    }
 
     let mut store = storage.load()?;
     let req = store
@@ -1804,8 +1830,9 @@ pub(crate) fn edit_requirement_cli_with(
                 && matches!(new_status, RequirementStatus::Completed);
             let root = queue_cmd::requeue_project_root(storage);
             if into_completed {
-                if !complete_explicitly(req, Some(&root)) {
-                    return Ok(());
+                match complete_explicitly(req, Some(&root), authority) {
+                    Err(_) if deferred_status == DeferredStatus::Restore => return Ok(()),
+                    done => done?,
                 }
             } else {
                 req.status = new_status;
@@ -8960,9 +8987,9 @@ fn run_edit(
                         // the ship record is emitted below once the write lands.
                         // trace:STORY-1418 | ai:claude
                         if canonical == "Completed" {
-                            if !complete_explicitly(&mut req, store_path.parent()) {
-                                return Ok(crate::cmdkit::Flow::Return);
-                            }
+                            let root = store_path.parent();
+                            let authority = completion::authority_or_withhold(&req, root)?;
+                            complete_explicitly(&mut req, root, authority)?;
                         } else {
                             req.set_status_from_str(canonical);
                             // TASK-1477: reopening a Completed spec must clear the
@@ -9240,6 +9267,8 @@ fn run_edit(
                             .as_ref()
                             .map(|(l, _, _, _, _)| l.as_str())
                             .unwrap_or(label.as_str());
+                        // trace:BUG-2914 | ai:claude
+                        let criteria_changed = std::cell::Cell::new(false);
                         req = crate::edit_rebase::write_edit_atomically(
                             backend,
                             leave_label,
@@ -9259,10 +9288,24 @@ fn run_edit(
                             // protected tag added meanwhile blocks this edit.
                             // trace:TASK-1506 trace:STORY-647 | ai:claude
                             &|cur: &aida_core::Requirement| {
-                                enforce_protected_spec_gate(cur.tags.iter(), *force)
+                                enforce_protected_spec_gate(cur.tags.iter(), *force)?;
+                                let now = completion::unchecked_hash(cur);
+                                let changed = now != completion::unchecked_hash(&read_copy);
+                                criteria_changed.set(into_completed && changed);
+                                anyhow::ensure!(
+                                    !criteria_changed.get(),
+                                    completion::CRITERIA_CHANGED
+                                );
+                                Ok(())
                             },
                             subject.as_deref(),
-                        )?;
+                        )
+                        .map_err(|error| match criteria_changed.get() {
+                            true => {
+                                completion::not_completed(&read_copy, completion::CRITERIA_CHANGED)
+                            }
+                            false => error,
+                        })?;
                         // STORY-1429: the exit landed; report what it cleared and
                         // record the requeue. trace:STORY-1429 | ai:claude
                         if let Some((label, root, ctx, _, outcome)) = &pending_leave {
