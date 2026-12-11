@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T12:36:27.928687578Z
+modified_at: 2026-12-11T12:37:46.122346865Z
 req_type: Bug
 tags:
 - ci
@@ -45,6 +45,18 @@ comments:
   modified_at: 2026-12-11T12:36:27.928687578Z
   session_id: 01a265107c02
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2651c-0ae6-7cf0-8442-f10b348741bb
+  author: joe
+  content: |
+    Integration seat, 2026-12-11 05:40 MST: the artifact check that the lane could not run (PR 5764 at f4e1cd1e181).
+    I downloaded the five test-timings files of full CI run 48761803211 and looked up every `[budget]` key in them.
+    - Budget file of the PR: 339 entries, all 339 are keys of a test that ran.
+    - Control, the budget file now on integration: 343 entries, 10 are missing, the same ten that the brief lists.
+    - Only aida-cli-lib runs in more than one lane (lib-0 and lib-1), and the new violation leaves that binary out. So an entry of another lane does not turn a lane red.
+  created_at: 2026-12-11T12:37:46.122346865Z
+  modified_at: 2026-12-11T12:37:46.122346865Z
+  session_id: 01a2650b-7766-73e3-9efc-140190c39b51
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264c8-238c-7a52-adde-90dc32ef3407
   author: joe
