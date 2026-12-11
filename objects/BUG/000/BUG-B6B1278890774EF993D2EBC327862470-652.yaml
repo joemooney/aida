@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-11T01:13:46.504862043Z
+modified_at: 2026-12-11T01:14:00.434270576Z
 req_type: Bug
 tags:
 - ci
@@ -70,6 +70,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2925-fixture-identity` at head `0573af7ffb49020a101818c4bc90b2df11bd5a86`.'
   created_at: 2026-12-11T01:13:12.864860480Z
   modified_at: 2026-12-11T01:13:12.864860480Z
+  session_id: 01a2626ce614
+- id: 01a262aa-0972-71f2-988d-a81c481b110b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2925-fixture-identity` at head `unavailable`.'
+  created_at: 2026-12-11T01:14:00.434266219Z
+  modified_at: 2026-12-11T01:14:00.434266219Z
   session_id: 01a2626ce614
 history:
 - id: 01a2622c-a2e4-7c90-a57c-24bd780d1420
