@@ -2329,15 +2329,68 @@ pub(crate) fn member_spec_ids(
 ) -> Vec<String> {
     let mut ids = crate::pr_ship::extract_pr_spec_ids(head_ref, title);
     for line in std::iter::once(subject).chain(body.lines()) {
-        // Policy reads every constituent claim and reference; only the landed
-        // completion body is narrowed to the PR's completing claims.
-        // trace:BUG-2635 | ai:codex
-        crate::pr_lookup::push_paren_spec_ids_from_line(line, &mut ids);
-        ids.extend(crate::pr_ship::refs_spec_ids_in_text(line));
+        ids.extend(member_line_spec_ids(line));
     }
     ids.sort();
     ids.dedup();
     ids
+}
+
+/// The IDs one message line names in its trailing groups and Refs groups.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_line_spec_ids(line: &str) -> Vec<String> {
+    // Policy reads every constituent claim and reference; only the landed
+    // completion body is narrowed to the PR's completing claims.
+    // trace:BUG-2635 | ai:codex
+    let mut ids = Vec::new();
+    crate::pr_lookup::push_paren_spec_ids_from_line(line, &mut ids);
+    ids.extend(crate::pr_ship::refs_spec_ids_in_text(line));
+    ids
+}
+
+/// Every place of a member that names `id`, through the parsers of
+/// [`member_spec_ids`]: `branch`, `title`, `subject`, `body line N` (from 1).
+/// The first three are named, then `and K more`; empty when none names it.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_spec_id_origin(
+    head_ref: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+    id: &str,
+) -> String {
+    let names = |ids: Vec<String>| ids.iter().any(|s| aida_core::id_identity::same_id(s, id));
+    let mut places = Vec::new();
+    if names(crate::pr_ship::extract_pr_spec_ids(head_ref, "")) {
+        places.push("branch".to_string());
+    }
+    if names(crate::pr_ship::extract_pr_spec_ids("", title)) {
+        places.push("title".to_string());
+    }
+    if names(member_line_spec_ids(subject)) {
+        places.push("subject".to_string());
+    }
+    for (n, line) in body.lines().enumerate() {
+        if names(member_line_spec_ids(line)) {
+            places.push(format!("body line {}", n + 1));
+        }
+    }
+    let more = places.len().saturating_sub(3);
+    let named = places[..places.len() - more].join(", ");
+    if more == 0 {
+        named
+    } else {
+        format!("{named} and {more} more")
+    }
+}
+
+/// `id`, followed by its origin in parentheses when it has one.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn placed(id: &str, origin: String) -> String {
+    match origin.is_empty() {
+        true => id.to_string(),
+        false => format!("{id} ({origin})"),
+    }
 }
 
 /// Ship's spec-policy gates for one member, through ship's own filters:
@@ -2345,13 +2398,27 @@ pub(crate) fn member_spec_ids(
 /// which only a human at a terminal or (STORY-1698) an active mandate's
 /// cover passes. `Some` is the refusal.
 // trace:STORY-1690 trace:STORY-529 trace:BUG-727 trace:STORY-1698 | ai:claude
+#[cfg(test)]
 pub(crate) fn member_spec_policy_refusal(
     records: Vec<crate::pr_cmd::ShipGateSpecRecord>,
     interactive_tty: bool,
     mandate_cover: impl FnOnce() -> std::result::Result<(), Option<MemberGateError>>,
 ) -> Option<MemberGateError> {
+    member_spec_policy_refusal_at(records, interactive_tty, |_| String::new(), mandate_cover)
+}
+
+/// [`member_spec_policy_refusal`], naming each refused ID's `origin`.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_spec_policy_refusal_at(
+    records: Vec<crate::pr_cmd::ShipGateSpecRecord>,
+    interactive_tty: bool,
+    origin: impl Fn(&str) -> String,
+    mandate_cover: impl FnOnce() -> std::result::Result<(), Option<MemberGateError>>,
+) -> Option<MemberGateError> {
+    let named = |id: &str| placed(id, origin(id));
     let draft_only = crate::pr_cmd::draft_only_specs_in(&records);
     if !draft_only.is_empty() {
+        let draft_only: Vec<String> = draft_only.iter().map(|id| named(id)).collect();
         return Some(
             format!(
                 "{} tagged `{}`: a human reviews and merges it; the train does not",
@@ -2371,7 +2438,7 @@ pub(crate) fn member_spec_policy_refusal(
     let refusal = mandate_cover().err()?;
     let marked: Vec<String> = holds
         .iter()
-        .map(|(id, label)| format!("{id} is marked {label}"))
+        .map(|(id, label)| format!("{} is marked {label}", named(id)))
         .collect();
     let reason = format!(
         "{}: its merge needs a human at a terminal or an active mandate; the train never \
@@ -2565,7 +2632,8 @@ fn typed_gate_member_with(
     let mut cover_slot: Option<
         std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>>,
     > = None;
-    if let Some(why) = member_spec_policy_refusal(records, tty, || {
+    let origin = |id: &str| member_spec_id_origin(&head_ref, &meta.title, &subject, &body, id);
+    if let Some(why) = member_spec_policy_refusal_at(records, tty, origin, || {
         let cover = checks.mandate_cover(pr, &ids, &head_ref, &head);
         let outcome = cover.as_ref().map(|_| ()).map_err(Clone::clone);
         cover_slot = Some(cover);
