@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-11T09:40:24.983942978Z
+modified_at: 2026-12-11T09:47:58.100864647Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1046,6 +1046,12 @@ comments:
   modified_at: 2026-12-11T09:40:24.983942978Z
   session_id: 01a2644c5b9a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26480-9514-78c0-ae33-d01b5c363dc3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2844-empty-worktrees` at head `5009e196c1a6dd2d0af07034bc4904a80d298a43`.'
+  created_at: 2026-12-11T09:47:58.100860518Z
+  modified_at: 2026-12-11T09:47:58.100860518Z
+  session_id: 01a2644c5b9a
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
