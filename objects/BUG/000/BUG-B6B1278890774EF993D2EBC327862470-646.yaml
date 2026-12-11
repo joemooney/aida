@@ -28,6 +28,9 @@ created_at: 2026-12-10T19:55:25.198096502Z
 modified_at: 2026-12-11T12:41:42.214981443Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0b164262
+- deferred-comment:finding-hash:f16d0909
+- deferred-comment:finding-hash:fb9414ee
 - lanes
 - queue
 - rework
@@ -93,6 +96,42 @@ comments:
   created_at: 2026-12-11T12:39:52.358416612Z
   modified_at: 2026-12-11T12:39:52.358416612Z
   session_id: 01a264e0db9e
+- id: 01a2651e-e31b-72d0-bcad-b2a0669533e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb9414ee
+
+    from-review:BUG-2918
+    Reviewed sha: 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0
+
+    aida-cli-lib/src/queue_cmd/work.rs:6151 and 7076-7085: the production wiring is not tested. The bug_2918 tests use a `deliver` helper that repeats the steps of handle_queue_work, so setting brief_leads to false in work.rs, or removing the 'taken by another launch' refusal, would leave them all green. Extract the steps into one function used by both, or cover the launch path.
+  created_at: 2026-12-11T12:40:52.763877342Z
+  modified_at: 2026-12-11T12:40:52.763877342Z
+  session_id: 01a2651b14e3
+- id: 01a2651e-e3b4-7253-9784-a0e9dec467cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f16d0909
+
+    from-review:BUG-2918
+    Reviewed sha: 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0
+
+    aida-cli-lib/src/vendors/headless.rs:14: the expansion acts only when the slash command is the first line, but handle_queue_work first puts the type protocol ('## Type protocol ...') and due seat jobs in front. For a bug pickup like this one the command is therefore not expanded, and the Codex test does not cover that shape. Main has the same gap, so this is not a regression. For a spec without a protocol, Claude also gets '/aida-pickup' mid-prompt instead of leading, as it already does when an advisor ruling leads.
+  created_at: 2026-12-11T12:40:52.916746257Z
+  modified_at: 2026-12-11T12:40:52.916746257Z
+  session_id: 01a2651b14e3
+- id: 01a2651e-e44b-75e2-a788-6119c71513cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b164262
+
+    from-review:BUG-2918
+    Reviewed sha: 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0
+
+    aida-cli-lib/src/brief.rs:1273: nothing emits PICKUP_BRIEF_HEADING any more. Its only remaining use is the split and re-append in codex_inline_prompt (aida-cli-lib/src/session/headless.rs:93 and 112), which is now dead code. Remove both.
+  created_at: 2026-12-11T12:40:53.066999969Z
+  modified_at: 2026-12-11T12:40:53.066999969Z
+  session_id: 01a2651b14e3
 - id: 01a2651f-065c-7551-a1b9-153ca5917be4
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2918-brief-leads` at head `7a487df791bf2fa1a5c69b76b16a7ddf43f694a0`.'
