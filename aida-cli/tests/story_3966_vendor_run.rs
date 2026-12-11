@@ -4,8 +4,11 @@
 
 use serde_json::{json, Value};
 use std::io::Write;
+use std::os::fd::AsRawFd;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
 
 #[path = "support/test_git.rs"]
 mod test_git;
@@ -48,9 +51,10 @@ impl Host {
         host
     }
 
-    fn send(&self, request: &[u8]) -> (Value, i32) {
+    fn command(&self) -> Command {
         let root = self.dir.path();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_aida"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_aida"));
+        command
             .args(["vendor", "run"])
             .env_clear()
             .env("PATH", format!("{}/bin:/usr/bin:/bin", root.display()))
@@ -59,9 +63,12 @@ impl Host {
             .envs(self.vars.iter().map(|(k, v)| (k, v)))
             .current_dir(&self.start)
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+            .stdout(Stdio::piped());
+        command
+    }
+
+    fn send(&self, request: &[u8]) -> (Value, i32) {
+        let mut child = self.command().spawn().unwrap();
         // A request over the cap is answered before it is read whole.
         let _ = child.stdin.take().unwrap().write_all(request);
         let out = child.wait_with_output().unwrap();
@@ -411,4 +418,200 @@ fn story3966_a_staged_sign_in_value_is_replaced_and_counted() {
     let (answer, code) = host.ask(json!({"vendor": "codex"}));
     assert_eq!((code, &answer["redacted"]), (0, &json!(1)), "{answer}");
     assert_eq!(answer["text"], "it is [REDACTED] ok\n");
+}
+
+/// The command under test; never left behind by a failed test.
+struct Running(Child);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Running {
+    /// Started with the default action for TERM and INT, and `hup` for HUP.
+    fn start(mut command: Command, hup: libc::sighandler_t) -> Self {
+        // SAFETY: signal(2) is async-signal-safe and changes only the child.
+        unsafe {
+            command.pre_exec(move || {
+                libc::signal(libc::SIGTERM, libc::SIG_DFL);
+                libc::signal(libc::SIGINT, libc::SIG_DFL);
+                libc::signal(libc::SIGHUP, hup);
+                Ok(())
+            });
+        }
+        Running(command.spawn().unwrap())
+    }
+
+    fn ask(host: &Host, hup: libc::sighandler_t) -> Self {
+        let mut running = Running::start(host.command(), hup);
+        let request = request(json!({})).to_string();
+        let mut stdin = running.0.stdin.take().unwrap();
+        stdin.write_all(request.as_bytes()).unwrap();
+        running
+    }
+
+    fn signal(&self, signal: i32) {
+        // SAFETY: kill(2) on our own, still unreaped, child.
+        assert_eq!(unsafe { libc::kill(self.0.id() as i32, signal) }, 0);
+    }
+
+    fn end(&mut self) -> ExitStatus {
+        until("the command did not end", || self.0.try_wait().unwrap())
+    }
+
+    /// Everything on stdout, once the command has ended.
+    fn said(&mut self) -> String {
+        std::io::read_to_string(self.0.stdout.take().unwrap()).unwrap()
+    }
+}
+
+fn until<T>(what: &str, mut found: impl FnMut() -> Option<T>) -> T {
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        if let Some(found) = found() {
+            return found;
+        }
+        assert!(Instant::now() < end, "{what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn unread(pipe: &impl AsRawFd) -> i32 {
+    let mut bytes = 0;
+    // SAFETY: FIONREAD writes one int.
+    let done = unsafe { libc::ioctl(pipe.as_raw_fd(), libc::FIONREAD, &mut bytes) };
+    assert_eq!(done, 0);
+    bytes
+}
+
+/// Session and start time of a live process; a zombie has ended.
+#[cfg(target_os = "linux")]
+fn process(pid: u32) -> Option<(String, String)> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let fields: Vec<_> = stat.rsplit_once(") ")?.1.split(' ').collect();
+    (!"ZX".contains(fields[0])).then(|| (fields[3].to_owned(), fields[19].to_owned()))
+}
+
+/// Two children, the second in a session of its own and without our pipes, then itself.
+const FAMILY: &str = "cd \"$(dirname \"$0\")\"\nsleep 60 &\na=$!\n\
+    setsid sleep 60 </dev/null >/dev/null 2>&1 &\necho $a $! $$ >pids\nexec sleep 60";
+
+/// Pid and start time of each process of a running [`FAMILY`].
+fn family(host: &Host) -> Vec<(u32, String)> {
+    until("the vendor did not start", || {
+        let text = std::fs::read_to_string(host.dir.path().join("bin/pids")).ok()?;
+        let pids: Vec<u32> = text.split_whitespace().flat_map(str::parse).collect();
+        let found: Vec<_> = pids.iter().filter_map(|pid| process(*pid)).collect();
+        let own = found.len() == 3 && found[1].0 == pids[1].to_string();
+        own.then(|| {
+            pids.into_iter()
+                .zip(found.into_iter().map(|p| p.1))
+                .collect()
+        })
+    })
+}
+
+fn all_ended(processes: &[(u32, String)]) {
+    for (pid, began) in processes {
+        until(&format!("process {pid} of the vendor lives on"), || {
+            (process(*pid).map(|p| p.1).as_ref() != Some(began)).then_some(())
+        });
+    }
+}
+
+#[test]
+fn story3966_a_signal_ends_the_vendor_and_then_the_command() {
+    for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
+        let host = Host::custom(FAMILY);
+        let mut command = Running::ask(&host, libc::SIG_DFL);
+        let vendor = family(&host);
+        command.signal(signal);
+        assert_eq!(command.end().signal(), Some(signal));
+        assert_eq!(command.said(), "");
+        all_ended(&vendor);
+    }
+}
+
+#[test]
+fn story3966_a_reader_that_is_gone_ends_the_vendor_and_the_command() {
+    let host = Host::custom(FAMILY);
+    let mut command = Running::ask(&host, libc::SIG_DFL);
+    let vendor = family(&host);
+    drop(command.0.stdout.take());
+    assert_eq!(command.end().code(), Some(15));
+    all_ended(&vendor);
+}
+
+#[test]
+fn story3966_a_signal_while_the_request_is_read_ends_the_command() {
+    let host = Host::custom("echo ok");
+    let mut command = Running::start(host.command(), libc::SIG_DFL);
+    let mut stdin = command.0.stdin.take().unwrap();
+    stdin.write_all(b"{").unwrap();
+    until("not read", || (unread(&stdin) == 0).then_some(()));
+    command.signal(libc::SIGTERM);
+    assert_eq!(command.end().signal(), Some(libc::SIGTERM));
+    drop(stdin);
+}
+
+#[test]
+fn story3966_an_ignored_hup_stays_ignored() {
+    let host = Host::custom(
+        "cd \"$(dirname \"$0\")\"\n: >up\nwhile [ ! -e go ]; do sleep 0.05; done\necho ok",
+    );
+    let mut command = Running::ask(&host, libc::SIG_IGN);
+    let at = |name: &str| host.dir.path().join("bin").join(name);
+    until("no vendor", || at("up").exists().then_some(()));
+    command.signal(libc::SIGHUP);
+    std::fs::write(at("go"), "").unwrap();
+    assert_eq!(command.end().code(), Some(0));
+    let answer: Value = serde_json::from_str(&command.said()).unwrap();
+    assert_eq!(answer["text"], "ok\n");
+}
+
+#[test]
+fn story3966_a_command_killed_hard_takes_an_unconfined_vendor_with_it() {
+    let host = Host::new();
+    // The helpers of a real vendor end by themselves; this one has none.
+    host.script("bin/claude", "echo $$ >\"$0.pid\"\nexec sleep 60");
+    let mut command = Running::ask(&host, libc::SIG_DFL);
+    let vendor = until("the vendor did not start", || {
+        let text = std::fs::read_to_string(host.dir.path().join("bin/claude.pid"));
+        let pid = text.ok()?.trim().parse().ok()?;
+        Some(vec![(pid, process(pid)?.1)])
+    });
+    command.signal(libc::SIGKILL);
+    assert_eq!(command.end().signal(), Some(libc::SIGKILL));
+    all_ended(&vendor);
+}
+
+#[test]
+fn story3966_a_file_as_stdout_gets_the_answer() {
+    let host = Host::custom("cat >/dev/null; echo ok");
+    let path = host.dir.path().join("answer");
+    let mut command = host.command();
+    command.stdout(std::fs::File::create(&path).unwrap());
+    let mut command = Running(command.spawn().unwrap());
+    let request = request(json!({})).to_string();
+    let mut stdin = command.0.stdin.take().unwrap();
+    stdin.write_all(request.as_bytes()).unwrap();
+    drop(stdin);
+    assert_eq!(command.end().code(), Some(0));
+    let answer: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(answer["text"], "ok\n");
+}
+
+/// The answer is larger than the pipe and nobody reads it.
+#[test]
+fn story3966_a_signal_while_the_answer_is_written_ends_the_command() {
+    let host = Host::custom("cat >/dev/null; head -c 300000 /dev/zero | tr '\\0' x");
+    let mut command = Running::ask(&host, libc::SIG_DFL);
+    let stdout = command.0.stdout.take().unwrap();
+    until("no answer", || (unread(&stdout) > 0).then_some(()));
+    command.signal(libc::SIGTERM);
+    assert_eq!(command.end().signal(), Some(libc::SIGTERM));
+    drop(stdout);
 }
