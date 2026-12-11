@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-11T22:08:39.034983333Z
+modified_at: 2026-12-11T23:06:24.011357304Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -232,6 +232,13 @@ comments:
   content: 'Advisor ruling 15:12 on #5814 (@e26e56e585a): ACCEPT the size (228 vs cap 150) and the extra files (review_prepare.rs, vendors/review_runner.rs). The approval at this head is a fresh independent Claude reviewer (review-watch --fresh, ledger seq 5) that names vendors/review_runner.rs and the base-side commit, so it covered the whole diff. That meets the clean-review rule for credential code. Its p3 finding (staged flag true when stage_keyring_auth''s write_all fails) is a deferred follow-up. Supervised: Joe merges after full CI is green.'
   created_at: 2026-12-11T22:08:39.034983333Z
   modified_at: 2026-12-11T22:08:39.034983333Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2675b-92c0-7163-b563-a88ca859309a
+  author: joe
+  content: 'Advisor 16:06: #5814 is CONFLICTING since #5801 landed (one file: launch/review_runner.rs; ratchet-set.json auto-merges). A conflict repair needs the contained Codex route (the Claude lane will not publish an unchecked merged tree), and Joe''s order bars Codex until 12-15. HELD, still approved at e26e56e585a, pending Joe''s yes on a one-off Codex repair (asked together with #5809), else 12-15. Its approval does not carry to the repaired head: a fresh Claude review follows.'
+  created_at: 2026-12-11T23:06:24.011357304Z
+  modified_at: 2026-12-11T23:06:24.011357304Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
 history:
