@@ -23,7 +23,7 @@ fn clone_config(main: &Path, root: &Path) -> PathBuf {
     seats
 }
 
-fn start(
+pub(super) fn start(
     owns: &str,
     branch: Option<&str>,
     path: Option<&Path>,
@@ -60,7 +60,12 @@ fn adopt(owns: &str, branch: &str, path: &Path) -> anyhow::Result<()> {
 }
 
 /// [`adopt`], from a contained (`contained`) or uncontained launch.
-fn adopt_as(owns: &str, branch: &str, path: &Path, contained: bool) -> anyhow::Result<()> {
+pub(super) fn adopt_as(
+    owns: &str,
+    branch: &str,
+    path: &Path,
+    contained: bool,
+) -> anyhow::Result<()> {
     adopt_receipt(owns, branch, path, contained, false).map(|mut receipt| receipt.disarm())
 }
 
@@ -98,7 +103,7 @@ fn adopt_receipt(
     )
 }
 
-fn write_lease(main: &Path, lease: &crate::SessionLease) {
+pub(super) fn write_lease(main: &Path, lease: &crate::SessionLease) {
     std::fs::write(
         crate::lease_path(main, &lease.id),
         toml::to_string_pretty(lease).unwrap(),
@@ -147,7 +152,7 @@ fn set_owner(main: &Path, lease: &crate::SessionLease, pid: u32) {
 }
 
 /// A pid that has exited: the orphaned worker.
-fn dead_pid() -> u32 {
+pub(super) fn dead_pid() -> u32 {
     let mut child = std::process::Command::new("true").spawn().unwrap();
     let pid = child.id();
     child.wait().unwrap();
@@ -699,7 +704,7 @@ fn adopting_a_path_that_is_not_an_orphans_tree_is_refused() {
 
 /// A linked worktree for `owns` (an uncontained seat) whose worker died,
 /// holding uncommitted work.
-fn orphaned_worktree(main: &Path, owns: &str) -> crate::SessionLease {
+pub(super) fn orphaned_worktree(main: &Path, owns: &str) -> crate::SessionLease {
     start(owns, None, None, false, false).unwrap();
     let lease = lease_for(main, owns);
     assert_eq!(lease.tree_kind, TreeKind::Worktree);

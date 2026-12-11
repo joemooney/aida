@@ -2802,6 +2802,17 @@ pub(crate) fn session_start_with_receipt(
     // A pending fold list binds to this scope's key, or refuses before setup.
     // trace:TASK-3870 | ai:claude
     let folded = crate::queue_cmd::fold::take_for(preflight_store.as_ref(), owns)?;
+    // Refuse early, before any tree or branch exists; `fold::publish` runs
+    // the deciding check under the admission lock.
+    let fold_check = crate::queue_cmd::fold::Check::new(
+        &project_root,
+        (owns, &folded),
+        adopted_orphan.as_ref().map(|o| o.id.as_str()),
+        || preflight_store.as_ref().map(std::borrow::Cow::Borrowed),
+    )?;
+    if let Some(check) = &fold_check {
+        check.run(false)?;
+    }
     // TASK-1468: a session never claims (and later bumps) a guessed spec — an
     // `owns` id naming more than one requirement refuses the start.
     // trace:TASK-1468 | ai:claude
@@ -3827,6 +3838,11 @@ pub(crate) fn session_start_with_receipt(
     // trace:STORY-2254 | ai:claude
     {
         let body = toml::to_string_pretty(&lease)?;
+        // trace:TASK-3870 | ai:claude
+        #[cfg(test)]
+        if let Some(hook) = crate::queue_cmd::fold::BEFORE_LOCK.take() {
+            hook();
+        }
         crate::agent_launch::codex_bg_receipt::with_scope_entry(
             &project_root,
             inherited_role
@@ -3835,7 +3851,14 @@ pub(crate) fn session_start_with_receipt(
             owns,
             // A pending fold's grant is rechecked under its record lock at
             // the rename of the staged lease. trace:TASK-3870 | ai:claude
-            || crate::queue_cmd::fold::publish(&project_root, &lease_file, &body),
+            || {
+                crate::queue_cmd::fold::publish(
+                    fold_check.as_ref(),
+                    &project_root,
+                    &lease_file,
+                    &body,
+                )
+            },
         )?;
     }
     // trace:TASK-3870 | ai:claude
