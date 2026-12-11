@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-11T23:46:14.114445456Z
+modified_at: 2026-12-11T23:46:40.435641450Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:58838516
@@ -94,6 +94,13 @@ comments:
   created_at: 2026-12-11T23:46:14.114444786Z
   modified_at: 2026-12-11T23:46:14.114444786Z
   session_id: 01a26749c6e7
+- id: 01a26780-7179-7d32-bd3a-e0e69a6c1be7
+  author: joe
+  content: 'FOLLOW-UP (deferred test gap from the #5822 review, not blocking under the 12-06 rules): (1) no test asserts that report_disk_growth actually writes the ''this run''s disk guard growth sample was not saved'' warning on the lock-busy path (doctor/disk.rs ~243); task_4375_a_lost_growth_sample_changes_only_the_warning checks only the helper''s text and that no sample is saved. (2) task_4375_only_a_damaged_growth_history_is_moved_aside does not assert the single ''moved it to ...'' stderr line (disk_emergency.rs ~1088). A stderr-capturing assertion would pin both. Also a doc nit: docs/cli/06-roles-sessions.md ~256 says the rate is unknown ''while two guard runs in that window overlapped''; the code only treats overlapping runs that BOTH freed space as unknown. Suggested: ''or when two guard runs in that window that both freed space overlapped''.'
+  created_at: 2026-12-11T23:46:40.435641450Z
+  modified_at: 2026-12-11T23:46:40.435641450Z
+  session_id: 01a266b9-97b7-7983-b92c-012faeb63355
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
   author: joe
