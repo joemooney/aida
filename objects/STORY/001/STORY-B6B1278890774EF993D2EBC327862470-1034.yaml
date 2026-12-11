@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T06:59:27.637961169Z
+modified_at: 2026-12-11T07:01:14.848320270Z
 req_type: Story
 tags:
 - architecture
@@ -78,6 +78,19 @@ comments:
     ORDER: regen's scoring first. compete second, after its sketch has checked that the trial runner of aida-regen can carry a task with the source visible. Until then compete stays in core unchanged. The vendor adapter that agent launch and review use stays in core. `aida zen` calls compete today: that call becomes a call of the separate program, or goes.
   created_at: 2026-12-11T06:59:27.637961169Z
   modified_at: 2026-12-11T06:59:27.637961169Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263e7-f2bc-7491-86a7-e531c692adaf
+  author: joe
+  content: |-
+    JOE ON REVIEW (2026-12-11 00:00 MST): Joe thinks `aida review` can be a repository of its own. PRODUCT AGREES FOR THE REVIEWER, NOT FOR THE APPROVAL RECORD.
+    MEASURED (00:05), correcting product's statement of 00:12 that the AI reviewer changes every week together with core: of 83 commits in 30 days that touch the reviewer's code, 58 (70 percent) touch no other core source; 25 do, some of them only for the UI or for changes across all launches. (Promotion and train commits, tests, docs and command registration are not counted.) So it passes point (c) better than claimed.
+    THE LINE goes through the middle of the command. Moves out: prepare, propose-fixes, waivers, sync, ui and workbench, with the engine, the model runner and the work items. Stays in core: record, verdict, list, claim, publish, authorship, nodes, submit-draft, stranded, mode, blocking-tiers, normalize-shas, watch, and the holds: they decide what may land. To settle in the sketch: prompt, assemble, classes.
+    ONE REPOSITORY for reviewer and Workbench, not two. This TURNS AROUND the direction of STORY-HOME-1035: the Workbench repository holds these files already, so it becomes their only home, and core's copies go; the Workbench need not call core for reviews. Core starts the reviewer as a program and reads SARIF, for example for the advisory review before a PR.
+    THE HARD PART: the reviewer starts vendor programs under limits and reads trusted settings (bounded_process, trusted_config, vendor launch, sign-in of the vendors). Core needs the same code. By Joe's rule it may not exist twice, so it must become either one command of core that runs a vendor under its limits, or one small shared library. This is decided first; nothing moves before it.
+    ALSO: core must work when the reviewer is not installed, with a clear message; a missing review never counts as a passed one. The Workbench repository is private today; before others use AIDA it has to be public, or they have no reviewer. Open review PRs land first.
+  created_at: 2026-12-11T07:01:14.848320270Z
+  modified_at: 2026-12-11T07:01:14.848320270Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
