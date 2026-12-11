@@ -17,10 +17,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-11T00:40:19.547468291Z
+modified_at: 2026-12-11T00:45:16.070360435Z
 req_type: Bug
 tags:
 - ci
+- deferred-comment:finding-hash:9880fc6d
 - test-fixtures
 relationships:
 - rel_type:
@@ -71,6 +72,18 @@ comments:
   created_at: 2026-12-11T00:40:19.547459556Z
   modified_at: 2026-12-11T00:40:19.547459556Z
   session_id: 01a26278b915
+- id: 01a2628f-b9a6-7b82-b78c-1ac0c579ef92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9880fc6d
+
+    from-review:BUG-2927
+    Reviewed sha: 9fcdaf8aaafc26d8e88efab839f8906be7a1e5c9
+
+    tests/test_ci_tiers.py:307: no automated test or CI lane is known to run this fixture under an interpreter outside /usr/bin or /usr/local/bin, so reverting the PATH prefix or the two sys.executable calls (lines 338, 342) would probably stay green on ubuntu-latest. AC2 rests on source inspection and the implementer's recorded manual venv run (wrapper called 0 times before, 33 after). A small check that the step resolves python3 to the running interpreter would keep the fix.
+  created_at: 2026-12-11T00:45:16.070356484Z
+  modified_at: 2026-12-11T00:45:16.070356484Z
+  session_id: 01a2628e6a35
 history:
 - id: 01a2622c-b95a-7350-8720-955ac996889f
   author: joe
