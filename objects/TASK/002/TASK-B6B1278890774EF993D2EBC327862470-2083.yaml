@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T19:08:58.191601885Z
+modified_at: 2026-12-11T19:09:00.246928349Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb80b71b
@@ -495,6 +495,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-11T17:57:08.811253707Z
   modified_at: 2026-12-11T17:57:08.811253707Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26682-3aa5-7633-b0bb-27009e296828
+  author: joe
+  content: 'ADVISOR, 2026-12-11 12:09 MST: execution mode cleared (supervised). #5793 is gate code and my ruling says Joe merges it; with drive and the hold auto-cleared, a train could have landed it without him.'
+  created_at: 2026-12-11T19:09:00.246928349Z
+  modified_at: 2026-12-11T19:09:00.246928349Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
 history:
