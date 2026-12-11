@@ -6807,7 +6807,7 @@ fn completion_seam_withholds_and_audits_override() {
         let stderr = String::from_utf8(output.stderr).unwrap();
         assert!(stdout.contains("TASK-2092: completion withheld"));
         assert!(!stdout.contains("would flip"));
-        let notice = "TASK-2092: completion withheld (unchecked acceptance criteria). To override, run `aida edit TASK-2092 --status completed` with an operator grant at a direct TTY.";
+        let notice = "TASK-2092: completion withheld, 1 acceptance criterion is unchecked. Check them off, or run \"aida edit TASK-2092 --status completed\" yourself in a plain terminal outside any agent session, with no AIDA grant set, and type the spec ID when asked.";
         assert_eq!(stderr.matches(notice).count(), 4, "{stderr}");
         return;
     }
@@ -6847,7 +6847,7 @@ fn completion_seam_withholds_and_audits_override() {
     handle_db_reconcile_status(&store_path, None, None, true).unwrap();
     assert!(crate::events::read_all(&root).is_empty());
     for _ in 0..2 {
-        run(&matches, &ctx).unwrap();
+        run(&matches, &ctx).map(|_| ()).unwrap_err();
         assert_eq!(
             backend
                 .get_requirement_by_spec_id("TASK-2092")
@@ -6864,6 +6864,9 @@ fn completion_seam_withholds_and_audits_override() {
     assert_eq!(completion::awaiting(&root, &store), ["TASK-2092"]);
     assert_eq!(store.requirements[0].status, RequirementStatus::Done);
     env.unset_key("AIDA_AGENT_NAME");
+    env.unset_key(crate::gate::seat_authority::GRANT_ENV);
+    env.set_key("USER", HERMETIC_TEST_USER);
+    completion::bug_2914_typed_completion_tests::person_types(Some("TASK-2092"));
     run(&matches, &ctx).unwrap();
     let req = backend
         .get_requirement_by_spec_id("TASK-2092")
