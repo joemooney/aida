@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T11:15:20.600658564Z
+modified_at: 2026-12-11T12:22:02.229479464Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -875,6 +875,27 @@ comments:
   modified_at: 2026-12-11T10:32:44.980019919Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2650d-a2f5-71f0-b4a0-918a019d69a5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: aac8eaea474b9f523114bf94c039d89ca52b4ad3 (PR 5761, base integration, slice S1b-1c)
+
+    **Acceptance evidence.** Switch, one place for leases, texts, help golden and docs are in. SWITCH, WORKTREE (i)-(iii) and both binding additions have tests in task_3870_fold_list_tests.rs. 118 targeted tests, 56 CI guard tests, fmt, ratchets and make check-ci-fast (48 gates) all rc=0. Mutations (a)-(d) and the two of the addition each fail the intended test.
+
+    **Size.** 335 changed lines, 329 without the help golden (cap 330).
+
+    **Probe findings.**
+    - Authority: no grant, mandate or gate/ code touched. The new refusal compares resolved lease folders; a missing, dangling or unresolvable one refuses. No test weakened: the linked-worktree half of covers_claims moved to its own, wider test.
+    - The review refusal runs before the conflict sweep, so a refused review releases no stale lease.
+
+    **Residual risks.**
+    1. A fold holds only while the folding lane has a running agent. Between the pickup and the agent's start (--no-launch), another lane can still take the folded spec. This is the signed liveness rule (lease_retained), but the success text "reserved in this clone only" does not say it. It is in the docs; worth a ruling before a project switches this on.
+    2. A torn lease that names no scope stops a direct launch, as before this spec, so "goes on with one warning" holds only for a torn lease that names another scope.
+  created_at: 2026-12-11T12:22:02.229479464Z
+  modified_at: 2026-12-11T12:22:02.229479464Z
+  session_id: 01a264d049b0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
