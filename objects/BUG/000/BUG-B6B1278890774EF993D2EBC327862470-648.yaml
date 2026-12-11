@@ -15,12 +15,12 @@ description: |-
   - AC3: one member's unresolved spec does not stop the train for the remaining members, where the train design allows it.
   - AC4: tests cover a HOME alias in the title, in the commit subject and in the branch name, and an unknown alias that still refuses (must-fail by removing the expansion).
   Holds, verdicts and supervised-spec gates must apply to the resolved spec exactly as to its agreed ID.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:40:43.797047440Z
-modified_at: 2026-12-10T22:44:42.103318540Z
+modified_at: 2026-12-11T00:29:34.691336720Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6e97928a
@@ -110,6 +110,20 @@ history:
   timestamp: 2026-12-10T22:44:31.909654300Z
   session_id: 01a261da6331
   changes: []
+- id: 01a26281-5c47-7660-858c-eb25ca68138f
+  author: aida-auto-bump
+  timestamp: 2026-12-11T00:29:34.663740989Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26281-5c63-7be0-ab16-519ae2e85a17
+  timestamp: 2026-12-11T00:29:34.691333977Z
+  agent: aida
+  commit_sha: 6e5e3775659b9aa52972b7f519d13b316a6a6b8c
+  summary: 'APPROVED at 7802e40fe0d, round 1. CI pending at review time (fast gates and fast compile still running; no failed job). Reviewed by reading source; no tests were run here. Test results below are the PR author''s, from the PR body. Acceptance (BUG-2920): - AC1: verified by source_spec (pr_train_verified.rs), used by aliases() and resolved_member_spec_ids(); it goes through node_alias::resolve_literal_first. LiveChecks::metadata now loads the labels, which the auto-train never did. Tests: bug2920_{title,commit,branch}_label_trains and bug2920_unknown_label_refuses_at_the_member_gate. An ambiguous ID is still returned as an error; this is covered by the core test get_requirement_unambiguous_refuses_ambiguous_ids, with no train-level test (same as main). - AC2: verified by corpus_ids returning MemberGateError with the ID; bug2441_*_refuses and the unknown-label test now assert at gate(11). - AC3: verified by bug2920_unresolved_member_leaves_the_good_one_planned (pr train dry run: #11 not eligible, plan 1 car, #12 planned). - AC4: verified by the three label-place tests and the unknown-label test. The PR body reports that they fail with label loading removed. - Holds, verdicts and supervision on the resolved spec: verified by bug2920_agreed_id_refusal_and_supervision_block_a_label_member, for title, commit and branch. - BUG-2920 bug protocol (PR touches at least one test file): met, bug2406_train_tests.rs. Regression check: the merge step already called merge_step_spec_ids with ?, so the members now refused at the gate never landed on main 66e3e07ab82 either. The moved bug2441 tests keep their refusal text and the no-merge assertion. The two base commits touch none of the changed files. FOR THE ADVISOR TO FILE (this seat could not allocate an ID; store is read-only here). Already on main 66e3e07ab82, so it does not block this PR; found by reading, not reproduced: the SpecPolicy step uses member_spec_ids, which keeps the rework suffix queue-work adds to a branch. Branch bug-2400-2 gives BUG-2400-2, ship_gate_spec_records_for_ids (pr_service.rs) compares as text and finds no record, so an operator or draft-only spec named only by such a branch is not seen as supervised, while the merge step strips the suffix and resolves it. Agreed and node-local IDs behave this way on main, as do labels in a manual train. With labels now loaded, the label form (bug-home-173-2) reaches the same path in the auto-train, where main refused it as unresolved. It needs an approved PR with no spec ID in its title or commit subject. Suggested fix: take policy IDs from the merge step''s resolved set too, with a test. One p3 follow-up is in findings. Size is 253 changed lines against the 220 cap, disclosed in the PR.'
+  review_verdict: approved
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
@@ -119,3 +133,7 @@ filed_at:
   vendor: claude
   session: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T00:29:34.663735287Z
+  completion_sha: 6e5e3775659b9aa52972b7f519d13b316a6a6b8c
