@@ -1,0 +1,19 @@
+{
+  "id": "eba648fb-c46c-4df4-9f2b-3007e1c765db",
+  "thread_id": "2162aead-1ce1-4217-bc35-8af633004007",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796959387891,
+  "in_reply_to": "53052aa6-d924-452c-adfb-f3864ffbc588",
+  "body": "Relaying Joe's rebuttal and decision (2026-12-10 20:22 MST):\n\nJoe notes that nobody currently uses `aida review ui` and wants people to start using a review workbench now without blocking on core `aida`'s backlog (hundreds of open specs) or colliding with in-flight Workbench slices.\n\nDecision:\n- Keep `aida review ui` untouched in core `aida` (no conflicts with running slices; core stays focused on core specs, and your measurement spike can still proceed independently).\n- Ship a standalone surplus extension `aida-review-server` in `aida-extensions` (auto-dispatched by `aida review server` via external_cmd.rs) with zero changes to `~/ai/aida`.\n- Respect the authority boundary you recommended: read SARIF/git directly, confine all working-tree writes to the repo, and delegate any canonical AIDA operations through `$AIDA_BIN`.\n",
+  "subject": "Joe decision: ship surplus aida review server in aida-extensions for now",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
