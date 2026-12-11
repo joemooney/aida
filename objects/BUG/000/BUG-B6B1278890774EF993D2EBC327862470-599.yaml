@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T01:31:40.127037802Z
-modified_at: 2026-12-11T20:43:09.548239697Z
+modified_at: 2026-12-11T20:43:54.319244910Z
 req_type: Bug
 tags:
 - lanes
@@ -166,6 +166,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2842-pid-namespace` at head `3c204b613564ef6f42355f44119e8b45260581da`.'
   created_at: 2026-12-11T20:43:09.548213053Z
   modified_at: 2026-12-11T20:43:09.548213053Z
+  session_id: 01a266934a76
+- id: 01a266d9-1c4f-75e0-8b83-0f6fe1af1f46
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2842-pid-namespace` at head `unavailable`.'
+  created_at: 2026-12-11T20:43:54.319241813Z
+  modified_at: 2026-12-11T20:43:54.319241813Z
   session_id: 01a266934a76
 history:
 - id: 01a264ba-711e-7a70-ab11-50406c2e9472
