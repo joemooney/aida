@@ -39,10 +39,9 @@ pub(crate) fn gather(
     let our_host = coordination::hostname();
     let mut claims = coordination::list_claims(&root.join(".aida-store"));
     claims.retain(|c| !c.host.is_empty() && c.host != our_host);
-    let (live, mut stale) = coordination::partition_claims(claims, now, &our_host);
+    let (live, stale) = coordination::partition_claims(claims, now, &our_host);
     prune_held_orphans(root, &live, &mut orphans);
     let hidden = if all { 0 } else { stale.len() };
-    stale.truncate(stale.len() - hidden);
     let live = live.into_iter().map(|c| (c, None));
     let stale = stale.into_iter().map(|(c, why)| (c, Some(why)));
     let row = |(c, stale_reason): (Claim, Option<String>)| RemoteSession {
@@ -53,7 +52,7 @@ pub(crate) fn gather(
         live: stale_reason.is_none(),
         stale_reason,
     };
-    let shown = live.chain(stale).map(row).collect();
+    let shown = live.chain(stale.filter(|_| all)).map(row).collect();
     (rows, orphans, RemoteSessions { shown, hidden })
 }
 
