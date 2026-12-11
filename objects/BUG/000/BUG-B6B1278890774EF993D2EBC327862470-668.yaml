@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T15:35:49.325015797Z
+modified_at: 2026-12-11T15:36:10.505737061Z
 req_type: Bug
 tags:
 - launch
@@ -61,6 +61,13 @@ comments:
     Residual risks: a login that ends during the walk still gives Unknown. An orphan of the launch behind a younger parent of another user (sudo back to this user), adopted by an older root subreaper, could pass if its details are unreadable and it left the group and session; the signed conditions do not cover it.
   created_at: 2026-12-11T15:35:49.325015797Z
   modified_at: 2026-12-11T15:35:49.325015797Z
+  session_id: 01a2656e075a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a265bf-6009-7633-8d6e-84a5ce5fab63
+  author: dirtlab
+  content: 'Addition to the implementer self-review (PR 5778, HEAD d0c12c6d19e): a small part of real ssh logins can still give Unknown, also outside the lane sandbox. In 4 of 133 observed sshd rows of the host''s ssh service, the login''s root sshd process belonged to this user for a moment (probably while it checks the key) and to another user right after. Its direct parent is the listener, older than the launch, so condition A refuses it. The other 129 rows meet the rule. Not changed here, because condition A is binding. Possible follow-up for the advisor to sign: read the owner of the process again at the end and skip it if it now belongs to another user.'
+  created_at: 2026-12-11T15:36:10.505737061Z
+  modified_at: 2026-12-11T15:36:10.505737061Z
   session_id: 01a2656e075a
   harness_version: 2.1.337 (Claude Code)
 history:
