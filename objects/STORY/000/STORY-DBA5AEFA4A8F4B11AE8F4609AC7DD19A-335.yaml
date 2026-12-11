@@ -1,0 +1,32 @@
+id: 01a26722-0783-7ca0-ba9f-54b61ede25ac
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-335
+title: 'Review PR-5814: [AI:claude] fix(review): the review runner names an API key it does not pass on and counts only a login it can use (TASK-3972)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a266e8`) for branch `task-3972-login-notice`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5814>
+  - Branch: `task-3972-login-notice` → `main`
+
+  ## Covers
+
+  - TASK-3972
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5814` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T22:03:33.123024948Z
+modified_at: 2026-12-11T22:03:33.123024948Z
+req_type: Story
+filed_at:
+  code_sha: 3d5b4c132ee0797f88bd2b18ffb244a9f071d904
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3d5b4c132ee
+  session: 01a266e85f32
