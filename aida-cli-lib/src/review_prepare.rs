@@ -209,6 +209,13 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub challenger_effort: Option<String>,
 
+    /// Model identifier for the `--adversarial` challenger pass (e.g. a different model family
+    /// through the same multi-model provider).
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "MODEL", requires = "adversarial")]
+    #[clap(help_heading = "Advanced")]
+    pub challenger_model: Option<String>,
+
     /// Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode`
     /// or `pi`. Overrides the automatic pick, which commit `[AI:<tool>]` tags
     /// steer and which never chooses an unverified vendor.
@@ -291,6 +298,13 @@ pub struct ReviewPrepareArgs {
     #[clap(long, value_name = "LEVEL", requires = "run_review")]
     #[clap(help_heading = "Advanced")]
     pub second_finder_effort: Option<String>,
+
+    /// Model identifier for `--second-finder` (enables cross-model-family dual-finder discovery
+    /// even when both Finders use the same multi-model CLI harness).
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "MODEL", requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub second_finder_model: Option<String>,
 
     /// Emit machine-readable JSON output.
     #[clap(long)]
@@ -919,8 +933,10 @@ fn review_prepare(
             };
             let authors = change_authors(&project_root, log)?;
             let effort = args.challenger_effort.as_deref();
-            let (pass, summary) =
-                challenger::challenger_call(&call, &authors, forced, effort, trusted)?;
+            let c_model = args.challenger_model.as_deref();
+            let (pass, summary) = challenger::challenger_call_with_model(
+                &call, &authors, forced, effort, c_model, trusted,
+            )?;
             if let Some(note) = &summary.note {
                 eprintln!("adversarial review: {note}");
             }
@@ -936,10 +952,15 @@ fn review_prepare(
             .second_finder_effort
             .as_deref()
             .or(rules_cfg.second_finder_effort.as_deref());
+        let second_finder_model_flag = args
+            .second_finder_model
+            .as_deref()
+            .or(rules_cfg.second_finder_model.as_deref());
         let second_finder_call = resolve_second_finder_call(
             &call,
             second_finder_spec,
             second_finder_effort_flag,
+            second_finder_model_flag,
             trusted,
         )?;
         let pass = challenge.as_ref().map(|(pass, _)| pass);
@@ -5061,6 +5082,7 @@ fn resolve_second_finder_call<'a>(
     primary: &RunnerCall<'a>,
     spec: Option<&str>,
     effort_override: Option<&str>,
+    model_override: Option<&str>,
     trusted: &TrustedBase,
 ) -> Result<Option<RunnerCall<'a>>> {
     let Some(raw) = spec.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -5106,16 +5128,19 @@ fn resolve_second_finder_call<'a>(
             .effort()
             .filter(|e| vendor.efforts.contains(e))
     });
-    second.tuning = resolve_for_run(
+    second.tuning = crate::launch::review_tuning::resolve_second_finder(
         second.vendor(),
         primary.parent_env,
-        (inherited_effort, None),
+        inherited_effort,
+        model_override,
         trusted,
     )?;
     eprintln!(
-        "dual-finder review: primary={} secondary={} (effort={})",
+        "dual-finder review: primary={} (model={}) secondary={} (model={}, effort={})",
         primary.label(),
+        primary.tuning.model().unwrap_or("default"),
         second.label(),
+        second.tuning.model().unwrap_or("default"),
         second.tuning.effort().unwrap_or("default")
     );
     Ok(Some(second))

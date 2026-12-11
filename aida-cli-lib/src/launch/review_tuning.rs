@@ -258,9 +258,20 @@ pub(crate) fn resolve_challenger(
     flag: Option<&str>,
     base: &TrustedBase,
 ) -> Result<ReviewTuning> {
+    resolve_challenger_with_model(agent, parent_env, flag, None, base)
+}
+
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn resolve_challenger_with_model(
+    agent: Option<&ReviewVendor>,
+    parent_env: &[(OsString, OsString)],
+    effort_flag: Option<&str>,
+    model_flag: Option<&str>,
+    base: &TrustedBase,
+) -> Result<ReviewTuning> {
     let (seat, seat_effort, seat_model) = seat_sources(agent, base)?;
     let effort = [
-        ("--challenger-effort", flag),
+        ("--challenger-effort", effort_flag),
         (
             "AIDA_REVIEW_CHALLENGER_EFFORT",
             env_value(parent_env, "AIDA_REVIEW_CHALLENGER_EFFORT"),
@@ -271,7 +282,59 @@ pub(crate) fn resolve_challenger(
         ),
         (&seat_effort, seat.effort.as_deref()),
     ];
-    resolve(agent, &effort, &[(&seat_model, seat.model.as_deref())])
+    let model = [
+        ("--challenger-model", model_flag),
+        (
+            "AIDA_REVIEW_CHALLENGER_MODEL",
+            env_value(parent_env, "AIDA_REVIEW_CHALLENGER_MODEL"),
+        ),
+        (
+            "review-rules.toml challenger_model",
+            base.rules.challenger_model.as_deref(),
+        ),
+        (&seat_model, seat.model.as_deref()),
+    ];
+    resolve(agent, &effort, &model)
+}
+
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn resolve_second_finder(
+    agent: Option<&ReviewVendor>,
+    parent_env: &[(OsString, OsString)],
+    effort_flag: Option<&str>,
+    model_flag: Option<&str>,
+    base: &TrustedBase,
+) -> Result<ReviewTuning> {
+    let (seat, seat_effort, seat_model) = seat_sources(agent, base)?;
+    let effort = [
+        ("--second-finder-effort", effort_flag),
+        (
+            "AIDA_REVIEW_SECOND_FINDER_EFFORT",
+            env_value(parent_env, "AIDA_REVIEW_SECOND_FINDER_EFFORT"),
+        ),
+        (
+            "review-rules.toml second_finder_effort",
+            base.rules.second_finder_effort.as_deref(),
+        ),
+        (&seat_effort, seat.effort.as_deref()),
+    ];
+    let model = [
+        ("--second-finder-model", model_flag),
+        (
+            "AIDA_REVIEW_SECOND_FINDER_MODEL",
+            env_value(parent_env, "AIDA_REVIEW_SECOND_FINDER_MODEL"),
+        ),
+        (
+            "review-rules.toml second_finder_model",
+            base.rules.second_finder_model.as_deref(),
+        ),
+        (
+            "AIDA_REVIEW_MODEL",
+            env_value(parent_env, "AIDA_REVIEW_MODEL"),
+        ),
+        (&seat_model, seat.model.as_deref()),
+    ];
+    resolve(agent, &effort, &model)
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
