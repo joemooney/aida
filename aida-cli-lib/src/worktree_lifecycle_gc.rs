@@ -751,7 +751,7 @@ const UNKNOWN_OWNER_GRACE: Duration = Duration::from_secs(6 * 60 * 60);
 /// namespace.
 // trace:BUG-2684 | ai:codex
 // trace:BUG-2684 | ai:claude
-fn check_overlay_mounts(proc_root: &Path, path: &Path) -> Result<()> {
+pub(crate) fn check_overlay_mounts(proc_root: &Path, path: &Path) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
 
     let path = path.canonicalize()?;
@@ -829,7 +829,7 @@ pub(crate) mod test_proc {
         static VIEW: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
     }
 
-    pub(super) fn root() -> PathBuf {
+    pub(crate) fn root() -> PathBuf {
         #[cfg(test)]
         if let Some(view) = VIEW.with(|v| v.borrow().clone()) {
             return view;
@@ -885,7 +885,7 @@ pub(crate) mod test_proc {
     /// A proc view holding only `self/mountinfo` with `mounts`.
     // trace:BUG-2868 | ai:claude
     #[cfg(test)]
-    pub(super) fn mountinfo(mounts: &str) -> View {
+    pub(crate) fn mountinfo(mounts: &str) -> View {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("self")).unwrap();
         std::fs::write(dir.path().join("self/mountinfo"), mounts).unwrap();

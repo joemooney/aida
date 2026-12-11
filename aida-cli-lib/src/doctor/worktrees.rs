@@ -1546,7 +1546,10 @@ pub(super) fn attest_clone_lease(main: &std::path::Path, id: &str, reason: &str)
                     .with_context(|| format!("atomic salvage to {}", dest.display()))?;
             }
             eprintln!("{outcome}");
-            crate::session_reap::release_lease_files_with_reason(main, id, &audit);
+            // A clone moved to salvage was never verified or read.
+            // trace:BUG-2828 | ai:claude
+            let unread = before.is_some();
+            crate::session_reap::release_lease_files_with_reason(main, id, &audit, unread);
             let removed = !crate::lease_path(main, id).try_exists()?;
             anyhow::ensure!(removed, "lease {id} could not be removed");
             Ok(())
