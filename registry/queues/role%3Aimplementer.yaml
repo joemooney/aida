@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
+  position: -2237000
+  added_by: role:implementer
+  added_at: 2026-12-11T05:34:11.733792323Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a248a6-0240-7552-a282-c400beb6ade2
   position: -2236000
   added_by: role:implementer
@@ -481,13 +487,6 @@
   added_by: role:implementer
   note: '#5182 CR: fail-open liveness on mandate path; red CI bug_2722'
   added_at: 2026-12-05T16:47:12.969904924Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
-  position: -1869000
-  added_by: role:implementer
-  note: '#4769 CR at d6e3bbb: fix-first ruling releasable by ship-held mandate'
-  added_at: 2026-12-05T14:43:53.881299028Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
