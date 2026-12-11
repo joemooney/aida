@@ -6,6 +6,7 @@
 //! terminal and stdin from /dev/null.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-099 | ai:claude
 
+use super::progress::{diagnostic, preview, Idle, Progress};
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use std::collections::HashSet;
@@ -50,6 +51,9 @@ pub(crate) fn no_mandate_stop() -> MandateProbe {
 
 #[derive(Clone)]
 pub(crate) struct WorkerConfig {
+    // trace:STORY-2853 | ai:claude
+    pub progress: Progress,
+    pub startup: String,
     pub name: String,
     pub workers: usize,
     /// Canonical paths of executables other than `aida` that argv jobs may run.
@@ -191,6 +195,10 @@ fn sweep_cancel_requests(spool: &Spool, cfg: &WorkerConfig, active: &Arc<Mutex<A
                 row.rc = Some(res.rc);
                 row.reason = Some(res.reason.clone());
                 let _ = spool.ledger(&row);
+                cfg.progress.event(
+                    res.finished_at,
+                    format_args!("job {id} cancelled before start"),
+                );
                 notify(spool, cfg, rec.as_ref(), &res);
                 bump_handled(active);
             }
@@ -222,9 +230,9 @@ pub(crate) fn claim_terminal(
     };
     if single_use {
         if let Err(e) = policy::consume_single_use(spool, &entry, id, now) {
-            eprintln!(
+            diagnostic(now, format_args!(
                 "deputy {cfg_name}: job {id} runs without a terminal: could not use single-use TTY entry {entry}: {e:#}"
-            );
+            ));
             let mut row = LedgerRow::new(cfg_name, id, "policy");
             row.policy_entry = Some(entry);
             row.reason = Some(format!("single-use entry not used, no terminal: {e:#}"));
@@ -239,6 +247,8 @@ pub(crate) fn claim_terminal(
 pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Result<usize> {
     spool.ensure()?;
     let _lock = acquire_lock(spool)?;
+    cfg.progress
+        .event(Utc::now(), format_args!("{}", cfg.startup));
     recover_orphans(spool, cfg)?;
     let active = Arc::new(Mutex::new(Active::default()));
     let mut handles = Vec::new();
@@ -247,6 +257,7 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
     // trace:STORY-B6B1278890774EF993D2EBC327862470-155 | ai:claude
     let mut stopping: Option<String> = None;
     let mut was_paused = false;
+    let mut idle = Idle::default();
     loop {
         if stop.load(Ordering::SeqCst) {
             break;
@@ -261,10 +272,10 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
         if stopping.is_none() {
             stopping = stop_reason(cfg);
             if let Some(why) = &stopping {
-                eprintln!(
+                diagnostic(Utc::now(), format_args!(
                     "deputy {}: claiming no new jobs: {why}. It exits once its {running} running job(s) finish. Renew in this shell (`aida role enter <seat>`), then start `aida deputy` again.",
                     cfg.name
-                );
+                ));
             }
         }
         if let Some(why) = &stopping {
@@ -272,7 +283,10 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
                 let mut row = LedgerRow::new(&cfg.name, "-", "stopped");
                 row.reason = Some(why.clone());
                 let _ = spool.ledger(&row);
-                eprintln!("deputy {}: stopped: {why}", cfg.name);
+                cfg.progress.event(
+                    Utc::now(),
+                    format_args!("deputy {}: stopped: {why}", cfg.name),
+                );
                 break;
             }
             std::thread::sleep(cfg.poll);
@@ -282,7 +296,7 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
         if paused != was_paused {
             let event = if paused { "paused" } else { "resumed" };
             let _ = spool.ledger(&LedgerRow::new(&cfg.name, "-", event));
-            eprintln!(
+            cfg.progress.event(Utc::now(), format_args!(
                 "deputy {}: {}",
                 cfg.name,
                 if paused {
@@ -290,7 +304,7 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
                 } else {
                     "resumed"
                 }
-            );
+            ));
             was_paused = paused;
         }
         if paused {
@@ -298,13 +312,20 @@ pub(crate) fn run(spool: &Spool, cfg: &WorkerConfig, stop: &AtomicBool) -> Resul
             sweep_cancel_requests(spool, cfg, &active);
         } else if let GrantState::Valid { expires_at } = (cfg.grant)() {
             if let Err(e) = spool.check_owned() {
-                eprintln!(
-                    "deputy {}: spool check failed, not claiming: {e:#}",
-                    cfg.name
+                diagnostic(
+                    Utc::now(),
+                    format_args!(
+                        "deputy {}: spool check failed, not claiming: {e:#}",
+                        cfg.name
+                    ),
                 );
             } else {
                 claim_round(spool, cfg, &active, expires_at, &mut handles);
             }
+        }
+        {
+            let a = active.lock().unwrap_or_else(|p| p.into_inner());
+            idle.observe(cfg.progress, Utc::now(), a.running > 0, a.handled);
         }
         std::thread::sleep(cfg.poll);
     }
@@ -415,6 +436,16 @@ fn claim_round(
         let _ = spool.ledger(&row);
 
         let now = Utc::now();
+        let requester = &rec.requester;
+        let summary = preview(&rec.body.summary());
+        cfg.progress.event(
+            now,
+            format_args!(
+                "job {id} claimed from {} {}: {summary}",
+                requester.seat.as_deref().unwrap_or("unknown seat"),
+                requester.grant_prefix.as_deref().unwrap_or("-"),
+            ),
+        );
         // A policy that cannot be read (or carries rules this deputy does
         // not know) refuses the job: running it detached would skip whatever
         // that policy says about it. trace:STORY-B6B1278890774EF993D2EBC327862470-155 | ai:claude
@@ -461,9 +492,12 @@ fn claim_round(
         handles.push(std::thread::spawn(move || {
             let res = run_job(&spool, &cfg, &rec, tty, job_file, worker_idx);
             if let Err(e) = res {
-                eprintln!(
-                    "deputy {}: job {} bookkeeping failed: {e:#}",
-                    cfg.name, rec.id
+                diagnostic(
+                    Utc::now(),
+                    format_args!(
+                        "deputy {}: job {} bookkeeping failed: {e:#}",
+                        cfg.name, rec.id
+                    ),
                 );
             }
             let mut a = active.lock().unwrap_or_else(|p| p.into_inner());
@@ -512,7 +546,10 @@ fn refuse(
     row.reason = Some(reason.to_string());
     let _ = spool.ledger(&row);
     let _ = std::fs::rename(spool.job_path(from, id), spool.job_path("failed", id));
-    eprintln!("deputy {}: refused job {id}: {reason}", cfg.name);
+    diagnostic(
+        Utc::now(),
+        format_args!("deputy {}: refused job {id}: {reason}", cfg.name),
+    );
     notify(spool, cfg, rec, &res);
 }
 
@@ -566,9 +603,12 @@ fn notify(spool: &Spool, cfg: &WorkerConfig, rec: Option<&JobRecord>, res: &JobR
         }
         Ok(false) => row.reason = Some("no requester mail identity on the job".into()),
         Err(e) => {
-            eprintln!(
-                "deputy {}: could not mail the result of job {}: {e:#}",
-                cfg.name, res.id
+            diagnostic(
+                Utc::now(),
+                format_args!(
+                    "deputy {}: could not mail the result of job {}: {e:#}",
+                    cfg.name, res.id
+                ),
             );
             row.reason = Some(format!("mail failed: {e:#}"));
         }
@@ -588,7 +628,10 @@ fn refuse_duplicate(spool: &Spool, cfg: &WorkerConfig, id: &str, where_: &str) {
     row.reason = Some(reason.clone());
     let _ = spool.ledger(&row);
     let _ = std::fs::rename(spool.job_path("incoming", id), spool.duplicate_path(id));
-    eprintln!("deputy {}: refused job {id}: {reason}", cfg.name);
+    diagnostic(
+        Utc::now(),
+        format_args!("deputy {}: refused job {id}: {reason}", cfg.name),
+    );
 }
 
 /// Q5: argv jobs may run `aida` or an executable the operator named at start.
@@ -723,6 +766,7 @@ pub(crate) fn run_job(
     let out_path = spool.out_path(&rec.id);
     let mut out = open_out(&out_path)?;
     let started = Utc::now();
+    let elapsed = Instant::now();
     let mut row = LedgerRow::new(&cfg.name, &rec.id, "started");
     row.requester = Some(rec.requester.clone());
     row.summary = Some(rec.body.summary());
@@ -734,8 +778,9 @@ pub(crate) fn run_job(
 
     let mut cmd = build_command(rec, spool, cfg);
     let last_output = Arc::new(AtomicI64::new(now_ms()));
-    let mut reader = None;
-    let spawned = if let Some((entry, expires_at)) = &tty {
+    // trace:STORY-2853 | ai:claude
+    let mut live_output: Option<Box<dyn Read + Send>> = None;
+    if let Some((entry, expires_at)) = &tty {
         write_tty_marker(
             spool,
             &TtyMarker {
@@ -763,28 +808,18 @@ pub(crate) fn run_job(
                 Ok(())
             });
         }
-        let spawned = cmd.spawn();
-        drop(cmd); // closes our copies of the slave
-        let mut master_file = std::fs::File::from(master);
-        let mut sink = out.try_clone()?;
-        let stamp = Arc::clone(&last_output);
-        reader = Some(std::thread::spawn(move || {
-            let mut buf = [0u8; 4096];
-            loop {
-                match master_file.read(&mut buf) {
-                    Ok(0) | Err(_) => break, // EIO once every slave fd closed
-                    Ok(n) => {
-                        let _ = sink.write_all(&buf[..n]);
-                        stamp.store(now_ms(), Ordering::SeqCst);
-                    }
-                }
-            }
-        }));
-        spawned
+        live_output = Some(Box::new(std::fs::File::from(master)));
     } else {
-        cmd.stdin(Stdio::null())
-            .stdout(Stdio::from(out.try_clone()?))
-            .stderr(Stdio::from(out.try_clone()?));
+        cmd.stdin(Stdio::null());
+        if cfg.progress.verbose() {
+            let (read, write) = std::io::pipe()?;
+            cmd.stdout(Stdio::from(write.try_clone()?))
+                .stderr(Stdio::from(write));
+            live_output = Some(Box::new(read));
+        } else {
+            cmd.stdout(Stdio::from(out.try_clone()?))
+                .stderr(Stdio::from(out.try_clone()?));
+        }
         // SAFETY: setsid is async-signal-safe. A new session has no
         // controlling terminal, so the job cannot reach the operator's TTY.
         unsafe {
@@ -795,8 +830,45 @@ pub(crate) fn run_job(
                 Ok(())
             });
         }
-        cmd.spawn()
-    };
+    }
+    let sink = live_output.as_ref().map(|_| out.try_clone()).transpose()?;
+    let spawned = cmd.spawn();
+    drop(cmd); // Close our writer(s) before the reader awaits EOF.
+    if spawned.is_ok() {
+        cfg.progress
+            .event(Utc::now(), format_args!("job {} started", rec.id));
+    }
+    let verbose = cfg.progress.verbose();
+    let stamp = Arc::clone(&last_output);
+    let reader = live_output.zip(sink).map(|(mut source, mut sink)| {
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 4096];
+            loop {
+                match source.read(&mut buf) {
+                    Ok(0) | Err(_) => break, // A closed pty can report EIO.
+                    Ok(n) => {
+                        let _ = sink.write_all(&buf[..n]);
+                        stamp.store(now_ms(), Ordering::SeqCst);
+                        if verbose {
+                            // Render ASCII controls as text on the terminal and
+                            // retain the raw bytes in the transcript.
+                            let mut visible = Vec::with_capacity(n);
+                            for &byte in &buf[..n] {
+                                if byte.is_ascii_control() && !matches!(byte, b'\n' | b'\t') {
+                                    visible.extend(std::ascii::escape_default(byte));
+                                } else {
+                                    visible.push(byte);
+                                }
+                            }
+                            let mut stdout = std::io::stdout().lock();
+                            let _ = stdout.write_all(&visible);
+                            let _ = stdout.flush();
+                        }
+                    }
+                }
+            }
+        })
+    });
 
     let mut forced: Option<(i32, String)> = None;
     let rc = match spawned {
@@ -897,6 +969,20 @@ pub(crate) fn run_job(
         spool.job_path(state, &rec.id),
     )?;
     clear_job_markers(spool, &rec.id);
+    let finished = format_args!(
+        "job {} finished: rc {rc} ({}) in {:.2}s, transcript {}",
+        rec.id,
+        res.reason,
+        elapsed.elapsed().as_secs_f64(),
+        res.output.display()
+    )
+    .to_string();
+    if rc != 0 {
+        diagnostic(res.finished_at, format_args!("{finished}"));
+    } else {
+        cfg.progress
+            .event(res.finished_at, format_args!("{finished}"));
+    }
     notify(spool, cfg, Some(rec), &res);
     Ok(res)
 }

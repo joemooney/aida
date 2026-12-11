@@ -149,7 +149,7 @@ fn start(a: &ShellRunArgs) -> Result<()> {
 
     // trace:STORY-2775 | ai:codex
     if a.loop_mode {
-        return ds::supervisor::run(&q);
+        return ds::supervisor::run(&q, a.progress);
     }
     let config = ds::load_config(&main);
     let keep_days = a.keep_days.unwrap_or(config.keep_days).max(1);
@@ -164,31 +164,10 @@ fn start(a: &ShellRunArgs) -> Result<()> {
     };
 
     let now = Utc::now();
-    let left = crate::gate::seat_authority::format_remaining(grant.expires_at - now);
-    eprintln!("aida deputy shell {:?} — the script deputy", a.name);
-    eprintln!(
-        "  EVERY JOB RUNS AS YOU, AT THIS TERMINAL: each script counts as you at the keyboard."
-    );
-    eprintln!(
-        "  grant:   seat {} for {} (expires in {left}); refreshed every {}",
-        grant.seat,
-        grant.principal,
-        crate::gate::seat_authority::format_remaining(chrono::Duration::seconds(refresh as i64))
-    );
-    eprintln!("  queue:   {}", q.root.display());
-    eprintln!("  submit:  seats {}", submit_seats.join(", "));
-    eprintln!("  keep:    finished jobs for {keep_days} days (audit.jsonl is never truncated)");
     let mandate = crate::deputy_cmd::mandate_probe_with(
         a.keep_after_mandate,
         now,
         Arc::new(crate::gate::mandate::current_state),
-    );
-    if q.paused() {
-        eprintln!("  PAUSED: claiming no jobs until `aida deputy shell resume`");
-    }
-    eprintln!(
-        "  Advisor sessions submit with `aida deputy shell submit --name {} --file FILE --wait`. Ctrl-C (between jobs) stops it.",
-        a.name
     );
 
     let main_for_probe = main.clone();
@@ -233,6 +212,8 @@ fn start(a: &ShellRunArgs) -> Result<()> {
             .context("install the runner's signal handler")?;
     }
     let cfg = ds::runner::RunnerConfig {
+        // trace:STORY-2853 | ai:claude
+        progress: a.progress,
         project_root: main.clone(),
         grant_id: grant.id.clone(),
         grant: probe,

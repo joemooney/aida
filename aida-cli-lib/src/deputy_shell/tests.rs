@@ -562,6 +562,7 @@ impl Fixture {
     }
     fn cfg_at(root: &Path, home: PathBuf, p: Probes) -> RunnerConfig {
         RunnerConfig {
+            progress: Default::default(),
             project_root: root.to_path_buf(),
             grant_id: RUNNER_GRANT.into(),
             grant: Arc::new(|_| GrantState::Valid {
@@ -600,6 +601,88 @@ impl Fixture {
 
 fn run(q: &Queue, cfg: &RunnerConfig) -> usize {
     runner::run(q, cfg, &AtomicBool::new(false)).unwrap()
+}
+
+// trace:STORY-2853 | ai:codex
+#[test]
+fn story_2853_script_runner_progress_modes() {
+    use crate::deputy_cmd::{DeputyArgs, DeputyCommand};
+    use crate::deputy_shell_cmd::DeputyShellCommand;
+    use clap::Parser;
+    use std::os::fd::AsRawFd;
+    const MODE: &str = "AIDA_TEST_2853_SCRIPT_MODE";
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(mode) = environment.get(MODE).and_then(std::ffi::OsStr::to_str) {
+        let mut args = vec!["deputy", "shell", "run"];
+        if !mode.is_empty() {
+            args.push(mode);
+        }
+        let Some(DeputyCommand::Shell(shell)) = DeputyArgs::parse_from(args).command else {
+            panic!("expected deputy shell");
+        };
+        let DeputyShellCommand::Run(args) = shell.command else {
+            panic!("expected script runner");
+        };
+        let fixture = Fixture::new("progress");
+        let accepted = fixture.submit("# preview-line\nprintf live-stdout; printf live-stderr >&2");
+        let denied = fixture.submit_as(
+            "echo should-not-run",
+            submitter(&advisor(), LIVE_TOKEN, fixture.root(), "sess-a"),
+        );
+        let mut bad = denied.clone();
+        bad.sha256.clear();
+        std::fs::write(
+            fixture.q.accepted_job(&bad.id),
+            serde_json::to_vec(&bad).unwrap(),
+        )
+        .unwrap();
+        let input = std::fs::File::open("/dev/null").unwrap();
+        let mut config = fixture.default_cfg();
+        config.progress = args.progress;
+        config.max_jobs = Some(2);
+        config.terminal = Some(runner::Terminal {
+            input: input.as_raw_fd(),
+            output: 1,
+        });
+        assert_eq!(run(&fixture.q, &config), 2);
+        assert_eq!(fixture.transcript(&accepted.id), "live-stdoutlive-stderr");
+        assert_eq!(fixture.state(&bad.id).rc, Some(RC_REFUSED));
+        return;
+    }
+
+    for mode in ["", "--quiet", "--verbose"] {
+        let output =
+            std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                .args([
+                    "--exact",
+                    "deputy_shell::tests::story_2853_script_runner_progress_modes",
+                ])
+                .env(MODE, mode)
+                .output()
+                .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "{stdout}\n{stderr}");
+        assert!(stderr.contains("refused:schema: its sha256"), "{stderr}");
+        for phrase in [
+            "started script deputy",
+            "allowed seats: advisor",
+            "policy:",
+            "claimed from",
+            "preview-line",
+            " started",
+            "finished: rc 0",
+            "transcript",
+        ] {
+            assert_eq!(stderr.contains(phrase), mode != "--quiet", "{stderr}");
+        }
+        assert!(!stderr.contains("printf live-stdout"), "{stderr}");
+        assert_eq!(
+            stdout.contains("live-stdoutlive-stderr"),
+            mode == "--verbose",
+            "{stdout}"
+        );
+    }
 }
 
 fn events(q: &Queue) -> Vec<String> {
@@ -1951,6 +2034,7 @@ fn a_job_has_a_terminal_on_all_three_fds_and_its_output_reaches_both_sinks() {
         }
     });
     let mut cfg = f.default_cfg();
+    cfg.progress = crate::deputy::progress::Progress::verbose_mode();
     cfg.terminal = Some(runner::Terminal {
         input: slave.as_raw_fd(),
         output: slave.as_raw_fd(),
