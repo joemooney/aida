@@ -1154,8 +1154,8 @@ pub enum QueueCommand {
         /// Opt out of the reviewer pre-flight intermediate-only refusal.
         /// By default the reviewer refuses a PR whose diff changes ONLY
         /// intermediate/generated files (build outputs, gitignored
-        /// paths, lockfiles with no source change) because such a fix is
-        /// not reproducible — it's overwritten on the next build. Pass
+        /// paths) because such a fix is not reproducible — it's overwritten
+        /// on the next build. A PR of only lock files is reviewed. Pass
         /// this flag when the PR is a deliberate regeneration of
         /// checked-in build output.
         // trace:TASK-480 | ai:claude — plain `//` keeps the marker out of `--help`.
