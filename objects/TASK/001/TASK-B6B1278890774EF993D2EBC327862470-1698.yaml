@@ -10,12 +10,12 @@ description: |-
   - AC2: the resolved binary path is logged/attested in the review receipt.
   - AC3: tests: a planted codex shim earlier on PATH or in a writable dir is NOT executed; a missing native binary fails closed with a named next step.
   - AC4: #4854 drops this change (or rebases onto this spec once it lands).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-11T22:00:07.893933314Z
+modified_at: 2026-12-11T22:02:23.638680417Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -204,6 +204,12 @@ comments:
   created_at: 2026-12-11T22:00:07.893929501Z
   modified_at: 2026-12-11T22:00:07.893929501Z
   session_id: 01a2671d363b
+- id: 01a26720-f816-7e61-92c4-a7d5734009c4
+  author: aida-publication-done
+  content: Implementer push e26e56e585a0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T22:02:23.638679803Z
+  modified_at: 2026-12-11T22:02:23.638679803Z
+  session_id: 01a266e85f32
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
@@ -278,6 +284,14 @@ history:
   session_id: 01a266e85f32
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26720-f816-7e61-92c4-a7cc61b87f5c
+  author: aida-publication-done
+  timestamp: 2026-12-11T22:02:23.638677961Z
+  session_id: 01a266e85f32
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
