@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T13:37:05.175265532Z
+modified_at: 2026-12-11T14:05:15.338919441Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b164262
@@ -187,6 +187,26 @@ comments:
   modified_at: 2026-12-11T12:44:22.352130276Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2656c-22ca-7771-b7e5-0c601e90c14a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cb7c459d1f417876898cd182c69a71cd4037d6ab (PR 5763, round 1)
+
+    Acceptance evidence:
+    - brief.rs: BRIEF_PRECEDENCE equals main's text and is used only by render_agent_brief; the lane lead uses PICKUP_BRIEF_LEAD with the 7a487df791b text. task_492 failed before the edit (task_492_brief_tests.rs:695) and passes now, unchanged.
+    - PICKUP_BRIEF_HEADING and its split in codex_inline_prompt are removed; rg finds no other use.
+    - Tests: task_492 bug_2918 rework_direction 69 passed; gate paths, command registry, bug_2699 and the Codex prompt tests 86 passed; ci-guards 56 passed; make check-ci-fast rc=0.
+
+    Probe findings: none to act on. No authority, gate or transport code touched. No test changed in this round.
+
+    Residual risks (the advisor's two follow-ups, not in this round):
+    - The handle_queue_work wiring is not covered: the bug_2918 tests repeat its steps in a helper.
+    - A slash command below a type protocol is not expanded. Main has the same gap.
+  created_at: 2026-12-11T14:05:15.338919441Z
+  modified_at: 2026-12-11T14:05:15.338919441Z
+  session_id: 01a2655218df
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26201-2036-71e2-bcfd-c1fb338b1278
   author: joe
