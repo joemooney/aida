@@ -830,7 +830,9 @@ pub fn create_mailbox_dir(mailbox: &Path) -> std::io::Result<()> {
             mailbox.display()
         )));
     };
-    std::fs::create_dir_all(parent)?;
+    // trace:BUG-2921 | ai:claude
+    let mut dirs = crate::mailbox::mail_dir_builder();
+    dirs.recursive(true).create(parent)?;
     // A crashed creator's staging is reaped once it is old enough that no
     // live creator can still be placing it.
     // trace:TASK-b6b1278890774ef993d2ebc327862470-052 | ai:claude
@@ -844,7 +846,7 @@ pub fn create_mailbox_dir(mailbox: &Path) -> std::io::Result<()> {
         name.to_string_lossy(),
         uuid::Uuid::new_v4().simple()
     ));
-    std::fs::create_dir(&staging)?;
+    dirs.recursive(false).create(&staging)?;
     let staged = mint_source_id(&staging).and_then(|()| {
         #[cfg(test)]
         if let Some(hook) = BEFORE_PLACE.with(|h| h.borrow_mut().take()) {
@@ -883,7 +885,7 @@ fn create_mailbox_dir_in_place(mailbox: &Path) -> std::io::Result<()> {
     if let Some((marker, common, admin)) = era_marker_for(root)? {
         mark_nonce_era(&marker, &common, &admin)?;
     }
-    match std::fs::create_dir(mailbox) {
+    match crate::mailbox::mail_dir_builder().create(mailbox) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
         Err(e) => return Err(e),

@@ -1700,3 +1700,61 @@ fn story2767_retired_sender_preserves_seat_delivery_ownership() {
         .contains("delivery sidecar missing — aida mailbox read -- -first-miss (source")));
     assert!(findings.iter().any(|f| f.id == "mail-backlog:unknown"));
 }
+
+// The canonical copy and the read marks get a fixed mode too. Each umask
+// runs in a child of this test binary, told its umask by the marker file in
+// its working directory: a umask is process-wide.
+// trace:BUG-2921 | ai:claude
+#[test]
+fn bug_2921_canonical_mail_is_readable_whatever_the_umask() {
+    use std::os::unix::fs::PermissionsExt;
+    const CHILD: &str = "bug-2921-umask-child";
+    let Ok(umask) = std::fs::read_to_string(CHILD) else {
+        for umask in ["000", "077"] {
+            let cwd = tempfile::tempdir().unwrap();
+            std::fs::write(cwd.path().join(CHILD), umask).unwrap();
+            let name =
+                "mailbox_view::tests::bug_2921_canonical_mail_is_readable_whatever_the_umask";
+            let out = Command::new(crate::test_exec::current_test_runner())
+                .args(["--exact", name, "--test-threads=1"])
+                .current_dir(cwd.path())
+                .output()
+                .unwrap();
+            let text = format!("umask {umask}: {out:?}");
+            assert!(out.status.success(), "{text}");
+            assert!(text.contains("1 passed"), "the child ran no test: {text}");
+        }
+        return;
+    };
+    let umask = u32::from_str_radix(&umask, 8).unwrap();
+    // The repository is there before the sender: a store writer refuses a
+    // world-writable `.git`.
+    let r = mail_repo();
+    // SAFETY: `umask` only swaps this child process's file-creation mask.
+    unsafe { libc::umask(umask as libc::mode_t) };
+    crate::mailbox_store::write_message(&r.main, &mail("m", "operator", 10, false)).unwrap();
+    crate::mailbox_store::digest_local_to_canonical(&r.store, &r.main).unwrap();
+    // Only the canonical copy is left to read.
+    std::fs::remove_file(r.main.join(".aida/mailbox/m.json")).unwrap();
+    let view = view_from(&r.main, &r.store, &operator());
+    assert_eq!(view.coverage(), &Coverage::Complete);
+    assert_eq!(ids(&view.unread()), ["m"]);
+    ack_displayed(&r.main, &view, &view.records().iter().collect::<Vec<_>>()).unwrap();
+    crate::mailbox_store::record_seen(&r.main, "operator", &["m"]).unwrap();
+    crate::mailbox_store::set_watermark(&r.main, "operator", 10).unwrap();
+    let view = view_from(&r.main, &r.store, &operator());
+    assert_eq!(view.coverage(), &Coverage::Complete);
+    assert!(view.unread().is_empty());
+
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    let local = r.main.join(".aida/mailbox");
+    for (dir, file) in [
+        (r.store.join("mailbox"), "m.json"),
+        (local.join(".read"), "operator.txt"),
+        (local.join(".read"), "operator.seen"),
+        (local.join(".read-receipts/operator"), "m.txt"),
+    ] {
+        assert_eq!(mode(&dir), 0o755 & !umask, "{}", dir.display());
+        assert_eq!(mode(&dir.join(file)), 0o600, "{file}");
+    }
+}
