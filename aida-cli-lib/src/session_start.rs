@@ -3860,7 +3860,7 @@ pub(crate) fn session_start_with_receipt(
         )?;
     }
     // trace:TASK-3870 | ai:claude
-    crate::queue_cmd::fold::consumed();
+    crate::queue_cmd::fold::consumed(fold_check.is_some());
     // The lease now stands; the claim protects it from here on.
     // trace:BUG-2697 | ai:claude
     unleased_claim.claim = None;

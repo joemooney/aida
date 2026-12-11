@@ -1,5 +1,6 @@
 //! `aida queue work SPEC --fold A,B`: an advisor-approved fold list recorded
-//! on the lease this pickup writes. Record only: it reserves nothing yet.
+//! on the lease this pickup writes. It reserves them in this clone only while
+//! the project sets `[lanes] fold_ownership = true`; otherwise it records only.
 // trace:TASK-3870 | ai:claude
 use crate::gate::seat_authority::{GrantCheck, GrantRejection};
 use crate::SessionLease;
@@ -12,9 +13,11 @@ use std::path::{Path, PathBuf};
 
 /// The most specs one lane may fold; keeps the lease and S2's binding small.
 pub(crate) const MAX_FOLD: usize = 8;
-/// Printed on success and in `--fold`'s help: the list claims nothing.
+/// Printed on success with ownership off: the list claims nothing.
 pub(crate) const RESERVES_NOTHING: &str =
     "recorded only; this reserves nothing yet, so other lanes can still pick them up";
+/// Printed on success with ownership on.
+pub(crate) const RESERVED: &str = "reserved in this clone only";
 
 /// The refusal of a spec another lane folded, with that lane's lease.
 #[derive(Debug)]
@@ -82,9 +85,9 @@ thread_local! {
     /// Test hook: runs right before a lease write takes the admission lock.
     #[cfg(test)]
     pub(crate) static BEFORE_LOCK: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
-    /// Tests turn the check on here; nothing in production can yet.
+    /// Test record: the last success line [`consumed`] printed.
     #[cfg(test)]
-    pub(crate) static OWNERSHIP_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static SAID: RefCell<String> = const { RefCell::new(String::new()) };
     /// Every "could not be fully checked" warning this thread printed.
     pub(crate) static WARNED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
@@ -100,13 +103,8 @@ pub(crate) fn warn(weak: Option<String>) {
 }
 
 /// `[lanes] fold_ownership` in the main checkout's config: whether a fold list
-/// is checked at every lease write. `true` is refused until the switch, its
-/// texts and its documentation are published.
+/// is checked at every lease write. Absent is off.
 pub(crate) fn ownership(root: &Path) -> Result<bool> {
-    #[cfg(test)]
-    if OWNERSHIP_ON.get() {
-        return Ok(true);
-    }
     let path = crate::config_init::config_path_for_project(&crate::main_worktree_root_from(root));
     let body = match std::fs::read_to_string(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -122,10 +120,8 @@ pub(crate) fn ownership(root: &Path) -> Result<bool> {
         None => None,
     };
     match value {
-        None | Some(toml::Value::Boolean(false)) => Ok(false),
-        Some(toml::Value::Boolean(true)) => {
-            bail!("[lanes] fold_ownership = true is not available yet")
-        }
+        None => Ok(false),
+        Some(toml::Value::Boolean(on)) => Ok(*on),
         Some(other) => bail!("[lanes] fold_ownership = {other} is neither true nor false"),
     }
 }
@@ -199,6 +195,22 @@ impl<'a> Check<'a> {
     pub(crate) fn plain(root: &Path, spec: &str, own: Option<&str>) -> Result<Option<Self>> {
         let load = || crate::load_store_for_lookup(root).map(Cow::Owned);
         Self::new(root, (spec, &[]), own, load)
+    }
+
+    /// Refuse a `what` ("claim", "review") whose lease, written from `root`,
+    /// the other lanes would not see: the lease folder of `root` must be the
+    /// main checkout's own. One that does not resolve counts as another.
+    pub(crate) fn refuse_unseen(&self, root: &Path, what: &str) -> Result<()> {
+        let same = |a: &Path, b: &Path| {
+            let (a, b) = (a.canonicalize(), b.canonicalize());
+            matches!((a, b), (Ok(a), Ok(b)) if a == b)
+        };
+        let (here, main) = (crate::leases_dir(root), crate::leases_dir(&self.root));
+        if same(root, &self.root) || same(&here, &main) {
+            return Ok(());
+        }
+        let main = self.root.display();
+        bail!("fold ownership is on: a {what} made in this worktree would not be seen by other lanes; run it in {main}")
     }
 
     fn spec(&self, id: &str) -> Option<&Requirement> {
@@ -442,13 +454,18 @@ pub(crate) fn publish(
     published
 }
 
-/// After the lease write: mark the list recorded and say what that means.
-pub(crate) fn consumed() {
+/// After the lease write: mark the list recorded and say what that means with
+/// ownership `on` or off.
+pub(crate) fn consumed(on: bool) {
     let _ = with_state(|s| {
         s.consumed = true;
         if !s.shown.is_empty() {
             let names = s.shown.join(", ");
-            eprintln!("folded {names} into this lane's lease: {RESERVES_NOTHING}");
+            let means = if on { RESERVED } else { RESERVES_NOTHING };
+            let said = format!("folded {names} into this lane's lease: {means}");
+            eprintln!("{said}");
+            #[cfg(test)]
+            SAID.set(said);
         }
         Ok(())
     });

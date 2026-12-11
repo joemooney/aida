@@ -456,6 +456,11 @@ pub(crate) fn acquire_review_lease_with_mode(
     branch: &str,
     conflict_mode: ReviewLeaseConflictMode,
 ) -> Result<ReviewLeaseGuard> {
+    // Before the sweep below releases or writes anything. trace:TASK-3870 | ai:claude
+    let fold_check = crate::queue_cmd::fold::Check::plain(project_root, spec_id, None)?;
+    if let Some(check) = &fold_check {
+        check.refuse_unseen(project_root, "review")?;
+    }
     let cfg = orchestrator::OrchestratorConfig::load(project_root);
     let mut remaining = 16usize; // defense-in-depth bound, mirrors queue work's sweep
     while let Some(conflict) = find_scope_lease_conflict(&list_leases(project_root), spec_id) {
@@ -637,7 +642,6 @@ pub(crate) fn acquire_review_lease_with_mode(
     // With fold ownership on, a spec another lane folded is not reviewed by
     // its own name. trace:TASK-3870 | ai:claude
     let body = toml::to_string_pretty(&lease)?;
-    let fold_check = crate::queue_cmd::fold::Check::plain(project_root, spec_id, None)?;
     let written = crate::queue_cmd::fold::locked(fold_check.as_ref(), || {
         aida_core::write_atomic(&path, body).map_err(Into::into)
     });
