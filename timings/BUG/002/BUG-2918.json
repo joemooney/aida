@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2918",
+  "publishes": [
+    {
+      "at": "2026-12-11T15:39:26.471140628Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T12:40:56.368555015Z",
+      "spec": "BUG-2918",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5763,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7a487df791bf2fa1a5c69b76b16a7ddf43f694a0"
+      }
+    },
+    {
+      "ts": "2026-12-11T12:41:11.060877005Z",
+      "spec": "BUG-2918",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES, round 1, head 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0, reviewed as landed on main 52bfc3da504 (1 commit ahead of the PR base; that commit touches only review_prepare.rs, review_engine.rs and ratchet-set.json, so no finding depends on it).\n\nOne blocking finding (p1 regression): the reworded BRIEF_PRECEDENCE is shared with render_agent_brief, so every generated brief loses its '## Optional preamble' heading, and the existing task_492 brief test must fail. This is from reading source; no cargo was run. Three non-blocking follow-ups are recorded.\n\nThe spec has no Acceptance section; criteria are taken from the triage comment and the PR's claims. The signed brief file was not available here.\n1 Brief leads, text printed once: verified by bug_2918_brief_file_leads_over_a_later_ruling and _a_later_deferred_finding (source read).\n2 Nothing else binding; newest comment and findings are dated background: verified by the same tests and brief_file_background. Exception the PR discloses: a brief posted during lane setup leaves a ruling labelled binding below it.\n3 Conflict task comes first: verified by bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing.\n4 Without a brief the lane prompt is unchanged: verified by the same test's exact-text checks and by reading lead_with_pickup_briefs.\n5 Agent gates unchanged: verified by inspection; brief_pickup requires no review target and the builder ignores the flag under AIDA_AGENT_GATE_NAME.\n\nType protocol: 'BUG-2918 (bug protocol): the PR touches at least one test file' is met (rework_direction_tests.rs, session/inline_tests.rs).\nDeep pass: PICKUP_BRIEF_HEADING/BRIEF_PRECEDENCE consumers, 0/1/N briefs, vendor routing (a conflict repair keeps the vendor, so the new refusal cannot misfire that way) and double Codex expansion were checked. CI pending at review time: fast gates and fast compile are running and the test shards are skipped in this tier, so a green fast run would not show the task_492 failure.",
+        "recovery_hint": "address the review findings, move BUG-2918 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T12:44:20.117802865Z",
+      "spec": "BUG-2918",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T14:11:03.733566571Z",
+      "spec": "BUG-2918",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5763,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cb7c459d1f417876898cd182c69a71cd4037d6ab"
+      }
+    },
+    {
+      "ts": "2026-12-11T15:36:47.083448545Z",
+      "spec": "BUG-2918",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5763
+      }
+    },
+    {
+      "ts": "2026-12-11T15:39:26.116845783Z",
+      "spec": "BUG-2918",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "51330bfb548ddbf7030230b19d6808ad4da0d134",
+        "pr": 5763,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
