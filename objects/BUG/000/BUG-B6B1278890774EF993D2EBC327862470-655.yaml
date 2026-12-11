@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:59:56.169768898Z
-modified_at: 2026-12-11T08:30:20.444923973Z
+modified_at: 2026-12-11T08:37:09.551214822Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3fe9af67
@@ -83,6 +83,13 @@ comments:
   created_at: 2026-12-11T08:31:46.496592253Z
   modified_at: 2026-12-11T08:31:46.496592253Z
   session_id: 01a264387bc0
+- id: 01a2643f-c1ea-7af2-a024-01226c83fab8
+  author: joe
+  content: 'ADVISOR 2026-12-11 01:37 MST: AC2 is met, checked on dell1 outside the sandbox at 637a323de99 (#5742), from a clean export of that commit. Dockerfile: build rc=0 in 7 min; ''aida --version'' prints aida 0.17.0; the default command starts the server and GET / on port 8080 answers 200 with the dashboard page. docker/Dockerfile.server: build rc=0 in under 3 min with the postgres feature; ''--version'' prints aida-server 0.17.0. Not checked: the server against a real store or postgres. The tag rust:1.99-bookworm exists. The deferred test finding (embedded files outside the crates are not covered) is accepted with no follow-up: an image build shows such a break at once. Seen, not part of this spec: the main image needs SIGKILL on stop, because the server runs as PID 1 and does not act on SIGTERM.'
+  created_at: 2026-12-11T08:37:09.551214822Z
+  modified_at: 2026-12-11T08:37:09.551214822Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
   author: joe
