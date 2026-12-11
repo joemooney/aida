@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T02:16:10.938635459Z
+modified_at: 2026-12-11T02:59:40.725365111Z
 req_type: Story
 tags:
 - area:review-engine
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:5153d18d
 - deferred-comment:finding-hash:55384cbb
+- deferred-comment:finding-hash:5554f4bd
 - deferred-comment:finding-hash:56c5b264
 - deferred-comment:finding-hash:68f6c466
 - deferred-comment:finding-hash:701dd711
@@ -320,6 +321,18 @@ comments:
   modified_at: 2026-12-11T02:16:10.938635459Z
   session_id: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2630a-c835-75e2-af49-da2a5e7cc898
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5554f4bd
+
+    from-review:PR-5707
+    Reviewed sha: 5e092c193dc7baee28b8f3d4aa4a7455bad2b474
+
+    Remaining test gaps at 5e092c193dc: aida-cli-lib/src/review_lockfile.rs matches_npm_workspaces has no test for the object form {packages:[...]}, `!` negation or a brace pattern (only the array form packages/* and a non-member are tested). The JSON bundle field and the batch-prompt section in aida-cli-lib/src/review_prepare.rs, the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true and the workspace-missing result are also untested. All are correct on inspection. This is review reporting code, not gate, sandbox, authority, seat or containment code.
+  created_at: 2026-12-11T02:59:40.725361069Z
+  modified_at: 2026-12-11T02:59:40.725361069Z
+  session_id: 01a263092dd5
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
