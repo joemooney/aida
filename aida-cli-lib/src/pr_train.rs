@@ -3903,11 +3903,14 @@ pub(crate) trait TrainForge {
     // Checked variants retain compatibility with injected ports. Production
     // refuses to advance a journal after an unsuccessful mutation.
     // trace:STORY-2401 | ai:codex
+    // `members_merged`: every rider already landed, so the first read takes an
+    // OPEN train without the Git comparison. trace:BUG-2847 | ai:claude
     fn retire_checked(
         &mut self,
         change: &crate::forge::ChangeRef,
         _train: &Built,
         why: &str,
+        _members_merged: bool,
     ) -> Result<()> {
         self.retire(change, why);
         Ok(())
@@ -3915,6 +3918,7 @@ pub(crate) trait TrainForge {
     fn recover_change(
         &mut self,
         _entry: &journal::Entry,
+        _members_merged: bool,
     ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
         anyhow::bail!("this train port cannot recover a journal")
     }
@@ -4529,6 +4533,7 @@ impl TrainForge for LiveTrainForge<'_> {
         change: &crate::forge::ChangeRef,
         train: &Built,
         why: &str,
+        members_merged: bool,
     ) -> Result<()> {
         journal::before("read retirement state")?;
         let meta = crate::forge_confirmation::metadata_for(
@@ -4536,7 +4541,8 @@ impl TrainForge for LiveTrainForge<'_> {
             self.forge,
             change.id,
             &mut crate::network_retry::NoopSink,
-            |_| true,
+            // trace:BUG-2847 | ai:claude
+            |m| !members_merged || m.state != ChangeState::Open,
         );
         let crate::forge_observed::Observed::Known(meta) = meta else {
             anyhow::bail!("train retirement state unavailable")
@@ -4609,6 +4615,7 @@ impl TrainForge for LiveTrainForge<'_> {
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
+        members_merged: bool,
     ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
         let id = if let Some(id) = entry.change_id {
             id
@@ -4677,7 +4684,8 @@ impl TrainForge for LiveTrainForge<'_> {
             self.forge,
             change.id,
             &mut crate::network_retry::NoopSink,
-            |_| true,
+            // trace:BUG-2847 | ai:claude
+            |m| !members_merged || m.state != ChangeState::Open,
         );
         let crate::forge_observed::Observed::Known(meta) = meta else {
             anyhow::bail!("journaled train metadata unconfirmed; members retained")
@@ -5081,7 +5089,7 @@ impl<'a> ForgeRails<'a> {
             crate::forge_observed::Confirmed::Negative => {
                 journal::before("retire")?;
                 self.ports
-                    .retire_checked(change, &train, why)
+                    .retire_checked(change, &train, why, false)
                     .map_err(|e| TrainCiUnavailable(format!("retirement incomplete: {e:#}")))?;
                 self.intent(change, &train, Some(journal::Step::Done))?;
                 self.live.retain(|c| c.id != change.id);
