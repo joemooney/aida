@@ -8,12 +8,12 @@ description: |
   The native seat left Git metadata alone. The TASK-3702 test patch applies cleanly to origin/integration in a dry run against that ref's file. Host publication should carry only the TASK-3702 patch onto the requested integration base.
 
   Raised while implementing TASK-3702. Branch and commit were verified by Git because state-snapshot returned no branch.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-11T00:18:15.325242410Z
+modified_at: 2026-12-11T00:18:29.605283784Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:268bef6c
@@ -73,6 +73,12 @@ comments:
   created_at: 2026-12-11T00:18:15.325231763Z
   modified_at: 2026-12-11T00:18:15.325231763Z
   session_id: 01a26274b5a1
+- id: 01a26277-3775-7f20-a0a9-3d9a537e61fe
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-11T00:18:29.877365614Z
+  modified_at: 2026-12-11T00:18:29.877365614Z
+  session_id: 01a26274b5a1
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
@@ -96,6 +102,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26277-3775-7f20-a0a9-3d831a8395b0
+  author: aida-orchestrator
+  timestamp: 2026-12-11T00:18:29.877361990Z
+  session_id: 01a26274b5a1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -103,3 +117,11 @@ filed_at:
   vendor: codex
   session: 01a22d87ff87
   harness_version: codex-cli 0.167.0
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Round 1, full sweep at da01a56f5238. Request changes for one p1 regression: a contained pickup that gets a linked worktree, with `integration` only on origin, is checked out on `integration` instead of its new spec branch. This host''s default setup (clone seats, local integration present) does not hit it. Acceptance, from the spec and its advisor-signed brief: (1) implementer pickup without --stack/--base on the integration track starts from integration: verified by source and task_3709_integration_track_pickup_starts_from_integration for uncontained pickups, NOT met for the contained worktree case in finding 1; merged-PR check skipped for the default: verified by source, no test. (2) missing branch refuses before worktree, branch or lease and names AIDA_TRACK: verified by task_3709_missing_integration_branch_refuses_before_setup; contained deferral verified by source only. (3) base line prints (AIDA_TRACK=integration): verified by the end-to-end test. (4) explicit --base/--stack, reviewer, PR-N, re-entry/--resume and other or unset tracks unchanged: verified by task_3709_only_a_fresh_implementer_pickup_takes_the_track_base and by source. (5) --base help sentence: verified in queue_cmd_args.rs and the help golden. Findings 2-4 are non-blocking follow-ups. Title and the single commit subject end in the completing (TASK-3709), which is right once finding 1 is fixed. CI pending at review time (fast compile and fast gates running, no failure). The head is 6 commits behind origin/integration; those commits do not touch work.rs, session_start.rs or seat_clone.rs, so no finding depends on changed base code. No Cargo was run; test results are the author''s reported ones. The git behaviour in finding 1 was reproduced in a scratch repository, and the AIDA path to it was traced in source, not run.'
+  recovery_hint: address the review findings, move TASK-3709 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-11T00:18:29.605283784Z
