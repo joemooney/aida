@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: supervised train job 01a26259 is running for 5684 5660 5686 5688 5691
+due_since: 2026-12-11T00:07:41.554521468Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-11T00:01:58.941126046Z
+  job: stalled-reviews
+  error: 'exit 1: '
