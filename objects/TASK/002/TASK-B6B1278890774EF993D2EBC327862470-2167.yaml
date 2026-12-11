@@ -8,10 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T17:50:04.724812949Z
+modified_at: 2026-12-11T17:55:06.643798915Z
 req_type: Task
 tags:
 - STORY-3502
+- deferred-comment:finding-hash:1ae8faae
+- deferred-comment:finding-hash:6dce38c0
 - throughput
 relationships:
 - rel_type: Child
@@ -68,6 +70,30 @@ comments:
   modified_at: 2026-12-11T17:50:04.724812949Z
   session_id: 01a2660a31c0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2663e-928e-74b1-b992-8e635571946e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6dce38c0
+
+    from-review:TASK-4371
+    Reviewed sha: 106722ca73eca464d5ba5cf84ce8628a8ee8d959
+
+    aida-cli-lib/src/land_stalls.rs:1681: no test covers the one assignment in observe() that copies the skipped numbers and pass.discovery_cut into the Report. If it were removed, every partial run would fall back to the plain sentence and all tests would stay green, because task_4371 sets both fields by hand. The PR body discloses this gap. Suggested follow-up: an observe/scan_with_budgets level test, or a small helper that sets partial, skipped and discovery_cut together.
+  created_at: 2026-12-11T17:55:06.510983313Z
+  modified_at: 2026-12-11T17:55:06.510983313Z
+  session_id: 01a2663d0191
+- id: 01a2663e-9313-7d02-8859-dfbf23aef6e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ae8faae
+
+    from-review:TASK-4371
+    Reviewed sha: 106722ca73eca464d5ba5cf84ce8628a8ee8d959
+
+    aida-cli-lib/src/land_stalls.rs:2058-2069: the longer notice uses part of the 4000-character budget that route_partial also uses to choose which stalls fit. When one seat's new stalls total nearly 4000 characters, the last one can now be left for a later run where the shorter notice would have admitted it. The PR body's 'What a run routes is unchanged' is therefore not exact at that limit. The first stall is protected. Suggested follow-up: drop the list when it would displace any stall, or correct the claim.
+  created_at: 2026-12-11T17:55:06.643795164Z
+  modified_at: 2026-12-11T17:55:06.643795164Z
+  session_id: 01a2663d0191
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
   author: joe
