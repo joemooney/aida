@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-e37193e632b503cd8b4fb37a21250a1da97bce683ede25b882963a9f4a238fa7",
+  "thread_id": "review-watch-e37193e632b503cd8b4fb37a21250a1da97bce683ede25b882963a9f4a238fa7",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796983814226,
+  "body": "PR-5749 at 5009e196c1a6dd2d0af07034bc4904a80d298a43 is ready to ship: an authorized approval of 5009e196c1a6dd2d0af07034bc4904a80d298a43 covers the head, every CI check on 5009e196c1a6dd2d0af07034bc4904a80d298a43 passed, it is 4 commit(s) behind `main` on paths it does not touch, and no merge hold or review in progress is recorded. Update the branch with `gh pr update-branch 5749`, then run `aida pr ship 5749` once CI on the new head is green. The watcher only reports; it did not merge or update the branch.",
+  "subject": "PR-5749: ready to ship after its branch is updated",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
