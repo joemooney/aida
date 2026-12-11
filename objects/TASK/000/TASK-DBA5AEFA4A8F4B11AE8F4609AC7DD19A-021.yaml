@@ -8,7 +8,7 @@ priority: High
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-10T23:57:23.979742154Z
-modified_at: 2026-12-11T00:08:16.721206314Z
+modified_at: 2026-12-11T00:09:03.243734943Z
 req_type: Task
 tags:
 - from-advisor:TASK-4346
@@ -26,6 +26,13 @@ comments:
     Priority high because a red lib shard from it costs a whole train.
   created_at: 2026-12-11T00:08:16.721206314Z
   modified_at: 2026-12-11T00:08:16.721206314Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2626e-92d4-7293-ad93-ecf499af72bb
+  author: joe
+  content: 'Advisor ruling 2026-12-10 17:10 MST, SUPERSEDES my earlier ruling of today on this spec (test-only isolation): brief 93c2190f9e3b is SIGNED. The bounded 500 ms retry in ThreadState::open_beside and WatchLock::acquire is the fix; the existing test stays as it is and is NOT isolated. Reason: the single lock attempt is a product fault too, and a watcher could refuse to start just after another one ended. Two limits: in open_beside the retry runs only for a file that is one of the watcher''s own locks, and a non-busy error in WatchLock::acquire is returned at once with its path. Order: directly after the CI specs.'
+  created_at: 2026-12-11T00:09:03.243734943Z
+  modified_at: 2026-12-11T00:09:03.243734943Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
 history:
