@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T12:41:42.214981443Z
+modified_at: 2026-12-11T12:44:10.511888363Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b164262
@@ -150,6 +150,19 @@ comments:
   created_at: 2026-12-11T12:41:42.214978193Z
   modified_at: 2026-12-11T12:41:42.214978193Z
   session_id: 01a264e0db9e
+- id: 01a26521-e6ba-7d93-b30d-a233910445b9
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 05:47 MST) on PR 5763 at 7a487df791b: one fix round, checked in the source.
+    BLOCKING, the only item: BRIEF_PRECEDENCE is shared with render_agent_brief (brief.rs:205). The new text has no line end, so every brief that `aida brief` writes gets "...not instructions.## Optional preamble" on one line and loses that heading; it also speaks of "the brief file below". The test at task_492_brief_tests.rs:694 compares the old sentence as a whole line and fails.
+    Do: give the pickup lead a constant of its own with the new text, and restore BRIEF_PRECEDENCE exactly as on main for render_agent_brief. Do not change the task_492 test. Run it: cargo test --profile agent -p aida-cli-lib --lib -- task_492 bug_2918 rework_direction, rc=0, and paste the result line.
+    ALSO in this round, because it is one edit in the same place: remove PICKUP_BRIEF_HEADING and its dead split in codex_inline_prompt, if nothing else uses them.
+    NOT in this round: the two other follow-ups (wiring of handle_queue_work without a test; expansion when a type protocol stands first). They stay as comments on this spec.
+    Amend the one commit or add one commit ending in (BUG-2918). Then a fresh review of the new head.
+  created_at: 2026-12-11T12:44:10.298604420Z
+  modified_at: 2026-12-11T12:44:10.298604420Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26201-2036-71e2-bcfd-c1fb338b1278
   author: joe
