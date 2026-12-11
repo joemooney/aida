@@ -779,6 +779,22 @@ pub(crate) fn bind(
     )
 }
 
+/// Whether a newly bound run settles the fault of an earlier one; each is its
+/// `(label, rotation_role)`. The same label always does. Another label does
+/// only for the advisor and product seats: there is one of each, so a new run
+/// replaces the stopped one. Implementers and reviewers run side by side, so a
+/// new one says nothing about another that stopped.
+// trace:BUG-2930 | ai:claude
+pub(crate) fn settles_earlier_run(
+    (label, role): (&str, Option<&str>),
+    (earlier_label, earlier_role): (&str, Option<&str>),
+) -> bool {
+    let role = role.map(crate::canonical_role_name);
+    label == earlier_label
+        || (matches!(role.as_deref(), Some("advisor" | "product"))
+            && role == earlier_role.map(crate::canonical_role_name))
+}
+
 /// Bind a run, with the choice for an ended run's unread mail when the label
 /// is reused and an optional role for built-in rotation diagnostics.
 pub(crate) fn bind_reusing(
@@ -830,14 +846,18 @@ pub(crate) fn bind_reusing(
         }
         // The limit is checked under the lock, so concurrent binds cannot
         // pass it together.
-        // Settled faults for this label are replaced by this successor. Other
-        // labels and unsettled notices still consume capacity; do not resolve
+        // Settled faults this successor replaces do not count. Other
+        // runs and unsettled notices still consume capacity; do not resolve
         // any fault until the successor has actually been written.
         // trace:BUG-2639 | ai:codex
         let replaceable = list_runs(project_root)?
             .iter()
             .filter(|run| {
-                run.label == label && run.notices_settled && unresolved_fault(run).is_some()
+                settles_earlier_run(
+                    (label, rotation_role),
+                    (&run.label, run.rotation_role.as_deref()),
+                ) && run.notices_settled
+                    && unresolved_fault(run).is_some()
             })
             .count();
         let live = live_run_count(project_root)?.saturating_sub(replaceable);
@@ -872,11 +892,15 @@ pub(crate) fn bind_reusing(
             notices_settled: false,
         };
         write_run(project_root, &run)?;
-        // A successfully bound successor resolves earlier faults for this handle.
+        // A successfully bound successor resolves the earlier faults it replaces.
         // Preserve the diagnostic in history; maintenance can now archive it.
         // trace:BUG-2639 | ai:codex
         for mut previous in list_runs(project_root)? {
-            if previous.label == run.label && previous.run_id != run.run_id {
+            let settles = settles_earlier_run(
+                (&run.label, run.rotation_role.as_deref()),
+                (&previous.label, previous.rotation_role.as_deref()),
+            );
+            if settles && previous.run_id != run.run_id {
                 if let Some(terminal) = previous.terminal.as_mut() {
                     if terminal.detail.is_some() && terminal.resolved_at.is_none() {
                         terminal.resolved_at = Some(Utc::now());
