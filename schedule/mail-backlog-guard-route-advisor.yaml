@@ -5,4 +5,10 @@ last_by:
   session: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   vendor: claude
 result: done
-note: 'old grant-renewal mails; marking as read works once #5377 is in the live program'
+note: 'advisor: unread [request] from implementer, 42m old: Quick update + request (Joe just gave full blessing to promote our proven review…'
+due_since: 2026-12-11T01:39:43.980653738Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-11T01:39:43Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from implementer, 42m old: Quick update + request (Joe just gave full blessing to promote our proven review…'
