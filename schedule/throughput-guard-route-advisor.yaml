@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T14:56:15.385562258Z
+last_run: 2026-12-11T15:25:35.763867095Z
 last_by:
   seat: advisor
-  session: 01a26529-6235-7412-b177-f0337b2dd161
+  session: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 685 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5763 is approved at cb7c459d and has not landed for 62 min (approved at cb7c459d1f41) -> land #5763 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5773 is approved at 9317e402 and has not landed for 43 min (approved at 9317e40207ee) -> land #5773 (the reconciler shows STALE-CI-BASE: wait); [STUCK-MERGE-RED] #5772 is approved at 41612396 but its CI is red (Build (ubuntu-latest) run 48805724092 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-0) run 48805724092 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 48805724092 tested base 4ec75e60ed04, current base is 6aecc395632c), for 42 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway); the log of `CI (lib-0)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway) -> read the failed job on #5772: rerun it once if the failure is unrelated to the change, otherwise route rework'
-due_since: 2026-12-11T15:15:10.932075510Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T15:15:10Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 685 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5763 is approved at cb7c459d and has not landed for 62 min (approved at cb7c459d1f41) -> land #5763 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5773 is approved at 9317e402 and has not landed for 43 min (approved at 9317e40207ee) -> land #5773 (the reconciler shows STALE-CI-BASE: wait); [STUCK-MERGE-RED] #5772 is approved at 41612396 but its CI is red (Build (ubuntu-latest) run 48805724092 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-0) run 48805724092 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 48805724092 tested base 4ec75e60ed04, current base is 6aecc395632c), for 42 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway); the log of `CI (lib-0)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway) -> read the failed job on #5772: rerun it once if the failure is unrelated to the change, otherwise route rework'
