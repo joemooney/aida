@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T14:47:59.354461849Z
+modified_at: 2026-12-11T14:50:23.775719716Z
 req_type: Story
 tags:
 - area:deputy
@@ -444,6 +444,18 @@ comments:
   created_at: 2026-12-11T14:47:59.354458383Z
   modified_at: 2026-12-11T14:47:59.354458383Z
   session_id: 01a26591b019
+- id: 01a26595-769f-7051-a136-a8c64a65a241
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 314d8a60b68ad59179928cee9b670378472aba65 (round 1 of PR 5767)
+    Acceptance evidence: raw mode and the input relay in run_on_pty use cfg.terminal in every mode, raw mode starts before the spawn and is dropped when the spawn fails, as on main; only out_fd and the script display stay behind --verbose. New pty test story_2853_ctrl_c_and_typed_lines_reach_the_job_in_every_mode (default, --quiet, --verbose) passes, and fails with runner.rs of 9755a260582 (left (0, ok), right (130, exit)). bug_1502_format_json_audit 14 passed, deputy/help/gate/registry tests 223 passed, aida-ci-guards 56 passed, make check-ci-fast rc=0.
+    Probe findings and fixes: the new test first failed in the lane because the job runner passes on an ignored SIGINT; its first job now resets SIGINT. The 'job started' line is printed in raw mode, so a carriage return follows it. No grant, seat, mandate, claim, timeout or cancel check changed; no existing test changed.
+    Residual risks: the regenerated command audit loses three hand-written notes the generator does not know (role renew-parent, config permissions conformance-launch and runtime-policy); outcomes unchanged. By default the operator types without seeing the job's prompt (the ruling). Findings 2 to 5 of the review stay open by the ruling.
+  created_at: 2026-12-11T14:50:23.775719716Z
+  modified_at: 2026-12-11T14:50:23.775719716Z
+  session_id: 01a26561ee9d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
