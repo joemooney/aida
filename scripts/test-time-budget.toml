@@ -83,6 +83,12 @@ untouched_factor = 3
 # dispatcher/collector re-execs and real train landing. Max x2, rounded up to 5s.
 # trace:STORY-2492 | ai:codex
 "aida-cli-lib gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points" = 155
+# PR #5772 job 150055484029 measured 52.964s, 31.513s and 29.860s: each case builds
+# its own project with a store (about 9s); six, three and three of them. x2, rounded up to 5s.
+# trace:TASK-3870 | ai:claude
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_refuses_a_review_of_a_folded_spec" = 110
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_is_switched_by_the_project_config" = 65
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_with_weak_evidence" = 60
 # Signing and storing 2,100 independent shards proves both former global caps
 # (2,000 changes and 1 MiB) stay removed. PR #3479 job 127849628383 measured
 # 26.03s; keep that coverage with x2 headroom rounded up to 5s.
