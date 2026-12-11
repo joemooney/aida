@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2853",
+  "publishes": [
+    {
+      "at": "2026-12-11T16:16:26.588160868Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T13:27:24.158345724Z",
+      "spec": "STORY-2853",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5767,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "9755a26058274560b32750cf67529a3dc79a031a"
+      }
+    },
+    {
+      "ts": "2026-12-11T13:27:46.173271564Z",
+      "spec": "STORY-2853",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, head 9755a2605827, compared with main c11b9f9d518e. CHANGES REQUESTED for one p1 regression; four further findings are non-blocking (p3/style). Acceptance: started line (name, seats, policy), claimed (id, submitter, first line), finished (rc, duration, transcript), refused (reason), --quiet, --verbose and local HH:MM:SS: verified by story_2853_script_runner_progress_modes and story_2853_command_runner_progress_modes plus source; idle heartbeat every 10 minutes: verified by story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight (simulated clock), with the re-exec count reset noted as p3; `aida deputy run`: verified, same start() path and the aida() shell function already routes `deputy *`. Authority comparison asked for by the advisor signoff: the human-terminal and wrapper refusal, grant check, runner grant, refresh and mandate stop, seat allow-list, socket peer attestation, claim-time attribution, single-runner and loop locks, TTY-policy claim, setsid and TIOCSCTTY are all present and unchanged. The TTY relay and raw mode are NOT unchanged: they moved from always to --verbose only, which causes the p1 finding. Hiding live output by default is required by the spec and is not objected to. No existing test was removed or ignored; one pty test now selects --verbose. Stale base: the overlap is only the generated help snapshot, and no finding depends on it. CI fast gates and fast compile were still pending at review time; no Cargo was run in this review. PR title and the single commit subject carry (STORY-2853).",
+        "recovery_hint": "address the review findings, move STORY-2853 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T13:29:24.980178736Z",
+      "spec": "STORY-2853",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T14:48:02.458068149Z",
+      "spec": "STORY-2853",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5767,
+        "verdict": "APPROVED",
+        "reviewed_sha": "314d8a60b68ad59179928cee9b670378472aba65"
+      }
+    },
+    {
+      "ts": "2026-12-11T16:12:43.978270873Z",
+      "spec": "STORY-2853",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5767
+      }
+    },
+    {
+      "ts": "2026-12-11T16:15:59.106852455Z",
+      "spec": "STORY-2853",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "16dc48273f9a797ac93fada66df341583c11ebe7",
+        "pr": 5767,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
