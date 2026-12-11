@@ -1,0 +1,43 @@
+id: 01a26388-5bd4-7762-a48b-b6938e992131
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-663
+agreed_id: BUG-2936
+title: A five-member train needs 11 minutes between green CI and the merge, mostly repeated store reads
+description: |-
+  ## What happens
+  After its CI was green, train PR 5723 (5 members) needed 674 s from the merge lease to the end of the merge call (2026-12-10 22:01:50 to 22:13:04, host load about 8). No other train can run in that time.
+
+  ## Measured (the train's own timing lines)
+  - Every member is gated three times: re-gate (26 to 31 s each), proof (31 to 38 s plus 10 to 13 s evidence), recheck (about 34 s plus 8 to 11 s evidence).
+  - 118 store reads took 298 s of the 515 s of "verify and merge", about 2.5 s per read.
+  - The slowest step in every gate is Corpus, 8 to 11 s; then SpecPolicy 4 to 8 s, Approval 3 to 8 s, FullCi 3 to 6 s, Message about 3 s.
+  Full log: deputy job 01a26354-d1f4-7bb1-a980-0e981b5270b9.
+
+  ## Not known
+  Which of the 118 reads load the same data again, and whether the second and third pass may share a read without weakening the final check. The checks are there because the store or GitHub can change during the merge; that must stay true.
+
+  ## Acceptance
+  AC1. The PR names, per pass, which store reads repeat unchanged data.
+  AC2. Within one pass, data of one store commit is read once and shared by all members.
+  AC3. The last recheck before the merge call still reads fresh state; a verdict, hold or grant that changes between two passes is still refused, each with a test.
+  AC4. The time from the merge lease to the merge, for a five-member train on the same host, is stated before and after.
+
+  Follow-up to BUG-2584 and TASK-3107. It probably touches gate/ code: sketch first, supervised, clean review.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T05:16:50.516501595Z
+modified_at: 2026-12-11T05:16:50.516501595Z
+req_type: Bug
+tags:
+- area:train
+- throughput
+filed_at:
+  code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 098baea610f
+  vendor: claude
+  session: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
