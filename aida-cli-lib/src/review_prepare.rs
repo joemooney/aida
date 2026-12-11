@@ -396,6 +396,8 @@ pub struct ReviewPreparationBundle {
     pub linked_specs: Vec<LinkedSpecAcceptance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codegraph_context: Option<CodegraphReviewContext>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub manifest_lockfile_checks: Vec<crate::review_lockfile::ManifestLockfileCheck>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coverage_verification: Option<CoverageVerificationReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -747,6 +749,12 @@ fn review_prepare(
             &excludes,
         )
     });
+    let manifest_lockfile_checks = target_rev
+        .filter(|_| mode != "scan")
+        .map(|rev| {
+            crate::review_lockfile::collect_for_inventory(&project_root, rev, &inventory, &excludes)
+        })
+        .unwrap_or_default();
     let prepare_elapsed_ms = prepare_start.elapsed().as_millis() as u64;
     let verify_start = std::time::Instant::now();
 
@@ -845,7 +853,7 @@ fn review_prepare(
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
         let prompt = |batch: &ReviewBatch| {
-            batch_prompt_enriched(
+            let mut p = batch_prompt_enriched(
                 &project_root,
                 &mode,
                 &range,
@@ -859,7 +867,14 @@ fn review_prepare(
                 &linked_specs,
                 &content_cache,
                 codegraph_context.as_ref(),
-            )
+            )?;
+            if let Some(md) = crate::review_lockfile::format_checks_markdown(
+                &manifest_lockfile_checks,
+                Some(&batch.files),
+            ) {
+                p.push_str(&md);
+            }
+            Ok(p)
         };
         // trace:STORY-3120 | ai:claude
         let challenge = if effective_adversarial {
@@ -1238,6 +1253,7 @@ fn review_prepare(
         playbooks,
         linked_specs,
         codegraph_context,
+        manifest_lockfile_checks,
         coverage_verification,
         anchored_findings,
         adversarial,
@@ -7819,6 +7835,12 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         }
     }
 
+    if let Some(md) =
+        crate::review_lockfile::format_checks_markdown(&bundle.manifest_lockfile_checks, None)
+    {
+        push(md, 0);
+    }
+
     if let Some(tel) = &bundle.telemetry {
         let mut text = String::from("## Review Telemetry & Cost Summary\n\n");
         text.push_str(&format!(
@@ -12928,6 +12950,13 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let row = serde_json::json!({"path":"a`b.rs","severity":"high <b>",
             "category":"@team\nbug","message":hostile});
         let finding: RawReviewFinding = serde_json::from_value(row).unwrap();
+        let lk: crate::review_lockfile::ManifestLockfileCheck = serde_json::from_value(serde_json::json!({
+            "manifest_path":"@pkg/package.json","lockfile_path":"@lock/package-lock.json",
+            "lockfile_modified_in_pr":false,"status":{"state":"mismatch"},"disagreements":[
+                {"section":"dependencies","name":"@babel/core","detail":"^7 vs ^6"},
+                {"section":"@sec","name":format!("@evil {hostile}"),"detail":format!("@ver {hostile}")}
+            ]
+        })).unwrap();
         let bundle = ReviewPreparationBundle {
             mode: "range".into(),
             base_ref: None,
@@ -12967,6 +12996,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 external_provider: None,
             }],
             codegraph_context: None,
+            manifest_lockfile_checks: vec![lk],
             coverage_verification: None,
             anchored_findings: Some(vec![finding.clone()]),
             adversarial: Some(AdversarialSummary {
@@ -13011,6 +13041,12 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             "@accept",
             "@agent",
             "@note",
+            "@babel",
+            "@pkg",
+            "@lock",
+            "@sec",
+            "@evil",
+            "@ver",
             "<img",
             "<b>",
             "**bold**",
@@ -13082,6 +13118,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             playbooks: Vec::new(),
             linked_specs: Vec::new(),
             codegraph_context: None,
+            manifest_lockfile_checks: Vec::new(),
             coverage_verification: None,
             anchored_findings: Some((0..150).map(|i| finding(i, message(i))).collect()),
             adversarial: None,
