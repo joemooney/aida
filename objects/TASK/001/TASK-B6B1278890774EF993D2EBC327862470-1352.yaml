@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T12:22:02.229479464Z
+modified_at: 2026-12-11T12:27:45.365683663Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -896,6 +896,18 @@ comments:
   modified_at: 2026-12-11T12:22:02.229479464Z
   session_id: 01a264d049b0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26512-e04e-77e2-8a40-430684ee4271
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-11 05:30 MST) on S1b-1c, PR 5761 at aac8eaea474:
+    1. The slice may land with the known gap, after its clean review: a fold holds only while the folding lane has a running agent, so between the pickup and the agent's start another lane can take the folded spec. The default is off and docs/cli/07-project-setup.md names the gap. This gap is not a finding against this slice. 329 lines without the help golden are within the cap.
+    2. [lanes] fold_ownership stays off in this repository and on every lane host until the gap is closed on main. Nobody sets it before the advisor says so here.
+    3. The next slice of S1b closes the gap: the fold list holds from the lease write until the agent's start, with a time limit, so that a pickup that never starts an agent does not hold the specs for ever. Sketch on this spec first. The same slice corrects the success text with the switch on ('reserved in this clone only'), which today says more than is true.
+    4. That slice does not hold back the promotion that Joe merges (S1a, S1b-1a, S1b-1b, S1b-1c). The promotion text names the gap and the default.
+  created_at: 2026-12-11T12:27:45.365683663Z
+  modified_at: 2026-12-11T12:27:45.365683663Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
