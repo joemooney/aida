@@ -291,6 +291,8 @@ runs, and the guard never launches, merges or releases anything.
 With at least 30 seconds left, a partial run routes new stalls it read and marks
 the due note and mail as partial. Open due jobs and approved changes with red CI
 wait for a complete run. Partial runs never escalate to the operator.
+The note and the mail name the changes the run skipped, at most 20 by number,
+and say when later changes are unknown because discovery was cut short.
 
 Every scheduled run, including one that finds nothing stuck, saves what it
 observed in `.aida/throughput-guard/state.json` under `runs`: the time, the

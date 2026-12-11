@@ -1234,6 +1234,76 @@ fn task_2149_partial_routes_and_retries() {
     }
 }
 
+// trace:TASK-4371 | ai:claude
+#[test]
+fn task_4371_a_cut_short_run_names_the_changes_it_did_not_read() {
+    let policy = Policy::default();
+    let stall = build_report(
+        &facts(vec![fact(1, &approved(45))]),
+        &policy,
+        &mut Memory::default(),
+        now(),
+    );
+    // The skipped numbers leave the reader as data, beside the same text.
+    let changes = [change(5731, "main", "a"), change(5742, "main", "b")];
+    let end = std::time::Instant::now();
+    let (_, (_, partial, skipped)) = guard_rows(&changes, end, GH_TIMEOUT, |_| unreachable!());
+    let text = "PARTIAL: covered PRs [], skipped PRs [5731, 5742] (deadline)";
+    assert_eq!(partial.as_deref(), Some(text));
+
+    let texts = |skipped: &[u64], discovery_cut: bool, summary: Option<String>| {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut report = stall.clone();
+        report.partial = Some(text.into());
+        (report.skipped, report.discovery_cut) = (skipped.to_vec(), discovery_cut);
+        if let Some(summary) = summary {
+            report.stuck[0].summary = summary;
+        }
+        let json = serde_json::to_value(&report).unwrap();
+        assert!(
+            json.get("skipped").is_none()
+                && json.get("discovery_cut").is_none()
+                && json["partial"] == text
+        );
+        let mail = &crate::mailbox_store::write_message;
+        route_partial(root, &report, &mut Memory::default(), mail);
+        let store = root.join(".aida-store");
+        let due = schedule_ledger::load(&store, &route_job_name("advisor")).unwrap();
+        let texts = [due.note.unwrap(), guard_mail(root).remove(0).body];
+        for text in &texts {
+            assert!(text.starts_with(PARTIAL_NOTICE), "{text}");
+            assert!(text.contains(&report.stuck[0].summary), "{text}");
+            assert!(text.contains(&report.stuck[0].action), "{text}");
+        }
+        texts
+    };
+    let later = "changes past the discovery deadline unknown";
+    for text in texts(&skipped, false, None) {
+        assert!(text.contains("skipped PRs 5731, 5742.\n"), "{text}");
+        assert!(!text.contains(later) && !text.contains("covered"), "{text}");
+    }
+    for text in texts(&[], true, None) {
+        assert!(text.contains(later) && !text.contains("skipped"), "{text}");
+    }
+    let many: Vec<u64> = (101..=125).collect();
+    for text in texts(&many, true, None) {
+        let end = format!("119, 120 and 5 more; {later}.");
+        assert!(text.contains("skipped PRs 101, 102,"), "{text}");
+        assert!(text.contains(&end) && !text.contains("121"), "{text}");
+    }
+    // A first stall that nearly fills the text stays whole: the list gives way.
+    for text in texts(&many, true, Some("x".repeat(3800))) {
+        assert!(!text.contains("skipped PRs"), "{text}");
+    }
+    // A complete run says nothing of the kind.
+    let tmp = tempfile::tempdir().unwrap();
+    route(tmp.path(), &stall, &mut Memory::default(), &policy, now());
+    let body = guard_mail(tmp.path()).remove(0).body;
+    assert!(body.starts_with("- [STUCK-MERGE] #1"), "{body}");
+    assert!(!body.contains("skipped PRs") && !body.contains(later));
+}
+
 // The I/O layer: a due job per seat with the consolidated evidence, a mail
 // wake to the seat, the operator escalation, and no repeat on the next run.
 #[test]
