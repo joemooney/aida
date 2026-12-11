@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T13:47:31.563754391Z
+modified_at: 2026-12-11T13:59:06.484158423Z
 req_type: Story
 tags:
 - architecture
@@ -222,6 +222,16 @@ comments:
     CHECK OF THE FIRST COPY (product, 06:52, read only): server, web client and proto are the same files as on main c11b9f9d518. The server in aida-web cannot be built there: its Cargo file points to ../aida-core, its build script includes a file of aida-cli-lib, and the image build copies core crates and a workspace file that are not in that repository. The web client needs no core code. So the server still has to be moved onto `aida` commands (drafts/server-web-dependencies.md) before core can drop its copy, or core's last version stays its only build place. Nothing is deleted from core before that is settled.
   created_at: 2026-12-11T13:47:31.563754391Z
   modified_at: 2026-12-11T13:47:31.563754391Z
+  session_id: 01a26514-19da-7a91-998b-16248ed8d69f
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26566-82f0-7ab2-bfb6-a345adc8ca4d
+  author: joe
+  content: |-
+    JOE'S DECISIONS (2026-12-11 06:58 MST, in the product seat):
+    1. SERVER AND WEB CLIENT: core may delete its copy, as the last step, once aida-web holds both and builds and runs without core's code. This answers the open question of 06:46.
+    2. REGEN SCORING: it must not be lost. Core's scorer goes to aida-regen with its history before core deletes it. Order: (a) the source with history into aida-regen, as a reference folder that is not built there; (b) the rules that make a score trustworthy are rebuilt in aida-regen and compared with results recorded from core's last scorer; (c) then core deletes its copy. The other features (install phase, name adapter, crash or wrong answer, completeness, report, checks to clauses) stay in the reference folder with their tests until somebody needs one.
+  created_at: 2026-12-11T13:59:06.484158423Z
+  modified_at: 2026-12-11T13:59:06.484158423Z
   session_id: 01a26514-19da-7a91-998b-16248ed8d69f
   harness_version: 2.1.345 (Claude Code)
 history:
