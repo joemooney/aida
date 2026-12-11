@@ -8,12 +8,12 @@ description: |
   Acceptance:
   AC1. Cargo.lock has hyper 1.9.0 and no pin-utils; no other package changes.
   AC2. `cargo tree -i pin-utils` finds nothing, and the workspace builds with --locked.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:34.735828630Z
-modified_at: 2026-12-11T02:20:34.065747293Z
+modified_at: 2026-12-11T04:19:31.011738078Z
 req_type: Task
 tags:
 - ci
@@ -141,6 +141,20 @@ history:
   timestamp: 2026-12-11T01:33:24.131395267Z
   session_id: 01a262abcd23
   changes: []
+- id: 01a26353-e01c-7921-a0ea-9f8b015f84c7
+  author: aida-auto-bump
+  timestamp: 2026-12-11T04:19:30.972919365Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26353-e043-7572-b239-5f981a5dd802
+  timestamp: 2026-12-11T04:19:31.011731773Z
+  agent: aida
+  commit_sha: 767e6158bb41e922baff3eb52e3aade34daf89f1
+  summary: 'Round 1, lock-only review of the whole diff (Cargo.lock, +2/-9); no defects found. AC1: verified by the merge-base diff and the landed-tree diff against main 3436f1aa973: only hyper 1.8.1 -> 1.9.0 and the removal of pin-utils; no other package entry changes. The checksum 6299f016... equals the crates.io index entry for hyper 1.9.0 (not yanked, rust-version 1.63 as before). AC2, first half (cargo tree -i pin-utils finds nothing): verified by inspection, no pin-utils entry or reference remains in Cargo.lock; the implementer also reports that cargo tree --locked matched no package. AC2, second half (workspace builds with --locked): verified by combined evidence, not by one --locked build. CI (fast compile) job 149662261532 passed at this exact head, including cargo check --workspace --tests and the ratchet set, but CI does not pass --locked. Lock consistency rests on the implementer''s reported cargo fetch --locked and cargo tree --locked runs, and on my comparison with the crates.io index: the only feature change in hyper is http1 dropping pin-utils, and the raised h2 requirement (^0.4.6) is met by the locked h2 0.4.13. Limits: I ran no cargo. The CI job log host was blocked by the sandbox, so I used job and step results rather than log text. The full test shards were skipped in the fast tier, so the aida-server tests have not run against hyper 1.9.0; the advisor''s note calls for ci:full before landing. The PR title and the commit subject both carry the completing trailer (TASK-4377), which is correct because no claimed criterion is unmet. The head is 3 commits behind main; nothing here depends on the newer base code.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
@@ -151,3 +165,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T04:19:30.972912953Z
+  completion_sha: 767e6158bb41e922baff3eb52e3aade34daf89f1
