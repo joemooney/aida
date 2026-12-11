@@ -19,12 +19,12 @@ description: |-
   AC5. Test: two launches with a fake vendor write the same file name and each reads its own text back.
 
   Stopgap since 2026-12-10: the lane wrapper on the lane host sets CLAUDE_CODE_TMPDIR per lane.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T04:50:13.737394383Z
+modified_at: 2026-12-11T05:38:21.282620542Z
 req_type: Bug
 tags:
 - area:lanes
@@ -158,6 +158,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2639c-0de2-7140-bd13-993d18ba2864
+  author: aida-session-start
+  timestamp: 2026-12-11T05:38:21.282618757Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
