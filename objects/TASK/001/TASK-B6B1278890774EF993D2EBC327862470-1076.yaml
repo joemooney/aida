@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699Z
-modified_at: 2026-12-11T14:32:46.361197341Z
+modified_at: 2026-12-11T14:48:14.478604193Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:158bebb6
@@ -1601,6 +1601,47 @@ comments:
   content: Reference merge `67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-11T14:32:46.361189720Z
   modified_at: 2026-12-11T14:32:46.361189720Z
+- id: 01a26593-7e63-7410-81ba-5c8c7f92d882
+  author: joe
+  content: |
+    INTEGRATION SEAT, prototype on dell1, 2026-12-11 07:35-07:48 MST, and SKETCH S1b-2b-4 (not a lane instruction; needs the advisor's signoff). Report-only, throwaway binaries, nothing removed, nothing committed. Diff: /home/joe/ai/aida/.aida/handoff/integration/prototype-3793.diff
+
+    MEASURED, with lanes and the GitLab container running:
+    | Binary | Overlays listed | Proof reached | Offered | Kept because of |
+    |---|---|---|---|---|
+    | PR 5770 (7 runs) | 118 | 0 | 0 | unreadable open files of a sandbox helper |
+    | + S1b-2b-3 (fd rule), 1 run | 118 | 118 | 0 | podman's bind mount, all 118 |
+    | + S1b-2b-4 (rule below), run 1 | 57 (scan budget ended) | 57 | 57, 168 GiB | - |
+    | + S1b-2b-4, run 2 | 118 | 118 | 117, 265 GiB | 1: openat2 returned EAGAIN once (a concurrent rename); a later run tries again |
+    Own check of the 117 offered: none has a lease, none is named in a mountinfo, a command line or a readable cwd, root, exe, open file or mapping. The four overlays named in a mountinfo are not among them. 4 mountinfo files could not be read. There was no third obstacle, so the stop rule of 07:38 does not apply.
+
+    THE OBSTACLE: podman bind-mounts its store directory onto itself in its own mount namespace (mount 852, row root = that subdirectory). `prove` refuses a step out of a bind, because a bind hides the real parents. This is right in general and stays.
+
+    THE RULE: a directory has exactly one parent chain in its filesystem. When a step of the walk in the PROCESS namespace is a directory whose chain the HOST lookup of the SAME layer has already proven, the rest of that proven chain is used from there on.
+    1. Same directory means the same device AND inode, both from statx on open O_PATH descriptors, never from a path or a mountinfo text.
+    2. The host-side descriptors stay open until the process-side lookup of that layer has ended, so the inode number cannot be reused meanwhile.
+    3. After the process-side walk, the host chain is walked again from the held descriptor and must be equal; otherwise retain. This covers a directory moved during the check. (The prototype does not have points 2 and 3 yet.)
+    4. Known chains are collected per layer, only from the host lookup (the link root and the final directory), only when `ancestry` proved them, and dropped before the next layer. A process-side chain is never a source.
+    5. All steps before the matching one still need a listed mount on the right device, and no step out of a bind among them.
+    6. It only ADDS ancestors to a walk that would otherwise fail. Both lookups still run for every layer of every overlay row, and the overlap test runs on the completed chain. No row, layer or lookup is skipped. A host name that is gone, or a process-side bind without a match, still retains.
+    7. btrfs: statx gives a device per subvolume that differs from the mountinfo device, so the step is "not listed" and retains, as today. The rule frees nothing there.
+
+    TESTS: needs a real bind mount, so inside the existing bind fixture (user and mount namespace) plus unit rows over the pure part:
+    - self-bound store, disjoint layer: eligible; the same with a symlinked `l/` layer;
+    - self-bound store whose layer lies inside the candidate, and a candidate inside the layer: retained;
+    - a bind of a directory INSIDE the candidate onto a harmless-looking path, with a host directory of the same name elsewhere: retained (no identity match);
+    - same inode on another device: no match; same identity but an unlisted step before it: retained;
+    - the host directory is moved between the two walks: retained.
+    Must-fail by source mutation: (a) compare the inode only; (b) drop the second host walk; (c) take known chains from the process side or keep them for the next layer; (d) skip the listed-mount test before the match.
+
+    SIZE: two slices. S1b-2b-3 as briefed (cap 250); S1b-2b-4 about 70 changed source lines and 150 test lines (cap 260). Both in one would be above 300. S1b-2b-4 follows S1b-2b-3; 5770, 2b-3 and 2b-4 go to main together in the one promotion. The condition "at least one real run reaches the proof" can be met at 2b-3; "a real run offers overlays" at 2b-4.
+
+    THE SIMPLE WAY, for comparison: with no lane running and the GitLab container stopped, PR 5770 alone should be enough (pid 1707 always needs the proof, so main cannot do it). It needs no new deletion code, but it needs a pause of all lanes and of the GitLab service for about 2 minutes plus the removal time, by hand, again and again: ended overlays grew from 54 to 118 in 18 hours.
+    RECOMMENDATION: both slices. If you want the space sooner, use the quiet moment once.
+  created_at: 2026-12-11T14:48:14.478604193Z
+  modified_at: 2026-12-11T14:48:14.478604193Z
+  session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a1e0f7-4cc0-7ef1-9d9c-3ab4b2086612
   author: joe
