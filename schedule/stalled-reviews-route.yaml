@@ -1,13 +1,7 @@
 job: stalled-reviews-route
-last_run: 2026-12-11T19:49:16.666150719Z
+last_run: 2026-12-11T20:19:13.945367393Z
 last_by:
   seat: advisor
   session: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   vendor: claude
 result: done
-due_since: 2026-12-11T20:09:19.243984895Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-11T20:02:16.320919742Z
-  job: stalled-reviews
-  error: 'exit 1: '
