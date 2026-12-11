@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-10T23:36:42.756102923Z
+modified_at: 2026-12-11T00:02:05.769260298Z
 req_type: Bug
 tags:
 - containment
@@ -1242,6 +1242,26 @@ comments:
   created_at: 2026-12-10T23:36:42.756098980Z
   modified_at: 2026-12-10T23:36:42.756098980Z
   session_id: 01a2624f5bb7
+- id: 01a26268-3349-7f60-acd0-c7b59fa783ac
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d8f6fa27805 (round r2, PR 5680, tests only; production code unchanged)
+
+    Acceptance evidence [evidence: behavioral-test]:
+    - Finding 1(a): bug_2911_grammar_refuses_each_shell_character_alone, aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs. 15 characters plus newline, on a rooted script and on `aida x`; each row also asserts the command is accepted without the character and that the error names it.
+    - Finding 1(b): bug_2911_missing_hook_script_with_an_inexpressible_path_refuses_launch, same file.
+    - Must-fail mutants run: `;`, `|`, `&` each deleted, and `target.is_none() ||` dropped. Each turns its own test red. Source restored, bug_2911 25/25 green.
+    - Finding 2: PR body updated with the r2 mutants, template args/shell check and gates at this head; the r1 mutants were already there in the r1 section.
+
+    Gates: targeted filter 190 passed, 1 failed (bug_2381_unpinned_contained_cwd, known lane-sandbox failure, so rc=101); ci-guards 56/56; fmt, ratchets, structural guards and make check-ci-fast (48 gates) rc=0.
+
+    Probe findings: first draft of the character test stripped `$` from $CLAUDE_PROJECT_DIR in its own acceptance check; corrected before push. No existing test weakened. No production defect found.
+    Residual risks: the other characters' rows were not mutated individually. Still open on this bug: middle link of a symlink chain, renamed parent directory, env.PATH. Host hooks are not claimed fully protected.
+  created_at: 2026-12-11T00:02:05.769260298Z
+  modified_at: 2026-12-11T00:02:05.769260298Z
+  session_id: 01a26230ec7b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
