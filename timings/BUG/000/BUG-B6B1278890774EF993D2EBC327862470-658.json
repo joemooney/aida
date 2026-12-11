@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-658",
+  "publishes": [
+    {
+      "at": "2026-12-11T12:14:27.380839473Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-11T12:14:26.996846848Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-658",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1adc2448d12c0ccb7c2e0344fe79a0c5303fea31",
+        "pr": 5731,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
