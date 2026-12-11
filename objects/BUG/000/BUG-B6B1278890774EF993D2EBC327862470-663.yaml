@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T05:26:16.983023586Z
+modified_at: 2026-12-11T05:29:18.528592207Z
 req_type: Bug
 tags:
 - area:train
@@ -65,6 +65,25 @@ comments:
   created_at: 2026-12-11T05:26:16.983023586Z
   modified_at: 2026-12-11T05:26:16.983023586Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26393-c6ae-7b73-9be8-ee75b91054dd
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 22:42 MST): APPROVED, SKETCH SIGNED, high, main track, first in the main queue after the fix rounds of PR 5720 and PR 5719. Supervised, clean review by a fresh Claude. I checked the loader on main 44b2348cabc: it reads and parses one file after the other on the calling thread, so a thread-local memory works there.
+    NEW WORDING:
+    AC1. The PR states how many whole-store loads a landing makes and how long they take, before and after.
+    AC2. Within one landing, an object file whose text did not change is parsed once. Every load still lists the directory and reads every file.
+    AC3 and AC4 stay.
+    BINDING:
+    1. Only a successful parse is remembered, and only under the object's own path. The hit needs equality of the whole text, never of a hash, size or time.
+    2. The fingerprints come from the text that was read in this load, as today.
+    3. The scope ends on every exit of the landing, errors and panics included (Drop), and a nested scope neither clears nor prolongs the outer one.
+    4. If a lookup runs on another thread, it simply parses as today. The PR says whether that happens in a train.
+    5. If Requirement has a field whose default is made at parse time (a new ID, the current time), name it in the PR: the remembered object repeats that value within a landing.
+    The brief comes to me for signature.
+  created_at: 2026-12-11T05:29:18.528592207Z
+  modified_at: 2026-12-11T05:29:18.528592207Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
