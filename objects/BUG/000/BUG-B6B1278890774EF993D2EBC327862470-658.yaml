@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T11:12:54.476560950Z
+modified_at: 2026-12-11T11:13:07.094732115Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:53dcbfcd
@@ -214,6 +214,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2931-finder-retry` at head `10f0f72e989b51e987a55b1813050dcc233a78eb`.'
   created_at: 2026-12-11T11:12:19.769209172Z
   modified_at: 2026-12-11T11:12:19.769209172Z
+  session_id: 01a2648291f0
+- id: 01a264ce-8a16-79b2-95fc-d7d2f8b0698e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2931-finder-retry` at head `unavailable`.'
+  created_at: 2026-12-11T11:13:07.094729310Z
+  modified_at: 2026-12-11T11:13:07.094729310Z
   session_id: 01a2648291f0
 history:
 - id: 01a263c0-d870-7f71-9746-0e63e28567d2
