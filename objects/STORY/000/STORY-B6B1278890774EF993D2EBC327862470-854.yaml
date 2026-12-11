@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-10T19:53:02.747705198Z
+modified_at: 2026-12-11T05:03:34.511859952Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -115,6 +115,13 @@ comments:
   modified_at: 2026-12-10T19:53:02.747705198Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2637c-3825-7a90-83f4-c95dc1388a2f
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): dropped, as recommended. The mechanical line-cap gate is not built; caps stay in the briefs.'
+  created_at: 2026-12-11T05:03:34.511859952Z
+  modified_at: 2026-12-11T05:03:34.511859952Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a233d7-0bec-7762-b0ce-5be17dcdb19a
   author: joe
