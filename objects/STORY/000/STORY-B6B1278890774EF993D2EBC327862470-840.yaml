@@ -15,12 +15,12 @@ description: |-
   - AC5: the receipt is a per-attempt sidecar beside the log (bounded, pruned with the logs), never in the shared state file (the 2 MiB budget is untouched). A malformed or unreadable sidecar NEVER aborts `review watch status`; it is reported and skipped.
   - AC6: redaction covers opaque values in `key = VALUE` and `key: VALUE` shapes (secret/token/password/api_key and similar), Bearer tokens, known token prefixes, and keyword context that spans lines. The receipt and its status output never contain a secret. Tests seed each shape.
   - AC7: a live-path test through the real CLI producer (not a shell fixture) and the dispatcher: a long refusal with recovery lines, a dual failure, a token, and a malformed sidecar.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:41:20.984482904Z
-modified_at: 2026-12-11T01:41:12.225782516Z
+modified_at: 2026-12-11T02:25:01.070202696Z
 req_type: Story
 relationships:
 - rel_type:
@@ -87,6 +87,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a262eb-0c8e-74a1-90a7-be4b8d221584
+  author: aida-session-start
+  timestamp: 2026-12-11T02:25:01.070201783Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: f064c805bfa6cd29826f55543a495304cede0150
