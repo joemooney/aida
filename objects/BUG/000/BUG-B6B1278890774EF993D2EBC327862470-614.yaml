@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-11T15:59:53.214110740Z
+modified_at: 2026-12-11T16:01:56.634983284Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f9ef8e8
@@ -193,6 +193,24 @@ comments:
   created_at: 2026-12-11T15:59:53.214110740Z
   modified_at: 2026-12-11T15:59:53.214110740Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d6-f612-7f50-8fd5-d765d2f4383a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2858):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e80eefd80e05
+    Recorded: 2026-12-06T19:55:05.840995912+00:00
+    Findings:
+    1. BUG-2858 AC1 says “dependent tests skip with an explicit reason, never pass silently.” The new shared probe and guard at grant_keyring.rs:491–544 are crate-private and cfg(test), and the landed diff wires them only into library unit tests. GitLab nightly 434 job 964 (https://gitlab.joemooney.com/ai/aida/-/jobs/964) reproduces a usable keyring lookup with add_key returning ENOSYS. Under that input the dependent tests should emit a skip. For example, aida-cli/tests/bug_1808_delegation_preflight.rs:316 instead fails its expected fake vendor exit 97 at line 339 with “cannot add the grant key (errno 38)” (trace lines 171–188). The same nightly reproduced the failure in bug_2139_headless_child_grant, bug_2187_reviewer_record_identity and bug_2201_outside_project_reviewer. Those four integration sources are identical at the nightly SHA, pinned main and this head, so none can reach the added guard. Cover the confirmed ENOSYS integration paths through shared test support, preserving their negative-control assertions, and verify against a faithful runner profile. This is an unmet completion claim, even though those failures also exist on main.
+    2. BUG-2858 AC1 says “dependent tests skip with an explicit reason, never pass silently.” When the probe observes ENOSYS, skip_without_keyctl! at grant_keyring.rs:535–541 writes stderr and returns success. The affected GitLab test job runs nextest with profile ci (.gitlab-ci.yml:146), whose success-output is never (.config/nextest.toml:29). Consequently job 964's equivalent runner input changes e.g. the gate ledger test from a visible errno 38 FAIL on main into a success with no skip reason in the job log. Preserve the explicit reason in the actual nightly reporting path and verify it through that path, including isolated tests.
+    3. Honor required-live mode in both TASK-3219 key-dependent wrapper tests. The guards added at launch_tests.rs:3018 and :4413 return success before the required-live check and discard the interactive grant/rollback and background supervisor assertions whenever the probe returns ENOSYS. On pinned main with working bwrap and add_key denied, the grant assertions fail. In the PR the same input returns a passing libtest result. The FULL gate sets AIDA_REQUIRE_BWRAP_LIVE=1 and counts both task_3219_live_ results using ^ok without rejecting this skip (.github/workflows/ci.yml:788–790,841–846). Make ENOSYS fatal for these tests in required-live mode and keep the explained skip in optional mode.
+    4. Keep key-independent authority assertions running when the probe sees ENOSYS. On pinned main, the stale reviewer plan refusal runs before the positive contained launch (session/inline_tests.rs:3788–3808), and the intake/clarify fixture injects EDQUOT and EPERM and checks refusal and no persisted grant before the real-key path (tests/story_2326_launch_tests.rs:1513–1553). The new whole-test guards at session/inline_tests.rs:3767 and tests/story_2326_launch_tests.rs:1472 skip those checks, even on the documented add_key-only denial where the checks can run. gate/tests/bug_1934_keyring_tests.rs:511 likewise skips the injected ELOOP contained refusal, process-only fallback and preflight refusal at lines 521–539 before reaching the only real-key positive control at line 541. Split the real-key cases or move each guard down so the independent refusal, fallback and no-side-effect assertions still execute.
+    5. Preserve review-watch process-bound fallback coverage. On pinned main when keyctl itself returns ENOSYS, controller and reviewer issuance can fall back to process-bound grants (gate/seat_authority.rs:3138–3163,3807–3828). The two review-watch tests guard only actual key reads and still check retained authority, unrelated-change admission, bounded retired grants and eventual revocation; the second explicitly reports the process-bound exercise at review_watch_service.rs:707–709. The new test-entry returns at review_watch_service.rs:292 and :600 discard that coverage on the same input. Distinguish full keyring unavailability, where process-bound assertions should run, from add_key-only ENOSYS, where tests cannot require real key possession.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T16:01:56.242153436Z
+  modified_at: 2026-12-11T16:01:56.242153436Z
+  session_id: 01a265a5-6b92-70b2-84a0-3054600ac38c
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24ba9-5006-7c53-8deb-6be6735c5ef5
