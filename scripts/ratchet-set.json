@@ -283,7 +283,8 @@
         "bug2856_bounded_lookup_past_64k_prefix_never_panics",
         "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak",
         "bug2931_finder_retry_recovers_once_records_reason_and_fails_closed",
-        "story3861_profiles_precedence_unknown_refusal_and_trusted_base"
+        "story3861_profiles_precedence_unknown_refusal_and_trusted_base",
+        "story3936_repo_path_check_wiring_honors_trusted_base_and_default_on"
       ],
       "scope": "module"
     },
