@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2167
 agreed_id: TASK-4371
 title: Throughput guard routes the stuck PRs it already read when it hits its time limit
 description: 'STORY-3502 slice (advisor 12-07 named it as the next slice; filed 12-10 per the advisor''s triage ruling). Today, when the throughput guard hits its time limit, the PRs it already examined are lost. It should still route those findings, each with its prescribed action and owner seat, and say that the scan was cut short and where. Size: small. Track: main.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T18:59:39.308261538Z
+modified_at: 2026-12-11T19:51:51.160363911Z
 req_type: Task
 tags:
 - STORY-3502
@@ -222,6 +222,20 @@ history:
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a266a9-745c-7910-9b93-33d3538e2ea4
+  author: aida-auto-bump
+  timestamp: 2026-12-11T19:51:51.132054852Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a266a9-7478-7471-b861-aca7fc21f99c
+  timestamp: 2026-12-11T19:51:51.160359553Z
+  agent: aida
+  commit_sha: ee2a6e4375407c9f70dc3fcc31e920f6cdc77dea
+  summary: 'Approved at e91fa35c642 (round 1, on base c3b505144f4). TASK-4382 PASS: explicit --base X with X only on origin now passes origin/X to git worktree add (session_start.rs:2949-2964); four behavioral tests cover queue work, session start, a local branch ahead, and a tag or HEAD. Lease parent_branch stays X. TASK-4371 PASS: the due note and mail name up to 20 skipped PRs and say when discovery was cut (land_stalls.rs partial_notice, route_partial); the serialized report and the complete-run path are unchanged; one test covers AC1-AC4 of the signed brief. Both specs complete, so the completing title and commit subjects are correct. No claimed criterion is unmet and no finding is in an active blocking class; three minor findings are deferred, all recorded in the slice reviews. The contained-pickup tag case differs from main but is what the advisor-signed brief specifies, so it is graded p3 and not a regression. CI pending at review time: the ci:full shards have not finished at this head and none had failed; no local tests were run.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
@@ -232,3 +246,7 @@ filed_at:
   vendor: claude
   session: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T19:51:51.132048279Z
+  completion_sha: ee2a6e4375407c9f70dc3fcc31e920f6cdc77dea
