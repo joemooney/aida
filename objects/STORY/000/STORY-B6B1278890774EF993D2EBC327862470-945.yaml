@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T06:00:00.423639376Z
-modified_at: 2026-12-10T22:22:44.870496288Z
+modified_at: 2026-12-11T05:06:56.776303329Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-10T22:22:44.870496288Z
   modified_at: 2026-12-10T22:22:44.870496288Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2637f-4e76-7d52-ae86-61e67e7adf5b
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): aida review ui is retired from core. This work continues in the separate Review Workbench store as STORY-2348D04A1E9243CD8BD028D064E25CD8-009; its full description was compared line by line, nothing is missing. Earlier rulings and sketches in the comments here were not copied: read them here.'
+  created_at: 2026-12-11T05:06:56.776303329Z
+  modified_at: 2026-12-11T05:06:56.776303329Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25443-b3cd-7993-b413-401fe1b9af87
