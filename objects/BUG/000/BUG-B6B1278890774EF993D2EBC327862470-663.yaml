@@ -22,12 +22,12 @@ description: |-
   AC4. The time from the merge lease to the merge, for a five-member train on the same host, is stated before and after.
 
   Follow-up to BUG-2584 and TASK-3107. It probably touches gate/ code: sketch first, supervised, clean review.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T07:32:10.189971029Z
+modified_at: 2026-12-11T08:45:12.568478934Z
 req_type: Bug
 tags:
 - area:train
@@ -214,6 +214,20 @@ history:
   timestamp: 2026-12-11T07:31:54.874640390Z
   session_id: 01a263cd20e4
   changes: []
+- id: 01a26447-1fd6-7321-b326-f580c222489d
+  author: aida-auto-bump
+  timestamp: 2026-12-11T08:45:12.534514288Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26447-1ff8-7d53-9e8f-437928f5ae6d
+  timestamp: 2026-12-11T08:45:12.568474165Z
+  agent: aida
+  commit_sha: 0954f96f614201cf2ab379c84004ee634caf8b73
+  summary: 'Approved at 80fa70402f2; CI (fast compile) pending at review time, fast gates green. No Cargo was run in this review; test results are the PR body''s, the code was read. Criteria use the advisor''s reworded AC1/AC2 (ruling 2026-12-10 22:42 MST on the spec). AC1: [evidence: manual-inspection] verified by the PR body: 157 loads / 385.5 s before; the load count is unchanged by the PR; 1326 ms per load without the scope against 236 ms for later loads with it. The landing total after is openly left to be measured. AC2: [evidence: behavioral-test] verified by bug_2936_scope_parses_once_reads_always_and_sees_every_change (read and parse counters, same length and file time, add, break, repair, remove) and bug_2936_scope_hands_out_copies_and_ends_with_the_outermost_guard. AC3: [evidence: behavioral-test] verified: spec status by bug_2936_a_status_change_between_two_gate_passes_of_a_landing_is_refused; grant by the existing a_grant_lapsing_after_the_first_recheck_refuses_without_a_forge_call; hold by the existing land_refuses_a_member_whose_hold_appeared_after_the_build; same-head refusal verdict by the existing bug_2474_train_refuses_newer_same_head_spec_refusal_after_pr_approval. No gate/ code changes, and the changed loader reads only store objects. AC4: [evidence: manual-inspection] before is stated (674 s); after is unverified and expressly not claimed. The advisor-signed brief (sha256 90b37a5d64ae, matched against the spec comment) orders both the completing trailer and the later measurement, so I treat it as an authorized deferral, not a claimed unmet criterion, and record it as a p3 follow-up. Bug protocol, PR touches a test file: met. Deep pass: every load still lists and reads all files; a hit needs equality of the whole text under the same path; failed or missing files drop their entry, the retry path included; fingerprints come from the text just read; callers get clones; Drop covers errors and panics; the scope is thread-local and !Send. I found no parse-time clock or ID default in models.rs. The scope is held by LandingClock for the whole of ForgeRails::land. The four touched areas did not change on the base since the fork.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
@@ -224,3 +238,7 @@ filed_at:
   vendor: claude
   session: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T08:45:12.534507107Z
+  completion_sha: 0954f96f614201cf2ab379c84004ee634caf8b73
