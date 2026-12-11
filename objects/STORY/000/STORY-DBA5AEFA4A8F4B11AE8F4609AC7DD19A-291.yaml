@@ -1,0 +1,32 @@
+id: 01a26412-9fc9-7473-baac-2dc6ccc1d87b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-291
+title: 'Review PR-5737: [AI:claude] fix(tests): the launch-context guidance test uses its own AIDA_HOME, so a mandate started by another test cannot change it (TASK-4383)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a263dd`) for branch `task-4383-launch-context-env`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5737>
+  - Branch: `task-4383-launch-context-env` → `integration`
+
+  ## Covers
+
+  - TASK-4383
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5737` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T07:47:51.881808413Z
+modified_at: 2026-12-11T07:47:51.881808413Z
+req_type: Story
+filed_at:
+  code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2bb3ab03ee8
+  session: 01a263ddeab3
