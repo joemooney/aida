@@ -1,0 +1,32 @@
+id: 01a2650d-ed0d-75c1-8d2b-e9e85a66c2fe
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-305
+title: 'Review PR-5759: [AI:claude] test(launch): a launch-status test runs in its own process again, and the source check finds an inverted guard (Refs BUG-2842)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a264cb`) for branch `bug-2842-inverted-isolation`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5759>
+  - Branch: `bug-2842-inverted-isolation` → `integration`
+
+  ## Covers
+
+  - BUG-2842
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5759` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T12:22:21.197651408Z
+modified_at: 2026-12-11T12:22:21.197651408Z
+req_type: Story
+filed_at:
+  code_sha: 221451c8fbec8c785ecaac86205555568c572a50
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221451c8fbe
+  session: 01a264cb7e08
