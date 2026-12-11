@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2102
 agreed_id: TASK-4277
 title: 'STORY-HOME-897 S3: spec_tags triggers and rework-round escalation (bounded)'
 description: 'Slice 3 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: spec_tags (e.g. security, keystone, architecture) trigger the pass for specs carrying those tags. AC2: min_rework_round triggers a full base..HEAD sweep when the spec''s rework round is ≥ N, surfacing the prior independent-review refusal reasons alongside the scan. It runs at most max_escalations_per_round (default 1) per round, so an implementer can''t loop. Tests for the tag trigger, the round trigger and the cap.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-11T18:59:48.619248089Z
+modified_at: 2026-12-11T19:51:02.271225817Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -210,6 +210,11 @@ comments:
   modified_at: 2026-12-11T18:59:48.619248089Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a266a8-b57f-7bd3-8f14-edb7b3f181ed
+  author: lane-recovery
+  content: Reference merge `ad85eaf1bc359f6b04441763ed41edb10ea0ca1e` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T19:51:02.271211118Z
+  modified_at: 2026-12-11T19:51:02.271211118Z
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
@@ -287,6 +292,13 @@ history:
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a266a8-b57f-7bd3-8f14-edc244626951
+  author: lane-recovery
+  timestamp: 2026-12-11T19:51:02.271225756Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
