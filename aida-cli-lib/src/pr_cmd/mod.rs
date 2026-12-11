@@ -2681,6 +2681,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
         // trace:STORY-2732 | ai:codex
         PrCommand::EmergencyLand(args) => crate::pr_emergency_land::run(args),
         PrCommand::State(args) => crate::pr_state::run(args),
+        PrCommand::Lane(args) => crate::pr_lane::run(args),
         // Internal worker preserves the existing cleanup gates after ship exits.
         // trace:BUG-2384 | ai:codex
         // trace:BUG-2535 | ai:codex
@@ -3425,7 +3426,7 @@ fn review_queue_argv(change: &str) -> [&str; 4] {
 /// every other subcommand keeps the `pr` policy.
 // trace:TASK-1715 | ai:claude
 fn pr_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
-    if matches.subcommand_name() == Some("state") {
+    if matches!(matches.subcommand_name(), Some("state" | "lane")) {
         return crate::cmdkit::CmdPolicy {
             stakeholder: crate::stakeholder_role::StakeholderAction::Read,
             per_write_auto_push: false,

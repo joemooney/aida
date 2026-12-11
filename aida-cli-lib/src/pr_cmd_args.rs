@@ -16,6 +16,12 @@ pub enum PrCommand {
     /// Derive PR states, next actions and owners without performing actions.
     // trace:STORY-2688 | ai:codex
     State(crate::pr_state::StateArgs),
+    /// Show whether a change would take the fast or the slow landing lane.
+    ///
+    /// Read-only: it changes no gate and writes nothing. Commits are read from
+    /// this clone, so fetch the change's head and the default branch first.
+    // trace:STORY-3530 | ai:claude
+    Lane(crate::pr_lane::LaneArgs),
     // trace:BUG-2535 | ai:codex
     /// Internal: bounded post-merge reap and prune phase.
     #[clap(hide = true)]

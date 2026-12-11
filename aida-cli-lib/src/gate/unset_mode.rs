@@ -692,8 +692,29 @@ pub(crate) fn label_fields(label: &str) -> (&'static str, &'static str) {
 // trace:STORY-3038.AC1 | ai:codex
 fn preview_paths(root: &Path, base: &str, head: &str) -> Option<Vec<String>> {
     // trace:BUG-2900 | ai:codex
-    let mut cmd = super::mandate_gates::gate_git_command(root);
-    cmd.args([
+    let git = super::mandate_gates::gate_git_command(root);
+    raw_changes(git, base, head)?
+        .into_iter()
+        .map(|c| (!c.modes.iter().any(|m| m == "160000")).then_some(c.path))
+        .collect()
+}
+
+/// One changed path with its old and new tree modes (`000000`: absent).
+// trace:STORY-3530 | ai:claude
+pub(super) struct RawChange {
+    pub(super) modes: [String; 2],
+    pub(super) path: String,
+}
+
+/// What `head` changes against its merge base with `base`, read by `git` (a
+/// `gate_git_command`). `None` when Git fails or its output is malformed.
+// trace:STORY-3530 | ai:claude
+pub(super) fn raw_changes(
+    mut git: std::process::Command,
+    base: &str,
+    head: &str,
+) -> Option<Vec<RawChange>> {
+    git.args([
         "diff",
         "--raw",
         "-z",
@@ -703,23 +724,21 @@ fn preview_paths(root: &Path, base: &str, head: &str) -> Option<Vec<String>> {
     ])
     .arg(format!("{base}...{head}"))
     .arg("--");
-    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
+    let out = crate::forge_lookup::deadline_output(git, std::process::Command::output).ok()?;
     if !out.status.success() {
         return None;
     }
     let mut records = std::str::from_utf8(&out.stdout)
         .ok()?
         .split_terminator('\0');
-    let mut paths = Vec::new();
+    let mut changes = Vec::new();
     while let Some(header) = records.next() {
-        let mut modes = header.strip_prefix(':')?.split(' ');
-        if [modes.next()?, modes.next()?].contains(&"160000") {
-            return None;
-        }
-        let path = records.next()?;
-        paths.push((!path.is_empty()).then(|| path.to_owned())?);
+        let mut modes = header.strip_prefix(':')?.split(' ').map(str::to_owned);
+        let modes = [modes.next()?, modes.next()?];
+        let path = records.next().filter(|path| !path.is_empty())?.to_owned();
+        changes.push(RawChange { modes, path });
     }
-    (out.stdout.is_empty() || out.stdout.ends_with(&[0])).then_some(paths)
+    (out.stdout.is_empty() || out.stdout.ends_with(&[0])).then_some(changes)
 }
 
 /// Files `head` changes against its merge base with `base` (a ref such as

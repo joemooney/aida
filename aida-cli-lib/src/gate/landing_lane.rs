@@ -7,11 +7,14 @@
 //! ```
 //!
 //! Fast requires well-formed `by-path` config and a nonempty diff outside the
-//! machinery globs and built-in floor. F2 handles `#[path]`/`include!` targets
-//! or classifies them as Slow. The classifier has no callers until F2.
+//! machinery globs and built-in floor. [`decide`] reads both inputs through Git
+//! and is Slow for everything it cannot establish. It only reports: no gate
+//! consults it.
 // mandate-gate
 // trace:STORY-HOME-903 | ai:codex
-#![cfg_attr(not(test), allow(dead_code))]
+
+use super::unset_mode::{raw_changes, RawChange};
+use std::path::Path;
 
 /// Always machinery, whatever the project's list says.
 pub(crate) const BUILTIN_FLOOR: &[&str] = &[
@@ -136,6 +139,13 @@ fn first_match<'a>(
         .map(|g| g.as_str().to_string())
 }
 
+fn floor() -> Vec<glob::Pattern> {
+    BUILTIN_FLOOR
+        .iter()
+        .map(|g| glob::Pattern::new(g).expect("built-in floor glob compiles"))
+        .collect()
+}
+
 /// The lane of a change whose repository-relative changed paths are `paths`.
 /// Pure: no git, no file reads.
 // trace:TASK-4303 | ai:claude
@@ -146,10 +156,7 @@ pub(crate) fn classify(paths: &[String], config: &Result<LanesConfig, LanesConfi
     if let Some(path) = paths.iter().find(|p| abnormal(p)) {
         return Lane::Slow(format!("`{path}` is not a normal repository path"));
     }
-    let floor: Vec<glob::Pattern> = BUILTIN_FLOOR
-        .iter()
-        .map(|g| glob::Pattern::new(g).expect("built-in floor glob compiles"))
-        .collect();
+    let floor = floor();
     for path in paths {
         if let Some(glob) = first_match(path, &floor) {
             return Lane::Slow(format!("`{path}` is machinery (built-in `{glob}`)"));
@@ -168,6 +175,174 @@ pub(crate) fn classify(paths: &[String], config: &Result<LanesConfig, LanesConfi
         }
     }
     Lane::Fast
+}
+
+/// What the forge says about a pull request and local Git cannot.
+// trace:STORY-3530 | ai:claude
+pub(crate) struct LanePr<'a> {
+    pub(crate) base: &'a str,
+    pub(crate) cross_repository: bool,
+}
+
+/// The lane of one exact head, with the evidence it was judged on.
+// trace:STORY-3530 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LaneDecision {
+    pub(crate) lane: Lane,
+    pub(crate) head: String,
+    /// The default-branch commit the config and the diff base were read from.
+    pub(crate) trusted_sha: Option<String>,
+    pub(crate) config_blob: Option<String>,
+    pub(crate) reason: String,
+    /// Every changed path on the built-in floor or the project's list.
+    pub(crate) machinery_hits: Vec<String>,
+}
+
+/// Judge `head_sha` against the trusted default branch, from local Git only.
+/// Whatever cannot be read or established is Slow, with the reason.
+// trace:STORY-3530 | ai:claude
+pub(crate) fn decide(root: &Path, pr: &LanePr, head_sha: &str) -> LaneDecision {
+    let mut decision = LaneDecision {
+        lane: Lane::Fast,
+        head: head_sha.to_owned(),
+        trusted_sha: None,
+        config_blob: None,
+        reason: "no changed path is machinery".into(),
+        machinery_hits: Vec::new(),
+    };
+    decision.lane = judge(root, pr, &mut decision).unwrap_or_else(Lane::Slow);
+    if let Lane::Slow(why) = &decision.lane {
+        decision.reason = why.clone();
+    }
+    decision
+}
+
+fn judge(root: &Path, pr: &LanePr, seen: &mut LaneDecision) -> Result<Lane, String> {
+    use crate::trusted_config::{
+        config_present_at_sha, local_trusted_default_branch_sha, read_config_at_sha,
+    };
+    let head = seen.head.clone();
+    let trusted = local_trusted_default_branch_sha(root)
+        .ok_or("the default branch cannot be resolved in this clone")?;
+    seen.trusted_sha = Some(trusted.clone());
+    if pr.cross_repository {
+        return Err("the head is from another repository".into());
+    }
+    let default = super::dispatch_authority::resolve_verified_local_default_branch(root)
+        .map_err(|e| format!("{e:#}"))?;
+    if pr.base != default {
+        return Err(format!("the base `{}` is not `{default}`", pr.base));
+    }
+    let body = read_config_at_sha(root, &trusted);
+    if body.is_none() && config_present_at_sha(root, &trusted) != Some(false) {
+        return Err("the default branch's config cannot be read".into());
+    }
+    seen.config_blob = git(
+        root,
+        &["rev-parse", &format!("{trusted}:.aida/config.toml")],
+    )
+    .filter(|(code, _)| *code == 0)
+    .map(|(_, blob)| blob.trim().to_owned());
+
+    // Exact object ID only: no ref, abbreviation or option reaches Git below.
+    let commit = format!("{head}^{{commit}}");
+    if !super::kernel_deps::is_hex_sha(&head)
+        || git(root, &["rev-parse", "--verify", "--quiet", &commit])
+            .is_none_or(|(code, sha)| code != 0 || sha.trim() != head)
+    {
+        return Err("the head commit is not in this clone; fetch it and retry".into());
+    }
+    // With several merge bases, a diff against one can hide a reverted path.
+    let bases = match git(root, &["merge-base", "--all", &trusted, &head]) {
+        Some((0 | 1, bases)) => bases,
+        _ => return Err("Git could not find the merge base".into()),
+    };
+    let base = match bases.lines().collect::<Vec<_>>()[..] {
+        [base] => base,
+        [] => return Err("the head shares no history with the default branch".into()),
+        _ => return Err("the head has more than one merge base".into()),
+    };
+    let changes = raw_changes(lane_git(root), &trusted, &head)
+        .ok_or("Git could not read the changed files")?;
+    let paths: Vec<String> = changes.iter().map(|c| c.path.clone()).collect();
+    let config = parse(body.as_deref());
+    let floor = floor();
+    seen.machinery_hits = paths
+        .iter()
+        .filter(|path| {
+            let listed = config.iter().flat_map(|c| &c.machinery);
+            first_match(path, floor.iter().chain(listed)).is_some()
+        })
+        .cloned()
+        .collect();
+    if let Some(why) = changes.iter().find_map(special_mode) {
+        return Err(why);
+    }
+    let lane = classify(&paths, &config);
+    if lane == Lane::Fast {
+        refuse_source_mounts(root, [base, &head], &paths)?;
+    }
+    Ok(lane)
+}
+
+/// A gate Git command that reports a missing object instead of fetching it.
+fn lane_git(root: &Path) -> std::process::Command {
+    let mut cmd = super::mandate_gates::gate_git_command(root);
+    cmd.env("GIT_NO_LAZY_FETCH", "1");
+    cmd
+}
+
+/// The exit code and stdout of one bounded Git read.
+fn git(root: &Path, args: &[&str]) -> Option<(i32, String)> {
+    let mut cmd = lane_git(root);
+    cmd.args(args);
+    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
+    Some((out.status.code()?, String::from_utf8(out.stdout).ok()?))
+}
+
+/// Only adding, deleting or editing a regular file can be Fast.
+fn special_mode(change: &RawChange) -> Option<String> {
+    let [old, new] = change.modes.each_ref().map(String::as_str);
+    let path = &change.path;
+    if [old, new]
+        .iter()
+        .any(|m| !matches!(*m, "000000" | "100644" | "100755"))
+    {
+        return Some(format!(
+            "`{path}` is a symlink, submodule or other special file"
+        ));
+    }
+    (old != new && old != "000000" && new != "000000")
+        .then(|| format!("`{path}` changes its file mode"))
+}
+
+/// `#[path = "..."]` (also inside `cfg_attr`) and `include!`, as a POSIX ERE.
+const SOURCE_MOUNT: &str = concat!(
+    r##"(^|[[,(/])[[:space:]]*(r#)?path[[:space:]]*(/[*/]|=[[:space:]]*(r?#*"|/[*/]|$))"##,
+    r"|#!?\[[[:space:]]*(r#)?path|(^|[^A-Za-z0-9_])include[[:space:]]*(!|/[*/])"
+);
+
+/// A Rust file that mounts source from another path can pull a file into
+/// machinery, or machinery into it. The whole file is judged, on both sides,
+/// because an edit to one line of a longer mount need not show the mount.
+fn refuse_source_mounts(root: &Path, revs: [&str; 2], paths: &[String]) -> Result<(), String> {
+    let rust = |p: &&str| p.to_ascii_lowercase().ends_with(".rs");
+    let rust: Vec<&str> = paths.iter().map(String::as_str).filter(rust).collect();
+    if rust.is_empty() {
+        return Ok(());
+    }
+    let mut args = vec!["--literal-pathspecs", "grep", "-l", "-z", "-a", "-E"];
+    args.extend(["-e", SOURCE_MOUNT, revs[0], revs[1], "--"]);
+    args.extend(rust);
+    match git(root, &args) {
+        Some((1, _)) => Ok(()),
+        Some((0, hits)) => {
+            let hit = hits.split('\0').next().and_then(|h| h.split_once(':'));
+            let path = hit.map_or("a file", |(_, path)| path);
+            Err(format!("`{path}` uses `#[path]` or `include!`"))
+        }
+        _ => Err("Git could not search the changed Rust files".into()),
+    }
 }
 
 #[cfg(test)]
@@ -290,5 +465,177 @@ mod tests {
         let config = lanes(&["core/*.rs"]);
         assert!(slow(classify(&paths(&["core/a.rs"]), &config)).contains("`core/*.rs`"));
         assert_eq!(classify(&paths(&["core/sub/a.rs"]), &config), Lane::Fast);
+    }
+
+    // trace:STORY-3530 | ai:claude
+    use crate::test_git::submodule::{git, repo, stage};
+
+    const MAIN: LanePr = LanePr {
+        base: "main",
+        cross_repository: false,
+    };
+
+    fn write(repo: &Path, path: &str, text: &str) {
+        std::fs::create_dir_all(repo.join(path).parent().unwrap()).unwrap();
+        std::fs::write(repo.join(path), text).unwrap();
+    }
+
+    fn commit_all(repo: &Path) -> String {
+        git(repo, &["add", "-A"]);
+        git(repo, &["commit", "-qm", "change"]);
+        git(repo, &["rev-parse", "HEAD"])
+    }
+
+    /// A clone whose trusted `origin/main` holds `config`, on branch `topic`.
+    fn project(config: &str) -> tempfile::TempDir {
+        let temp = repo();
+        let root = temp.path();
+        write(root, ".aida/config.toml", config);
+        write(
+            root,
+            "aida-core/a.rs",
+            "fn core() { /* a body to keep */ }\n",
+        );
+        write(root, "sat/a.rs", "fn satellite() { /* another body */ }\n");
+        write(root, "sat/m.rs", "include!(\n    \"old.rs\"\n);\n");
+        let main = commit_all(root);
+        git(root, &["update-ref", "refs/remotes/origin/main", &main]);
+        let head = "refs/remotes/origin/HEAD";
+        git(root, &["symbolic-ref", head, "refs/remotes/origin/main"]);
+        git(root, &["checkout", "-qb", "topic"]);
+        temp
+    }
+
+    /// The decision for the change `edit` makes on a `by-path` project.
+    fn decided(edit: impl FnOnce(&Path)) -> LaneDecision {
+        let temp = project(BY_PATH);
+        edit(temp.path());
+        let head = commit_all(temp.path());
+        decide(temp.path(), &MAIN, &head)
+    }
+
+    #[test]
+    fn landing_lane_decides_fast_only_off_machinery() {
+        let got = decided(|r| write(r, "sat/a.rs", "fn path() { let path = 1; }\n"));
+        assert_eq!(got.lane, Lane::Fast, "{got:?}");
+        assert!(got.machinery_hits.is_empty() && got.config_blob.is_some());
+        let got = decided(|r| {
+            write(r, "sat/a.rs", "fn b() {}\n");
+            write(r, "aida-core/a.rs", "fn b() {}\n");
+            write(r, "build.rs", "fn main() {}\n");
+        });
+        assert!(matches!(got.lane, Lane::Slow(_)));
+        assert_eq!(got.machinery_hits, ["aida-core/a.rs", "build.rs"]);
+    }
+
+    #[test]
+    fn landing_lane_special_changes_are_slow() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        type Edit = fn(&Path);
+        let cases: [(&str, Edit); 9] = [
+            ("`aida-core/b.rs` is machinery", |r| {
+                git(r, &["mv", "sat/a.rs", "aida-core/b.rs"]);
+            }),
+            ("`aida-core/a.rs` is machinery", |r| {
+                git(r, &["mv", "aida-core/a.rs", "sat/b.rs"]);
+            }),
+            ("`aida-core/a.rs` is machinery", |r| {
+                git(r, &["rm", "-q", "aida-core/a.rs"]);
+            }),
+            ("special file", |r| {
+                symlink("a.rs", r.join("sat/l")).unwrap()
+            }),
+            ("special file", |r| {
+                stage(r, "sat/link", "HEAD");
+                std::fs::create_dir(r.join("sat/link")).unwrap();
+            }),
+            ("changes its file mode", |r| {
+                let mode = std::fs::Permissions::from_mode(0o755);
+                std::fs::set_permissions(r.join("sat/a.rs"), mode).unwrap();
+            }),
+            ("`sat/n.rs` uses `#[path]`", |r| {
+                let mount = "#[cfg_attr(unix,\n    path = \"../aida-core/a.rs\"\n)]\nmod a;\n";
+                write(r, "sat/n.rs", mount);
+            }),
+            ("`sat/m.rs` uses `#[path]`", |r| {
+                write(r, "sat/m.rs", "include!(\n    \"new.rs\"\n);\n");
+            }),
+            ("`sat/m.rs` uses `#[path]`", |r| {
+                write(r, "sat/m.rs", "fn m() {}\n")
+            }),
+        ];
+        for (want, edit) in cases {
+            let got = decided(edit);
+            assert!(matches!(got.lane, Lane::Slow(_)), "{want}: {got:?}");
+            assert!(got.reason.contains(want), "{want}: {got:?}");
+        }
+    }
+
+    #[test]
+    fn landing_lane_unestablished_evidence_is_slow() {
+        let temp = project(BY_PATH);
+        let root = temp.path();
+        write(root, "docs/a.md", "a\n");
+        let head = commit_all(root);
+        let check = |pr: &LanePr, head: &str, want: &str| {
+            let why = slow(decide(root, pr, head).lane);
+            assert!(why.contains(want), "{want}: {why}");
+        };
+        assert_eq!(decide(root, &MAIN, &head).lane, Lane::Fast);
+        let base = LanePr {
+            base: "release",
+            ..MAIN
+        };
+        check(&base, &head, "the base `release` is not `main`");
+        let fork = LanePr {
+            cross_repository: true,
+            ..MAIN
+        };
+        check(&fork, &head, "another repository");
+        for missing in [
+            "0123456789012345678901234567890123456789",
+            "topic",
+            &head[..12],
+            "",
+        ] {
+            check(&MAIN, missing, "not in this clone");
+        }
+        // Two merge bases: each side merged the other's first commit.
+        git(root, &["checkout", "-qb", "other", "origin/main"]);
+        write(root, "docs/b.md", "b\n");
+        let other = commit_all(root);
+        git(root, &["merge", "-q", "--no-edit", &head]);
+        git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        git(root, &["checkout", "-q", "topic"]);
+        git(root, &["merge", "-q", "--no-edit", &other]);
+        write(root, "docs/c.md", "c\n");
+        check(&MAIN, &commit_all(root), "more than one merge base");
+        git(root, &["checkout", "-q", "--orphan", "alone"]);
+        check(&MAIN, &commit_all(root), "shares no history");
+        git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+        git(root, &["branch", "-D", "-q", "main"]);
+        check(&MAIN, &head, "default branch cannot be resolved");
+    }
+
+    #[test]
+    fn landing_lane_config_is_read_from_trusted_main_only() {
+        let temp = project(&BY_PATH.replace("by-path", "review-all"));
+        let root = temp.path();
+        write(root, "docs/a.md", "a\n");
+        commit_all(root);
+        // The head empties the list; the worktree copy then says by-path.
+        let emptied = "[landing.lanes]\nmode = \"by-path\"\nmachinery = []\n";
+        write(root, ".aida/config.toml", emptied);
+        commit_all(root);
+        git(
+            root,
+            &["checkout", "-q", "HEAD~1", "--", ".aida/config.toml"],
+        );
+        let head = commit_all(root);
+        write(root, ".aida/config.toml", BY_PATH);
+        let why = slow(decide(root, &MAIN, &head).lane);
+        assert!(why.contains("review-all"), "{why}");
+        let edits_list = slow(decide(root, &MAIN, &git(root, &["rev-parse", "HEAD~1"])).lane);
+        assert!(edits_list.contains("built-in"), "{edits_list}");
     }
 }

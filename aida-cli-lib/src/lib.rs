@@ -309,6 +309,8 @@ mod pr_service;
 mod integration_cmd;
 mod pr_emergency_land;
 mod pr_head_guard;
+// trace:STORY-3530 | ai:claude
+mod pr_lane;
 pub(crate) mod pr_list;
 mod pr_state;
 mod protocol_cmd;
