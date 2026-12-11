@@ -5,3 +5,16 @@ last_by:
   session: 01a263c0-23af-7432-97ec-bb6cb43d976a
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  land #5719 (the reconciler shows STALE-CI-BASE: update branch from base) (#5719 is approved at 846ff8da and has not landed for 74 min (approved at 846ff8dab855))
+due_since: 2026-12-11T07:29:21.620680396Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-11T07:29:21Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    land #5719 (the reconciler shows STALE-CI-BASE: update branch from base) (#5719 is approved at 846ff8da and has not landed for 74 min (approved at 846ff8dab855))
