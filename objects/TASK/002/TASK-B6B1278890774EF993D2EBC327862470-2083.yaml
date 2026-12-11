@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-11T19:09:00.246928349Z
+modified_at: 2026-12-11T19:16:52.339236597Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:bb80b71b
@@ -504,6 +504,18 @@ comments:
   modified_at: 2026-12-11T19:09:00.246928349Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26689-6df3-75f1-b51f-a3ee2b33345f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b0b8118bfa7 (round 2 of PR 5793). Diff of the round: pr_train_check.rs +3 -1, only the report closure of check_ledger_policy now passes |r, tip| load_human_gates_for_base(r, "main", tip). The load_human_gates_at import stays because three other closures in the same test still use it. Nothing under gate/ changes.
+    Acceptance evidence: [evidence: behavioral-test] the stale origin/main case now reaches load_human_gates_for_base. Must-fail: with the whole body replaced by load_human_gates(repo), task3653_stacked_plan_accepts_disjoint_store_writer_rows fails at pr_train_check.rs:1699 (!report()[1].eligible); mandate_gates.rs restored byte-identical (sha256 b18bd546f64f).
+    Gates: targeted 69/69 and 80/80 ok, aida-ci-guards 56/56, fmt, ratchets --only-set, structural guards, make check-ci-fast 48 gates rc=0.
+    Residual risk (accepted in the ruling): the production call in collect_before_deadline has no test of its own.
+  created_at: 2026-12-11T19:16:52.339236597Z
+  modified_at: 2026-12-11T19:16:52.339236597Z
+  session_id: 01a26659720e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
