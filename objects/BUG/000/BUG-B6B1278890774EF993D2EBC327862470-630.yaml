@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-11T17:15:18.770186987Z
+modified_at: 2026-12-11T18:08:08.467429174Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -438,6 +438,19 @@ comments:
   modified_at: 2026-12-11T01:39:47.629884180Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2664a-8113-79d1-9f6b-44698b4698e3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 928646ee297f1a4dd510077bf0352cc81a86b1e7 (tests only, one file, 91 changed lines).
+    Acceptance evidence: [behavioral-test] aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs, bug_2896_launch_path_restores_the_terminal_before_the_countdown, cases signal / exit / no-terminal; the countdown line is reached in each. Must-fail: after_exit removed = red; after_exit called after the countdown = red on the order; agent_launch.rs restored (blob 67cafd3678b8 equals HEAD).
+    Gates: targeted 87 passed, aida-ci-guards 56 passed, fmt, ratchets --only-set, check-ci-fast 48 gates passed.
+    Probe findings: none actionable. Each case has a 60 s deadline that ends its process group.
+    Residual risks: the test drives run_rotating_agent in-process, because the binary needs a parent seat grant on a terminal. Case exit does not tell the exit-status check from the unchanged-terminal check; bug_2896_terminal_restore covers that one.
+  created_at: 2026-12-11T18:08:08.467429174Z
+  modified_at: 2026-12-11T18:08:08.467429174Z
+  session_id: 01a26619b997
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
