@@ -15,12 +15,12 @@ description: |
   AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
   AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
   AC3. No non-test code changes.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-11T01:27:29.323598821Z
+modified_at: 2026-12-11T03:39:43.840501170Z
 req_type: Bug
 tags:
 - ci
@@ -174,6 +174,20 @@ history:
   timestamp: 2026-12-11T01:26:49.266864332Z
   session_id: 01a26270b428
   changes: []
+- id: 01a2632f-7330-7952-bb1d-0332e17c6453
+  author: aida-auto-bump
+  timestamp: 2026-12-11T03:39:43.792254544Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2632f-7360-76a3-bd0d-4e7ed7451a3c
+  timestamp: 2026-12-11T03:39:43.840496133Z
+  agent: aida
+  commit_sha: d795416cc40e0e47d28b148b83dbff4c0b9d8579
+  summary: 'APPROVED at 23f7978e3c59 (round 1). CI pending at review time: fast gates and fast compile were still running; no job had failed. No local cargo was run. BUG-2926 acceptance: AC1 verified by worktree_lifecycle_gc.rs bug_2684_floor_reclaims_ended_overlays_by_ownership: check_cache_removal_in over an empty proc root, with no condition; worktree_holders.rs:497 returns ''not visible'' whenever the caller''s pid is absent, so the refusal is independent of the host. The removed View::hidden field has no remaining reader. AC2 verified by source and the implementer''s red/green run: restore_reserved_sequence_fixture sets SIG_DFL and unblocks 32 and 33 by raw syscall in the driver''s pre_exec, before python3 starts. The zeroed 64-byte action covers the kernel struct and the mask size is correct. No automated test starts the process with the signals ignored; the implementer''s evidence used a temporary edit. AC3 verified by inspection of the whole diff: every hunk is in a test target, a #[test] body or a cfg(test) item (launch/parent.rs helper is cfg(all(test, target_os = "linux"))). Type protocol, ''the PR touches at least one test file'': met. Other described items checked: four bug_044 tests use the 1 GiB floor, including the config the 2475 test rewrites; burndown run accepts --concurrency 1; the task_1335 expected calls match plan_cmd.rs:430 and :472. Deep pass: no product path, authority path or refusal is changed, and no assertion is weakened. The head is 2 commits behind main; no finding depends on that. The title''s completing (BUG-2926) trailer is correct because all criteria are met. Two non-blocking p3 follow-ups are recorded; the operator should correct the PR description before landing.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
@@ -184,3 +198,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T03:39:43.792247673Z
+  completion_sha: d795416cc40e0e47d28b148b83dbff4c0b9d8579
