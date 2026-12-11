@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-11T00:40:06.822645027Z
+modified_at: 2026-12-11T00:40:19.547468291Z
 req_type: Bug
 tags:
 - ci
@@ -64,6 +64,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2927-ci-test-isolation` at head `9fcdaf8aaafc26d8e88efab839f8906be7a1e5c9`.'
   created_at: 2026-12-11T00:39:41.523825033Z
   modified_at: 2026-12-11T00:39:41.523825033Z
+  session_id: 01a26278b915
+- id: 01a2628b-335b-7b82-81a2-711426869afa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2927-ci-test-isolation` at head `unavailable`.'
+  created_at: 2026-12-11T00:40:19.547459556Z
+  modified_at: 2026-12-11T00:40:19.547459556Z
   session_id: 01a26278b915
 history:
 - id: 01a2622c-b95a-7350-8720-955ac996889f
