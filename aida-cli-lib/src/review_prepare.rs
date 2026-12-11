@@ -5553,17 +5553,23 @@ fn review_batches(
                 }
                 checked => checked?,
             }
-            // Ask at most once for omitted files (leaving NotUnderstood to BUG-2929). trace:BUG-2931 | ai:antigravity
-            let seen: BTreeSet<_> = files.files.iter().map(|e| &e.path).collect();
+            // Ask at most once for omitted or skipped reviewable files (leaving NotUnderstood to BUG-2929).
+            // trace:BUG-2931 | ai:antigravity
+            let seen: BTreeSet<String> = files
+                .files
+                .iter()
+                .filter(|e| e.status != FileCoverageStatus::Skipped)
+                .map(|e| e.path.clone())
+                .collect();
             let missed: Vec<_> = batch
                 .files
                 .iter()
-                .filter(|p| !seen.contains(p))
+                .filter(|p| !seen.contains(p.as_str()))
                 .cloned()
                 .collect();
             if !retried && !missed.is_empty() {
                 eprintln!(
-                    "review batch {}: omitted {} file(s); retrying once",
+                    "review batch {}: omitted/skipped {} file(s); retrying once",
                     i + 1,
                     missed.len()
                 );
@@ -5577,7 +5583,7 @@ fn review_batches(
                     .map(|p| format!("- `{p}`"))
                     .collect::<Vec<_>>()
                     .join("\n");
-                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted file(s) and return one raw JSON object:\n{list}\n");
+                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted or skipped reviewable file(s) and return one raw JSON object with status \"reviewed\" for each (do not mark them \"skipped\"):\n{list}\n");
                 // trace:BUG-2931 | ai:claude
                 let second = ask_again("omitted_files", &p).and_then(|reply| {
                     let (mut rows, mut files) = parse(&reply).map_err(anyhow::Error::msg)?;
@@ -5588,7 +5594,7 @@ fn review_batches(
                     Ok((rows, files))
                 });
                 match second {
-                    Ok((mut r_rows, mut r_files)) => {
+                    Ok((mut r_rows, r_files)) => {
                         let same = |x: &RawReviewFinding, r: &RawReviewFinding| {
                             (&x.path, x.start_line, &x.message, &x.existing_code)
                                 == (&r.path, r.start_line, &r.message, &r.existing_code)
@@ -5597,8 +5603,14 @@ fn review_batches(
                             missed.contains(&r.path) && !rows.iter().any(|x| same(x, r))
                         });
                         rows.extend(r_rows);
-                        r_files.files.retain(|e| missed.contains(&e.path));
-                        files.files.extend(r_files.files);
+                        for entry in r_files.files {
+                            if missed.contains(&entry.path) {
+                                if entry.status == FileCoverageStatus::Reviewed {
+                                    files.files.retain(|e| e.path != entry.path);
+                                }
+                                files.files.push(entry);
+                            }
+                        }
                     }
                     Err(e) => no_second_answer(e),
                 }
