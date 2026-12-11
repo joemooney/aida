@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T20:17:53.019897669Z
-modified_at: 2026-12-11T22:47:24.132801422Z
+modified_at: 2026-12-11T22:47:36.419128900Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:410904fe
@@ -118,6 +118,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2919-service-log` at head `6c89a13ac9fb6bad39d0744c34a2ba7476be57d6`.'
   created_at: 2026-12-11T22:46:50.344702918Z
   modified_at: 2026-12-11T22:46:50.344702918Z
+  session_id: 01a26716aa91
+- id: 01a2674a-5ce3-7591-8736-6a85d713fb67
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2919-service-log` at head `unavailable`.'
+  created_at: 2026-12-11T22:47:36.419125565Z
+  modified_at: 2026-12-11T22:47:36.419125565Z
   session_id: 01a26716aa91
 history:
 - id: 01a26201-4177-7431-bda8-a80f38002b75
