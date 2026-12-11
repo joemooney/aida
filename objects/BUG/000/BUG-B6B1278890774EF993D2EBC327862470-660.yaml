@@ -1,0 +1,35 @@
+id: 01a262e1-9ba2-7620-81d4-4ace017fe4f9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-660
+agreed_id: BUG-2933
+title: Reviewer pickup refuses a PR that changes only a tracked lock file
+description: |
+  ## What happened
+  A reviewer pickup for a PR whose only file is Cargo.lock ends with "changes only intermediate/generated files - refusing to review: this fix is not reproducible (these paths are overwritten on the next build)". Seen on PR 5703 (hyper 1.8.1 to 1.9.0), 2026-12-10. There is no override, so the PR can never get a verdict and never board a train.
+
+  The message is wrong for a lock file that the repository tracks. A committed Cargo.lock is what every --locked build uses; it is not overwritten by the next build, and a lock-only update is the normal form of a dependency update.
+
+  Cause: path_looks_generated in aida-cli-lib/src/pr_rebase.rs counts every lock file as intermediate, and classify_intermediate_only refuses when there is no source path.
+
+  ## Acceptance
+  AC1. A PR that changes only lock files which the repository tracks and does not ignore is reviewed, with a one-line note that it is a lock-only change.
+  AC2. A PR that changes only build output (target/, *.min.js, ignored paths) is still refused, also when a lock file is in it.
+  AC3. A test for both; the refusal text no longer says that a tracked lock file is overwritten.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T02:14:42.338002395Z
+modified_at: 2026-12-11T02:14:42.338002395Z
+req_type: Bug
+tags:
+- area:review
+- track:integration
+filed_at:
+  code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 46061f51302
+  vendor: claude
+  session: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
+  harness_version: 2.1.345 (Claude Code)
