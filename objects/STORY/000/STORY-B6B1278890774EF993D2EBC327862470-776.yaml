@@ -8,15 +8,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T14:24:57.982828326Z
+modified_at: 2026-12-11T14:47:59.354461849Z
 req_type: Story
 tags:
 - area:deputy
 - area:ux
+- deferred-comment:finding-hash:4d7d602e
 - deferred-comment:finding-hash:4e1da3ef
 - deferred-comment:finding-hash:a8877e64
 - deferred-comment:finding-hash:b07e5c00
 - deferred-comment:finding-hash:c95b46ce
+- deferred-comment:finding-hash:f8af69be
+- deferred-comment:finding-hash:f9aea350
 - vendor-neutral
 relationships:
 - rel_type:
@@ -405,6 +408,42 @@ comments:
   modified_at: 2026-12-11T14:24:57.982828326Z
   session_id: 01a26561ee9d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26593-416e-7b01-a4a6-b97b19c367ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9aea350
+
+    from-review:STORY-2853
+    Reviewed sha: 314d8a60b68ad59179928cee9b670378472aba65
+
+    The PR description still describes the round 1 behaviour: it says the default mode does not relay the operator's keyboard, that Ctrl-C without --verbose cancels the job and stops the runner, and that raw mode starts after the spawn. All three are false at 314d8a60b68a. It also lacks the statement, asked for in the advisor ruling, that the new pty test fails at 9755a260582. Update the text before landing so the merge record is correct.
+  created_at: 2026-12-11T14:47:59.086055699Z
+  modified_at: 2026-12-11T14:47:59.086055699Z
+  session_id: 01a26591b019
+- id: 01a26593-41f4-75b1-9156-8a4f67d8d0ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d7d602e
+
+    from-review:STORY-2853
+    Reviewed sha: 314d8a60b68ad59179928cee9b670378472aba65
+
+    With aida deputy shell run --verbose, a job whose output does not end in a newline gets its finished line appended to its last output line. Main printed a line break before the finished notice; runner.rs handle() now calls diagnostic without one.
+  created_at: 2026-12-11T14:47:59.220051839Z
+  modified_at: 2026-12-11T14:47:59.220051839Z
+  session_id: 01a26591b019
+- id: 01a26593-427a-77b2-a99e-b8f04e1d0786
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8af69be
+
+    from-review:STORY-2853
+    Reviewed sha: 314d8a60b68ad59179928cee9b670378472aba65
+
+    Regenerating docs/internal/cli-format-json-audit.md replaced three hand-written notes (role renew-parent, config permissions conformance-launch, config permissions runtime-policy) with the generic text, because scripts/generate-format-json-audit.py does not know them. Add those notes to the generator if they should survive.
+  created_at: 2026-12-11T14:47:59.354458383Z
+  modified_at: 2026-12-11T14:47:59.354458383Z
+  session_id: 01a26591b019
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
