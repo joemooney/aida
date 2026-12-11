@@ -11,12 +11,12 @@ description: |
 
   Raised by the implementer while working BUG-2830.
   Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T04:38:48.903547069Z
+modified_at: 2026-12-11T04:50:38.815037159Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:25ef6377
@@ -144,6 +144,15 @@ history:
   timestamp: 2026-12-11T04:35:29.517209768Z
   session_id: 01a26328ac74
   changes: []
+- id: 01a26370-61b1-7880-be0f-523de319957a
+  author: joe
+  timestamp: 2026-12-11T04:50:39.153173386Z
+  session_id: 01a262d7-8bd5-79a0-be98-0732328f6d54
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
@@ -154,3 +163,6 @@ filed_at:
   vendor: claude
   session: 01a24a57b8b5
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 05f8e54c9ecb6039a4a1da359dae4d9ae8cfbfb1
