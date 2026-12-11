@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2102
 agreed_id: TASK-4277
 title: 'STORY-HOME-897 S3: spec_tags triggers and rework-round escalation (bounded)'
 description: 'Slice 3 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: spec_tags (e.g. security, keystone, architecture) trigger the pass for specs carrying those tags. AC2: min_rework_round triggers a full base..HEAD sweep when the spec''s rework round is ≥ N, surfacing the prior independent-review refusal reasons alongside the scan. It runs at most max_escalations_per_round (default 1) per round, so an implementer can''t loop. Tests for the tag trigger, the round trigger and the cap.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-11T01:39:41.900349850Z
+modified_at: 2026-12-11T17:13:30.058839190Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -232,6 +232,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a26618-7aca-7d22-85c1-02fde9b77b63
+  author: aida-session-start
+  timestamp: 2026-12-11T17:13:30.058838452Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
