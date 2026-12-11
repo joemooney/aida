@@ -1,5 +1,6 @@
 id: 01a264da-ff15-7b00-b408-d7a4bc7a304b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-304
+agreed_id: STORY-3984
 title: 'Review PR-5757: [AI:claude] fix(forge): the required-checks read, the merge attempt and the timeline read are counted as GitHub calls (Refs TASK-4013)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a264a6`) for branch `task-4013-s1-record-launches`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T11:26:55.683410291Z
   session_id: 01a264a6056e
+  changes: []
+- id: 01a264e1-fcc9-7a72-a35e-85fb11ac302c
+  author: joe
+  timestamp: 2026-12-11T11:34:21.641517647Z
   changes: []
 filed_at:
   code_sha: 5d5c03353f4dada5b3d66ca26661470d57b4e392
