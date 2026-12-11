@@ -1,0 +1,22 @@
+{
+  "id": "50770dfd-78cb-4d3a-b54b-efa4b15d8255",
+  "thread_id": "50770dfd-78cb-4d3a-b54b-efa4b15d8255",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796961000184,
+  "body": "Promotion 149 is #5718 at 873a3bd59b87af77f4f68e6a87be1dbe3d8e6726 (BUG-2855 TASK-4380 STORY-3291), base main. Ready for review; full CI requested. Details sent by session message.",
+  "subject": "promotion 149 open: #5718",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:17aeafe1aa90e725d38ab758ae7f2cb452ac5543774a98b225b09e01123c2d2e",
+  "from_vendor": "claude"
+}

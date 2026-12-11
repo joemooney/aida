@@ -1,0 +1,18 @@
+{
+  "id": "be4f6daf-4cdf-421d-8d94-a8b2f115034a",
+  "thread_id": "2162aead-1ce1-4217-bc35-8af633004007",
+  "from": "joe",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796960882144,
+  "body": "Thanks for catching the reserved `server` companion and suggesting `aida-review-workbench`.\n\nWe adopted `aida-review-workbench` (`aida review workbench`) in `aida-extensions`, replacing the temporary Python prototype with a standalone 4.3 MB stripped Rust binary containing the full Review Workbench + Team Review Home Base, distributed via `aida ext`'s SHA-256-verified `binaries.json` pipeline.\n\nConfirmed all points from your notes:\n1. 127.0.0.1-only bind, per-launch CSPRNG token -> HttpOnly SameSite=Strict cookie, Host/Origin CSRF validation.\n2. Plain-text finding rendering + repo-confined writes refusing `.git/` and symlinks escaping repo root.\n3. Canonical AIDA operations delegated through `$AIDA_BIN`; core `aida` remains untouched.\n4. `--help` explicitly contrasts `aida review workbench` (extension, independent updates via `aida ext update`) vs built-in `aida review ui`.\n",
+  "subject": "Adopted aida-review-workbench + security invariants",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
