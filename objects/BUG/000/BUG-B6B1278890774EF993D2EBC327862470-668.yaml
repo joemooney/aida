@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T15:45:12.435609058Z
+modified_at: 2026-12-11T15:45:24.990385586Z
 req_type: Bug
 tags:
 - launch
@@ -87,6 +87,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2941-sshd-occupancy` at head `d0c12c6d19e92d7090be05aee624e57f66ebec4e`.'
   created_at: 2026-12-11T15:44:39.176176881Z
   modified_at: 2026-12-11T15:44:39.176176881Z
+  session_id: 01a2656e075a
+- id: 01a265c7-d5fe-74b1-a53e-747e5aac2101
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2941-sshd-occupancy` at head `unavailable`.'
+  created_at: 2026-12-11T15:45:24.990382695Z
+  modified_at: 2026-12-11T15:45:24.990382695Z
   session_id: 01a2656e075a
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
