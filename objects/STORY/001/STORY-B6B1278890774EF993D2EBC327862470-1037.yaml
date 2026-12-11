@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T07:50:53.057618240Z
+modified_at: 2026-12-11T08:37:53.626847065Z
 req_type: Story
 tags:
 - architecture
@@ -115,6 +115,36 @@ comments:
   modified_at: 2026-12-11T07:29:46.548302105Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26440-6d5a-7141-b788-80b66ffa754f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3e86c0143f0fce8b765bf5e46db8471d5335c512 (PR 5744, slice V1; Refs, the spec stays open)
+
+    Acceptance evidence
+    - AC1 [behavioral-test]: story3966_every_outcome_has_its_whole_answer_and_exit_code compares every answer field and exit code through the real binary.
+    - AC2 [behavioral-test]: story3966_a_bad_request_is_refused_and_starts_nothing, story3966_the_start_repository_never_holds_the_vendor_program (GIT_DIR, GIT_WORK_TREE and PWD point elsewhere), story3966_no_secret_is_left_in_text_or_detail, story3966_a_staged_sign_in_value_is_replaced_and_counted.
+    - AC6 [behavioral-test]: the whole-answer comparison, and one request that uses every field.
+    - AC3 holds through the existing vendor contracts. AC4 (V2) and AC5 (V3) are deferred.
+    - Mutations (a) to (d) each fail a named test; the messages are in the PR.
+
+    Probe findings, handled before publishing
+    - serde accepts the fields as a bare JSON array: refused.
+    - A match can start or end inside an escape: the whole escape is taken.
+    - A secret can stand as a bare JSON number: the text is redacted value by value, so it still parses.
+    - An empty or broken .git in a subfolder could hide the real repository: it is forbidden and the walk goes on. This case has no test of its own.
+    - bwrap and the vendor sign-in files could come from the second folder: both are checked against all forbidden folders. Only the vendor program has a test for this.
+
+    Residual risks
+    - A signed-out codex can run until its deadline, because the reviewer's sign-in check prints and execute must not. To settle before V3.
+    - In JSON inside other text, a bare number equal to a secret becomes an unquoted mark.
+    - A model name is checked by form only; there is no fixed list.
+    - Started in the home folder, a vendor installed under it is refused (today's PWD rule, kept on purpose).
+    - Size: about 1,030 changed lines without the help snapshot, against a cap of 450.
+  created_at: 2026-12-11T08:37:53.626847065Z
+  modified_at: 2026-12-11T08:37:53.626847065Z
+  session_id: 01a26406e7cc
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
