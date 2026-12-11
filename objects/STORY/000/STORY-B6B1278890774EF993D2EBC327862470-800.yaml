@@ -20,12 +20,12 @@ description: |
   - Every head-mutation path goes through the boundary (a ratchet test enumerates them).
   - A regression where updating PR A whose branch also backs protected PR B is refused.
   - A raw `git push` to a protected PR's head is detected within one reconcile interval, invalidates its approval durably and posts exactly one notice.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-11T18:37:02.999210083Z
+modified_at: 2026-12-11T20:56:57.679839394Z
 req_type: Story
 tags:
 - architecture
@@ -324,6 +324,11 @@ comments:
   created_at: 2026-12-11T18:37:02.999205439Z
   modified_at: 2026-12-11T18:37:02.999205439Z
   session_id: 01a266414bfa
+- id: 01a266e5-104f-7c23-b869-e26e26d1cf64
+  author: lane-recovery
+  content: Reference merge `f2df4879a68f7e8479e16f33b352f9bc9607b4b1` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-11T20:56:57.679823857Z
+  modified_at: 2026-12-11T20:56:57.679823857Z
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
@@ -388,6 +393,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a266e5-104f-7c23-b869-e279acd80e92
+  author: lane-recovery
+  timestamp: 2026-12-11T20:56:57.679836641Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
