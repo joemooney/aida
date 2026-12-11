@@ -69,6 +69,13 @@ comments:
   created_at: 2026-12-11T05:46:57.728505937Z
   modified_at: 2026-12-11T05:46:57.728505937Z
   session_id: 01a2636b3a84
+- id: 01a263a4-6266-7451-9891-b5f251f3fdaf
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 23:08 MST): PR 5729 (part 2) is approved at 1b3d2fda360 without findings and merges into integration as (Refs BUG-2847) when its CI is green.'
+  created_at: 2026-12-11T05:47:26.993271676Z
+  modified_at: 2026-12-11T05:47:26.993271676Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 - id: 01a263a4-799f-75c0-85b4-340ac7c725a5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2847-obsolete-train-close` at head `unavailable`.'
