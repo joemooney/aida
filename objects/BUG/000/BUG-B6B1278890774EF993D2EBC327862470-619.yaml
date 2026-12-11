@@ -26,10 +26,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-10T18:40:43.773742260Z
+modified_at: 2026-12-11T09:32:40.745758358Z
 req_type: Bug
 tags:
-- batch:shift-20261210-1840
+- batch:shift-20261211-0931
 - deferred-comment:finding-hash:328b5544
 - deferred-comment:finding-hash:377fe7fe
 - deferred-comment:finding-hash:37a27334
@@ -782,6 +782,10 @@ history:
 - id: 01a26141-fba0-7f90-88a4-18d847fcb2ef
   author: joe
   timestamp: 2026-12-10T18:40:43.936049460Z
+  changes: []
+- id: 01a26472-9665-7a91-9d32-425a324812e1
+  author: joe
+  timestamp: 2026-12-11T09:32:40.933255440Z
   changes: []
 execution_mode: drain
 filed_at:
