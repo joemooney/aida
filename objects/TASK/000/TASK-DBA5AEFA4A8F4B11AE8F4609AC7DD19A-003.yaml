@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T11:07:51.833388142Z
+modified_at: 2026-12-11T11:08:04.742646879Z
 req_type: Task
 tags:
 - batch:shift-20261211-0931
@@ -154,6 +154,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4295-neutral-text` at head `937c5c157917cd8ac316a6b8d71803019f9ba788`.'
   created_at: 2026-12-11T11:07:26.262094850Z
   modified_at: 2026-12-11T11:07:26.262094850Z
+  session_id: 01a26488c2a8
+- id: 01a264c9-ed06-73f2-8e5f-57f932b930e7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4295-neutral-text` at head `unavailable`.'
+  created_at: 2026-12-11T11:08:04.742643505Z
+  modified_at: 2026-12-11T11:08:04.742643505Z
   session_id: 01a26488c2a8
 history:
 - id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
