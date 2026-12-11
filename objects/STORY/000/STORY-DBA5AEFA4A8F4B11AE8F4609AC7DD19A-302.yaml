@@ -1,5 +1,6 @@
 id: 01a264c9-8573-74e1-bb87-204dd83c05c9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-302
+agreed_id: STORY-3981
 title: 'Review PR-5755: [AI:claude] fix(admission): the text for an unchecked holder is also true when the holder ran in a sandbox (TASK-4295)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26488`) for branch `task-4295-neutral-text`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T11:07:49.190216753Z
   session_id: 01a26488c2a8
+  changes: []
+- id: 01a264cc-a286-7520-adcd-0c244b058fae
+  author: joe
+  timestamp: 2026-12-11T11:11:02.278067483Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5d5c03353f4dada5b3d66ca26661470d57b4e392
