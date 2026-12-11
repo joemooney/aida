@@ -1,0 +1,38 @@
+id: 01a26509-0ff0-7fa0-a761-8843c09293dc
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-668
+agreed_id: BUG-2941
+title: An ssh login while a background launch ends leaves the launch in recovery-required
+description: |
+  When a background agent launch ends, AIDA scans all processes before it releases the launch's spec. `scan_occupancy_in_with_owner` (aida-cli-lib/src/codex_bg_receipt.rs) answers "unknown" if a process of the same user, started after the launch, hides its working directory or command line. The launch then ends as `recovery-required`, its exit steps do not run and the spec stays held. `aida agent recover-launch` refuses for the same reason.
+
+  On a host with ssh logins this happens by chance. Every login starts an `sshd: USER` process that runs as the user and hides its working directory.
+
+  Measured on dell1, 2026-12-11:
+  - 76 such sshd processes in 40 seconds; the only other ones were systemd --user, its sd-pam and one short-lived python3 process.
+  - BUG-2842 lane, second batch run: `story_2254_bg_recover_launch_fresh_scan_fails_closed` failed with "process 2004027's cwd is unreadable: Permission denied". The journal shows sshd[2004027], a login of dirtlab at 04:37:49. The first run failed the same way with process 1879402, which has no journal entry.
+  - The other supervisor tests that failed in those runs got `RecoveryRequired` instead of `Exited`, or their exit step did not run. That fits this cause; their output does not name a process.
+
+  ## Acceptance
+  - AC1: an unreadable process of this user does not make the scan unknown when its chain of parents proves that it is not the launch's work: every parent up to PID 1 belongs to another user, and at least one of them started before the launch's first process.
+  - AC2: in every other case the scan answers as before. That includes a parent of this user, no parent besides PID 1, all parents started after the launch, an unreadable or changed parent record, and no known start of the launch.
+  - AC3: readable evidence still counts first, for every process: process group, session, command line, working directory.
+  - AC4: the agent_launch and cli_help tests pass in one batch in the lane sandbox while ssh logins arrive.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T12:17:02.448483423Z
+modified_at: 2026-12-11T12:17:02.448483423Z
+req_type: Bug
+tags:
+- launch
+- track:integration
+filed_at:
+  code_sha: 6cb824ad8e48e02923dbb8c0f7b8b8491313fd2e
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 221451c8fbe
+  vendor: claude
+  session: 01a264bb-bafe-7f13-80b3-c4948ad2db8e
+  harness_version: 2.1.345 (Claude Code)
