@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T16:03:08.304095127Z
+modified_at: 2026-12-11T16:03:42.696187441Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1132,6 +1132,23 @@ comments:
   created_at: 2026-12-11T16:03:08.304095127Z
   modified_at: 2026-12-11T16:03:08.304095127Z
   session_id: 01a265d3-7c29-7af2-987f-5f8e196f0719
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265d8-9736-7971-9105-11beee58e4cf
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-11 (09:06 MST) on the SKETCH S1b-1e: signed, with three changes. The goal stays your sentence "if the list did not hold just before the stamp, it does not hold after it".
+
+    1. ONE predicate for both rules. As sketched, rule 1 asks for an active_pid and lease_retained, but lease_retained also says yes for a live agent that nothing stamped. Case: A's stamped agent is dead, B was picked up by another lane, a person starts claude by hand in A's worktree. Then active_pid is set and lease_retained is true, so the old list holds again: the gap of condition C through another door. Rule 2 has the same hole, because that agent "retains" the lease and the next stamp keeps the list. So: the list holds only (a) while waits_for_agent, or (b) while the STAMPED agent itself is not proven dead. A live session in the worktree that is not the recorded active_pid never counts for the list. An unknown state of the stamped agent still holds (safe side). Rule 1 reads this predicate; rule 2 ends the list when the predicate, with the 60 s margin and without the process being stamped, is false just before the write. The separate "age limit or active_pid" condition is then not needed, and an interrupted or retained-ending lease loses its list at the next stamp as well.
+       The lease's OWN spec is compared as today, with lease_retained unchanged.
+    2. KEEP the lease write lock in mark_lease_manual_enter; take out only the list removal. Without the lock, an entry that read the lease before a stamp and writes after it puts the old text back: the removed list returns and active_pid is lost. The 2 s deadline and the warning stay.
+    3. Two more tests. (i) Dead active_pid on A plus a live unstamped agent in the worktree: a pickup of B goes on, and after the next stamp A has no list. Must-fail: with plain lease_retained in the predicate this test fails. (ii) A worktree entry cannot undo a stamp made between its start and its write (the lock test that exists may be extended for this).
+
+    Questions: (1) yes, 30 minutes is enough for a hand-started lane; enter does not renew it. (2) Yes, a resumed lane loses its list; the line must say how to get it back. (3) Yes, no code for condition A; the docs say that the line goes to the launcher's stderr and is kept only if the caller keeps it.
+
+    Also in this slice: the docs wording of finding 985d1d73 and the rows of finding 2f386ab6. Cap 250, Refs, clean independent review. The switch stays OFF afterwards until I rule on S1b-2 and S1b-3. Send the brief with its hash for signature after PR 5780 is merged.
+  created_at: 2026-12-11T16:03:42.696187441Z
+  modified_at: 2026-12-11T16:03:42.696187441Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
