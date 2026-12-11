@@ -89,6 +89,12 @@ untouched_factor = 3
 "aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_refuses_a_review_of_a_folded_spec" = 110
 "aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_is_switched_by_the_project_config" = 65
 "aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_with_weak_evidence" = 60
+# PR #5780, not measured in CI yet: six, six and three projects at about 9s each
+# (job 150055484029), x2, rounded up.
+# trace:TASK-3870 | ai:claude
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_ownership_meets_a_lane_that_waits_for_its_agent" = 110
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_a_late_agent_stamp_ends_the_fold_list" = 110
+"aida-cli-lib seat_clone::task_3870_fold_list_tests::task_3870_a_late_worktree_entry_ends_the_fold_list" = 60
 # Signing and storing 2,100 independent shards proves both former global caps
 # (2,000 changes and 1 MiB) stay removed. PR #3479 job 127849628383 measured
 # 26.03s; keep that coverage with x2 headroom rounded up to 5s.
