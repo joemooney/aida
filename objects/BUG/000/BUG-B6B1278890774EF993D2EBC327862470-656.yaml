@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-11T02:51:53.119459216Z
+modified_at: 2026-12-11T02:52:08.048669320Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -108,6 +108,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2929-tolerant-ledger` at head `3a01819e53d231d3010debdaea0ba6d5f9ba423e`.'
   created_at: 2026-12-11T02:51:22.379651784Z
   modified_at: 2026-12-11T02:51:22.379651784Z
+  session_id: 01a262d12b39
+- id: 01a26303-dff0-7de1-a89e-32a98f1f228c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2929-tolerant-ledger` at head `unavailable`.'
+  created_at: 2026-12-11T02:52:08.048660259Z
+  modified_at: 2026-12-11T02:52:08.048660259Z
   session_id: 01a262d12b39
 history:
 - id: 01a26237-045e-7712-a1b6-a99ad4a1599a
