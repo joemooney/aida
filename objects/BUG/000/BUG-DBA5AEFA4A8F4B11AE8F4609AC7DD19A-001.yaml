@@ -4,12 +4,12 @@ agreed_id: BUG-2855
 title: Recognize primary checkouts whose Git directory is stored separately
 description: |
   BUG-2845 self-review probed an alternate Git layout in a temporary directory. After `git init --separate-git-dir <metadata> <checkout>`, the checkout has a `.git` file and `git -C <checkout> worktree list --porcelain` returned `<metadata>` as its first worktree path. The admission diagnostic therefore lacks primary-checkout evidence in this layout and falls back to `seat=`. Establish whether AIDA should support this layout and, if supported, identify its primary checkout without running Git against the holder claim's path. Cover the behavior with a temporary repository fixture.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T06:22:54.908705756Z
-modified_at: 2026-12-11T02:12:55.561451278Z
+modified_at: 2026-12-11T02:20:25.931622114Z
 req_type: Bug
 tags:
 - from-implementer:BUG-2845
@@ -41,6 +41,12 @@ comments:
   modified_at: 2026-12-11T02:12:55.561451278Z
   session_id: 01a262b5ee9c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262e6-d9cb-7701-a3db-f7983a6539f3
+  author: aida-publication-done
+  content: Implementer push 5f71706e798a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T02:20:25.931621020Z
+  modified_at: 2026-12-11T02:20:25.931621020Z
+  session_id: 01a262b5ee9c
 history:
 - id: 01a24a6e-0ff0-74f0-9060-189d1248b021
   author: joe
@@ -62,6 +68,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a262e6-d9cb-7701-a3db-f78b00433f4d
+  author: aida-publication-done
+  timestamp: 2026-12-11T02:20:25.931618088Z
+  session_id: 01a262b5ee9c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
