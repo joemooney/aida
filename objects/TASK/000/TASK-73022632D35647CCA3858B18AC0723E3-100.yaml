@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-11T19:42:59.170725176Z
+modified_at: 2026-12-11T20:11:52.821202110Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -91,6 +91,15 @@ comments:
   modified_at: 2026-12-11T19:03:52.115008724Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a266bb-ca75-7f22-a129-45d0c20e208e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 238e68bc96b. Acceptance: rules 1-5 are implemented in aida-core/src/git_ops.rs merge_schedule_ledgers. Tests a/b/c/c2/d are in schedule_merge_unions_failure_trips_under_the_cap and schedule_merge_due_failure_travels_with_its_due_since_unless_done, both orders. Test e extends merge_union_auto_resolves_schedule_ledger_last_writer_wins (a real branch merge through resolve_schedule_ledger_conflict). Must-fail: winner-whole turns a/b/e red, no rule 4 turns c red, no rule 4b turns c2 red; the file was restored from a saved copy each time. Probes: a trip without a trip_id is deduplicated by equality. A null value is treated as absent. An unparseable at sorts first (oldest), so it is dropped first under the cap. A loser due_failure without a parseable due_since is not taken (never mixes groups). A missing or non-mapping side gives the plain last-writer result. Residual risks: (1) rule 4b also requires that the loser has no due_since, so a re-due loser does not clear the winner's due state; this is a small addition to the brief, flagged in the PR. (2) When something merges, the output is re-serialized YAML, so formatting can differ from the original text; the content is the same, and nothing is rewritten when nothing changed. Size 147 changed lines.
+  created_at: 2026-12-11T20:11:52.821202110Z
+  modified_at: 2026-12-11T20:11:52.821202110Z
+  session_id: 01a266a0a4ca
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
   author: joe
