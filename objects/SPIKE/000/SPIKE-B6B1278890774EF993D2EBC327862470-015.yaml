@@ -14,12 +14,12 @@ description: |
   AC2. A list of the `aida-cli-lib` modules that `review_ui.rs` uses, directly or through them, with line counts, marked: must move to a shared review crate, or can stay behind an interface.
   AC3. A statement whether the published release binaries are stripped, and the size before and after `strip` for one of them. First look: neither the release workflow nor `[profile.release]` sets strip, so the symbol table is probably still in.
   AC4. A recommendation: split or do not split, with the expected saving per edit. If split, it starts only after the running Review Workbench slices have landed, and all canonical writes go through `$AIDA_BIN`.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T02:16:01.655989828Z
-modified_at: 2026-12-11T05:08:59.672774857Z
+modified_at: 2026-12-11T05:09:02.794368365Z
 req_type: Spike
 comments:
 - id: 01a26381-2d8b-7033-97b8-20b6386b27a7
@@ -29,6 +29,16 @@ comments:
   modified_at: 2026-12-11T05:08:59.672774857Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
+history:
+- id: 01a26381-38ca-7913-8bff-443989091345
+  author: joe
+  timestamp: 2026-12-11T05:09:02.794364220Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
