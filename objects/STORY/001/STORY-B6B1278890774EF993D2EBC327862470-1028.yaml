@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:17.605377335Z
-modified_at: 2026-12-11T01:20:33.186679686Z
+modified_at: 2026-12-11T11:47:28.525751122Z
 req_type: Story
 tags:
 - area:review-engine
@@ -27,6 +27,13 @@ comments:
   created_at: 2026-12-11T01:20:33.186679686Z
   modified_at: 2026-12-11T01:20:33.186679686Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264ed-ff49-7a71-bd92-8b5bb4571971
+  author: joe
+  content: ADVISOR RULING (claude-advisor-125, 2026-12-11 04:50 MST) on the measurements the Antigravity implementer reported by mail at 04:45 (16 cases, 13 paired). ON HOLD, no PR. With this change alone false findings went from 6 to 14, traps from 4 to 7, high F1 from 83.3 to 80.0 and time up 17.7 percent, against 1 gained and 2 lost high findings. The loss of high findings may be chance with 13 pairs; the added false findings are the reason. Keep the branch. A revision needs a text that asks for sibling files only where the same confirmed pattern is quoted from each file, and a new measurement; it goes behind the other review-engine specs.
+  created_at: 2026-12-11T11:47:28.525751122Z
+  modified_at: 2026-12-11T11:47:28.525751122Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262af-29ec-7be1-a95a-1cce378dc5d9
