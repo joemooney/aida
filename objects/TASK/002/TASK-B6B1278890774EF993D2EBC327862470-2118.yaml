@@ -18,7 +18,10 @@ created_at: 2026-12-06T13:08:11.538018156Z
 modified_at: 2026-12-11T20:54:05.455036798Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:2fb4ca60
 - deferred-comment:finding-hash:7475da16
+- deferred-comment:finding-hash:869e57e4
+- deferred-comment:finding-hash:baf0758b
 - deferred-comment:finding-hash:ffd9f9fd
 - floor
 - lanes
@@ -308,6 +311,42 @@ comments:
   created_at: 2026-12-11T20:54:05.455033380Z
   modified_at: 2026-12-11T20:54:05.455033380Z
   session_id: 01a2669a7da2
+- id: 01a266e3-4e47-7a80-afb0-eabfef3faf1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:869e57e4
+
+    from-review:TASK-4306
+    Reviewed sha: b88ca15ebd702e19f1c8ce000101a381acda3d3c
+
+    TASK-4306 AC ac26743c ('<=300 changed lines') is not met as written: the merge-base diff is +368/-53 (421 changed lines; -w +337/-22). The new module itself is 297 lines; the overage is the verbatim move of COMMON and the vendor key lists from VendorProfile::env_policy to module level in vendors/profile.rs, needed so lane_env_allowed can reuse them without breaking the vendor-literal ratchet. The PR uses a completing (TASK-4306) trailer; no p1 is recorded for that because no later slice can satisfy a size cap, so a Refs trailer would only leave the spec open with nothing left to do. Advisor: accept the moved-code overage or rule otherwise.
+  created_at: 2026-12-11T20:55:02.471261817Z
+  modified_at: 2026-12-11T20:55:02.471261817Z
+  session_id: 01a266e103e1
+- id: 01a266e3-4ee5-7ec3-9f6f-da3e3878b124
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2fb4ca60
+
+    from-review:TASK-4306
+    Reviewed sha: b88ca15ebd702e19f1c8ce000101a381acda3d3c
+
+    aida-cli-lib/src/launch/credential_posture.rs lane_credential_posture: the doc comment says a mode error, unknown role or unknown vehicle gives the strictest posture, but the two cases behave differently. A known unscoped role (Reviewer, Advisor, Integrator, Product) with a mode error gets an empty posture, while the same role with vehicle=None gets full enforcement under every mode, ambient included (the `Ok(_) if unknown` arm ignores `scoped`). The (Some(Reviewer), None, Ok(Ambient)) cell is untested. Nothing is wired yet, so no behaviour changes today. Before S2c/S2d, the wiring slice should decide which is intended, align the comment, and add that cell to the table.
+  created_at: 2026-12-11T20:55:02.629517578Z
+  modified_at: 2026-12-11T20:55:02.629517578Z
+  session_id: 01a266e103e1
+- id: 01a266e3-4f7e-77e3-bc6c-ff28cfa4a455
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:baf0758b
+
+    from-review:TASK-4306
+    Reviewed sha: b88ca15ebd702e19f1c8ce000101a381acda3d3c
+
+    lane_env_allow_list_withholds_tokens_and_passes_exact_names checks GH_TOKEN, GITLAB_TOKEN, CI_JOB_TOKEN and an invented FOO_TOKEN, but not GITHUB_TOKEN or GIT_ASKPASS, which AC2 names. They are withheld by the same allow-list path (the FOO_TOKEN case proves that unlisted names are withheld), so this is not an untested path. Adding both names to the `withheld` literal would make the test match the AC text.
+  created_at: 2026-12-11T20:55:02.782797565Z
+  modified_at: 2026-12-11T20:55:02.782797565Z
+  session_id: 01a266e103e1
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
