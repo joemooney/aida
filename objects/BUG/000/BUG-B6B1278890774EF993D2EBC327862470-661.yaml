@@ -13,12 +13,12 @@ description: |
   AC1. Every test that expects a removal and uses inspectable() uses fixture_processes() instead (test_proc::fixture_processes becomes pub(crate)), unless the test needs other host processes; the PR names those.
   AC2. No production code changes; the scan still refuses on an unreadable process.
   AC3. A test shows that an unreadable neighbour process that starts after the view was made does not change the result.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T02:59:03.840738236Z
-modified_at: 2026-12-11T05:34:18.157447379Z
+modified_at: 2026-12-11T06:45:59.491003164Z
 req_type: Bug
 tags:
 - ci
@@ -89,6 +89,20 @@ history:
   timestamp: 2026-12-11T05:34:08.811327386Z
   session_id: 01a2634dbc38
   changes: []
+- id: 01a263d9-fa25-7d02-bb2c-20119de1cfb3
+  author: aida-auto-bump
+  timestamp: 2026-12-11T06:45:59.461371920Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a263d9-fa42-7fd2-89ac-61c5000eabdd
+  timestamp: 2026-12-11T06:45:59.490998726Z
+  agent: aida
+  commit_sha: ee5a80cb4eed7a1fb0ba93a7c0a320f2e05860ea
+  summary: 'BUG-2934 PASS, no defects found. AC1: verified by source: both remaining inspectable() users (bug_2681_scheduled_floor_breach_reclaims_lane_overlay, bug_2651_orphan_overlays_reclaim_but_seat_targets_remain_report_only) now use pub(crate) fixture_processes(None) with unchanged assertions; the landed tree d364b70081b0 has no inspectable() caller or definition, and no exception is needed. AC2: verified by manual inspection: only cfg(test) items, test modules and the structural exclusion list change; the uninspectable-process refusal test task_3793 is untouched. AC3: verified by bug_2934_fixture_view_holds_only_this_process, against the advisor-signed replacement wording recorded on the spec: a readable neighbour already running is absent and the view is exactly self plus the test''s own PID. The view is a fixed directory of links, so a process that starts later cannot enter it either, which also covers the original wording. The PR reports the old-behaviour mutation makes this test fail; not re-run here. Type protocol item ''BUG-2934 (bug protocol): the PR touches at least one test file'': met. The child is killed and reaped before any assertion. Title and commit trailer (BUG-2934) are correctly completing. The head is behind main; the diff was reviewed as landed on 44b2348cabce and nothing depends on changed base code. CI pending at review time: fast gates and fast compile were still running. The non-Linux variant was checked by reading only. No local cargo run, per policy.'
+  review_verdict: approved
 filed_at:
   code_sha: 3436f1aa9735d4e73b2926db5d2ed03f5cc3f792
   branch: main
@@ -98,3 +112,7 @@ filed_at:
   vendor: claude
   session: 01a262bf-5e0f-73c3-9fa0-09b520ee098c
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T06:45:59.461363650Z
+  completion_sha: ee5a80cb4eed7a1fb0ba93a7c0a320f2e05860ea
