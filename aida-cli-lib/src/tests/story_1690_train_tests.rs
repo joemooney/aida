@@ -1962,9 +1962,23 @@ struct FakeForge {
     /// What `hold_gate_green_after_release` answers (fail closed by default).
     gate_green: bool,
     gate_checked_covers: Vec<String>,
+    /// A root whose TASK-9 every gate pass reads through the real lookup.
+    store_root: Option<std::path::PathBuf>,
 }
 
 impl FakeForge {
+    // trace:BUG-2936 | ai:claude
+    fn spec_gate(&self) -> std::result::Result<(), String> {
+        let Some(root) = &self.store_root else {
+            return Ok(());
+        };
+        assert!(aida_core::object_store::ParseScope::active());
+        let store = crate::load_store_for_lookup(root).unwrap();
+        match &store.get_requirement_by_spec_id("TASK-9").unwrap().status {
+            aida_core::RequirementStatus::InProgress => Ok(()),
+            other => Err(format!("TASK-9 is {other}")),
+        }
+    }
     fn mains(list: &[&str]) -> Self {
         FakeForge {
             mains: list.iter().map(|m| m.to_string()).collect(),
@@ -2018,6 +2032,7 @@ impl TrainForge for FakeForge {
         Ok(train_of(base, members))
     }
     fn gate(&mut self, pr: u64) -> std::result::Result<Member, String> {
+        self.spec_gate()?;
         self.gates
             .get(&pr)
             .cloned()
@@ -2117,6 +2132,16 @@ impl TrainForge for FakeForge {
         // trace:BUG-2433 | ai:claude
         if self.merge_refused {
             anyhow::bail!("train is under review");
+        }
+        // A second pass, after a status change that keeps the file's length.
+        // trace:BUG-2936 | ai:claude
+        if let Some(root) = &self.store_root {
+            let file = root.join(".aida-store/objects/TASK/000/TASK-9.yaml");
+            let text = std::fs::read_to_string(&file)?;
+            let changed = text.replace("status: InProgress", "status: Superseded");
+            assert!(changed != text && changed.len() == text.len());
+            std::fs::write(&file, changed)?;
+            self.spec_gate().map_err(anyhow::Error::msg)?;
         }
         if self.merge_fails {
             return Err(anyhow::anyhow!("gh pr merge: HTTP 502").context(ForgeMergeCallFailed));
@@ -2227,6 +2252,23 @@ fn land_merges_a_clean_train_pinned_and_closes_each_member() {
     assert_eq!(f.merged, vec![(901, "car2".to_string())]);
     assert_eq!(f.landed_members, vec![1, 2]);
     assert!(f.retired.is_empty());
+}
+
+// trace:BUG-2936 | ai:claude
+#[test]
+fn bug_2936_a_status_change_between_two_gate_passes_of_a_landing_is_refused() {
+    let root = repo_with_specs(&["TASK-9"]);
+    let config = "store_path = \".aida-store\"\n";
+    write(root.path(), ".aida/config.toml", config);
+    let mut f = FakeForge::mains(&["m0"]);
+    f.store_root = Some(root.path().to_owned());
+    let train = train_of("m0", &fms(&[1, 2]));
+    let mut rails = ForgeRails::new(&mut f, "t".into());
+    opened(&mut rails, &train);
+    let err = format!("{:#}", rails.land(&train).unwrap_err());
+    assert!(err.contains("TASK-9 is Superseded"), "{err}");
+    assert!(f.merged.is_empty());
+    assert!(!aida_core::object_store::ParseScope::active());
 }
 
 #[test]
