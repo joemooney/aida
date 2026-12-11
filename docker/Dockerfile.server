@@ -1,24 +1,38 @@
 # Multi-stage build for aida-server
 # Supports both x86_64 and ARM64 (Raspberry Pi 5)
 
-FROM docker.io/library/rust:1.85-bookworm AS builder
+FROM docker.io/library/rust:1.99-bookworm AS builder
 
 WORKDIR /app
 
 # Install protobuf compiler
 RUN apt-get update && apt-get install -y protobuf-compiler && rm -rf /var/lib/apt/lists/*
 
-# Copy workspace files (5 active crates after the 2026-05-02 desktop/web
-# extraction — see /docs/archive/ for what was removed).
+# Copy workspace manifest and lockfile
 COPY Cargo.toml Cargo.lock ./
 # trace:TASK-HOME-2175 | ai:claude
 COPY .cargo/config.toml .cargo/config.toml
+# One line per workspace member of Cargo.toml: cargo refuses to start when one is
+# missing. tests/test_docker_workspace.py compares the lists. trace:BUG-2928 | ai:claude
 COPY aida-core ./aida-core
+COPY aida-ci-guards ./aida-ci-guards
+COPY aida-term ./aida-term
+COPY aida-testkit ./aida-testkit
+COPY aida-cmdkit ./aida-cmdkit
+COPY aida-porcelain ./aida-porcelain
 COPY aida-cli ./aida-cli
+COPY aida-cli-lib ./aida-cli-lib
+COPY aida-mcp ./aida-mcp
 COPY aida-crate ./aida-crate
 COPY aida-server ./aida-server
 COPY aida-generate-types ./aida-generate-types
+COPY aida-tui ./aida-tui
 COPY proto ./proto
+# Files outside the crates that their sources embed at build time.
+# trace:BUG-2928 | ai:claude
+COPY scripts/config-trust.toml scripts/repair-generated.py scripts/upgrade-release-bundle.sh ./scripts/
+COPY scripts/codegraph/codegraph ./scripts/codegraph/
+COPY data/token-rates/v1.toml ./data/token-rates/
 
 # Build release binary with postgres feature
 RUN cargo build --release --package aida-server --features "postgres"
