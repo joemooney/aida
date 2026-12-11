@@ -35,7 +35,7 @@ RUN cd aida-web-react && npm run build
 # =============================================================================
 # Stage 2: Build Rust binaries
 # =============================================================================
-FROM rust:1.85-bookworm AS rust-builder
+FROM rust:1.99-bookworm AS rust-builder
 
 # Install protobuf compiler (needed by tonic-build)
 RUN apt-get update && apt-get install -y protobuf-compiler && rm -rf /var/lib/apt/lists/*
@@ -47,16 +47,30 @@ COPY Cargo.toml Cargo.lock ./
 # trace:TASK-HOME-2175 | ai:claude
 COPY .cargo/config.toml .cargo/config.toml
 
-# Copy workspace crates (5 active crates after the 2026-05-02 desktop/web
-# extraction — see /docs/archive/ for what was removed).
+# One line per workspace member of Cargo.toml: cargo refuses to start when one is
+# missing. tests/test_docker_workspace.py compares the lists. trace:BUG-2928 | ai:claude
 COPY aida-core/ aida-core/
+COPY aida-ci-guards/ aida-ci-guards/
+COPY aida-term/ aida-term/
+COPY aida-testkit/ aida-testkit/
+COPY aida-cmdkit/ aida-cmdkit/
+COPY aida-porcelain/ aida-porcelain/
 COPY aida-cli/ aida-cli/
+COPY aida-cli-lib/ aida-cli-lib/
+COPY aida-mcp/ aida-mcp/
 COPY aida-crate/ aida-crate/
 COPY aida-server/ aida-server/
 COPY aida-generate-types/ aida-generate-types/
+COPY aida-tui/ aida-tui/
 
 # Proto files (needed by build.rs)
 COPY proto/ proto/
+
+# Files outside the crates that their sources embed at build time.
+# trace:BUG-2928 | ai:claude
+COPY scripts/config-trust.toml scripts/repair-generated.py scripts/upgrade-release-bundle.sh scripts/
+COPY scripts/codegraph/codegraph scripts/codegraph/
+COPY data/token-rates/v1.toml data/token-rates/
 
 # Build server and CLI in release mode
 RUN cargo build --release -p aida-server -p aida-cli
