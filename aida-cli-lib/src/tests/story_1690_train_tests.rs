@@ -2071,7 +2071,7 @@ impl TrainForge for FakeForge {
                 0,
                 || Ok(states.pop_front().unwrap_or(TrainCiReadiness::Unregistered)),
                 || clock.get(),
-                || clock.set(clock.get() + TRAIN_CI_POLL_SECS),
+                |secs| clock.set(clock.get() + secs),
             );
         }
         Ok(CiVerdict::Green)
@@ -3505,6 +3505,8 @@ case "$*" in
     if [ -f moving ] && [ -f viewed ]; then cat moved.json; else cat head.json; fi
     touch viewed ;;
   'api repos/{owner}/{repo}/branches/release%2Fnext/protection')
+    echo x >> policy-reads
+    if [ -f outage ]; then echo 'HTTP 503: 503 Service Unavailable' >&2; exit 1; fi
     if [ -f flaky ]; then rm flaky; echo 'error connecting to api.github.com' >&2; exit 1; fi
     if [ -f unprotected ]; then echo '{"message":"Branch not protected"}'; echo 'gh: Branch not protected (HTTP 404)' >&2; exit 1; fi
     if [ -f unavailable ]; then echo 'HTTP 403' >&2; exit 1; fi; cat protection.json ;;
@@ -3750,6 +3752,32 @@ esac
         CiVerdict::Green
     ));
     assert!(!dir.join("flaky").exists(), "the transient failure was hit");
+    // A policy outage beyond the runner's own 3 attempts keeps the wait alive;
+    // the policy is then read once for the rest of the wait. A refusal ends it.
+    // trace:BUG-2939 | ai:claude
+    let sleeps = std::cell::Cell::new(0);
+    write(dir, "outage", "");
+    write(dir, "policy-reads", "");
+    write(dir, "rows.json", &rows_json(Some("pending")));
+    let verdict = host.wait_github_ci(
+        &change,
+        &train,
+        || 0,
+        |_| {
+            sleeps.set(sleeps.get() + 1);
+            match sleeps.get() {
+                1 => std::fs::remove_file(dir.join("outage")).unwrap(),
+                _ => write(dir, "rows.json", &rows_json(Some("pass"))),
+            }
+        },
+    );
+    assert_eq!((verdict.unwrap(), sleeps.get()), (CiVerdict::Green, 2));
+    let reads = std::fs::read_to_string(dir.join("policy-reads")).unwrap();
+    assert_eq!(reads.lines().count(), 4, "3 failed attempts, 1 good read");
+    write(dir, "unavailable", "");
+    let refused = host.wait_github_ci(&change, &train, || 0, |_| panic!("a refusal must not wait"));
+    assert!(!refused.unwrap_err().is::<TrainCiReadError>());
+    std::fs::remove_file(dir.join("unavailable")).unwrap();
     std::fs::remove_file(dir.join("viewed")).unwrap();
     write(dir, "moving", "");
     assert!(host
@@ -3956,7 +3984,7 @@ fn bug2401_wait_loop_bounds_registration_only_after_lanes_settle() {
             settle_limit,
             || Ok(script.next().expect("the loop must not outlive its script")),
             || clock.get(),
-            || clock.set(clock.get() + TRAIN_CI_POLL_SECS),
+            |secs| clock.set(clock.get() + secs),
         )
     };
     // ~17 minutes of lanes with no aggregate row, then it registers green.
@@ -4101,7 +4129,7 @@ esac
             0,
             || host.train_ci_snapshot_with(&change, &tip, cars, None, held_labels),
             || u64::from(polls.get()) * 400,
-            || {
+            |_| {
                 polls.set(polls.get() + 1);
                 write(dir, "poll", &polls.get().to_string());
             },
@@ -4613,12 +4641,14 @@ fn bug2423_transient_ci_reads_retry_but_persistent_errors_stop() {
                 }
             },
             || clock.get(),
-            || clock.set(clock.get() + TRAIN_CI_POLL_SECS),
+            |secs| clock.set(clock.get() + secs),
         );
-        assert_eq!(attempts.get(), 3);
         if recovers {
+            assert_eq!(attempts.get(), 3);
             assert_eq!(result.unwrap(), CiVerdict::Green);
         } else {
+            // trace:BUG-2939 | ai:claude
+            assert_eq!(clock.get(), TRAIN_CI_OUTAGE_SECS);
             assert!(result.unwrap_err().to_string().contains("HTTP 503"));
         }
     }
@@ -4627,12 +4657,119 @@ fn bug2423_transient_ci_reads_retry_but_persistent_errors_stop() {
         0,
         || anyhow::bail!("authority revoked"),
         || 0,
-        || panic!("authority refusals must not retry"),
+        |_| panic!("authority refusals must not retry"),
     );
     assert!(result
         .unwrap_err()
         .to_string()
         .contains("authority revoked"));
+}
+
+/// Run the wait over `view(now)`; returns the result, the end time and the
+/// number of reads.
+// trace:BUG-2939 | ai:claude
+fn bug2939_wait(
+    settle_limit: u64,
+    mut view: impl FnMut(u64) -> Result<TrainCiReadiness>,
+) -> (Result<CiVerdict>, u64, usize) {
+    let (clock, reads) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+    let result = wait_train_ci(
+        901,
+        settle_limit,
+        || {
+            reads.set(reads.get() + 1);
+            view(clock.get())
+        },
+        || clock.get(),
+        |secs| clock.set(clock.get() + secs),
+    );
+    (result, clock.get(), reads.get())
+}
+
+// trace:BUG-2939 | ai:claude
+fn bug2939_failed(text: &str) -> Result<TrainCiReadiness> {
+    Err(TrainCiReadError(anyhow::anyhow!("{text}")).into())
+}
+
+#[test]
+// trace:BUG-2939 | ai:claude
+fn bug2939_outage_is_bounded_by_time_and_other_read_errors_by_count() {
+    for text in [
+        "HTTP 504",
+        "gh timed out",
+        "error connecting to api.github.com",
+    ] {
+        let (result, _, _) = bug2939_wait(0, |now| match now {
+            0..180 => bug2939_failed(text),
+            _ => Ok(TrainCiReadiness::Green),
+        });
+        assert_eq!(result.unwrap(), CiVerdict::Green, "{text}");
+    }
+    for (settle_limit, ends_at) in [(0, TRAIN_CI_OUTAGE_SECS), (300, 300)] {
+        let (result, end, _) = bug2939_wait(settle_limit, |_| bug2939_failed("HTTP 504"));
+        assert!(result.unwrap_err().is::<TrainCiReadError>());
+        assert_eq!(end, ends_at);
+    }
+    for text in [
+        "HTTP 403: Resource not accessible",
+        "invalid JSON: expected value at line 1 column 1",
+    ] {
+        let (result, end, reads) = bug2939_wait(0, |_| bug2939_failed(text));
+        assert!(result.unwrap_err().is::<TrainCiReadError>());
+        assert_eq!((end, reads), (2 * TRAIN_CI_POLL_SECS, 3), "{text}");
+    }
+    // Alternating kinds restart neither limit.
+    let mut n = 0;
+    let (result, _, reads) = bug2939_wait(0, |_| {
+        n += 1;
+        bug2939_failed(if n % 2 == 1 { "HTTP 403" } else { "HTTP 504" })
+    });
+    assert!(result.unwrap_err().to_string().contains("HTTP 403"));
+    assert_eq!(reads, 5);
+}
+
+#[test]
+// trace:BUG-2939 | ai:claude
+fn bug2939_outage_restarts_registration_clocks_but_not_definite_answers() {
+    for (before, outage, registered) in [(400, 700, true), (100, 180, false)] {
+        let (result, _, _) = bug2939_wait(0, |now| {
+            if now >= before && now < before + outage {
+                bug2939_failed("HTTP 504")
+            } else if now >= before + outage + 100 {
+                Ok(TrainCiReadiness::Green)
+            } else if registered {
+                Ok(TrainCiReadiness::Missing(vec!["Build".into()]))
+            } else {
+                Ok(TrainCiReadiness::Unregistered)
+            }
+        });
+        assert_eq!(result.unwrap(), CiVerdict::Green, "{before}s, {outage}s");
+    }
+    for text in ["head/base/state changed", "authority revoked"] {
+        let (result, _, reads) = bug2939_wait(0, |now| match now {
+            0 => bug2939_failed("HTTP 504"),
+            _ => anyhow::bail!("{text}"),
+        });
+        assert!(result.unwrap_err().to_string().contains(text));
+        assert_eq!(reads, 2, "{text}");
+    }
+    let (result, _, reads) = bug2939_wait(0, |now| match now {
+        0 => bug2939_failed("HTTP 504"),
+        _ => Ok(TrainCiReadiness::Red("x".into())),
+    });
+    assert_eq!((result.unwrap(), reads), (CiVerdict::Red("x".into()), 2));
+}
+
+#[test]
+// trace:BUG-2939 | ai:claude
+fn bug2939_outage_prints_at_most_one_line_a_minute() {
+    let mut printed = Vec::new();
+    for now in (0..=TRAIN_CI_OUTAGE_SECS).step_by(10) {
+        if outage_line_due(printed.last().copied(), now) {
+            printed.push(now);
+        }
+    }
+    assert_eq!(printed, (0..=900).step_by(60).collect::<Vec<_>>());
 }
 
 #[test]

@@ -1620,6 +1620,23 @@ impl std::error::Error for TrainCiReadError {}
 
 const TRAIN_CI_START_SECS: u64 = 180;
 const TRAIN_CI_READ_ATTEMPTS: usize = 3;
+/// How long transient read failures in a row keep the CI wait alive.
+// trace:BUG-2939 | ai:claude
+const TRAIN_CI_OUTAGE_SECS: u64 = 900;
+/// The longest pause in an outage, and the least time between its lines.
+const TRAIN_CI_OUTAGE_STEP_SECS: u64 = 60;
+
+/// A 5xx, timeout or network failure, by the shared classifier. It says
+/// nothing about CI: never green, never red.
+// trace:BUG-2939 | ai:claude
+fn train_read_is_transient(error: &anyhow::Error) -> bool {
+    crate::forge_observed::stderr_is_transient(&format!("{error:#}"))
+}
+
+// trace:BUG-2939 | ai:claude
+fn outage_line_due(printed_at: Option<u64>, now: u64) -> bool {
+    printed_at.is_none_or(|at| now.saturating_sub(at) >= TRAIN_CI_OUTAGE_STEP_SECS)
+}
 
 /// Seconds between train CI readiness polls.
 const TRAIN_CI_POLL_SECS: u64 = 10;
@@ -1638,28 +1655,60 @@ fn wait_train_ci(
     settle_limit: u64,
     mut snapshot: impl FnMut() -> Result<TrainCiReadiness>,
     mut elapsed: impl FnMut() -> u64,
-    mut sleep: impl FnMut(),
+    mut sleep: impl FnMut(u64),
 ) -> Result<CiVerdict> {
     let mut missing_since: Option<u64> = None;
     let mut unregistered_since: Option<u64> = None;
     let mut read_errors = 0;
+    // Only a good read ends a run of failed reads. trace:BUG-2939 | ai:claude
+    let mut failing_since: Option<u64> = None;
+    let mut outage_line_at: Option<u64> = None;
+    let mut outage_pause = TRAIN_CI_POLL_SECS;
     loop {
         // Retry the same train, never rebuild/bisect on a failed API read.
         // trace:BUG-2423 | ai:codex
         let state = match snapshot() {
             Ok(state) => {
                 read_errors = 0;
+                outage_pause = TRAIN_CI_POLL_SECS;
+                failing_since = None;
+                // Time without a view of CI is not time without CI.
+                if outage_line_at.take().is_some() {
+                    missing_since = None;
+                    unregistered_since = None;
+                    let line = format_args!("train PR #{pr} CI reads work again");
+                    println!("{}", train_progress(line));
+                }
                 state
+            }
+            Err(e) if e.is::<TrainCiReadError>() && train_read_is_transient(&e) => {
+                let now = elapsed();
+                let failed_for = now.saturating_sub(*failing_since.get_or_insert(now));
+                if outage_line_due(outage_line_at, now) {
+                    outage_line_at = Some(now);
+                    println!("{}", train_progress(format_args!("train PR #{pr} CI read failed ({failed_for}s of at most {TRAIN_CI_OUTAGE_SECS}s): {e:#}")));
+                }
+                let mut left = TRAIN_CI_OUTAGE_SECS.saturating_sub(failed_for);
+                if settle_limit != 0 {
+                    left = left.min(settle_limit.saturating_sub(now));
+                }
+                if left == 0 {
+                    return Err(e);
+                }
+                sleep(outage_pause.min(left));
+                outage_pause = (outage_pause * 2).min(TRAIN_CI_OUTAGE_STEP_SECS);
+                continue;
             }
             Err(e) if e.downcast_ref::<TrainCiReadError>().is_some() => {
                 read_errors += 1;
+                failing_since.get_or_insert_with(&mut elapsed);
                 println!("{}", train_progress(format_args!("train PR #{pr} CI read failed ({read_errors}/{TRAIN_CI_READ_ATTEMPTS}): {e:#}")));
                 if read_errors >= TRAIN_CI_READ_ATTEMPTS
                     || (settle_limit != 0 && elapsed() >= settle_limit)
                 {
                     return Err(e);
                 }
-                sleep();
+                sleep(TRAIN_CI_POLL_SECS);
                 continue;
             }
             Err(e) => return Err(e),
@@ -1731,7 +1780,7 @@ fn wait_train_ci(
                 "train PR #{pr} CI not ready within {settle_limit}s: {waiting:?}"
             ));
         }
-        sleep();
+        sleep(TRAIN_CI_POLL_SECS);
     }
 }
 
@@ -4067,6 +4116,36 @@ impl LiveTrainForge<'_> {
         })
     }
 
+    /// The GitHub CI wait over injected clock/sleep ports. Policy is read once
+    /// per wait, on the first poll that can read it; the merge step's final
+    /// recheck reads it fresh under the lease.
+    // trace:BUG-2401 trace:BUG-2939 | ai:claude
+    fn wait_github_ci(
+        &mut self,
+        change: &crate::forge::ChangeRef,
+        train: &Built,
+        elapsed: impl FnMut() -> u64,
+        sleep: impl FnMut(u64),
+    ) -> Result<CiVerdict> {
+        let settle_limit = crate::ci_idle_timeout::ci_absolute_ceiling_secs(&self.project_root);
+        let mut policy: Option<Vec<String>> = None;
+        let snapshot = || {
+            if policy.is_none() {
+                // A revoked authority ends the wait during a policy outage too.
+                self.dispatch_check()?;
+                policy = Some(self.train_policy(&change.base).map_err(|e| {
+                    if !e.is::<TrainCiUnavailable>() && train_read_is_transient(&e) {
+                        TrainCiReadError(e).into()
+                    } else {
+                        e
+                    }
+                })?);
+            }
+            self.train_ci_snapshot_at(change, &train.tip, &train.cars, policy.as_deref())
+        };
+        wait_train_ci(change.id, settle_limit, snapshot, elapsed, sleep)
+    }
+
     /// A snapshot judged against `policy` when given (the CI wait reads the
     /// policy once, not on every poll), else against a fresh policy read.
     // trace:BUG-2401 | ai:claude
@@ -4422,24 +4501,11 @@ impl TrainForge for LiveTrainForge<'_> {
         // trace:BUG-2401 | ai:codex
         if self.forge.kind() == crate::forge::ForgeKind::GitHub {
             let started = std::time::Instant::now();
-            let settle_limit = crate::ci_idle_timeout::ci_absolute_ceiling_secs(&self.project_root);
-            // Policy is read once per wait (retried on transients); the merge
-            // step's final recheck reads it fresh under the lease.
-            // trace:BUG-2401 | ai:claude
-            let policy = self.train_policy(&change.base)?;
-            return wait_train_ci(
-                change.id,
-                settle_limit,
-                || {
-                    self.train_ci_snapshot_at(
-                        change,
-                        &train.tip,
-                        &train.cars,
-                        Some(policy.as_slice()),
-                    )
-                },
+            return self.wait_github_ci(
+                change,
+                train,
                 || started.elapsed().as_secs(),
-                || std::thread::sleep(std::time::Duration::from_secs(TRAIN_CI_POLL_SECS)),
+                |secs| std::thread::sleep(std::time::Duration::from_secs(secs)),
             );
         }
 
