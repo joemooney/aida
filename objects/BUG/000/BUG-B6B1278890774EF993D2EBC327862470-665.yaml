@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:38:46.046109860Z
-modified_at: 2026-12-11T08:48:55.813607833Z
+modified_at: 2026-12-11T08:49:10.440003965Z
 req_type: Bug
 tags:
 - area:forge
@@ -64,6 +64,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2938-forge-log-lock` at head `5a00de322736d534344c49ac80cbec6f620635ae`.'
   created_at: 2026-12-11T08:48:26.539742716Z
   modified_at: 2026-12-11T08:48:26.539742716Z
+  session_id: 01a264151682
+- id: 01a2644a-c127-7133-bcfc-a86a2e1d6d0e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2938-forge-log-lock` at head `unavailable`.'
+  created_at: 2026-12-11T08:49:10.439996911Z
+  modified_at: 2026-12-11T08:49:10.439996911Z
   session_id: 01a264151682
 history:
 - id: 01a26415-6ebe-7b90-ba1e-e444ed43e647
