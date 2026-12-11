@@ -8,12 +8,12 @@ description: |
   Acceptance:
   AC1. Cargo.lock has hyper 1.9.0 and no pin-utils; no other package changes.
   AC2. `cargo tree -i pin-utils` finds nothing, and the workspace builds with --locked.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:34.735828630Z
-modified_at: 2026-12-11T00:59:17.877043536Z
+modified_at: 2026-12-11T01:16:13.681086884Z
 req_type: Task
 tags:
 - ci
@@ -67,6 +67,13 @@ history:
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262ac-11f1-7c41-ab22-da7e7c3f470d
+  author: aida-session-start
+  timestamp: 2026-12-11T01:16:13.681074474Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
