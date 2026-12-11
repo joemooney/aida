@@ -5,4 +5,10 @@ last_by:
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-note: 5660 rides train 5693; 5667 waits for Joe
+note: '[STUCK-MERGE] #5667 is approved at f6688f30 but held, and has not landed for 135 min: rework hold: CHANGES REQUESTED for PR-5667 at a507fd7a3897 (covered specs are missing; human clear required) -> rule on the hold on #5667, then land it; [STUCK-MERGE] #5692 is approved at 4ab32cce and has not landed for 46 min (approved at 4ab32ccea9dd) -> land #5692 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5694 is approved at b079da11 and has not landed for 32 min (approved at b079da11ba6e) -> land #5694 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5695 is approved at dd71944c and has not landed for 29 min (approved at dd71944cd00b) -> land #5695 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-11T00:32:28.327693263Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-11T00:32:28Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #5667 is approved at f6688f30 but held, and has not landed for 135 min: rework hold: CHANGES REQUESTED for PR-5667 at a507fd7a3897 (covered specs are missing; human clear required) -> rule on the hold on #5667, then land it; [STUCK-MERGE] #5692 is approved at 4ab32cce and has not landed for 46 min (approved at 4ab32ccea9dd) -> land #5692 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5694 is approved at b079da11 and has not landed for 32 min (approved at b079da11ba6e) -> land #5694 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5695 is approved at dd71944c and has not landed for 29 min (approved at dd71944cd00b) -> land #5695 (the reconciler shows STALE-CI-BASE: update branch from base)'
