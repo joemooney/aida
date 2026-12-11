@@ -20,12 +20,12 @@ description: |
   AC3. A file with one valid and one bad entry does not count as reviewed.
   AC4. `"reason": null` with the verdicts reproduced and refuted is accepted; `"verdict": null` is refused.
   AC5. The note gives a count and contains no text from the answer.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-11T02:52:08.048669320Z
+modified_at: 2026-12-11T05:16:14.404081170Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -145,6 +145,20 @@ history:
   timestamp: 2026-12-11T02:51:56.297543944Z
   session_id: 01a262d12b39
   changes: []
+- id: 01a26387-ce9e-7382-9ec7-a4df49c2cbdb
+  author: aida-auto-bump
+  timestamp: 2026-12-11T05:16:14.366570497Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26387-cec4-7020-b0f4-478a2b74c4f8
+  timestamp: 2026-12-11T05:16:14.404076332Z
+  agent: aida
+  commit_sha: 6f633569c41ce3622753c4ffcf658e53a1f401af
+  summary: 'BUG-2929 PASS at 3a01819e53d2. AC1: verified by bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage and the s3a2 end-to-end test. AC2: verified by the null, number and missing-status rows of the core test. AC3: verified by both entry orders in the core test, the end-to-end ambiguous_files case and the window batch-label case. AC4: verified by bug2929_null_reason_equals_a_missing_one_and_other_nulls_are_refused; a null reason on a refuted verdict gets exactly what a missing reason gets, as the advisor asked. AC5: verified by the exact stderr line check and the absence of the answer''s status word. Protocol checklist: BUG-2929 (bug protocol), the PR touches at least one test file: met. Traced all callers of parse_runner_findings_json: no path counts a bad status as reviewed, windowed batches included, and ledger files stay strict. Title and commit subject carry a completing trailer, correct because every criterion is met. No tests were run locally; the evidence is source inspection, with the test results reported in the PR body. CI pending at review time (fast compile and fast gates). The head is 1 commit behind base; no finding depends on that. One deferred style follow-up.'
+  review_verdict: approved
 filed_at:
   code_sha: 66e3e07ab821d971b1d8d1f68d8e410b6a650d9a
   branch: main
@@ -154,3 +168,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T05:16:14.366563652Z
+  completion_sha: 6f633569c41ce3622753c4ffcf658e53a1f401af
