@@ -212,6 +212,11 @@ pub(crate) fn command_groups() -> &'static [(&'static str, &'static [(&'static s
                 ("github", "GitHub Issues integration"),
                 ("gitlab", "GitLab Issues integration"),
                 ("jira", "Jira integration"),
+                // trace:STORY-3966 | ai:claude
+                (
+                    "vendor",
+                    "Run a model vendor under fixed limits, for programs",
+                ),
             ],
         ),
         (

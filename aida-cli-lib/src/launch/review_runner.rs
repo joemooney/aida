@@ -35,6 +35,28 @@ impl std::fmt::Display for DeadlineExceeded {
 
 impl std::error::Error for DeadlineExceeded {}
 
+/// The caller's flag ended the run, or kept it from starting.
+// trace:STORY-3966 | ai:claude
+#[derive(Debug)]
+pub(crate) struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the caller cancelled the run")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
+/// [`Cancelled`] once the flag is set.
+// trace:STORY-3966 | ai:claude
+pub(crate) fn not_cancelled(cancel: Option<&AtomicBool>) -> Result<()> {
+    match cancel {
+        Some(flag) if flag.load(SeqCst) => Err(Cancelled.into()),
+        _ => Ok(()),
+    }
+}
+
 /// The runner exited with a non-zero status; typed so callers classify transient
 /// exits without matching formatted prose.
 // trace:STORY-3120 | ai:antigravity
@@ -112,7 +134,12 @@ pub(crate) struct RunnerCall<'a> {
 /// it fails. The default adds nothing.
 // trace:STORY-3966 | ai:claude
 #[derive(Default)]
-pub(crate) struct RunGuard {
+pub(crate) struct RunGuard<'a> {
+    /// Ends the run as its deadline would, and the descendants that left the
+    /// vendor's group with it.
+    pub cancel: Option<&'a AtomicBool>,
+    /// End a vendor without bubblewrap when the thread that started it is gone.
+    pub die_with_parent: bool,
     /// Folders besides the checkout that may hold neither the program nor the
     /// vendor's sign-in; canonical paths.
     pub forbidden: Vec<PathBuf>,
@@ -124,6 +151,24 @@ pub(crate) struct RunGuard {
     pub program: Option<PathBuf>,
     /// The stream a failed run's explanation came from.
     pub stream: Option<&'static str>,
+}
+
+/// A started vendor. Where the run returns or panics before its own kill, it is
+/// killed and reaped here: its starting thread must outlive it.
+// trace:STORY-3966 | ai:claude
+struct Started {
+    child: std::process::Child,
+    killed: bool,
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        if !self.killed {
+            // SAFETY: kill(2) on the runner's own, still unreaped, process group.
+            unsafe { libc::kill(-(self.child.id() as libc::pid_t), libc::SIGKILL) };
+            let _ = self.child.wait();
+        }
+    }
 }
 
 impl RunnerCall<'_> {
@@ -751,9 +796,11 @@ impl RunnerCall<'_> {
         &self,
         prompt: &str,
         cutoff: Option<Instant>,
-        guard: &mut RunGuard,
+        guard: &mut RunGuard<'_>,
     ) -> Result<String> {
         let RunGuard {
+            cancel,
+            die_with_parent,
             forbidden,
             all_forms,
             secrets: extra_secrets,
@@ -786,6 +833,25 @@ impl RunnerCall<'_> {
                 -1 => Err(std::io::Error::last_os_error()),
                 _ => Ok(()),
             });
+        }
+        // bubblewrap does the same itself (--die-with-parent).
+        // trace:STORY-3966 | ai:claude
+        #[cfg(target_os = "linux")]
+        if *die_with_parent && !vendor.is_some_and(|agent| agent.confined_auth.is_some()) {
+            let parent = std::process::id() as libc::pid_t;
+            // SAFETY: prctl(2) and getppid(2) are async-signal-safe and touch
+            // only the child. The second call covers a parent gone before the first.
+            unsafe {
+                cmd.pre_exec(move || {
+                    if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    if libc::getppid() != parent {
+                        return Err(std::io::Error::from_raw_os_error(libc::ESRCH));
+                    }
+                    Ok(())
+                });
+            }
         }
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -862,12 +928,17 @@ impl RunnerCall<'_> {
             }
             argv
         }));
+        not_cancelled(*cancel)?;
         if expired() {
             return Err(DeadlineExceeded(self.deadline).into());
         }
-        let mut child = cmd
-            .spawn()
-            .with_context(|| format!("spawn {}", program.display()))?;
+        let mut running = Started {
+            child: cmd
+                .spawn()
+                .with_context(|| format!("spawn {}", program.display()))?,
+            killed: false,
+        };
+        let child = &mut running.child;
         *started = Some(program.clone());
         let group = child.id() as libc::pid_t;
         let pipes = pipe_ids([
@@ -921,15 +992,24 @@ impl RunnerCall<'_> {
             if rc != 0 || unsafe { info.si_pid() } != 0 {
                 break true;
             }
-            if tripped.load(SeqCst) || Instant::now() >= deadline {
+            let stop = tripped.load(SeqCst) || not_cancelled(*cancel).is_err();
+            if stop || Instant::now() >= deadline {
                 break false;
             }
             std::thread::sleep(Duration::from_millis(20));
         };
         let finished = finished && !expired();
-        // Kill the whole group: stragglers would hold the pipes open.
-        // SAFETY: kill(2) on the runner's own, still unreaped, process group.
-        unsafe { libc::kill(-group, libc::SIGKILL) };
+        // On cancel also the descendants that left the group, listed before the
+        // kill takes away the parents they are found by. trace:STORY-3966 | ai:claude
+        let cancelled = not_cancelled(*cancel);
+        let escaping = match &cancelled {
+            Ok(()) => Vec::new(),
+            Err(_) => crate::exit_signal::collect_process_tree(group as u32),
+        };
+        // Kill the whole group: stragglers would hold the pipes open. The group
+        // is the runner's own and still unreaped.
+        crate::forwarded_signals::signal_child_tree(group as u32, &escaping, libc::SIGKILL);
+        running.killed = true;
         let status = child.wait()?;
         // A descendant that left the group (setsid, double fork) can hold the
         // pipes open forever: wait briefly, then SIGKILL every process found
@@ -963,6 +1043,7 @@ impl RunnerCall<'_> {
             } else {
                 ""
             };
+            cancelled?;
             bail!("review runner left descendants holding its pipes: {found}{leaked}");
         }
         let wrote = writer
@@ -970,6 +1051,7 @@ impl RunnerCall<'_> {
             .map_err(|_| anyhow!("stdin writer panicked"))?;
         let stdout = out.join().map_err(|_| anyhow!("stdout reader panicked"))?;
         let stderr = err.join().map_err(|_| anyhow!("stderr reader panicked"))?;
+        cancelled?;
         let (out_cap, err_cap) = (self.stdout_cap, self.stderr_cap);
         ensure!(
             !tripped.load(SeqCst),
