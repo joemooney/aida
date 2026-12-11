@@ -1,0 +1,31 @@
+id: 01a262ad-d661-7581-a1ef-696a2da44976
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1030
+title: 'Review engine: the Finder gets more context from outside the change (lookup and call-graph budgets)'
+description: |-
+  Problem: the lookup before the review and the call-graph context stop at small limits. Batches with only tests can use up the lookup budget before production code gets any. A trial exists on branch bench/candidate-v5 (commit f5f58070436, about 85 lines).
+
+  Acceptance (at most 200 changed lines, tests included):
+  AC1. Batches with production code get their lookup before batches that hold only tests.
+  AC2. The limits for files, search patterns, bytes per file and total bytes, callers and callees rise to the values of the trial. Each one stays a fixed upper limit, and the deadline per call stays.
+  AC3. The default of max_pass0_batches stays 4 and its upper limit rises from 8 to 12. Raising the default is a separate decision after the measurement.
+  AC4. The lookup prompt asks for helper return and error behaviour and for both sides of a changed contract, as in the trial.
+  AC5. The run record shows the limits really used.
+  AC6. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers. Duration and tokens are the point to watch here.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T01:18:09.505003004Z
+modified_at: 2026-12-11T01:18:09.505003004Z
+req_type: Story
+tags:
+- area:review-engine
+filed_at:
+  code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 67fc8ebb3a7
+  vendor: claude
+  session: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
+  harness_version: 2.1.345 (Claude Code)
