@@ -488,7 +488,7 @@ pub(super) fn fixture_rows(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::test_proc, *};
 
     const ANY: Roots = &|_, _| Some(true);
 
@@ -725,6 +725,39 @@ mod tests {
         assert!(kept, "STATX: layer judged without a mount ID");
     }
 
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn prove_disjoint_retains_on_an_unreadable_or_changed_foreign_mountinfo() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let (cand, x) = (tmp.path().join("c"), tmp.path().join("x"));
+        [&cand, &x].map(|d| std::fs::create_dir(d).unwrap());
+        let host = fixture_rows(&cand);
+        let _view = test_proc::mountinfo(&host);
+        let (proc, info) = (test_proc::root(), test_proc::root().join("78.mountinfo"));
+        std::fs::create_dir(proc.join("78")).unwrap();
+        symlink("/", proc.join("78/root")).unwrap();
+        let layer = format!("lowerdir={}", x.display());
+        let rows = format!("{host}900001 1 0:999 / /m rw - overlay none {layer}\n");
+        std::fs::write(&info, &rows).unwrap();
+        let proof =
+            || prove_disjoint(&proc, &cand, &[(78, "x".into())]).map_err(|e| format!("{e:#}"));
+        assert_eq!(proof(), Ok(()), "REREAD: unchanged control");
+        // Only the second re-read follows the proof over 78's rows.
+        let (changed, at) = (rows.replace(" rw\n", " ro\n"), info.clone());
+        let change = move || std::fs::write(at, changed).unwrap();
+        let arm = move || BEFORE_REREAD.set(Some(Box::new(change)));
+        BEFORE_REREAD.set(Some(Box::new(arm)));
+        let why = proof().expect_err("REREAD: a changed foreign mountinfo was accepted");
+        assert!(why.contains("78.mountinfo changed during"), "REREAD: {why}");
+        std::fs::set_permissions(&info, PermissionsExt::from_mode(0)).unwrap();
+        if std::fs::read(&info).is_ok() {
+            return println!("SKIPPED unreadable mountinfo: mode 000 is readable here (root)");
+        }
+        let why = proof().expect_err("UNREADABLE: accepted");
+        assert!(why.contains("opening"), "UNREADABLE: {why}");
+    }
+
     #[test]
     fn bind_roots_retain_through_a_real_bind() {
         use std::process::Command;
@@ -743,7 +776,7 @@ mod tests {
         let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
         let ok = out.status.success() && text.contains("1 passed");
         assert!(ok, "BIND: {text}");
-        println!("RAN bind fixture in a user+mount namespace: passed");
+        println!("RAN bind fixture in a user+mount namespace: {text}");
     }
 
     #[cfg(target_os = "linux")] // the module is Linux-only; the portability scan reads this
@@ -797,6 +830,25 @@ mod tests {
         let info = Path::new("/proc/self/mountinfo");
         let same = unchanged(&used.borrow(), &mounts, &[info]);
         assert!(same, "RECYCLE: rows moved");
+        // OWN: /proc may show a process of ours as root's. Entry 78 is a bound
+        // file of the host's root (unmapped here), its mountinfo a write-only one.
+        // trace:TASK-3793 | ai:claude
+        let _view = test_proc::mountinfo(&fixture_rows(&t.join("src")));
+        let (proc, info) = (test_proc::root(), test_proc::root().join("78.mountinfo"));
+        let entry = proc.join("78");
+        std::fs::write(&entry, "").unwrap();
+        mount("/etc/passwd", entry.to_str().unwrap(), None, libc::MS_BIND);
+        std::os::unix::fs::symlink("/proc/sysrq-trigger", &info).unwrap();
+        let owner = std::fs::symlink_metadata(&entry).unwrap().uid();
+        let read = std::fs::read(&info).map_err(|e| e.raw_os_error());
+        let honest = owner != 0 && read == Err(Some(libc::EACCES));
+        if honest {
+            let prove = |skipped: &[_]| prove_disjoint(&proc, &t.join("src"), skipped);
+            prove(&[]).expect("OWN: another user's process retained");
+            prove(&[(78, "x".into())]).expect_err("OWN: a process of ours was passed over");
+        }
+        // Past the test harness's capture, so the parent prints it.
+        let _ = std::fs::write("/dev/stderr", format!("OWN row ran: {honest}\n"));
         // TERMINAL: a root that is the bind of `src/sub`; `..` stops inside it.
         let (root, slash) = (c("m"), c"/");
         let rc = unsafe { (libc::chroot(root.as_ptr()), libc::chdir(slash.as_ptr())) };
