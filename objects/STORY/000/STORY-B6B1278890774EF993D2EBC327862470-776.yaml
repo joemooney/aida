@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T12:49:39.441992623Z
+modified_at: 2026-12-11T13:22:47.033910778Z
 req_type: Story
 tags:
 - area:deputy
@@ -234,6 +234,35 @@ comments:
   modified_at: 2026-12-11T01:39:23.954480362Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26545-4079-7b22-be94-5ee98cef52f7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9755a26058274560b32750cf67529a3dc79a031a
+
+    Acceptance evidence
+    - Startup, claimed, started, finished and refused lines, --quiet, --verbose: [behavioral-test] story_2853_script_runner_progress_modes and story_2853_command_runner_progress_modes run real jobs in each mode.
+    - Idle heartbeat every 10 minutes, jobs today, local midnight: [behavioral-test] story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight (deterministic clock; no real 10-minute wait was run).
+    - `aida deputy run`: same path as bare `aida deputy`; help snapshot matches the rendered help.
+
+    Salvage resolution
+    - Conflicts were additive: runner.rs (re-exec state plus idle state), one test fixture, one docs paragraph. Main's text and re-exec path were kept.
+    - The two raw executable lookups in the new tests now use aida_bin::current_executable_path.
+
+    Authority probe (strict tier)
+    - Read every removed line in the deputy code against main. No grant, seat, attribution, lease, mandate, setsid/TIOCSCTTY or human-terminal check was removed, moved or weakened. `deputy run` goes through the same start() checks as `deputy`. No existing test was deleted or ignored; one PTY relay test now selects --verbose.
+
+    Behaviour changes a reviewer should weigh
+    - Without --verbose the runner no longer shows the full script or relays the operator's keyboard, so a script that prompts needs --verbose. Ctrl-C during a job then cancels the job and stops the runner.
+    - In verbose mode the operator terminal enters raw mode just after the child is spawned, not just before.
+    - The multi-line start banner is now one line. The mandate and refresh notices are gone from it, and --quiet hides the line.
+
+    Residual risks
+    - The idle time and the "jobs today" count restart when the runner re-executes onto a new build.
+  created_at: 2026-12-11T13:22:47.033910778Z
+  modified_at: 2026-12-11T13:22:47.033910778Z
+  session_id: 01a26526aa2a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
