@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-11T23:48:11.887528667Z
+modified_at: 2026-12-11T23:48:25.638550745Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:58838516
@@ -112,6 +112,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4375-growth-telemetry` at head `e86561379d771844ffc3aa00a45e4a1e0815ad81`.'
   created_at: 2026-12-11T23:47:23.614308391Z
   modified_at: 2026-12-11T23:47:23.614308391Z
+  session_id: 01a26749c6e7
+- id: 01a26782-0ba6-7392-bd62-16e732f56567
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4375-growth-telemetry` at head `unavailable`.'
+  created_at: 2026-12-11T23:48:25.638544286Z
+  modified_at: 2026-12-11T23:48:25.638544286Z
   session_id: 01a26749c6e7
 history:
 - id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
