@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-11T01:53:24.957060766Z
+modified_at: 2026-12-11T01:53:55.148416998Z
 req_type: Task
 tags:
 - ci
@@ -54,6 +54,12 @@ comments:
   content: Implementer push 50a579ac3758 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T01:53:24.957059983Z
   modified_at: 2026-12-11T01:53:24.957059983Z
+  session_id: 01a262bec8d9
+- id: 01a262ce-93cc-7f72-a884-57a9f3dbc89d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2175-docker-build-args` at head `50a579ac375870f2f989d966286389f2a08d0fbe`.'
+  created_at: 2026-12-11T01:53:55.148412223Z
+  modified_at: 2026-12-11T01:53:55.148412223Z
   session_id: 01a262bec8d9
 history:
 - id: 01a26227-a398-70b3-a1df-e3b5ca70e1e8
