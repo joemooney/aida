@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T08:45:44.577234756Z
+modified_at: 2026-12-11T08:45:59.135405186Z
 req_type: Story
 tags:
 - architecture
@@ -211,6 +211,19 @@ comments:
     Nothing else changes. run_until keeps its behaviour. CAP for the round: 300 changed lines. Gates as in the V1 brief. The PR text names the old and the new head.
   created_at: 2026-12-11T08:45:44.577234756Z
   modified_at: 2026-12-11T08:45:44.577234756Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26447-d6ac-72e3-812a-fba4267ba20f
+  author: joe
+  content: |-
+    ADVISOR 2026-12-11 01:45 MST: brief for STORY-3966 V2 signed, sha256 e8428798ae18, with the two additions below. They are binding; copied word for word into the file they need no second signature.
+    Answers: (1) The rest is accepted: helpers of claude that live on for a moment after a hard kill in the first half second. They are git, rg and ps, they read only, and they end by themselves within 0.13 s. (2) No answer after a cancel: accepted, and the sentence in the help changes. (3) Order V2, V4, V3: accepted. V4 settles the signed-out codex with the silent check, before the reviewer moves over.
+    ADDITIONS
+    A. The handlers are gone BEFORE the answer is written. With SA_RESTART a TERM that arrives while the write waits on a full pipe would be swallowed, and the command would hang as long as the reader does not read. So: execute returns, the Forwarding is dropped, a signal that came is raised again (no answer), and only then the answer is written with the old handlers. Test: an answer larger than the pipe buffer, a reader that does not read, TERM: the command ends by SIGTERM. Must-fail (e): drop the Forwarding after the write.
+    B. The flag is also read directly after the sandbox check, before anything is staged. The check itself may run to its own limit of 20 s after a cancel; that rest is accepted and named in the help text.
+    V2 starts only when V1 is on main.
+  created_at: 2026-12-11T08:45:59.135405186Z
+  modified_at: 2026-12-11T08:45:59.135405186Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
 history:
