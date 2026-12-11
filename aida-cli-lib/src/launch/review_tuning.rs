@@ -192,8 +192,9 @@ fn raw_vendor(path: &Path) -> Option<String> {
     Some(raw.trim().to_ascii_lowercase())
 }
 
-/// Resolve in the order flag > environment > review-rules.toml > the
-/// `[agents]` reviewer seat. `base` must come from `trusted_review_base`.
+/// Resolve in the order flag > environment > review-rules.toml single switch >
+/// `review_profile` preset > the `[agents]` reviewer seat. `base` must come
+/// from `trusted_review_base`.
 pub(crate) fn resolve_for_run(
     agent: Option<&ReviewVendor>,
     parent_env: &[(OsString, OsString)],
@@ -258,11 +259,12 @@ fn seat_sources(
 }
 
 /// The `--adversarial` challenger's tuning: effort from `--challenger-effort`
-/// > `AIDA_REVIEW_CHALLENGER_EFFORT` > base `challenger_effort` > the
-/// challenger vendor's base reviewer seat; model only from that seat. The
-/// finder's `--effort`/`--model`, `AIDA_REVIEW_EFFORT`/`AIDA_REVIEW_MODEL` and
-/// `default_effort`/`default_model` belong to the finder's vendor and are never
-/// read, so one vendor's model never reaches another.
+/// > `AIDA_REVIEW_CHALLENGER_EFFORT` > base `challenger_effort` >
+/// `review_profile` preset > the challenger vendor's base reviewer seat; model
+/// only from that seat. The finder's `--effort`/`--model`,
+/// `AIDA_REVIEW_EFFORT`/`AIDA_REVIEW_MODEL` and `default_effort`/`default_model`
+/// belong to the finder's vendor and are never read, so one vendor's model
+/// never reaches another.
 // trace:STORY-3120 | ai:claude
 pub(crate) fn resolve_challenger(
     agent: Option<&ReviewVendor>,
