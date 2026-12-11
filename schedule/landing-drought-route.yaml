@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-11T00:56:19.954893489Z
+last_run: 2026-12-11T01:16:34.967807355Z
 last_by:
   seat: advisor
   session: 01a26239-33a2-74b3-a2e0-c75065b629a7
   vendor: claude
 result: done
-note: train 5698 in CI; next train queued (job 01a26290)
-due_since: 2026-12-11T01:10:27.523301159Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-11T00:57:39.220809565Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 5697 5694 5695 on the running train; 5699 full CI requested; 5696 in review
