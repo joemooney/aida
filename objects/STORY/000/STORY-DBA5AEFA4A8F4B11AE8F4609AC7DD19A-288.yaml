@@ -1,5 +1,6 @@
 id: 01a263a4-1cfa-7af3-af18-8d392f6976a6
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-288
+agreed_id: STORY-3959
 title: 'Review PR-5729: [AI:claude] fix(train): recovery closes an open train whose member pull requests have all merged (Refs BUG-2847)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2636b`) for branch `bug-2847-obsolete-train-close`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-11T05:47:09.433999281Z
 modified_at: 2026-12-11T05:47:09.433999281Z
 req_type: Story
+history:
+- id: 01a263a4-f525-7d42-9f84-bf8ebaa1afeb
+  author: joe
+  timestamp: 2026-12-11T05:48:04.773344597Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 098baea610f529bc12937c24f5a85f9468291c1c
   branch: main
