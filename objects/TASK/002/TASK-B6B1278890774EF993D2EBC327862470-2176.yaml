@@ -21,12 +21,12 @@ description: |
   AC3. A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
   AC4. An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
   AC5. ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:55:38.790963272Z
-modified_at: 2026-12-11T01:38:33.913026322Z
+modified_at: 2026-12-11T02:05:30.129614463Z
 req_type: Task
 tags:
 - ci
@@ -114,6 +114,13 @@ history:
       AC3. A guard that is missing, is outside the repository, or hangs is a refusal and never a silent pass.
       AC4. An unknown GDMA_PROFILE_DEBUG value is refused before the first step, and a valid one wins over the step's own setting.
       AC5. ci/gdma/README.md describes the three settings in at most 15 lines and names no site.
+- id: 01a262d9-2e91-7a30-8e35-1705932dbc68
+  author: aida-session-start
+  timestamp: 2026-12-11T02:05:30.129612423Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
