@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-11T20:27:29.135140484Z
+modified_at: 2026-12-11T20:27:44.204028560Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -117,6 +117,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4259-ledger-merge` at head `238e68bc96b1d0aa37122b8577fe555dbe4acebf`.'
   created_at: 2026-12-11T20:26:55.098499071Z
   modified_at: 2026-12-11T20:26:55.098499071Z
+  session_id: 01a266a0a4ca
+- id: 01a266ca-4ecc-7741-b69d-b58e32a1d7fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4259-ledger-merge` at head `unavailable`.'
+  created_at: 2026-12-11T20:27:44.204024256Z
+  modified_at: 2026-12-11T20:27:44.204024256Z
   session_id: 01a266a0a4ca
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
