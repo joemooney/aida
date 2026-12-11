@@ -2326,23 +2326,42 @@ pub struct RefusedEntries {
     pub first: Vec<RefusedEntry>,
     pub more: usize,
     pub stopped_early: bool,
+    seen: HashSet<PathBuf>,
 }
 
-/// The entries that made [`read_source`] refuse a source for owner or mode.
-/// Read-only, for display: it visits the same directories, no-follow, judges
-/// with the same [`owned_ok`], and stops at `limits` or after one second.
+/// The entries that made [`read_source`] or [`read_evidence`] refuse a source
+/// for owner or mode. Read-only, for display: it visits the same entries,
+/// no-follow, judges with [`owned_ok`], stops at `limits` or after a second.
 // trace:BUG-2921 | ai:claude
-pub fn refused_entries(sources: &[SourceReport], limits: &ReadLimits) -> RefusedEntries {
+pub fn refused_entries(
+    snapshot: &LogicalSnapshot,
+    audience: &ResolvedAudience,
+    limits: &ReadLimits,
+) -> RefusedEntries {
+    use ReadEvidence::Acknowledged;
     let mut budget = Budget::new(limits);
     budget.deadline = limits.deadline.min(Instant::now() + Duration::from_secs(1));
     let mut found = RefusedEntries::default();
-    for source in sources {
-        let (root, mailbox) = match &source.kind {
-            SourceKind::Local(root) => (root, ".aida/mailbox"),
-            SourceKind::Canonical(root) => (root, "mailbox"),
+    for (index, source) in snapshot.sources.iter().enumerate() {
+        let (root, mailbox, local) = match &source.kind {
+            SourceKind::Local(root) => (root, ".aida/mailbox", true),
+            SourceKind::Canonical(root) => (root, "mailbox", false),
         };
         if source.status == SourceStatus::Error(SourceErrorCode::OwnershipRefused) {
             found.stopped_early |= found.search(root, mailbox, &mut budget).is_none();
+            // The reader asks the anchor first and stops at the first receipt.
+            let asked = snapshot.records.iter().filter(|r| match r.read {
+                Acknowledged { origin, .. } => matches!(origin, AckOrigin::Source(n) if index <= n),
+                _ => local,
+            });
+            for record in asked.take_while(|_| !budget.expired()) {
+                for key in receipt_keys(audience, record) {
+                    let (key, id) = (sanitize_key(&key), &record.message.id);
+                    found.open_file(root, &format!("{mailbox}/.read-receipts/{key}/{id}.txt"));
+                    found.open_file(root, &format!("{mailbox}/.read/{key}.txt"));
+                }
+            }
+            found.stopped_early |= budget.expired();
         }
     }
     found
@@ -2371,6 +2390,16 @@ impl RefusedEntries {
             });
         }
         Some(())
+    }
+
+    /// Open the `.txt` file and each directory on the way to it.
+    fn open_file(&mut self, root: &Path, file: &str) {
+        let mut path = PathBuf::new();
+        let mut entry = self.open(None, root, &path, true);
+        for name in file.split('/') {
+            path.push(name);
+            entry = entry.and_then(|d| self.open(Some(&d), root, &path, !name.ends_with(".txt")));
+        }
     }
 
     /// Open `path` (the root itself without a `parent`) as the reader does,
@@ -2409,8 +2438,9 @@ impl RefusedEntries {
             }
             Err(_) => return None,
         };
-        if self.first.len() == 3 {
-            self.more += 1;
+        let new = self.seen.insert(root.join(path));
+        if !new || self.first.len() == 3 {
+            self.more += usize::from(new);
             return None;
         }
         let (uid, own) = (meta.uid(), unsafe { libc::geteuid() });

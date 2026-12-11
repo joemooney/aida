@@ -1768,20 +1768,34 @@ fn chmod(path: &Path, mode: u32) {
 #[cfg(unix)]
 #[test]
 fn bug_2921_inbox_names_a_refused_mail_file_and_its_command_corrects_it() {
+    use aida_core::mailbox_delivery::{handover_record, write_handover, RecipientUuid};
+    let uuid = "00000000-0000-4000-8000-000000000002";
+    let handover = format!(".aida/mailbox/.deliveries/handover/q.{uuid}.json");
+    let taker = RecipientUuid::parse(uuid).unwrap();
     for (target, mode, command) in [
-        (".aida/mailbox/m.json", 0o666, "chmod o-w -- '/"),
-        (".aida/mailbox/m.json", 0o000, "chmod u+rw -- '/"),
-        (".aida/mailbox/.deliveries/q.json", 0o666, "chmod o-w -- '/"),
-        (".aida/mailbox/.deliveries", 0o777, "chmod o-w -- '/"),
-        (".aida/mailbox/.deliveries", 0o600, "chmod u+rwx -- '/"),
+        (".aida/mailbox/m.json", 0o666, "o-w"),
+        (".aida/mailbox/m.json", 0o000, "u+rw"),
+        (".aida/mailbox/.deliveries/q.json", 0o666, "o-w"),
+        (".aida/mailbox/.deliveries", 0o777, "o-w"),
+        (".aida/mailbox/.deliveries", 0o600, "u+rwx"),
+        (&handover, 0o666, "o-w"),
+        (".aida/mailbox/.read/operator.txt", 0o666, "o-w"),
+        (".aida/mailbox/.read-receipts/operator/s.txt", 0o666, "o-w"),
+        (".aida/mailbox/.read-receipts/operator", 0o777, "o-w"),
         // A name the shell would split, in the canonical store.
-        (".aida-store/mailbox/it's q.json", 0o666, "chmod o-w -- '/"),
+        (".aida-store/mailbox/it's q.json", 0o666, "o-w"),
     ] {
         let r = mail_repo();
         let queued = aida_core::mailbox_delivery::DeliverySidecar::queued("q", "x", 10);
         let (q, m) = (mail("q", "x", 10, false), mail("m", "operator", 10, false));
         crate::mailbox_store::write_message_with_deliveries(&r.main, &q, Some(&queued)).unwrap();
         crate::mailbox_store::write_message(&r.main, &m).unwrap();
+        let original = &queued.deliveries[0].delivery_id;
+        write_handover(&r.main, &handover_record("q", original, &taker)).unwrap();
+        // `s` is read, so `m` stays unread when its marks can be read again.
+        crate::mailbox_store::write_message(&r.main, &mail("s", "operator", 5, false)).unwrap();
+        crate::mailbox_store::record_seen(&r.main, "operator", &["s"]).unwrap();
+        crate::mailbox_store::set_watermark(&r.main, "operator", 5).unwrap();
         put_canonical(&r.store, &q);
         let canonical = r.store.join("mailbox");
         std::fs::rename(canonical.join("q.json"), canonical.join("it's q.json")).unwrap();
@@ -1794,10 +1808,11 @@ fn bug_2921_inbox_names_a_refused_mail_file_and_its_command_corrects_it() {
         assert!(rows.is_empty() || matches!(plan_ack(&view, &rows), Err(AckError::Partial)));
         let note = view.inbox_partial_note().unwrap();
         let shown = path.to_str().unwrap().escape_debug().to_string();
-        assert!(note.contains(&format!("\n  {shown} (")), "{note}");
+        assert!(note.contains(&format!("\n  {shown} (")), "{target}: {note}");
         assert!(!view.partial_note().unwrap().contains("chmod"));
         let (_, printed) = note.split_once("run: ").expect(&note);
-        assert!(printed.starts_with(command), "{note}");
+        let command = format!("chmod {command} -- '/");
+        assert!(printed.starts_with(&command), "{note}");
         let out = Command::new("sh").args(["-c", printed]).output().unwrap();
         assert!(out.status.success(), "{printed}: {out:?}");
 
@@ -1825,10 +1840,9 @@ fn bug_2921_inbox_bounds_the_refused_files_and_skips_links() {
     let note = view.inbox_partial_note().unwrap();
     assert_eq!(note.matches("chmod o-w").count(), 3, "{note}");
     assert!(note.ends_with("\n  and 2 more"), "{note}");
-    let mut limits = explicit_limits();
-    limits.max_entries = 2;
-    let sources = &view.ack_basis.as_ref().unwrap().1.sources;
-    assert!(refused_entries(sources, &limits).stopped_early);
+    let expired = ReadLimits::with_deadline(Instant::now());
+    let note = view.inbox_note_within(&expired).unwrap();
+    assert!(note.lines().nth(1).unwrap().contains("stopped early"));
     files.iter().for_each(|path| chmod(path, 0o600));
     let note = view.inbox_partial_note().unwrap();
     assert_eq!(note.lines().count(), 1, "{note}");

@@ -211,6 +211,10 @@ impl OwnMail {
     /// the files refused for owner or mode.
     // trace:BUG-2892 | ai:codex
     pub(crate) fn inbox_partial_note(&self) -> Option<String> {
+        self.inbox_note_within(&explicit_limits())
+    }
+
+    fn inbox_note_within(&self, limits: &ReadLimits) -> Option<String> {
         let only_history = self
             .truncated_history()
             .is_some_and(|s| !s.retained_inventory_incomplete);
@@ -282,16 +286,17 @@ impl OwnMail {
         });
         let mut note = self.format_partial_note(places.filter(|text| !text.is_empty()))?;
         // trace:BUG-2921 | ai:claude
-        let sources = self.ack_basis.as_ref().map_or(&[][..], |(_, s)| &s.sources);
-        let found = refused_entries(sources, &explicit_limits());
+        let basis = self.ack_basis.as_ref();
+        let found = basis.map(|(_, s)| refused_entries(s, &self.audience, limits));
+        let found = found.unwrap_or_default();
         for entry in &found.first {
             note.push_str(&format!("\n  {}", refused_line(entry)));
         }
         if found.more > 0 {
             note.push_str(&format!("\n  and {} more", found.more));
         }
-        if found.stopped_early && !found.first.is_empty() {
-            note.push_str("\n  the search stopped early; there may be more");
+        if found.stopped_early {
+            note.push_str("\n  the search for refused files stopped early; some may not be named");
         }
         Some(note)
     }
