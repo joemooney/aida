@@ -840,3 +840,67 @@ fn story1843_d1_an_inaccessible_worktree_fails_closed() {
     assert_eq!(ids_of(&s), ["direct", "vendor"], "role mail fails closed");
     assert_eq!(visible(&r.main, &uuidless), ["legacy", "direct", "vendor"]);
 }
+
+// A sender's umask never decides whether its mail can be read. A umask is
+// process-wide, so each case runs in a child of this test binary, which is
+// told its umask by the marker file in its working directory.
+// trace:BUG-2921 | ai:claude
+#[test]
+fn bug_2921_mail_is_readable_whatever_the_sender_umask() {
+    const CHILD: &str = "bug-2921-umask-child";
+    let Ok(umask) = std::fs::read_to_string(CHILD) else {
+        for umask in ["000", "077"] {
+            let cwd = tempfile::tempdir().unwrap();
+            std::fs::write(cwd.path().join(CHILD), umask).unwrap();
+            let name =
+                "mailbox_delivery::tests::bug_2921_mail_is_readable_whatever_the_sender_umask";
+            let out = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--test-threads=1"])
+                .current_dir(cwd.path())
+                .output()
+                .unwrap();
+            let text = format!("umask {umask}: {out:?}");
+            assert!(out.status.success(), "{text}");
+            assert!(text.contains("1 passed"), "the child ran no test: {text}");
+        }
+        return;
+    };
+    let umask = u32::from_str_radix(&umask, 8).unwrap();
+    // SAFETY: `umask` only swaps this child process's file-creation mask.
+    unsafe { libc::umask(umask as libc::mode_t) };
+    let r = repo();
+    let sidecar = DeliverySidecar::cohort("m", "reviewer", 20, &[uuid(1)]);
+    send(&r.main, "m", 20, Some(&sidecar));
+    let original = &sidecar.deliveries[0].delivery_id;
+    write_handover(&r.main, &handover_record("m", original, &uuid(2))).unwrap();
+    assert_mail_modes(&r.main.join(".aida"), 0o755 & !umask);
+
+    let a = reviewer("rev-a", Some(1));
+    let (ctx, s) = snap(&r.main, &a);
+    assert!(s.complete(), "{:?}", s.sources);
+    let shown: Vec<_> = s.records.iter().collect();
+    assert_eq!(shown.len(), 1);
+    let common = ctx.repository().map(|c| c.path().to_path_buf());
+    let plan = AckPlan::prepare(&s, common.as_deref(), &a, &shown).unwrap();
+    plan.unwrap().commit(&a).unwrap();
+    let read = &snap(&r.main, &a).1.records[0].read;
+    assert!(
+        matches!(read, ReadEvidence::Acknowledged { .. }),
+        "{read:?}"
+    );
+}
+
+/// Every directory from `dir` down has mode `dir_mode`, every file 0600.
+fn assert_mail_modes(dir: &Path, dir_mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(dir), dir_mode, "{}", dir.display());
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            assert_mail_modes(&path, dir_mode);
+        } else {
+            assert_eq!(mode(&path), 0o600, "{}", path.display());
+        }
+    }
+}
