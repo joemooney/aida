@@ -5773,23 +5773,27 @@ fn review_batches(
                     entry.path
                 );
             }
-            if batch.chunk.is_none() {
-                let mut covered: BTreeSet<String> =
-                    files.files.iter().map(|e| e.path.clone()).collect();
-                let omitted: Vec<&String> = batch
+            {
+                let mut reviewed_set: BTreeSet<String> = files
                     .files
                     .iter()
-                    .filter(|p| !covered.contains(p.as_str()))
+                    .filter(|e| e.status == FileCoverageStatus::Reviewed)
+                    .map(|e| e.path.clone())
                     .collect();
-                if !omitted.is_empty() {
+                let uncovered: Vec<&String> = batch
+                    .files
+                    .iter()
+                    .filter(|p| !reviewed_set.contains(p.as_str()))
+                    .collect();
+                if !uncovered.is_empty() {
                     let mut list = String::new();
-                    for p in &omitted {
+                    for p in &uncovered {
                         list.push_str("- ");
                         list.push_str(p);
                         list.push('\n');
                     }
                     let cov_prompt = format!(
-                        "{PROMPT_HEAD}{context}\nCoverage check: the following batch file(s) were omitted from your \"files\" ledger and MUST be reviewed and listed with status \"reviewed\" or \"skipped\":\n{list}Return only strict JSON {{\"findings\":[...],\"files\":[...]}} covering those omitted file(s).\n"
+                        "{PROMPT_HEAD}{context}\nCoverage check: the following reviewable batch file(s) were omitted or marked skipped in your \"files\" ledger and MUST be inspected and reported with status \"reviewed\" (do not mark them \"skipped\"):\n{list}Return only strict JSON {{\"findings\":[...],\"files\":[...]}} covering those file(s).\n"
                     );
                     metrics.finder_prompt_bytes += cov_prompt.len();
                     if let Ok((cov_out, _)) = run_with_transient_retry(call, &cov_prompt) {
@@ -5797,16 +5801,21 @@ fn review_batches(
                         if let Ok((mut cov_rows, mut cov_files)) =
                             aida_core::review_engine::parse_runner_findings_json(&cov_out)
                         {
+                            if let Some(part) = &batch.chunk {
+                                normalize_window(part, &mut cov_rows, Some(&mut cov_files));
+                            }
                             normalize_batch_paths(&mut cov_rows, Some(&mut cov_files));
-                            let omitted_set: BTreeSet<&str> =
-                                omitted.iter().map(|s| s.as_str()).collect();
-                            cov_rows.retain(|r| omitted_set.contains(r.path.as_str()));
+                            let uncovered_set: BTreeSet<&str> =
+                                uncovered.iter().map(|s| s.as_str()).collect();
+                            cov_rows.retain(|r| uncovered_set.contains(r.path.as_str()));
                             if ensure_in_inventory(inventory, &cov_rows).is_ok() {
                                 rows.extend(cov_rows);
                                 for entry in cov_files.files {
-                                    if omitted_set.contains(entry.path.as_str())
-                                        && covered.insert(entry.path.clone())
+                                    if entry.status == FileCoverageStatus::Reviewed
+                                        && uncovered_set.contains(entry.path.as_str())
+                                        && reviewed_set.insert(entry.path.clone())
                                     {
+                                        files.files.retain(|e| e.path != entry.path);
                                         files.files.push(entry);
                                     }
                                 }
