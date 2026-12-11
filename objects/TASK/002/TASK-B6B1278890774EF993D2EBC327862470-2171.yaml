@@ -22,12 +22,12 @@ description: |
   One test per AC1 to AC4 with fixtures in a temporary folder; AC1 also asserts that the next run after the recovery has two samples.
 
   Nothing here changes what the guard deletes. Estimated size: 100 to 140 changed lines.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-11T10:54:39.425882583Z
+modified_at: 2026-12-11T10:54:41.726447080Z
 req_type: Task
 comments:
 - id: 01a264bd-a404-7682-be40-d81c7df299f0
@@ -44,6 +44,15 @@ history:
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a264bd-ac3e-7960-833a-163c0421a4f9
+  author: joe
+  timestamp: 2026-12-11T10:54:41.726439942Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
