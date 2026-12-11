@@ -38,6 +38,33 @@ comments:
   modified_at: 2026-12-11T01:38:48.110003751Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2638b-fad7-7583-9e7b-a4d1ef567cb5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 34e14ad878bba036ee89f0d263280fc08138a25d (slice 1, Refs only)
+
+    Acceptance (brief): [evidence: behavioral-test]
+    - trunk default, main default, trunk beside an old main, no origin ref: one test per report, all pass. The literal put back gives [0, 2, 1] instead of [2, 2, 2] at all three sites.
+    - Output on main: old and new git log calls give identical bytes on this repository. [evidence: manual-inspection]
+    - AC1 ratchet, the rest of AC2, and AC3 are outside this slice.
+
+    Probes:
+    - Cross-reference: one helper for three sites; the resolver is unchanged.
+    - Format: the ref goes after --end-of-options and before --, so it is read neither as an option nor as a path.
+    - Multiplicity: 0, 1 and 2 origin branches are covered.
+    - Adversarial: by reading, not tested: a dangling origin/HEAD makes git log fail, so the reports refuse and the view is empty.
+    - Probe 5: no authority, gate or lease code touched.
+
+    Fixed during review: the fixture's git commit now goes through the guarded test_git helper (maintenance ratchet).
+
+    Residual risks:
+    - Without origin/HEAD, init.defaultBranch=master plus a local master leads to a refusal even if origin/main exists. That is the resolver's order; `git remote set-head origin --auto` cures it.
+    - Cargo tests ran locally with the previous Cargo.lock (hyper 1.8.1), because hyper 1.9.0 is not in this host's registry and the lane cannot add it. Not committed; CI compiles against 1.9.0 first.
+  created_at: 2026-12-11T05:20:47.831046502Z
+  modified_at: 2026-12-11T05:20:47.831046502Z
+  session_id: 01a2635d3d5a
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a26391-46e3-7103-ae92-477d7ef54289
   author: joe
   content: |-
