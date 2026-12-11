@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T06:19:48.208087017Z
+modified_at: 2026-12-11T06:20:08.436228833Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5c115d2b
@@ -80,6 +80,25 @@ comments:
     NOT IN THIS ROUND: the p3 on text that starts with '[' (parse_runner_findings_json). Main behaves the same; it stays recorded here as a follow-up note.
   created_at: 2026-12-11T06:19:48.208087017Z
   modified_at: 2026-12-11T06:19:48.208087017Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263c2-4ead-7a00-acd5-fd2d6f47b6b3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2931):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4c159e82fa3b
+    Recorded: 2026-12-11T06:18:06.766946914+00:00
+    Findings:
+    1. Omitted-file retry can delete the diff under review and then count the file as reviewed. aida-cli-lib/src/review_prepare.rs:5552-5555 cuts the rendered prompt from the FIRST occurrence of '## Other Files Modified in This Change' to the next '\n##'. The specs, playbooks and file diffs are rendered BEFORE that section (batch_prompt, then batch_prompt_enriched near line 3497), and a windowed batch has no such section at all. If a patch contains that text (any change to the hunk holding review_prepare.rs's own literal, a doc quoting it, or a crafted comment), the cut starts inside the diff and drops the rest of that file's patch; for a window with no later '\n##' it drops everything to the end. The real sibling section then stays in. Scenario: the Finder omits such a file, the second request carries a truncated patch, the Finder answers 'reviewed', and coverage passes although the later hunks were never sent. On main at 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f the same omission fails coverage, so this turns a closed failure into a false pass. Reproduced by applying the same find/cut to a sample prompt: the later hunk disappeared and the sibling list remained. Fix: build the retry prompt without the sibling section (for example a parameter on the prompt builder) instead of searching the rendered text, and test a patch that contains the heading.
+    2. AC4 and AC5 are not met when the Finder answer is malformed twice. AC4: 'If the second answer is also unusable, the run fails closed as today: ... and the report says which files were not covered.' AC5: 'The run record says that a second request was made and why.' Input: first answer 'bad 1', second answer 'bad 2'. Expected: a failed run whose report lists the batch's files as not covered and whose run_provenance.finder_retries has malformed_json. Observed: review_prepare.rs:5471-5485 returns Err out of review_batches, the caller propagates it with '?', and no bundle is built or written; the error names only 'review batch 1', not its files, and the retry record is dropped. The same happens when the second malformed-JSON request itself fails. The test checks only is_err() and the call count. Fix: after a second unusable answer, continue with no coverage for the batch so that the normal coverage failure and report are produced, and assert on the written report.
+    3. AC4 is also missed when the second answer for omitted files cites an unexpected path. review_prepare.rs:5568-5574 uses ensure_in_inventory(..)? and ensure!(..), so one stray path in the second answer aborts the whole run: no report, no list of uncovered files, and the first answer's valid findings are lost. On main at 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f the same first answer gives a written report with those findings and the omitted file under unaccounted_files. Malformed JSON and ordinary runner failures in this branch are already handled by noting the problem and leaving the file uncovered; treat a stray path the same way (reject that second answer, keep the first), and test it.
+    4. The PR title and commit 4c159e82fa3 carry a completing '(BUG-2931)' trailer while AC4 and AC5 are unmet for the cases above. Either fix those cases in this PR and keep the trailer, or change both the title and the commit subject to '(Refs BUG-2931)'.
+    5. AC6 test gaps in bug2931_finder_retry_recovers_once_records_reason_and_fails_closed: nothing covers a malformed first answer followed by a valid answer that omits a file (the retried guard that keeps it to one extra request), a second answer with a path outside the batch, a windowed batch, or that an entry with an unknown status is not asked for again.
+    6. parse_runner_findings_json (aida-core/src/review_engine.rs:2131-2136) returns early whenever the text starts with '[', so prose such as '[Review complete] {one valid answer object}' is treated as malformed and costs the single retry, although the text holds exactly one fitting object. Main also rejects it. Fall through to the object scan when the array parse fails.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T06:20:08.237363869Z
+  modified_at: 2026-12-11T06:20:08.237363869Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 history:
