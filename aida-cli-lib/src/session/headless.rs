@@ -88,12 +88,6 @@ pub(crate) fn spawn_analysis_headless(
 /// commands, and the non-portable set: degraded exactly as today, never worse.
 // trace:BUG-799 | ai:claude
 pub(crate) fn codex_inline_prompt(prompt: &str) -> Option<String> {
-    // Keep pickup attachments out of the slash-command argument substitution.
-    // trace:BUG-2699 | ai:codex
-    let (prompt, brief) = match prompt.split_once(crate::brief::PICKUP_BRIEF_HEADING) {
-        Some((invocation, brief)) => (invocation, Some(brief)),
-        None => (prompt, None),
-    };
     let rest = prompt.strip_prefix('/')?;
     let (name, args) = match rest.split_once(char::is_whitespace) {
         Some((n, a)) => (n, a.trim()),
@@ -103,16 +97,11 @@ pub(crate) fn codex_inline_prompt(prompt: &str) -> Option<String> {
         return None;
     }
     let body = aida_core::scaffolding::codex_prompts::render_codex_command_prompt(name, args)?;
-    let mut rendered = if args.is_empty() || body.contains(args) {
+    Some(if args.is_empty() || body.contains(args) {
         body
     } else {
         format!("{body}\n\n---\nInvocation: {prompt}")
-    };
-    if let Some(brief) = brief {
-        rendered.push_str(crate::brief::PICKUP_BRIEF_HEADING);
-        rendered.push_str(brief);
-    }
-    Some(rendered)
+    })
 }
 
 /// Render the ONE interactive AIDA invocation line of a Codex launch prompt.

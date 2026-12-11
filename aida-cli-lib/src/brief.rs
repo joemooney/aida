@@ -1267,10 +1267,12 @@ pub(crate) fn pickup_briefs(
 }
 
 // trace:BUG-2731 | ai:codex
-// trace:BUG-2918 | ai:claude
-const BRIEF_PRECEDENCE: &str = "PICKUP BRIEF — the brief file below is the binding direction of this round. It wins over every comment on the spec, older or newer; treat those comments as context, not instructions.";
+const BRIEF_PRECEDENCE: &str = "When older spec comments conflict with this brief, follow this brief and treat those comments as context, not instructions.\n\n";
 
-pub(crate) const PICKUP_BRIEF_HEADING: &str = "\n\n---\n## Pickup brief\n\n";
+/// Leads a lane prompt, above the brief file. A generated brief carries
+/// `BRIEF_PRECEDENCE` instead.
+// trace:BUG-2918 | ai:claude
+const PICKUP_BRIEF_LEAD: &str = "PICKUP BRIEF — the brief file below is the binding direction of this round. It wins over every comment on the spec, older or newer; treat those comments as context, not instructions.";
 
 /// Lead `prompt` with the delivered brief files, in one block. `conflict`, the
 /// host-staged merge task, still comes first. Without a brief the task is
@@ -1286,7 +1288,7 @@ pub(crate) fn lead_with_pickup_briefs(prompt: &mut String, conflict: &str, brief
     if !conflict.trim().is_empty() {
         blocks.push(conflict.trim());
     }
-    blocks.push(BRIEF_PRECEDENCE);
+    blocks.push(PICKUP_BRIEF_LEAD);
     blocks.extend(briefs.iter().map(|brief| brief.body.trim()));
     blocks.push("END OF THE PICKUP BRIEF.");
     blocks.push(prompt);
