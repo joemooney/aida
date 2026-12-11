@@ -13,12 +13,12 @@ description: |
   AC2. With --build-arg NPM_REGISTRY=<url>, npm ci gets that URL.
   AC3. One sentence in the Docker documentation names the argument.
   AC4. No address other than the public registry appears in the files.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:50:26.987011137Z
-modified_at: 2026-12-11T01:45:24.352179629Z
+modified_at: 2026-12-11T01:53:24.957060766Z
 req_type: Task
 tags:
 - ci
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-11T01:45:24.352179629Z
   session_id: 01a262bec8d9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262ce-1ddd-7730-bf78-b5e3b3540c2f
+  author: aida-publication-done
+  content: Implementer push 50a579ac3758 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T01:53:24.957059983Z
+  modified_at: 2026-12-11T01:53:24.957059983Z
+  session_id: 01a262bec8d9
 history:
 - id: 01a26227-a398-70b3-a1df-e3b5ca70e1e8
   author: joe
@@ -107,6 +113,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a262ce-1ddd-7730-bf78-b5db218e1d6f
+  author: aida-publication-done
+  timestamp: 2026-12-11T01:53:24.957058111Z
+  session_id: 01a262bec8d9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
