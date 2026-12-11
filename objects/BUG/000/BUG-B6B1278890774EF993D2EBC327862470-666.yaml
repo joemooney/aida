@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T12:34:52.715514469Z
+modified_at: 2026-12-11T12:35:42.886457791Z
 req_type: Bug
 tags:
 - track:integration
@@ -60,6 +60,12 @@ comments:
   content: Implementer push 208cf2b2bcef declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T12:34:52.715513865Z
   modified_at: 2026-12-11T12:34:52.715513865Z
+  session_id: 01a264dc18f6
+- id: 01a2651a-28a6-7d51-852c-a0bd46756acc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2939-ci-wait-outage` at head `208cf2b2bceff00b144e28c22a91225ff599f3b6`.'
+  created_at: 2026-12-11T12:35:42.886454545Z
+  modified_at: 2026-12-11T12:35:42.886454545Z
   session_id: 01a264dc18f6
 history:
 - id: 01a264c8-0c2f-77c2-832a-94009a5c235d
