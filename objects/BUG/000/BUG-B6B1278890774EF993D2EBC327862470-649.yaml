@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T06:17:20.363555261Z
+modified_at: 2026-12-11T06:25:26.897481117Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -296,6 +296,34 @@ comments:
   created_at: 2026-12-11T06:17:20.363551396Z
   modified_at: 2026-12-11T06:17:20.363551396Z
   session_id: 01a263bbd849
+- id: 01a263c7-2b71-77c1-8aa7-8fc731126ad0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0dd04d9c4a1 (PR 5720, round 2; 340 changed lines in the PR, cap 340)
+
+    Acceptance evidence
+    - AC1: unchanged from slice 1 and round 1 [evidence: behavioral-test] (bug_2921 umask tests pass).
+    - AC2 [evidence: behavioral-test]: the notice names the file, the reason and the command, now also for `.read/<key>.txt`, `.read-receipts/<key>/<id>.txt`, the key directory of receipts, and a handover file. Each row of bug_2921_inbox_names_a_refused_mail_file_and_its_command_corrects_it runs the printed command and then reads and acknowledges the mail.
+    - AC3 [evidence: behavioral-test]: no line of the read path changed; core mailbox_logical and mailbox_lifecycle tests pass (244).
+
+    Findings of round 2: 1 (markers and receipts), 2 (the trailer stays, AC2 now covers them), 4 (stopped-early line) and 6 (handover and stopped-early tests) are done. 3 and 5 are follow-ups by the ruling.
+
+    Probes
+    - Cross-reference: markers use the reader's own sanitize_key, receipt_keys and owned_ok; no second rule.
+    - Multiplicity: an entry on the way to many receipts (for example a world-writable `.read-receipts`) is reported and counted once. Two keys with one sanitized name are also counted once.
+    - Found and corrected while working: a first draft consumed the first markers before it reached the mailbox directory; the table test caught it.
+    - Refusal paths: every mutant of the brief fails its test (a1 `.read`, a2 `.read-receipts`, b handover, c old condition); outputs are in the PR.
+
+    Residual risks
+    - An acknowledged message that the history byte limit dropped from the view is unknown to the search, so a refusal only on its receipt stays unnamed.
+    - Refusals of the receipt ledger and of retained mail, and the MCP read_inbox note, are not in this PR.
+
+    Gates at this head: mailbox and guard filters 297 passed, core 244 passed, aida-ci-guards 56 passed, fmt, ratchets --only-set, structural guards, make check-ci-fast: all rc=0.
+  created_at: 2026-12-11T06:25:26.897481117Z
+  modified_at: 2026-12-11T06:25:26.897481117Z
+  session_id: 01a263952b67
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe

@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-11T05:49:38.705782160Z
+modified_at: 2026-12-11T06:25:28.334062034Z
 req_type: Story
 tags:
 - adoption
@@ -136,6 +136,26 @@ comments:
   modified_at: 2026-12-11T05:34:18.829334805Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a263c7-310e-77e1-8c79-ca0c6a69be5a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b8a3c7ae9d (PR 5724, slice 1 round 2, Refs only)
+
+    Findings of the review at 34e14ad878b:
+    1. Addressed. origin_default_branch_ref (aida-cli-lib/src/default_branch.rs) uses the origin/HEAD target only if it resolves to a commit, then origin/main, then the shared resolver's origin/ result or the refusal. The resolver is unchanged. Tests e, f and g cover the helper, the flow report and the integrate view; all three states are red with the old helper body.
+    2. Not done, as ruled: no notice for a frozen origin/HEAD after a rename without prune. It is the PR's known limit.
+    3. Addressed. Both digest error contexts name the ref that was read.
+
+    Evidence: targeted run 188 passed, 1 failed. The failure is regen::score::tests::config_and_oracle_share_pinned_default_branch_commit_not_trial_branch: /var/tmp is read-only in the lane sandbox. aida-ci-guards 56 passed; make check-ci-fast rc=0; committed Cargo.lock (hyper 1.9.0 is now on the host).
+
+    Probes: a dangling origin/HEAD with no origin/main still reaches the resolver, which returns the missing ref. The flow report and the digest then fail with git's error and the integrate view falls back to events. This is as before the round and follows the ordered steps of the brief. The digest has no test of its own for e to g; it reads through the same helper.
+
+    Residual risk: the frozen origin/HEAD case above.
+  created_at: 2026-12-11T06:25:28.334062034Z
+  modified_at: 2026-12-11T06:25:28.334062034Z
+  session_id: 01a263a605af
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
   author: joe
