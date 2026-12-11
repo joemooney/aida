@@ -134,6 +134,14 @@ fn story_2254_bg_positional_and_flag_spec() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_conflicting_spec_forms_refuse() {
+    // The command reads the launch profile of the checkout around its cwd.
+    // trace:BUG-2941 | ai:claude
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let project = std::env::current_dir().unwrap().join("project");
+    crate::test_env::write_project_config_fixture(&project, "");
+    std::env::set_current_dir(&project).unwrap();
     let cli = crate::TEST_CLI
         .try_parse_from([
             "aida", "agent", "new", "codex", "--bg", "--spec", "TASK-1", "TASK-2",
