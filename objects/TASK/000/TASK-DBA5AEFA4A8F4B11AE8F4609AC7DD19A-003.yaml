@@ -11,12 +11,12 @@ description: |
 
   Raised by the implementer while working BUG-2830.
   Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T08:18:34.370320690Z
-modified_at: 2026-12-11T09:32:37.344807495Z
+modified_at: 2026-12-11T09:57:16.075553056Z
 req_type: Task
 tags:
 - batch:shift-20261211-0931
@@ -158,6 +158,13 @@ history:
   author: joe
   timestamp: 2026-12-11T09:32:37.535421407Z
   changes: []
+- id: 01a26489-18ab-7be2-9ef1-d647002eb468
+  author: aida-session-start
+  timestamp: 2026-12-11T09:57:16.075549012Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
