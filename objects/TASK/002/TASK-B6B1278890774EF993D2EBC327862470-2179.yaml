@@ -9,12 +9,12 @@ description: |
   AC1. A test in core compares the complete set of field names and the version number of manifest.json and corpus.json, nested rows, relationships and comments included, with a fixed expected form. A field that goes away, is renamed or is added makes it fail, with a message that names the version number.
   AC2. The test covers the field `dirty`, which is present only when true, and fields without a value.
   AC3. Only tests change.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:41:45.154996766Z
-modified_at: 2026-12-11T07:49:06.448048954Z
+modified_at: 2026-12-11T08:52:47.539146750Z
 req_type: Task
 tags:
 - core-boundary
@@ -63,6 +63,13 @@ history:
   - field_name: tags
     old_value: core-boundary, regen
     new_value: core-boundary, regen, track:integration
+- id: 01a2644e-1133-7090-b078-066e6458263e
+  author: aida-session-start
+  timestamp: 2026-12-11T08:52:47.539142708Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: a180b0d0a494c483d6f6394c9e86c9892bc69fe1
   branch: main
