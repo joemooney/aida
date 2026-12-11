@@ -505,11 +505,26 @@ impl Fx {
 #[test]
 fn task3682_quick_cli_exit_persists_forge_calls() {
     let fx = Fx::new(Forge::PureGit);
-    write_exec(&fx.gh, "#!/bin/sh\necho '{}'\n");
+    write_exec(
+        &fx.gh,
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FIXTURE_STATE/capture.log\"\necho '{}'\n",
+    );
     let out = fx.aida(&["plan", "capture", "1", "--stdout"]);
     assert!(out.status.success(), "{out:?}");
     let log = std::fs::read_to_string(fx.root.join("home/.aida/forge-calls.log")).unwrap();
-    assert_eq!(log.lines().filter(|line| line.ends_with(" cli")).count(), 2);
+    let calls = std::fs::read_to_string(fx.state.join("capture.log")).unwrap();
+    assert_eq!(
+        calls,
+        "pr view 1 --json number,title,body,commits\npr diff 1 --name-only\n",
+        "{}",
+        text(&out)
+    );
+    assert_eq!(
+        log.lines().filter(|line| line.ends_with(" cli")).count(),
+        2,
+        "forge records: {log:?}; launches: {calls:?}; {}",
+        text(&out)
+    );
 }
 
 /// Snapshot equality that names the first differing lines.

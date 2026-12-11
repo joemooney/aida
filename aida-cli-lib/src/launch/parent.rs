@@ -186,3 +186,31 @@ pub(crate) fn unblock_reserved_sequence_fixture(cmd: &mut Command, signal: i32) 
     // SAFETY: the hook only builds a stack mask and invokes the raw syscall.
     unsafe { cmd.pre_exec(move || mask_reserved_sequence_fixture(libc::SIG_UNBLOCK, signal)) };
 }
+
+// The fixture driver must not inherit glibc's ignored posix_spawn signals.
+// trace:TASK-4355 BUG-2926 | ai:claude
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn restore_reserved_sequence_fixture(cmd: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    // SAFETY: the child hook uses only stack data and signal syscalls.
+    unsafe {
+        cmd.pre_exec(|| {
+            let mask_bytes = (libc::SIGRTMAX() as usize).div_ceil(64) * 8;
+            let action = [0_u64; 8];
+            for signal in [32, 33] {
+                if libc::syscall(
+                    libc::SYS_rt_sigaction,
+                    signal,
+                    action.as_ptr(),
+                    std::ptr::null_mut::<libc::c_void>(),
+                    mask_bytes,
+                ) < 0
+                {
+                    return Err(io::Error::last_os_error());
+                }
+                mask_reserved_sequence_fixture(libc::SIG_UNBLOCK, signal)?;
+            }
+            Ok(())
+        });
+    }
+}
