@@ -21,8 +21,49 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T01:06:53.541832761Z
+modified_at: 2026-12-11T06:18:13.824745986Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:5c115d2b
+- deferred-comment:finding-hash:6238b889
+- deferred-comment:finding-hash:d2c844f2
+comments:
+- id: 01a263c0-8eb6-77c2-a315-af90394e1125
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c115d2b
+
+    from-review:BUG-2931
+    Reviewed sha: 4c159e82fa3b99834487b364c0be3b3de3f2fa1c
+
+    AC4 and AC5 are not met when the Finder answer is malformed twice. AC4: 'If the second answer is also unusable, the run fails closed as today: ... and the report says which files were not covered.' AC5: 'The run record says that a second request was made and why.' Input: first answer 'bad 1', second answer 'bad 2'. Expected: a failed run whose report lists the batch's files as not covered and whose run_provenance.finder_retries has malformed_json. Observed: review_prepare.rs:5471-5485 returns Err out of review_batches, the caller propagates it with '?', and no bundle is built or written; the error names only 'review batch 1', not its files, and the retry record is dropped. The same happens when the second malformed-JSON request itself fails. The test checks only is_err() and the call count. Fix: after a second unusable answer, continue with no coverage for the batch so that the normal coverage failure and report are produced, and assert on the written report.
+  created_at: 2026-12-11T06:18:13.558830230Z
+  modified_at: 2026-12-11T06:18:13.558830230Z
+  session_id: 01a263be595a
+- id: 01a263c0-8f3c-72f0-9ffd-d37c40267e2a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2c844f2
+
+    from-review:BUG-2931
+    Reviewed sha: 4c159e82fa3b99834487b364c0be3b3de3f2fa1c
+
+    AC6 test gaps in bug2931_finder_retry_recovers_once_records_reason_and_fails_closed: nothing covers a malformed first answer followed by a valid answer that omits a file (the retried guard that keeps it to one extra request), a second answer with a path outside the batch, a windowed batch, or that an entry with an unknown status is not asked for again.
+  created_at: 2026-12-11T06:18:13.692117869Z
+  modified_at: 2026-12-11T06:18:13.692117869Z
+  session_id: 01a263be595a
+- id: 01a263c0-8fc0-7393-9da6-ea2f6679c884
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6238b889
+
+    from-review:BUG-2931
+    Reviewed sha: 4c159e82fa3b99834487b364c0be3b3de3f2fa1c
+
+    parse_runner_findings_json (aida-core/src/review_engine.rs:2131-2136) returns early whenever the text starts with '[', so prose such as '[Review complete] {one valid answer object}' is treated as malformed and costs the single retry, although the text holds exactly one fitting object. Main also rejects it. Fall through to the object scan when the array parse fails.
+  created_at: 2026-12-11T06:18:13.824742115Z
+  modified_at: 2026-12-11T06:18:13.824742115Z
+  session_id: 01a263be595a
 filed_at:
   code_sha: 67fc8ebb3a7ddc04501f0347ade5e5e6b8992cee
   branch: main
