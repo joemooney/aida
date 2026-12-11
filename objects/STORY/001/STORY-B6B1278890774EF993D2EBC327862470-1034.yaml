@@ -26,12 +26,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T06:52:28.749756759Z
+modified_at: 2026-12-11T06:53:26.207158157Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - crate-split
+relationships:
+- rel_type: Child
+  target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
+  created_at: 2026-12-11T06:53:25.798200641Z
+  created_by: joe
+history:
+- id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
+  author: joe
+  timestamp: 2026-12-11T06:53:29.311110339Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
