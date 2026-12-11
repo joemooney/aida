@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
+  position: -2260000
+  added_by: role:implementer
+  added_at: 2026-12-11T16:13:42.305474258Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24b38-bbd2-7670-9315-3c1e8f80b35f
   position: -2259000
   added_by: role:implementer
@@ -28,12 +34,6 @@
   added_by: role:implementer
   note: 'PR-5763: one blocking finding'
   added_at: 2026-12-11T12:44:24.684084767Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20daf-5601-77e3-a5be-46b1add3993d
-  position: -2253000
-  added_by: role:implementer
-  added_at: 2026-12-11T12:43:05.333943604Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a26509-0ff0-7fa0-a761-8843c09293dc
