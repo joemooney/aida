@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-11T04:41:20.504232009Z
+modified_at: 2026-12-11T04:42:00.408580607Z
 req_type: Bug
 tags:
 - area:train
@@ -76,6 +76,24 @@ comments:
   created_at: 2026-12-11T04:41:20.504232009Z
   modified_at: 2026-12-11T04:41:20.504232009Z
   session_id: 01a2628c-9591-7451-a277-de1db061fcb2
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26368-7868-7b00-a30d-68c75155bd50
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 21:50 MST): the sketch is sound, but nothing is built now. PARKED as Draft, priority low.
+    Reason: the block was never observed or reproduced, and the correction is about 260 lines of new liveness code in an admission decision. That matches my ruling on TASK-4295 (reopen the cause only with a new occurrence). Trains normally run in the host's deputy terminal, not in a sandbox.
+    TRIGGER to build it: one refused train whose message (the TASK-4295 text) names a holder in another PID namespace that has ended; or a reproduction in which an ordinary AIDA path, not a hand-made unshare, starts a train in a sandbox and leaves its receipt behind.
+    UNTIL THEN, by hand: from a host shell, check that no process is in the PID namespace which the refusal names and that the holder's sandbox has ended; then MOVE that one receipt out of .aida/admission-owner/ (keep it as evidence) and note it here.
+    BINDING when it is built:
+    1. NSpid before the link, and LocalView plus is_isolated() == false: accepted, as measured.
+    2. "ENOENT is skipped" is too wide. A refused or missing ns/pid link may be skipped only when a second look shows that the process itself is gone. If it still exists, the answer is Unknown.
+    3. PidNamespaceProbe lives in aida-cli-lib/src/gate/, so aida-core cannot call it. Put the function in aida-cli-lib beside admission_owner, or pass the reader's proof in as a value. Do not copy the probe.
+    4. Intents do not use the proof.
+    5. First commit: the reproduction as a failing test. Supervised, clean review.
+    FLOCK: the 15:46 ruling did not approve it because the cause was unproven; no technical objection was recorded. It stays a possible simpler design, to be compared again when the trigger fires.
+  created_at: 2026-12-11T04:42:00.408580607Z
+  modified_at: 2026-12-11T04:42:00.408580607Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 filed_at:
   code_sha: 4719d5d98be93b0363abf49ad594a651c3a8e9a4
