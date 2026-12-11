@@ -14,12 +14,12 @@ description: |
   - CLI help snapshot unchanged (no new flag).
 
   Size estimate: ~220 lines. Depends on: none. Vendor: codex.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-11T05:42:13.057456616Z
+modified_at: 2026-12-11T05:44:09.363172330Z
 req_type: Task
 tags:
 - decomposed
@@ -129,6 +129,12 @@ comments:
   created_at: 2026-12-11T05:42:13.057447626Z
   modified_at: 2026-12-11T05:42:13.057447626Z
   session_id: 01a2639dead7
+- id: 01a263a1-5d93-7283-8986-a7d6dcb4f572
+  author: aida-publication-done
+  content: Implementer push 96e4a3f1e8b8 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T05:44:09.363171474Z
+  modified_at: 2026-12-11T05:44:09.363171474Z
+  session_id: 01a26362aabc
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
   author: joe
@@ -176,6 +182,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a263a1-5d93-7283-8986-a7cc23efd664
+  author: aida-publication-done
+  timestamp: 2026-12-11T05:44:09.363168924Z
+  session_id: 01a26362aabc
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
