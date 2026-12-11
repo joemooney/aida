@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T07:54:47.667343735Z
+modified_at: 2026-12-11T07:57:37.152397474Z
 req_type: Task
 tags:
 - advisor
@@ -886,6 +886,13 @@ comments:
   created_at: 2026-12-11T07:54:47.667340441Z
   modified_at: 2026-12-11T07:54:47.667340441Z
   session_id: 01a263d0d543
+- id: 01a2641b-8ec3-7992-b26c-0cdeb89912cf
+  author: joe
+  content: 'ADVISOR 2026-12-11 00:57 MST: the one deferred finding on #5739 (a PR under a recusal or decision hold does not show the absorbed fix-first finding) is accepted with no follow-up: the PR is still refused, only the explanation is shorter.'
+  created_at: 2026-12-11T07:57:37.152397474Z
+  modified_at: 2026-12-11T07:57:37.152397474Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
