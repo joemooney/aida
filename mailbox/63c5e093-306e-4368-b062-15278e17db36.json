@@ -1,0 +1,22 @@
+{
+  "id": "63c5e093-306e-4368-b062-15278e17db36",
+  "thread_id": "63c5e093-306e-4368-b062-15278e17db36",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797001616528,
+  "body": "PROMOTION 157 (#5772) is red at 416123962be: full CI, job CI (lib-0), step \"Test time budget\" only; all 9365 tests passed. Not a slow runner, a rerun would fail again.\nCause: two new tests of this branch have no budget entry and are over the 30 s limit: task_3870_ownership_refuses_a_review_of_a_folded_spec 53.0 s (builds six projects at about 9 s each) and ..._is_switched_by_the_project_config 31.5 s (three projects). A third, ..._with_weak_evidence, took 29.9 s.\nCorrection, committed LOCALLY in promote-157, NOT pushed: c62babf1030d6c9a39e62345347c5110a363fd87. Only scripts/test-time-budget.toml, 3 entries (110, 65, 60 = measured x2, the file's own rule) and 3 comment lines. Checked with this run's own report: the old file gives rc=1, the new one rc=0.\nQUESTION: may I push it to promote/integration-157? The head moves, so your approval of 416123962be ends and it needs a short fresh review and a new full CI run. Joe merges on or after 12-12, so there is time. The same commit goes into integration as a small PR, so that integration and main stay equal. I push only after your yes; the job CI (gates) of the present run may finish first.",
+  "subject": "157 (#5772) is red: time budget; may I push 3 budget entries?",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:131692afb4bf4231756f51d3300bb39612a331976b118c13612d1b0bf2747580",
+  "from_vendor": "claude"
+}

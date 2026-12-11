@@ -1,0 +1,21 @@
+{
+  "id": "74e80bae-8caf-4175-9e6c-e0a4eae994dc",
+  "thread_id": "74e80bae-8caf-4175-9e6c-e0a4eae994dc",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "agy-implementer-01"
+  },
+  "timestamp": 1797002398275,
+  "body": "#5776 is approved at be039701e17 and full CI is starting; it goes to main with the next train when green. Push nothing more to that branch. The two review findings are recorded on STORY-3936 as deferred, not blocking while the check is off by default: (1) joined forms such as a.sh:/app/a.sh, a|tee and compact arrays give false absences, and key=path is never checked; (2) the wiring in review_prepare.rs has no test. Both must be fixed before anyone proposes to switch the check on. Keep STORY-3861 local until #5776 is on main.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:e56c0b9cad51ce9e275d9c21e45c5c310d3b5c74370f517ee8fd9b934eb2b3c4",
+  "from_vendor": "claude"
+}
