@@ -20,6 +20,7 @@ created_at: 2026-12-10T22:59:56.169768898Z
 modified_at: 2026-12-11T08:30:20.444923973Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3fe9af67
 - docker
 comments:
 - id: 01a26235-d501-7d32-8810-b5a80ba3ab3e
@@ -70,6 +71,18 @@ comments:
   created_at: 2026-12-11T08:30:20.444917999Z
   modified_at: 2026-12-11T08:30:20.444917999Z
   session_id: 01a26419ee60
+- id: 01a2643a-d340-7140-b6bc-bbad5271dc0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fe9af67
+
+    from-review:PR-5742
+    Reviewed sha: 637a323de99ed1ea25824dfd3090d899d60dd0b6
+
+    tests/test_docker_workspace.py:28 checks the workspace crates and proto/ only. Dockerfile:69-73 and docker/Dockerfile.server:32-35 also hand-list five files that crate sources embed from outside the crates (scripts/config-trust.toml, scripts/repair-generated.py, scripts/upgrade-release-bundle.sh, scripts/codegraph/codegraph, data/token-rates/v1.toml). Removing one of those COPY lines, or adding a new non-test include_str! of a file outside the crates, breaks the image build while the test stays green. Follow-up: have the test resolve non-test include_str!/include_bytes! targets outside the crates and require them in both copy lists.
+  created_at: 2026-12-11T08:31:46.496592253Z
+  modified_at: 2026-12-11T08:31:46.496592253Z
+  session_id: 01a264387bc0
 history:
 - id: 01a26235-e8dd-7771-9631-3caaedfe2e74
   author: joe
