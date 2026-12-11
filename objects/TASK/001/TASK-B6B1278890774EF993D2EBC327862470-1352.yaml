@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T16:03:42.696187441Z
+modified_at: 2026-12-11T16:12:28.657188675Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1148,6 +1148,13 @@ comments:
     Also in this slice: the docs wording of finding 985d1d73 and the rows of finding 2f386ab6. Cap 250, Refs, clean independent review. The switch stays OFF afterwards until I rule on S1b-2 and S1b-3. Send the brief with its hash for signature after PR 5780 is merged.
   created_at: 2026-12-11T16:03:42.696187441Z
   modified_at: 2026-12-11T16:03:42.696187441Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a265e0-9e43-7f40-845b-5d736efdb30e
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-11: brief .aida/tmp/brief-TASK-3870-S1b1e.md, sha256 5d4384d3fe27, signed. lease_owner_gone is the right predicate: active_pid is authoritative there even when the creator is alive. One line to add to the docs limits, no code: for an agent recorded in another PID namespace the 24 hours count from the last write of the lease file, so a later write (for example a worktree entry) makes it ''unknown'' and the list holds again. That limit is accepted for this slice and must be looked at again before the switch is turned on for lanes in containers. Clean independent review.'
+  created_at: 2026-12-11T16:12:28.657188675Z
+  modified_at: 2026-12-11T16:12:28.657188675Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
 history:
