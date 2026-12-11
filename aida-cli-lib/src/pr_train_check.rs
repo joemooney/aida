@@ -1690,7 +1690,9 @@ mod task3964_stacked_tests {
             && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
         let report = || {
             let mut checked = rows.clone();
-            stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
+            // trace:TASK-4030 | ai:claude
+            let load = |r: &Path, tip: &str| load_human_gates_for_base(r, "main", tip);
+            stack_report(clone.path(), "main", &mut checked, load);
             assert!(checked[0].eligible, "{checked:?}");
             checked
         };
