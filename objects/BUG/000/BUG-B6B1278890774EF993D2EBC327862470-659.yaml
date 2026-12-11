@@ -19,12 +19,12 @@ description: |-
   AC5. Test: two launches with a fake vendor write the same file name and each reads its own text back.
 
   Stopgap since 2026-12-10: the lane wrapper on the lane host sets CLAUDE_CODE_TMPDIR per lane.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T06:29:32.828700856Z
+modified_at: 2026-12-11T08:10:38.438068965Z
 req_type: Bug
 tags:
 - area:lanes
@@ -197,6 +197,20 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26427-79c9-7b81-b5c9-dc0b43c001df
+  author: aida-auto-bump
+  timestamp: 2026-12-11T08:10:38.409148113Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26427-79e6-7e11-82dd-f6d44c9dbd3d
+  timestamp: 2026-12-11T08:10:38.438065783Z
+  agent: aida
+  commit_sha: 99e4289a669f4098b085c86196d11f7e2b208327
+  summary: 'APPROVED at 846ff8dab855b2dabd124d592723e192e650bd02 (BUG-2932), reviewed as landed on main 44b2348cabce. AC1: verified by concurrent_launches_keep_their_own_files_and_a_resume_finds_them and folder_is_private_short_distinct_and_reclaimed_when_idle; source: both spawn_agent calls and both resume launches in session/headless.rs set the folder after the env policy, named by SHA-256 of the full session id, mode 0700; the contained wrapper and bwrap keep their own private tmp. AC2: verified by the same concurrent test; names come from the ContainedVendor private_tmp_env row, an empty row (Codex) gets TMPDIR. AC3: verified by the length assertion (<60 bytes with the nested vendor folder and the longest uid). AC4 (as amended by the advisor, 2026-12-10 18:37 MST): verified by the scratch-reclaim assertion; no new deleting code. AC5: verified by the concurrent fake-vendor test. Refusal path: an_unsafe_folder_refuses_the_launch_by_path covers wrong mode on folder and parent and a symlink, for the fresh launch and both resumes, with nothing started. Delta since the earlier reviewed head 18fcb0c31328: besides the merge of main, only the set_current_dir move. It now sits in each #[test] after run_path_isolated_test(), which is what the scanner in aida-testkit/src/test_env.rs requires, checked by reading it; scanner and baselines are unchanged, no production change. CI: fast gates and fast compile are green at this head. The full shards have not run at this head, and the full run at 18fcb0c31328 was red in shard lib-1 only. Job logs could not be read from this sandbox, so no individual test result is claimed. The advisor''s landing condition still stands: ci:full green at this head, including the four bug_044_headless_background_tests and contained_headless_args_use_strict_sandbox_settings. One deferred follow-up, unchanged on main, outside the signed brief and already on the spec as finding-hash 4a0fa3f5: the opt-in CI-fix launch and other launches outside headless.rs do not use the private folder.'
+  review_verdict: approved
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
@@ -208,4 +222,6 @@ filed_at:
   harness_version: 2.1.345 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-11T08:10:38.409141847Z
+  completion_sha: 99e4289a669f4098b085c86196d11f7e2b208327
   reopened_at_sha: 05f8e54c9ecb6039a4a1da359dae4d9ae8cfbfb1
