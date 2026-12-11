@@ -8,6 +8,16 @@ use crate::session::{
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
+/// `prompt` with its leading slash command expanded for a vendor that expands
+/// only a leading one, so a block may be put in front of it.
+// trace:BUG-2918 | ai:claude
+pub(crate) fn expand_invocation(vendor: HeadlessVendor, prompt: String) -> String {
+    match vendor {
+        HeadlessVendor::Codex => crate::session::codex_interactive_prompt(&prompt),
+        _ => prompt,
+    }
+}
+
 // trace:BUG-2679 | ai:codex
 pub(crate) fn host_publishes_implementer(vendor: HeadlessVendor, contained: bool) -> bool {
     vendor == HeadlessVendor::Codex && contained
