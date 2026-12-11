@@ -4,12 +4,12 @@ agreed_id: BUG-2855
 title: Recognize primary checkouts whose Git directory is stored separately
 description: |
   BUG-2845 self-review probed an alternate Git layout in a temporary directory. After `git init --separate-git-dir <metadata> <checkout>`, the checkout has a `.git` file and `git -C <checkout> worktree list --porcelain` returned `<metadata>` as its first worktree path. The admission diagnostic therefore lacks primary-checkout evidence in this layout and falls back to `seat=`. Establish whether AIDA should support this layout and, if supported, identify its primary checkout without running Git against the holder claim's path. Cover the behavior with a temporary repository fixture.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T06:22:54.908705756Z
-modified_at: 2026-12-11T03:56:20.762711321Z
+modified_at: 2026-12-11T05:16:06.117277766Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c46f4a2e
@@ -136,6 +136,20 @@ history:
   session_id: 01a2628c-9591-7451-a277-de1db061fcb2
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26387-ae42-7551-b62c-bd582764710b
+  author: aida-auto-bump
+  timestamp: 2026-12-11T05:16:06.082549733Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26387-ae65-7f13-b397-76de0dbd5056
+  timestamp: 2026-12-11T05:16:06.117272105Z
+  agent: aida
+  commit_sha: e9a30afd5530b32548bb1d604c4c4a7f8cae1aac
+  summary: 'Round 1, full diff (7 files) reviewed at 873a3bd59b87; the head''s tree equals the landed tree c227bfa90267 on main 05f8e54c9ec. No blocking defect. CI pending at review time (none failed); no Cargo or local tests were run, so test evidence below is by reading the tests, not by a run. The three commits have the same patch-ids as the heads approved in PR 5710 (5f71706e798), PR 5711 (ab3d0073521) and PR 5715 (bec6854ac37); I also read the code again here. STORY-3291 PASS. The advisor narrowed the story on 2026-12-10: only `aida review watch status` naming the full log of a review that failed or ended early; that completes it. Narrowed scope: verified by ended_early_lines (aida-cli-lib/src/review_watch_pause.rs) and test story3291_status_names_the_full_log_of_the_newest_early_end. AC1 not-applicable-because dropped by the advisor (the diff does not change the diagnostic). AC2 not-applicable-because dropped by the advisor. AC3 not-applicable-because dropped by the advisor (no channel is added). AC4 not-applicable-because dropped by the advisor. AC5 not-applicable-because dropped by the advisor (no sidecar is added). AC6 not-applicable-because dropped by the advisor (only the path is printed, never log or diagnostic text). AC7 not-applicable-because dropped by the advisor. TASK-4380 PASS. AC1 verified by test_unset_or_empty_settings_change_no_command_or_environment (exact Popen arguments and environment). AC2 verified by test_guard_refusal_kills_the_step_group_and_ends_the_job. AC3 verified by test_invalid_settings_are_refused_by_name_before_any_step and test_refusal_or_hang_before_the_start_runs_no_step. AC4 verified by the invalid-settings test and test_profile_and_temp_parent_win_over_the_defaults. AC5 verified by inspection: ci/gdma/README.md adds 12 lines, covers all three settings, names no site. The three stated limits were accepted by the advisor on the spec. BUG-2855 PASS (no acceptance section; measured against the description and triage). A separate Git directory or malformed pointer is kind unknown, ''never delete it'': verified by bug2855_separate_git_dir_or_malformed_pointer_is_kind_unknown; linked worktrees, absolute and relative, stay seats: verified by the extended bug2845 test. Every production reader of checkout_is_primary selects wording or path disclosure only, so no claim or heal decision changes. Deep pass: log_name gives the same file name at every former site; attempt 0/1/N handled; guard start errors, timeouts and non-zero exits all refuse; only an unreaped child''s group is signalled; no existing assertion is weakened. Title and commit subjects complete all three specs, which is correct. The two deferred follow-ups below are already recorded on their specs from the lane reviews and are still open at this head.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
@@ -143,3 +157,7 @@ filed_at:
   vendor: codex
   session: 01a249f2b891
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T05:16:06.082541925Z
+  completion_sha: e9a30afd5530b32548bb1d604c4c4a7f8cae1aac
