@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:05:11.148870323Z
-modified_at: 2026-12-11T12:45:23.597006203Z
+modified_at: 2026-12-11T12:45:39.083180832Z
 req_type: Bug
 tags:
 - ci
@@ -74,6 +74,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2940-test-budget-keys` at head `f4e1cd1e181a62fe800eee7463f7b4228f1cba2f`.'
   created_at: 2026-12-11T12:44:44.804752328Z
   modified_at: 2026-12-11T12:44:44.804752328Z
+  session_id: 01a265107c02
+- id: 01a26523-418b-7a12-9444-0bbbe241d925
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2940-test-budget-keys` at head `unavailable`.'
+  created_at: 2026-12-11T12:45:39.083176848Z
+  modified_at: 2026-12-11T12:45:39.083176848Z
   session_id: 01a265107c02
 history:
 - id: 01a264c8-238c-7a52-adde-90dc32ef3407
