@@ -14,12 +14,12 @@ description: |
   AC1. Each changed test passes with USER and AIDA_USER set to different values.
   AC2. The two forge fixtures assert that no ssh call went anywhere except the local clone.
   AC3. No non-test code changes.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:11.007059043Z
-modified_at: 2026-12-11T01:18:46.756690543Z
+modified_at: 2026-12-11T02:38:23.333180532Z
 req_type: Bug
 tags:
 - ci
@@ -151,6 +151,20 @@ history:
   timestamp: 2026-12-11T01:13:49.514904660Z
   session_id: 01a2626ce614
   changes: []
+- id: 01a262f7-4a35-7370-9994-6999aacf8c57
+  author: aida-auto-bump
+  timestamp: 2026-12-11T02:38:23.285682448Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a262f7-4a65-73c1-9a0a-ef7bc25b19a8
+  timestamp: 2026-12-11T02:38:23.333175023Z
+  agent: aida
+  commit_sha: 1059e0d28d1381233bbf7a02bf06d746ed3c5b38
+  summary: 'No actionable defects; BUG-2925 completes. Source review only; no Cargo run by the reviewer. Test results below are the implementer''s, quoted from the PR body. CI pending at review time (fast gates and fast compile running at this head). AC1 (changed tests pass with USER and AIDA_USER different): verified by reading the fixtures plus the PR''s reported 24/24 run with both variables set in-process. Both agent_launch tests pin USER=mandate-fixture and AIDA_USER=launch-fixture and record the mandate for operator_principal(), the identity current_status_line reads; the mandate.rs test uses one fixed principal for both start and load_valid. Reported must-fail (a) fails exactly the two launch-mandate tests. AC2 (no ssh call beyond the local clone): verified by the .aida/unexpected-ssh assertions at review_draft.rs:1856 and bug_013_review_record_sha_tests.rs:686. The stub never contacts a host, accepts only the fixture repository''s upload-pack, writes its marker to an absolute path, and GIT_SSH_COMMAND/GIT_SSH are unset so it cannot be bypassed. Reported must-fail (b) trips both assertions. AC3 (no non-test code): verified by manual inspection; all hunks are inside task_1806_launch_mandate_tests, task_3816_tests, standalone_review_verdict_parent_tests (all cfg(test)) and a file under src/tests. BUG-2925 bug protocol, the PR touches at least one test file: met. Deep pass: the 200 ms lock-wait override is thread-local, wraps only the refused call and is restored before unwrap_err, so a failed assertion cannot leak it. No existing assertion was removed or weakened and no test was ignored. Refusal paths (hold lock, foreign grant, stale head) keep their assertions. Known residual, not a finding here: launch_context_limits_interactive_native_guidance_to_implementers holds no env guard and can race a neighbouring test in a shared-process run. It predates this PR and is filed as TASK-4383; its proposed guard also covers the USER pins added here, and CI''s nextest run uses one process per test. Stale base: the head is 7 commits behind main; the pinned landed-tree diff was reviewed and no conclusion depends on the moved base. The completing (BUG-2925) trailer is correct.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
@@ -161,3 +175,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T02:38:23.285675222Z
+  completion_sha: 1059e0d28d1381233bbf7a02bf06d746ed3c5b38
