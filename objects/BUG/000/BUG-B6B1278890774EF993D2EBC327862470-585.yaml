@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-11T13:49:16.760005481Z
+modified_at: 2026-12-11T13:51:26.672011479Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -529,6 +529,12 @@ comments:
   created_at: 2026-12-11T13:49:16.760001511Z
   modified_at: 2026-12-11T13:49:16.760001511Z
   session_id: 01a2655affb7
+- id: 01a2655f-7dd0-7b12-9323-37c922e87cef
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2828-s1-lane-end-cleanup` at head `f362b40fbf4f56f3b74d4ef9faa3a567ff1caba0`.'
+  created_at: 2026-12-11T13:51:26.672008434Z
+  modified_at: 2026-12-11T13:51:26.672008434Z
+  session_id: 01a2651988aa
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
