@@ -232,6 +232,12 @@ comments:
   created_at: 2026-12-11T04:20:44.974611995Z
   modified_at: 2026-12-11T04:20:44.974611995Z
   session_id: 01a263516b00
+- id: 01a26355-52de-7b03-af94-e97a40969734
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-11T04:21:05.886689819Z
+  modified_at: 2026-12-11T04:21:05.886689819Z
+  session_id: 01a263516b00
 - id: 01a26355-8657-74d2-a826-4a345d74e608
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2921-s2-name-the-file` at head `f976bc7b4e73af88eb54e31dda1fdc0ec6a82d52`.'
@@ -283,6 +289,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26355-52de-7b03-af94-e961d4f29a26
+  author: aida-orchestrator
+  timestamp: 2026-12-11T04:21:05.886687646Z
+  session_id: 01a263516b00
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 - id: 01a26355-fdf1-7041-b676-fc0b0a446958
   author: dirtlab
   timestamp: 2026-12-11T04:21:49.681091898Z
