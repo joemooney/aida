@@ -1,0 +1,29 @@
+id: 01a264c7-46ec-78f0-9035-d4e5b9a0ddf0
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-667
+agreed_id: BUG-2940
+title: Test time budget names moved tests by their old crate, so their limits do not apply
+description: |
+  scripts/test-time-budget.toml still names tests by the crate they were in before they moved. Seen 2026-12-11 in train 5754, job "CI (rest)": `aida-ci-guards story_2539_vendor_literal_ratchet_tests::story_2539_vendor_literal_ratchet` took 31.5s and failed against the default of 30s, although the file allows 60s for it, under "aida-cli-lib story_2539_vendor_literal_ratchet_tests::..." (line 76). Normally the untouched_factor of 3 hides this. It shows when the parent commit cannot be fetched or when a change touches that test's file.
+
+  AC1. Every entry in the file names a test that exists under that crate or test target. Moved tests get their new key with the same limit; entries for deleted tests are removed.
+  AC2. A check that CI already runs fails when an entry names no existing test, and prints the entry.
+  No limit is raised.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T11:05:11.148870323Z
+modified_at: 2026-12-11T11:05:11.148870323Z
+req_type: Bug
+tags:
+- ci
+- track:integration
+filed_at:
+  code_sha: aebea4b09057433be912db15720839847dd306b4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5d5c03353f4
+  vendor: claude
+  session: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
