@@ -1,0 +1,32 @@
+id: 01a2654e-fb69-7170-ad67-bc74b020be97
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-310
+title: 'Review PR-5767: [AI:claude] feat(deputy): deputy runs print timestamped claimed, started, finished and idle lines, with --quiet and --verbose (STORY-2853)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26526`) for branch `story-2853-deputy-progress`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5767>
+  - Branch: `story-2853-deputy-progress` → `main`
+
+  ## Covers
+
+  - STORY-2853
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5767` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T13:33:24.713549414Z
+modified_at: 2026-12-11T13:33:24.713549414Z
+req_type: Story
+filed_at:
+  code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 52bfc3da504
+  session: 01a26526aa2a
