@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T17:12:06.095148109Z
+modified_at: 2026-12-11T17:18:30.130054461Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:114cf674
@@ -141,6 +141,23 @@ comments:
   created_at: 2026-12-11T17:11:53.389473651Z
   modified_at: 2026-12-11T17:11:53.389473651Z
   session_id: 01a26613e503
+- id: 01a2661d-0fe4-7373-accd-bb4b39ed87da
+  author: joe
+  content: |-
+    ADVISOR RULING, 2026-12-11 10:20 MST, round 2 of #5791 (STORY-3861), on top of 548b7668b14. One new commit on the same branch.
+    BLOCKS: regenerate the CLI help snapshot (AIDA_UPDATE_SNAPSHOTS=1 cargo test --profile agent -p aida-cli-lib help_surface_matches_golden_snapshot). The diff must hold only --profile. Run the same test again without the variable. This is also the cause of the red fast compile job, unless the job log names something else.
+    DO IN THE SAME COMMIT, because each is small:
+    1. Tests: a review_profile committed at the base is selected when --profile is absent (deleting `.or(rules.review_profile...)` must make it fail), and one Challenger row each for "profile effort applied" and "challenger_effort overrides it".
+    2. Validate both sources: an unknown review_profile in the trusted base is refused even when --profile is given, and an empty --profile is refused.
+    3. run_provenance.profile.effort: name or document it as the profile's default, not the effort used.
+    4. docs/review-process.md, "Reasoning effort": name the three profiles, where they stand in the order, and that an explicit default_effort beats --profile. Correct the two doc comments with the old order.
+    5. PR text: say that the table gives bytes, not tokens, and that "balanced" equals high only where the default is high.
+    NOT NEEDED: the cosmetic point about the two wrappers, unless it makes the diff smaller.
+    SIZE: generated snapshot lines do not count. Up to 70 more hand-written lines (366 in all). No benchmark runs.
+  created_at: 2026-12-11T17:18:30.130054461Z
+  modified_at: 2026-12-11T17:18:30.130054461Z
+  session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
   author: joe
