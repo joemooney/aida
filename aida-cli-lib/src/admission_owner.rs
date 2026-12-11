@@ -188,14 +188,35 @@ fn receipts(dir: &Path) -> Result<Vec<Receipt>> {
     }
     Ok(rows)
 }
+/// Ends a refusal naming a holder this process cannot see. trace:TASK-4295 | ai:claude
+const UNSEEN_HINT: &str = ". The holder may already have ended. Run the command from a normal shell on this machine, outside any sandbox; an ended holder is then removed automatically.";
+const UNSEEN: &str = "this process runs in a sandbox or container and cannot see it";
+
+/// Why a holder cannot be checked from here, in words. Wording only: an
+/// unchecked holder still holds. trace:TASK-4295 | ai:claude
+fn unchecked(identity: &ProcIdentity) -> Option<&'static str> {
+    use aida_core::proc_identity::UnknownReason::*;
+    match aida_core::proc_identity::observe(identity, true) {
+        Verdict::Alive | Verdict::Dead(_) => None,
+        Verdict::ForeignUnknown(NamespaceMismatch | IncompleteProcfs) => Some(UNSEEN),
+        Verdict::ForeignUnknown(OtherNode) => Some("it was recorded on another machine"),
+        Verdict::ForeignUnknown(_) => Some("its process record cannot be read"),
+    }
+}
 fn busy(rows: &[Receipt]) -> anyhow::Error {
+    let mut hint = "";
     AdmissionBusy(if rows.is_empty() {
         "holder PID/start identity/purpose unknown".into()
     } else {
         rows.iter()
             .map(|r| {
+                let why = unchecked(&r.identity);
+                if why == Some(UNSEEN) {
+                    hint = UNSEEN_HINT;
+                }
+                let why = why.map_or(String::new(), |why| format!(" (not checked: {why})"));
                 format!(
-                    "PID {}, start {}:{} (pidns {}), purpose {}",
+                    "PID {}, start {}:{} (pidns {}), purpose {}{why}",
                     r.identity.pid,
                     r.identity.boot_id,
                     r.identity.starttime,
@@ -205,6 +226,7 @@ fn busy(rows: &[Receipt]) -> anyhow::Error {
             })
             .collect::<Vec<_>>()
             .join("; ")
+            + hint
     })
     .into()
 }
@@ -1133,9 +1155,10 @@ fn gave_up(error: anyhow::Error, deadline: Deadline) -> anyhow::Error {
     if deadline.bound.is_zero() {
         return error;
     }
+    // The hint stays the end of the message. trace:TASK-4295 | ai:claude
+    let (holders, hint) = busy.0.split_at(busy.0.trim_end_matches(UNSEEN_HINT).len());
     AdmissionBusy(format!(
-        "{}; gave up after waiting {}s (bound {}s, `[admission] wait_secs`)",
-        busy.0,
+        "{holders}; gave up after waiting {}s (bound {}s, `[admission] wait_secs`){hint}",
         deadline.started.elapsed().as_secs(),
         deadline.bound.as_secs()
     ))
@@ -2725,5 +2748,36 @@ mod tests {
             "the parent's exit releases it"
         );
         assert_eq!(yield_reason(root, "legacy auto-train"), None);
+    }
+
+    /// Only an uncheckable holder says so; it still refuses. trace:TASK-4295 | ai:claude
+    #[test]
+    fn task4295_refusal_says_when_a_holder_cannot_be_checked() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let refusal = || cooperative_train(root, false).err().unwrap();
+        let id = ProcIdentity::capture(std::process::id()).unwrap();
+        let start = format!("PID {}, start {}:{}", id.pid, id.boot_id, id.starttime);
+        let row = |ns: u64| format!("{start} (pidns {ns}), purpose legacy auto-train");
+        let (live, mut foreign) = (row(id.pidns_inode), id.clone());
+        let live_receipt = write_test_receipt(root, id, "legacy auto-train");
+        assert_eq!(refusal().to_string(), format!("admission busy: {live}"));
+        foreign.pidns_inode += 1;
+        let unseen = format!("{} (not checked: {UNSEEN})", row(foreign.pidns_inode));
+        let receipt = write_test_receipt(root, foreign, "legacy auto-train");
+        let both = refusal().to_string();
+        assert!(both.contains(&unseen) && both.contains(&live), "{both}");
+        assert_eq!(both.matches("(not checked: ").count(), 1, "{both}");
+        assert_eq!(both.matches(UNSEEN_HINT).count(), 1, "{both}");
+        std::fs::remove_file(live_receipt).unwrap();
+        let error = refusal();
+        let expected = format!("admission busy: {unseen}{UNSEEN_HINT}");
+        assert_eq!(error.to_string(), expected);
+        assert!(receipt.exists(), "the receipt stays");
+        let waited = gave_up(error, Deadline::start(Duration::from_secs(1))).to_string();
+        assert!(
+            waited.ends_with(&format!("wait_secs`){UNSEEN_HINT}")),
+            "{waited}"
+        );
     }
 }
