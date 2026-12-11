@@ -20,12 +20,12 @@ description: |
   - Every head-mutation path goes through the boundary (a ratchet test enumerates them).
   - A regression where updating PR A whose branch also backs protected PR B is refused.
   - A raw `git push` to a protected PR's head is detected within one reconcile interval, invalidates its approval durably and posts exactly one notice.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-11T01:39:34.434768268Z
+modified_at: 2026-12-11T16:11:47.772083532Z
 req_type: Story
 tags:
 - architecture
@@ -294,6 +294,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a265df-fcbc-7cb2-b3ad-3b19ff3f9abc
+  author: aida-session-start
+  timestamp: 2026-12-11T16:11:47.772080080Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
