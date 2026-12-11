@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-11T17:13:30.058839190Z
+modified_at: 2026-12-11T18:10:23.620616292Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -168,6 +168,29 @@ comments:
   modified_at: 2026-12-11T01:39:41.900349850Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2664c-9104-78d0-beb3-bc9228f2ab49
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 414bb1b92794b5e233b61fcd4f0ff4b6aac2af6d
+
+    Scope: S3a only (tag trigger when a PR opens). Rework rounds (AC2) stay for S3b.
+
+    AC1: [evidence: behavioral-test] `pre_pr_review_spec_tags_trigger_and_report_what_was_not_checked` in aida-cli-lib/src/review_pre_pr.rs covers brief cases a to f, plus a Refs-only commit, a lower-case ID and a spec that is not in the store. Both required mutations turned it red (d, then c); the file was restored exactly.
+    Docs: [evidence: documentation-inspection] docs/cli/06-roles-sessions.md, "Advisory review before opening a PR".
+
+    Probes:
+    - Cross-reference: IDs come from the same function as the review bundle (`linked_spec_ids`). The trigger matches with `matches_id_ignore_case`, which also ignores leading zeros; the bundle lookup does not, so an ID written with extra zeros can trigger the review while its criteria are missing from the bundle.
+    - Format: a multi-line YAML error is flattened to one line.
+    - Multiplicity: no named spec gives no trigger; with several, the first tagged spec is named and every missing one is listed.
+    - Fail-open: a missing, partial or unparsable store prints "not checked". `open_existing` never creates a store. An object that does not parse counts as "not in the store".
+    - Authority: none. The review stays advisory and nothing under gate/ is touched.
+
+    Residual risk: with tags configured and no path match, every PR opening loads the whole store once.
+  created_at: 2026-12-11T18:10:23.620616292Z
+  modified_at: 2026-12-11T18:10:23.620616292Z
+  session_id: 01a26618437d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
