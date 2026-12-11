@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-776
 agreed_id: STORY-2853
 title: 'aida deputy shell run shows timestamped progress: job claimed, script started, finished with rc, idle heartbeat; --quiet to suppress'
 description: 'Operator report 2026-11-15 21:48 MST: the ''aida deputy shell run'' terminals show very little, so the operator can''t tell whether a deputy is idle, running a job, or stuck. Acceptance: by default the runner prints one timestamped line per event: started (name, allowed seats, policy), job claimed (id, submitting seat/handle, script first line), finished (rc, duration, transcript path), refused (reason), plus an idle heartbeat every 10 minutes (''idle since HH:MM, N jobs today''). --quiet keeps only refusals and errors; --verbose adds the script''s live output. Times are local, HH:MM:SS. Same behaviour for ''aida deputy run'' (the command deputy).'
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-12-11T13:27:21.164504815Z
+modified_at: 2026-12-11T13:27:44.874767645Z
 req_type: Story
 tags:
 - area:deputy
@@ -315,6 +315,12 @@ comments:
   created_at: 2026-12-11T13:27:21.164500750Z
   modified_at: 2026-12-11T13:27:21.164500750Z
   session_id: 01a265469099
+- id: 01a26549-cd0e-7402-8147-180d4b13f370
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-11T13:27:45.166188648Z
+  modified_at: 2026-12-11T13:27:45.166188648Z
+  session_id: 01a265469099
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
@@ -424,6 +430,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26549-cd0e-7402-8147-17ffee561ef2
+  author: aida-orchestrator
+  timestamp: 2026-12-11T13:27:45.166182548Z
+  session_id: 01a265469099
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 5d58626acc0e98c27039a492db3a3c3f15b5a2ad
@@ -433,3 +447,11 @@ filed_at:
   aida_build_sha: 5d58626acc0
   vendor: claude
   session: 01a1e1eb-147e-7ea0-b2f9-9e89606a9a89
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Round 1, head 9755a2605827, compared with main c11b9f9d518e. CHANGES REQUESTED for one p1 regression; four further findings are non-blocking (p3/style). Acceptance: started line (name, seats, policy), claimed (id, submitter, first line), finished (rc, duration, transcript), refused (reason), --quiet, --verbose and local HH:MM:SS: verified by story_2853_script_runner_progress_modes and story_2853_command_runner_progress_modes plus source; idle heartbeat every 10 minutes: verified by story_2853_idle_heartbeat_resets_after_work_and_at_local_midnight (simulated clock), with the re-exec count reset noted as p3; `aida deputy run`: verified, same start() path and the aida() shell function already routes `deputy *`. Authority comparison asked for by the advisor signoff: the human-terminal and wrapper refusal, grant check, runner grant, refresh and mandate stop, seat allow-list, socket peer attestation, claim-time attribution, single-runner and loop locks, TTY-policy claim, setsid and TIOCSCTTY are all present and unchanged. The TTY relay and raw mode are NOT unchanged: they moved from always to --verbose only, which causes the p1 finding. Hiding live output by default is required by the spec and is not objected to. No existing test was removed or ignored; one pty test now selects --verbose. Stale base: the overlap is only the generated help snapshot, and no finding depends on it. CI fast gates and fast compile were still pending at review time; no Cargo was run in this review. PR title and the single commit subject carry (STORY-2853).'
+  recovery_hint: address the review findings, move STORY-2853 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-11T13:27:44.874767645Z
