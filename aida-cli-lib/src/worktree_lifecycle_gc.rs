@@ -791,7 +791,7 @@ pub(crate) fn check_overlay_mounts(proc_root: &Path, path: &Path) -> Result<()> 
         if key.as_ref().is_ok_and(|key| inspected.contains(key)) {
             continue;
         }
-        let info = process.join("mountinfo");
+        let info = test_proc::mountinfo_of(&process);
         // Opening mountinfo returns EINVAL if the task has no mount
         // namespace (for example an exiting task or a kernel thread).
         let mut file = match std::fs::File::open(&info) {
@@ -835,6 +835,17 @@ pub(crate) mod test_proc {
             return view;
         }
         PathBuf::from("/proc")
+    }
+
+    /// The mountinfo of `process`; a test view may supply it as
+    /// `<pid>.mountinfo` beside the link to a real process.
+    // trace:TASK-3793 | ai:claude
+    pub(super) fn mountinfo_of(process: &std::path::Path) -> PathBuf {
+        #[cfg(test)]
+        if let Some(supplied) = Some(process.with_extension("mountinfo")).filter(|p| p.exists()) {
+            return supplied;
+        }
+        process.join("mountinfo")
     }
 
     /// A test's proc view, in force until dropped. The cache-removal scan
@@ -893,9 +904,15 @@ pub(crate) mod test_proc {
 
 // trace:TASK-3793 | ai:claude
 #[cfg(target_os = "linux")]
-#[allow(dead_code)] // S1b wires it into the holder-skip path.
 #[path = "worktree_lifecycle_gc_layers.rs"]
 mod layers;
+#[cfg(not(target_os = "linux"))]
+mod layers {
+    use std::path::Path;
+    pub(super) fn prove_disjoint(_: &Path, _: &Path, _: &[(u32, String)]) -> anyhow::Result<()> {
+        anyhow::bail!("no layer proof on this system")
+    }
+}
 
 /// One decoded `/proc/<pid>/mountinfo` line.
 #[derive(PartialEq)] // trace:TASK-3793 | ai:claude
@@ -1081,15 +1098,29 @@ fn target_verdict(
         // trace:TASK-3793 | ai:claude
         use aida_core::worktree_holders::{check_cache_removal_in, uninspectable_reason};
         let skipped = check_cache_removal_in(&proc_root, path, std::process::id())?;
-        anyhow::ensure!(skipped.is_empty(), uninspectable_reason(&skipped));
         check_overlay_mounts(&proc_root, path)?;
+        // A skipped process may have the overlay mounted under another name:
+        // only a proof that no mounted layer overlaps it frees it.
+        let mut note = String::new();
+        if !skipped.is_empty() {
+            let reason = uninspectable_reason(&skipped);
+            let holders = reason.strip_suffix("; retained").unwrap_or(&reason);
+            layers::prove_disjoint(&proc_root, path, &skipped).map_err(|why| {
+                anyhow::anyhow!("{holders}; layer overlap unproven: {why:#}; retained")
+            })?;
+            let named = holders.trim_start_matches("holder uninspectable: ");
+            note = format!("; uninspectable {named}, no mounted layer overlaps");
+        }
         return match lease_path {
             Some(lease_path) if !absent(&lease_path)? => Ok(None),
-            Some(_) => Ok(Some((true, "build output of an ended session".into()))),
+            Some(_) => Ok(Some((
+                true,
+                format!("build output of an ended session{note}"),
+            ))),
             None => Ok(Some((
                 true,
                 format!(
-                    "build output with no recognizable owning session, unchanged for {} hours",
+                    "build output with no recognizable owning session, unchanged for {} hours{note}",
                     grace.as_secs() / 3600
                 ),
             ))),
@@ -2679,16 +2710,136 @@ mod tests {
         assert_eq!(listed.unwrap(), own.into());
     }
 
+    /// The verdicts on an ended overlay behind the real uninspectable `holder`.
+    // trace:TASK-3793 | ai:claude
+    #[cfg(target_os = "linux")]
+    fn check_layer_proof(main: &Path, holder: u32) {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let main = main.canonicalize().unwrap();
+        let t = main.parent().unwrap().to_path_buf();
+        let cand = main.join("target/lane-overlay/ended");
+        for dir in [cand.join("lower/a:b"), t.join("base"), t.join("data")] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        symlink(cand.join("lower"), t.join("live")).unwrap();
+        symlink("nowhere", t.join("dang")).unwrap();
+        // The view: we and the real holder (links refused, mountinfo supplied),
+        // and pid 77, a readable process of ours whose root is `/`.
+        let _view = test_proc::mountinfo("");
+        let (proc, me) = (test_proc::root(), std::process::id());
+        for pid in [me, 77] {
+            std::fs::create_dir(proc.join(pid.to_string())).unwrap();
+        }
+        symlink("/", proc.join("77/root")).unwrap();
+        let (real, held) = (format!("/proc/{holder}"), format!("{holder}.mountinfo"));
+        symlink(real, proc.join(holder.to_string())).unwrap();
+        let host = layers::fixture_rows(&cand);
+        let set = |ours: &str, holders: &str, other: &str| {
+            for (file, rows) in [
+                ("self/mountinfo", ours),
+                (&*format!("{me}/mountinfo"), ours),
+                (&held, holders),
+                ("77/mountinfo", other),
+            ] {
+                std::fs::write(proc.join(file), format!("{host}{rows}")).unwrap();
+            }
+        };
+        let overlay = |opts: &str| format!("900001 1 0:999 / /m rw - overlay none rw,{opts}\n");
+        let owners = target_owners(&main).unwrap();
+        let verdict = || match target_verdict(LANE_OVERLAY, &cand, &owners, UNKNOWN_OWNER_GRACE) {
+            Ok(verdict) => verdict.expect("the owner is gone"),
+            Err(why) => (false, format!("{why:#}")),
+        };
+        let who = format!(r"pid {holder} (forged\x0apid 1)");
+        let free = format!(
+            "build output of an ended session; uninspectable {who}, no mounted layer overlaps"
+        );
+        let unproven = format!("holder uninspectable: {who}; layer overlap unproven: ");
+        let (c, t, up) = (cand.display(), t.display(), main.join("target"));
+        let apart = overlay(&format!("lowerdir={t}/base::{t}/data"));
+        let tmpfs = "900002 1 0:998 / /n rw - tmpfs none rw\n";
+        let (up, lanes) = (up.display(), up.join("lane-overlay/"));
+        let mut wrong = Vec::new();
+        let mut check = |name: &str, want: bool| {
+            let (eligible, why) = verdict();
+            let named = why == free || (!want && why.starts_with(&unproven));
+            if eligible != want || !named {
+                wrong.push(format!("{name}: eligible={eligible}: {why}"));
+            }
+        };
+        for (name, opts) in [
+            ("(a) symlink", format!("lowerdir={t}/live")),
+            (
+                "(b) //",
+                format!("lowerdir={}/ended/lower", lanes.display()),
+            ),
+            ("(c) escaped colon", format!("lowerdir={c}/lower/a\\134:b")),
+            ("(d) lowerdir+", format!("lowerdir+={c}/lower")),
+            ("(e) datadir+", format!("datadir+={c}/lower")),
+            ("(f) dangling", format!("lowerdir={t}/dang")),
+            ("(g) candidate inside", format!("lowerdir={up}")),
+        ] {
+            let row = overlay(&opts);
+            set(&row, &row, &row);
+            check(name, false);
+            set("", "", &row);
+            check(&format!("{name}, foreign set"), false);
+        }
+        set("", &apart, "");
+        check("(h) foreign overlay, root refused", false);
+        set("", "", &apart.replace("900001", "x"));
+        check("overlay row without a mount ID", false);
+        set("", "", "");
+        check("no overlay", true);
+        set(&apart, &apart, &apart);
+        check("unrelated layers", true);
+        set("", "", &apart);
+        check("unrelated layers in a foreign set", true);
+        set("", tmpfs, "");
+        check("foreign set without overlay, root refused", true);
+        set("", "", "");
+        let moved = host.replace(" rw\n", " ro\n");
+        let own = proc.join("self/mountinfo");
+        layers::BEFORE_REREAD.set(Some(Box::new(move || std::fs::write(own, moved).unwrap())));
+        check("RECYCLE: used rows changed before the re-read", false);
+        assert!(wrong.is_empty(), "WRONG ROWS: {wrong:#?}");
+        set("", "", "");
+        let info = proc.join("77/mountinfo");
+        std::fs::set_permissions(&info, std::fs::Permissions::from_mode(0)).unwrap();
+        let (eligible, why) = verdict();
+        assert!(
+            !eligible && why.contains("opening") && why.contains("77/mountinfo"),
+            "(i) {why}"
+        );
+        std::fs::set_permissions(&info, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+        // Eligible at the scan, then a layer inside it is mounted: kept.
+        let scan = || {
+            let (rows, _) = orphan_targets(&main, None, TARGET_GRACE);
+            rows.into_iter().find(|row| row.path == cand).unwrap()
+        };
+        let row = scan();
+        assert!(row.eligible, "{}", row.reason);
+        set("", "", &overlay(&format!("lowerdir={t}/live")));
+        let kept = remove_target(&main, &row).map_err(|why| format!("{why:#}"));
+        assert!(
+            cand.is_dir() && kept.as_ref().is_err_and(|why| why.starts_with(&unproven)),
+            "APPEARED: {kept:?}"
+        );
+        set("", "", "");
+        assert!(remove_target(&main, &scan()).unwrap());
+        assert!(super::absent(&cand).unwrap(), "eligible control was kept");
+    }
+
     // trace:TASK-3793 | ai:claude
     #[cfg(target_os = "linux")]
     #[test]
-    fn task_3793_uninspectable_process_is_named_and_keeps_the_overlay() {
+    fn task_3793_uninspectable_process_is_named_and_judged_by_the_layer_proof() {
         use aida_core::worktree_holders as holders;
         let _env = crate::test_env::EnvVarGuard::set(holders::TRUST_PID_NAMESPACE_ENV, "1");
         let (_tmp, main) = fixture();
         let overlay = main.join("target/lane-overlay/ended");
         std::fs::create_dir_all(&overlay).unwrap();
-        let owners = target_owners(&main).unwrap();
         // SAFETY: until it is killed, the child makes only raw system calls.
         let child = unsafe { libc::fork() };
         if child == 0 {
@@ -2715,7 +2866,9 @@ mod tests {
         let skipped = holders::check_cache_removal_in(&root, &overlay, me);
         let wrapper = holders::check_cache_unheld_in(&root, &overlay, me);
         let public = holders::check_cache_removal(&overlay);
-        let verdict = target_verdict(LANE_OVERLAY, &overlay, &owners, UNKNOWN_OWNER_GRACE);
+        if cwd == Err(Some(libc::EACCES)) {
+            check_layer_proof(&main, pid); // a panic here also ends the child
+        }
         // SAFETY: our own unreaped child.
         unsafe { (libc::kill(child, 9), libc::waitpid(child, &mut 0, 0)) };
         if cwd != Err(Some(libc::EACCES)) {
@@ -2728,8 +2881,6 @@ mod tests {
         let wrapper = wrapper.expect_err("WRAPPER: cache freed on a skip");
         assert_eq!(wrapper.unverified.as_ref(), Some(&reason));
         assert!(public.is_err(), "WRAPPER: public check freed on a skip");
-        let kept = verdict.expect_err("VERDICT: overlay eligible on a skip");
-        assert_eq!(kept.to_string(), reason, "VERDICT");
         println!("RAN non-dumpable holder: {reason}");
     }
 
