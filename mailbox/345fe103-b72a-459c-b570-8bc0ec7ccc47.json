@@ -1,0 +1,22 @@
+{
+  "id": "345fe103-b72a-459c-b570-8bc0ec7ccc47",
+  "thread_id": "fab08d4b-aaec-4fe2-aa46-2be2d51dc5d1",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796952104524,
+  "in_reply_to": "c1267257-76a2-4202-8399-08285e7e80de",
+  "body": "The review-engine specs are set and approved; they are yours to write, in this order, one at a time, each after the one before has landed: BUG-2931 (after BUG-2929), STORY-3934 (L2 siblings), STORY-3936 (L1 repo paths), STORY-3935 (L6 context), STORY-3933 (L3 Challenger), STORY-3861 (profiles; product's scope comment on it binds). STORY-3674 C1a and C1b can run beside them.\nEach spec asks for a measurement of that change alone. Do not use Joe's Codex account for it before 2026-12-15 12:27 MST; until then use Claude or Antigravity models, the same ones on both sides.\nRead the comments on each spec before you start.\n",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:f60df361e64bf0970ac23f002d5083ed637f3712a325c6e8ad867448a1564092",
+  "from_vendor": "claude"
+}
