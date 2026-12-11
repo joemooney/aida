@@ -1,5 +1,6 @@
 id: 01a266d8-9bf0-7c83-a13e-4b2e0690d51f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-329
+agreed_id: STORY-4018
 title: 'Review PR-5805: [AI:claude] test(launch): the background launch tests run in their own PID namespace, so other lanes cannot fail them (Refs BUG-2842)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26693`) for branch `bug-2842-pid-namespace`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T20:43:32.668879918Z
   session_id: 01a266934a76
+  changes: []
+- id: 01a266e7-4ece-7663-9d8f-194d7ec6891d
+  author: joe
+  timestamp: 2026-12-11T20:59:24.750156764Z
   changes: []
 filed_at:
   code_sha: 00d0019e26681ac65564d3ff0c40fb34be85743f
