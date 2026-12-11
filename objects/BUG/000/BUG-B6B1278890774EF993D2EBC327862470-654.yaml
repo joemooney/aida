@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:29.157770009Z
-modified_at: 2026-12-11T00:39:15.325283909Z
+modified_at: 2026-12-11T00:39:41.523830027Z
 req_type: Bug
 tags:
 - ci
@@ -52,6 +52,12 @@ comments:
   content: Implementer push 9fcdaf8aaafc declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T00:39:15.325283323Z
   modified_at: 2026-12-11T00:39:15.325283323Z
+  session_id: 01a26278b915
+- id: 01a2628a-9ed3-7bf2-93c1-920a258c68ba
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2927-ci-test-isolation` at head `9fcdaf8aaafc26d8e88efab839f8906be7a1e5c9`.'
+  created_at: 2026-12-11T00:39:41.523825033Z
+  modified_at: 2026-12-11T00:39:41.523825033Z
   session_id: 01a26278b915
 history:
 - id: 01a2622c-b95a-7350-8720-955ac996889f
