@@ -13,12 +13,12 @@ description: |
   AC1. A policy test covers: allowed path and flags; /tmp, /dev/shm and a path that only starts with the same letters refused; each missing flag refused; noexec refused; one block over 2 GiB refused; size zero (unlimited) refused.
   AC2. The path check uses the resolved path, so a link at /var/tmp that leads elsewhere is refused.
   AC3. Nothing outside the test kit changes, apart from the ratchet-set entry for the new test.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:49:36.530041308Z
-modified_at: 2026-12-11T02:19:00.209090005Z
+modified_at: 2026-12-11T05:16:37.647267947Z
 req_type: Task
 tags:
 - ci
@@ -147,6 +147,20 @@ history:
   timestamp: 2026-12-11T02:02:15.647203726Z
   session_id: 01a262b864b6
   changes: []
+- id: 01a26388-2973-70d2-a78e-682e8744e73a
+  author: aida-auto-bump
+  timestamp: 2026-12-11T05:16:37.619645111Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26388-298f-7a63-84ce-eb54b1c2d2df
+  timestamp: 2026-12-11T05:16:37.647263419Z
+  agent: aida
+  commit_sha: 7eec2301c44c92e2807ba7022004d4f30b702b07
+  summary: 'APPROVED at 880329cbcaeb5b2c32613e9b14ef3496ab5b7018 (round 1, landed on main 3436f1aa97). TASK-HOME-2174: AC1: verified by bounded_private_tmpfs_requires_the_known_path_size_and_safety_flags (bwrap_scratch_tests.rs:7): allowed /var/tmp and /var/tmp/fixture at exactly 2 GiB; refused /tmp, /dev/shm, /var/tmp-other, each missing flag, noexec, one block over 2 GiB, zero and overflow-scale sizes. AC2: verified by source inspection plus the policy half of the same test. The parent is canonicalized (test_env.rs:147); on the legacy fallback a missing parent stays unresolved, but the measured ancestor is canonicalized (:182) and must also be at or under /var/tmp (:224). No test uses a real link; recorded as a deferred follow-up. AC3: verified by the diff: only aida-testkit/src/test_env.rs, its test module and the scripts/ratchet-set.json entry change. Advisor''s check: the new case applies only at or under /var/tmp; Path::starts_with compares whole components, so /var/tmp-other is refused. Adversarial pass: statfs, statvfs and resolve errors all refuse; an absent /var/tmp measures an ancestor above it and is refused; the /tmp, /dev/shm and Cargo-target refusals keep their order and text; no existing test was changed. CI at this head: fast gates, fast compile (including the Ratchet set step, which runs the new test and is the evidence for the task_3838 tests the author could not run locally) and Build passed. The full matrix was skipped on the fast tier. Job logs were not readable from this sandbox, so this rests on step conclusions and the manifest. No Cargo was run locally. The head is 3 commits behind main; none of them touches the changed files, so no finding depends on newer base code. One deferred test-gap follow-up; no finding in a blocking class.'
+  review_verdict: approved
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
@@ -156,3 +170,7 @@ filed_at:
   vendor: claude
   session: 01a26222-f8a4-7422-8b64-4479ce41a2ea
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T05:16:37.619638732Z
+  completion_sha: 7eec2301c44c92e2807ba7022004d4f30b702b07
