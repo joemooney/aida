@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y protobuf-compiler && rm -rf /var/lib/ap
 # Copy workspace files (5 active crates after the 2026-05-02 desktop/web
 # extraction — see /docs/archive/ for what was removed).
 COPY Cargo.toml Cargo.lock ./
+# trace:TASK-HOME-2175 | ai:claude
+COPY .cargo/config.toml .cargo/config.toml
 COPY aida-core ./aida-core
 COPY aida-cli ./aida-cli
 COPY aida-crate ./aida-crate

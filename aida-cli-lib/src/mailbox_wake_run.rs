@@ -612,7 +612,7 @@ impl ThreadState {
     }
 
     /// Wait for `thread.lock`, unless it is busy and one of the `watcher`'s own
-    /// locks: those are held for its lifetime, so the wait would not end.
+    /// locks: those are held for its lifetime, so the wait ends after [`LOCK_GRACE`].
     // trace:TASK-4346 | ai:claude
     fn open_beside(
         root: &Path,
@@ -627,8 +627,11 @@ impl ThreadState {
         if lock.try_lock_exclusive().is_err() {
             let own = lock.metadata()?;
             for (name, held) in ["watch.lock", "serve.lock"].into_iter().zip(watcher) {
+                let linked = held.is_some_and(|h| (h.dev(), h.ino()) == (own.dev(), own.ino()));
+                // Once taken here, `lock_exclusive` below changes nothing.
+                // trace:TASK-4381 | ai:claude
                 anyhow::ensure!(
-                    held.is_none_or(|h| (h.dev(), h.ino()) != (own.dev(), own.ino())),
+                    !linked || lock_within(&lock, &dir.join("thread.lock"), LOCK_GRACE)?,
                     "thread.lock is a hard link to the watcher's {name}; remove {}/thread.lock",
                     dir.display()
                 );
@@ -741,6 +744,30 @@ fn lock_file(path: &Path) -> Result<std::fs::File> {
         .with_context(|| format!("opening {}", path.display()))
 }
 
+/// How long a watcher lock may stay busy before it counts as held. A flock
+/// belongs to the open file, so a child process that any thread starts keeps a
+/// just-released lock busy through its descriptor copy until its exec.
+const LOCK_GRACE: Duration = Duration::from_millis(500);
+
+/// Try the exclusive lock every 10 ms until `timeout`; `false` is still busy.
+// trace:TASK-4381 | ai:claude
+fn lock_within(file: &std::fs::File, path: &Path, timeout: Duration) -> Result<bool> {
+    use std::io::ErrorKind::WouldBlock;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match fs2::FileExt::try_lock_exclusive(file) {
+            Ok(()) => return Ok(true),
+            Err(err) if err.kind() == WouldBlock => {}
+            Err(err) => return Err(err).with_context(|| format!("locking {}", path.display())),
+        }
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        if remaining.is_zero() {
+            return Ok(false);
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(10)));
+    }
+}
+
 fn private_dir(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let meta = std::fs::symlink_metadata(dir)?;
@@ -815,11 +842,13 @@ pub(crate) struct WatchLock {
 impl WatchLock {
     /// Take the watcher lock under `state_root` for `project`'s rows.
     pub(crate) fn acquire(state_root: &Path, project: &Path) -> Result<Self> {
-        use fs2::FileExt;
         private_dir(state_root)?;
-        let file = lock_file(&state_root.join("watch.lock"))?;
-        file.try_lock_exclusive()
-            .map_err(|_| anyhow::anyhow!("another mail-wake watcher owns this project"))?;
+        let path = state_root.join("watch.lock");
+        let file = lock_file(&path)?;
+        // trace:TASK-4381 | ai:claude
+        if !lock_within(&file, &path, LOCK_GRACE)? {
+            bail!("another mail-wake watcher owns this project");
+        }
         Ok(Self {
             project: project.to_path_buf(),
             serve: None,
@@ -830,29 +859,15 @@ impl WatchLock {
 
     // trace:TASK-4346 | ai:codex
     fn start_serving(&mut self, state_root: &Path, timeout: Duration) -> Result<()> {
-        use std::io::ErrorKind::WouldBlock;
-        use std::time::Instant;
-
         let path = state_root.join("serve.lock");
         let file = lock_file(&path)?;
         let regular = file.metadata()?.is_file();
         anyhow::ensure!(regular, "{} must be a regular file", path.display());
-        let deadline = Instant::now() + timeout;
-        loop {
-            match fs2::FileExt::try_lock_exclusive(&file) {
-                Ok(()) => {
-                    self.serve = Some(file);
-                    return Ok(());
-                }
-                Err(err) if err.kind() == WouldBlock => {}
-                Err(err) => return Err(err).with_context(|| format!("locking {}", path.display())),
-            }
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
-                bail!("timed out locking {}", path.display());
-            }
-            std::thread::sleep(remaining.min(Duration::from_millis(10)));
+        if !lock_within(&file, &path, timeout)? {
+            bail!("timed out locking {}", path.display());
         }
+        self.serve = Some(file);
+        Ok(())
     }
 
     /// The verified audience of the armed row at `row`, which must be a
