@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T17:49:19.439131819Z
-modified_at: 2026-12-11T00:24:01.387123852Z
+modified_at: 2026-12-11T00:27:50.020367220Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:268bef6c
@@ -93,6 +93,25 @@ comments:
   modified_at: 2026-12-11T00:24:01.387123852Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2627f-c384-7d71-854a-eeabff99a5ea
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: da01a56f523804f314a0cde8d87566ff5a0ade72 (PR 5696, base integration)
+
+    Acceptance: default from track/role/--stack/--base/target/re-entry: work.rs default_track_base + table test with one row per case [behavioral]. Real pickup contains the integration commit; unset does not [behavioral]. Missing branch refuses with no worktree, branch or lease and names AIDA_TRACK [behavioral]. Help and golden updated [behavioral, golden test]. Must-fail mutations a, b, c each failed the named test.
+
+    Probe findings: (multiplicity/adversarial) with integration only on origin, git worktree add ignored -b and checked out integration itself in the lane tree. Corrected by using origin/integration when no local branch exists; added a test row and a mutation that fails without it.
+
+    Not covered by a test: skipping the merged-PR check for the default, and the contained launch path.
+
+    Residual: a stale local integration gives a stale base uncontained (same as explicit --base). Contained missing-branch error comes from session setup and says --base, not AIDA_TRACK. Explicit --base on an origin-only branch has the same git hazard; filed as a finding. Diff is 135 added lines, over the 70 cap, mostly tests.
+
+    Gates: make check-ci-fast rc=0; aida-ci-guards 56 passed; lib guards + task_3709 86 passed; queue_work_dry_run 20 passed, 1 failed (task_1337 post-setup rollback: lane sandbox mail-writer scan; not run on the unmodified base).
+  created_at: 2026-12-11T00:27:50.020367220Z
+  modified_at: 2026-12-11T00:27:50.020367220Z
+  session_id: 01a26229fcf6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23024-121a-76e3-ba30-ff872fae1cc4
   author: joe
