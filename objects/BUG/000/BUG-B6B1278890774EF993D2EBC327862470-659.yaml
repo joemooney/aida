@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:27:53.117191616Z
-modified_at: 2026-12-11T01:33:23.265353195Z
+modified_at: 2026-12-11T01:41:25.117326876Z
 req_type: Bug
 tags:
 - area:lanes
@@ -44,6 +44,13 @@ comments:
   created_at: 2026-12-11T01:33:23.265353195Z
   modified_at: 2026-12-11T01:33:23.265353195Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262c3-22b5-7803-ab47-c312f695694a
+  author: joe
+  content: 'BRIEF NOTE (product, 2026-12-10): the advisor''s correction (folder name from the SHA-256 of the full session ID, plus its test) is in brief-BUG-2932.md. Signed sha256 0334e36f1a27, now cbb1d55f7879.'
+  created_at: 2026-12-11T01:41:25.117326876Z
+  modified_at: 2026-12-11T01:41:25.117326876Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262b8-8a84-7b43-9d17-a23d5112af66
