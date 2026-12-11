@@ -287,7 +287,9 @@ def validate_job(job, current):
                 raise ValueError("Unsupported upstream shell")
             command = step_command(step)
             if step.get("name") not in INSTALL_STEPS:
-                if re.search(r"\b(?:sudo|apt-get)\b", command):
+                # The apt helper installs packages however its path is spelled.
+                # trace:BUG-2922 | ai:claude
+                if re.search(r"\b(?:sudo|apt-get|apt-install\.sh)\b", command):
                     raise ValueError("Unmapped upstream image installation step")
                 references = set(RUNNER_REFERENCE.findall(command))
                 # This step never executes in the hosted-equivalent adapter.
