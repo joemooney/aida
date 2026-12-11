@@ -21,19 +21,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T01:11:37.034603229Z
+modified_at: 2026-12-11T01:59:32.000980987Z
 req_type: Story
 tags:
 - area:review-engine
+- deferred-comment:finding-hash:15bf5194
 - deferred-comment:finding-hash:4c9ae5d9
 - deferred-comment:finding-hash:5153d18d
 - deferred-comment:finding-hash:55384cbb
 - deferred-comment:finding-hash:56c5b264
+- deferred-comment:finding-hash:68f6c466
 - deferred-comment:finding-hash:701dd711
 - deferred-comment:finding-hash:7094bdc0
+- deferred-comment:finding-hash:82318f2c
 - deferred-comment:finding-hash:87f4ac11
+- deferred-comment:finding-hash:8d60a3d1
 - deferred-comment:finding-hash:8e2bf738
 - deferred-comment:finding-hash:8f883147
+- deferred-comment:finding-hash:9d9fa006
 comments:
 - id: 01a256b5-cafc-7be1-90d7-941311462b83
   author: joe
@@ -244,6 +249,66 @@ comments:
     A reference merge (commit 46061f513022, `(Refs STORY-3758)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T01:11:37.034597023Z
   modified_at: 2026-12-11T01:11:37.034597023Z
+- id: 01a262d3-b582-7871-86d1-30d2c7b84edf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d9fa006
+
+    from-review:PR-5707
+    Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
+
+    aida-cli-lib/src/review_lockfile.rs find_ancestor_lockfile/check_npm: a package.json that is not a workspace member but sits below a directory with a package-lock.json (for example examples/foo/package.json, a test fixture, or a {"type":"module"} stub) takes the root lockfile and reports MISMATCH `[workspace] examples/foo: missing`. The signed sketch (comments[1], point 2) requires checking packages[rel_dir]/workspaces before choosing the lockfile and no false alarms. Check the root `workspaces` patterns, and report a non-member as NOT CHECKED.
+  created_at: 2026-12-11T01:59:31.458959793Z
+  modified_at: 2026-12-11T01:59:31.458959793Z
+  session_id: 01a262d11c0c
+- id: 01a262d3-b609-76e2-9816-aea54a5442c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82318f2c
+
+    from-review:PR-5707
+    Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
+
+    aida-cli-lib/src/review_lockfile.rs check_npm: skipped dependencies still end as CONSISTENT. If the manifest changes `a` from `^1.0.0` to `file:../a` or `git+https://...` and the lockfile keeps `^1.0.0`, the first loop skips it (reg returns None) and the second loop skips it because the name is still in the manifest, so the status is CONSISTENT. A changed git+ ref is also missed. npm copies the requested string into packages[rel_dir], so compare the strings when both sides exist, or show a skipped count.
+  created_at: 2026-12-11T01:59:31.593400937Z
+  modified_at: 2026-12-11T01:59:31.593400937Z
+  session_id: 01a262d11c0c
+- id: 01a262d3-b691-7560-8dc7-5a70bb68c100
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d60a3d1
+
+    from-review:PR-5707
+    Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
+
+    aida-cli-lib/src/review_lockfile.rs collect_manifest_lockfile_checks has no limit on manifests or on total disagreements. The signed sketch (comments[1], point 3) sets at most 16 manifest pairs per PR and 60 disagreements in total, with a 4 MiB lockfile cap; the code uses 16 MiB. A monorepo PR touching hundreds of package.json files re-reads and re-parses the same root lockfile for each one, plus a git process per ancestor directory. Add the caps with a visible omitted count and cache the parsed lockfile. Names and versions in the JSON bundle are also not length-bounded.
+  created_at: 2026-12-11T01:59:31.729527754Z
+  modified_at: 2026-12-11T01:59:31.729527754Z
+  session_id: 01a262d11c0c
+- id: 01a262d3-b71a-70a3-a9ed-ff50649adbbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68f6c466
+
+    from-review:PR-5707
+    Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
+
+    aida-cli-lib/src/review_lockfile.rs check_npm: a package listed in both dependencies and optionalDependencies is a false MISMATCH. npm's manifest normalisation removes the dependencies copy when an optional one exists, so the lockfile entry has it only under optionalDependencies and the check reports it missing from dependencies. Skip names that are also in the manifest's optionalDependencies. This is from knowledge of npm's behaviour; it was not reproduced here.
+  created_at: 2026-12-11T01:59:31.866486711Z
+  modified_at: 2026-12-11T01:59:31.866486711Z
+  session_id: 01a262d11c0c
+- id: 01a262d3-b7a0-75a2-8828-8805817d80aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15bf5194
+
+    from-review:PR-5707
+    Reviewed sha: 98e20244cb2c417797a2ecb1d0c36435d4e683e0
+
+    Test gaps: nothing tests the new wiring in aida-cli-lib/src/review_prepare.rs (JSON bundle field, batch prompt, report section), and both test bundles use an empty vector. aida-cli-lib/src/review_lockfile.rs tests also do not cover the 20-entry truncation, a dependency removed from the manifest, an oversize lockfile through the checker, lockfile_modified_in_pr true, or the workspace-missing result.
+  created_at: 2026-12-11T01:59:32.000976906Z
+  modified_at: 2026-12-11T01:59:32.000976906Z
+  session_id: 01a262d11c0c
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
