@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:38:46.046109860Z
-modified_at: 2026-12-11T08:47:57.649223094Z
+modified_at: 2026-12-11T08:48:26.539747113Z
 req_type: Bug
 tags:
 - area:forge
@@ -52,6 +52,12 @@ comments:
   content: Implementer push 5a00de322736 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T08:47:57.649222478Z
   modified_at: 2026-12-11T08:47:57.649222478Z
+  session_id: 01a264151682
+- id: 01a2644a-15ab-7163-abd7-62dbe7488b04
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2938-forge-log-lock` at head `5a00de322736d534344c49ac80cbec6f620635ae`.'
+  created_at: 2026-12-11T08:48:26.539742716Z
+  modified_at: 2026-12-11T08:48:26.539742716Z
   session_id: 01a264151682
 history:
 - id: 01a26415-6ebe-7b90-ba1e-e444ed43e647
