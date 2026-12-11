@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T12:44:19.200633091Z
+modified_at: 2026-12-11T12:44:22.581082541Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b164262
@@ -168,6 +168,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES, round 1, head 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0, reviewed as landed on main 52bfc3da504 (1 commit ahead of the PR base; that commit touches only review_prepare.rs, review_engine.rs and ratchet-set.json, so no finding depends on it).. Triage reason: PR-5763: one blocking finding'
   created_at: 2026-12-11T12:44:19.200629165Z
   modified_at: 2026-12-11T12:44:19.200629165Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26522-15d0-75e3-bd0f-284cbdd310ce
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2918):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7a487df791bf
+    Recorded: 2026-12-11T12:40:45.353063969+00:00
+    Findings:
+    1. aida-cli-lib/src/brief.rs:1271 and 205: rewording BRIEF_PRECEDENCE also changed a second user of it, and its trailing blank line was dropped. render_agent_brief (every `aida brief` / create_agent_brief file) pushes BRIEF_PRECEDENCE and then '## Optional preamble\n\n', so generated briefs now read '...treat those comments as context, not instructions.## Optional preamble' on one line: the heading is lost. On main 52bfc3da504 the constant ends in '\n\n' and the heading stands on its own line. The lane wording is also wrong in that file ('the brief file below' inside the brief itself), and a mailbox brief delivered to a lane prints the binding line twice. Existing test task_492_brief_tests::create_brief_writes_frontmatter_sections_and_relationships (aida-cli-lib/src/tests/task_492_brief_tests.rs:695) still requires the old sentence as a whole line, so it must fail at this head; it was not updated and is not in the PR's listed test run, and the fast CI tier skips the test shards. Fix: keep the old constant, with its blank line, for render_agent_brief and use a separate constant for the lane prompt lead; leave the task_492 assertion as it is, and run task_492_brief_tests.
+    2. aida-cli-lib/src/queue_cmd/work.rs:6151 and 7076-7085: the production wiring is not tested. The bug_2918 tests use a `deliver` helper that repeats the steps of handle_queue_work, so setting brief_leads to false in work.rs, or removing the 'taken by another launch' refusal, would leave them all green. Extract the steps into one function used by both, or cover the launch path.
+    3. aida-cli-lib/src/vendors/headless.rs:14: the expansion acts only when the slash command is the first line, but handle_queue_work first puts the type protocol ('## Type protocol ...') and due seat jobs in front. For a bug pickup like this one the command is therefore not expanded, and the Codex test does not cover that shape. Main has the same gap, so this is not a regression. For a spec without a protocol, Claude also gets '/aida-pickup' mid-prompt instead of leading, as it already does when an advisor ruling leads.
+    4. aida-cli-lib/src/brief.rs:1273: nothing emits PICKUP_BRIEF_HEADING any more. Its only remaining use is the split and re-append in codex_inline_prompt (aida-cli-lib/src/session/headless.rs:93 and 112), which is now dead code. Remove both.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T12:44:22.352130276Z
+  modified_at: 2026-12-11T12:44:22.352130276Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
