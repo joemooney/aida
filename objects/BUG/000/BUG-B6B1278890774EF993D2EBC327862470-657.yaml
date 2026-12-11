@@ -18,6 +18,8 @@ feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
 modified_at: 2026-12-11T14:01:33.902655514Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3dbce0ea
 relationships:
 - rel_type:
     custom: implemented-by
@@ -63,6 +65,18 @@ comments:
   created_at: 2026-12-11T13:59:55.359027007Z
   modified_at: 2026-12-11T13:59:55.359027007Z
   session_id: 01a2652b365a
+- id: 01a26567-6bc2-7913-b4e3-afd84e50af9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3dbce0ea
+
+    from-review:BUG-2930
+    Reviewed sha: e869839d44c83e8634cfffd27fb0520b63365872
+
+    docs/cli/06-roles-sessions.md:495-496 still says a stopped rotation is reported "until a successor binds the same handle". After this PR an advisor or product successor under another handle also resolves it. Update the sentence to name that exception; implementer and reviewer faults still need the same handle.
+  created_at: 2026-12-11T14:00:06.338956562Z
+  modified_at: 2026-12-11T14:00:06.338956562Z
+  session_id: 01a265659878
 - id: 01a26568-180a-73b3-86cd-def0ed3824de
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2930-rotation-fault-role` at head `e869839d44c83e8634cfffd27fb0520b63365872`.'
