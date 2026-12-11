@@ -1,5 +1,6 @@
 id: 01a26602-81de-7933-bef1-752379739ce3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-318
+agreed_id: STORY-4003
 title: 'Review PR-5785: [AI:claude] fix(session): --base with a branch that only origin has creates the session''s own branch (TASK-4382)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a265d7`) for branch `task-4382-origin-only-base`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T16:50:07.628378556Z
   session_id: 01a265d73c03
+  changes: []
+- id: 01a26607-0784-7b22-93a6-b2f25ce11f09
+  author: joe
+  timestamp: 2026-12-11T16:54:26.436463254Z
   changes: []
 filed_at:
   code_sha: 1d6cde7e0b55d432bf22a2f9f65ea5e54a1e27c1

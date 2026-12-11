@@ -1,5 +1,6 @@
 id: 01a26603-e6e3-73c0-b4d8-a9e7798b00f5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-319
+agreed_id: STORY-4002
 title: 'Review PR-5786: [AI:claude] feat(worktree): gc judges a process whose open files cannot be listed by the layer proof (Refs TASK-3793)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a265ca`) for branch `task-3793-s1b2b3`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T16:51:12.865992346Z
   session_id: 01a265ca1edd
+  changes: []
+- id: 01a26607-069e-7e43-a1d2-2f8aa7d6d8dc
+  author: joe
+  timestamp: 2026-12-11T16:54:26.206294200Z
   changes: []
 filed_at:
   code_sha: 1d6cde7e0b55d432bf22a2f9f65ea5e54a1e27c1
