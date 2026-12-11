@@ -9,7 +9,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T06:22:54.908705756Z
-modified_at: 2026-12-11T01:27:22.768179931Z
+modified_at: 2026-12-11T02:12:55.561451278Z
 req_type: Bug
 tags:
 - from-implementer:BUG-2845
@@ -29,6 +29,18 @@ comments:
   modified_at: 2026-12-10T22:35:51.538142087Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
   harness_version: 2.1.345 (Claude Code)
+- id: 01a262df-fa89-7011-aa52-3753e780428b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5f71706e798aa5252ab466a122f3a6cf70bad832
+    Acceptance evidence: coordination.rs local_checkout_is_primary; a .git file is a seat only with a worktrees/ parent and a commondir file. New bug2855 test plus the extended bug2845 worktree test pass; mutations (a), (b), (c) each fail the intended test. make check-ci-fast, aida-ci-guards, story_1888 and story_1728 tests, fmt and ratchets all rc=0. Clippy and the full suite are left to CI.
+    Probe findings: the 'gitdir: ' prefix and trailing-newline trimming follow Git's own format; relative targets, a submodule (modules/ parent, by reading only, no test) and empty pointers checked. All readers of checkout_is_primary use it for wording only, so no authority path changes. No existing test weakened. No defects to fix.
+    Residual risks: a worktree whose metadata was pruned now reads as kind unknown, which errs toward never deleting.
+  created_at: 2026-12-11T02:12:55.561451278Z
+  modified_at: 2026-12-11T02:12:55.561451278Z
+  session_id: 01a262b5ee9c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a6e-0ff0-74f0-9060-189d1248b021
   author: joe
