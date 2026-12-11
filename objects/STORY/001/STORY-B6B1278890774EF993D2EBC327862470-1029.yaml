@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:53.612000100Z
-modified_at: 2026-12-11T01:21:09.262830528Z
+modified_at: 2026-12-11T11:47:29.750222287Z
 req_type: Story
 tags:
 - area:review-engine
@@ -27,6 +27,13 @@ comments:
   created_at: 2026-12-11T01:21:09.262830528Z
   modified_at: 2026-12-11T01:21:09.262830528Z
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a264ee-0413-7261-b74d-497571738f04
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-11 04:50 MST) on the measurements the Antigravity implementer reported by mail at 04:45 (16 cases, 13 paired). ON HOLD, no PR. AC5 is explicit: if one real high finding is lost, the change does not land, and 2 were lost. The audit that links no loss to the Challenger cannot settle it, because the Finder''s raw proposals were not recorded. The way forward: record the Finder''s proposals once, then give the SAME proposals to the Challenger with and without this text. That isolates this change. It lands if no real high finding is lost there and AC2 holds (one real finding of each of the four kinds stays confirmed).'
+  created_at: 2026-12-11T11:47:29.750222287Z
+  modified_at: 2026-12-11T11:47:29.750222287Z
+  session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a262af-28f4-7362-8618-530162bc5d91
