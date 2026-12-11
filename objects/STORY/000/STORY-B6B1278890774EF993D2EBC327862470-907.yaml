@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-11T05:33:06.584754387Z
+modified_at: 2026-12-11T05:33:09.723111757Z
 req_type: Story
 tags:
 - adoption
@@ -112,6 +112,22 @@ comments:
   created_at: 2026-12-11T05:30:27.099672329Z
   modified_at: 2026-12-11T05:30:27.099672329Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26397-4c30-7211-9204-6a584af9f54d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5724):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 34e14ad878bb
+    Recorded: 2026-12-11T05:26:21.582341661+00:00
+    Findings:
+    1. Regression against main 44b2348cabc: origin_default_branch_ref (aida-cli-lib/src/default_branch.rs, new helper) stops three reports that work today in projects whose default branch IS main. The old code read origin/main directly; the new code never tries it once the resolver returns something else. Two inputs, both reproduced with git 2.43: (1) origin/HEAD is dangling. Clone while the default is master, upstream renames master to main, then `git fetch --prune`: `git symbolic-ref --short refs/remotes/origin/HEAD` still prints origin/master, the ref is gone, and resolve_default_branch_ref returns it without verifying it. `git log origin/main` lists 2 commits; `git log --end-of-options origin/master --` ends with 'fatal: bad revision'. (2) origin/HEAD is not set, init.defaultBranch=master, and a local or origin `master` exists beside origin/main. With a local master only, the resolver returns the bare name and the helper refuses; with an old origin/master, its stale history is reported without any notice. Expected in both: the origin/main landings, as on main. Observed: `aida flow report` and the digest throughput fail (flow_report.rs read_history, digest_throughput.rs read_landings), and `aida integrate` gets an empty list (integrate_view.rs read_git_merge_times) and falls back to the event stream. The PR body discloses part of case 2 ('It was read before') but not case 1, and the signed brief says output on a main project stays byte for byte the same. Suggested fix inside the new helper, resolver unchanged: use the origin/HEAD target only if that ref resolves; otherwise use origin/main if it resolves; only then take the resolver's origin/ result or refuse. Add tests for the dangling origin/HEAD and for the unset origin/HEAD with init.defaultBranch=master (local master, and an old origin/master), each beside origin/main.
+    2. Follow-up, not needed for this round: after an upstream rename master to main WITHOUT prune, origin/HEAD still names the existing but frozen origin/master, so the three reports show old landings with no notice (reproduced: 1 commit instead of 2). Following origin/HEAD is what this slice was asked to do, and locally this state cannot be told from a real trunk default beside an old main (test d), so it is not a blocker. A later slice could name the ref that was read in the report output or hint at `git remote set-head origin --auto`.
+    3. digest_throughput.rs still has the error contexts 'read main landing history' and 'invalid main landing record' in read_landings, which are wrong for a trunk project. Use the resolved ref or the word 'default branch'.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-11T05:33:09.552727655Z
+  modified_at: 2026-12-11T05:33:09.552727655Z
+  session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
