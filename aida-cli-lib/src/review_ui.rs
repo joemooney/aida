@@ -267,6 +267,16 @@ struct UiFinding {
     related_locations: Vec<UiRelatedLocation>,
     #[serde(default)]
     feedback: FeedbackSummary,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rebuttal: Option<RebuttalRecord>,
+}
+
+// trace:STORY-3674 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct RebuttalRecord {
+    verdict: String,
+    summary: String,
+    recorded_at: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -447,6 +457,8 @@ pub(crate) struct WorkbenchState {
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
     dismiss_gate: String,
+    report_generation: u64,
+    pending_rebuttals: BTreeMap<(u64, String), (String, RebuttalRecord)>,
     token: String,
 }
 
@@ -1078,6 +1090,7 @@ impl WorkbenchState {
                 qa_history: Vec::new(),
                 related_locations,
                 feedback: FeedbackSummary::default(),
+                rebuttal: extract_sarif_rebuttal(&sarif_doc, entry.sarif_result_index),
             });
         }
         Ok((sarif_doc, findings))
@@ -1269,6 +1282,8 @@ impl WorkbenchState {
             feedback_events,
             active_work_items: Vec::new(),
             dismiss_gate: "medium".to_string(),
+            report_generation: 0,
+            pending_rebuttals: BTreeMap::new(),
             token: generate_session_token()?,
         };
         state.filter_related_locations_for_scope();
@@ -1339,6 +1354,8 @@ impl WorkbenchState {
         self.line_comments_sarif_path =
             compute_line_comments_sarif_path(&self.project_root, &path, disk_cwd);
         self.active_sarif_path = path;
+        self.report_generation = self.report_generation.wrapping_add(1);
+        self.pending_rebuttals.clear();
     }
 
     fn select_sarif(&mut self, index: usize) -> Result<()> {
@@ -2628,6 +2645,20 @@ impl WorkbenchState {
                             }
                         }
                     }
+                    if let Some(ref reb) = f.rebuttal {
+                        let s0 = obj.get_mut("suppressions").and_then(|s| s.get_mut(0));
+                        if let Some(m) = s0.and_then(|v| v.as_object_mut()) {
+                            let sp = m.entry("properties").or_insert(serde_json::json!({}));
+                            if let Some(pm) = sp.as_object_mut() {
+                                let clean_reb = RebuttalRecord {
+                                    verdict: reb.verdict.clone(),
+                                    summary: sanitize_rebuttal_text(&reb.summary),
+                                    recorded_at: reb.recorded_at.clone(),
+                                };
+                                pm.insert("aidaRebuttal".into(), serde_json::to_value(&clean_reb)?);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3116,12 +3147,15 @@ impl WorkbenchState {
             .with_context(|| format!("write waiver comment into `{path}`"))?;
 
         {
+            let matched =
+                self.matching_pending_rebuttal(&self.findings[idx].fingerprint, clean_reason);
             let f = &mut self.findings[idx];
             f.start_line = span.start_line + 1;
             f.end_line = span.end_line + 1;
             f.status = "acknowledged".to_string();
             f.dismiss_reason = Some(comment_line.trim().to_string());
             f.ack_comment_line = Some(comment_line);
+            f.rebuttal = matched;
             f.applied_snapshot = Some(AppliedSnapshot {
                 start_line: span.start_line,
                 old_lines: Vec::new(),
@@ -3139,6 +3173,12 @@ impl WorkbenchState {
         id: usize,
         reason: String,
     ) -> std::result::Result<(), (&'static str, String)> {
+        let clean = reason.trim();
+        let matched = self
+            .findings
+            .iter()
+            .find(|f| f.id == id && !clean.is_empty())
+            .and_then(|f| self.matching_pending_rebuttal(&f.fingerprint, clean));
         let f = self
             .findings
             .iter_mut()
@@ -3150,7 +3190,6 @@ impl WorkbenchState {
                 format!("undo applied fix before dismissing finding #{id}"),
             ));
         }
-        let clean = reason.trim();
         if clean.is_empty() && severity_requires_dismiss_rationale(&self.dismiss_gate, &f.severity)
         {
             return Err((
@@ -3161,16 +3200,21 @@ impl WorkbenchState {
                 ),
             ));
         }
-        let prev = (f.status.clone(), f.dismiss_reason.clone());
+        let prev = (
+            f.status.clone(),
+            f.dismiss_reason.clone(),
+            f.rebuttal.clone(),
+        );
         f.status = "dismissed".to_string();
         f.dismiss_reason = Some(if clean.is_empty() {
             "Dismissed in AIDA Review Workbench".to_string()
         } else {
             clean.to_string()
         });
+        f.rebuttal = matched;
         if let Err(e) = self.auto_save_sarif_if_configured() {
             if let Some(f) = self.findings.iter_mut().find(|f| f.id == id) {
-                (f.status, f.dismiss_reason) = prev;
+                (f.status, f.dismiss_reason, f.rebuttal) = prev;
             }
             return Err(("422 Unprocessable Entity", format!("{e:#}")));
         }
@@ -3186,6 +3230,7 @@ impl WorkbenchState {
         f.mode = "confirmed".to_string();
         f.status = "pending".to_string();
         f.dismiss_reason = None;
+        f.rebuttal = None;
         self.auto_save_sarif_if_configured()?;
         Ok(())
     }
@@ -4130,14 +4175,24 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
     }
 
     fn run_confined_explain_prompt(&self, prompt: &str) -> Result<String> {
+        self.run_confined_prompt_pass("explain", RUN_DEADLINE, prompt)
+    }
+
+    // trace:STORY-3674 | ai:antigravity
+    fn run_confined_prompt_pass(
+        &self,
+        pass: &'static str,
+        deadline: Duration,
+        prompt: &str,
+    ) -> Result<String> {
         let parent_env = Environment::capture().to_pairs();
         let agent = self.resolve_ui_runner_agent(&parent_env)?;
         let mut call = RunnerCall {
             agent,
             checkout: &self.project_root,
             parent_env: &parent_env,
-            pass: "explain",
-            deadline: RUN_DEADLINE,
+            pass,
+            deadline,
             stdout_cap: STDOUT_CAP,
             stderr_cap: STDERR_CAP,
             tuning: Default::default(),
@@ -4148,6 +4203,13 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
         call.sandbox_check(SIGN_IN_DEADLINE)?;
         call.sign_in_check(SIGN_IN_DEADLINE)?;
         call.run(prompt)
+    }
+
+    fn matching_pending_rebuttal(&self, fp: &str, clean: &str) -> Option<RebuttalRecord> {
+        let (h, r) = self
+            .pending_rebuttals
+            .get(&(self.report_generation, fp.into()))?;
+        (*h == rebuttal_sha256(clean)).then(|| r.clone())
     }
 
     fn explain_finding(&mut self, id: usize, refresh: bool) -> Result<bool> {
@@ -4233,6 +4295,36 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
 
 const EXPLAIN_FULL_FILE_CAP: usize = 32 * 1024;
 const EXPLAIN_WINDOW_LINES: usize = 60;
+const REBUTTAL_MAX_SUMMARY_BYTES: usize = 1000;
+
+// trace:STORY-3674 | ai:antigravity
+fn rebuttal_sha256(clean: &str) -> String {
+    format!("{:x}", Sha256::digest(clean.as_bytes()))
+}
+
+fn cap_utf8(s: &str, max: usize) -> String {
+    let mut e = s.len().min(max);
+    while e > 0 && !s.is_char_boundary(e) {
+        e -= 1;
+    }
+    s[..e].into()
+}
+
+fn sanitize_rebuttal_text(raw: &str) -> String {
+    let s: String = raw
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    cap_utf8(s.trim(), REBUTTAL_MAX_SUMMARY_BYTES)
+}
+
+fn extract_sarif_rebuttal(doc: &serde_json::Value, idx: usize) -> Option<RebuttalRecord> {
+    let ptr = format!("/runs/0/results/{idx}/suppressions/0/properties/aidaRebuttal");
+    let mut r: RebuttalRecord = serde_json::from_value(doc.pointer(&ptr)?.clone()).ok()?;
+    r.verdict = r.verdict.trim().to_ascii_lowercase();
+    r.summary = sanitize_rebuttal_text(&r.summary);
+    (matches!(r.verdict.as_str(), "concede" | "pushback") && !r.summary.is_empty()).then_some(r)
+}
 
 fn render_numbered_context(content: &str, start_line: usize, end_line: usize) -> String {
     let lines: Vec<&str> = content.lines().collect();
@@ -8789,5 +8881,73 @@ pub fn discount(price: u64, off: u64) -> u64 {
             let s2 = ld(&rrun).unwrap();
             assert!(wn(&s2).is_none() && add(&s2, "R1", t).is_ok());
         }
+    }
+
+    // trace:STORY-3674 | ai:antigravity
+    #[test]
+    fn story_3674_c1a_rebuttal_state_and_sarif_binding() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use std::fs;
+        let big = format!("a\nb\u{0007}{}", "é".repeat(600));
+        let cleaned = sanitize_rebuttal_text(&big);
+        assert!(
+            cleaned.len() <= REBUTTAL_MAX_SUMMARY_BYTES
+                && !cleaned.chars().any(char::is_control)
+                && cleaned.starts_with("a b")
+        );
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        fs::create_dir_all(&repo).unwrap();
+        let _cs = explorer_history(&repo, "", "plain");
+        let _g = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
+        let sf_path = repo.join("r.sarif");
+        const S: &str = r#"{"version":"2.1.0","runs":[{"results":[{"ruleId":"r1","level":"warning","message":{"text":"race"},"properties":{"severity":"high","category":"bug"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"shown.rs"},"region":{"startLine":1,"endLine":1}}}]}]}]}"#;
+        fs::write(&sf_path, S).unwrap();
+        let out_path = repo.join("triaged.sarif");
+        let mut a = ReviewUiArgs::default();
+        (a.sarif, a.out) = (Some(sf_path), Some(out_path.clone()));
+        let mut st = WorkbenchState::load(&a).unwrap();
+        let fp = st.findings[0].fingerprint.clone();
+        st.pending_rebuttals.insert(
+            (st.report_generation, fp),
+            (
+                rebuttal_sha256("already guarded"),
+                RebuttalRecord {
+                    verdict: "pushback".into(),
+                    summary: "race\tstill\x07live".into(),
+                    recorded_at: "2026-12-11T00:00:00Z".into(),
+                },
+            ),
+        );
+        let reb_of = || -> Option<serde_json::Value> {
+            let d: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(&out_path).unwrap()).unwrap();
+            d.pointer("/runs/0/results/0/suppressions/0/properties/aidaRebuttal")
+                .cloned()
+        };
+        st.dismiss(1, "edited rationale".into()).unwrap();
+        assert!(reb_of().is_none());
+        st.reopen(1).unwrap();
+        st.dismiss(1, "already guarded".into()).unwrap();
+        let r = reb_of().unwrap();
+        assert_eq!(r["verdict"], "pushback");
+        assert_eq!(r["summary"], "race still live");
+        let mut a2 = ReviewUiArgs::default();
+        a2.sarif = Some(out_path);
+        let reloaded = WorkbenchState::load(&a2).unwrap();
+        assert_eq!(
+            reloaded.findings[0]
+                .rebuttal
+                .as_ref()
+                .map(|x| x.summary.as_str()),
+            Some("race still live")
+        );
+        st.reopen(1).unwrap();
+        assert!(st.findings[0].rebuttal.is_none());
+        let g0 = st.report_generation;
+        st.set_active_sarif_path(repo.join("review.sarif"), None);
+        assert!(st.report_generation > g0 && st.pending_rebuttals.is_empty());
     }
 }
