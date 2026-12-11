@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-11T09:48:59.930037653Z
+modified_at: 2026-12-11T09:50:39.275878882Z
 req_type: Task
 tags:
 - STORY-3502
@@ -24,6 +24,22 @@ comments:
   created_at: 2026-12-11T09:48:57.561739272Z
   modified_at: 2026-12-11T09:48:57.561739272Z
   session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26483-0b79-71e0-89e7-344a93d0367a
+  author: joe
+  content: |-
+    INTEGRATION seat 2026-12-11, check of the present code (integration d845ab46d74) and of the guard's own records.
+
+    Mostly done already. Since TASK-4351 a cut-short run with at least 30 s left routes the stalls it read, each with its action and seat. Records (.aida/throughput-guard/state.json, 72 runs since 12-09 22:44 UTC): 36 were cut short, 31 of those saw stalls. 29 of the 36 skipped exactly one PR. The runs of 12-11 07:04, 07:29, 07:57, 09:03 and 09:32 UTC were cut short and routed new stalls.
+
+    Still missing from this spec: "and where". The mail and the due note only say that not every change was read. The skipped PR numbers go to stderr and state.json only. PR 5731 was skipped in five runs in a row and no mail named it.
+
+    Not lost, only later (accepted on TASK-4351): a red approved PR waits for a complete run; a seat with an open due job gets new stalls after it closes that job; with less than 30 s left the next run routes.
+
+    Brief for the missing part: .aida/tmp/brief-TASK-4371.md, sha256 ddc3fadb2487, at most 130 changed lines, completes the spec.
+  created_at: 2026-12-11T09:50:39.275878882Z
+  modified_at: 2026-12-11T09:50:39.275878882Z
+  session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
