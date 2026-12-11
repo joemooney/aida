@@ -7035,6 +7035,9 @@ pub(crate) mod fake {
         pub(crate) metadata_head: String,
         pub(crate) metadata_branch: String,
         pub(crate) metadata_base: String,
+        /// An open change already on the base, and its state after `close_change`.
+        // trace:BUG-2847 | ai:claude
+        pub(crate) landed_open: Option<(u64, ChangeState)>,
         /// When set, `change_metadata` fails with this message — the
         /// unreadable-forge path of the retraction ownership probe.
         // trace:TASK-1552 | ai:claude
@@ -7090,6 +7093,7 @@ pub(crate) mod fake {
                 metadata_head: "abc".into(),
                 metadata_branch: "codex/task".into(),
                 metadata_base: "main".into(),
+                landed_open: None,
                 metadata_error: None,
                 close_error: None,
                 closed: Arc::new(Mutex::new(Vec::new())),
@@ -7195,22 +7199,27 @@ pub(crate) mod fake {
         fn observe_change_ground_truth(
             &self,
             _root: &Path,
-            _id: u64,
+            id: u64,
             meta: &ChangeMetadata,
         ) -> Observed<bool> {
-            Observed::Known(meta.state == ChangeState::Merged)
+            let landed = self.landed_open.is_some_and(|(open, _)| open == id);
+            Observed::Known(landed || meta.state == ChangeState::Merged)
         }
 
         fn change_metadata(
             &self,
-            _: u64,
+            id: u64,
             _: &mut dyn crate::network_retry::RetrySink,
         ) -> Result<ChangeMetadata> {
             if let Some(msg) = &self.metadata_error {
                 anyhow::bail!("RecordingForge: {msg}");
             }
             Ok(ChangeMetadata {
-                state: self.metadata_state,
+                state: match self.landed_open {
+                    Some((open, _)) if open == id && self.closed().is_empty() => ChangeState::Open,
+                    Some((open, after_close)) if open == id => after_close,
+                    _ => self.metadata_state,
+                },
                 title: "fake change".into(),
                 author: self.author.clone(),
                 merged_at: None,
