@@ -111,6 +111,27 @@ pub(crate) enum EventBody {
         superseded_verdict: String,
         superseded_recorded_at: String,
     },
+    /// The change's head moved; `sanctioned` when AIDA moved it. Evidence
+    /// only: grants no review or merge authority.
+    // trace:STORY-2902 | ai:claude
+    HeadMoved {
+        from: String,
+        to: String,
+        /// The mover. The line's `actor` key is the recorder's attestation.
+        #[serde(default, rename = "moved_by", skip_serializing_if = "Option::is_none")]
+        actor: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reason: Option<String>,
+        sanctioned: bool,
+        detected_by: String,
+    },
+    /// A comment announced a head move. Grants no review or merge authority.
+    // trace:STORY-2902 | ai:claude
+    HeadMoveNotice {
+        from: String,
+        to: String,
+        comment_id: String,
+    },
     /// A review verdict: the full record exactly as the verdict writer built
     /// it, so `parse_recorded_verdict` reads it unchanged.
     Verdict { record: JsonObj },
