@@ -557,6 +557,92 @@ mod tests {
         assert_eq!(json["dirty"], true);
     }
 
+    /// Compares the complete key set, so a lost, renamed or added field fails.
+    // trace:TASK-HOME-2179 | ai:claude
+    #[track_caller]
+    fn assert_fields(what: &str, value: &serde_json::Value, expected: &[&str]) {
+        let actual: std::collections::BTreeSet<&str> = value
+            .as_object()
+            .unwrap_or_else(|| panic!("{what} is not a JSON object: {value}"))
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            actual,
+            expected.iter().copied().collect(),
+            "the fields of {what} changed: another program reads this format; \
+             raise format_version when a field goes away or changes its meaning"
+        );
+    }
+
+    // trace:TASK-HOME-2179 | ai:claude
+    #[test]
+    fn corpus_format_version_1_keeps_every_field() {
+        const MANIFEST: [&str; 5] = [
+            "format_version",
+            "store_sha",
+            "corpus_file",
+            "content_sha256",
+            "row_count",
+        ];
+        const ROW: [&str; 14] = [
+            "id",
+            "spec_id",
+            "agreed_id",
+            "title",
+            "description",
+            "req_type",
+            "status",
+            "priority",
+            "feature",
+            "archived",
+            "tags",
+            "dependencies",
+            "relationships",
+            "comments",
+        ];
+        const COMMENT: [&str; 5] = ["id", "author", "content", "parent_id", "replies"];
+        let store = fixture();
+        let out = TempDir::new().unwrap();
+        let export = |name: &str, allow_dirty: bool| -> [serde_json::Value; 2] {
+            let dir = out.path().join(name);
+            export_corpus(store.path(), &dir, allow_dirty).unwrap();
+            ["manifest.json", "corpus.json"].map(|file| {
+                serde_json::from_slice(&std::fs::read(dir.join(file)).unwrap()).unwrap()
+            })
+        };
+
+        // A clean export has no `dirty` key at all.
+        let [manifest, corpus] = export("clean", false);
+        assert_fields("manifest.json", &manifest, &MANIFEST);
+        assert_fields("corpus.json", &corpus, &["format_version", "rows"]);
+        assert_eq!(manifest["format_version"], 1);
+        assert_eq!(corpus["format_version"], 1);
+        assert_eq!(manifest["corpus_file"], "corpus.json");
+
+        let row = &corpus["rows"][1];
+        assert_fields("a row", row, &ROW);
+        let relationship = &row["relationships"][0];
+        assert_fields("a relationship", relationship, &["rel_type", "target_id"]);
+        let comment = &row["comments"][0];
+        assert_fields("a comment", comment, &COMMENT);
+        assert_fields("a reply", &comment["replies"][0], &COMMENT);
+
+        // Fields without a value stay: null or an empty list, never left out.
+        let bare = &corpus["rows"][0];
+        assert_fields("a row without optional values", bare, &ROW);
+        assert!(bare["agreed_id"].is_null());
+        for list in ["tags", "dependencies", "relationships", "comments"] {
+            assert_eq!(bare[list], serde_json::json!([]), "{list}");
+        }
+
+        std::fs::write(store.path().join("objects/DOC/000/NEW.yaml"), "dirty").unwrap();
+        let [manifest, _] = export("dirty", true);
+        let with_dirty = [&MANIFEST[..], &["dirty"]].concat();
+        assert_fields("manifest.json of a changed store", &manifest, &with_dirty);
+        assert_eq!(manifest["dirty"], true);
+    }
+
     #[test]
     fn corpus_refuses_nonempty_output_and_malformed_committed_objects() {
         let store = fixture();

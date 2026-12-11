@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, OnceLock};
+use std::time::{Duration, Instant};
 
 // trace:TASK-3682 | ai:codex
 thread_local! {
@@ -25,6 +26,8 @@ const LOG: &str = "forge-calls.log";
 /// Rotate to `<log>.1` past this size; ~50k lines, well over an hour of calls.
 const ROTATE_BYTES: u64 = 1 << 20;
 const WINDOW_SECS: i64 = 3600;
+/// How long one append waits for a busy log lock before it drops the record.
+const LOCK_WAIT: Duration = Duration::from_millis(250);
 
 /// Label this thread's unscoped forge calls.
 pub(crate) fn set_caller(label: &'static str) {
@@ -179,8 +182,15 @@ pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> 
     if caller == "stalled-log" {
         fs2::FileExt::lock_exclusive(&lock)?;
     }
-    let try_lock = || fs2::FileExt::try_lock_exclusive(&lock);
-    try_lock().or_else(|_| try_lock())?;
+    // A child just forked by another thread shares the lock until its exec.
+    // trace:BUG-2938 | ai:claude
+    let started = Instant::now();
+    while let Err(error) = fs2::FileExt::try_lock_exclusive(&lock) {
+        if !aida_core::file_lock::is_lock_contended(&error) || started.elapsed() >= LOCK_WAIT {
+            return Err(error);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let (mut log, metadata) = open_regular(path)?;
     if metadata.len() > ROTATE_BYTES {
         std::fs::rename(path, path.with_extension("log.1"))?;
@@ -324,6 +334,33 @@ mod tests {
         actual.sort_unstable();
         expected.sort_unstable();
         assert_eq!(actual, expected);
+    }
+
+    // trace:BUG-2938 | ai:claude
+    #[test]
+    fn bug2938_append_waits_a_bounded_time_for_a_busy_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LOG);
+        let holder = std::fs::File::create(path.with_extension("log.lock")).unwrap();
+
+        fs2::FileExt::lock_exclusive(&holder).unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(Duration::from_millis(50));
+                fs2::FileExt::unlock(&holder).unwrap();
+            });
+            append(&path, 100, "brief").unwrap();
+        });
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "100 brief\n");
+
+        fs2::FileExt::lock_exclusive(&holder).unwrap();
+        let started = Instant::now();
+        let error = append(&path, 200, "stuck").unwrap_err();
+        let waited = started.elapsed();
+        assert!(aida_core::file_lock::is_lock_contended(&error), "{error}");
+        assert!(waited >= LOCK_WAIT, "{waited:?}");
+        assert!(waited < Duration::from_secs(2), "{waited:?}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "100 brief\n");
     }
 
     #[cfg(unix)]
