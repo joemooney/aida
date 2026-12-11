@@ -19,13 +19,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T15:48:44.337569876Z
+modified_at: 2026-12-11T15:56:21.690326479Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - deferred-comment:finding-hash:03594ef9
+- deferred-comment:finding-hash:46e138e7
+- deferred-comment:finding-hash:5e4f2c9e
 - deferred-comment:finding-hash:b3b9c4ed
+- deferred-comment:finding-hash:c376473f
+- deferred-comment:finding-hash:eae8f05b
 - docs:impacted
 - review
 - security
@@ -334,6 +338,54 @@ comments:
   modified_at: 2026-12-11T15:48:44.337569876Z
   session_id: 01a26576df4e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a265d1-d9a0-7e81-b3f2-320de0c1dfa6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46e138e7
+
+    from-review:PR-5782
+    Reviewed sha: b9ed51a2098903aebc40bcb37fbc2b41dd6754fd
+
+    review_runner.rs:159-174 and :935-941: the new cleanup `Drop for Started` has no test. Emptying drop() leaves every test green (the PR says it has no test). It runs only when a `?` or a thread-spawn panic leaves run_guarded between the start and its own kill. A unit test needs no way in from outside: build Started { child: a sleeping child in its own process group, killed: false }, drop it, and check by pid and start time that it is gone; and check that killed: true sends nothing.
+  created_at: 2026-12-11T15:56:21.280134975Z
+  modified_at: 2026-12-11T15:56:21.280134975Z
+  session_id: 01a265ce2b74
+- id: 01a265d1-da2a-7d63-b899-a73e9d1442c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e4f2c9e
+
+    from-review:PR-5782
+    Reviewed sha: b9ed51a2098903aebc40bcb37fbc2b41dd6754fd
+
+    vendor_run_args.rs:41-46 and docs/cli/09-integrations.md:139: the help says that a file or a terminal is not watched, but not that a socket is not watched either (watch_caller accepts S_IFIFO only, as the brief asks). Some runtimes hand a child a socket pair when the program asks for a pipe; Node.js does. Such a caller closes stdout, or is killed hard, and the vendor runs on to its deadline, although the help promises a cancel. Name sockets in both texts and point to TERM, or watch sockets too (poll with no requested events reports POLLHUP when the peer closes).
+  created_at: 2026-12-11T15:56:21.418268675Z
+  modified_at: 2026-12-11T15:56:21.418268675Z
+  session_id: 01a265ce2b74
+- id: 01a265d1-dab2-7f82-9154-a266ce36c291
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c376473f
+
+    from-review:PR-5782
+    Reviewed sha: b9ed51a2098903aebc40bcb37fbc2b41dd6754fd
+
+    vendor_run_args.rs:42-46 and the table in docs/cli/09-integrations.md: the help gives exit code 15 as the end when the reader of stdout is gone. If the reader goes away while the answer is being written, the command ends by SIGPIPE instead (the PR names this rest, the help does not). A program that maps exit codes needs that case.
+  created_at: 2026-12-11T15:56:21.554714488Z
+  modified_at: 2026-12-11T15:56:21.554714488Z
+  session_id: 01a265ce2b74
+- id: 01a265d1-db3a-7bf0-a3ca-cb655592f1d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eae8f05b
+
+    from-review:PR-5782
+    Reviewed sha: b9ed51a2098903aebc40bcb37fbc2b41dd6754fd
+
+    docs/cli/09-integrations.md:114-137: the manual entry has no example request or answer, which item 7 of the signed brief asks for; the PR text says nothing of the brief was left out. The entry also says without limits that the sandbox comes with the command and that the vendor `cannot read your repository`. Only codex and agy run in bubblewrap; claude has its tools turned off instead, and an AIDA_REVIEW_RUNNER_CMD program runs unconfined with the user's file access, as the command's own help says. Add one request and one answer, and state that exception.
+  created_at: 2026-12-11T15:56:21.690322577Z
+  modified_at: 2026-12-11T15:56:21.690322577Z
+  session_id: 01a265ce2b74
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
