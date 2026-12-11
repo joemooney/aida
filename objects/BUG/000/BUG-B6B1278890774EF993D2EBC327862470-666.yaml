@@ -13,18 +13,17 @@ description: |
   AC2. A definite answer (PR closed, head moved, CI red, permission refused) still ends the wait at once, as today. A transient failure never counts as green or as red.
   AC3. When the bounded time is over, the train stops as today: members retained, train PR left open.
   Tests with a fake forge and a fake clock. Merge decisions, admission and authority do not change.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T13:17:38.986189591Z
+modified_at: 2026-12-11T14:09:59.812536343Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:072afdbb
 - deferred-comment:finding-hash:267c5820
 - deferred-comment:finding-hash:92198fe2
-- track:integration
 - train
 relationships:
 - rel_type:
@@ -161,6 +160,20 @@ history:
   session_id: 01a2652b-2dc9-73c3-bf60-2d9d3e8475e8
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26570-79b9-7053-89bd-440467972cb6
+  author: aida-auto-bump
+  timestamp: 2026-12-11T14:09:59.737711188Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26570-7a04-7522-935a-7c55dca09819
+  timestamp: 2026-12-11T14:09:59.812530609Z
+  agent: aida
+  commit_sha: 1273d9b964df1d8e45a5c47f381239c71ef92a26
+  summary: 'Approved at d718136093a (round 1, landed tree a2c4c1ad288 equals the head tree, base main c11b9f9d518). CI pending at review time: all 9 test and gate jobs still running, none failed. No local tests were run. No defect in a blocking class found; one p3 follow-up. Acceptance: TASK-4295 (narrowed by the advisor to the refusal text): - Refusal says the holder cannot be checked from here and where to retry: verified by task4295_refusal_says_when_a_holder_cannot_be_checked and task4295_each_unchecked_reason_has_its_own_text (admission_owner.rs). Text is now true in both directions. receipts() and the refusal itself are unchanged; an unchecked holder still holds. BUG-2939: - AC1 (outage keeps the wait alive, growing pauses, 15 minutes within the job limit, one line a minute): verified by bug2939_outage_is_bounded_by_time_and_other_read_errors_by_count, bug2939_outage_prints_at_most_one_line_a_minute, and the policy outage case in the live-ports test, read against wait_train_ci and wait_github_ci (pr_train.rs). - AC2 (definite answers end the wait, a transient failure is never green or red): verified by bug2939_outage_restarts_registration_clocks_but_not_definite_answers; a 403 and invalid JSON still end after 3 reads, as on main. - AC3 (stops as today afterwards): verified by source; the same TrainCiReadError reaches the unchanged caller, which keeps the members. BUG-2940: - AC1 (every entry names an existing test, no limit raised): verified by reading the budget diff and by a source lookup of all 339 entries: each function exists in its crate, is macro-generated (bug2406), or is shared by path with aida-ci-guards; none is ignored. The integration seat also matched all 339 to CI run 48761803211. - AC2 (an existing CI check fails and prints the entry): verified by source (ci-test-shards.py, test-timings.py) and test_unknown_lib_budget_entry_fails_the_lane_after_its_tests, test_budget_entries_name_existing_binaries, test_entry_without_a_test_in_a_binary_that_ran_fails. BUG-2842 (Refs slice): the inverted guard is corrected and the seeded scanner test covers the inverted form; the two other `if !guard` uses (mailbox_wake_run_tests.rs) hold the body in the block and are correct. AC1 and AC2 are not claimed here: informational. Authority probe: the train''s dispatch check still runs before the wait, before each policy read and at both ends of each snapshot; the final policy recheck under the lease is unchanged. No fail-open path found. Title and commits checked: the title completes TASK-4295, BUG-2939 and BUG-2940; BUG-2842 appears only as Refs. Already recorded on BUG-2939 by its own review, not filed again: no test for the dispatch check during a policy outage (072afdbb); alternating good and failed reads print more than one line a minute and restart the registration clocks, with the CI ceiling as the bound (92198fe2).'
+  review_verdict: approved
 filed_at:
   code_sha: aebea4b09057433be912db15720839847dd306b4
   branch: main
@@ -170,3 +183,7 @@ filed_at:
   vendor: claude
   session: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T14:09:59.737698231Z
+  completion_sha: 1273d9b964df1d8e45a5c47f381239c71ef92a26
