@@ -527,6 +527,8 @@ fn spawn_vendor_headless_forking(
     let ctx = headless_launch_context(host_main, vendor, program, args, posture)?
         .with_wrapper_environment(wrapper);
     let mut cmd = crate::launch::spawn_agent(&ctx)?;
+    // trace:BUG-2932 | ai:claude
+    cmd.envs(crate::launch::private_tmp_env(ctx.program(), session_id, wrapper)?);
     // TASK-2708: the headless env sits beside its compose_headless_command
     // build (BUG-342); the child grant is issued just after.
     cmd.env("AIDA_HEADLESS", "1")
@@ -1581,7 +1583,7 @@ pub(crate) fn build_exec_vendor_headless_command_for(
 ) -> Result<std::process::Command> {
     build_coordinator_headless_command_inner(
         host_main, vendor, prompt, session_id, contained, model, effort, seat, grant_env, resume,
-        None, true,
+        None, true, session_id,
     )
 }
 
@@ -1612,11 +1614,12 @@ pub(crate) fn build_coordinator_headless_command(
     let wrapper = vendor == HeadlessVendor::Claude
         && contained_wrapper_launch(vendor, aida_contained_env()? || contained)?;
     let _composition = wrapper.then(ClaudeWrapperComposition::enter);
+    let session_id = uuid::Uuid::now_v7().to_string();
     let mut command = build_coordinator_headless_command_inner(
         host_main,
         vendor,
         &prompt,
-        &uuid::Uuid::now_v7().to_string(),
+        &session_id,
         contained,
         tuning.model.as_deref(),
         tuning.effort.as_deref(),
@@ -1625,6 +1628,7 @@ pub(crate) fn build_coordinator_headless_command(
         false,
         Some(mode),
         stream,
+        &session_id,
     )?;
     command.env("AIDA_HEADLESS_VENDOR", vendor.as_str());
     if wrapper {
@@ -1882,6 +1886,7 @@ fn build_coordinator_headless_command_inner(
     resume: bool,
     mode: Option<&str>,
     stream: bool,
+    tmp_id: &str,
 ) -> Result<std::process::Command> {
     // trace:BUG-2172 | ai:codex
     let contained = aida_contained_env()? || contained;
@@ -1911,6 +1916,8 @@ fn build_coordinator_headless_command_inner(
     let ctx = headless_launch_context(host_main, vendor, program, args, posture)?
         .with_wrapper_environment(wrapper);
     let mut child_cmd = crate::launch::spawn_agent(&ctx)?;
+    // trace:BUG-2932 | ai:claude
+    child_cmd.envs(crate::launch::private_tmp_env(ctx.program(), tmp_id, wrapper)?);
     child_cmd
         .env("AIDA_HEADLESS", "1")
         // BUG-802: same drive-root anchor as the spawn path — the two launch
@@ -2738,7 +2745,9 @@ fn run_vendor_headless_child(
             wrapper,
         )?;
     }
-    let mut child_cmd = build_exec_vendor_headless_command_for(
+    // A Codex resume keeps the temp folder of the AIDA session, not one of its
+    // thread id. trace:BUG-2932 | ai:claude
+    let mut child_cmd = build_coordinator_headless_command_inner(
         host_main,
         vendor,
         prompt,
@@ -2749,6 +2758,9 @@ fn run_vendor_headless_child(
         seat,
         grant_env,
         hooks.resume,
+        None,
+        true,
+        session_id,
     )?;
     drop(composition);
     // trace:STORY-1662 | ai:claude
@@ -3287,6 +3299,8 @@ pub(crate) fn spawn_claude_headless_resume_granted(
     if contained {
         prepare_contained_mailbox_for_launch(host_main, cwd)?;
     }
+    // trace:BUG-2932 | ai:claude
+    let private_tmp = crate::launch::private_tmp_env(program.as_ref(), session_id, false)?;
     // A contained resume is sandboxed like a fresh launch: refuse a grant
     // its tool calls could not present. trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
     let child_grant =
@@ -3294,6 +3308,7 @@ pub(crate) fn spawn_claude_headless_resume_granted(
     let mut cmd = Command::new(program);
     cmd.current_dir(cwd)
         .args(args)
+        .envs(private_tmp)
         .env("AIDA_HEADLESS", "1")
         .env("AIDA_SESSION_ROLE", seat)
         .env(crate::gate::seat_authority::GRANT_ENV, &child_grant.id)
@@ -3481,6 +3496,8 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
             target.resume_id,
         )?,
     )?;
+    // trace:BUG-2932 | ai:claude
+    let private_tmp = crate::launch::private_tmp_env(program.as_ref(), target.session_id, false)?;
     let child_grant = crate::launch::issue_launch_child(
         cwd,
         seat,
@@ -3490,6 +3507,7 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     let mut cmd = Command::new(program);
     cmd.current_dir(cwd)
         .args(args)
+        .envs(private_tmp)
         .env("AIDA_HEADLESS", "1")
         .env("AIDA_SESSION_ROLE", seat)
         .env(crate::gate::seat_authority::GRANT_ENV, &child_grant.id)
