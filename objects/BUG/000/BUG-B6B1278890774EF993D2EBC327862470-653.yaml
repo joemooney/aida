@@ -15,12 +15,12 @@ description: |
   AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
   AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
   AC3. No non-test code changes.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-11T01:18:55.050303970Z
+modified_at: 2026-12-11T01:25:54.298876544Z
 req_type: Bug
 tags:
 - ci
@@ -55,6 +55,12 @@ comments:
   modified_at: 2026-12-11T01:18:55.050303970Z
   session_id: 01a26270b428
   harness_version: 2.1.337 (Claude Code)
+- id: 01a262b4-edfa-7a53-bbcf-f5310e9ade64
+  author: aida-publication-done
+  content: Implementer push 23f7978e3c59 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T01:25:54.298875877Z
+  modified_at: 2026-12-11T01:25:54.298875877Z
+  session_id: 01a26270b428
 history:
 - id: 01a2622c-ae7e-7212-a17e-18a2975d92b6
   author: joe
@@ -111,6 +117,14 @@ history:
   session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a262b4-edfa-7a53-bbcf-f523d95eff40
+  author: aida-publication-done
+  timestamp: 2026-12-11T01:25:54.298871471Z
+  session_id: 01a26270b428
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
