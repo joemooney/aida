@@ -1,5 +1,6 @@
 id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1037
+agreed_id: STORY-3966
 title: One core command runs a model vendor under limits and returns its text, for core's reviewer and for separated parts
 description: |
   Core has one place that starts a model vendor for a review: under a sandbox, with limits on time and size, with the sign-in of the vendor, and with a check which program may be trusted. Other programs need the same. As a copy or a library it would exist twice, and a security correction would not reach them. So it becomes one command that everybody runs, core's own reviewer first. It is worth having even if nothing ever moves out of core.
@@ -25,6 +26,13 @@ tags:
 - core-boundary
 - review
 - security
+history:
+- id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
+  author: joe
+  timestamp: 2026-12-11T07:19:53.041679309Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main

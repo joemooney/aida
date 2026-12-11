@@ -1,5 +1,6 @@
 id: 01a263f6-c4a7-79d0-8ba9-19e03e1b3413
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1038
+agreed_id: STORY-3965
 title: The spec store can live on a private remote while the code stays on GitHub for CI
 description: |
   Joe's decision (2026-12-11 00:16 MST): the spec store leaves the public GitHub repository. GitHub is there only for CI. The direction may change later, so it must be a setting that can be turned back, not a one-way move.
@@ -78,6 +79,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a263f9-0147-7e32-bc93-139382ece5f5
+  author: joe
+  timestamp: 2026-12-11T07:19:52.903534759Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
