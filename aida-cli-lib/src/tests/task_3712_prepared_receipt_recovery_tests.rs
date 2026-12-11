@@ -2,6 +2,9 @@
 #[test]
 #[cfg(target_os = "linux")]
 fn task_3712_recover_prepared_receipt_releases_scope() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let f = fixture();
     let root = f.project.path();
     let dir = runtime_dir(root).unwrap();
