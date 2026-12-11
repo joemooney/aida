@@ -1,13 +1,10 @@
 job: relay-stall-guard
-last_run: 2026-12-11T08:36:32.757734269Z
+last_run: 2026-12-11T09:00:07.868009637Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: relay-stall-guard@2026-12-11T00:16:41.917016122Z
-  at: 2026-12-11T00:16:41.917016122Z
-  status: 1
 - trip_id: relay-stall-guard@2026-12-11T00:44:08.477830988Z
   at: 2026-12-11T00:44:08.477830988Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: relay-stall-guard@2026-12-11T08:36:32.757734269Z
   at: 2026-12-11T08:36:32.757734269Z
+  status: 1
+- trip_id: relay-stall-guard@2026-12-11T09:00:07.868009637Z
+  at: 2026-12-11T09:00:07.868009637Z
   status: 1
