@@ -21,11 +21,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:06:53.541832761Z
-modified_at: 2026-12-11T06:38:33.127673050Z
+modified_at: 2026-12-11T07:03:00.797150667Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:53dcbfcd
 - deferred-comment:finding-hash:5c115d2b
 - deferred-comment:finding-hash:6238b889
+- deferred-comment:finding-hash:77d36d74
+- deferred-comment:finding-hash:9389e974
 - deferred-comment:finding-hash:d2c844f2
 comments:
 - id: 01a263c0-8eb6-77c2-a315-af90394e1125
@@ -108,6 +111,42 @@ comments:
   modified_at: 2026-12-11T06:38:33.127673050Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a263e9-8e09-7a30-b477-6fb13e87bdcb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77d36d74
+
+    from-review:BUG-2931
+    Reviewed sha: 6eeb869c223359e2cdcde2d0e7697cc23dbc6f9e
+
+    AC4 and AC5 are still unmet when the Finder answer is malformed twice, or when the second request after a malformed answer fails. AC4: 'If the second answer is also unusable, the run fails closed as today: no file counts as reviewed without an answer for it, and the report says which files were not covered.' AC5: 'The run record says that a second request was made and why.' Input: 'bad 1' then 'bad 2'. Expected: a failed run with a written report that lists the uncovered files and has malformed_json in run_provenance.finder_retries. Observed: aida-cli-lib/src/review_prepare.rs:5479-5484 returns Err, so no report is written and the retry record is lost. The new test checks only is_err() and the call count. Main also writes no report here, so this is an unmet criterion and not a regression. Same scenario at the previous reviewed head 4c159e82fa3b99834487b364c0be3b3de3f2fa1c: yes, unchanged. The advisor ruled this binding for this round (item 3).
+  created_at: 2026-12-11T07:03:00.361331704Z
+  modified_at: 2026-12-11T07:03:00.361331704Z
+  session_id: 01a263e82f10
+- id: 01a263e9-8ee1-70c3-b01b-76be1d8ff54f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53dcbfcd
+
+    from-review:BUG-2931
+    Reviewed sha: 6eeb869c223359e2cdcde2d0e7697cc23dbc6f9e
+
+    AC6 test gaps remain in bug2931_finder_retry_recovers_once_records_reason_and_fails_closed. Nothing covers a malformed first answer followed by a valid answer that omits a file (must make exactly one extra request), or an entry with an unknown status (must not be asked for again). The advisor ruled both binding for this round (item 4). The stray-path, windowed-batch and quoted-heading cases are also untested.
+  created_at: 2026-12-11T07:03:00.577314513Z
+  modified_at: 2026-12-11T07:03:00.577314513Z
+  session_id: 01a263e82f10
+- id: 01a263e9-8fbd-7f20-9f0d-cd93711a4455
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9389e974
+
+    from-review:BUG-2931
+    Reviewed sha: 6eeb869c223359e2cdcde2d0e7697cc23dbc6f9e
+
+    The new duplicate check at aida-cli-lib/src/review_prepare.rs:5575-5581 compares only path, start_line and message. Line anchoring for ordinary batches happens later, so two retry findings with no start_line and the same message but different existing_code count as the same one if the first answer held either of them, and the second location is dropped. Include existing_code in the comparison.
+  created_at: 2026-12-11T07:03:00.797137207Z
+  modified_at: 2026-12-11T07:03:00.797137207Z
+  session_id: 01a263e82f10
 history:
 - id: 01a263c0-d870-7f71-9746-0e63e28567d2
   author: joe
