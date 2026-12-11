@@ -15,12 +15,12 @@ description: |
   AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
   AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
   AC3. No non-test code changes.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T22:48:24.353159915Z
-modified_at: 2026-12-10T22:58:23.447070026Z
+modified_at: 2026-12-11T00:11:47.282510080Z
 req_type: Bug
 tags:
 - ci
@@ -76,6 +76,13 @@ history:
       AC1. The worktree GC test asserts the refusal on every host, with no condition around it.
       AC2. The launch_sequence test passes when the test process itself starts with signals 32 and 33 ignored.
       AC3. No non-test code changes.
+- id: 01a26271-12d2-7a52-a67e-ab34c335dcf1
+  author: aida-session-start
+  timestamp: 2026-12-11T00:11:47.282508422Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cac1b2778fa0a85852e567c5f1155736b6af5d8c
   branch: main
