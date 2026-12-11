@@ -1,5 +1,6 @@
 id: 01a26561-9bd2-7672-9598-7f04333849ac
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-312
+agreed_id: STORY-3993
 title: 'Review PR-5770: [AI:claude] feat(worktree): gc frees an ended lane overlay behind an uninspectable process once no mounted layer overlaps it (Refs TASK-3793)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2651c`) for branch `task-3793-s1b2b2`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T13:53:58.820320073Z
   session_id: 01a2651cd76f
+  changes: []
+- id: 01a2656e-8b23-7830-8841-db8e40bfd3bd
+  author: joe
+  timestamp: 2026-12-11T14:07:53.123198292Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3

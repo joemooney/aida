@@ -1,5 +1,6 @@
 id: 01a26568-5be2-7db3-bb31-77fe437cfd57
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-313
+agreed_id: STORY-3992
 title: 'Review PR-5771: [AI:claude] fix(rotation): a stopped advisor or product rotation is settled when that seat runs again under a new handle (BUG-2930)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2652b`) for branch `bug-2930-rotation-fault-role`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T14:01:18.792645335Z
   session_id: 01a2652b365a
+  changes: []
+- id: 01a2656e-8a12-7571-85d9-18ad987f879f
+  author: joe
+  timestamp: 2026-12-11T14:07:52.850645699Z
+  session_id: 01a26529-6235-7412-b177-f0337b2dd161
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: c11b9f9d518e29d9d181242bb8c451e5635e88c3
