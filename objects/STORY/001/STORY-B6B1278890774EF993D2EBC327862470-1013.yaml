@@ -11,12 +11,12 @@ description: |-
   2. Read all profile and lever configuration strictly from the trusted base branch (`committed_review_rules`), never from an untrusted PR head or working tree; allow operator CLI overrides (e.g. `--profile <fast|balanced|thorough>` and explicit lever flags) with clear precedence: CLI > explicit per-lever base-config > `review_profile` defaults > built-in defaults.
   3. Record the resolved effective profile and active levers in `run_provenance` JSON / SARIF properties (extending STORY-3765) so every benchmark and production review is reproducible.
   4. Keep `balanced` backwards-compatible with existing defaults; add unit tests for profile expansion, CLI override precedence, unknown profile refusal, and trusted-base isolation.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T17:49:05.839896105Z
+modified_at: 2026-12-11T19:07:09.067806542Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:114cf674
@@ -262,6 +262,23 @@ history:
   timestamp: 2026-12-11T17:33:52.105062054Z
   session_id: 01a26628e000
   changes: []
+- id: 01a26680-876c-7bd2-a921-f62ed9940791
+  author: aida-auto-bump
+  timestamp: 2026-12-11T19:07:09.036740054Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a26680-878b-7db1-beeb-5e0c6cc4b017
+  timestamp: 2026-12-11T19:07:09.067802758Z
+  agent: aida
+  commit_sha: 2ad97e99708ed25be497c3412a9ef31cda925b97
+  summary: 'Round 3, reviewed at cf641098fef9790630e4674989bf704fd351ba1f against the landed tree on main f3b50edcef0. STORY-3861: PASS, no blocking finding. CI pending at review time (fast gates and fast compile still running, no failure so far). Scope used: product scope comment of 2026-12-10 18:25 and the advisor round-2 ruling. (1) Three profiles via trusted-base review_profile or --profile; balanced keeps today''s defaults. fast and thorough change only effort (medium, xhigh) instead of batching; scope point 7 allows this and the PR says so with measurements. (2) No profile turns on a second Finder. (3) Order is flag, environment, single base switch, profile, reviewer seat for Finder and Challenger (review_tuning.rs). Unknown or empty values from both sources are refused before any runner starts. (4) run_provenance.profile is recorded on every run; the nominal effort is now named default_effort and the efforts used stay in finder.effort and adversarial.challenger_effort. (6) Tests cover each profile, the order rules, refusal, the ignored working-tree file and a committed base profile. (7) The PR names its case count and states that the table gives bytes, not tokens, and that balanced equals high only for that runner. All round-2 findings are fixed except the test-only wrappers, which the advisor ruled optional (already recorded on the spec). docs/review-process.md and the doc comments state the new order. All five vendors and custom runners accept medium and xhigh. The new required provenance field breaks no production reader: only tests deserialize it. Stale base: cli_help_snapshot.txt also changed on main; the landed tree contains only the --profile additions, so no conflict. Title and trailers: the completing (STORY-3861) title is right because no claimed criterion is left unmet. One non-blocking test-gap follow-up. No Cargo or local tests were run.'
+  punted:
+  - 'punted: REQUEST CHANGES: one blocking finding (p1), six non-blocking follow-ups. Round 1, head 548b7668b14, compared with main a11e8fb7dba; landed tree diff read in full. Blocking: the new --profile flag is missing from the CLI help golden snapshot, so help_surface_matches_golden_snapshot, which is in the CI ratchet set, fails at this head. Established from source; not run locally, and CI''s ratchet step was still in progress at review time. Acceptance, as narrowed by the binding product scope comment of 2026-12-10 18:25 and the advisor rulings: AC1 (presets and levers): verified by review_engine.rs review_profile, resolve_review_profile, and the per-profile rows of story3861_profiles_precedence_unknown_refusal_and_trusted_base. lockfile_check, contract_pairing and challenger_severity_first are not applicable because the product scope excludes them. AC2 (trusted base only, precedence CLI > base switch > profile > built-in): verified by source (rules_cfg comes from trusted.rules or committed_review_rules at the merge base) and by the test''s precedence and worktree-ignored cases. Selection of a committed base profile and the Challenger wiring are correct in source but untested (follow-up). AC3 (provenance): verified by source and by the JSON assertion in the test; run_provenance is also copied to SARIF by attach_run_provenance_sarif_telemetry. The meaning of profile.effort is a follow-up. AC4 (balanced unchanged, tests): verified by source and by the balanced row 8/on/4/off/None; an unknown name is refused before the runner starts. Scope point 7: the changed profile numbers are disclosed as the scope allows, the 8-case comparison is accepted by the advisor ruling, and the F1, precision and percentage figures in the main table recompute correctly from the counts given. The benchmark runs themselves were not reproduced. All vendors and the custom runner accept medium and xhigh. No authority, sandbox or seat path is loosened and no existing test is weakened. The diff is 296 changed lines, under the 300 cap; regenerating the snapshot will add a few generated lines. CI pending at review time.'
+  - 'punted: Round 2 at 6efb2bbbe129. Request changes. The round 1 blocker is fixed in source: the help snapshot now has --profile in both the help text and the JSON catalog, matching the flag definition, with no other change. New blocker (p1): the PR body claims source validation, a default_effort field, docs and tests that are not at this head or on the pushed branch, while the title and first commit still complete STORY-3861. Items 1-4 of the advisor''s round 2 ruling are not done; most likely a commit was not pushed. The other five findings are outside the blocking classes and repeat round 1 points that remain open. Acceptance: presets PASS (8/4/off batching with effort medium/none/xhigh, a change of numbers that scope point 7 allows and the PR explains); trusted-base read PASS; precedence PASS in source; balanced equals today''s defaults PASS; unknown-name refusal PARTIAL; run record PARTIAL (effort field is nominal); tests PARTIAL; measurement text PASS (bytes, not tokens, and the meaning of balanced are now stated). I did not reproduce the measurements. Spec status is approved, not done, so no status reset is needed. Stale base: the head is 1 commit behind main f3b50edcef0, which also changed cli_help_snapshot.txt; the landed tree merges cleanly and no finding depends on that commit. CI pending at review time: fast gates and fast compile were still running, with no failed job. No local builds or tests were run.'
+  review_verdict: approved
 filed_at:
   code_sha: b644f7fef0632256b4a419c95886529aa5889946
   branch: main
@@ -269,11 +286,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: b644f7fef06
   vendor: antigravity
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 2 at 6efb2bbbe129. Request changes. The round 1 blocker is fixed in source: the help snapshot now has --profile in both the help text and the JSON catalog, matching the flag definition, with no other change. New blocker (p1): the PR body claims source validation, a default_effort field, docs and tests that are not at this head or on the pushed branch, while the title and first commit still complete STORY-3861. Items 1-4 of the advisor''s round 2 ruling are not done; most likely a commit was not pushed. The other five findings are outside the blocking classes and repeat round 1 points that remain open. Acceptance: presets PASS (8/4/off batching with effort medium/none/xhigh, a change of numbers that scope point 7 allows and the PR explains); trusted-base read PASS; precedence PASS in source; balanced equals today''s defaults PASS; unknown-name refusal PARTIAL; run record PARTIAL (effort field is nominal); tests PARTIAL; measurement text PASS (bytes, not tokens, and the meaning of balanced are now stated). I did not reproduce the measurements. Spec status is approved, not done, so no status reset is needed. Stale base: the head is 1 commit behind main f3b50edcef0, which also changed cli_help_snapshot.txt; the landed tree merges cleanly and no finding depends on that commit. CI pending at review time: fast gates and fast compile were still running, with no failed job. No local builds or tests were run.'
-  recovery_hint: address the review findings, move STORY-3861 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-11T17:33:51.636733778Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T19:07:09.036733133Z
+  completion_sha: 2ad97e99708ed25be497c3412a9ef31cda925b97
