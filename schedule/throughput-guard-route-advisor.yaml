@@ -5,3 +5,20 @@ last_by:
   session: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  land #5743 (the reconciler shows STALE-CI-BASE: update branch from base) (#5743 is approved at 223b2eff and has not landed for 40 min (approved at 223b2effc852))
+  launch a reviewer for #5747 at 642b687a (#5747 at 642b687a has had no verdict and no reviewer for 49 min)
+  route rework of #5744 to a lane (#5744 has changes requested at 3e86c014 (round 1, CI red) and no lane or session on it for 48 min)
+due_since: 2026-12-11T09:32:46.639493679Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-11T09:32:46Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    land #5743 (the reconciler shows STALE-CI-BASE: update branch from base) (#5743 is approved at 223b2eff and has not landed for 40 min (approved at 223b2effc852))
+    launch a reviewer for #5747 at 642b687a (#5747 at 642b687a has had no verdict and no reviewer for 49 min)
+    route rework of #5744 to a lane (#5744 has changes requested at 3e86c014 (round 1, CI red) and no lane or session on it for 48 min)
