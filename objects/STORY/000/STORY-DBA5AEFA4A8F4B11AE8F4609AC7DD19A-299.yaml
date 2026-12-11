@@ -1,5 +1,6 @@
 id: 01a26480-c2d0-7ec2-8dec-00f2b0eaff79
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-299
+agreed_id: STORY-3976
 title: 'Review PR-5749: [AI:claude] fix(seat): an empty worktrees folder no longer makes a lane''s own clone count as a primary checkout (Refs BUG-2844)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2644c`) for branch `bug-2844-empty-worktrees`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T09:48:20.517376482Z
   session_id: 01a2644c5b9a
+  changes: []
+- id: 01a26481-d49a-75b3-9122-3f07d90ee21a
+  author: joe
+  timestamp: 2026-12-11T09:49:19.898395375Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9d3198dd17f976ffa6eeb4fd31537d1a965dea93

@@ -1,5 +1,6 @@
 id: 01a2647b-a43a-73a2-af54-6056d1673a8f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-298
+agreed_id: STORY-3977
 title: 'Review PR-5747: [AI:claude] fix(doctor): stalled-reviews no longer lists a landing train''s own PR as a review that never came (BUG-2923)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26442`) for branch `bug-2923-train-pr-not-stalled`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T09:42:45.534407165Z
   session_id: 01a26442726e
+  changes: []
+- id: 01a26481-d5de-77f1-978d-a346cc883610
+  author: joe
+  timestamp: 2026-12-11T09:49:20.222043845Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9d3198dd17f976ffa6eeb4fd31537d1a965dea93
