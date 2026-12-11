@@ -261,6 +261,10 @@ pub struct ProjectReviewRulesConfig {
     /// Effort for the `--adversarial` challenger pass, validated the same way.
     #[serde(default)]
     pub challenger_effort: Option<String>,
+    /// Model for the `--adversarial` challenger pass, validated the same way.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub challenger_model: Option<String>,
     /// Optional telemetry recording toggle from `.aida/review-rules.toml`.
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
@@ -301,6 +305,10 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder_effort: Option<String>,
+    /// Optional model identifier for the secondary finder pass, read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub second_finder_model: Option<String>,
     /// Optional review profile preset (`fast` | `balanced` | `thorough`), read from trusted base.
     // trace:STORY-HOME-1013 | ai:antigravity
     #[serde(default)]
