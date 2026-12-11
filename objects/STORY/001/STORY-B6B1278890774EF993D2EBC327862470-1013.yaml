@@ -16,8 +16,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T11:47:32.461922755Z
+modified_at: 2026-12-11T17:11:53.389477225Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:114cf674
+- deferred-comment:finding-hash:20c83fd5
+- deferred-comment:finding-hash:820fb32e
+- deferred-comment:finding-hash:cded1cc4
+- deferred-comment:finding-hash:d9cd3721
+- deferred-comment:finding-hash:dadf0b38
 comments:
 - id: 01a2620d-6945-7a90-81c5-266b3a7e1497
   author: joe
@@ -62,6 +69,78 @@ comments:
   modified_at: 2026-12-11T11:47:32.461922755Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26616-fe8b-7540-95f6-d1360f054ae4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9cd3721
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    Untested wiring: the new test never shows that a committed base `review_profile` is selected when --profile is absent. base_cfg has review_profile=thorough but is only resolved with Some("fast"), and the end-to-end case only proves that an untracked worktree file is ignored. Deleting `.or(rules.review_profile.as_deref())` in resolve_review_profile (aida-cli-lib/src/review_prepare.rs:396-399) would leave the test green. The Challenger side (resolve_challenger_with_profile, challenger_call_with_profile) is also never called with a profile effort. Add: resolve_review_profile(None,false,&base_cfg) gives thorough/xhigh; a profile committed at the base reaches run_provenance; one Challenger assertion each for profile effort applied and for challenger_effort overriding it.
+  created_at: 2026-12-11T17:11:52.715150437Z
+  modified_at: 2026-12-11T17:11:52.715150437Z
+  session_id: 01a26613e503
+- id: 01a26616-ff15-7862-9db9-eb9a022d31fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cded1cc4
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    run_provenance.profile.effort records the profile's nominal effort, not the effort used. With base default_effort=high and --profile fast, the record says profile.effort=medium while the Finder ran at high. The struct is named ResolvedReviewProfile and its other fields are effective values, so a reader can misread it. The real efforts are still in run_provenance.finder.effort and adversarial.challenger_effort. Rename or document the field (for example default_effort), or store the effective value.
+  created_at: 2026-12-11T17:11:52.853847142Z
+  modified_at: 2026-12-11T17:11:52.853847142Z
+  session_id: 01a26613e503
+- id: 01a26616-ff9b-72d0-8469-7caf1bfd9e42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dadf0b38
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    docs/review-process.md, section 'Reasoning effort', lists the complete Finder and Challenger effort order and is now incomplete: review_profile sits between the review-rules.toml switch and the reviewer seat. `review_profile` and `--profile` are documented nowhere in docs/. The doc comments on resolve_for_run and resolve_challenger in review_tuning.rs also state the old order. Document the three presets, their efforts, and that an explicit default_effort beats --profile.
+  created_at: 2026-12-11T17:11:52.987065224Z
+  modified_at: 2026-12-11T17:11:52.987065224Z
+  session_id: 01a26613e503
+- id: 01a26617-001f-7de2-bc86-56de8f320668
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:820fb32e
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    An unknown review_profile in the trusted base is silently accepted when --profile is given, because only the winning value is validated (review_prepare.rs:396-413). An empty `--profile ""` also skips the base profile and resolves to balanced instead of being refused. Effort sources behave differently: resolve() validates every source, and docs/review-process.md says a bad value refuses even when overridden. Validate both sources.
+  created_at: 2026-12-11T17:11:53.119840954Z
+  modified_at: 2026-12-11T17:11:53.119840954Z
+  session_id: 01a26613e503
+- id: 01a26617-00a7-7e82-9953-94799a0c5b79
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:114cf674
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    PR measurement text: the product scope asks for duration and tokens, but the table gives prompt/response bytes and no token counts. The balanced column is labelled `high` although the balanced profile sets no effort, so the comparison holds only where the default resolves to high. State both in the PR text.
+  created_at: 2026-12-11T17:11:53.255708559Z
+  modified_at: 2026-12-11T17:11:53.255708559Z
+  session_id: 01a26613e503
+- id: 01a26617-012d-75e1-a1db-87f33586e403
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20c83fd5
+
+    from-review:STORY-3861
+    Reviewed sha: 548b7668b14a89ff50aa7ba1069ae7cba37f4927
+
+    resolve_challenger (review_tuning.rs) and challenger_call (review_challenger.rs) are now called only from tests; production uses the _with_profile versions. Mark the wrappers #[cfg(test)], or drop them and pass None in the tests.
+  created_at: 2026-12-11T17:11:53.389473651Z
+  modified_at: 2026-12-11T17:11:53.389473651Z
+  session_id: 01a26613e503
 history:
 - id: 01a25d11-2a40-71f1-92c6-60e44addc138
   author: joe
