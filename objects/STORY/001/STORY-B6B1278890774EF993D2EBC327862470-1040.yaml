@@ -1,5 +1,6 @@
 id: 01a26498-6db5-7f93-a9ff-85c082420a9f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1040
+agreed_id: STORY-3979
 title: 'Review PR-5752: [AI:claude] chore(integration): a forge-call record is kept when the log lock is busy, a test fixes the fields of the spec export [promotion 153] (BUG-2938 TASK-HOME-2179)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-153`.
@@ -46,6 +47,12 @@ history:
   author: joe
   timestamp: 2026-12-11T10:14:26.248397679Z
   session_id: 01a2647f-5d3b-7d32-b9a3-9341c5d5d18f
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a264a4-8856-7c20-bac4-c2024417c4e0
+  author: joe
+  timestamp: 2026-12-11T10:27:14.134216710Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
