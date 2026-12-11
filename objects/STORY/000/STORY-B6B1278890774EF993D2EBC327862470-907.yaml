@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:59:28.832471968Z
-modified_at: 2026-12-11T05:29:22.185153103Z
+modified_at: 2026-12-11T05:30:27.099672329Z
 req_type: Story
 tags:
 - adoption
@@ -101,6 +101,18 @@ comments:
   created_at: 2026-12-11T05:29:22.185149445Z
   modified_at: 2026-12-11T05:29:22.185149445Z
   session_id: 01a2635d3d5a
+- id: 01a26394-d2e4-7710-b0d5-e2e4a63ecd1a
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-10 22:50 MST) on PR 5724 at 34e14ad878b: one fix round, same branch, one commit, Refs stays.
+    MUST (the P1 regression, reproduced by the reviewer): projects whose default branch is main keep today's result. Change only the new helper origin_default_branch_ref; resolve_default_branch_ref stays as it is. Order: (1) the origin/HEAD target, only if that ref resolves; (2) otherwise origin/main, if it resolves; (3) only then the resolver's origin/ result, or refuse as now.
+    Tests, each beside an existing origin/main: origin/HEAD dangling after a rename and a prune; origin/HEAD unset with init.defaultBranch=master and a local master; the same with an old origin/master. Each must show the origin/main landings.
+    ALSO, two words: the error contexts 'read main landing history' and 'invalid main landing record' in digest_throughput.rs name the default branch, or the ref that was read.
+    NOT in this round: the report does not say which ref it read when origin/HEAD is frozen after a rename without prune; a later slice.
+  created_at: 2026-12-11T05:30:27.099672329Z
+  modified_at: 2026-12-11T05:30:27.099672329Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a248b2-38be-78f0-a178-5344b6895970
   author: joe
