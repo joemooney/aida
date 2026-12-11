@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] If a foreground Codex session ends by a signal, the launcher puts back the terminal settings it saved before the start and switches off the modes Codex had switched on, before it prints anything or starts the countdown.
   - AC2: [evidence: behavioral-test] After an ordinary exit, without a terminal, or when the launcher is not in the terminal's foreground, it writes nothing to the terminal.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:48:33.235610Z
-modified_at: 2026-12-11T18:08:08.467429174Z
+modified_at: 2026-12-11T18:15:52.882504237Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4007cea4
@@ -451,6 +451,12 @@ comments:
   modified_at: 2026-12-11T18:08:08.467429174Z
   session_id: 01a26619b997
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26651-9732-7232-a55e-d211646c798e
+  author: aida-publication-done
+  content: Implementer push 928646ee297f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T18:15:52.882503444Z
+  modified_at: 2026-12-11T18:15:52.882503444Z
+  session_id: 01a26619b997
 history:
 - id: 01a2535d-502e-7513-b5a8-5f1b96f59696
   author: joe
@@ -564,6 +570,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26651-9732-7232-a55e-d20d7767834f
+  author: aida-publication-done
+  timestamp: 2026-12-11T18:15:52.882499649Z
+  session_id: 01a26619b997
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8ae360659b740297549df2f1593b88f85b632095
   branch: integration
