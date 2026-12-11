@@ -1,0 +1,34 @@
+id: 01a26393-74a9-7431-b168-92ba141ca984
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-285
+title: 'Review PR-5724: [AI:claude] fix(reports): the flow report, the digest throughput and the integrate view read the project''s default branch, not always main (Refs STORY-3529)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2635d`) for branch `story-3529-s1-reports`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5724>
+  - Branch: `story-3529-s1-reports` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3529
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5724` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T05:28:57.769316337Z
+modified_at: 2026-12-11T05:28:57.769316337Z
+req_type: Story
+filed_at:
+  code_sha: 098baea610f529bc12937c24f5a85f9468291c1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 098baea610f
+  session: 01a2635d3d5a
