@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-11T20:34:03.987396252Z
+modified_at: 2026-12-11T21:39:22.343018398Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -155,6 +155,20 @@ comments:
   modified_at: 2026-12-11T01:40:38.108999839Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2670b-e467-7450-a18f-d5c1e7678206
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 137ee809ddc (PR 5809, slice S3a, Refs). Merge-base diff: 9 files, no untracked additions.
+    E1 rule [evidence: behavioral-test]: derived_excluded (gate/train_generated.rs) takes only outputs of Derived entries that runnable enables, the member changes, whose generator it does not change, with a change outside the generated outputs. derived_car_tree requires 100644 at fork, tip and head and keeps the tip's file. Patch identity uses patch_id_excluding on both sides. Tests a-g are in tests/task_3973_train_derived_tests.rs; --check is task3973_check_stacks_a_member_that_leaves_its_search_data_to_regeneration.
+    Point 4: regen_commit_with refuses when an excluded output's entry is not selected (another car changed its generator). regenerate_or_rebuild rebuilds once with tolerance.strict() when a car left a derived output and the regeneration refused (test f, both cases).
+    Must-fail: tolerating any conflict turned c red; ignoring the protected set turned d red; skipping point 4 turned f red. All restored exactly.
+    Probes: (1) an excluded list forged with an extra path or with the ledger is refused by verify_structure, which compares it exactly with derived_excluded. (2) An unreadable config disables E1 in the live train and in --check alike (fail closed). (3) With N cars, every E1 car's paths go to select, and the strict build has no E1 cars, so the rebuild happens at most once. (4) A rename, delete or mode change gives no 100644 blob at one of the three revs, so the strict reason stands.
+    Residual: a member that needs both E1 and E2 stays refused. Excluded paths share the existing Car.row_merged list instead of a sibling field, to avoid editing the gate/tests Car literals. LocalRails simulation does not regenerate (same as E2). The diff (~590 lines) is over the 280 cap; see the PR body. Gates: targeted tests, 411 train tests, guard suites, fmt, ratchets and check-ci-fast all green.
+  created_at: 2026-12-11T21:39:22.343018398Z
+  modified_at: 2026-12-11T21:39:22.343018398Z
+  session_id: 01a266cf7b12
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
