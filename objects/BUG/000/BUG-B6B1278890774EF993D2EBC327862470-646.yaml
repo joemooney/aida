@@ -20,12 +20,12 @@ description: |
 
   ## Workaround in use
   Every `queue rework` carries an explicit `--ruling` naming the binding brief.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T19:55:25.198096502Z
-modified_at: 2026-12-11T14:14:38.474745100Z
+modified_at: 2026-12-11T15:38:54.444940899Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b164262
@@ -281,6 +281,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a265c1-e04e-7690-832e-2038755fbc7a
+  author: aida-auto-bump
+  timestamp: 2026-12-11T15:38:54.414948831Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a265c1-e06c-7981-b0e5-e604d6e90809
+  timestamp: 2026-12-11T15:38:54.444937948Z
+  agent: aida
+  commit_sha: 51330bfb548ddbf7030230b19d6808ad4da0d134
+  summary: 'APPROVED, round 2, head cb7c459d1f4, reviewed as landed on main 4ec75e60ed0 (tree 2155e8556e2; the base''s one extra commit touches none of this PR''s files). The round 1 blocker is fixed: BRIEF_PRECEDENCE (brief.rs:1270) equals main''s text again, with its blank line, and only render_agent_brief (brief.rs:205) uses it, so ''## Optional preamble'' keeps its own line; the lane lead has its own constant PICKUP_BRIEF_LEAD. The unused PICKUP_BRIEF_HEADING and its split in codex_inline_prompt are gone, with no remaining use. PASS BUG-2918: with a brief file the prompt leads with the host-staged conflict task, then one brief block; the newest advisor comment and the review findings follow as dated background and are not called binding (rework_direction.rs:537-570 and 616-657; tests bug_2918_*). Without a brief the prompt is unchanged, checked by exact-text assertions. The launch vendor cannot change during conflict routing, and the launch closure runs once, so the new ''taken by another launch'' refusal fires only when a brief really disappears. No authority or gate path is changed. Two non-blocking follow-ups from round 1 still stand and are repeated here with the same text; the advisor ruled them out of this round and they are already comments on BUG-2918. CI at review time: fast gates pass, fast compile pending. No local tests were run; the task_492 and bug_2918 results are the author''s reported runs. The merge hold is still in place and this approval does not clear it.'
+  punted:
+  - 'punted: REQUEST CHANGES, round 1, head 7a487df791bf2fa1a5c69b76b16a7ddf43f694a0, reviewed as landed on main 52bfc3da504 (1 commit ahead of the PR base; that commit touches only review_prepare.rs, review_engine.rs and ratchet-set.json, so no finding depends on it). One blocking finding (p1 regression): the reworded BRIEF_PRECEDENCE is shared with render_agent_brief, so every generated brief loses its ''## Optional preamble'' heading, and the existing task_492 brief test must fail. This is from reading source; no cargo was run. Three non-blocking follow-ups are recorded. The spec has no Acceptance section; criteria are taken from the triage comment and the PR''s claims. The signed brief file was not available here. 1 Brief leads, text printed once: verified by bug_2918_brief_file_leads_over_a_later_ruling and _a_later_deferred_finding (source read). 2 Nothing else binding; newest comment and findings are dated background: verified by the same tests and brief_file_background. Exception the PR discloses: a brief posted during lane setup leaves a ruling labelled binding below it. 3 Conflict task comes first: verified by bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing. 4 Without a brief the lane prompt is unchanged: verified by the same test''s exact-text checks and by reading lead_with_pickup_briefs. 5 Agent gates unchanged: verified by inspection; brief_pickup requires no review target and the builder ignores the flag under AIDA_AGENT_GATE_NAME. Type protocol: ''BUG-2918 (bug protocol): the PR touches at least one test file'' is met (rework_direction_tests.rs, session/inline_tests.rs). Deep pass: PICKUP_BRIEF_HEADING/BRIEF_PRECEDENCE consumers, 0/1/N briefs, vendor routing (a conflict repair keeps the vendor, so the new refusal cannot misfire that way) and double Codex expansion were checked. CI pending at review time: fast gates and fast compile are running and the test shards are skipped in this tier, so a green fast run would not show the task_492 failure.'
+  review_verdict: approved
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
@@ -290,3 +306,7 @@ filed_at:
   vendor: claude
   session: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-11T15:38:54.414942014Z
+  completion_sha: 51330bfb548ddbf7030230b19d6808ad4da0d134
