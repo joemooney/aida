@@ -5328,6 +5328,17 @@ pub(crate) fn handle_queue_work(
             )?)
         };
 
+        // The interactive picker's choice, stood in for by a test hook.
+        // trace:TASK-3870 | ai:claude
+        #[cfg(test)]
+        let launch = super::fold::PICKED_RESUME
+            .with(|p| p.borrow_mut().take())
+            .map(QueueWorkLaunch::Resume)
+            .or(launch);
+        // A resumed session never writes a fresh lease. trace:TASK-3870 | ai:claude
+        if resume.is_some() || matches!(launch, Some(QueueWorkLaunch::Resume(_))) {
+            super::fold::refuse_unconsumed("; a resumed session keeps its existing lease")?;
+        }
         if matches!(launch, Some(QueueWorkLaunch::Resume(_))) {
             if let Some(provisional) = attempt.take_if(|attempt| attempt.has_report_destination()) {
                 provisional.discard()?;
@@ -6905,6 +6916,7 @@ pub(crate) fn handle_queue_work(
         // BUG-1918: when this command launches the worker, the claim is made FOR
         // it — the ledger must name the worker, not this launcher.
         // trace:BUG-1918 | ai:claude
+        super::fold::admit(|| storage.load())?; // trace:TASK-3870 | ai:claude
         let start = || {
             crate::session_start::session_start_with_receipt(
                 &plan.scope,
@@ -10062,6 +10074,7 @@ pub(super) fn handle_queue_command(
             effort,
             panes,
             strict,
+            fold,
         } => {
             if report_to.is_some() {
                 anyhow::ensure!(
@@ -10080,6 +10093,18 @@ pub(super) fn handle_queue_command(
             // Refuse before PR-to-review-story resolution or any launch setup.
             // trace:BUG-2656 | ai:codex
             refuse_nonreview_change_role(id.as_deref(), role.as_deref())?;
+            // The grant and the bound are checked before any lease work; the
+            // specs after the queue sync. trace:TASK-3870 | ai:claude
+            let _fold = match fold.is_empty() {
+                true => None,
+                false => {
+                    let root = main_worktree_root_from(&find_project_root()?);
+                    let grant = crate::gate::seat_authority::grant_check(&root);
+                    let grant = super::fold::require_fold_grant(grant)?;
+                    let lead = id.as_deref().unwrap_or_default();
+                    Some(super::fold::Pending::install(lead, fold, grant)?)
+                }
+            };
             let user_id = get_user(user);
             // TASK-1120: opt-in pane hosting. Export the requested host so every
             // implementer this drain spawns (single / --batch / nextN) reads it
@@ -11198,6 +11223,7 @@ pub(super) fn handle_queue_command(
                 brief.as_deref(),
                 report_to,
             )?;
+            super::fold::refuse_unconsumed("")?; // trace:TASK-3870 | ai:claude
         }
         _ => unreachable!("dispatcher selected another queue subcommand"),
     }

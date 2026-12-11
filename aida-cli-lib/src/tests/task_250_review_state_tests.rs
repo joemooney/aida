@@ -42,6 +42,7 @@ fn write_lease(project_root: &std::path::Path, id: &str, scope: &str) {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     };
     std::fs::write(
         dir.join(format!("{}.toml", id)),

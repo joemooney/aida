@@ -7022,6 +7022,11 @@ mod s4b_seat_trees_tests;
 #[path = "tests/bug_2223_orphan_seat_reentry_tests.rs"]
 mod orphan_reentry_tests;
 
+// trace:TASK-3870 | ai:claude
+#[cfg(test)]
+#[path = "tests/task_3870_fold_list_tests.rs"]
+mod task_3870_fold_list_tests;
+
 // trace:TASK-2823 | ai:claude
 #[cfg(test)]
 #[path = "tests/task_2823_lane_worktree_reentry_tests.rs"]
