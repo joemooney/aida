@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-11T17:58:33.911639207Z
+modified_at: 2026-12-11T18:27:21.663446602Z
 req_type: Story
 tags:
 - architecture
@@ -305,6 +305,19 @@ comments:
   modified_at: 2026-12-11T17:10:07.212638735Z
   session_id: 01a265a5-6b92-70b2-84a0-3054600ac38c
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2665c-19bf-7a01-a3c8-4d2e984dfc8f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 41bdb182e2ab3033b5f2698e024bc1d410b913ec (PR 5789, slice a, round 2).
+    Change: one test line in head_moves_tests.rs, [update(A, B), update(A, C)] in the broken list of story_2902_only_an_unbroken_update_base_chain_holds. No code outside the tests changed.
+    Acceptance evidence [behavioral-test]: with the condition !same(from, at.unwrap_or(approved)) removed from update_base_chain, that test fails on exactly the new case (7 passed, 1 failed). With the source restored: 8 passed. Gate-path and command-registry guards: 80 passed. aida-ci-guards: 56 passed. cargo fmt check rc=0. make check-ci-fast rc=0, 48 gates.
+    Probe findings: none new; this covers the refusal path of the continuity check, which had no killing test. No existing test was weakened.
+    Residual risk: unchanged from round 1. An older binary refuses a ledger holding the new kinds, so the writer slices must wait until every binary has this change.
+  created_at: 2026-12-11T18:27:21.663446602Z
+  modified_at: 2026-12-11T18:27:21.663446602Z
+  session_id: 01a266414bfa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
