@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:25:42.556801252Z
-modified_at: 2026-12-11T12:54:35.893062164Z
+modified_at: 2026-12-11T13:52:18.492775252Z
 req_type: Bug
 comments:
 - id: 01a2636e-048e-7fd3-b360-f298190a3ff0
@@ -28,6 +28,29 @@ comments:
   modified_at: 2026-12-11T04:48:04.045862562Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26560-483c-7302-b19e-c7ba2f5414a4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e869839d44c
+
+    Acceptance (AC1 as narrowed by the advisor ruling); all in bug_2930_a_new_handle_settles_only_a_stopped_advisor_or_product_rotation, through the real bind:
+    - AC1 [behavioral-test]: product stops as -20, binds as -21: no fault left, detail kept, resolved_at set.
+    - AC2 [behavioral-test]: an advisor bind, an earlier product bind, another implementer and a run without a role all leave the fault.
+    - AC3: both covered. Source mutations (a), (b) and (c) each fail the test.
+
+    Probes:
+    - Cross-reference: the capacity count and the settling loop use one function; both sides go through canonical_role_name.
+    - Format: canonical_role_name does not fold the case of "Advisor" or trim. Such a spelling leaves the alert open; it never hides one.
+    - Multiplicity: every earlier fault of the seat is settled, also at 1024 records (tested).
+    - Adversarial: None on both sides does not match (tested).
+    - Authority: no grant, lease or lock is touched. Nothing is settled before the new run is written.
+
+    Residual risk: if two product or two advisor seats ever run side by side, a new one settles the other's fault. This is the ruling's premise.
+  created_at: 2026-12-11T13:52:18.492775252Z
+  modified_at: 2026-12-11T13:52:18.492775252Z
+  session_id: 01a2652b365a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2636e-1a10-74f0-b1fc-1d184db2a5db
   author: joe
