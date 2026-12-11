@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-11T05:52:26.001036458Z
+modified_at: 2026-12-11T05:54:33.313241569Z
 req_type: Bug
 tags:
 - coordination
@@ -38,6 +38,13 @@ comments:
     BINDING: the age is always shown ('no sign of life for 3 d'), in the human, agent and JSON output, so that a claim which is really abandoned still stands out. These rows are sorted by age, oldest last, and the command that lists all of them is named. Use no word that claims the session is dead or alive. Normal review.
   created_at: 2026-12-11T05:52:22.625612183Z
   modified_at: 2026-12-11T05:52:22.625612183Z
+  session_id: 01a26357-be96-72b0-a002-3796253969fe
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a263aa-e41f-7980-ae1c-e7aa85068c36
+  author: joe
+  content: 'ADVISOR RULING (2026-12-10 23:24 MST): brief-BUG-2937.md is SIGNED at sha256 c470f927acb9 plus ONE added line, which the product seat puts in before the launch: the rows past the limit are sorted by age, the oldest last, in all three outputs, and test a checks that order. The new checksum is noted here; no second signature is needed. ''live'' for a claim within the limit stays as it is.'
+  created_at: 2026-12-11T05:54:33.313241569Z
+  modified_at: 2026-12-11T05:54:33.313241569Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
 history:
