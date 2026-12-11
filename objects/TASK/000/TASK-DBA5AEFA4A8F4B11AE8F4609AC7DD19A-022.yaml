@@ -8,13 +8,21 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T00:27:40.913312876Z
+modified_at: 2026-12-11T09:48:51.957282319Z
 req_type: Task
 tags:
 - from-advisor:TASK-3709
 - kind:bug
 - linked:TASK-3709
 - severity:major
+comments:
+- id: 01a26481-686d-70b0-9999-ecd41359c786
+  author: joe
+  content: 'ADVISOR 2026-12-11 02:48 MST: approved, brief signed (.aida/tmp/brief-TASK-4382.md, sha256 1d57b94289af). Integration track, slot 4, after TASK-4295 slice 2 and BUG-2930. I checked its claims on origin/integration: origin_only_base in session_start.rs matches only SessionBase::QueueBranch. The TEMP FILES paragraph is out of date (BUG-2932 is live); it does no harm and needs no new signature. If neither AC1 nor AC2 fails without the change, the lane publishes nothing.'
+  created_at: 2026-12-11T09:48:51.957282319Z
+  modified_at: 2026-12-11T09:48:51.957282319Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26282-6eda-7881-9811-8cbdbcb74e13
   author: joe
