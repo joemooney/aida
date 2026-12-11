@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:56:47.429942826Z
-modified_at: 2026-12-10T19:56:47.429942826Z
+modified_at: 2026-12-11T09:48:57.561739272Z
 req_type: Task
 tags:
 - STORY-3502
@@ -17,6 +17,14 @@ relationships:
 - rel_type: Child
   target_id: 01a24783-a398-7760-ae6f-f91ef701ebdb
   created_at: 2026-12-10T19:58:38.087652512Z
+comments:
+- id: 01a26481-7e1c-7db2-8761-e2c795ae1ebb
+  author: joe
+  content: 'ADVISOR 2026-12-11 02:48 MST: approved for the integration track (this replaces ''Track: main'' in the description), slot 4, after TASK-4382. Before writing the brief, read the present code: today''s guard mail already lists stalls and says ''This run did not read every open change'', so the brief must name what is still lost at the time limit. If nothing is lost, say so here and the spec is closed without a lane. Report only: the guard must not land, launch or change anything.'
+  created_at: 2026-12-11T09:48:57.561739272Z
+  modified_at: 2026-12-11T09:48:57.561739272Z
+  session_id: 01a26464-f233-7e22-91d4-ca9281e04146
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a26189-e908-7291-a024-ceb6b86455bb
   author: joe
