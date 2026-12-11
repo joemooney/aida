@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:16:50.516501595Z
-modified_at: 2026-12-11T07:30:22.910165172Z
+modified_at: 2026-12-11T07:31:11.214108832Z
 req_type: Bug
 tags:
 - area:train
@@ -130,6 +130,12 @@ comments:
   content: Implementer push 80fa70402f24 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T07:30:22.910164308Z
   modified_at: 2026-12-11T07:30:22.910164308Z
+  session_id: 01a263cd20e4
+- id: 01a26403-5aee-7a83-be0d-2eff4dd757e2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2936-parse-memory` at head `80fa70402f24b173c520c2b20a30c923270be1f9`.'
+  created_at: 2026-12-11T07:31:11.214104129Z
+  modified_at: 2026-12-11T07:31:11.214104129Z
   session_id: 01a263cd20e4
 history:
 - id: 01a26393-d805-7413-8b37-67144fbe4c36
