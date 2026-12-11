@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-11T05:04:18.924019325Z
+modified_at: 2026-12-11T05:22:00.551148698Z
 req_type: Task
 tags:
 - advisor
@@ -762,6 +762,21 @@ comments:
   content: 'OPERATOR DECISION (Joe, 2026-12-10 22:03 MST, typed in the product seat): the small version, as recommended. A NEW approval at a later review may lift a ''fix first'' ruling. Not a lane instruction: a brief comes first.'
   created_at: 2026-12-11T05:04:18.924019325Z
   modified_at: 2026-12-11T05:04:18.924019325Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a2638d-17dd-71d1-b590-6d5a46131362
+  author: joe
+  content: |-
+    PROPOSAL (product, 2026-12-10; design only, awaits the advisor, not a lane instruction). Read on main 44b2348cabc.
+    With Joe's decision of 22:03 (a new approval at a later review may lift a "fix first" ruling), the existing command already does what is left of this spec:
+      aida review record PR-N --verdict request-changes --finding "REASON"
+    AC1: it reads the change's current head from the forge and refuses if the head moves meanwhile; it records the verdict with the recording seat's name, then places the merge hold of kind Rework and its label. Implementer seats are refused, and so is a grant that does not validate. With PR-N as the subject no spec is parked.
+    AC3: a new approval lifts that hold (rework_hold_release::auto_release). That is the part Joe had to allow.
+    AC2, AC4: the train check refuses such a head at the verdict gate. NOT verified by me: whether its text carries the reason and the name of who ruled.
+    DIFFERENCE to the old wish: not only the advisor seat can record it. Any reviewing seat can, which is right for a verdict.
+    So I recommend NO new command. Rest, small: one paragraph in git-sync-and-review.md ("a fix-first ruling is recorded with this command, never by message alone") and one test that an advisor's request-changes on an approved head takes the PR out of the train and that the check prints the reason and the recorder; if that test fails, the text is corrected in the same PR. About 60 lines. The 12 deferred findings belong to the closed PR 4769 and end with it.
+  created_at: 2026-12-11T05:22:00.551148698Z
+  modified_at: 2026-12-11T05:22:00.551148698Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
 history:
