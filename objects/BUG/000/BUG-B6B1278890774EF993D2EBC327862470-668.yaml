@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T12:17:02.448483423Z
-modified_at: 2026-12-11T15:43:41.337586756Z
+modified_at: 2026-12-11T15:44:39.176181722Z
 req_type: Bug
 tags:
 - launch
@@ -75,6 +75,12 @@ comments:
   content: Implementer push d0c12c6d19e9 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T15:43:41.337586135Z
   modified_at: 2026-12-11T15:43:41.337586135Z
+  session_id: 01a2656e075a
+- id: 01a265c7-2308-7bb1-8b39-eb0e6d35dcb8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2941-sshd-occupancy` at head `d0c12c6d19e92d7090be05aee624e57f66ebec4e`.'
+  created_at: 2026-12-11T15:44:39.176176881Z
+  modified_at: 2026-12-11T15:44:39.176176881Z
   session_id: 01a2656e075a
 history:
 - id: 01a2650a-82d7-7573-bb93-e02d44849428
