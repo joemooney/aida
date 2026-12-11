@@ -901,11 +901,7 @@ impl Store {
         let live: BTreeSet<String> = state
             .entries
             .iter()
-            .flat_map(|(key, e)| {
-                e.attempts
-                    .iter()
-                    .map(move |a| format!("{key}-{}.log", a.token))
-            })
+            .flat_map(|(key, e)| e.attempts.iter().map(move |a| log_name(key, &a.token)))
             .collect();
         let Ok(entries) = std::fs::read_dir(logs.path()) else {
             return;
@@ -970,7 +966,7 @@ impl Store {
                     // trace:BUG-2640 | ai:codex
                     continue;
                 }
-                let tail = log_tail(self, &format!("{key}-{}.log", attempt.token));
+                let tail = log_tail(self, &log_name(key, &attempt.token));
                 let diagnostic = bounded_diagnostic(&format!(
                     "dispatcher {} exited {when}: {}",
                     process.pid,
@@ -3001,7 +2997,7 @@ fn child_with_program(
             finish_admission(root, &store, key, token, &attempt.head, status)?;
             if !status.success() {
                 // trace:TASK-1993 | ai:claude
-                let log = format!("{key}-{token}.log");
+                let log = log_name(key, token);
                 let reason = log_tail(&store, &log).unwrap_or_default();
                 anyhow::bail!("queue work exited {status}: {reason} (full log: .aida/review-watch/logs/{log})");
             }
@@ -3054,8 +3050,8 @@ fn finish_admission(
                     else { admission::NO_VERDICT }
                 } else { admission::VERDICT }))?;
         if outage {
-            let reason = log_tail(store, &format!("{key}-{token}.log"))
-                .unwrap_or_else(|| status.to_string());
+            let reason =
+                log_tail(store, &log_name(key, token)).unwrap_or_else(|| status.to_string());
             return Err(crate::vendor_outage::LaunchRefused(reason).into());
         }
     }
@@ -3118,6 +3114,12 @@ fn retry_busy<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {
             result => return result,
         }
     }
+}
+
+/// The name of one attempt's dispatcher log under `.aida/review-watch/logs/`.
+// trace:STORY-3291 | ai:claude
+fn log_name(key: &str, token: &str) -> String {
+    format!("{key}-{token}.log")
 }
 
 /// The last non-empty line of a dispatcher log: queue work's refusal reason.
@@ -4071,7 +4073,7 @@ struct Dispatcher {
 /// an unusable store, a claim that timed out) can never start a review.
 // trace:TASK-1993 | ai:claude
 fn mark_unclaimed_exit(store: &Store, key: &str, token: &str, status: &str) -> Result<()> {
-    let tail = log_tail(store, &format!("{key}-{token}.log"));
+    let tail = log_tail(store, &log_name(key, token));
     let cancelled = store.transaction(key, |state| {
         let Some(a) = state
             .entries
@@ -5160,7 +5162,7 @@ fn admit_change(
             use std::os::unix::process::CommandExt;
             let spawned = (|| {
                 let logs = Directory::open(&store.dir.path().join("logs"))?;
-                let log = logs.file(&format!("{key}-{}.log", attempt.token), true)?;
+                let log = logs.file(&log_name(&key, &attempt.token), true)?;
                 let program = program
                     .map(Path::to_path_buf)
                     .unwrap_or_else(crate::aida_exe_path);
