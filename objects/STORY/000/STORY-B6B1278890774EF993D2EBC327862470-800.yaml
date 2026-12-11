@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-11T18:27:21.663446602Z
+modified_at: 2026-12-11T18:37:02.999210083Z
 req_type: Story
 tags:
 - architecture
@@ -318,6 +318,12 @@ comments:
   modified_at: 2026-12-11T18:27:21.663446602Z
   session_id: 01a266414bfa
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26664-f897-7332-a4d8-680a65b7df8b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2902-a-ledger` at head `41bdb182e2ab3033b5f2698e024bc1d410b913ec`.'
+  created_at: 2026-12-11T18:37:02.999205439Z
+  modified_at: 2026-12-11T18:37:02.999205439Z
+  session_id: 01a266414bfa
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
