@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-11T14:17:22.605817352Z
+modified_at: 2026-12-11T15:48:44.337569876Z
 req_type: Story
 tags:
 - architecture
@@ -305,6 +305,35 @@ comments:
     A reference merge (commit 69c4e83fb299, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T12:57:05.120211162Z
   modified_at: 2026-12-11T12:57:05.120211162Z
+- id: 01a265ca-e0b1-7341-b8c7-fe14889ed693
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b9ed51a2098903aebc40bcb37fbc2b41dd6754fd (PR 5782, slice V2; Refs, the spec stays open)
+
+    Acceptance evidence
+    - AC4, the vendor ends when the caller ends [behavioral-test]: aida-cli/tests/story_3966_vendor_run.rs, through the real binary, each end proved by pid and start time: TERM, INT and HUP; reader of stdout gone (exit 15); TERM while the request is read; HUP ignored; command killed hard; TERM while a large answer is written; stdout to a file.
+    - Unit tests in launch/vendor_run.rs: `execute` from a worker thread, the flag set from another thread, a flag already set, and the flag set during the sandbox check (addition B).
+    - Mutations (a) to (e) and B each fail a named test; the messages are in the PR.
+    - One real run with a signed-in claude 2.1.337: ended 0.03 s after TERM, none of the processes seen was left.
+    - AC3 and AC1, AC2, AC6 hold through the V1 tests. AC5 (V3) is deferred.
+
+    Probe findings, handled before publishing
+    - A run that returned or panicked between the start and its own kill left the vendor alive, with the parent-death signal tied to a thread that could end. It is now killed and reaped there.
+    - One new test could fail at random, because its fake vendor exited before reading the prompt. Corrected.
+    - The portability ratchet wanted a Linux attribute on the /proc reader. Added.
+
+    Residual risks
+    - A process that lost its parent before the cancel and left the group, or one started between the listing and the kill, is not found unless it holds the vendor's pipes.
+    - The early-return cleanup has no test of its own.
+    - If the reader goes away while the answer is written, the command ends by SIGPIPE as before, not with 15.
+    - The group kill in today's reviewer path now goes through signal_child_tree with an empty list (same effect), and the early-return cleanup applies to it too.
+    - Size: 536 added and 27 removed lines against a cap of 300, about half of it tests the brief lists.
+    - docs/cli/verify-manual.py over all chapters did not end within the lane's call limit; chapter 9 alone passed.
+  created_at: 2026-12-11T15:48:44.337569876Z
+  modified_at: 2026-12-11T15:48:44.337569876Z
+  session_id: 01a26576df4e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
