@@ -8,8 +8,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:16:30.179944271Z
-modified_at: 2026-12-11T01:23:37.138439392Z
+modified_at: 2026-12-11T01:24:01.957687637Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a262b3-0375-7d03-b780-4272bc12c0eb
+  created_at: 2026-12-11T01:24:01.957653944Z
+  created_by: dirtlab
 comments:
 - id: 01a261fc-a0d5-7d13-b1c2-8fe8844a7634
   author: joe
@@ -101,6 +107,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a262b3-588a-7221-a122-465bc2810a5d
+  author: dirtlab
+  timestamp: 2026-12-11T01:24:10.506599722Z
+  session_id: 01a2628c87da
+  changes: []
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
