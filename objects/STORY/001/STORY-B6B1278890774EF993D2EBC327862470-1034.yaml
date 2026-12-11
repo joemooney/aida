@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-11T07:34:38.715429526Z
+modified_at: 2026-12-11T07:35:57.004593550Z
 req_type: Story
 tags:
 - architecture
@@ -186,6 +186,21 @@ comments:
   created_at: 2026-12-11T07:34:38.715429526Z
   modified_at: 2026-12-11T07:34:38.715429526Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26407-b919-70b3-a853-c12a344d2911
+  author: joe
+  content: |-
+    ADVISOR RULINGS on regen and on server and web (2026-12-11):
+    REGEN S0 (a test that fixes every field of `aida regen corpus`): yes. File it, Approved, test only, easy work. It fixes the names as they are; a neutral command name comes later.
+    REGEN TRIAL RUNNER: no exception in the rule. ADR-602 says what may LEAVE core; the trial runner of aida-regen never was in core, so the veto does not stop the move of scoring. It does contradict point 1 (one place that starts vendors with a sign-in). My recommendation for Joe: it may stay as it is for a limited time, and it ends when core has a second command that runs a vendor in a sandbox with ONE folder it may write to. compete needs the same command, so it is built once for both, after `aida vendor run` V2, on the same code for limits and process groups. Until then aida-regen gets no new code that handles sign-ins. Sketch before any code.
+    REGEN RULES: the stricter rule wins where the two differ on validity: match checks by name and refuse, do not guess by position. Consensus 90 percent or all: Joe's choice, not urgent.
+    REGEN 3c: 23 of 34 commits also touched other core source, nearly all repository-wide clean-ups. They are left out of the count and listed by number in the sketch of the move, so that Joe can see what was left out.
+    SERVER: agreed, no emergency fix. It listens on this machine only by default, no instance runs, and whoever can start it can also write the store's files directly, so it gives nobody a new power. But it becomes a condition: before the server runs for anybody else, at work for example, it must not set Approved or Completed itself, and each change must carry the person's name instead of the fixed author aida-rest. First writes to replace: the five status changes.
+    `aida mcp-serve` that stays open counts as running aida, yes.
+    Nothing starts on the unused scoring features or the unused server interfaces before Joe answers.
+  created_at: 2026-12-11T07:35:57.004593550Z
+  modified_at: 2026-12-11T07:35:57.004593550Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
