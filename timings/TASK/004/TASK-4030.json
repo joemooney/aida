@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4030",
+  "publishes": [
+    {
+      "at": "2026-12-11T20:58:27.722883341Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T18:08:35.719963344Z",
+      "spec": "TASK-4030",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-4030",
+        "branch": "task-4030-live-recheck-transient",
+        "first_seen": "2026-12-06T18:08:35.719733880+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:48:52.983617244Z",
+      "spec": "TASK-4030",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5793,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "41e96b3c4068752b0494de47a7b16cf26749fc11"
+      }
+    },
+    {
+      "ts": "2026-12-11T17:49:10.117358188Z",
+      "spec": "TASK-4030",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, full sweep of 41e96b3c4068 against main f3b50edcef05 (landed tree 51a0d1a62994). The production change is correct; one test gap in gate code blocks under ADR-76. Previous reviewed head: unknown (round 1).\nTASK-4030 (scope limited to AC2 and AC3 by the advisor ruling of 2026-12-10):\n- AC1: verified by the code already on main (stack_eligible_with: ordinary car first, floor probe gives evidence=unknown with the reason) and the existing FIFO case in check_ledger_policy; also the 'not toml' and 'gone' cases of task4030_check_accepts_the_cars_the_live_train_accepts.\n- AC2: verified by choose_gate_ref, the single ref choice used by committed_tip and load_human_gates_for_base, and task4030_master_default_without_an_entry_is_unknown and task4030_named_gate_branch_decides_in_both.\n- AC3: verified by task4030_check_accepts_the_cars_the_live_train_accepts, which compares --check with build_with under the live ledger_gate for readable, unreadable and missing-branch configs. The stale-tracking-ref input is correct in the code but has no test on the new function (finding 1).\n- AC4 (admission stays fail-closed): verified by inspection. committed_tip keeps its logic, order and error texts; mandate_ship and LiveTrainForge are untouched; every error from the ref choice, ref read or config propagates as Err, with no fallback between branches.\nAdversarial pass: no new grant or bypass, no refusal turned into an allow, no existing test weakened (the ledger fixture was only extracted). --check stays read-only.\nFinding 1 blocks (mutation-kill in aida-cli-lib/src/gate/). Finding 2 is a follow-up outside gate code.\nThe completing trailer is right: AC1 is on main and AC2 and AC3 are implemented here. CI (fast gates, fast compile) pending at review time; no local tests run, per reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-4030 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-11T18:59:08.141331968Z",
+      "spec": "TASK-4030",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5793,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b0b8118bfa7ba598eb0931089714760e287e82a7"
+      }
+    },
+    {
+      "ts": "2026-12-11T20:53:04.910768513Z",
+      "spec": "TASK-4030",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5793
+      }
+    },
+    {
+      "ts": "2026-12-11T20:58:27.176026369Z",
+      "spec": "TASK-4030",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bad1fa1f708e56f292e40e904ca12c66325ab681",
+        "pr": 5793,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
