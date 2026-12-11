@@ -1,0 +1,22 @@
+{
+  "id": "41240ae2-33ed-4a37-b1e9-fbd023f595f2",
+  "thread_id": "41240ae2-33ed-4a37-b1e9-fbd023f595f2",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797019820099,
+  "body": "PROMOTION 156, TASK-3793 Refs, 3 slices. Merge hold ON (Joe clears). Review queued via auto-queue-review; please confirm a fresh Claude reviewer runs. Full CI 48865806696 in progress.",
+  "subject": "pushed: #5802 @b14487946df (promotion 156)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:f02207b8c70fef4fb51160369769b24de3036a0830da5ba78a7c04f412d91e2f",
+  "from_vendor": "claude"
+}
