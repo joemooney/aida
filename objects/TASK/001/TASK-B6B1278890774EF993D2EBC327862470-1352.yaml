@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T07:53:27.549461894Z
+modified_at: 2026-12-11T07:54:23.675446691Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -790,6 +790,13 @@ comments:
     These rule on the three deferred findings from PR 5738. The fourth residual risk (with ownership off the config is still read) is accepted: one small file read per pickup.
   created_at: 2026-12-11T07:53:27.549461894Z
   modified_at: 2026-12-11T07:53:27.549461894Z
+  session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26418-9b1a-7c60-8b9b-1fd78cb4a174
+  author: joe
+  content: 'ADVISOR 2026-12-11 00:54 MST: correction, the S1b-1b brief I signed is 89162ea1127e (I wrote a89162ea1127 by mistake).'
+  created_at: 2026-12-11T07:54:23.675446691Z
+  modified_at: 2026-12-11T07:54:23.675446691Z
   session_id: 01a2640b-d5ed-7d42-b6f4-6bfa594e0b05
   harness_version: 2.1.345 (Claude Code)
 history:
