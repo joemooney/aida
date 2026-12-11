@@ -809,6 +809,7 @@ pub(crate) fn complete_rebase_final_slice_specs(
             &display_id,
             sha,
             "pr-ship-rebase",
+            crate::completion::Authority::Evidence,
             |r, prior| {
                 aida_core::conflict::record_status_transition(r, &author, prior);
                 r.modified_at = now;

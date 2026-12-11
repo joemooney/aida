@@ -561,16 +561,19 @@ pub(crate) fn handle_done_command(
     store_path: &std::path::Path,
 ) -> Result<()> {
     use aida_core::RequirementStatus;
-    let mut req = backend
+    let req = backend
         .get_requirement_unambiguous(id)? // trace:TASK-1468 | ai:claude
         .ok_or_else(|| not_found::requirement_not_found(id, Some(store_path)))?;
     let display_id = req.spec_id.clone().unwrap_or_else(|| id.to_string());
-    if matches!(req.status, RequirementStatus::Completed) {
+    let already_done = || {
         println!(
             "{} {display_id} is already done.",
             crate::glyph(crate::glyphs::Glyph::Check).green().bold()
         );
-        return Ok(());
+        Ok(())
+    };
+    if matches!(req.status, RequirementStatus::Completed) {
+        return already_done();
     }
     if status_advance_requires_advisor_authority(&req.status, &RequirementStatus::Completed)
         && !crate::gate::role_authority::has_advisor_authority()
@@ -588,22 +591,38 @@ pub(crate) fn handle_done_command(
     // durable ship record. STORY-1418: the stamp, the persist and the emission
     // go through the one seam so the rule and the call live in one place.
     // trace:BUG-1286 trace:STORY-1418 | ai:claude
-    if !completion::transition_to_completed(
-        &mut req,
-        store_path.parent(),
+    // trace:BUG-2914 | ai:claude
+    let root = store_path.parent();
+    let authority = if aida_core::conflict::is_terminal_status(&req.status) {
+        completion::Authority::Evidence // refused under the lock; nothing to ask
+    } else {
+        completion::authority_or_withhold(&req, root)?
+    };
+    let outcome = completion::transition_to_completed_atomically(
+        backend,
+        &req,
+        root,
         &display_id,
         "",
         "done",
-        completion::caller_authority(store_path.parent()),
+        authority,
         |req, prior| {
             // BUG-1637: caller-authored (same identity as before), through the
             // one shared history helper. trace:BUG-1637 | ai:claude
             aida_core::conflict::record_status_transition(req, &current_user_id(None), prior);
-            backend.update_requirement(req)?;
-            Ok(())
         },
-    )? {
-        return Ok(());
+    )?;
+    let reason = match outcome {
+        completion::AtomicCompletion::Completed => None,
+        completion::AtomicCompletion::AlreadyCompleted => return already_done(),
+        completion::AtomicCompletion::Withheld => Some(completion::CRITERIA_CHANGED.to_string()),
+        completion::AtomicCompletion::Gone => Some("it no longer exists".into()),
+        completion::AtomicCompletion::Refused(status) => {
+            Some(format!("it is {status}, a final status"))
+        }
+    };
+    if let Some(reason) = reason {
+        return Err(completion::not_completed(&req, reason));
     }
     record_role_activity(&display_id, "done");
     // STORY-738: `aida done` is always an into-Completed transition (the
