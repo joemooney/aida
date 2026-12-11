@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:38:46.046109860Z
-modified_at: 2026-12-11T07:50:55.934806193Z
+modified_at: 2026-12-11T08:40:02.738404878Z
 req_type: Bug
 tags:
 - area:forge
@@ -32,6 +32,21 @@ comments:
   modified_at: 2026-12-11T06:49:05.441939328Z
   session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26442-65b2-7f22-aead-6971fcb23ec1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5a00de322736d534344c49ac80cbec6f620635ae
+    - AC1 (bounded retry): aida-cli-lib/src/forge_calls.rs append(), 5 ms steps up to 250 ms, only for the lock's busy error; other errors return at once.
+    - AC2 (test): bug2938_append_waits_a_bounded_time_for_a_busy_lock. Red with the old two tries put back (WouldBlock in part a), 20/20 green with one binary.
+    - AC3: task3682_forge_call_tracks_launch_and_live_thread_scopes unchanged, 5/5 green.
+    - Probes: the busy check uses the shared is_lock_contended helper, so the Windows error code is covered. The test releases its lock with an explicit unlock, so a child forked by a neighbour test cannot keep it. No authority, gate or grant code touched; no existing test changed.
+    - Fixes from the review: none needed.
+    - Residual risks: the CI failure was not reproduced. With a stuck lock and many pending records a command can wait up to the 5 s exit flush (accepted by the advisor). Gates: targeted tests, CI guards and make check-ci-fast rc=0.
+  created_at: 2026-12-11T08:40:02.738404878Z
+  modified_at: 2026-12-11T08:40:02.738404878Z
+  session_id: 01a264151682
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26415-6ebe-7b90-ba1e-e444ed43e647
   author: aida-session-start
