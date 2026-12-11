@@ -18,6 +18,7 @@ created_at: 2026-12-02T09:58:15.295580Z
 modified_at: 2026-12-11T17:53:02.943989788Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:bb80b71b
 - strict
 relationships:
 - rel_type:
@@ -426,6 +427,18 @@ comments:
   modified_at: 2026-12-11T17:43:16.760543517Z
   session_id: 01a2660d5363
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26638-d3f6-7302-ad23-36db12cf6ebd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bb80b71b
+
+    from-review:TASK-4030
+    Reviewed sha: 41e96b3c4068752b0494de47a7b16cf26749fc11
+
+    TASK-4030: the production call in collect_before_deadline (aida-cli-lib/src/pr_train_check.rs:670-673) is not under test. Passing load_human_gates_at there again would leave all tests green, since the tests pass load_human_gates_for_base to stack_report themselves. The PR body discloses this, and the same wiring was untested on main f3b50edcef05. Follow-up: cover the call through the report path or a source assertion.
+  created_at: 2026-12-11T17:48:50.038696107Z
+  modified_at: 2026-12-11T17:48:50.038696107Z
+  session_id: 01a266372cf4
 - id: 01a2663b-1dea-7990-9637-e32c716b4921
   author: aida-publication-done
   content: Implementer push 41e96b3c4068 declared this spec complete for its scope; Done until it lands.
