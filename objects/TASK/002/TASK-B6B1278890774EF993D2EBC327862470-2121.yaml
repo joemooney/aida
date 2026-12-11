@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-10T22:32:23.189542354Z
+modified_at: 2026-12-11T01:38:52.128495310Z
 req_type: Task
 tags:
 - decomposed
@@ -42,6 +42,13 @@ comments:
   created_at: 2026-12-10T22:32:11.248937093Z
   modified_at: 2026-12-10T22:32:11.248937093Z
   session_id: 01a2620f-d93b-7ab3-8e1a-ce08a1075c7b
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a262c0-cdd5-7493-9dda-6a2ba038dc9d
+  author: joe
+  content: 'BRIEF NOTE (product, 2026-12-10): with the advisor''s leave of 18:34 MST the paragraph TEMP FILES (work in your own mktemp -d folder, see BUG-2932) was appended to the signed brief brief-TASK-4323-ps-hosts.md. Nothing else changed. Signed sha256 2f8d0623b549, now 7411b3eeda9c.'
+  created_at: 2026-12-11T01:38:52.128495310Z
+  modified_at: 2026-12-11T01:38:52.128495310Z
+  session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a24c17-12ff-7712-85ec-71dba73022e4
