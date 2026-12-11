@@ -8,10 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T00:27:40.913312876Z
-modified_at: 2026-12-11T18:18:08.027139779Z
+modified_at: 2026-12-11T18:23:42.494554955Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:042af9d2
+- deferred-comment:finding-hash:37cee465
+- deferred-comment:finding-hash:4376993b
+- deferred-comment:finding-hash:ee4b7929
 - from-advisor:TASK-3709
 - kind:bug
 - linked:TASK-3709
@@ -77,6 +80,42 @@ comments:
   created_at: 2026-12-11T16:50:29.520954965Z
   modified_at: 2026-12-11T16:50:29.520954965Z
   session_id: 01a265d73c03
+- id: 01a26658-c091-7d40-b6d6-5d9f5cd09702
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4376993b
+
+    from-review:TASK-4382
+    Reviewed sha: e91fa35c64299363c7d9adad789d7dd49f0ef792
+
+    aida-cli-lib/src/session_start.rs:2954: the new `X^{commit}` condition also covers SessionBase::QueueBranch. For a contained pickup into a linked worktree with --base X, no local branch X, an origin branch X and a tag (or commit abbreviation) also named X, main c3b505144f4 forks from origin/X and this head forks from the tag, while the lease still records parent_branch X. The advisor-signed TASK-4382 brief orders this for both variants, so it is specified behaviour and not a failure, but no test covers it and clone-mode seats still fetch the branch. Follow-up: limit the condition to Explicit, or refuse an ambiguous name.
+  created_at: 2026-12-11T18:23:42.225666108Z
+  modified_at: 2026-12-11T18:23:42.225666108Z
+  session_id: 01a266571c93
+- id: 01a26658-c116-7df2-a8f9-551cd9850717
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee4b7929
+
+    from-review:TASK-4382
+    Reviewed sha: e91fa35c64299363c7d9adad789d7dd49f0ef792
+
+    aida-cli-lib/src/land_stalls.rs:1681: no test covers the assignment in observe() that copies the skipped numbers and pass.discovery_cut into the Report. If it were removed, every partial run would fall back to the plain sentence and task_4371 would stay green, because it sets both fields by hand. Follow-up: a scan_with_budgets level test, or one helper that sets partial, skipped and discovery_cut together.
+  created_at: 2026-12-11T18:23:42.358338286Z
+  modified_at: 2026-12-11T18:23:42.358338286Z
+  session_id: 01a266571c93
+- id: 01a26658-c19e-72e3-ac6b-1d88b813d677
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37cee465
+
+    from-review:TASK-4382
+    Reviewed sha: e91fa35c64299363c7d9adad789d7dd49f0ef792
+
+    aida-cli-lib/src/land_stalls.rs:2058-2069: the longer notice uses part of the 4000-character budget that route_partial also uses to choose which stalls fit, so when one seat's new stalls nearly fill it, the last one can move to a later run where the shorter notice would have admitted it. The first stall is protected. Follow-up: drop the list when it would displace any stall.
+  created_at: 2026-12-11T18:23:42.494542860Z
+  modified_at: 2026-12-11T18:23:42.494542860Z
+  session_id: 01a266571c93
 history:
 - id: 01a26282-6eda-7881-9811-8cbdbcb74e13
   author: joe
