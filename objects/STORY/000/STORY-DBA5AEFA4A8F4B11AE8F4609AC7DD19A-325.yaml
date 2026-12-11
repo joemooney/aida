@@ -1,0 +1,34 @@
+id: 01a26656-9005-7270-bb1f-2ad827ddf391
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-325
+title: 'Review PR-5796: [AI:claude] feat(review): chosen spec tags trigger the advisory review before a PR opens (Refs TASK-4277)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26618`) for branch `task-4277-s3a-spec-tags`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5796>
+  - Branch: `task-4277-s3a-spec-tags` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4277
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5796` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-11T18:21:18.725827671Z
+modified_at: 2026-12-11T18:21:18.725827671Z
+req_type: Story
+filed_at:
+  code_sha: f3b50edcef053cc3f78f1582449a6a52ddd6ccc9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f3b50edcef0
+  session: 01a26618437d
