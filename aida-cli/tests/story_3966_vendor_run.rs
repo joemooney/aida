@@ -7,6 +7,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[path = "support/test_git.rs"]
+mod test_git;
+
 const CUSTOM: &str = "AIDA_REVIEW_RUNNER_CMD";
 /// A bwrap that runs its command without a sandbox, with shell builtins only.
 const BWRAP: &str = "for a; do shift; [ \"$a\" = -- ] && break; done\nexec \"$@\"";
@@ -89,7 +92,7 @@ impl Host {
 }
 
 fn git(args: &[&str], paths: &[&Path]) {
-    let done = Command::new("git").args(args).args(paths).status();
+    let done = test_git::git_command().args(args).args(paths).status();
     assert!(done.unwrap().success(), "{args:?}");
 }
 
