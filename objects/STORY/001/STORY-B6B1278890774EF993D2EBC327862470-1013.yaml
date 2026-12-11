@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T22:37:53.822557046Z
-modified_at: 2026-12-11T17:11:53.389477225Z
+modified_at: 2026-12-11T17:12:06.095148109Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:114cf674
@@ -157,6 +157,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26617-34b5-71c0-8ae8-2214523ff6fe
+  author: joe
+  timestamp: 2026-12-11T17:12:06.581397774Z
+  session_id: 01a26613e503
+  changes: []
 filed_at:
   code_sha: b644f7fef0632256b4a419c95886529aa5889946
   branch: main
@@ -164,3 +169,21 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: b644f7fef06
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES: one blocking finding (p1), six non-blocking follow-ups. Round 1, head 548b7668b14, compared with main a11e8fb7dba; landed tree diff read in full.
+    Blocking: the new --profile flag is missing from the CLI help golden snapshot, so help_surface_matches_golden_snapshot, which is in the CI ratchet set, fails at this head. Established from source; not run locally, and CI's ratchet step was still in progress at review time.
+    Acceptance, as narrowed by the binding product scope comment of 2026-12-10 18:25 and the advisor rulings:
+    AC1 (presets and levers): verified by review_engine.rs review_profile, resolve_review_profile, and the per-profile rows of story3861_profiles_precedence_unknown_refusal_and_trusted_base. lockfile_check, contract_pairing and challenger_severity_first are not applicable because the product scope excludes them.
+    AC2 (trusted base only, precedence CLI > base switch > profile > built-in): verified by source (rules_cfg comes from trusted.rules or committed_review_rules at the merge base) and by the test's precedence and worktree-ignored cases. Selection of a committed base profile and the Challenger wiring are correct in source but untested (follow-up).
+    AC3 (provenance): verified by source and by the JSON assertion in the test; run_provenance is also copied to SARIF by attach_run_provenance_sarif_telemetry. The meaning of profile.effort is a follow-up.
+    AC4 (balanced unchanged, tests): verified by source and by the balanced row 8/on/4/off/None; an unknown name is refused before the runner starts.
+    Scope point 7: the changed profile numbers are disclosed as the scope allows, the 8-case comparison is accepted by the advisor ruling, and the F1, precision and percentage figures in the main table recompute correctly from the counts given. The benchmark runs themselves were not reproduced.
+    All vendors and the custom runner accept medium and xhigh. No authority, sandbox or seat path is loosened and no existing test is weakened. The diff is 296 changed lines, under the 300 cap; regenerating the snapshot will add a few generated lines.
+    CI pending at review time.
+  recovery_hint: address the review findings, move STORY-3861 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-11T17:12:06.095148109Z
