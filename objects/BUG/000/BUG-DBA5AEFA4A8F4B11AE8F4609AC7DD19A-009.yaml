@@ -2637,6 +2637,13 @@ comments:
   content: Reference merge `dd8bd0adbc5beacd44506fe28e0b6ef1d2368479` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-11T00:28:55.870924463Z
   modified_at: 2026-12-11T00:28:55.870924463Z
+- id: 01a26280-d117-7cb3-895b-8d6fd3987b7f
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] dd8bd0adbc5b
+    A reference merge (commit dd8bd0adbc5b, `(Refs BUG-2868)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-11T00:28:59.031138917Z
+  modified_at: 2026-12-11T00:28:59.031138917Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
