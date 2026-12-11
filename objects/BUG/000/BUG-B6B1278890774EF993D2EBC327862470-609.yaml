@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-11T22:53:59.140854427Z
+modified_at: 2026-12-11T23:14:25.922698069Z
 req_type: Bug
 tags:
 - machinery
@@ -88,6 +88,19 @@ comments:
   modified_at: 2026-12-11T01:41:01.829164065Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26762-ec02-78b3-b177-30e5a7a3dc2b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: da84697b899 (pushed to bug-2852-stacked-child).
+    Acceptance evidence: gate/ledger/tests.rs bug_2852_* (brief cases a-j) and bug_2400_exact_pr_association_tests::bug_2852_github_open_changes_carry_the_base_branch (k); 21 targeted tests ok.
+    Probes: (1) IDs compared with same_id on both title-group and Refs-group IDs; branch via branch_name_references_spec. (3) Multiplicity: stacked check compares against every other listed change (riders included), riders filtered after; two real changes still refuse. (4) Empty/whitespace title treated as missing (fails closed to unknown). (5) Fail-closed: ID read error OR an empty ID set counts every change as 'unknown'; a change with no title and no branch match counts as 'unknown'; existing BUG-2451 refusal tests unchanged and green.
+    Fix applied during self-review: an empty association-ID set is treated like a failed read (would otherwise drop titled changes).
+    Residual risk: a child stacked on a parent that the forge list did not return still counts (intended per brief case d). GitLab already filled base from target_branch; unchanged.
+  created_at: 2026-12-11T23:14:25.922698069Z
+  modified_at: 2026-12-11T23:14:25.922698069Z
+  session_id: 01a2674fed36
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
