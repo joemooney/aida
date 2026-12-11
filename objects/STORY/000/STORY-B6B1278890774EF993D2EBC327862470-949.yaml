@@ -10,12 +10,12 @@ description: |
   1. `aida review ui` automatically honors the active SARIF report's recorded pinned base/head commits for code viewing, diffs, and explanations without requiring `--git-ref` on the CLI (still failing closed on missing commits or excluded paths).
   2. Add a **Share-Safe HTML Report** export mode (default-on checkbox in Export -> HTML Report) that strips local filesystem root paths/hostnames, clearly labels the pinned revision range, and displays a concise pre-export summary of included sections before download.
   3. Unit tests cover automatic pinned-revision resolution and share-safe HTML path scrubbing.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:16:02.970046473Z
-modified_at: 2026-12-11T05:07:27.137469471Z
+modified_at: 2026-12-11T05:07:38.130344059Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -49,6 +49,15 @@ history:
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2637f-ee12-7ec1-9fb8-e2fe7bfbb88d
+  author: joe
+  timestamp: 2026-12-11T05:07:38.130339519Z
+  session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
+  harness_version: 2.1.345 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
