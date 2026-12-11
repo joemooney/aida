@@ -1,5 +1,6 @@
 id: 01a265ff-b3af-71f2-9990-004981f69c31
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1044
+agreed_id: STORY-4001
 title: 'Review PR-5787: [AI:claude] chore(integration): an ssh login no longer keeps a finished background launch in recovery-required [promotion 158] (Refs BUG-2941)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-158`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-11T16:46:50.716412385Z
   session_id: 01a265d3-7c29-7af2-987f-5f8e196f0719
+  harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26601-b89f-7312-934d-27efe1015f37
+  author: joe
+  timestamp: 2026-12-11T16:48:38.559481780Z
+  session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
