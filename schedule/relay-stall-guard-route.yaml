@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: same stale fault, BUG-2930
+due_since: 2026-12-11T00:55:06.657613174Z
+due_reason: on CronJobFailed:relay-stall-guard
+due_failure:
+  trip_id: relay-stall-guard@2026-12-11T00:44:08.477830988Z
+  job: relay-stall-guard
+  error: 'exit 1: '
