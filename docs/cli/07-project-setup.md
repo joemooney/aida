@@ -1053,6 +1053,33 @@ token remains valid. `aida config show/menu` displays this trusted, read-only ke
 `aida doctor` reports remaining token life or “expired” without refreshing or exposing
 tokens, both unfiltered and under `--category permission-posture`.
 
+## Fold ownership
+
+<!-- trace:TASK-3870 | ai:claude -->
+`aida queue work A --fold B` records B on A's lane. By default that is a record
+only, and another lane can still pick B up. To reserve folded specs, set this in
+the project's `.aida/config.toml`:
+
+```toml
+[lanes]
+fold_ownership = true
+```
+
+Pickups, direct launches, claims and reviews of B are then refused while A's
+agent runs. Do not put the key in `/etc/aida/lanes.toml`: that file's `[lanes]`
+table refuses keys it does not know.
+
+- It covers one clone only. Another clone of the project can still pick B up.
+- It holds only while A has a running agent: not yet between the pickup and the
+  agent's start (for example with `--no-launch`), and no longer once it ended.
+- A claim or review is refused in a worktree that has its own `.aida/sessions`
+  folder, because other lanes would not see it. Run it in the main checkout.
+- Claims and reviews made in such a worktree before the switch is turned on are
+  not seen. End them first.
+- Switch it on only after every long-running AIDA process on the machine runs a
+  binary that knows fold lists. An older one drops the list when it rewrites a
+  lease.
+
 ## Lane host readiness
 
 <!-- trace:STORY-2642 | ai:codex -->

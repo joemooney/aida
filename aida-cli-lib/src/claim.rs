@@ -144,10 +144,11 @@ pub(crate) fn claim_role(
 pub use crate::queue_cmd::fold::FoldedAway;
 
 /// Write a claim on `spec`, replacing the lease `own`. With fold ownership on
-/// it is refused in a linked worktree, and (with [`FoldedAway`]) when another
-/// lane folded the spec; that check and `write` share the admission lock. A
-/// `lane` (role, scope) also refuses a scope a detached launch holds. Returns a
-/// warning to show when folds could not be fully checked.
+/// it is refused in a worktree with its own lease folder, and (with
+/// [`FoldedAway`]) when another lane folded the spec; that check and `write`
+/// share the admission lock. A `lane` (role, scope) also refuses a scope a
+/// detached launch holds. Returns a warning when folds could not be fully
+/// checked.
 // trace:TASK-3870 | ai:claude
 pub fn claim_entry<T>(
     project_root: &std::path::Path,
@@ -158,11 +159,8 @@ pub fn claim_entry<T>(
 ) -> Result<(T, Option<String>)> {
     use crate::queue_cmd::fold;
     let check = fold::Check::plain(project_root, spec, own)?;
-    if check.is_some() {
-        let main = crate::main_worktree_root_from(project_root);
-        if main.canonicalize().ok() != project_root.canonicalize().ok() {
-            anyhow::bail!("fold ownership is on: a claim made in this worktree would not be seen by other lanes; run it in {}", main.display());
-        }
+    if let Some(check) = &check {
+        check.refuse_unseen(project_root, "claim")?;
     }
     let Some((role, scope)) = lane else {
         return fold::locked(check.as_ref(), write);

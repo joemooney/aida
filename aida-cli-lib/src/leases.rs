@@ -302,7 +302,8 @@ pub(crate) struct SessionLease {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) lane_jobs: Option<crate::lane_job::RunnerRecord>,
     /// Store keys of the specs an advisor folded into this lane (`queue work
-    /// --fold`). Recorded only: it reserves nothing yet. Absent on older
+    /// --fold`). It reserves them in this clone while the project sets
+    /// `[lanes] fold_ownership`, and is a record otherwise. Absent on older
     /// leases, so an older binary's rewrite drops it (fold authority is lost,
     /// never gained).
     // trace:TASK-3870 | ai:claude
