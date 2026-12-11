@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 5697 5694 5695 on the running train; 5699 full CI requested; 5696 in review
+due_since: 2026-12-11T01:50:03.069563280Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-11T01:37:27.063967490Z
+  job: stalled-reviews
+  error: 'exit 1: '
