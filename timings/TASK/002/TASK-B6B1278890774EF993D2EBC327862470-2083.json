@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2083",
+  "publishes": [
+    {
+      "at": "2026-12-11T20:58:49.689979073Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T10:11:58.956332930Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T10:11:59.009381449Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-02T12:58:13.334278476Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:31:22.177148790Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:31:22.304909121Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T19:08:59.055964602Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "before": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-11T20:58:29.327412583Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2083",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bad1fa1f708e56f292e40e904ca12c66325ab681",
+        "pr": 5793,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
