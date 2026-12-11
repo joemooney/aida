@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-11T12:14:21.302801968Z
+last_run: 2026-12-11T12:34:16.762249565Z
 last_by:
   seat: advisor
   session: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 519 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5744 is approved at 06baaad1 and has not landed for 69 min (approved at 06baaad19c67) -> land #5744 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5757 is approved at 64a0742b and has not landed for 68 min (approved at 64a0742b6244) -> land #5757 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5761 at aac8eaea has had no verdict and no reviewer for 51 min -> launch a reviewer for #5761 at aac8eaea; [STUCK-REVIEW] #5762 at 208cf2b2 has had no verdict and no reviewer for 46 min -> launch a reviewer for #5762 at 208cf2b2'
-due_since: 2026-12-11T12:28:47.907175086Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-11T12:28:47Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 519 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5744 is approved at 06baaad1 and has not landed for 69 min (approved at 06baaad19c67) -> land #5744 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5757 is approved at 64a0742b and has not landed for 68 min (approved at 64a0742b6244) -> land #5757 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5761 at aac8eaea has had no verdict and no reviewer for 51 min -> launch a reviewer for #5761 at aac8eaea; [STUCK-REVIEW] #5762 at 208cf2b2 has had no verdict and no reviewer for 46 min -> launch a reviewer for #5762 at 208cf2b2'
