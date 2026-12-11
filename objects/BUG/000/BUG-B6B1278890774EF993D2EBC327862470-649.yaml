@@ -10,12 +10,12 @@ description: |-
   - AC1: local mail files and delivery records are written with an explicit mode that is never group- or world-writable, whatever the umask of the sender; directories that AIDA creates for them are never world-writable. write_atomic_mode (fs_atomic.rs) exists for this. Test with umask 000 in a child process: the mail is readable and can be acknowledged.
   - AC2: when a file is refused because of its owner or mode, the partial notice names the file, the reason and the command that corrects it.
   - AC3: the reader's check itself does not become weaker.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:43:39.854103787Z
-modified_at: 2026-12-11T06:25:26.897481117Z
+modified_at: 2026-12-11T06:33:31.419842196Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -324,6 +324,12 @@ comments:
   modified_at: 2026-12-11T06:25:26.897481117Z
   session_id: 01a263952b67
   harness_version: 2.1.337 (Claude Code)
+- id: 01a263ce-901b-79a3-a94c-ebeb1946d991
+  author: aida-publication-done
+  content: Implementer push 0dd04d9c4a1d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-11T06:33:31.419841719Z
+  modified_at: 2026-12-11T06:33:31.419841719Z
+  session_id: 01a263952b67
 history:
 - id: 01a261ee-e261-7b21-aa8e-f3a106791c92
   author: joe
@@ -398,6 +404,14 @@ history:
   session_id: 01a263952b67
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a263ce-901b-79a3-a94c-ebdf9229ff38
+  author: aida-publication-done
+  timestamp: 2026-12-11T06:33:31.419840067Z
+  session_id: 01a263952b67
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main
