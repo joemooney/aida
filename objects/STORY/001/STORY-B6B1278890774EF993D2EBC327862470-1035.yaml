@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:34:36.789012576Z
+modified_at: 2026-12-11T07:35:53.678879045Z
 req_type: Story
 tags:
 - architecture
@@ -72,6 +72,23 @@ comments:
   created_at: 2026-12-11T07:34:36.789012576Z
   modified_at: 2026-12-11T07:34:36.789012576Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26407-abd4-7183-a0cd-7758325bb1d2
+  author: joe
+  content: |-
+    ADVISOR RULINGS on the reviewer table (2026-12-11):
+    AC1 is met. Good work: it corrects my review in three places (the Workbench is newer in five files; completion.rs is a third caller; review_engine has nothing of its own in the Workbench).
+    AC3: rewrite it per file, as proposed. Added conditions:
+     a. Core's history comes in first; the Workbench's changes go on top as their own commits. So nothing is lost and every merge can be read.
+     b. The weaker replacements of section 2.8 and the Jira request through curl (2.2 F) do not come along. A test for each: core's behaviour is there after the move.
+     c. review_hub group C comes along only after a correction: the GitLab token is sent with `curl -L` and one token goes to every host in the list. Required: no redirects with a token, and a token is bound to one host. This is a defect in the Workbench as released, so it is corrected there NOW, not at the move.
+     d. Before the move the comparison is made again: the uncommitted work of 2026-12-11 was not in it. Each branch of section 2.9 is landed, closed or carried over by name.
+     e. The stored AI rebuttal (about 165 lines, commit 133980dfafe) must be in the Workbench before TASK-4385 deletes core's UI. That is already its first condition.
+    Answers to section 4: 3: the local function. 4: the reviewer refuses to start in a worker's private clone and sets its own safe git options; no shared crate. 5: the vendor command only checks what is asked; which vendor, model and effort the reviewer seat has, is printed by `aida vendor check`. 6: posting needs its own core command; file it when the move is sketched. 8: the Workbench gets its own small checks; the lists of core do not move.
+    THIRD CALLER: sanitize_terminal_text moves to a core module now, as its own small task (aida-term is the natural place). It protects what a person sees when they confirm a completion, so it must not hang on a part that leaves.
+  created_at: 2026-12-11T07:35:53.678879045Z
+  modified_at: 2026-12-11T07:35:53.678879045Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
   harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a263ed-60e3-70f2-ac4b-73731b407585
