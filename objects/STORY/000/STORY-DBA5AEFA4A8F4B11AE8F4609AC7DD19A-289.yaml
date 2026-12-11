@@ -1,5 +1,6 @@
 id: 01a263da-f02a-7802-b10c-846240f06862
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-289
+agreed_id: STORY-3961
 title: 'Review PR-5732: [AI:claude] fix(review): a reviewer pickup reviews a PR that changes only tracked lock files (BUG-2933)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a263a8`) for branch `bug-2933-lockfile-only-review`.
@@ -38,6 +39,12 @@ history:
 - id: 01a263db-79d6-7a10-aabf-856d698d6f18
   author: joe
   timestamp: 2026-12-11T06:47:37.686148211Z
+  changes: []
+- id: 01a263dc-3285-7d23-ae49-457b6f64ed5d
+  author: joe
+  timestamp: 2026-12-11T06:48:24.965168155Z
+  session_id: 01a263c0-23af-7432-97ec-bb6cb43d976a
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
