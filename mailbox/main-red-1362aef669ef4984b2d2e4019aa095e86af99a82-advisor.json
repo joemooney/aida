@@ -1,0 +1,18 @@
+{
+  "id": "main-red-1362aef669ef4984b2d2e4019aa095e86af99a82-advisor",
+  "thread_id": "main-red-1362aef669ef4984b2d2e4019aa095e86af99a82",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796954146832,
+  "body": "Main is red at 1362aef669ef4984b2d2e4019aa095e86af99a82 ([AI:claude] test(keyring): keyring tests on a host without keyctl say they skipped, fail in required-live mode and keep their keyring-free checks (Refs BUG-2858) (#5683)).\nPR: #5683\nSpecs: BUG-2858\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48675404167/job/149625783888)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149625783888/logs` failed (exit status: 1))\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/48675404167/job/149612036542)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/149612036542/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, d3fafb78acbf.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 1362aef669ef: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
