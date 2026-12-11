@@ -18,9 +18,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T11:04:54.496358742Z
-modified_at: 2026-12-11T12:36:19.528149997Z
+modified_at: 2026-12-11T12:42:47.870004401Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:072afdbb
+- deferred-comment:finding-hash:92198fe2
 - track:integration
 - train
 relationships:
@@ -79,6 +81,32 @@ comments:
   created_at: 2026-12-11T12:36:19.528145876Z
   modified_at: 2026-12-11T12:36:19.528145876Z
   session_id: 01a264dc18f6
+- id: 01a26520-a41f-7730-84b0-73a1e15491fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:072afdbb
+
+    from-review:BUG-2939
+    Reviewed sha: 208cf2b2bceff00b144e28c22a91225ff599f3b6
+
+    aida-cli-lib/src/pr_train.rs wait_github_ci: the new self.dispatch_check() before each policy read has no test; deleting it leaves the suite passing (the PR says so too). It is not an authority gap: the poll only reads, wait_ci checks before the wait, and train_ci_snapshot_with checks again before any verdict, so without the line a revoked dispatch would only stop later (at most 900 s), never act. Add a case that revokes the dispatch authority during a policy outage and expects the wait to end on the next poll.
+  created_at: 2026-12-11T12:42:47.711718969Z
+  modified_at: 2026-12-11T12:42:47.711718969Z
+  session_id: 01a2651e4a58
+  harness_version: 2.1.345 (Claude Code)
+- id: 01a26520-a4be-7de1-8676-008526e455d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92198fe2
+
+    from-review:BUG-2939
+    Reviewed sha: 208cf2b2bceff00b144e28c22a91225ff599f3b6
+
+    aida-cli-lib/src/pr_train.rs wait_train_ci: one good read clears outage_line_at, so when reads alternate between failing and working the transcript gets a failure line and a 'reads work again' line every two polls (about 20 s), not one a minute; the missing/unregistered clocks also restart on each blip, leaving only the CI ceiling as bound. A continuous outage, the case in the spec, is limited correctly. The line-limit test covers only the helper outage_line_due, not the loop. Keep the last printed time across recoveries and test the loop with alternating reads.
+  created_at: 2026-12-11T12:42:47.869999702Z
+  modified_at: 2026-12-11T12:42:47.869999702Z
+  session_id: 01a2651e4a58
+  harness_version: 2.1.345 (Claude Code)
 history:
 - id: 01a264c8-0c2f-77c2-832a-94009a5c235d
   author: joe
