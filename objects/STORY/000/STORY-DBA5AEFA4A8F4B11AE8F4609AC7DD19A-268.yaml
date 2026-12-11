@@ -1,5 +1,6 @@
 id: 01a2626b-3704-7292-98ef-f590c68338f5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-268
+agreed_id: STORY-3929
 title: 'Review PR-5695: [AI:claude] fix(mailbox): mail files and delivery records get a fixed mode, whatever the sender''s umask (Refs BUG-2921)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26206`) for branch `bug-2921-mail-file-mode`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-11T00:05:33.973447265Z
   session_id: 01a26206c690
+  changes: []
+- id: 01a2626e-0ac1-7a33-877e-5d673a05268b
+  author: joe
+  timestamp: 2026-12-11T00:08:28.609989236Z
+  session_id: 01a26239-33a2-74b3-a2e0-c75065b629a7
+  harness_version: 2.1.345 (Claude Code)
   changes: []
 filed_at:
   code_sha: d3fafb78acbf388ce0e9179b5d7d6a8feeb5ed14
