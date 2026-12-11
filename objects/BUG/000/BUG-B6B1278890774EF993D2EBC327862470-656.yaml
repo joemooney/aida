@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T23:06:16.169768899Z
-modified_at: 2026-12-11T02:50:50.234979098Z
+modified_at: 2026-12-11T02:51:22.379656700Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -96,6 +96,12 @@ comments:
   content: Implementer push 3a01819e53d2 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-11T02:50:50.234978517Z
   modified_at: 2026-12-11T02:50:50.234978517Z
+  session_id: 01a262d12b39
+- id: 01a26303-2d8b-72b2-b104-391d8909aa78
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2929-tolerant-ledger` at head `3a01819e53d231d3010debdaea0ba6d5f9ba423e`.'
+  created_at: 2026-12-11T02:51:22.379651784Z
+  modified_at: 2026-12-11T02:51:22.379651784Z
   session_id: 01a262d12b39
 history:
 - id: 01a26237-045e-7712-a1b6-a99ad4a1599a
