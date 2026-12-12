@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:49:15.032656060Z
+modified_at: 2026-12-12T02:50:22.765947686Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1103,6 +1103,13 @@ comments:
   content: 'PR-5835 CR @4f784374cc1: one ADR-76 untested path'
   created_at: 2026-12-12T02:49:14.786080198Z
   modified_at: 2026-12-12T02:49:14.786080198Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26828-a16f-76d3-826c-c578837fc286
+  author: joe
+  content: 'ADVISOR RULING 2026-12-11 19:52 MST (#5835 @4f784374cc1, s1 ''ended''): (1) SIZE ACCEPTED: ~166 code lines vs the 120 cap, with repair_journal.rs carrying the record plus serde default; tests are separate. (2) UNLISTED FILES ACCEPTED: seat_clone.rs +6 (the write site) and 1-line fixture edits in the bug_2169/bug_2223/task_2807 tests follow from the new field. (3) FOLLOW-UPS (deferred, not this PR; recorded here, not as new specs): R4-a a retained repair can become unresumable after a successor punts; R4-b the base-moved fallback cannot start a fresh round while the head is unchanged. Both belong to the later slices that claim AC1/AC2 (resume adoption). (4) MODE: stays SUPERVISED. This is repair-reservation / publication-authority code, so it lands on Joe''s per-PR yes after a clean review + full green. (5) The review at 4f784374cc1 is CHANGES REQUESTED (resume call site untested, ADR-76); fix round 1 queued.'
+  created_at: 2026-12-12T02:50:22.765947686Z
+  modified_at: 2026-12-12T02:50:22.765947686Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
