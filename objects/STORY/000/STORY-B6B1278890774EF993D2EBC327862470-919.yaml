@@ -42,7 +42,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T21:00:49.988867756Z
+modified_at: 2026-12-12T11:32:58.077124243Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -163,6 +163,53 @@ comments:
   modified_at: 2026-12-07T21:00:49.988867756Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a07-132c-74e3-85e2-2890a6af4399
+  author: joe
+  content: |
+    SKETCH for slice 3c of STORY-HOME-919 (product seat, 2026-12-12 04:35 MST), read at main 30068c6de64, for the advisor's signoff (14:05 signoff point 4). Slice 3b (TASK-4347) is Completed. No code before the signoff.
+
+    SPLIT: 3c-1 = record at train start + train CI result + report (~170 lines). 3c-2 = the one check for landings without a train (~60 lines). Together ~230, over the 200 cap.
+
+    1. WHERE THE DECISION IS RECORDED (3c-1)
+    - Every train passes through ForgeRails::test (pr_train.rs:5450): manual `aida pr train` (pr_cmd/mod.rs:2817), the auto-train (advisor_train_handler, pr_train.rs:6596), the deputy (dispatch_flow.rs:301) and recovery (resume_for, pr_train.rs:6238).
+    - Hook right after the train PR opens (pr_train.rs:5477, after self.intent(...)): a new pub(super) fn in pr_train_check.rs that RETURNS () and runs train_ci_display::read on a separate thread with (t.base, t.cars[0].commit), PR + head and train_policy_read (pr_train.rs:2009), stopping after 20 s. The train cannot branch on it; every I/O error is ignored.
+    - It appends one `decision` line: PR, head, main tip, train tip, train PR, the setting, both answers with reasons. Trains with several PRs get a line with no reads ("run: several PRs").
+    - File: .aida/train/train-ci-trial.jsonl, host-local in the primary worktree (git-excluded), modelled on run-history.jsonl (pr_train_journal.rs:530-555): rolling cap 200 lines, temp file + rename. No store object, config knob or env var. journal::Entry (deny unknown fields) is not changed.
+
+    2. TRAIN CI RESULT (3c-1)
+    - In the same function once the verdict is final (pr_train.rs:5571-5594): Red, InfraRed, Green. A Green from confirm_not_landed (pr_train.rs:5527) is recorded "unknown". Appended as a `result` line keyed by (PR, head, train tip); the report joins on that key, first decision wins when recovery records it twice.
+
+    3. LANDINGS WITHOUT A TRAIN (3c-2)
+    - Paths that merge without a train: landing_merge::land callers Ship (pr_cmd/mod.rs:2033, also the deputy's ship via dispatch_flow.rs:271), Drain (phase_driver_trait.rs:2985), Burndown (burndown_run.rs:1505), Release (upgrade_release.rs:1681); emergency land (pr_emergency_land.rs:785) skips land().
+    - The only point covering all of them is gate/landing_merge.rs::land (line 190), under gate/, inside the merge claim (line 211).
+    - PROPOSAL (outside gate/): Ship only. Just before Attempt::new (pr_cmd/mod.rs:2024), one in-process check with a fixed 30 s timeout through a new wrapper in pr_train_check.rs around check_output (line 366), written as an `untrained` line. Error, refusal or timeout = not-measured; the merge goes on unchanged. Other paths and hand merges are not recorded and do not count.
+
+    4. REPORT (3c-1)
+    - A new section in `aida pr train --status` (pr_train_status.rs:496), which already reads .aida/train; it never touches exit_code. Over the last 50 records: would-skip-identical, would-skip-disjoint only, run, not-measured, and WOULD-SKIP WITH A RED TRAIN CI (the number that decides slice 4). Text: one line; JSON: a train_ci_trial object.
+
+    5. TESTS (recorded fixtures, no network)
+    - A recorded check giving skip / run / unknown plus red and green results: assert counts and JSON.
+    - A train fixture whose trial file is a directory still lands with the same outcome and exit.
+    - A train fixture whose check says "skip" still calls wait_ci (count the calls).
+    - (3c-2) A Ship fixture whose check times out still merges once; the check runs exactly once.
+    - Must-fail: make the record call's error propagate with `?`; the "train still lands" test fails.
+
+    6. RISKS AND INVENTORIES
+    - Nothing under gate/, mandates, grants or leases (unless question 2 picks land()). pr_train.rs and pr_cmd/mod.rs are landing machinery: strict review.
+    - Guard story_1888_gate_paths_tests.rs:3746 still passes (calls go through pr_train_check.rs); add a test asserting the recorder returns (). New function names avoid the authority-name pattern (story_1888_gate_paths_tests.rs:424).
+    - New scripts/store-writers.toml rows for the writer (precedent: the note_run rows). No config-trust or ratchet-set change expected.
+    - Cost: a one-PR train makes up to ~15 more GitHub reads, in parallel with its CI wait.
+
+    QUESTIONS FOR THE ADVISOR
+    1. Does recording from the train path (pr_train.rs:5477, through a function returning ()) fit "no landing uses the decision before slice 4", or must the guard be widened first?
+    2. Landings without a train: Ship only outside gate/ (proposed), or the check inside gate/landing_merge.rs::land (covers Drain, Burndown, Release; inside the merge claim)?
+    3. A red train never lands. Should the window be "the last 50 one-PR train starts plus untrained landings", so red trains count? Proposed yes: red trains are exactly the failures a skip would hide.
+    4. Trains with several PRs: record them (always "run") or leave them out of the 50? Proposed: record, but exclude from the 50.
+    5. Is the 3c-1 / 3c-2 split agreed?
+  created_at: 2026-12-12T11:32:58.077124243Z
+  modified_at: 2026-12-12T11:32:58.077124243Z
+  session_id: 01a269fe-ddb5-7553-be87-d148b50f0c3a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
