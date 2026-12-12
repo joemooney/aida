@@ -14,8 +14,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T01:39:40.734575876Z
+modified_at: 2026-12-12T01:39:43.945670448Z
 req_type: Bug
+tags:
+- track:integration
 comments:
 - id: 01a267e7-e704-75d3-9bf3-152d5e3b1ac6
   author: joe
@@ -34,6 +36,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a267e7-f2c9-7a13-906d-1b1424bb4bd7
+  author: joe
+  timestamp: 2026-12-12T01:39:43.945669537Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: track:integration
 execution_mode: drive
 filed_at:
   code_sha: bc7a744a6a4840d06ab2c6d436bbe36bf63b46ba
