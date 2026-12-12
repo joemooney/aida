@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T01:25:03.586409409Z
+modified_at: 2026-12-12T09:53:05.146014807Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1102,6 +1102,11 @@ comments:
   content: 'Low-priority Challenger exit-4 evidence (2026-12-11, fresh 16-case shipped-stack panel on b4ce338b54f, follow-up off): Challenger emitted an unsupported verdict token "undetermined" (rejected against "reproduced"|"refuted" in review_challenger.rs:311), producing an exit-4 partial review. Root cause note: review_prepare.rs:5861''s repair retry prompt only appends "Return only strict JSON with one verdict per finding." without restating that each "verdict" must be literally "reproduced" or "refuted" (never "undetermined"/"uncertain"), and bisected sub-chunks (rows.len() != chunk.len()) skip the repair retry completely (review_prepare.rs:5894).'
   created_at: 2026-12-12T01:25:03.586409409Z
   modified_at: 2026-12-12T01:25:03.586409409Z
+- id: 01a269ab-a07a-7170-9c12-66d1ab7bcc67
+  author: antigravity
+  content: 'Second real-world Challenger unrecognized-verdict sighting (2026-12-12, work3 #533, unseen >60-file PR on 7ed3b5417f5, follow-up off): Challenger rejected an unrecognized verdict label, leaving 126 findings unchallenged (combined with work2 #453 "undetermined" exit-4). Reinforces hardening the Challenger repair prompt (review_prepare.rs:5861) and allowing repair retry on bisected sub-chunks (review_prepare.rs:5894).'
+  created_at: 2026-12-12T09:53:05.146014807Z
+  modified_at: 2026-12-12T09:53:05.146014807Z
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
