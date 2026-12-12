@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T11:36:01.997148229Z
+modified_at: 2026-12-12T12:32:57.176707436Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1121,6 +1121,18 @@ comments:
   modified_at: 2026-12-12T11:31:16.838062373Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a3d-fd58-7570-b856-20c2b5e3fbd2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dc3dddb2424 (PR 5869, s4, Refs).
+    Acceptance evidence: (a) CHALLENGER_REPAIR_REMINDER keeps the old sentence first and names reproduced/refuted (T1, plus the fixture's suffix pin). (b) The repair arm is now 'if !repair', so each chunk and sub-chunk gets one repair before it is split, and the shared cutoff is unchanged (T2, plus the updated pins in persistent_malformed_item_bisected and malformed_probe_preserves_queued_rows). (c) apply_verdicts is untouched; a persistent bad label stays unchallenged and is not refuted (T3). Must-fail: revert (a) gives 2 red tests, revert (b) gives 4 red tests.
+    Probe findings: the self-review found that the const had first been inserted between run_sibling_followup_pass's doc comment/#[allow] and the fn. I moved it above, then re-ran the targeted tests (95 ok). Multiplicity: the worst case is 14 calls per 8-finding chunk, all under one cutoff.
+    Residual risks: a 2-finding chunk that stays bad after repair leaves both findings unchallenged (the bisect floor is unchanged). The follow-up pass still has no repair or bisect (remainder). s3b --resume-challenger remains.
+  created_at: 2026-12-12T12:32:57.176707436Z
+  modified_at: 2026-12-12T12:32:57.176707436Z
+  session_id: 01a26a090a52
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
