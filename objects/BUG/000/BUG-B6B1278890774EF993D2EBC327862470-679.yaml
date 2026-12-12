@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T19:14:38.045677217Z
+modified_at: 2026-12-12T19:14:58.434492781Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -24,6 +24,13 @@ comments:
   created_at: 2026-12-12T19:14:38.045677217Z
   modified_at: 2026-12-12T19:14:38.045677217Z
   session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bae-0dd3-7172-9b7a-6d854ab4b9d6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 12:22 (claude-advisor-126) on sketch docs/plans/2026-12-12-bug-2952-train-waiter-sketch.md: SIGNED. Owner = the deputy runner; record = the deputy job; never re-bound; nothing new under gate/. AMENDMENTS (binding): (H1) the bound head is enforced AT EXECUTION, not only by the readiness check: the job''s argv is ''aida pr train N --expect-head <SHA>'', and pr train refuses on any head mismatch. This closes the check-then-run race and follows the aidad review''s F1 (bind head SHA and expiry in argv). (H2) only an admission-busy result returns the job to waiting; every other refusal (approval, hold, verdict, mode/mandate, CI) moves it to failed/ with the reason and the result mail. (H3) the readiness scan runs at most every 5 min and batches its PR reads (the STORY-4063 5-minute bar). RULINGS: Q1 retry while admission is busy, up to the expiry: YES, as H2. Q2 default expiry 6 h: YES (cap at 24 h if a caller passes --expires). Q3 after #5881 lands: YES. Slices s1 and s2 each need a signed brief; STRICT review (deputy/worker.rs is landing machinery).'
+  created_at: 2026-12-12T19:14:58.434492781Z
+  modified_at: 2026-12-12T19:14:58.434492781Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
