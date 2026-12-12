@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-12T22:56:02.565014240Z
+modified_at: 2026-12-12T23:25:30.881144228Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1091,6 +1091,18 @@ comments:
   modified_at: 2026-12-12T22:49:07.979660996Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c93-6d81-7aa0-a087-b8f2c6bf0968
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 61b4c5325d3 (S1, Refs only).
+    Evidence: is_primary_checkout (aida-core/src/primary_checkout.rs) now covers the project root, a real .git with a registered linked worktree, and a checkout whose object store a leased seat lists in its alternates (bounded no-follow reads; FIFO/unreadable alternates or an unresolvable spelling refuse). Refusal reads 'refusing to delete <path>: this is the primary checkout; AIDA never deletes it'. bug_2844 filter: 12 passed; with refuse_primary_checkout stubbed to Ok, 8 refusal tests fail across seat_clone destroy/cleanup/drop, session_start rollback, worktree reclaim and the helper; allow-cases (ordinary seat clone, gitfile worktree) still pass.
+    Probes: gitfile seats in the lease list are skipped (NotADirectory), not refused; a missing path is still allowed (nothing to delete).
+    Residual: a seat can make cleanup of other checkouts refuse by planting a FIFO as its alternates (fail-closed, deny only); an empty .git/worktrees still does not count (keeps the PR 5749 behaviour so lane clones stay removable); AC2 command deferred.
+  created_at: 2026-12-12T23:25:30.881144228Z
+  modified_at: 2026-12-12T23:25:30.881144228Z
+  session_id: 01a26c7833e4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
