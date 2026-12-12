@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-12T16:26:22.290793040Z
+modified_at: 2026-12-12T17:14:26.802738109Z
 req_type: Story
 tags:
 - area:review-engine
@@ -281,6 +281,17 @@ comments:
   modified_at: 2026-12-12T15:56:26.969398929Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b3f-b472-7ce1-9e63-c5f39c534a21
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 585d613 (s3, Refs). Acceptance evidence: (a) follow_up true only when run_sibling_followup_pass had tasks and spawned runner calls (returns bool); (b) challenger_agent/effort/model gated on RunnerExecutionMetrics::challenger_called() (challenger prompt bytes are counted immediately before each inline and follow-up Challenger call), enabled keeps s2 meaning; (c) finder, second finder and challenger effort come from applied_effort(), which consults ReviewVendor::applies_effort() beside append_effort_args. Tests: story3765_s3_provenance_records_only_executed_passes_and_applied_effort (T1/T2/T3) red on main, green at head; each of (a)/(b)/(c) reverted once and went red. The s1 test's one-file follow_up==true assertion encoded the bug and now asserts false.
+    Probes: 0/1/N follow-up tasks: 0 -> false, >=1 -> true (each task up to 4 calls). A Challenger whose sign-in check failed makes no call -> null fields. A custom runner command (no descriptor) keeps the effort, since it receives it in AIDA_REVIEW_RESOLVED_EFFORT.
+    Residual risks: a Challenger call that started but failed still counts as 'ran' (intended: the call was made); challenger_program stays success-only (unchanged). The adversarial summary's own challenger_effort (outside run_provenance) still reports the requested value; out of scope for this slice.
+  created_at: 2026-12-12T17:14:26.802738109Z
+  modified_at: 2026-12-12T17:14:26.802738109Z
+  session_id: 01a26b131232
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
