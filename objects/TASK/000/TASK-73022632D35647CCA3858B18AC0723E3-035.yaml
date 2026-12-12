@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T05:06:21.963656342Z
+modified_at: 2026-12-12T05:55:33.012836010Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -236,6 +236,20 @@ comments:
   modified_at: 2026-12-12T04:18:51.134834724Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a268d2-2814-7701-9138-0784443d0484
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1a6fb296a01 (PR 5840, fix round 1). Diff since round 0: the test file only, +27/-4. No production change.
+    Acceptance evidence: [evidence: behavioral-test] The renew_elsewhere fixture is fixed. The new seat_with_renewer runs seat A in a thread, and the test thread, which never held A's key, does each renewal; channels coordinate them. Tests a and c use it. I built the binary with the lane job and ran it directly from the seat shell under a fresh anonymous session keyring (that shell's inherited session keyring is revoked, EKEYREVOKED; KEYCTL_JOIN_SESSION_KEYRING works, the same as 'keyctl session -'). Result: 5/5 task_3143 tests passed with no SKIP line in 15 s, so the 3 s expiry waits ran. bug_1934: 37 passed, 0 SKIP.
+    MUST-FAIL, each applied to retime_held_key_inner, rebuilt, run directly, then restored by copying the saved original back: (a) extend removed: test a red (adopt=true), and c and e red too. (d) cache stored before the verdict and extend: test c red at the not-held assert, and all refused cases of b red. (e) cache name without the keyring id: only each_keyring red (A=true B=false). (b) full verdict skipped: the revoked and parent-revoked cases of b red.
+    Probes: B is now always spawned from the test thread, so A's key is unreachable from it (the assert in renew_elsewhere would catch a regression). A panic in A drops the ask sender, so the renewer loop ends and the join propagates the panic. A panic in renew_elsewhere drops the done sender inside the scope, so A's recv fails and there is no deadlock.
+    Gates: lane task_3143 plus bug_1934, 42 ok; the guard filters, 122 ok; aida-ci-guards, 56 ok; fmt ok; check-ci-fast, 48 gates passed; ratchets and structural guards ok.
+    Residual risks: the direct runs need a session keyring the process can join, so the lane-job sandbox and the CI fast tier still SKIP these tests. The per-call grant_check_at cost against the hook budget stays deferred by the advisor.
+  created_at: 2026-12-12T05:55:33.012836010Z
+  modified_at: 2026-12-12T05:55:33.012836010Z
+  session_id: 01a268a4c449
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
