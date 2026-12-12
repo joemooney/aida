@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-12T09:03:04.226174524Z
+modified_at: 2026-12-12T09:24:18.257145196Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -144,6 +144,13 @@ comments:
   modified_at: 2026-12-07T06:17:07.954348545Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26991-47a1-7c53-82e0-112d34328fb7
+  author: joe
+  content: 'ADVISOR SIGNED (rotated advisor, 2026-12-12 02:25 MST): brief-BUG-2402-s1.md sha256 742d9c088410. Claude lane, main, Refs, cap 100 code / 150 tests. Diagnosis first. Fix only one bounded path, with a mechanism test (no timing asserts). If the cause is architectural, the slice is a docs-only diagnosis plus a sketch request. Budgets, config and BUG-1801''s no-wait rule are untouched. Launch at the next free main slot.'
+  created_at: 2026-12-12T09:24:18.257145196Z
+  modified_at: 2026-12-12T09:24:18.257145196Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
