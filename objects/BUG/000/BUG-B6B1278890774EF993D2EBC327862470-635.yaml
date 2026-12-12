@@ -12,12 +12,12 @@ description: |-
      - If the retry also returns malformed JSON and `N > 1`, bisect the chunk in half (bounded recursion depth, e.g. down to a minimum chunk size of 1–2 findings) so one malformed item never abandons 79 sibling findings.
   2. Add an explicit `--resume-challenger <finder-json>` (or equivalent) mode on `aida review prepare` that runs Pass-2 Challenger against a previously saved Finder JSON bundle without re-running Pass-1 Finder (preserving exact base/head/exclusion/confinement checks).
   3. Unit tests cover: (a) malformed JSON chunk recovered on single retry, (b) persistently malformed chunk bisected so valid half is confirmed/refuted while only the failing sub-chunk stays unchallenged, and (c) Challenger-only resume preserving all confinement and exclusion guarantees.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T11:31:16.838062373Z
+modified_at: 2026-12-12T11:35:30.315831197Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1302,6 +1302,13 @@ history:
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26a09-650b-7072-a681-e8de3b8cdde3
+  author: aida-session-start
+  timestamp: 2026-12-12T11:35:30.315828766Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 9555b11c2b4473aabea901a596254aedf5083de5
