@@ -3,6 +3,8 @@
 // trace:TASK-4323 | ai:claude
 
 use crate::coordination::{self, Claim};
+use crate::driver_view::orphan_is_driven as driven;
+use crate::ps_integrate::RunningWorkSpec;
 use crate::ps_integrate::{gather_running_work, running_work_spec_index, PsOrphan, PsRow};
 use chrono::{DateTime, Utc};
 use colored::Colorize;
@@ -21,12 +23,13 @@ pub(crate) struct RemoteSession {
 }
 
 pub(crate) struct RemoteSessions {
-    /// Live claims, then the stale ones when `--all` asks for them.
+    /// Live claims, then those past their limit, oldest last: the ones holding
+    /// an otherwise orphaned spec always, the others when `--all` asks.
     pub(crate) shown: Vec<RemoteSession>,
     pub(crate) hidden: usize,
 }
 
-/// This host's rows, the orphans no live claim of another host holds, and the
+/// This host's rows, the orphans no claim of another host holds, and the
 /// other hosts' sessions. Compares the host, not the clone path, which two
 /// machines can share; other clones on this host are in `aida session leases`.
 // trace:TASK-4323 | ai:claude
@@ -40,11 +43,20 @@ pub(crate) fn gather(
     let mut claims = coordination::list_claims(&root.join(".aida-store"));
     claims.retain(|c| !c.host.is_empty() && c.host != our_host);
     let (live, stale) = coordination::partition_claims(claims, now, &our_host);
-    prune_held_orphans(root, &live, &mut orphans);
-    let hidden = if all { 0 } else { stale.len() };
-    let live = live.into_iter().map(|c| (c, None));
-    let stale = stale.into_iter().map(|(c, why)| (c, Some(why)));
-    let row = |(c, stale_reason): (Claim, Option<String>)| RemoteSession {
+    let specs = (!orphans.is_empty()).then(|| running_work_spec_index(root));
+    let specs = specs.unwrap_or_default();
+    prune_held_orphans(&specs, &live, &mut orphans);
+    // A claim past its limit is written once and never refreshed: it holds the
+    // spec it names, and only the rest waits behind --all. trace:BUG-2937 | ai:claude
+    let stale = stale.into_iter().map(|(c, _)| c);
+    let (mut quiet, rest): (Vec<_>, Vec<_>) = stale.partition(|c| holds(&specs, c, &orphans));
+    prune_held_orphans(&specs, &quiet, &mut orphans);
+    let hidden = if all { 0 } else { rest.len() };
+    quiet.extend(rest.into_iter().filter(|_| all));
+    quiet.sort_by_key(|c| c.heartbeat_age_secs(now).map_or((1, 0), |a| (0, a)));
+    let live = live.into_iter().map(|c| (None, c));
+    let quiet = quiet.into_iter().map(|c| (no_sign_of_life(&c, now), c));
+    let row = |(stale_reason, c): (Option<String>, Claim)| RemoteSession {
         age_secs: c.heartbeat_age_secs(now),
         host: c.host,
         scope: c.scope,
@@ -52,22 +64,38 @@ pub(crate) fn gather(
         live: stale_reason.is_none(),
         stale_reason,
     };
-    let shown = live.chain(stale.filter(|_| all)).map(row).collect();
+    let shown = live.chain(quiet).map(row).collect();
     (rows, orphans, RemoteSessions { shown, hidden })
 }
 
-/// A claim's scope is the agreed or the long ID in any letter case: match through
-/// the spec index. A locally driven spec stays; it prints as driven, not orphaned.
+/// The state of a claim past its limit: how long ago its session started.
+// trace:BUG-2937 | ai:claude
+fn no_sign_of_life(c: &Claim, now: DateTime<Utc>) -> Option<String> {
+    Some(match c.heartbeat_age_secs(now) {
+        Some(s) => format!("no sign of life for {}", crate::humanize_duration_secs(s)),
+        None => "no sign of life, age unknown".into(),
+    })
+}
+
+/// Whether `c` names `spec` by its agreed or long ID, in any letter case, and,
+/// given `orphans`, the spec is listed there and not driven here.
+// trace:BUG-2937 | ai:claude
+fn holds(specs: &[RunningWorkSpec], c: &Claim, orphans: &[PsOrphan]) -> bool {
+    let open = |s: &RunningWorkSpec| orphans.iter().any(|o| o.spec == s.disp && !driven(o));
+    specs.iter().any(|s| names(s, c) && open(s))
+}
+
+fn names(spec: &RunningWorkSpec, c: &Claim) -> bool {
+    let mut ids = spec.agreed_id.iter().chain(&spec.spec_id);
+    ids.any(|id| c.scope.eq_ignore_ascii_case(id))
+}
+
+/// Drop the orphans one of `claims` holds. A locally driven spec stays; it
+/// prints as driven, not orphaned.
 // trace:TASK-4323 | ai:claude
-fn prune_held_orphans(root: &Path, live: &[Claim], orphans: &mut Vec<PsOrphan>) {
-    if live.is_empty() || orphans.is_empty() {
-        return;
-    }
-    let held = |id: &String| live.iter().any(|c| c.scope.eq_ignore_ascii_case(id));
-    let mut specs = running_work_spec_index(root);
-    specs.retain(|s| s.agreed_id.iter().chain(&s.spec_id).any(held));
-    let driven = crate::driver_view::orphan_is_driven;
-    orphans.retain(|o| driven(o) || !specs.iter().any(|s| s.disp == o.spec));
+fn prune_held_orphans(specs: &[RunningWorkSpec], claims: &[Claim], orphans: &mut Vec<PsOrphan>) {
+    let held = |s: &RunningWorkSpec| claims.iter().any(|c| names(s, c));
+    orphans.retain(|o| driven(o) || !specs.iter().any(|s| s.disp == o.spec && held(s)));
 }
 
 /// Text another machine wrote, made safe for one terminal line: control, line
@@ -108,14 +136,16 @@ impl RemoteSessions {
         }
         for (r, [host, scope, agent, _, _, why]) in self.shown.iter().zip(self.cells()) {
             let age = r.age_secs.map_or("?".into(), crate::humanize_duration_secs);
-            let state = if r.live { "live" } else { "stale: " };
+            let state = if r.live { "live" } else { why.as_str() }; // trace:BUG-2937 | ai:claude
             let [host, agent] = [host, agent].map(|s| crate::truncate(&s, 16));
             let scope = crate::truncate(&scope, 44);
-            out += &format!("{host:<16} {scope:<44} {agent:<16} {age:<10} {state}{why}\n");
+            out += &format!("{host:<16} {scope:<44} {agent:<16} {age:<10} {state}\n");
         }
         if self.hidden > 0 {
             let n = self.hidden;
-            let line = format!("({n} stale on other hosts hidden — pass --all to show)");
+            let line = format!(
+                "({n} on other hosts without a recent sign of life hidden: pass --all to show)"
+            );
             out += &format!("\n{}\n", line.dimmed());
         }
         out

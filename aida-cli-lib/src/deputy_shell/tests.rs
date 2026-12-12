@@ -3031,6 +3031,93 @@ fn bug_2579_list_shows_whether_each_queued_job_will_run() {
     }
 }
 
+/// BUG-2945: the list line for one queued job under `g`, forecast with the
+/// real grant check run in this process, whose AIDA home is `home` (holding
+/// `stored`) and whose `AIDA_USER` is `viewer`.
+fn bug_2945_list_line(g: &SeatGrant, stored: Option<&SeatGrant>, viewer: &str) -> String {
+    let f = Fixture::new("t");
+    let home = f.root().join("viewer-home");
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_HOME", Some(home.to_str().unwrap())),
+        ("AIDA_USER", Some(viewer)),
+        ("USER", Some("op")),
+    ]);
+    if let Some(rec) = stored {
+        let dir = crate::gate::seat_authority::grant_dir().unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("{}.json", rec.id));
+        std::fs::write(path, serde_json::to_vec(rec).unwrap()).unwrap();
+    }
+    let queued = f.submit_as("true", submitter(g, LIVE_TOKEN, f.root(), "sess-a"));
+    let mut world = probes(&[], &[], &[]);
+    world.grant = Probes::live().grant;
+    let forecast = crate::deputy_shell_cmd::ListForecast::new(world);
+    let seats = vec!["advisor".to_string()];
+    let mut out = Vec::new();
+    crate::deputy_shell_cmd::list_with(
+        &f.q,
+        &crate::deputy_shell_cmd::ShellListArgs {
+            name: "t".into(),
+            state: None,
+            limit: 50,
+        },
+        &mut out,
+        &|job| forecast.forecast(job, &seats, Utc::now()),
+    )
+    .unwrap();
+    let text = String::from_utf8(out).unwrap();
+    text.lines()
+        .find(|l| l.contains(&queued.id))
+        .unwrap_or_else(|| panic!("no line for {}: {text}", queued.id))
+        .to_string()
+}
+
+/// BUG-2945 AC1/AC3: a launched seat runs with its own agent name as
+/// `AIDA_USER`, so the real grant check, run in its process, rejects the
+/// operator's grant on the principal; the runner (the operator) accepts it.
+/// The list says the claim is unknown, never a grant refusal.
+// trace:BUG-2945 | ai:claude
+#[test]
+fn bug_2945_another_seat_listing_a_valid_grant_never_sees_a_grant_refusal() {
+    let g = advisor();
+    let line = bug_2945_list_line(&g, Some(&g), "claude-product-20");
+    assert!(!line.contains("would be refused: grant"), "{line}");
+    assert!(
+        line.contains("[will run]")
+            || line.contains(
+                "[claim unknown: this process cannot check the submitter's grant (Session grant"
+            ),
+        "{line}"
+    );
+    assert!(line.contains("principal is `op`"), "{line}");
+}
+
+/// BUG-2945 AC2: a grant record this process cannot read is a claim unknown
+/// with the reason, not a refusal.
+// trace:BUG-2945 | ai:claude
+#[test]
+fn bug_2945_an_unreadable_grant_record_is_a_claim_unknown_with_the_reason() {
+    let line = bug_2945_list_line(&advisor(), None, "op");
+    assert!(
+        line.contains("[claim unknown: this process cannot check the submitter's grant (Session grant 22222222… (unknown seat) was rejected: "),
+        "{line}"
+    );
+}
+
+/// BUG-2945: a grant this process reads as expired is still a refusal, now
+/// with the sentence.
+// trace:BUG-2945 | ai:claude
+#[test]
+fn bug_2945_an_expired_grant_this_process_reads_is_still_refused_with_the_sentence() {
+    let mut g = advisor();
+    g.expires_at = Utc::now() - CDuration::hours(1);
+    let line = bug_2945_list_line(&g, Some(&g), "claude-product-20");
+    assert!(
+        line.contains("[would be refused: grant (Session grant 22222222… (advisor) was rejected: "),
+        "{line}"
+    );
+}
+
 /// BUG-2579: the rotation handoff names the outgoing session's queued jobs.
 // trace:BUG-2579 | ai:claude
 #[test]

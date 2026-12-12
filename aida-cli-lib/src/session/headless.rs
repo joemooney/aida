@@ -2251,9 +2251,10 @@ pub(crate) fn with_implementer_jobs<T>(
     let jobs = lane.and_then(|(lease, (tree, _))| offer(main_root, tree, lease));
     let lease = lane.map(|(lease, _)| lease);
     let prompt = if jobs.is_some() {
+        // trace:BUG-2835 | ai:claude
         format!(
             "{prompt}{}",
-            crate::standalone_implementer::LANE_JOB_CONTRACT
+            crate::standalone_implementer::lane_job_contract(main_root)
         )
     } else if lease.is_some() {
         format!(
