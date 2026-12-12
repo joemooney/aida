@@ -16,6 +16,8 @@ created_at: 2026-11-25T03:20:26.761872Z
 modified_at: 2026-12-12T02:46:46.015667200Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:49b9e1d5
+- deferred-comment:finding-hash:df3716eb
 - lanes
 - repair
 - strict
@@ -1043,6 +1045,30 @@ comments:
   modified_at: 2026-12-12T02:38:03.143654548Z
   session_id: 01a267ceef67
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26823-5e8d-7f72-b84b-e844f5eed556
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49b9e1d5
+
+    from-review:PR-5835
+    Reviewed sha: 4f784374cc1911defd9abf58a638c8b2d5262dfa
+
+    The end result is mislabelled when a push lands and a later step inside run_at_with_fast_gate fails (for example PR creation or lookup). ship_from_seat.rs:788 sets published only after run_at_with_fast_gate returns Ok, so a round that pushed but then errored records `refused`. Takeover and the release still work as intended; only the audit reason in the release record is wrong. Follow-up: set published from the push outcome itself.
+  created_at: 2026-12-12T02:44:38.157801271Z
+  modified_at: 2026-12-12T02:44:38.157801271Z
+  session_id: 01a26820fb6b
+- id: 01a26823-5f13-7b80-8cfb-c12c78477cd8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df3716eb
+
+    from-review:PR-5835
+    Reviewed sha: 4f784374cc1911defd9abf58a638c8b2d5262dfa
+
+    Comment and doc-comment placement. (1) work.rs:729-737: the new BUG-2761 block sits between the BUG-2696 D3 comment and the launch_head line it describes, so the D3 comment now reads as if it explained mark_lane. (2) bug_2169_contained_clone_bwrap_tests.rs:1410-1413: the new test was inserted after the `/// T3 positive...` doc comment, so that doc comment now attaches to bug_2761_bwrap_seat_cannot_write_the_repair_journal, and the T3 test loses it.
+  created_at: 2026-12-12T02:44:38.291446907Z
+  modified_at: 2026-12-12T02:44:38.291446907Z
+  session_id: 01a26820fb6b
 - id: 01a26825-51ff-7330-a9de-713f9c74b70d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2761-ended-record` at head `4f784374cc1911defd9abf58a638c8b2d5262dfa`.'
