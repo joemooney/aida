@@ -3,12 +3,12 @@ spec_id: TASK-73022632d35647cca3858b18ac0723e3-093
 agreed_id: TASK-3710
 title: Concurrent lane job submissions can share a receipt for different commands
 description: During TASK-092 two concurrent submissions reported j20261130T154713851-2-0. The cargo guard-suite client reported acceptance, the make client reported ENOENT, and jobs.log shows the launcher actually executed make check-ci-fast under that ID. Resubmitting the guard suite separately produced a distinct ID.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:06:59.258989786Z
-modified_at: 2026-12-11T21:59:54.009567984Z
+modified_at: 2026-12-12T00:42:59.251768835Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -134,6 +134,20 @@ history:
   timestamp: 2026-12-11T21:59:33.080717691Z
   session_id: 01a266e46d66
   changes: []
+- id: 01a267b3-ff15-7f52-a14d-3305806d036e
+  author: aida-auto-bump
+  timestamp: 2026-12-12T00:42:59.221956699Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a267b3-ff33-7c22-9b43-6892a855e996
+  timestamp: 2026-12-12T00:42:59.251764593Z
+  agent: aida
+  commit_sha: 4f16c6d87e1ef8a6d46be0a520688f65563183fd
+  summary: 'TASK-3710 (completing; title and the single commit carry (TASK-3710)). Merge-base diff fe2da78..97f1aa7: lane_job.rs new_id now appends 12 random hex characters via build_id(time, pid, seq, random); submit publishes with hard_link instead of rename, so a duplicate id fails with ''already in the inbox'' instead of replacing a queued job; store-writers.toml rows updated to match. Acceptance walk: (a) same time, PID and counter give different ids - verified by task_3710_same_time_pid_and_counter_give_different_ids; (b) longest id stays within valid_id''s 64-byte limit - verified by task_3710_longest_id_passes_the_runner_check (54 bytes, year 9999, u32::MAX pid/seq); (c) a second submit with the same id never replaces the first - verified by task_3710_a_second_submit_with_the_same_id_never_replaces_the_first (it also kills the old rename behavior and checks the temp file is cleaned up); (d) ids still sort by time, which the runner''s names.sort() relies on - verified by task_3710_ids_sort_by_time. Adversarial pass: every id consumer found by rg uses only valid_id (charset and length), and none parses the id''s parts; the runner''s read_job (O_NOFOLLOW, regular-file and size checks) has no link-count check, so the brief two-link window before the temp file is removed is harmless; the runner never takes .<id>.job.tmp because it lacks the .job suffix; the temp file is removed on every path; no seccomp or Landlock rule in the tree denies linkat within the same directory. No gate/, authority or containment code is touched. Residual risk the implementer disclosed: two submitters with the same id could race on the shared temp file, which now needs a 48-bit random collision in one millisecond. That is acceptable and not a finding. The base is 1 commit ahead; no finding depends on it. CI pending at review time (fast compile and fast gates running; merge-hold-gate passes).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
@@ -141,3 +155,7 @@ filed_at:
   vendor: codex
   session: 01a22d213a7e
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T00:42:59.221950165Z
+  completion_sha: 4f16c6d87e1ef8a6d46be0a520688f65563183fd
