@@ -1,0 +1,34 @@
+id: 01a269f4-203b-78f1-85bf-d99ce35bfe86
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-360
+title: 'Review PR-5861: [AI:claude] fix(land): a listing page that times out keeps the coverage and timings already gathered (Refs TASK-3875)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a269c4`) for branch `task-3875-s1-partial-page-evidence`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5861>
+  - Branch: `task-3875-s1-partial-page-evidence` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3875
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5861` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T11:12:16.443771551Z
+modified_at: 2026-12-12T11:12:16.443771551Z
+req_type: Story
+filed_at:
+  code_sha: 3a164e2112ffb0a19aa1e8cd0c0ca31e3882a5ea
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3a164e2112f
+  session: 01a269c4a361
