@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444Z
-modified_at: 2026-12-11T21:02:18.528252574Z
+modified_at: 2026-12-12T23:13:31.386593627Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:6cacea76
@@ -570,6 +570,13 @@ comments:
     A reference merge (commit a267773e3528, `(Refs STORY-3530)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T21:02:18.528244238Z
   modified_at: 2026-12-11T21:02:18.528244238Z
+- id: 01a26c88-73c3-7d83-84d3-b1d9390df0a6
+  author: joe
+  content: 'RE-SCOPE (advisor-127 ruling 2026-12-12 16:11, recorded by product): the review-crate half moved to STORY-3963 (TASK-4299 superseded by it). STORY-3530 now covers only the fast/slow landing-lane half: the rest of F2 (gate/landing_lane.rs::decide has no callers yet; #5788), then F3-F6, with Joe merging gate/; F7 is not approved. F1 landed as TASK-4303 (#5301). Audit evidence: product mail 61edde3a.'
+  created_at: 2026-12-12T23:13:31.386593627Z
+  modified_at: 2026-12-12T23:13:31.386593627Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
