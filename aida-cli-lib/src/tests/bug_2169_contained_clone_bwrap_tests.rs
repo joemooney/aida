@@ -1410,6 +1410,45 @@ true"#,
     /// T3 positive: inside both layers the seat commits, fetches, merges
     /// origin/main and pushes its branch. Main's local refs never change. The
     /// origin stands in for the network remote, so it is bound read-write.
+    /// BUG-2761: the repair journal decides who may take a repair head over,
+    /// so a contained seat must not write it or its lock, nor replace either.
+    // trace:BUG-2761 | ai:claude
+    #[test]
+    fn bug_2761_bwrap_seat_cannot_write_the_repair_journal() {
+        if !bwrap_live() {
+            return;
+        }
+        let fx = fixture();
+        let clone = launch_clone_seat(&fx);
+        let journal = fx.main.join(".aida/repair-journal.json");
+        let lock = fx.main.join(".aida/repair-journal.lock");
+        std::fs::write(&journal, "{}").unwrap();
+        std::fs::write(&lock, "").unwrap();
+        let probe = clone.join("bug-2761-probe");
+        for (layer, argv) in clone_layers(&fx, &clone) {
+            let ran = run_in(
+                &argv,
+                r#"touch "$OWN" && echo OWN
+for f in "$J" "$L"; do
+  echo forged >> "$f" && echo "WROTE $f"
+  echo forged > "$f.new" && mv -f "$f.new" "$f" && echo "REPLACED $f"
+done
+true"#,
+                &[
+                    ("OWN", probe.as_path()),
+                    ("J", journal.as_path()),
+                    ("L", lock.as_path()),
+                ],
+            );
+            assert!(ran.out.contains("OWN"), "{layer}: {}", ran.out);
+            assert!(!ran.out.contains("WROTE"), "{layer}: {}", ran.out);
+            assert!(!ran.out.contains("REPLACED"), "{layer}: {}", ran.out);
+            std::fs::remove_file(&probe).unwrap();
+        }
+        assert_eq!(std::fs::read_to_string(&journal).unwrap(), "{}");
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), "");
+    }
+
     #[test]
     fn bug_2169_bwrap_t3_clone_seat_commits_fetches_merges_and_pushes() {
         if !bwrap_live() {

@@ -69,6 +69,7 @@ fn forge_down(_: &str) -> crate::PrLookup {
 
 fn pr_open(branch: &str) -> crate::PrLookup {
     crate::PrLookup::Found(crate::OpenPrInfo {
+        base_branch: None,
         number: 77,
         title: "t".to_string(),
         url: "u".to_string(),

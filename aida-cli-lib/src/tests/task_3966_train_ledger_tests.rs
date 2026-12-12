@@ -103,7 +103,7 @@ impl Train {
             &self.repo,
             &self.base,
             members,
-            Some(store("store-writers")),
+            Some(store("store-writers")).into(),
         )
         .unwrap()
     }
@@ -127,16 +127,16 @@ fn two_disjoint_row_additions_land_in_one_train() {
     assert_eq!(train.cars[1].row_merged, [LEDGER]);
     let tip = fixture_git(&t.repo, &["show", &format!("{}:{LEDGER}", train.tip)]);
     assert_eq!(format!("{tip}\n"), ledger(&["a", "b", "c", "z"]));
-    verify_structure(&t.repo, &train, Some(store("store-writers"))).unwrap();
+    verify_structure(&t.repo, &train, Some(store("store-writers")).into()).unwrap();
     // A config that now protects the ledger, or a forged car, refuses.
-    let why = verify_structure(&t.repo, &train, None).unwrap_err();
+    let why = verify_structure(&t.repo, &train, Default::default()).unwrap_err();
     assert!(
         format!("{why:#}").contains("row merge is not allowed"),
         "{why:#}"
     );
     let mut forged = train.clone();
     forged.cars[1].row_merged = vec!["x.rs".into()];
-    assert!(verify_structure(&t.repo, &forged, Some(store("store-writers"))).is_err());
+    assert!(verify_structure(&t.repo, &forged, Some(store("store-writers")).into()).is_err());
 }
 
 /// AC1: the same id changed by an earlier member ejects as a hand-written
@@ -264,7 +264,7 @@ fn a_row_merged_car_with_a_drifted_outside_diff_is_refused() {
     ];
     let train = t.build(&members);
     assert_eq!(train.cars[1].row_merged, [LEDGER]);
-    verify_structure(&t.repo, &train, Some(store("store-writers"))).unwrap();
+    verify_structure(&t.repo, &train, Some(store("store-writers")).into()).unwrap();
     let (parent, car) = (&train.cars[0].commit, &train.cars[1]);
     fixture_git(&t.repo, &["checkout", "-q", "--detach", &car.commit]);
     std::fs::write(t.repo.join("extra.rs"), "unreviewed\n").unwrap();
@@ -292,7 +292,7 @@ fn a_row_merged_car_with_a_drifted_outside_diff_is_refused() {
             .unwrap();
     forged.cars[1].commit = commit.clone();
     forged.tip = commit;
-    let why = verify_structure(&t.repo, &forged, Some(store("store-writers"))).unwrap_err();
+    let why = verify_structure(&t.repo, &forged, Some(store("store-writers")).into()).unwrap_err();
     assert!(
         format!("{why:#}").contains("train patch proof changed"),
         "{why:#}"
