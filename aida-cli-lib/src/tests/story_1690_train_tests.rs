@@ -7907,12 +7907,12 @@ fn story_3607_trial_report_counts_the_last_50_one_pr_train_starts() {
     );
     lines.extend([("decision", 0, "run: several PRs"), ("decision", 1, "run")]);
     let (json, text) = check::trial_report(&trial(&lines).1);
-    let counts = r#"{"trains":50,"would_skip_identical":1,"would_skip_disjoint_only":1,"run":47,"not_measured":1,"would_skip_with_red_train_ci":1}"#;
+    let counts = r#"{"trains":50,"would_skip_identical":1,"would_skip_disjoint_only":1,"run":47,"not_measured":1,"would_skip_with_red_train_ci":1,"untrained":{"landings":0,"would_skip_identical":0,"would_skip_disjoint_only":0,"run":0,"not_measured":0}}"#;
     assert_eq!(
         json,
         serde_json::from_str::<serde_json::Value>(counts).unwrap()
     );
-    assert_eq!(text, "Train CI trial (last 50 of 50 one-PR trains, information only): would-skip-identical 1, would-skip-disjoint only 1, run 47, not-measured 1; WOULD-SKIP WITH A RED TRAIN CI: 1");
+    assert_eq!(text, "Train CI trial (last 50 of 50 one-PR trains and untrained ships, information only): would-skip-identical 1, would-skip-disjoint only 1, run 47, not-measured 1; untrained 0: would-skip-identical 0, would-skip-disjoint only 0, run 0, not-measured 0; WOULD-SKIP WITH A RED TRAIN CI: 1");
 }
 
 #[test]
@@ -7982,4 +7982,108 @@ fn story_3607_a_low_rate_limit_records_not_measured_without_check_reads() {
     }
     assert_eq!(check::trial_report(&dir).0["not_measured"], 1);
     assert_eq!(*reads.lock().unwrap(), ["rate_limit"]);
+}
+
+#[test]
+fn story_3607_untrained_ships_share_the_window_and_never_count_as_a_red_train() {
+    let mut lines: Vec<_> = (200..248).map(|pr| ("decision", pr, "run")).collect();
+    lines.extend([
+        ("untrained", 1, "skip-identical"),
+        ("untrained", 1, "run"),
+        ("result", 1, "red"),
+        ("untrained", 2, "not-measured"),
+        ("decision", 3, "skip-disjoint"),
+    ]);
+    let (json, text) = check::trial_report(&trial(&lines).1);
+    let untrained = r#"{"landings":2,"would_skip_identical":1,"would_skip_disjoint_only":0,"run":0,"not_measured":1}"#;
+    assert_eq!(
+        json["untrained"],
+        serde_json::from_str::<serde_json::Value>(untrained).unwrap()
+    );
+    assert_eq!((&json["trains"], &json["run"]), (&48.into(), &47.into()));
+    assert_eq!(json["would_skip_with_red_train_ci"], 0);
+    assert!(text.contains("(last 50 of 50 "), "{text}");
+    assert!(text.contains("; untrained 2: would-skip-identical 1, would-skip-disjoint only 0, run 0, not-measured 1; WOULD-SKIP WITH A RED TRAIN CI: 0"), "{text}");
+}
+
+// Ship's recorder: one rate_limit read, at most `wait` of Ship's time.
+fn untrained_ship_with(
+    remaining: Option<u64>,
+    wait: std::time::Duration,
+) -> (
+    tempfile::TempDir,
+    std::time::Duration,
+    Vec<String>,
+    serde_json::Value,
+) {
+    let (root, reads) = (
+        tempfile::tempdir().unwrap(),
+        std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+    );
+    let (seen, (release, blocked)) = (reads.clone(), std::sync::mpsc::channel::<()>());
+    let api: check::TrialApi = Box::new(move |_, endpoint| {
+        seen.lock().unwrap().push(endpoint.to_owned());
+        let Some(left) = remaining else {
+            let _ = blocked.recv_timeout(std::time::Duration::from_secs(60));
+            anyhow::bail!("blocked rate_limit read");
+        };
+        let stdout = format!(r#"{{"resources":{{"core":{{"remaining":{left}}}}}}}"#).into();
+        Ok(std::process::Output {
+            status: Default::default(),
+            stdout,
+            stderr: Vec::new(),
+        })
+    });
+    let started = std::time::Instant::now();
+    check::untrained_ship(
+        (root.path(), root.path()),
+        (7, Some("h7".into())),
+        wait,
+        api,
+    );
+    let elapsed = started.elapsed();
+    drop(release);
+    let dir = root.path().join(".aida/train");
+    for _ in 0..500 {
+        if check::trial_report(&dir).0["untrained"]["landings"] == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    let line = std::fs::read_to_string(dir.join("train-ci-trial.jsonl")).unwrap();
+    let reads = reads.lock().unwrap().clone();
+    (
+        root,
+        elapsed,
+        reads,
+        serde_json::from_str(line.trim()).unwrap(),
+    )
+}
+
+#[test]
+fn story_3607_a_blocked_ship_recorder_costs_ship_at_most_its_wait() {
+    let wait = std::time::Duration::from_secs(2);
+    let (_root, elapsed, reads, line) = untrained_ship_with(None, wait);
+    assert!(
+        elapsed >= wait && elapsed < wait + std::time::Duration::from_secs(5),
+        "{elapsed:?}"
+    );
+    assert_eq!(reads, ["rate_limit"]);
+    assert_eq!(
+        (&line["kind"], &line["pr"], &line["answer"]),
+        (&"untrained".into(), &7.into(), &"not-measured".into())
+    );
+}
+
+#[test]
+fn story_3607_a_low_rate_limit_ship_records_not_measured_without_check_reads() {
+    let wait = std::time::Duration::from_secs(30);
+    let (_root, elapsed, reads, line) = untrained_ship_with(Some(499), wait);
+    assert!(elapsed < std::time::Duration::from_secs(5), "{elapsed:?}");
+    assert_eq!(reads, ["rate_limit"]);
+    let expected =
+        r#"{"kind":"untrained","pr":7,"head":"h7","main_tip":null,"answer":"not-measured"}"#;
+    assert_eq!(
+        line,
+        serde_json::from_str::<serde_json::Value>(expected).unwrap()
+    );
 }

@@ -171,6 +171,8 @@ elif [ "$1 $2" = "pr edit" ] && printf '%s' "$*" | grep -q -- '--remove-label'; 
 elif [ "$1 $2" = "pr merge" ]; then
   test ! -f "$state/label"
   printf '%s\n' merge >> "$state/events"
+elif [ "$1 $2" = "api rate_limit" ]; then
+  printf '%s\n' '{"resources":{"core":{"remaining":499}}}'
 else
   printf 'unexpected fake gh call: %s\n' "$*" >&2
   exit 2
@@ -343,6 +345,32 @@ fn label_only_hold_is_refused_without_a_human_at_a_terminal() {
     assert!(
         fixture.state.join("label").exists(),
         "the hold label must still be in place"
+    );
+}
+
+// A ship without a train records one `untrained` trial line from one
+// rate_limit read and merges once, as before. trace:STORY-3607 | ai:claude
+#[test]
+fn story_3607_ship_records_an_untrained_line_and_still_merges_once() {
+    let fixture = Fixture::new(false);
+    let output = fixture.ship();
+    assert!(output.status.success(), "{}", output_text(&output));
+    let events = std::fs::read_to_string(fixture.state.join("events")).unwrap();
+    assert_eq!(events.matches("merge\n").count(), 1, "{events}");
+    let calls = std::fs::read_to_string(fixture.state.join("calls")).unwrap();
+    let api: Vec<_> = calls.lines().filter(|c| c.starts_with("api ")).collect();
+    assert_eq!(api, ["api rate_limit"], "{calls}");
+    let trial = fixture.repo.join(".aida/train/train-ci-trial.jsonl");
+    let line: serde_json::Value =
+        serde_json::from_str(std::fs::read_to_string(trial).unwrap().trim()).unwrap();
+    let fields: Vec<_> = ["kind", "pr", "main_tip", "answer"]
+        .map(|k| line[k].clone())
+        .into();
+    let expected = serde_json::json!(["untrained", 1287, null, "not-measured"]);
+    assert_eq!(
+        (serde_json::json!(fields), line["head"].is_string()),
+        (expected, true),
+        "{line}"
     );
 }
 
