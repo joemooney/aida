@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T00:36:25.079807722Z
+modified_at: 2026-12-12T01:46:58.075236990Z
 req_type: Story
 tags:
 - architecture
@@ -522,6 +522,18 @@ comments:
   modified_at: 2026-12-11T23:02:50.008618782Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a267ee-929b-7673-827e-64d636cb0a6d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8d947853848 (PR 5831, slice V4b: aida vendor list / aida vendor check).
+    Acceptance evidence: [behavioral-test] T1-T10 in aida-cli/tests/story_3966_vendor_run.rs (25/25 ok) and the unit test story3966_the_list_is_the_vendor_table_and_the_limits_of_run. Mutations (a), (b), (c) and (e) fail their tests. (d) survives because run_guarded already redacts with the probe's own staged secrets (review_runner.rs:1104-1109).
+    Probe findings: the VENDOR argument had an empty help text, now fixed. A custom-command program failure now gives a fixed detail, so no path fragment leaks.
+    Residual risks: about 636 changed lines against the 300 cap (stated in the PR). Optional finding 0439e010 is not folded in, because it would change the V4a test that asserts the uncut detail. No check test for unclear/no_answer. Gates green: check-ci-fast 48 gates, aida-ci-guards 56, lib filters 88.
+  created_at: 2026-12-12T01:46:58.075236990Z
+  modified_at: 2026-12-12T01:46:58.075236990Z
+  session_id: 01a267ad6729
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
