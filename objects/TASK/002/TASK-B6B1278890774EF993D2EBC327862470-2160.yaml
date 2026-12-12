@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T07:12:40.044591426Z
+modified_at: 2026-12-12T08:08:48.634746467Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e05fade7
@@ -116,6 +116,13 @@ comments:
   created_at: 2026-12-12T07:12:40.044586734Z
   modified_at: 2026-12-12T07:12:40.044586734Z
   session_id: 01a26916a5d5
+- id: 01a2694c-29ba-7893-b492-efefc8a97020
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 01:15 MST, #5842 at fd99a4c356a8: the change request stands; one fix round, Claude lane, same branch task-4361-hangup-commit, at most 40 changed lines. REQUIRED (P1): install the SIGHUP guard only when !rotate, until the rotate slice (Change 6) lands. Add a test: a --rotate launch has no guard installed, and a SIGHUP during the relay grant wait ends the launcher as on main (must-fail: red with the guard installed unconditionally). OPTIONAL in the same commit, if 10 lines or fewer: cfg(unix)-gate the crate::hangup references at agent_launch.rs ~7564 and ~8405 (P3 e05fade7); otherwise it stays a deferred note. Merge main into the branch first (it is behind). Nothing else changes.'
+  created_at: 2026-12-12T08:08:48.634746467Z
+  modified_at: 2026-12-12T08:08:48.634746467Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
