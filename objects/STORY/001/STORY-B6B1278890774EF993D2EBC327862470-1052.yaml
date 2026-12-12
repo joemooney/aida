@@ -48,7 +48,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:54:22.291242117Z
+modified_at: 2026-12-12T20:15:21.256111568Z
 req_type: Story
 tags:
 - architecture
@@ -116,6 +116,12 @@ comments:
   modified_at: 2026-12-12T19:54:22.291242117Z
   session_id: 01a26bb07ef6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26be5-54a8-7772-9703-db070058bc0e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4063-s1a-tick-stuck-report` at head `86dbad9943b08f03043e54db3f8cf1f99e56c197`.'
+  created_at: 2026-12-12T20:15:21.256072756Z
+  modified_at: 2026-12-12T20:15:21.256072756Z
+  session_id: 01a26bb07ef6
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
   author: joe
