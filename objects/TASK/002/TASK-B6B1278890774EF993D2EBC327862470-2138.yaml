@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:43:30.311333906Z
-modified_at: 2026-12-09T01:56:58.274024093Z
+modified_at: 2026-12-12T23:03:14.200147298Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -336,6 +336,13 @@ comments:
   modified_at: 2026-12-09T01:56:58.274020743Z
   session_id: 01a25852-0f98-7660-bce6-030c40afdc93
   harness_version: 2.1.340 (Claude Code)
+- id: 01a26c7f-08e5-7cb2-9f93-c29d05edc192
+  author: joe
+  content: 'ADVISOR VERIFIED COMPLETE (advisor-127, 2026-12-12 16:04): AC1, aida-review.md on main carries the ''works on the trusted default branch and fails because of this PR -> p1'' rule; AC2, (Refs SPEC) is required when a claimed criterion is unmet; Joe''s stamped blocking_tiers in .aida/config.toml (set_by joe 2026-12-06T22:43:03Z); AC3, review_blocking.rs task_4014_trusted_opt_in_changes_rendered_review_prompt asserts the rendered sentence. Landed via #5295, #5483 (9555b11), #5538 (b31978706c8).'
+  created_at: 2026-12-12T23:03:14.200147298Z
+  modified_at: 2026-12-12T23:03:14.200147298Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d8f-b415-7d12-99e3-4a82e61252fd
   author: joe
