@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-11T23:25:22.308013066Z
+modified_at: 2026-12-12T00:08:04.978778323Z
 req_type: Doc
 tags:
 - benchmarks
@@ -116,6 +116,17 @@ relationships:
 - rel_type: References
   target_id: 01a262a3-85e5-7690-aaa5-4122bab3c206
   created_at: 2026-12-11T23:25:22.308035226Z
+comments:
+- id: 01a26794-0a72-7b13-95e9-a6827edaecd8
+  author: joe
+  content: |-
+    Update (2026-12-11 17:08 MST): Completed showcase-panel measurements for Targeted Cross-Batch Linked-Neighbor Diff Injection (0fb71a1c6ff vs 070ab3fe4e2, GPT xhigh/xhigh, no --follow-up):
+    - Panel 1 (work2, 10/10 firing cases matched, 0 incomplete, 47 batches / 113 neighbor blocks): High F1 tied 88.2% (R 15/19, P 13/13; 15 kept / 0 gained / 0 lost), High AugP 94.4% -> 94.6%, H+M F1 67.2% -> 65.3% (-1.9 pp), FP traps 7 -> 8, Finder bytes +3.64%. Conditional 15-case / 14-case projections tie High F1 at 88.0% / 89.8%.
+    - Panel 2 (work1, 3/3 firing cases matched, 0 incomplete, 9 batches / 19 neighbor blocks): High F1 tied 92.31% (R 6/7, P 5/5; 6 kept / 0 gained / 0 lost), High AugP 100%, Overall AugP 96.88% -> 90.62%, FPs 1 -> 3. Conditional 8-case projection ties High F1 at 89.66%.
+    - Large unseen PRs (work3, 3/3 clean --profile thorough A/B) still running to confirm whether multi-batch huge PRs differ.
+    - Also landed BUG-2943 (#5810 @ 8fe76076a23) on main and opened completing PR #5824 for STORY-3936 v3 (b4ce338b54f, 296 <= 300 lines).
+  created_at: 2026-12-12T00:08:04.978778323Z
+  modified_at: 2026-12-12T00:08:04.978778323Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
