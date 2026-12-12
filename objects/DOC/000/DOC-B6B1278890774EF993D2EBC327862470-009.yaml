@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T19:43:23.774026349Z
+modified_at: 2026-12-12T20:02:03.938235923Z
 req_type: Doc
 tags:
 - benchmarks
@@ -557,6 +557,16 @@ comments:
     - **Opened `BUG-2951` PR** (136 <= 150 lines, `review_prepare.rs` + `ratchet-set.json`, both AC1 and AC2 must-fail proofs captured, 2/2 `bug2951_` + 19/19 `bug2904_` + clippy + 48/48 `make check-ci-fast` green).
   created_at: 2026-12-12T19:43:23.774026349Z
   modified_at: 2026-12-12T19:43:23.774026349Z
+- id: 01a26bd9-2a22-7ac1-aab5-c2974659a533
+  author: joe
+  content: |-
+    ## Update 2026-12-12 13:03 MST — `bench/codegraph-coupled-batches` (`bc0c3ef4b40`) DROPPED After Part 2 Regression (`work3` #672)
+
+    - **`work3` Part 2 (`5/5` unseen multi-batch PRs, Thorough, confined judge, #672):** `0` incomplete, `0` unchallenged, High F1 dropped **`93.3%` (`7/8` R, `5/5` P) -> `66.7%` (`4/8` R, `2/2` P)** (`4 kept / 0 gained / 3 lost`), High AugP `100% -> 95.2%`, H+M F1 `61.1% -> 61.0%`, Overall AugP `96.3% -> 97.3%`.
+    - **Verdict:** **DROPPED** (regressed both Panel 1 Balanced `-4.44 pp` and Part 2 `-26.6 pp`). Redirected `work3` off Part 1 onto **`bench/diverse-second-lens` (`a2d55dcb293`)** so all 3 remote workers (`work1` `test25`, `work2` Panel 1, `work3` Part 2+1) are now evaluating `bench/diverse-second-lens` under verified bubblewrap judge confinement.
+    - **PR `#5884` (`BUG-2951` @ `c46010a26b6`):** `ci:full` applied and all 7 Full CI lanes running (`5` passed, `0` failed).
+  created_at: 2026-12-12T20:02:03.938235923Z
+  modified_at: 2026-12-12T20:02:03.938235923Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
