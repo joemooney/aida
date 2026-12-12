@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T09:15:16.951974268Z
+modified_at: 2026-12-12T09:16:36.519919119Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -255,6 +255,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 02:16 MST: mode stays drive. The change narrows a fallback (refuse or retry instead of silently admitting a bad trailer). It deletes nothing and touches no permission or credential code, so it is not supervised. It still gets a fresh, independent Claude reviewer, and the review must check that a confirmed absence is the ONLY path to the launcher-track fallback. Product may brief it at cap 80.'
   created_at: 2026-12-12T09:15:16.951974268Z
   modified_at: 2026-12-12T09:15:16.951974268Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2698a-3bef-7d13-aa00-bd30b1a2abec
+  author: joe
+  content: 'ADVISOR SIGNED (rotated advisor, 2026-12-12 02:18 MST): brief-BUG-2811-s1.md sha256 8775d5e679c2. Claude lane (opus), main, drive, cap 80 code / 200 tests, completes the spec. The tests run first on unchanged main, and code changes only for an AC that fails there. A failed base fetch refuses. Review: a fresh independent Claude reviewer, who checks that a confirmed absence is the only path to the launcher-track fallback.'
+  created_at: 2026-12-12T09:16:36.519919119Z
+  modified_at: 2026-12-12T09:16:36.519919119Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
 history:
