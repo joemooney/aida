@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T11:30:10.006523105Z
+modified_at: 2026-12-12T11:30:12.629950898Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1107,6 +1107,13 @@ comments:
   content: 'Second real-world Challenger unrecognized-verdict sighting (2026-12-12, work3 #533, unseen >60-file PR on 7ed3b5417f5, follow-up off): Challenger rejected an unrecognized verdict label, leaving 126 findings unchallenged (combined with work2 #453 "undetermined" exit-4). Reinforces hardening the Challenger repair prompt (review_prepare.rs:5861) and allowing repair retry on bisected sub-chunks (review_prepare.rs:5894).'
   created_at: 2026-12-12T09:53:05.146014807Z
   modified_at: 2026-12-12T09:53:05.146014807Z
+- id: 01a26a04-8cce-74d2-b98b-eec007e465a2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 04:36 MST: s4 takes the dell1 main slot after STORY-3765. Mode drive. Scope: an unrecognized or ''undetermined'' Challenger verdict label goes through the existing repair path, and repair may retry on bisected sub-chunks, so no finding is left unchallenged (2nd sighting: 126 findings unchallenged; earlier exit 4 on ''undetermined''). Claude opus lane, test-first with must-fail, cap ~120 code, Refs (s3b --resume-challenger stays separate). Review-engine output only; no credential, gate/ or launcher files. Product briefs; advisor signs.'
+  created_at: 2026-12-12T11:30:12.629950898Z
+  modified_at: 2026-12-12T11:30:12.629950898Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
