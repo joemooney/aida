@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:35:29.181107755Z
-modified_at: 2026-12-12T09:03:08.684040465Z
+modified_at: 2026-12-12T09:21:48.668617408Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -103,6 +103,13 @@ comments:
     A reference merge (commit 5c452fd8a076, `(Refs BUG-2847)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T08:13:30.110520375Z
   modified_at: 2026-12-11T08:13:30.110520375Z
+- id: 01a2698e-ff4a-7660-98c7-101935ffa7a2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 02:22 MST: no unattended run (night shift or drain) for this spec. It is gate/ code and sits right next to BUG-2852''s ledger change on main. It gets a supervised lane with a signed brief, and Joe''s deputy lands it.'
+  created_at: 2026-12-12T09:21:48.668617408Z
+  modified_at: 2026-12-12T09:21:48.668617408Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2621f-5073-73d0-8a90-159747c25597
   author: joe
