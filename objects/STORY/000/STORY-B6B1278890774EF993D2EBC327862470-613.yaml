@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T10:29:35.736642627Z
+modified_at: 2026-12-12T11:05:54.809591511Z
 req_type: Story
 tags:
 - area:orchestration
@@ -450,6 +450,19 @@ comments:
   modified_at: 2026-12-12T10:25:15.315012074Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269ee-4d79-7cb2-90e7-4d6226a45f9c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a0153f43e44 (diff origin/main...HEAD: lane_result.rs, ratchet-set.json, store-writers.toml).
+    Acceptance evidence: [evidence: behavioral-test] lane_result::tests::story_2690_identical_refusals_send_the_dispatcher_one_notice — two refusals differing only in lease UUID, PID, claim IDs (incl. digit-free hex 'beefcafe') and timestamp yield 1 notice to the dispatcher; a different reason yields a 2nd. Red on unchanged main (left 0, right 1); must-fail with the dedupe return removed (left 2, right 1); green after restore. Targeted run 112 passed incl. lane_result::tests, story_2690, bug_2684, story_1888, story_1728; aida-ci-guards 56 passed.
+    Constraints: (a) notice goes through the same send as the no-work alert (alert_no_work body now calls shared notify_dispatcher; same recipient, seat:/person: rules); (b) dedupe record is a new optional field refusal_notice in the existing .aida/lane-results receipts, no new store/knob/env; (c) key = reason_code + normalised detail, tokens with a digit or 7+ hex chars become '#'; (d) finish_result's kind, reason and line are unchanged, the notice runs after emit_line and its errors are only eprintln'd; no launcher/script change.
+    Probes: multiplicity — scan reads every receipt in lane-results per refusal (O(N), N bounded by retention); two concurrent identical refusals can both mail (no lock; acceptable for a notice). Normalisation also collapses meaningful numbers (e.g. a disk threshold), so refusals differing only in such numbers stay quiet. Key ignores the dispatcher, per the brief's (spec, reason) key. No-recipient or send failure records nothing, so the next refusal retries.
+    Residual risks: none blocking.
+  created_at: 2026-12-12T11:05:54.809591511Z
+  modified_at: 2026-12-12T11:05:54.809591511Z
+  session_id: 01a269ccd1d8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1c5dd-0795-7ee0-b474-74b907f4c43a
   author: joe
