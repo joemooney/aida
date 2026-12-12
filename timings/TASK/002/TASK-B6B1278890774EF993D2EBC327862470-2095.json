@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2095",
+  "publishes": [
+    {
+      "at": "2026-12-12T23:10:15.750048895Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T04:51:56.575486333Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T04:51:56.713712508Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-05T08:31:03.775526144Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5149,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "36bdcbf2b1b2a100200704162aa0ba85624db3bc"
+      }
+    },
+    {
+      "ts": "2026-12-05T08:33:11.636620528Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Independent Claude reviewer (recorded by the advisor; the draft handoff was refused because deferred findings need a canonical source spec on a Refs-only PR). Round 1, head 36bdcbf2b1b2a100200704162aa0ba85624db3bc. This is a Refs-only partial slice of TASK-HOME-2095. AC1 [behavioral-test]: verified at the land() boundary. The guard reads the hold marker and the live base_ref, compares it to admitted_base, and refuses as Review before merge_change_guarded transports. task_3976_retarget_refuses_every_caller asserts zero merges for all five Caller variants. All five production callers route through land() with an admitted base. AC2: not-applicable-because explicitly deferred under D3 in the PR body and spec comments. BLOCKING (ADR-76 untested-path in gate code, net regression vs main 2f3b2f06058): the pure-git (ForgeKind::None) branch of the new guard is untested. It refuses drain and burndown landings when the default branch is not `main`, because admitted_base falls back to \"main\" while the live base normalizes to the real default branch. Deferred follow-ups: caller-wiring tests for admitted-base sourcing; typed retryable handling of metadata-read failure (AC2 slice); a clearer empty-base refusal message. CI: the fast tier is green at the head (fast gates, fast compile, merge-hold-gate). The base is 1 commit behind (#5154), which touches none of the reviewed files, so no finding depends on base changes. Other checks: renames of merge to land in source-scan tests and store-writers.toml are consistent. The orchestrator_leaves inventory adds exactly 3 justified paths. The ship and drain behind-base gates now take the same base as the lease.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2095 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T12:47:26.033033903Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5149,
+        "verdict": "APPROVED",
+        "reviewed_sha": "712111cc6d245a300fb7503af298175fbecc3ca7"
+      }
+    },
+    {
+      "ts": "2026-12-07T05:49:27.814693818Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T05:49:27.901583159Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T10:04:19.124232615Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T16:35:32.972558051Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-08T22:46:22.053395193Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T23:10:15.466427856Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-12T23:10:15.492161135Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2095",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
