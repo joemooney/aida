@@ -56,6 +56,13 @@ comments:
   modified_at: 2026-12-12T16:54:16.157344325Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b2e-77d6-7330-938f-88b34e5e2457
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-3512-s1.md sha256 90c6baa5ac62 (2026-12-12 10:14 MST): s1 train-request verb, bindings (A)-(C),(E)-(G) as written ((D) retries is s2), cap 120/90, Refs, Claude opus lane in dell1 slot 4 (no easy integration job waiting), STRICT independent review after publish. Noted for s2: deputy::mail_result already mails results, so s2 is typed transient retries, the claim-time closed-PR drop, status rows and docs.'
+  created_at: 2026-12-12T16:55:36.979302226Z
+  modified_at: 2026-12-12T16:55:36.979302226Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
