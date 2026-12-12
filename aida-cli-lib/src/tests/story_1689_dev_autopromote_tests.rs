@@ -87,6 +87,8 @@ struct Fake {
     /// `(ancestor, descendant)` pairs that are NOT ancestry, overriding
     /// `ancestor` (BUG-2687).
     not_ancestor: Vec<(String, String)>,
+    /// `(head, into)` pairs whose change `into` already holds (STORY-3148).
+    contained: Vec<(String, String)>,
     wave: Result<(), String>,
     ff: Result<(), String>,
     spawn: Result<(Option<u32>, String), String>,
@@ -107,6 +109,7 @@ impl Fake {
             head: LIVE_SHA.into(),
             expect: TARGET.into(),
             not_ancestor: Vec::new(),
+            contained: Vec::new(),
             wave: Ok(()),
             ff: Ok(()),
             spawn: Ok((Some(4242), "detached pid 4242".into())),
@@ -161,6 +164,10 @@ impl AutopromoteSteps for Fake {
             return Ok(false);
         }
         err(&self.ancestor)
+    }
+    fn change_contained(&mut self, _repo: &Path, h: &str, into: &str) -> Result<bool> {
+        self.calls.push("contained".into());
+        Ok(self.contained.iter().any(|(x, y)| x == h && y == into))
     }
     fn commit_ci(&mut self, _repo: &Path, sha: &str) -> Result<CommitCi> {
         self.calls.push("ci".into());
@@ -1936,4 +1943,74 @@ fn story_3148_an_expired_provisional_reverts_to_green_main_and_says_why() {
         "{outcome:?}"
     );
     assert_replaced_and_cleared(&f, &outcome);
+}
+
+#[test]
+fn story_3148_a_provisional_squash_landed_on_main_is_replaced_by_green_main() {
+    let f = fixture();
+    set_provisional(&f, 2);
+    let mut fake = Fake::green();
+    // Main squash-merged the PR: the head is not an ancestor, its change is on main.
+    fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+    fake.contained = vec![(PROV.into(), TARGET.into())];
+    let outcome = tick(&f, &mut fake);
+    assert!(
+        format!("{outcome:?}").contains("landed on main"),
+        "{outcome:?}"
+    );
+    assert_replaced_and_cleared(&f, &outcome);
+}
+
+/// `git args` in the scratch repository `repo`, returning stdout.
+fn scratch_git(repo: &Path, args: &[&str]) -> String {
+    let out = crate::test_git::git_command()
+        .current_dir(repo)
+        .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+        .args(["-c", "commit.gpgsign=false"])
+        .args(args)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {out:?}");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+#[test]
+fn story_3148_change_contained_sees_a_squash_and_not_an_unrelated_main() {
+    let dir = tempfile::tempdir().unwrap();
+    let git = |args: &[&str]| scratch_git(dir.path(), args);
+    git(&["init", "-q", "-b", "main"]);
+    let put = |name: &str, body: &str| fs::write(dir.path().join(name), body).unwrap();
+    put("a.txt", "one\n");
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "base"]);
+    git(&["checkout", "-qb", "fix"]);
+    put("a.txt", "one\ntwo\n");
+    git(&["commit", "-qam", "fix 1"]);
+    put("b.txt", "new\n");
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "fix 2"]);
+    let head = git(&["rev-parse", "HEAD"]);
+    git(&["checkout", "-q", "main"]);
+    put("c.txt", "other\n");
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "unrelated"]);
+    let unrelated = git(&["rev-parse", "HEAD"]);
+    git(&["merge", "-q", "--squash", "fix"]);
+    git(&["commit", "-qm", "fix (#4615)"]);
+    put("d.txt", "later\n");
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "later"]);
+    let squashed = git(&["rev-parse", "HEAD"]);
+    let mut real = RealAutopromoteSteps;
+    let repo = dir.path();
+    assert!(!real.is_ancestor(repo, &head, &squashed).unwrap());
+    assert!(real.change_contained(repo, &head, &squashed).unwrap());
+    assert!(!real.change_contained(repo, &head, &unrelated).unwrap());
+    // An unknown head fails closed: never a landing.
+    let missing = "4".repeat(40);
+    let unknown = real.change_contained(repo, &missing, &squashed);
+    assert!(!matches!(unknown, Ok(true)), "{unknown:?}");
 }
