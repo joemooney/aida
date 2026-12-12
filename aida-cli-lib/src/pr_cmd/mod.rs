@@ -2021,6 +2021,14 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             floor: floor_authority,
         };
         let ids = mandate_ids();
+        // Information only: returns (); Ship waits at most 30 s and never reads
+        // the answer. trace:STORY-3607 | ai:claude
+        crate::pr_train::record_untrained_ship(
+            &project_root,
+            &main_worktree,
+            pr_number,
+            head_sha.clone(),
+        );
         let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Ship,
             &entry,
