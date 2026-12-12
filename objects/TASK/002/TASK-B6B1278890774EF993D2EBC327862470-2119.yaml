@@ -19,14 +19,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T21:38:46.218175664Z
+modified_at: 2026-12-12T21:50:14.779534079Z
 req_type: Task
 tags:
 - decomposed
 - deferred-comment:finding-hash:044dd8ea
 - deferred-comment:finding-hash:3dc9f334
 - deferred-comment:finding-hash:58100179
+- deferred-comment:finding-hash:76996a13
+- deferred-comment:finding-hash:a1e92145
 - deferred-comment:finding-hash:af15358a
+- deferred-comment:finding-hash:b43b2c90
 - deferred-comment:finding-hash:ef68391e
 relationships:
 - rel_type: Child
@@ -347,6 +350,42 @@ comments:
   modified_at: 2026-12-12T21:41:18.046208116Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c3c-3294-7040-9f7d-4bc2b3e8f11c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b43b2c90
+
+    from-review:TASK-4324
+    Reviewed sha: d9bc5aca48e4161b09905899ccac0c8ba236524a
+
+    AC1 is unmet for the sessions collector. The criterion: '`aida gc` prints one report with a section per collector (worktrees, sessions): eligible count, reclaimable bytes (or "unknown" when a size probe did not finish) ... `--json` emits the same data.' Changed code: sessions_section and render_sessions in aida-cli-lib/src/gc_cmd.rs (the doc comment says 'Bytes are not in the reap report, so none are shown'). Input: any `aida gc` or `aida gc --json` run with a reapable session. Expected: the sessions section shows its reclaimable bytes, or 'unknown'. Observed: text prints only '  N reapable; M releasable', and the JSON sessions object has no bytes key. Fix: add a reclaimable_bytes field (null in JSON, 'unknown' in text, or the sum of the reapable worktree sizes) with a test assertion.
+  created_at: 2026-12-12T21:50:14.164340568Z
+  modified_at: 2026-12-12T21:50:14.164340568Z
+  session_id: 01a26c37689b
+- id: 01a26c3c-33a5-77b2-8193-961e1650603f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76996a13
+
+    from-review:TASK-4324
+    Reviewed sha: d9bc5aca48e4161b09905899ccac0c8ba236524a
+
+    sessions_section in aida-cli-lib/src/gc_cmd.rs relabels every kept or unknown-owner row whose scope parses to an asked PR number as 'PR state unknown (no fetch in preview)'. A second lease on the same PR that was kept for a different reason (for example still running, or a branch beyond the PR head) loses its real reason. The implementer disclosed this. Fix: key the relabel on the session id, by having the preview record which lease triggered the lookup.
+  created_at: 2026-12-12T21:50:14.437327942Z
+  modified_at: 2026-12-12T21:50:14.437327942Z
+  session_id: 01a26c37689b
+- id: 01a26c3c-34fb-7560-a978-55a7cc51f28c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1e92145
+
+    from-review:TASK-4324
+    Reviewed sha: d9bc5aca48e4161b09905899ccac0c8ba236524a
+
+    render_sessions in aida-cli-lib/src/gc_cmd.rs prints 'unshipped <spec> on <branch>' rows, but no test produces an unshipped_work item, so that text and JSON path is unexercised. Add a fixture branch ahead of main with no PR and no lease, and assert the row.
+  created_at: 2026-12-12T21:50:14.779529779Z
+  modified_at: 2026-12-12T21:50:14.779529779Z
+  session_id: 01a26c37689b
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
