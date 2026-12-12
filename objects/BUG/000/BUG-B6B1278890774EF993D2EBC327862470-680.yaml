@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:12:36.293667130Z
+modified_at: 2026-12-12T22:12:39.621315532Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -17,6 +17,13 @@ comments:
   created_at: 2026-12-12T22:11:10.759202006Z
   modified_at: 2026-12-12T22:11:10.759202006Z
   session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c50-bb16-7352-83b2-714a099cd041
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 15:10): APPROVED, drive, Claude lane (claude-opus-5-5, containment launch path), LIGHT gate. Fix: plain ''aida agent new'' with Antigravity picked from the menu reaches the same BUG-2908 may_ask start-without-containment question as ''aida agent new agy''. Must-fail: a test driving the menu-selected agy path expects the question, not the refusal. Non-interactive launches keep refusing unchanged.'
+  created_at: 2026-12-12T22:12:39.621315532Z
+  modified_at: 2026-12-12T22:12:39.621315532Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
