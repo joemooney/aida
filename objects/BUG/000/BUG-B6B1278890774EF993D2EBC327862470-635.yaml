@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T16:52:35.863461154Z
+modified_at: 2026-12-12T17:16:36.895881629Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1221,6 +1221,39 @@ comments:
   modified_at: 2026-12-12T16:52:35.863461154Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b41-b09f-71f3-82d2-efa9bc6ce83a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4cade0ab62f (PR 5876, s3b, completing subject). This review covers the diff against origin/main and the working tree, which is clean apart from untracked seat files.
+
+    - AC2: [evidence: behavioral-test] The `--resume-challenger <FINDER_JSON>` flag (review_prepare.rs ReviewPrepareArgs) builds this run's binding through finder_bundle::bind, the same parts `save` uses. It loads the bundle with load_bound before any runner starts. review_batches_from(.., resume) uses the saved rows in place of every Finder reply. It skips Pass-0, the Finder threads and their sandbox and sign-in checks, the uncovered-file retry, the second Finder and the follow-up pass. The rows still pass the existing parse, normalize and in_batch checks, and the Challenger stage is unchanged.
+    - AC3(c): [evidence: behavioral-test] Four tests:
+      - bug2904_resume_runs_only_the_challenger_on_saved_rows: one challenger call, no Finder call, the first run's verdicts, and the bundle's bytes and mtime unchanged.
+      - bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle: each of these is refused with no runner called: a different head, an extra exclude, an out-of-inventory row, batch 99, --sarif at the bundle, --sarif through a symlinked directory, and --html ./bundle.
+      - bug2904_resume_needs_adversarial_and_refuses_post_comment.
+      - bug2904_resume_conflicts_with_finder_flags.
+    - Must-fail: three mutants each turned the refusal test red, and each was restored and checked with cmp:
+      - load_bound comparing the bundle's own binding
+      - silently dropping a bad row on resume
+      - an early return in the alias check
+
+    Probe findings:
+    - The batch set must equal this run's planned batch indices exactly: no unknown index, no repeat, no gap.
+    - The alias check compares the normalised path and dev/ino, so it covers symlinked directories and ./ forms. A hard-link alias is already refused by load_bound's nlink check.
+    - A rules-config second_finder and a profile follow-up are filtered out on resume, not only the CLI flags.
+    - Provenance records the saved Finder's agent, effort, model and program, and the Finder program and byte metrics are cleared.
+
+    Residual risks:
+    1. The v1 bundle has no per-file coverage, so a resumed run fails coverage closed and exits 1. A passing exit on resume needs a v2 bundle with per-batch coverage. This is flagged in the PR body.
+    2. confinement_mode in provenance still describes the current --agent's runner. Posting is refused on resume, so it gates nothing.
+    3. The help golden was edited by hand, because the lane cannot write it (EROFS). The registry suite passes against it.
+
+    Gates: targeted 19 ok, ci-guards 56 ok, gate_paths and command_registry 80 ok, bug_1502 audit 14 ok, fmt, ratchets (412), structural (11), and check-ci-fast with 48 gates, rc=0.
+  created_at: 2026-12-12T17:16:36.895881629Z
+  modified_at: 2026-12-12T17:16:36.895881629Z
+  session_id: 01a26afb693c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
