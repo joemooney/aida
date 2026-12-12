@@ -19,12 +19,12 @@ description: |
 
   Not in scope: `aida integrate`, `aida human` and `aida awaiting` keep their own orphan list until a later decision.
   Source: advisor ruling of 2026-12-10 23:08 MST on TASK-4323.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-12T05:26:52.540019880Z
+modified_at: 2026-12-12T11:02:23.589963645Z
 req_type: Bug
 tags:
 - coordination
@@ -130,6 +130,22 @@ history:
   timestamp: 2026-12-12T05:26:42.929364157Z
   session_id: 01a2687d1587
   changes: []
+- id: 01a269eb-1440-7310-8586-d06bd95d5f38
+  author: aida-auto-bump
+  timestamp: 2026-12-12T11:02:23.552814801Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269eb-1465-7471-88e4-d07eca584eed
+  timestamp: 2026-12-12T11:02:23.589959147Z
+  agent: aida
+  commit_sha: e8b06e2117bcfe0f2910ff7f2741892d21339ff5
+  summary: 'BUG-2937 slice 1 (AC1-AC5; AC6 removed by advisor ruling) passes. AC1 verified by bug_2937_rows_past_the_limit_read_no_sign_of_life_with_the_age (ps_remote.rs no_sign_of_life: ''no sign of life for <age>'', ''age unknown'' fallback, no ''stale''/''dead'' wording in human output). AC2 verified by bug_2937_a_claim_past_its_limit_holds_its_spec_and_is_shown (agreed and lowercase long ID) and ps_json_a_claim_elsewhere_past_its_limit_holds_its_spec: holds()/prune_held_orphans drop the spec from orphans while a locally driven spec stays; the past-limit row shows without --all in human, toon and JSON. AC3 verified by the hidden-count assertions (hidden==2 without --all, the human line names --all). AC4 verified by the aida-cli integration test reading remote_sessions with one live and one past-limit claim. AC5 verified by documentation inspection of docs/cli/06-roles-sessions.md, which covers source, freshness and age meaning. Binding ruling: age shown in all three outputs; past-limit rows sorted by age, oldest last (test a checks the order with and without --all). Adversarial pass: other-host claims can only be stale through the TTL clause (the pid clause is same-host only), so the new wording is accurate; 0/1/N past-limit claims on one spec are all shown because holds() is evaluated before pruning; when there are no orphans, specs is empty and every past-limit claim stays hidden as on main. The change is display-only, with no liveness, claim or reclaim rule touched and no gate/ code. CI fast gates and fast compile are green at the head; the full shards were skipped on the fast tier. The base is 1 commit behind, and no finding depends on it. Spec status is done and the PR completes it via (BUG-2937), which is correct.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
@@ -140,3 +156,7 @@ filed_at:
   vendor: claude
   session: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T11:02:23.552807494Z
+  completion_sha: e8b06e2117bcfe0f2910ff7f2741892d21339ff5
