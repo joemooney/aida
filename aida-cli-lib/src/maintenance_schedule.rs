@@ -1105,6 +1105,18 @@ fn tick(
     run_tick(project_root, hook, backend).map(|run| run.lines)
 }
 
+/// The reads only a full (timer or explicit) tick does: the orphan-review
+/// sweep and the report-only reconcile pass. Hook ticks stay network-free.
+// trace:STORY-4063 | ai:claude
+fn full_tick_reads(project_root: &Path, hook: bool) -> Vec<String> {
+    if hook {
+        return Vec::new();
+    }
+    let mut lines = crate::sweep_orphaned_reviews(project_root);
+    lines.extend(crate::reconcile_report::lines(project_root, Utc::now()));
+    lines
+}
+
 fn run_tick(
     project_root: &Path,
     hook: bool,
@@ -1136,11 +1148,7 @@ fn run_tick(
     // bounded forge list even when no user schedule registry exists.
     let Some(config) = load_registry(project_root)? else {
         return Ok(TickRun {
-            lines: if hook {
-                Vec::new()
-            } else {
-                crate::sweep_orphaned_reviews(project_root)
-            },
+            lines: full_tick_reads(project_root, hook),
             unsupported: Vec::new(),
         });
     };
@@ -1164,11 +1172,7 @@ fn run_tick(
             });
         }
     }
-    let mut recovery_lines = if hook {
-        Vec::new()
-    } else {
-        crate::sweep_orphaned_reviews(project_root)
-    };
+    let mut recovery_lines = full_tick_reads(project_root, hook);
     let needs_events = config.tasks.iter().any(|t| t.enabled && !t.on.is_empty());
     let events = if needs_events {
         events::read_all(project_root)
