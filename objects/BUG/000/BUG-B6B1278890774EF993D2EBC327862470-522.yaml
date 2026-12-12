@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T03:54:03.276597235Z
+modified_at: 2026-12-12T04:08:52.850313478Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1125,6 +1125,18 @@ comments:
   created_at: 2026-12-12T03:54:03.276593409Z
   modified_at: 2026-12-12T03:54:03.276593409Z
   session_id: 01a268611ed3
+- id: 01a26870-7f72-7511-9fa2-e315c5c2c904
+  author: dirtlab
+  content: |-
+    ## Fix round 1 (PR 5835 @ 59bc46c1646)
+    Test-only. The new test bug_2761_queue_resume_clears_the_end_before_the_worker_starts drives run_queue_resume_to_exit, the real work.rs call site. A stub vendor snapshots the repair journal at spawn, and that snapshot shows ended cleared. A taken-over lane is refused with 'taken over' and the worker is never spawned. MUST-FAIL: with the work.rs mark_lane(None) clear removed, the test fails with 'the end was still recorded when the worker started'. The block was restored exactly. Gates: bug_2761 13/13 ok, fmt, ratchets --only-set, structural guards, aida-ci-guards 56 ok, story_1888/1728 80 ok, check-ci-fast 48 gates passed. Deferred per ruling: the p3 end-result label and the comment placement.
+
+    ## Implementer self-review
+    Reviewed HEAD: 59bc46c1646. Diff vs the previous head: a single test file, +97 lines; no production or authority code touched (gate/, grant, lease, mandate and transport code are untouched). Probe 5: the refusal path (a taken-over lane) is now pinned at the call site, both by its error and by the absence of a spawn. Residual risk: the test runs the round in main rather than in a seat clone, because a clone has no roster for the hermetic grant. The call site passes 'tree' straight to mark_lane, so the behaviour pinned is the same. R4-a/R4-b remain deferred to the later slices.
+  created_at: 2026-12-12T04:08:52.850313478Z
+  modified_at: 2026-12-12T04:08:52.850313478Z
+  session_id: 01a2682d11e9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
