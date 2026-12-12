@@ -19,12 +19,12 @@ description: |
 
   Not in scope: `aida integrate`, `aida human` and `aida awaiting` keep their own orphan list until a later decision.
   Source: advisor ruling of 2026-12-10 23:08 MST on TASK-4323.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-11T19:04:09.446498925Z
+modified_at: 2026-12-12T04:23:00.634255417Z
 req_type: Bug
 tags:
 - coordination
@@ -77,6 +77,13 @@ history:
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a2687d-6f1a-7a92-9f33-43f2b03dc3d1
+  author: aida-session-start
+  timestamp: 2026-12-12T04:23:00.634254234Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
