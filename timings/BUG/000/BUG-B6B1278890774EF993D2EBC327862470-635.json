@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-635",
+  "publishes": [
+    {
+      "at": "2026-12-12T21:00:25.749912625Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-09T19:13:38.871708600Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-09T20:34:47.586618893Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-09T23:07:23.140779642Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T00:45:59.300712233Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T03:06:33.095173645Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T06:15:59.615165988Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T09:18:48.207751404Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T12:13:07.656213809Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T16:00:32.386680408Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-12T11:35:34.301045679Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-12T15:55:10.375586922Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T16:00:09.063938940Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-12T21:00:25.539600798Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-635",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2ff686817611830031471efaf8cf6fe7a57bd4b6",
+        "pr": 5876,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
