@@ -48,7 +48,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:12:46.219167888Z
+modified_at: 2026-12-12T19:12:47.702589331Z
 req_type: Story
 tags:
 - architecture
@@ -89,6 +89,13 @@ comments:
   created_at: 2026-12-12T19:12:24.071526259Z
   modified_at: 2026-12-12T19:12:24.071526259Z
   session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bac-0f24-72a3-b4fa-2c88c4a0100c
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 12:15 (claude-advisor-126): the revised description carries rulings F1-F10, the null option (decision at S2a) and AC5-AC7 plus the migration table. Story APPROVED, mode drive, for slice S1a ONLY: report-only, in the existing tick service, no writes, using the stale predicate as written (backlog_report held set; unknown = not stale; age floor). S1a must-fails: (a) a spec with an open PR is not listed; (b) unreadable forge or lease state lists nothing and says why; (c) a guard that S1a calls no store, lease or claim write. S1b, S2a-S2d and S3 each need their own advisor signoff; S2b is built only if S2a fails the 5-minute AC1 bar (accepted as Joe''s proxy figure). Q3 (auto cross-host release under 24 h) stays out of scope: Joe-only.'
+  created_at: 2026-12-12T19:12:47.702589331Z
+  modified_at: 2026-12-12T19:12:47.702589331Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
