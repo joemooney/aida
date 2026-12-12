@@ -212,6 +212,12 @@ impl ReviewVendor {
         }
     }
 
+    /// Whether [`Self::append_effort_args`] puts an effort setting on the argv.
+    // trace:STORY-3765 | ai:claude
+    pub(crate) fn applies_effort(&self) -> bool {
+        self.effort_as_config || self.effort_flag.is_some()
+    }
+
     /// Add the effort setting before any `--` in an assembled launch argv.
     // trace:STORY-3801 | ai:claude
     pub(crate) fn insert_effort_args(&self, args: &mut Vec<String>, effort: &str) {
