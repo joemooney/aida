@@ -1,0 +1,32 @@
+id: 01a26956-cdf6-7d10-aadd-b61c71adfe39
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-353
+title: 'Review PR-5848: [AI:claude] feat(agent): a project setting turns off the vendor and reasoning questions of aida agent new (STORY-3801)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2692d`) for branch `story-3801-s4-questions-off`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5848>
+  - Branch: `story-3801-s4-questions-off` → `main`
+
+  ## Covers
+
+  - STORY-3801
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5848` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T08:20:26.230104594Z
+modified_at: 2026-12-12T08:20:26.230104594Z
+req_type: Story
+filed_at:
+  code_sha: da96431f6acfcd7bb91ded68f92278c8b327f85e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: da96431f6ac
+  session: 01a2692d7d70
