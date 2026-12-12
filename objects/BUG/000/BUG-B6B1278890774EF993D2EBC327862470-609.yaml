@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-609
 agreed_id: BUG-2852
 title: One-open-change guard matches stacked PRs' bodies, branch names and commit messages, so a stacked child permanently blocks its parent's train
 description: '2026-12-05/06: #5196 (STORY-3120) failed its train repeatedly: ''STORY-3120 already has open change #5201''. #5201 is a STACKED child (base = #5196''s branch). The duplicate-change guard (pr_lookup collect_spec_prs, used via gate/ledger/mod.rs:634) finds a spec''s open PRs by GitHub search, which matched #5201''s title, body (''Refs: STORY-3120''), branch name (story-3120-…, tokenized as STORY-3120) AND its commit messages: 33 commits carry ''Refs STORY-3120'', because a stack inherits its parent''s commits. Editing title and body cannot fix that, so the advisor had to temporarily CLOSE #5201 to let #5196 train. Failed attempts also left an orphan train branch (train/4413f100…-1, f8262b6f4c3, no PR). Stacked series are the natural shape for big features (the review adoption stack). AC1: a PR claims a spec only through its own TITLE trailer (the completing parens group), never body, branch name or commit text; a stacked child whose base is another open PR''s branch never counts as a duplicate of the base''s spec. AC2: the refusal, when it does fire, names both PRs and the matching field. AC3: a failed train attempt''s orphan train branch with no PR is cleaned by the train''s own recovery or listed by `aida land stalls`. AC4: a test with a stacked child that carries the parent''s commits and Refs lines does not block the parent''s train.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T05:03:30.892685882Z
+modified_at: 2026-12-12T08:14:50.879816389Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -457,6 +457,25 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26951-afe0-7b71-a6e1-7cd88f9fb547
+  author: aida-auto-bump
+  timestamp: 2026-12-12T08:14:50.848966529Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26951-afff-7770-8773-63b20484e7e2
+  timestamp: 2026-12-12T08:14:50.879812847Z
+  agent: aida
+  commit_sha: 58665ef54d12e10f7ff696d99124f165703e9000
+  summary: 'BUG-2852 round 3 at a1c186e7d33 (merge-base diff vs pinned main da96431f6ac; head is 1 commit behind base; the delta since round 2 touches only gate/ledger counted_open_changes and its tests, so no finding depends on the newer base commit). Round-2 blocker FIXED: `stacked` now walks the parent chain (parent = a listed claiming change or rider whose branch equals c.base) with a seen-set; a child is dropped only when the chain reaches a counted root, a rider or the published branch, or a cycle it is not part of. A change inside a base cycle counts, matching main da96431f6ac''s refusal and the signed sketch''s ''a cycle counts''. Traced: simple child -> stacked; parentless -> counts; 1<->2 cycle -> both count (seen hit returns p.id != c.id = false); child of cycle -> stacked; loop terminates since the seen-set bounds it. New test bug_2852_two_changes_stacked_on_each_other_both_count (cases k, l) covers the refusal path and the child-of-cycle case. Previous head b0ea7a94f4c: the cycle scenario failed there (yes; both filtered, per round-2 finding); fixed at this head. AC1, AC2, AC4 PASS as in round 2 (counted_open_changes, tests a/b/e/f/g/i/j/unknown); AC3 dropped by advisor ruling. CI: fast compile and fast gates green at the head; merge-hold-gate pending clearance (not a review blocker). One p3 bookkeeping follow-up carried and deferred; no blocking findings.'
+  punted:
+  - 'punted: BUG-2852 round 1 at 0e5132ba3f37, pinned base main 1f8941f07c6. The head is 4 commits behind; the only overlapping file, review_gates.rs, gets a one-line `base_branch: None`, and the base adds no new OpenPrInfo literal. Type protocol, BUG-2852 bug protocol, ''the PR touches at least one test file'': met (gate/ledger/tests.rs, bug_2400_exact_pr_association_tests.rs). Acceptance walk. AC1 (title claim only, with the branch fallback the advisor ruled; a stacked child of another open PR is never a duplicate of the base''s spec): PARTIAL. The claim rule is verified by bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts (cases e, f, i, unknown). Rule 1 is verified for a parent that claims the spec (case a). But rule 1 also drops a child stacked on a listed change that does NOT claim the spec. That violates the AC text and advisor ruling (a). It is also a regression against main (finding 1). AC2 (refusal names the PRs and the matching field): verified by case b and cases f, i, g, j (''#N on `branch` (matched by title|branch|unknown)''); the second-change refusal names the publishing branch. AC3 (orphan train branches): not-applicable-because the advisor ruling of 2026-12-10 15:19 MST dropped it (see the p3 note). AC4 (a stacked child carrying the parent''s Refs does not block the parent''s train): verified by case a. The commit and body matching sits upstream in open_changes_for_spec; the scripted forge lists the child and the guard drops it. Other checks. The GitHub list base column is verified by case k. The 5th-column parse is backward compatible: get(4) yields None for 4-column rows. Fail-closed handling (unreadable or empty IDs count every change as unknown) is verified by case j. The parser move from pr_ship to pr_lookup is verbatim with a re-export. Trace comments are present. The commit subject carries the completing (BUG-2852) trailer. CI was pending at review time (fast compile and fast gates). Blocking: finding 1 (p1 regression in gate code) and finding 2 (ADR-76 untested path). Finding 3 is p3.'
+  - 'punted: BUG-2852 round 2 at b0ea7a94f4c (merge-base diff vs main 0b480d3111d; base is 1 commit behind, the new base commit touches only seat_clone.rs and does not affect any finding). The round-1 blockers are fixed: a child now counts as stacked only on a rider or a listed change whose title or branch claims the spec (case j covers a listed non-claiming parent), and the story_2492 fake gh knows the five-column query. AC1 (title trailer/Refs claim, branch fallback only when the title has no group, per the signed ruling) PASS: gate/ledger/mod.rs counted_open_changes and tests e/f/i/unknown. AC2 (refusal names PR, branch and matching field) PASS: tests b, f, i, g. AC4 (stacked child carrying the spec in title/branch does not block the parent''s train) PASS: test a. AC3 dropped by advisor ruling (deferred p3 bookkeeping finding). Moving refs_spec_ids_in_text/extract_spec_ids_from_text into pr_lookup is a byte-identical move with pr_ship re-exports. GitHub base_branch parsing (field 4) is fail-closed: a missing base is empty and counts. CI: fast compile and fast gates green; merge-hold-gate pending clearance. One blocking finding: a base cycle between two claiming changes of the same spec drops both, so the guard opens a third change where main refuses (p1 regression, untested gate path, and against the signed sketch''s ''a cycle counts''). Previous reviewed head comparison: round 2, previous head unknown in the launch prompt; the cycle scenario also fails at 7593751eea6 and 0e5132ba3f3 by code reading (same stacked rule).'
+  review_verdict: approved
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332
   branch: main
@@ -468,4 +487,6 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T08:14:50.848960614Z
+  completion_sha: 58665ef54d12e10f7ff696d99124f165703e9000
   reopened_at_sha: 0b480d3111d9d79007cc11ba09aff6bead01fa15
