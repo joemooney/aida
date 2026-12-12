@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T14:40:58.036324768Z
+modified_at: 2026-12-12T15:24:38.458195308Z
 req_type: Doc
 tags:
 - benchmarks
@@ -436,6 +436,22 @@ comments:
     - First giant `>60`-file PR rerun dropped **unchallenged findings from `126 -> 0`**! Second giant PR (previously `340` unchallenged) is running now.
   created_at: 2026-12-12T14:40:58.036324768Z
   modified_at: 2026-12-12T14:40:58.036324768Z
+- id: 01a26adb-2cba-7d80-a869-59bf037da399
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 08:25 MST — Claude Fable 5.2 (31/32 Showcase) Confined-Sandbox Re-Score Verified 100% Identical (work2 #622) — Grand Total 120/120 Identical High Matches Across 111 PRs!
+
+    Re-judged all 31 saved local Claude Fable 5.2 (`b4ce338b54f`, `xhigh/xhigh`) reviews inside the verified case-only bubblewrap sandbox (`1989.8s`, 0 review calls, 0 incomplete):
+    - **All 31/32 Showcase (`38/39` High TPs):** High F1 **86.57% -> 86.57%** (exact `29/38` R, `27/27 = 100.0%` P — all 29 covered High annotations identical!), **High AugP jumped 90.38% -> 95.74% (+5.36 pp!)**, H+M F1 `74.68%`, Overall AugP `89.01%` (`324` true / `40` false).
+    - **29/32 `exit=0`-only:** High F1 **87.10%** (`27/35`, `25/25 = 100%` P), **High AugP 95.45%**, H+M F1 `72.39%`.
+    - **Same-Sandbox Panel 1 (`16/16` Exact Overlap — GPT Balanced vs Fable xhigh):**
+      - GPT Balanced: **86.79%** High F1 (`23/30`, `20/20` P), `93.48%` High AugP, `70.76%` H+M F1, **94.04% Overall AugP**
+      - Fable xhigh: **84.62%** High F1 (`22/30`, `20/20` P), **97.14% High AugP**, **74.14% H+M F1**, `87.93%` Overall AugP
+      - **Golden High Union (`16/16`):** **24/30 (80.0% High R; 21 shared, 2 GPT-only, 1 Fable-only)**
+    - **Same-Sandbox Panel 1 (`15/16` Exact Overlap — GPT Thorough vs Fable xhigh):** Both **84.00%** High F1 (`21/29`, `19/19` P), High AugP **100.0%** vs **97.06%**, H+M F1 `72.10%` vs **75.25%**, **Golden High Union 23/29** (`19` shared, `2` GPT-only, `2` Fable-only).
+    - **Grand Total Confined-Rejudge Integrity Audit (111 PR Reviews across `work1` 25 + `work2` 78 + `work3` 8):** **120 / 120 (100.00%) identical High golden matches** between original unconfined and bubblewrap-confined judging.
+  created_at: 2026-12-12T15:24:38.458195308Z
+  modified_at: 2026-12-12T15:24:38.458195308Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
