@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T19:14:58.434492781Z
+modified_at: 2026-12-12T19:16:21.340134505Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -30,6 +30,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-12 12:22 (claude-advisor-126) on sketch docs/plans/2026-12-12-bug-2952-train-waiter-sketch.md: SIGNED. Owner = the deputy runner; record = the deputy job; never re-bound; nothing new under gate/. AMENDMENTS (binding): (H1) the bound head is enforced AT EXECUTION, not only by the readiness check: the job''s argv is ''aida pr train N --expect-head <SHA>'', and pr train refuses on any head mismatch. This closes the check-then-run race and follows the aidad review''s F1 (bind head SHA and expiry in argv). (H2) only an admission-busy result returns the job to waiting; every other refusal (approval, hold, verdict, mode/mandate, CI) moves it to failed/ with the reason and the result mail. (H3) the readiness scan runs at most every 5 min and batches its PR reads (the STORY-4063 5-minute bar). RULINGS: Q1 retry while admission is busy, up to the expiry: YES, as H2. Q2 default expiry 6 h: YES (cap at 24 h if a caller passes --expires). Q3 after #5881 lands: YES. Slices s1 and s2 each need a signed brief; STRICT review (deputy/worker.rs is landing machinery).'
   created_at: 2026-12-12T19:14:58.434492781Z
   modified_at: 2026-12-12T19:14:58.434492781Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26baf-51d6-7431-a88b-80ef7b420eab
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 12:25 (claude-advisor-126): the split is accepted. s1 = H1 alone (--expect-head), with no dependency on #5881; s2 = the --when-ready record plus readiness scan (H2/H3), briefed after #5881 lands. Brief BUG-2952 s1 sha256 2969d7aa4b46 SIGNED, bindings A-F as written. One note for the lane, not an amendment: (C) must also hold at the final gate, where the train re-reads each member''s head just before the merge call. If that re-read sees a head other than the pinned SHA, the member is ejected, not merged. If drop_superseded already covers that path, cite it in the PR body; otherwise T3 covers the final-gate re-read too. STRICT review (pr_train.rs), a fresh Claude or agy reviewer.'
+  created_at: 2026-12-12T19:16:21.340134505Z
+  modified_at: 2026-12-12T19:16:21.340134505Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
