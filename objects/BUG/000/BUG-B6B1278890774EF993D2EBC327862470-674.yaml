@@ -13,12 +13,12 @@ description: |
   1. The mandate classifies a trace-only spec by its CURRENT execution mode (or ignores trace-only specs that are completed), never by a past version.
   2. The refusal names where the spec came from (title, body, commit, or trace at file:line), so a false hit can be read without source diving.
   3. A test: a PR whose diff sits next to `trace:<completed drain spec that was once decide>` is not refused for that spec; must-fail without the fix.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T20:08:06.027452363Z
+modified_at: 2026-12-12T23:54:03.013514746Z
 req_type: Bug
 comments:
 - id: 01a26985-9a21-7630-a745-5eec3209dc14
@@ -73,6 +73,11 @@ comments:
   modified_at: 2026-12-12T20:08:06.027452363Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26cad-8d85-7863-be59-e96b1def99ba
+  author: lane-recovery
+  content: Reference merge `089663cd98e839490f53dfe7bbd09618133668c8` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T23:54:03.013502898Z
+  modified_at: 2026-12-12T23:54:03.013502898Z
 history:
 - id: 01a26985-8f25-7050-b881-9a582b7fa1ad
   author: joe
@@ -96,6 +101,13 @@ history:
   session_id: 01a26ba3a07f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26cad-8d85-7863-be59-e9721ffe0f7c
+  author: lane-recovery
+  timestamp: 2026-12-12T23:54:03.013514688Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
   branch: main
