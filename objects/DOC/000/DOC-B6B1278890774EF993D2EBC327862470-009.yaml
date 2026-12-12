@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T14:04:42.256043173Z
+modified_at: 2026-12-12T14:25:12.149465198Z
 req_type: Doc
 tags:
 - benchmarks
@@ -401,6 +401,19 @@ comments:
     - **Combined confined-rejudge integrity check across work2 + work3 (24 PRs, 33 covered High annotations):** **33/33 (100.0%) identical High matches** between original unconfined and bubblewrap-confined judging.
   created_at: 2026-12-12T14:04:42.256043173Z
   modified_at: 2026-12-12T14:04:42.256043173Z
+- id: 01a26aa4-c1d5-7eb1-b0b1-0677f4e7a537
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 07:25 MST — Panel 1 Thorough Confined-Sandbox Re-Score Verified 100% Identical (work2 #609, 0 Review Calls)
+
+    Re-judged all 15 available saved `b4ce338b54f` Panel 1 Thorough reviews inside the verified case-only bubblewrap sandbox (`791.2s`, 0 review calls):
+    - **High Grounded F1:** **84.00% -> 84.00%** (exact `21/29` R, `19/19 = 100.0%` P — all 21 covered High annotations identical!)
+    - **High AugP:** **100.00% -> 100.00%**!
+    - **H+M Grounded F1:** **72.10% -> 72.10%** (identical!); Overall AugP `96.34% -> 95.12%` (`156` true / `8` false).
+    - **Same-sandbox 15-case Balanced vs Thorough:** Balanced **88.46%** vs Thorough **84.00%** High F1 (`23/29` vs `21/29`, `2` Balanced-only / `0` Thorough-only), High AugP `93.48%` vs **100.0%**, H+M tied `72.10%`, Overall AugP `94.56%` vs `95.12%`.
+    - **Running confined-rejudge audit total (`work3` 8 + `work2` Balanced 16 + `work2` Thorough 15):** **54/54 (100.0%) identical High matches** between original unconfined and bubblewrap-confined judging.
+  created_at: 2026-12-12T14:25:12.149465198Z
+  modified_at: 2026-12-12T14:25:12.149465198Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
