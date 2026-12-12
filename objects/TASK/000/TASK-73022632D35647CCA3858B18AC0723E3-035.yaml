@@ -5,12 +5,12 @@ title: Grant renewal cannot extend session keys held in other terminals' keyring
 description: |
   `aida mandate renew` (TASK-3820, PR-4280) extends grant records in place, but a grant's session key (used by sandboxed presenters such as agent tool calls) lives in the holder's session keyring with a TTL set at issue time. The renew process can only move the key expiry for keys it possesses (grant_keyring::extend); keys held by other terminals keep the old expiry, and the table prints a note. Follow-up: let a holder adopt the extension (e.g. a hook/statusline tick that re-times its own key when its grant's expires_at moved), so sandboxed tool calls in other terminals survive the old deadline.
   Raised by the implementer while working TASK-3820. Commit d790cb075a.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T06:03:32.553033369Z
+modified_at: 2026-12-12T08:48:35.312547210Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -382,6 +382,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26970-93d4-7ce1-9b84-d34632bda1c5
+  author: aida-auto-bump
+  timestamp: 2026-12-12T08:48:35.284348135Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26970-93f0-78d2-b746-6c79c0f8e210
+  timestamp: 2026-12-12T08:48:35.312543822Z
+  agent: aida
+  commit_sha: 77983a408c27cc93a9f38867706a00ece76b82ac
+  summary: 'Round 2 at 1a6fb296a01 (base main da96431f6ac). TASK-3143 PASS: the round-1 blocking finding is fixed. seat_with_renewer runs seat A on its own thread, and each renewal runs from the test thread, which never held A''s key. B''s fresh keyring therefore links the test thread''s ring, not A''s, so the assert ''B cannot reach A''s key'' holds and the adopt=false case shows the refusal. The PR body has a real-keyring run (5/5 passed, no SKIP, 15 s, so the 3 s expiry waits ran) and the four MUST-FAIL mutations (no extend: a red; cache before extend: c and b red; cache name without the ring id: e red; full verdict skipped: b''s revoked cases red). Production code is unchanged since round 1 and I re-read it against the four signed conditions. (1) Fail-open: it runs after the notice, inside catch_unwind, and every error returns silently. (2) The cache and the audit are written only after extend returns true. (3) The TTL is the remaining time to the verdict''s own expires_at, rounded down, and nothing is done when it is zero or less. (4) The cache is per grant and per keyring and is read only to skip work. Authority: the extend runs only after grant_check_at returns Valid for the same id and possession_token matches the record''s key digest. The key''s timeout is never the authority. notice_leaf validates the UUID. Store-writer inventory rows are added. The commit and title end in (TASK-3143), which completes the spec, and that matches full coverage. The advisor accepted the size overrun in writing. The per-call grant_check_at cost for invalid or unheld seats stays a deferred advisor note. CI: fast compile and fast gates are green. merge-hold-gate is pending on Joe''s clearance (supervised gate/ change). This approval does not release it.'
+  punted:
+  - 'punted: REQUEST CHANGES at 541c2b7e9ef7 (round 1; head 2 commits behind main fca8ef8fd78c; no finding depends on the newer base). Production code reviewed by reading: it matches signed sketch A and the four advisor conditions. Order: grant id, then the record and key binding, then the per-keyring cache check, then the full grant_check_at verdict (same id), then possession_token, then remaining seconds rounded down with <=0 refused (0 is never passed), then extend. The cache and audit are written only after extend returns true. The hook runs after the notice, inside catch_unwind, prints nothing and cannot fail the call. The renew note names the old deadline. No authority is widened: the key timeout is capped at the verdict''s expires_at, and every use still checks the record. Acceptance walk (brief tests a-f): a [behavioral-test] UNVERIFIED and broken (finding 1); b verified by reading (revoked, parent-revoked, expired, other-digest, not-held; each seat thread is spawned from the test thread); c (same deadline: no second line; later deadline: second line) UNVERIFIED, same fixture defect; d (failed attempt stores nothing) verified by reading, but it lives in the same test as c and that test panics first; e verified by reading (renew_elsewhere runs from the test thread before A and B exist); f verified by reading. MUST-FAIL mutations: not demonstrated. The implementer reports every keyring test SKIPPED in the lane, and the fast CI tier skips the test shards. CI pending at review time: fast compile and fast gates are pending; the shards are skipped. Non-blocking notes: (i) size is about 97 code and 219 test lines against the cap of 60 plus 100. (ii) A seat whose verdict is not Valid, or that holds no key (no cache written), re-runs the full grant_check_at on every tool call; this is probably cheap but unmeasured against the 1.8 s hook budget. Resume condition: fix the renew_elsewhere fixture, then run the task_3143 tests on a host with kernel keyrings using --nocapture with no SKIP lines, and paste the output plus the four MUST-FAIL results into the PR body.'
+  review_verdict: approved
 filed_at:
   code_sha: d790cb075a4eaedd9e914fb037265c1e7c0e409f
   branch: task-b6b1278890774ef993d2ebc327862470-1104
@@ -393,4 +409,6 @@ filed_at:
   harness_version: 2.1.319 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T08:48:35.284341344Z
+  completion_sha: 77983a408c27cc93a9f38867706a00ece76b82ac
   reopened_at_sha: fca8ef8fd78c6dc1098f50aa045dd5be3dc83f69
