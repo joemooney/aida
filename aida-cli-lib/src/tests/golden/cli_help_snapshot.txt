@@ -23083,6 +23083,10 @@ Advanced:
           Pin the quoted `existing_code` snippets in a findings JSON file to exact line ranges in
           the reviewed revision
 
+      --resume-challenger <FINDER_JSON>
+          Run only the --adversarial challenger, on the findings a previous run saved
+          (`.finder.json`), for the same change, base and exclusions only
+
       --record-telemetry
           Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0
           archive
@@ -57407,6 +57411,11 @@ Working on aida itself
         "name": "record-telemetry",
         "takes_value": false,
         "help": "Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0 archive"
+      },
+      {
+        "name": "resume-challenger",
+        "takes_value": true,
+        "help": "Run only the --adversarial challenger, on the findings a previous run saved (`.finder.json`), for the same change, base and exclusions only"
       },
       {
         "name": "run-review",

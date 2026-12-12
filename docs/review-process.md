@@ -360,6 +360,16 @@ When the challenger cannot run (signed out, rate-limited, not installed) or answ
 
 The `--write` report, the SARIF file and any permitted `--post-comment` are still written. The run then exits with code 4, so a partial review never reads as a clean adversarial pass. The error names the challenger, and for claude or codex it suggests `--challenger-agent` to pick another vendor.
 
+### Resuming the challenger (`--resume-challenger`)
+
+An adversarial run that saves its SARIF under `.aida/reviews/` also saves the finder's findings beside it, as `<sarif>.finder.json`. To repeat only the challenger pass, for example after it timed out, run the same command with `--resume-challenger <that file>`. The finder does not run again.
+
+The file is untrusted input. It must be a regular file inside the repository with no other hard link, at most 16 MiB, and in the expected format. Its change, base, file inventory and exclusions must equal this run's. Every finding must name a file of this run's batch, and the file must hold exactly one result for each of this run's batches. Anything else refuses the run before any agent starts. The run never falls back to running the finder.
+
+The file is only read. The run refuses when `--write`, `--sarif`, `--html` or `--patch` names the file itself or an alias of it. A resumed run cannot post (`--post-comment`) and cannot be combined with `--follow-up` or `--second-finder`.
+
+The saved file holds findings only, not the finder's per-file coverage. A resumed run therefore cannot verify coverage. It reports coverage as failed and exits non-zero. Read its verdicts from the report and SARIF.
+
 ### Gating (`--fail-on`) and exit codes
 
 `--fail-on <critical|high|medium|low>` fails the run when any finding meets or exceeds that severity. It needs `--run-review` or `--anchor-findings`. Refuted and unchallenged findings still count: a challenger can explain a finding but cannot silently clear a gate. A finding with an unknown or empty severity counts as `critical`.
