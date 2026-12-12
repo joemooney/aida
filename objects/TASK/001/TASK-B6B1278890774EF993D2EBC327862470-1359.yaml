@@ -365,6 +365,12 @@ comments:
   created_at: 2026-12-12T11:10:11.168473643Z
   modified_at: 2026-12-12T11:10:11.168473643Z
   session_id: 01a269f0beb5
+- id: 01a269f3-f131-7c92-a3fb-04eb22088fbc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3875-s1-partial-page-evidence` at head `9c0c8cf3dbc4951cb049a708f3e67ac5e8182661`.'
+  created_at: 2026-12-12T11:12:04.401103352Z
+  modified_at: 2026-12-12T11:12:04.401103352Z
+  session_id: 01a269c4a361
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
