@@ -1,8 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-12T07:16:42.379698250Z
+last_run: 2026-12-12T07:16:48.379080633Z
 last_by:
   seat: advisor
   session: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   vendor: claude
 result: done
-note: TASK-2708 seat worktree now clean, HEAD e1c8b80 == origin/task-2708-ac1; nothing to salvage. Rebrief of TASK-2708 (containment, 466h idle) left to product scheduling.
+note: TASK-2708 seat worktree now clean, HEAD e1c8b80 == origin/task-2708-ac1; nothing to salvage. Rebrief left to product.
