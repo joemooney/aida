@@ -8,12 +8,12 @@ description: |-
   Acceptance:
   1. While a reviewer holds a claim or review-watch reservation for PR N at head H, a second 'aida queue work PR-N --role reviewer' for the same head refuses with a message naming the holder (watch reservation or PID). Covered by a test that runs both launch paths against one head.
   2. review-watch does not dispatch PR N at head H while a reviewer process for PR-N is running on either host, or while a claim for that head is held. Covered by a test.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-11T23:57:44.264909115Z
+modified_at: 2026-12-12T02:17:21.517700752Z
 req_type: Bug
 tags:
 - track:integration
@@ -71,6 +71,13 @@ history:
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2680a-656d-7eb2-b8b0-816c9e6bf3eb
+  author: aida-session-start
+  timestamp: 2026-12-12T02:17:21.517698308Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e
