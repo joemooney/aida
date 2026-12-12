@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-12T07:26:08.809859198Z
+modified_at: 2026-12-12T07:26:18.609319060Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0543
@@ -598,6 +598,13 @@ comments:
     A reference merge (commit 523faed32f8d, `(Refs BUG-2871)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-10T13:01:11.849404282Z
   modified_at: 2026-12-10T13:01:11.849404282Z
+- id: 01a26925-40b3-7060-a3b4-0353078267cd
+  author: joe
+  content: 'ADVISOR 2026-12-12 00:28 MST: completed. Slice B (#5629, 8013c3cb10f) and 523faed32f8 are on main, per the 12-10 06:24 ruling. The remaining deferred findings stay as notes on this spec, not new requirements.'
+  created_at: 2026-12-12T07:26:18.609319060Z
+  modified_at: 2026-12-12T07:26:18.609319060Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
