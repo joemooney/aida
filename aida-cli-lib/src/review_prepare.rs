@@ -430,7 +430,7 @@ fn resolve_review_profile(
             .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH)
             .max(1),
         pass0_lookup: rules.pass0_lookup.unwrap_or(true),
-        max_pass0_batches: rules.max_pass0_batches.unwrap_or(4).clamp(1, 8),
+        max_pass0_batches: rules.max_pass0_batches.unwrap_or(8).clamp(1, 16),
         follow_up_pass: if cli_follow_up {
             true
         } else {
@@ -3974,7 +3974,7 @@ fn batch_needs_pass0_lookup(files: &[String]) -> bool {
 /// bulky full-file attachments, and caps the payload so Pass-0 stays fast.
 // trace:STORY-3120 | ai:antigravity
 fn compact_lookup_input(context: &str) -> String {
-    const MAX_PASS0_INPUT_BYTES: usize = 24_576;
+    const MAX_PASS0_INPUT_BYTES: usize = 49_152;
     let body = context
         .split("### Target File Context:")
         .next()
@@ -4633,12 +4633,12 @@ fn collect_batch_cross_file_conventions(
     content_cache: &BTreeMap<String, String>,
     excludes: &[(&str, CompiledGlob)],
 ) -> String {
-    const MAX_IMPORT_FILES: usize = 4;
+    const MAX_IMPORT_FILES: usize = 8;
     const MAX_IMPORT_FILE_BYTES: usize = 4_096;
     const MAX_IMPORT_LINES: usize = 80;
     const MAX_BASE_TYPES: usize = 2;
     const MAX_CALL_PATTERNS: usize = 3;
-    const MAX_BYTES: usize = 18_432;
+    const MAX_BYTES: usize = 32_768;
 
     let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
     let mut sections: Vec<String> = Vec::new();
@@ -5374,7 +5374,7 @@ fn review_batches(
     // a 45s per-call deadline, and all prompt/response bytes & elapsed ms are
     // accounted in `metrics`. trace:STORY-3120 | ai:antigravity
     if let (Some(lookup_env), Some(vendor)) = (lookup.filter(|l| l.pass0_enabled), call.vendor()) {
-        const MAX_PASS0_TOTAL_PROMPT_BYTES: usize = 96 * 1024;
+        const MAX_PASS0_TOTAL_PROMPT_BYTES: usize = 256 * 1024;
         let low_effort = vendor.efforts.iter().copied().find(|&e| e == "low");
         let lookup_call = RunnerCall {
             agent: call.agent,

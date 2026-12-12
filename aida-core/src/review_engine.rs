@@ -17,11 +17,11 @@ use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-/// Default token budget per review batch (~12,000 tokens, estimated at 4 bytes/token).
-pub const DEFAULT_BATCH_TOKEN_BUDGET: usize = 12_000;
+/// Default token budget per review batch (~24,000 tokens, estimated at 4 bytes/token).
+pub const DEFAULT_BATCH_TOKEN_BUDGET: usize = 24_000;
 
 /// Default maximum files placed into a single review batch.
-pub const DEFAULT_MAX_FILES_PER_BATCH: usize = 8;
+pub const DEFAULT_MAX_FILES_PER_BATCH: usize = 16;
 
 /// Change status of a file in a git diff or workspace inventory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1305,63 +1305,101 @@ pub fn bundle_review_batches(
         by_stem.entry(key).or_default().push(f);
     }
 
-    let mut raw_batches: Vec<(String, Vec<&ReviewableFile>)> = Vec::new();
-    let mut unpaired_by_playbook: BTreeMap<String, Vec<&ReviewableFile>> = BTreeMap::new();
-
-    for (stem, group) in by_stem {
+    // Build indivisible companion atoms (e.g. `foo.ts` + `foo.test.ts`), then
+    // sort all atoms by directory proximity and pack them cohesively into
+    // batches up to `file_cap` and `token_cap` instead of siloing every 2-file
+    // companion pair or splitting across playbooks / same-stem subdirectories.
+    let mut atoms: Vec<(String, String, Option<String>, Vec<&ReviewableFile>, usize)> = Vec::new();
+    for (stem, mut group) in by_stem {
+        group.sort_by(|a, b| a.path.cmp(&b.path));
         if group.len() > 1 && group.len() <= file_cap {
             let sum_tokens = group
                 .iter()
                 .try_fold(0usize, |sum, f| sum.checked_add(f.estimated_tokens));
-            if sum_tokens.is_some_and(|sum| sum <= token_cap) {
-                raw_batches.push((format!("module:{stem}"), group));
+            if let Some(tokens) = sum_tokens.filter(|&sum| sum <= token_cap) {
+                let first = &group[0].path;
+                let dir = Path::new(first)
+                    .parent()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                atoms.push((dir, first.clone(), Some(stem), group, tokens));
                 continue;
             }
         }
         for f in group {
-            unpaired_by_playbook
-                .entry(f.playbook_id.clone())
-                .or_default()
-                .push(f);
+            let dir = Path::new(&f.path)
+                .parent()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            atoms.push((dir, f.path.clone(), None, vec![f], f.estimated_tokens));
         }
     }
+    atoms.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
-    // Pack remaining files by playbook_id within token and file count budgets.
-    for (playbook_id, group) in unpaired_by_playbook {
-        let mut current: Vec<&ReviewableFile> = Vec::new();
-        let mut current_tokens = 0usize;
-        let mut current_stems = BTreeMap::new();
-        let mut part = 1usize;
+    let mut raw_batches: Vec<(String, Vec<&ReviewableFile>)> = Vec::new();
+    let mut current: Vec<&ReviewableFile> = Vec::new();
+    let mut current_tokens = 0usize;
+    let mut current_solo_stem: Option<String> = None;
+    let mut current_atom_count = 0usize;
 
-        for f in group {
-            let would_exceed_files = current.len() >= file_cap;
-            let would_exceed_tokens = !current.is_empty()
-                && f.estimated_tokens > token_cap.saturating_sub(current_tokens);
-            let key = canonical_module_stem(&f.path);
-            let (dir, stem) = key.rsplit_once('/').unwrap_or(("", &key));
-            let other_directory = current_stems.get(stem).is_some_and(|seen| seen != dir);
-            if would_exceed_files || would_exceed_tokens || other_directory {
-                raw_batches.push((
-                    format!("playbook:{playbook_id}#{}", part),
-                    std::mem::take(&mut current),
-                ));
-                current_tokens = 0;
-                current_stems.clear();
-                part += 1;
-            }
-            current_tokens = current_tokens.saturating_add(f.estimated_tokens);
-            current_stems.insert(stem.to_owned(), dir.to_owned());
-            current.push(f);
+    fn flush_batch<'a>(
+        raw_batches: &mut Vec<(String, Vec<&'a ReviewableFile>)>,
+        current: &mut Vec<&'a ReviewableFile>,
+        solo_stem: &mut Option<String>,
+        atom_count: &mut usize,
+    ) {
+        if current.is_empty() {
+            return;
         }
-        if !current.is_empty() {
-            let label = if part == 1 {
-                format!("playbook:{playbook_id}")
+        let members = std::mem::take(current);
+        let stem = solo_stem.take();
+        let atoms_in_batch = std::mem::replace(atom_count, 0);
+        let label = if atoms_in_batch == 1 {
+            if let Some(s) = stem {
+                format!("module:{s}")
             } else {
-                format!("playbook:{playbook_id}#{}", part)
-            };
-            raw_batches.push((label, current));
-        }
+                format!("playbook:{}", members[0].playbook_id)
+            }
+        } else {
+            let first_pb = &members[0].playbook_id;
+            if members.iter().all(|m| m.playbook_id == *first_pb) {
+                format!("playbook:{first_pb}#{}", raw_batches.len() + 1)
+            } else {
+                format!("cohesive#{}", raw_batches.len() + 1)
+            }
+        };
+        raw_batches.push((label, members));
     }
+
+    for (_, _, stem, members, tokens) in atoms {
+        let would_exceed_files =
+            !current.is_empty() && current.len().saturating_add(members.len()) > file_cap;
+        let would_exceed_tokens =
+            !current.is_empty() && tokens > token_cap.saturating_sub(current_tokens);
+        if would_exceed_files || would_exceed_tokens {
+            flush_batch(
+                &mut raw_batches,
+                &mut current,
+                &mut current_solo_stem,
+                &mut current_atom_count,
+            );
+            current_tokens = 0;
+        }
+        if current_atom_count == 0 {
+            current_solo_stem = stem;
+        } else {
+            current_solo_stem = None;
+        }
+        current_atom_count += 1;
+        current_tokens = current_tokens.saturating_add(tokens);
+        current.extend(members);
+    }
+    flush_batch(
+        &mut raw_batches,
+        &mut current,
+        &mut current_solo_stem,
+        &mut current_atom_count,
+    );
 
     Ok(raw_batches
         .into_iter()
