@@ -289,6 +289,159 @@ mod reviewer_marker_admission {
         std::fs::write(path, [0xff]).unwrap();
         assert!(assert_skip(&store, &c).contains("cannot rule out"));
     }
+
+    // BUG-2913: a store whose root has the origin review-watch pins, and a
+    // queue-work reviewer pickup of `c` at the head the forge reports.
+    fn pinned_fixture() -> (tempfile::TempDir, Store) {
+        let (temp, store) = fixture();
+        for args in [
+            &["init", "-q"][..],
+            &["remote", "add", "origin", "https://github.com/owner/repo"],
+        ] {
+            assert!(Command::new("git")
+                .args(args)
+                .current_dir(temp.path())
+                .status()
+                .unwrap()
+                .success());
+        }
+        (temp, store)
+    }
+    fn pickup(
+        root: &Path,
+        c: &forge::Change,
+        watch: Option<&str>,
+    ) -> std::result::Result<Option<review_marker::MarkerGuard>, String> {
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_TEST_PR_HEAD_SHA", Some(c.head.as_str())),
+            (WATCH_HEAD, watch),
+            ("AIDA_REVIEW_VERDICT_FILE", None),
+        ]);
+        let target = Some((crate::session_start::ReviewForge::GitHub, c.id));
+        crate::queue_cmd::reviewer_pickup_claim(root, target, "reviewer", false).unwrap()
+    }
+
+    // AC1, deputy first: the pickup claim keeps review-watch from dispatching.
+    // trace:BUG-2913 | ai:claude
+    #[test]
+    fn bug_2913_deputy_pickup_claim_blocks_review_watch_dispatch() {
+        const FIXTURE_ROOT: &str = "AIDA_BUG_2913_CLAIM_FIXTURE";
+        let c = change(2913, 1, false);
+        if let Some(root) = aida_core::exec_context::Environment::capture().get(FIXTURE_ROOT) {
+            let store = Store::open(Path::new(root), "github:github.com/owner/repo").unwrap();
+            assert!(assert_skip(&store, &c).starts_with("live reviewer already holds"));
+            return;
+        }
+        let (temp, _store) = pinned_fixture();
+        let _claim = pickup(temp.path(), &c, None)
+            .unwrap()
+            .expect("a reviewer pickup claims");
+        let module = module_path!().split_once("::").unwrap().1;
+        let output = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args([
+                "--exact",
+                &format!("{module}::bug_2913_deputy_pickup_claim_blocks_review_watch_dispatch"),
+            ])
+            .env(FIXTURE_ROOT, temp.path())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    // AC1 watch first, AC3: an active reservation refuses a deputy pickup
+    // with one line naming it; the launcher then exits 0.
+    // trace:BUG-2913 | ai:claude
+    #[test]
+    fn bug_2913_review_watch_reservation_refuses_deputy_pickup() {
+        let (temp, store) = pinned_fixture();
+        let c = change(2913, 1, false);
+        dispatch(select(&store, &c, None, 2).unwrap());
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert_eq!(
+            line,
+            pickup_refusal_line("PR-2913", &c.head, "review-watch reservation PR-2913")
+        );
+        assert!(review_marker::read(temp.path(), c.id).is_none());
+        assert_eq!(
+            pickup_refusal_line("PR-7", &c.head, "pid 42"),
+            "PR-7 at 000000000: a review is already running (pid 42); not launching"
+        );
+        assert_eq!(
+            line,
+            "PR-2913 at 000000000: a review is already running (review-watch reservation PR-2913); not launching"
+        );
+    }
+
+    // AC2: the review-watch child of the reservation is admitted, and a
+    // claim at another head is not blocked by it.
+    // trace:BUG-2913 | ai:claude
+    #[test]
+    fn bug_2913_watch_child_and_other_head_are_admitted() {
+        let (temp, store) = pinned_fixture();
+        let c = change(2913, 0xabc, false);
+        let attempt = dispatch(select(&store, &c, None, 2).unwrap());
+        execute_reservation(
+            &store,
+            "PR-2913",
+            &attempt.token,
+            |_| Ok(()),
+            |_| {
+                store.record_worker("PR-2913", &attempt.token, None)?;
+                let other = change(2913, 2, false);
+                drop(
+                    pickup(temp.path(), &other, None)
+                        .unwrap()
+                        .expect("another head is free"),
+                );
+                // Only the exact head admits the child; a case variant fails closed.
+                let upper = c.head.to_uppercase();
+                assert_ne!(upper, c.head);
+                assert!(pickup(temp.path(), &c, Some(&upper)).is_err());
+                let guard = pickup(temp.path(), &c, Some(&c.head))
+                    .unwrap()
+                    .expect("own child admitted");
+                assert!(
+                    review_marker::read(temp.path(), c.id).is_some_and(|m| m.head_sha == c.head)
+                );
+                drop(guard);
+                Ok(())
+            },
+        )
+        .unwrap();
+    }
+
+    // AC4: the claim's marker goes when the launcher's guard drops, and a
+    // marker whose holder process is dead does not block the next pickup.
+    // trace:BUG-2913 | ai:claude
+    #[test]
+    fn bug_2913_claim_released_on_exit_and_dead_holder_does_not_block() {
+        let (temp, _store) = pinned_fixture();
+        let c = change(2913, 1, false);
+        drop(
+            pickup(temp.path(), &c, None)
+                .unwrap()
+                .expect("first pickup claims"),
+        );
+        assert!(review_marker::read(temp.path(), c.id).is_none());
+        let mut child = Command::new("/bin/true").spawn().unwrap();
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "deputy reviewer");
+        marker.pid = child.id();
+        marker.pid_start = aida_core::liveness::process_start_identity(child.id());
+        review_marker::write(temp.path(), &marker).unwrap();
+        assert!(child.wait().unwrap().success());
+        let _claim = pickup(temp.path(), &c, None)
+            .unwrap()
+            .expect("dead holder does not block");
+        assert_eq!(
+            review_marker::read(temp.path(), c.id).unwrap().pid,
+            std::process::id()
+        );
+    }
 }
 
 fn complete(store: &Store, c: &forge::Change, attempt: &Attempt) {
