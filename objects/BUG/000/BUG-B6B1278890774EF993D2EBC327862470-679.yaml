@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T19:12:51.084246271Z
+modified_at: 2026-12-12T19:12:53.909819392Z
 req_type: Bug
+comments:
+- id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
+  author: joe
+  content: 'ADVISOR 2026-12-12 12:15: approved, drive, HIGH landing value (today''s ~3 h stall). Architecture change: a SKETCH on this spec and advisor signoff come first. The sketch names which process owns the waiter (deputy runner vs train service), how it survives rotation (a durable request record, not session memory), and how it re-checks consent at landing (the existing deputy/train checks, no new authority, nothing new under gate/). Implementation after signoff; STRICT review.'
+  created_at: 2026-12-12T19:12:53.909819392Z
+  modified_at: 2026-12-12T19:12:53.909819392Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
