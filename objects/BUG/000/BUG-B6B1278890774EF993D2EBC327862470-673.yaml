@@ -9,15 +9,26 @@ description: |
   1. When review-watch finds an integration-track PR that needs review, it dispatches the reviewer under the integration track (as AIDA_TRACK=integration does by hand), or, if one watch must stay on one track, it names the PR and the reason in its pass output and routes a notice to the integration seat once per PR head.
   2. A main-track PR is dispatched exactly as today.
   3. A test: one main-track and one integration-track PR needing review in the same pass; both get a reviewer (or the integration one gets exactly one notice), and neither is dispatched twice.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T08:13:40.716533385Z
+modified_at: 2026-12-12T08:15:04.024788203Z
 req_type: Bug
 tags:
 - track:integration
+history:
+- id: 01a26951-e358-71b3-b939-1814675a1f41
+  author: joe
+  timestamp: 2026-12-12T08:15:04.024777005Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: da96431f6acfcd7bb91ded68f92278c8b327f85e
   branch: main
