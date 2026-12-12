@@ -47,6 +47,15 @@ comments:
   modified_at: 2026-12-12T16:52:58.997501137Z
   session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b2d-3c1e-7582-b13c-7d3fba9329fc
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-12 10:08 MST on the product sketch (09:55): SIGNED. Q1 YES: reuse the command deputy; no new queue or watcher (AC1's queue wording is satisfied by the deputy spool). Q2 YES: existing mailbox to the submitter's seat. Q3 drive with a STRICT independent Claude review (it calls the consent path). Q4 YES: retries in slice 2.
+    ADDED BINDING: (A) the verb adds no submit authority: it goes through the deputy's existing submitter checks (allow-seat, grant) unchanged, and a seat the deputy would refuse is refused with the deputy's reason; no change to deputy authorization code. (B) the submitted argv is exactly [pr, train, N] with N a validated positive integer; no extra flags pass through except --wait handled client-side; a test asserts no other argv shape is produced. (C) the duplicate check reads the spool and live train state; a stale running job whose holder process is dead does not block forever (report it and name the cleanup), and the check never writes a lock. (D) slice 2 retries only typed transient forge errors, never on a refusal text match. Slice 1 then slice 2, each one Claude lane on main, Refs until slice 2 completes.
+  created_at: 2026-12-12T16:54:16.157344325Z
+  modified_at: 2026-12-12T16:54:16.157344325Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
