@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-12T00:16:47.709542892Z
+modified_at: 2026-12-12T00:17:30.930389422Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -99,6 +99,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2835-missing-scaffold` at head `101d2ad463b7073fa486b33f7473d5f8ce779f17`.'
   created_at: 2026-12-12T00:16:47.709538073Z
   modified_at: 2026-12-12T00:16:47.709538073Z
+  session_id: 01a26756a040
+- id: 01a2679c-ad32-7863-8040-b38c98c42c04
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2835-missing-scaffold` at head `unavailable`.'
+  created_at: 2026-12-12T00:17:30.930386271Z
+  modified_at: 2026-12-12T00:17:30.930386271Z
   session_id: 01a26756a040
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
