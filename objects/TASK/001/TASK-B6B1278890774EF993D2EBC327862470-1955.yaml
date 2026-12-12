@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T08:56:22.317415729Z
+modified_at: 2026-12-12T08:57:14.715443340Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -423,6 +423,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4015-person-normaliser` at head `e6a76c74888af4927f7c94be75db99915a9db91f`.'
   created_at: 2026-12-12T08:56:22.317411145Z
   modified_at: 2026-12-12T08:56:22.317411145Z
+  session_id: 01a2693613f3
+- id: 01a26978-80db-7cd2-bbab-8d6291e82ad7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4015-person-normaliser` at head `unavailable`.'
+  created_at: 2026-12-12T08:57:14.715438270Z
+  modified_at: 2026-12-12T08:57:14.715438270Z
   session_id: 01a2693613f3
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
