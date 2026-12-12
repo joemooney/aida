@@ -34,6 +34,9 @@ tags:
 - agent-new
 - batch:shift-20261211-1543
 - deferred-comment:finding-hash:14da5cea
+- deferred-comment:finding-hash:197f71c4
+- deferred-comment:finding-hash:28ffaae3
+- deferred-comment:finding-hash:2a28bdf9
 - deferred-comment:finding-hash:348836a1
 - deferred-comment:finding-hash:57d1e2fc
 - deferred-comment:finding-hash:75ca0a28
@@ -511,6 +514,42 @@ comments:
   modified_at: 2026-12-12T08:06:12.477120843Z
   session_id: 01a2692d7d70
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26955-6412-7433-9460-b140cfde37f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a28bdf9
+
+    from-review:STORY-3801
+    Reviewed sha: cff28674114602051236ef3ff3d99268ff2198cd
+
+    [agents] ask with a non-boolean value does not fall back to 'unset = true' as the doc comment and test claim. resolve_agent_new_ask_from (aida-core/src/agents_config.rs:204) uses find_map over the three files, so a malformed project value such as ask = "no" is skipped and the global ~/.aida/agents.toml value applies. With ask = false in the global file, the questions stay off. The test only passes because it supplies no global file. Either document fall-through, or stop at the first file that sets the key.
+  created_at: 2026-12-12T08:18:53.586067370Z
+  modified_at: 2026-12-12T08:18:53.586067370Z
+  session_id: 01a26953a802
+- id: 01a26955-6498-7ec3-94d8-9782be65e140
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:197f71c4
+
+    from-review:STORY-3801
+    Reviewed sha: cff28674114602051236ef3ff3d99268ff2198cd
+
+    The vendor question reads [agents] ask from find_main_worktree_root() (agent_launch.rs:420-423), but the effort question reads it from child_role_project_root(options.cwd) (agent_launch.rs:470-476). With aida agent new --cwd /other/project, where only the other project sets ask = false, the vendor question is still asked and the reasoning question is not. Resolve both against the launch project root.
+  created_at: 2026-12-12T08:18:53.720230412Z
+  modified_at: 2026-12-12T08:18:53.720230412Z
+  session_id: 01a26953a802
+- id: 01a26955-651e-7a92-abd4-affb63af6366
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28ffaae3
+
+    from-review:STORY-3801
+    Reviewed sha: cff28674114602051236ef3ff3d99268ff2198cd
+
+    Test gap, not in gate or authority code: the handle_agent_command wiring for ask = false is not exercised end to end. Neither the new (terminal && !ask) claude fallback at agent_launch.rs:445 (which replaces the legacy type picker) nor the explicit-vendor effort path is tested at a terminal. The unit test covers only questions_on, decide_vendor and effort_open. A PTY test with ask = false that asserts no picker and a claude or configured launch would close the gap.
+  created_at: 2026-12-12T08:18:53.854598303Z
+  modified_at: 2026-12-12T08:18:53.854598303Z
+  session_id: 01a26953a802
 - id: 01a26955-cb37-71a1-aa2d-800420b12f2a
   author: aida-publication-done
   content: Implementer push cff286741146 declared this spec complete for its scope; Done until it lands.
