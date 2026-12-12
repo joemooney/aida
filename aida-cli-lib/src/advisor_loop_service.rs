@@ -7,6 +7,25 @@ use chrono::{DateTime, Utc};
 use std::sync::atomic::Ordering;
 
 const SERVICE: &str = "service.json";
+const SERVICE_LOG: &str = "service.log";
+
+/// A worker that ended with an error before it logged a pass leaves one
+/// dated line with its exit status. Never fails: it is only a log line.
+// trace:BUG-2919 | ai:claude
+fn log_early_exit(dir: &Directory, started: Option<DateTime<Utc>>, code: Option<i32>) {
+    let passed = pass_report(dir)
+        .ok()
+        .flatten()
+        .is_some_and(|report| started.is_some_and(|start| report.at >= start));
+    if code == Some(0) || passed {
+        return;
+    }
+    let status = code.map_or_else(|| "no exit code".into(), |c| format!("exit status {c}"));
+    let now = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    if let Ok(mut log) = dir.log(SERVICE_LOG) {
+        let _ = writeln!(log, "{now} {NAME} worker ended before its pass line: {status}");
+    }
+}
 const NAME: &str = if TRAIN { "auto-train" } else { "review-watch" };
 // The admission_owner purpose this service's controller records.
 // trace:BUG-2621 | ai:claude
@@ -1226,6 +1245,8 @@ fn tick_with(
         if !rotated && !handoff && state.last_exit != Some(0) {
             record_failure(root, Some("controller exited before successful dispatch"))?;
         }
+        let started = state.worker.as_ref().and_then(|w| w.recorded_at);
+        log_early_exit(&dir, started, state.last_exit);
         if let Some(grant) = state.child_grant.take() {
             state.retired_grants.push(grant);
         }
@@ -1285,7 +1306,7 @@ fn tick_with(
     let mut minted = None;
     let prepared = (|| {
         reconcile_reviews(root, &dir)?;
-        let log = dir.file("service.log", true)?;
+        let log = dir.log(SERVICE_LOG)?; // trace:BUG-2919 | ai:claude
         let stdout = log.try_clone()?;
         let (grant, mut command) = launch(root, &parent, reuse.as_ref())?;
         if reuse.is_none() {
@@ -4434,5 +4455,65 @@ mod task3924_waiter_status_tests {
         let lines = status_lines("running", &value, None, &[]);
         assert_eq!(lines.iter().filter(|l| l.contains("waiting since")).count(), 1);
         assert!(crate::admission_owner::release_waiter(root, &first).is_err());
+    }
+}
+
+#[cfg(test)]
+mod bug2919_service_log_tests {
+    use super::*;
+
+    fn text(dir: &Directory, name: &str) -> String {
+        String::from_utf8(dir.read(name).unwrap().unwrap_or_default()).unwrap()
+    }
+
+    // trace:BUG-2919 | ai:claude
+    #[test]
+    fn bug2919_passes_append_newest_last_and_rotate_by_size() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        writeln!(dir.log(SERVICE_LOG).unwrap(), "first pass").unwrap();
+        writeln!(dir.log(SERVICE_LOG).unwrap(), "second").unwrap();
+        assert_eq!(text(&dir, SERVICE_LOG), "first pass\nsecond\n");
+        for round in ["one", "two"] {
+            let big = format!("{round}{}\n", "x".repeat(LOG_LIMIT as usize));
+            dir.log(SERVICE_LOG).unwrap().write_all(big.as_bytes()).unwrap();
+            writeln!(dir.log(SERVICE_LOG).unwrap(), "after {round}").unwrap();
+            assert_eq!(text(&dir, SERVICE_LOG), format!("after {round}\n"));
+            let old = text(&dir, "service.log.1");
+            assert!(old.contains(&format!("{round}x")), "only one old file is kept");
+            assert!(round == "one" || !old.contains("onex"), "rotation replaces .1");
+        }
+    }
+
+    // trace:BUG-2919 | ai:claude
+    #[test]
+    fn bug2919_symlinked_log_is_refused() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let target = temp.path().join("elsewhere");
+        std::fs::write(&target, "").unwrap();
+        std::os::unix::fs::symlink(&target, dir.path().join(SERVICE_LOG)).unwrap();
+        assert!(dir.log(SERVICE_LOG).is_err());
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "");
+    }
+
+    // trace:BUG-2919 | ai:claude
+    #[test]
+    fn bug2919_worker_error_before_its_pass_line_leaves_one_dated_line() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let started = Utc::now() - chrono::Duration::seconds(5);
+        log_early_exit(&dir, Some(started), Some(0));
+        assert_eq!(text(&dir, SERVICE_LOG), "");
+        log_early_exit(&dir, Some(started), Some(3));
+        let log = text(&dir, SERVICE_LOG);
+        assert_eq!(log.lines().count(), 1, "{log}");
+        let (stamp, rest) = log.trim_end().split_once(' ').unwrap();
+        assert!(DateTime::parse_from_rfc3339(stamp).is_ok(), "{log}");
+        assert!(rest.ends_with("exit status 3"), "{log}");
+        let report = next_pass_report(None, &PassCounts::default(), &[], Utc::now());
+        dir.write(PASS_REPORT, &serde_json::to_vec(&report).unwrap()).unwrap();
+        log_early_exit(&dir, Some(started), Some(3));
+        assert_eq!(text(&dir, SERVICE_LOG), log, "a worker that logged a pass adds nothing");
     }
 }
