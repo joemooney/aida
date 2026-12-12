@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Cause: supervised specs need advisor/mandate ship (product refused). Advisor shipping 5814/5809/5835 now.'
+due_since: 2026-12-12T07:29:03.809643418Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-12T07:21:55.430273621Z
+  job: landing-drought
+  error: 'exit 1: '

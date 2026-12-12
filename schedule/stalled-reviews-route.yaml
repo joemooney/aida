@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Same approved-not-landing set: 5838/5833/5829 merged into integration (promotion 161 building, 5829 held behind #5772); 5814/5809/5835 advisor ship loop in admission retry; 5827 next under mandate; 5772 gate -> deputy; 5716 held (review-ui retired).'
+due_since: 2026-12-12T07:29:03.809643418Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-12T07:21:55.430273621Z
+  job: stalled-reviews
+  error: 'exit 1: '
