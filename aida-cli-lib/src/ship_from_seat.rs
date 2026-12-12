@@ -2805,6 +2805,8 @@ fn check_staged(
         }
     );
     let base = crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
+    // trace:BUG-2811 | ai:claude
+    fetch_base(main, &base)?;
     let base_oid = git_text(
         main,
         &["rev-parse", "--verify", &format!("{base}^{{commit}}")],
@@ -2847,6 +2849,57 @@ fn check_staged(
     Ok(())
 }
 
+/// Refresh `base`'s tracking ref from origin before the trailer walk, so base
+/// commits the seat already merged are not revalidated as the seat's own. A
+/// failed fetch refuses. A local base (no `origin/` tracking ref) has no
+/// remote to fetch from and is left as it is.
+// trace:BUG-2811 | ai:claude
+fn fetch_base(main: &Path, base: &str) -> Result<()> {
+    let Some(name) = base.strip_prefix("origin/") else {
+        return Ok(());
+    };
+    let mut fetch = aida_core::git_ops::host_remote_git_command(main, "origin");
+    fetch
+        .args([
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "origin",
+        ])
+        .arg(format!("+refs/heads/{name}:refs/remotes/origin/{name}"))
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(std::process::Stdio::null());
+    let out = crate::command_output_with_timeout(fetch, std::time::Duration::from_secs(20))
+        .with_context(|| format!("refusing to publish: could not fetch the base {base}"))?;
+    anyhow::ensure!(
+        out.status.success(),
+        "refusing to publish: could not fetch the base {base}: {}; nothing pushed",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(())
+}
+
+/// The open-PR lookup, retried while it fails transiently (at most three
+/// attempts, short backoff). Only `NoChange` is a confirmed absence; the
+/// last failure is returned for the caller to refuse.
+// trace:BUG-2811 | ai:claude
+fn lookup_change_with_retry(
+    forge: &dyn crate::forge::Forge,
+    branch: &str,
+) -> Result<crate::forge::ChangeLookup> {
+    use crate::forge::ChangeLookup::{CliFailed, Unreachable};
+    let mut lookup = forge.change_for_branch(branch);
+    for attempt in 1..3 {
+        if !matches!(lookup, Err(_) | Ok(CliFailed(_) | Unreachable(_))) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250 * attempt));
+        lookup = forge.change_for_branch(branch);
+    }
+    lookup
+}
+
 /// After the push: open (or find) the PR unless `no_pr`.
 // trace:BUG-HOME-038 | ai:claude
 fn finish_published(
@@ -2870,7 +2923,8 @@ fn finish_published(
     let forge = (deps.forge)(main);
     // Only a clean "no open change" opens one: a failed lookup could hide an
     // open PR, and opening another would duplicate it.
-    let change = match forge.change_for_branch(branch) {
+    // trace:BUG-2811 | ai:claude
+    let change = match lookup_change_with_retry(&*forge, branch) {
         Ok(crate::forge::ChangeLookup::Found(change)) => {
             require_publication_branch(main, &seat.root, branch)?;
             eprintln!("  found open PR-{} for branch {branch}", change.id);
