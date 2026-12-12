@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4017",
+  "publishes": [
+    {
+      "at": "2026-12-12T11:03:55.748664203Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T19:02:51.999933534Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5055,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dc2b21ea2201be40fa387d09a1e52d5647a9d1db"
+      }
+    },
+    {
+      "ts": "2026-12-01T19:03:00.389232046Z",
+      "spec": "TASK-4017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full pinned landing diff for original head dc2b21ea2201be40fa387d09a1e52d5647a9d1db against main 4b3dcc1de525f612a5df238096f2dfae0f02c4ca. The head is one release commit behind; none of the findings depends on code changed by that commit. GitHub FAST source and compile checks passed at the exact head. The implementer reported a passing maintenance run with the same Rust changes. No local tests were run.\n\nTASK-4017.AC1: unverified\nTASK-4017.AC2: unverified\nTASK-4017.Tests: unverified\nTASK-4017.acb2fbff: verified by the GitHub PR title's sole completion trailer (TASK-4017), the body reference Refs STORY-3321, and the authoritative TASK-4017 brief specifying that placement.\n\nThe supplied untraced list was checked against the diff. The added TASK-4017-traced regression (cargo test -p aida-cli-lib task_4017_route_mail_retries_once_and_isolates_cursors) stages two overlapping routes, blocks local mailbox writes, rotates the event log, seeds a mailbox file to model a crash before marking sent, and checks an unrelated cursor. It checks the raw inbox for three lowercase roles and exercises one non-Git store. The findings identify the uncovered production inbox, durability and isolation cases. STORY-3321 is referenced by this slice. Report retention and unconsumed-route escalation remain outside its completion scope.",
+        "recovery_hint": "address the review findings, move TASK-4017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T19:11:21.944393020Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T20:18:33.339181346Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5055,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b45a3a02c9b359c6ff642f18e9ab8775ba584f74"
+      }
+    },
+    {
+      "ts": "2026-12-01T20:18:39.873426520Z",
+      "spec": "TASK-4017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-4017 AC1 FAIL. Pending deliveries can vanish when the event archive rotates again, and one unavailable recipient starves later recipients in the same route. AC2 PARTIAL. No-clobber publication, archive preservation and inter-route cursor isolation are covered for the tested address, but equivalent seat addresses can produce duplicate alarms. The single-seat fixture does not cover the two-seat or persisted post-rotation retry criteria. PR metadata correctly references STORY-3321 without claiming its completion. Reviewed landed tree fa539b6f7d516f7b16708eb4c72e7a82f0f5efeb on pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. None of the findings depend on the two intervening base commits. FAST checks passed for the original PR head and merge-hold clearance is pending. No local tests were run under reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-4017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T20:26:38.155400945Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T21:43:17.192410518Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:50:36.827892965Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5055,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "9fcc58f4ad32592d93ec37ab0aa30ca025ea80da"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:50:53.049757269Z",
+      "spec": "TASK-4017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full landing diff at tree 8147a87aa753eddc409d829463374bfc17bf12ca against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and verified it matches the reconstructed Git diff. The attested head is 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da.\n\nAC1 FAIL. The code stages the exact timestamp and bounded body before sending and attempts all recipients, but the single staged trip and the existing store writers leave undelivered trips vulnerable to rotation. AC2 FAIL. The stable key, no-clobber publication, and separate job cursors help, but partial sidecar publication and same-timestamp events can leave mail undelivered after the cursor passes it. Tests PARTIAL. The new regression exercises two seats, canonical spellings, concurrent mailbox creation, preservation of archived mail, isolated cursors, and a single staged trip after two rotations. It leaves the multi-trip and partial sidecar failure paths uncovered. Scope PASS for STORY-3321 reference-only metadata. Scope FAIL for the binding r4 line caps.\n\nGitHub FAST source gates, compile, and Build (ubuntu-latest) passed at the attested head. The merge-hold status was pending. No local tests or builds were run. The standalone claim attempt was refused by a read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-4017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T13:42:30.577023283Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T07:12:32.604345279Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5843,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f85a0e354334ac17cba6fca2c60cea112e5e318f"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:59:22.334105831Z",
+      "spec": "TASK-4017",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5843
+      }
+    },
+    {
+      "ts": "2026-12-12T11:03:55.280931213Z",
+      "spec": "TASK-4017",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "27b594bbe82b68d85ffe4f331645ce3d41be115d",
+        "pr": 5843,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
