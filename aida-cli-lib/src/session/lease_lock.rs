@@ -183,7 +183,7 @@ pub(crate) fn stamp_lease_holder_at(
         .join(format!("{lease_id}.toml"));
     let start_time = crate::process_probe::process_start_identity(pid);
     // trace:TASK-3870 | ai:claude
-    let may_end = fold::may_end(project_root, lease_id, Some(pid));
+    let may_end = fold::may_end(project_root);
     // trace:STORY-1662 | ai:claude
     let ended = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
@@ -322,7 +322,7 @@ pub(crate) fn stamp_lease_detached_worker_with_holder_at(
         .join("sessions")
         .join(format!("{lease_id}.toml"));
     // trace:TASK-3870 | ai:claude
-    let may_end = fold::may_end(project_root, lease_id, Some(pid));
+    let may_end = fold::may_end(project_root);
     let ended = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
