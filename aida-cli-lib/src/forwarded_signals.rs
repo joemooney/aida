@@ -181,11 +181,11 @@ pub(crate) mod tests {
         pub(crate) static EXCLUSIVE: Cell<bool> = const { Cell::new(false) };
     }
 
-    /// Signals a fixture raises once the handlers are installed (0) and right
-    /// before they are restored (1).
-    // trace:TASK-HOME-2155 | ai:claude
-    pub(crate) static GAPS: [std::sync::Mutex<Vec<i32>>; 2] =
-        [const { std::sync::Mutex::new(Vec::new()) }; 2];
+    /// Signals a fixture raises once the handlers are installed (0), right
+    /// before they are restored (1) and before the exit step installs them (2).
+    // trace:TASK-HOME-2155 TASK-4361 | ai:claude
+    pub(crate) static GAPS: [std::sync::Mutex<Vec<i32>>; 3] =
+        [const { std::sync::Mutex::new(Vec::new()) }; 3];
 
     pub(crate) fn raise_in_gap(gap: usize) {
         for sig in std::mem::take(&mut *GAPS[gap].lock().unwrap()) {
