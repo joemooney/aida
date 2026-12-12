@@ -23,7 +23,7 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -234,6 +234,13 @@ comments:
   modified_at: 2026-12-12T02:15:33.370929146Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26808-de7d-7132-93e7-f67b23ffa9ca
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Review of PR 5833 @ edeba5eb3019 (one commit on integration; files: aida-cli-lib/src/pr_service.rs, a new tests/bug_2888_node_label_ids_tests.rs). Completing title (BUG-2888), as the signed brief intends. Protocol checklist: ''the PR touches at least one test file'' = met (bug_2888_node_label_ids_tests.rs). AC walk: AC1 (label treated like full ID: same record/history/exclusions) = verified by a_label_and_its_full_form_are_one_gate_id and a_label_named_spec_reaches_the_exclusion_check_resolved for the current record; history and ledger hold by construction but are untested (deferred test-gap). AC2 (two forms judged once) = verified by a_label_and_its_full_form_are_one_gate_id (label branch + full title, and the reverse, give one ID). AC3 (unknown/ambiguous/no-spec still refuse; exclusion under any form applies) = verified by an_unknown_or_literally_stored_label_stays_as_written for unknown labels and literal-first; an ambiguous label is not-applicable because NodeAliasMap::set refuses binding one label to two nodes (aida-core/src/node_alias.rs:274-283); the no-spec refusal path is unchanged. AC4 (refusal names the ID) = verified by the earlier landed slice 3b38874 (gate/mandate.rs:1615,1998; task_2067 test). Brief AC4 (verdict found under the canonical spec, no cross-spec match) = verified by a_label_finds_its_own_spec_verdict_and_no_other. Adversarial pass, on the consequence the advisor asked a clean reviewer to check: the verdict-lookup change is fail-closed. PR-keyed ledger verdicts are looked up first, and a spec-keyed verdict written under the label would no longer be found, which refuses rather than allows. Coverage filtering keeps the canonical ID. However, the same canonicalization also replaces the AUTHORSHIP subject. An author lease or claim record scoped by the label as typed (session start --owns) is no longer matched when the branch differs. That weakens the author self-approval refusal relative to the parent 71723feaedb (a security-authority-bypass regression; blocking). Fix: keep the raw IDs in the authorship set, and add a test. Two non-blocking follow-ups are recorded: untested label history/ledger exclusion cases, and residual unmapped label paths (ship_gate_known_ids consumers, trace-derived IDs). CI pending at review time (fast compile/gates running). Round 1; previous head unknown.. Triage reason: PR-5833 CR @edeba5eb301: authorship canonicalization regression'
+  created_at: 2026-12-12T02:15:41.437921253Z
+  modified_at: 2026-12-12T02:15:41.437921253Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
@@ -324,6 +331,15 @@ history:
   timestamp: 2026-12-12T02:13:51.174405814Z
   session_id: 01a267d7428a
   changes: []
+- id: 01a26808-de7d-7132-93e7-f6651fdf9c6d
+  author: joe
+  timestamp: 2026-12-12T02:15:41.437901190Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
@@ -331,11 +347,3 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Review of PR 5833 @ edeba5eb3019 (one commit on integration; files: aida-cli-lib/src/pr_service.rs, a new tests/bug_2888_node_label_ids_tests.rs). Completing title (BUG-2888), as the signed brief intends. Protocol checklist: ''the PR touches at least one test file'' = met (bug_2888_node_label_ids_tests.rs). AC walk: AC1 (label treated like full ID: same record/history/exclusions) = verified by a_label_and_its_full_form_are_one_gate_id and a_label_named_spec_reaches_the_exclusion_check_resolved for the current record; history and ledger hold by construction but are untested (deferred test-gap). AC2 (two forms judged once) = verified by a_label_and_its_full_form_are_one_gate_id (label branch + full title, and the reverse, give one ID). AC3 (unknown/ambiguous/no-spec still refuse; exclusion under any form applies) = verified by an_unknown_or_literally_stored_label_stays_as_written for unknown labels and literal-first; an ambiguous label is not-applicable because NodeAliasMap::set refuses binding one label to two nodes (aida-core/src/node_alias.rs:274-283); the no-spec refusal path is unchanged. AC4 (refusal names the ID) = verified by the earlier landed slice 3b38874 (gate/mandate.rs:1615,1998; task_2067 test). Brief AC4 (verdict found under the canonical spec, no cross-spec match) = verified by a_label_finds_its_own_spec_verdict_and_no_other. Adversarial pass, on the consequence the advisor asked a clean reviewer to check: the verdict-lookup change is fail-closed. PR-keyed ledger verdicts are looked up first, and a spec-keyed verdict written under the label would no longer be found, which refuses rather than allows. Coverage filtering keeps the canonical ID. However, the same canonicalization also replaces the AUTHORSHIP subject. An author lease or claim record scoped by the label as typed (session start --owns) is no longer matched when the branch differs. That weakens the author self-approval refusal relative to the parent 71723feaedb (a security-authority-bypass regression; blocking). Fix: keep the raw IDs in the authorship set, and add a test. Two non-blocking follow-ups are recorded: untested label history/ledger exclusion cases, and residual unmapped label paths (ship_gate_known_ids consumers, trace-derived IDs). CI pending at review time (fast compile/gates running). Round 1; previous head unknown.'
-  recovery_hint: address the review findings, move BUG-2888 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-12T02:11:06.808469026Z
