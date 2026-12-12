@@ -54,14 +54,48 @@ fn excludes_sha(excludes: &[(&str, CompiledGlob)]) -> Result<String> {
 }
 
 pub(crate) fn binding(r: &ReviewPreparationBundle, ex: &[(&str, CompiledGlob)]) -> Result<Binding> {
+    let refs = [&r.head_ref, &r.merge_base, &r.base_ref].map(Option::as_deref);
+    bind(&r.mode, refs, &r.inventory.inventory_sha256, ex)
+}
+
+/// A run's binding from its parts: mode, [head, merge base, base], inventory.
+// trace:BUG-2904 | ai:claude
+pub(crate) fn bind(
+    mode: &str,
+    [head, merge_base, base]: [Option<&str>; 3],
+    inventory_sha256: &str,
+    ex: &[(&str, CompiledGlob)],
+) -> Result<Binding> {
     Ok(Binding {
-        mode: r.mode.clone(),
-        head_sha: r.head_ref.clone().context("missing head")?,
-        merge_base: r.merge_base.clone().context("missing merge base")?,
-        base_ref: r.base_ref.clone().context("missing base ref")?,
-        inventory_sha256: r.inventory.inventory_sha256.clone(),
+        mode: mode.into(),
+        head_sha: head.context("missing head")?.into(),
+        merge_base: merge_base.context("missing merge base")?.into(),
+        base_ref: base.context("missing base ref")?.into(),
+        inventory_sha256: inventory_sha256.into(),
         excludes_sha256: excludes_sha(ex)?,
     })
+}
+
+/// Refuse an output that names the bundle: the same normal path, or the
+/// same file through any alias. trace:BUG-2904 | ai:claude
+pub(crate) fn refuse_outputs_over<'a>(
+    root: &Path,
+    bundle: &Path,
+    outputs: impl IntoIterator<Item = &'a Path>,
+) -> Result<()> {
+    // `components` drops every `.` after the root.
+    let at = |p: &Path| root.join(p).components().collect::<std::path::PathBuf>();
+    let id = |p: &Path| std::fs::metadata(at(p)).ok().map(|m| (m.dev(), m.ino()));
+    let (path, file) = (at(bundle), id(bundle));
+    for out in outputs {
+        let alias = file.is_some() && id(out) == file;
+        ensure!(
+            at(out) != path && !alias,
+            "output would overwrite the --resume-challenger bundle: {}",
+            out.display()
+        );
+    }
+    Ok(())
 }
 
 /// Pass every text field through the runner's diagnostic redaction.
@@ -106,7 +140,6 @@ pub(super) fn save(
 }
 
 /// Read a saved bundle as untrusted input, bound to this run.
-#[allow(dead_code)] // The --resume-challenger entry point follows.
 pub(crate) fn load_bound(root: &Path, path: &Path, want: &Binding) -> Result<FinderBundle> {
     let label = "--resume-challenger";
     let (dir, name) = open_dir(root, path, false, label, label)?;

@@ -220,6 +220,10 @@
         "bug2904_unknown_label_repaired_when_the_repair_names_the_labels",
         "bug2904_each_split_chunk_gets_exactly_one_repair",
         "bug2904_persistently_unknown_label_stays_unchallenged_not_refuted",
+        "bug2904_resume_runs_only_the_challenger_on_saved_rows",
+        "bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle",
+        "bug2904_resume_conflicts_with_finder_flags",
+        "bug2904_resume_needs_adversarial_and_refuses_post_comment",
         "bug2775_runner_errors_name_runner_pass_batch_and_cause",
         "bug2775_run_review_agent_resolves_and_states_the_default",
         "bug2779_top_level_error_keeps_its_cause",
@@ -232,6 +236,7 @@
         "t3869_non_utf8_path_round_trips_to_sarif",
         "t3869_pinned_root_survives_concurrent_symlink_swap",
         "t3869_specs_resolve_only_through_store_and_refuse_unknown",
+        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses",
         "bug2783_unconfined_runner_review_is_never_posted",
         "bug_2783_bwrap_confined_codex_never_reads_the_canary",
         "task3955_signed_out_codex_is_refused_before_any_batch",
@@ -418,7 +423,8 @@
         "task_home_2148_git_history_without_timeout",
         "the_floor_is_the_gate_prefix_config_and_protected_tests",
         "the_ship_cover_decision_is_bound_in_the_gate",
-        "train_ci_protects_workflow_scripts_and_tracked_manifests"
+        "train_ci_protects_workflow_scripts_and_tracked_manifests",
+        "train_ci_trial_recorder_returns_unit_and_no_train_branch_reads_the_trial"
       ],
       "scope": "module"
     },
