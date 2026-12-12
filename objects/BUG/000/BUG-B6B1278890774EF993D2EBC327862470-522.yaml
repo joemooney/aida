@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:49:13.858961081Z
+modified_at: 2026-12-12T02:49:15.032656060Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1096,6 +1096,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T02:49:13.643372841Z
   modified_at: 2026-12-12T02:49:13.643372841Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26827-9722-76b1-8e3c-b6802e0b4ae3
+  author: joe
+  content: 'PR-5835 CR @4f784374cc1: one ADR-76 untested path'
+  created_at: 2026-12-12T02:49:14.786080198Z
+  modified_at: 2026-12-12T02:49:14.786080198Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
