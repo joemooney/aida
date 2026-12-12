@@ -159,6 +159,13 @@ comments:
   modified_at: 2026-12-12T09:00:18.231595465Z
   session_id: 01a269562c72
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2697c-c5b7-72d0-b201-d213023003a9
+  author: joe
+  content: 'ADVISOR 2026-12-12 02:05 MST: r1 #5842 APPROVED at bf62d3655fa. Fix as ruled: guard only when !rotate; the optional cfg(unix) gate is done too. Two commits and about 44 lines instead of one commit and 40 (the second is a 5-line fixture fix): accepted. Queued to train after #5850.'
+  created_at: 2026-12-12T09:01:54.278263978Z
+  modified_at: 2026-12-12T09:01:54.278263978Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
