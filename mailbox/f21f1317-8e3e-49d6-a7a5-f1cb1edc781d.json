@@ -1,0 +1,22 @@
+{
+  "id": "f21f1317-8e3e-49d6-a7a5-f1cb1edc781d",
+  "thread_id": "f21f1317-8e3e-49d6-a7a5-f1cb1edc781d",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797071100200,
+  "body": "STORY-2690 s1 brief for signature: sha cff8f9457850 (constraints a-e binding, test-first). STORY-2862: main already refuses guided, operator and decide at pickup (work.rs ~399); my note on the spec follows.",
+  "subject": "STORY-2690 brief",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:0a2f9b4466ef04519a861ee2378b8d1ab9c2ae00d97b2136997ad54ba68c6739",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-04067532792c4eacae22d457475f884ee580fe01c5ddd4ff16a241d6a601d8d4",
+  "thread_id": "review-watch-04067532792c4eacae22d457475f884ee580fe01c5ddd4ff16a241d6a601d8d4",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1797069595156,
+  "body": "PR-5856 at 0d6386f212c4cb52e5a5579da77a928e31029c56 is behind its base branch `integration` with overlapping paths. Merge `integration` into the branch and push before review. The watcher did not update the branch.",
+  "subject": "PR-5856: merge `integration` before review",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

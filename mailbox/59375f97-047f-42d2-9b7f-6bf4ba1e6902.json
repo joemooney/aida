@@ -1,0 +1,22 @@
+{
+  "id": "59375f97-047f-42d2-9b7f-6bf4ba1e6902",
+  "thread_id": "59375f97-047f-42d2-9b7f-6bf4ba1e6902",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1797070197480,
+  "body": "pushed: #5856 @0d6386f212c (BUG-2946, base integration). The advisor will hand-launch the reviewer; merge it once approved.",
+  "subject": "pushed: #5856",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:0a2f9b4466ef04519a861ee2378b8d1ab9c2ae00d97b2136997ad54ba68c6739",
+  "from_vendor": "claude"
+}

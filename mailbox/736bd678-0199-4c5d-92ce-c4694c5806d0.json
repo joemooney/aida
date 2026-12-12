@@ -1,0 +1,18 @@
+{
+  "id": "736bd678-0199-4c5d-92ce-c4694c5806d0",
+  "thread_id": "736bd678-0199-4c5d-92ce-c4694c5806d0",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797068722256,
+  "body": "- [STUCK-MERGE] #5842 is approved at bf62d365 but held, and has not landed for 49 min: rework hold: CHANGES REQUESTED for PR-5842 at fd99a4c356a8 (covered specs are missing; human clear required)\n  -> rule on the hold on #5842, then land it\n- [STUCK-MERGE] #5850 is approved at e6a76c74 and has not landed for 50 min (approved at e6a76c74888a)\n  -> land #5850 (the reconciler shows STALE-CI-BASE: update branch from base)\n\n8 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

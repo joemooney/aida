@@ -1,0 +1,22 @@
+{
+  "id": "49ab08e3-1110-4ed1-9d60-148760045634",
+  "thread_id": "49ab08e3-1110-4ed1-9d60-148760045634",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797071010888,
+  "body": "Main slot proposal: STORY-2862 s1 (preflight refuses specs still awaiting a sketch or sign-off; AC1-3, Refs, cap 120). Does it need a sketch first? Also: is STORY-2690 complete (#3809, #3918, #4278 landed)?",
+  "subject": "main proposal 03:30",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:0a2f9b4466ef04519a861ee2378b8d1ab9c2ae00d97b2136997ad54ba68c6739",
+  "from_vendor": "claude"
+}

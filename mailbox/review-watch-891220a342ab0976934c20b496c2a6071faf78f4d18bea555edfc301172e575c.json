@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-891220a342ab0976934c20b496c2a6071faf78f4d18bea555edfc301172e575c",
+  "thread_id": "review-watch-891220a342ab0976934c20b496c2a6071faf78f4d18bea555edfc301172e575c",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797069710800,
+  "body": "PR-5856 at 0d6386f212c4cb52e5a5579da77a928e31029c56 is behind `integration` with overlapping paths. Its author has no live session on the branch. The watcher asked the forge to update the branch and it did not: update-branch conflicts: X Cannot update PR branch due to conflicts. Merge `integration` into the branch (resolving conflicts) and push, or close the change; the watcher reviews the new head on its next pass.",
+  "subject": "PR-5856 behind `integration` with overlap; update-branch conflicts",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
