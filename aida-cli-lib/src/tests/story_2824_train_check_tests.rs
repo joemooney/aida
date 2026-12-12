@@ -495,6 +495,7 @@ fn check_dispatch_carries_full_ci_override_without_writes() {
             json: true,
             timeout: 45,
             skip_full_check,
+            expect_head: None,
         })
         .unwrap();
         assert!(TEST_CHECK_DISPATCH.with(|hook| hook.get().is_none()));

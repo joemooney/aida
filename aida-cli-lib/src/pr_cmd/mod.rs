@@ -2772,7 +2772,14 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             all_open,
             timeout,
             skip_full_check,
+            expect_head,
         } => {
+            // Before any read: the pin names exactly one PR. trace:BUG-2952 | ai:claude
+            let pin = match (expect_head, prs.as_slice()) {
+                (None, _) => None,
+                (Some(sha), [pr]) => Some((pr.parse::<u64>()?, sha.clone())),
+                (Some(_), _) => anyhow::bail!("--expect-head takes exactly one PR number"),
+            };
             anyhow::ensure!(
                 *status || *check || !*json,
                 "--json applies only with --status or --check"
@@ -2814,13 +2821,15 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             }
             // trace:STORY-2809 | ai:claude
             crate::pr_train::with_skip_full_check(*skip_full_check, || {
-                crate::pr_train::pr_train_handler(&crate::pr_train::TrainOptions {
-                    prs: &prs,
-                    all_ready: *all_ready,
-                    dry_run: *dry_run,
-                    local_ci: local_ci.as_deref(),
-                    max: *max,
-                    no_pull: *no_pull,
+                crate::pr_train::with_expect_head(pin, || {
+                    crate::pr_train::pr_train_handler(&crate::pr_train::TrainOptions {
+                        prs: &prs,
+                        all_ready: *all_ready,
+                        dry_run: *dry_run,
+                        local_ci: local_ci.as_deref(),
+                        max: *max,
+                        no_pull: *no_pull,
+                    })
                 })
             })
         }

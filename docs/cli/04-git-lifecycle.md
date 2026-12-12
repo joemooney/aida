@@ -544,6 +544,12 @@ left out with a reason naming the missing, running or red run, and the train
 requests a run for a head that has none. `--skip-full-check` admits such a
 member and records the override in `.aida/advisor-activity.jsonl`. See
 [Landing approved work](../advanced/landing.md).
+`aida pr train N --expect-head <SHA>` trains PR N only while its head is
+exactly that full 40-character commit SHA. A different head is refused at
+admission ("request the train again for the new head"), and a head that moves
+later in the run drops the PR from the train; it is not re-admitted at the new
+head in that run. The flag takes exactly one PR number.
+<!-- trace:BUG-2952 | ai:claude -->
 <!-- trace:STORY-2693 | ai:codex -->
 Train selection gates all candidates before applying `--max`. It greedily picks
 the PR with the smallest sum of shared-file counts against the remaining
