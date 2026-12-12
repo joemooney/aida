@@ -11,7 +11,7 @@ description: |-
   - A seat clone of a repo that tracks .claude/ contains it (or the ship commit excludes paths the seat deliberately masks)
   - aida ship refuses to publish a commit that deletes tracked scaffold paths the lane never touched
   - Without [validation], lanes do not assume AIDA-repo-only commands (agent profile, check-ci-fast)
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -171,6 +171,12 @@ comments:
   created_at: 2026-12-12T08:09:25.480625017Z
   modified_at: 2026-12-12T08:09:25.480625017Z
   session_id: 01a2694b44ba
+- id: 01a2694d-5183-76f2-81c7-0e9dfd3a5a22
+  author: aida-publication-done
+  content: Implementer push bbfd1589d291 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T08:10:04.547569272Z
+  modified_at: 2026-12-12T08:10:04.547569272Z
+  session_id: 01a26923d18d
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
   author: joe
@@ -214,6 +220,14 @@ history:
   session_id: 01a26923d18d
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2694d-5183-76f2-81c7-0e8419400c0a
+  author: aida-publication-done
+  timestamp: 2026-12-12T08:10:04.547567215Z
+  session_id: 01a26923d18d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
