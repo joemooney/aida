@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:26:50.127535291Z
-modified_at: 2026-12-12T00:03:57.949139742Z
+modified_at: 2026-12-12T00:04:35.903071335Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07c2ddbc
@@ -115,6 +115,13 @@ comments:
   content: 'JOE 2026-12-11 17:03 MST, in the advisor''s terminal: ''deputy 5821''. #5821 (approved at d312c3eb7b1 after a clean fresh review) lands by deputy train once full CI is green.'
   created_at: 2026-12-12T00:03:57.949139742Z
   modified_at: 2026-12-12T00:03:57.949139742Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26790-da92-7631-9970-e144c0ce9b41
+  author: joe
+  content: 'Advisor 17:10: #5821 @d312c3eb7b1 is RED on its own change. Full CI lib-0 run (job 150386177183) fails 3 train tests in story_1690_train_tests.rs: live_gate_refuses_a_supervised_spec_without_a_human_or_a_mandate (:1747), pr_train_journal_recovery_consents_only_for_the_named_train (:5386) and the_terminal_bypass_covers_named_prs_only (:2635). Each panics with ''TASK-9 (subject) is marked guided: its merge needs a human at a terminal or an active mandate''. The same shard passes on #5823/#5819/#5818, so it is not a base failure. Likely cause: the new per-ID origin naming now counts the fixture''s subject ID TASK-9 as a train member spec and applies its guided mode. One fix round (Claude lane): make those tests pass without weakening the supervised refusal, and run them as the targeted cargo test. Joe''s ''deputy 5821'' yes (17:03) carries to the fixed head after a delta review.'
+  created_at: 2026-12-12T00:04:35.903071335Z
+  modified_at: 2026-12-12T00:04:35.903071335Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
 history:
