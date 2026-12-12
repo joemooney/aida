@@ -331,7 +331,8 @@
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
         "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
         "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota",
-        "bug2901_ac1_owner_and_mode_diagnostics_report_exact_path_mode_owner_and_keep_decisions"
+        "bug2901_ac1_owner_and_mode_diagnostics_report_exact_path_mode_owner_and_keep_decisions",
+        "story3966_a_started_vendor_is_ended_only_where_the_run_did_not"
       ],
       "scope": "module"
     },
