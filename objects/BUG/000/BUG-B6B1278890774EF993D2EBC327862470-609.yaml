@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T03:50:44.251404525Z
+modified_at: 2026-12-12T03:50:45.425610978Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -296,6 +296,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T03:50:44.035929057Z
   modified_at: 2026-12-12T03:50:44.035929057Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2685f-e6be-77b2-9133-382df2c25d58
+  author: joe
+  content: 'PR-5827 r2 CR @b0ea7a94f4c: base-cycle drops both'
+  created_at: 2026-12-12T03:50:45.182973156Z
+  modified_at: 2026-12-12T03:50:45.182973156Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
