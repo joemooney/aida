@@ -69,6 +69,13 @@ comments:
   created_at: 2026-12-12T10:08:01.138071817Z
   modified_at: 2026-12-12T10:08:01.138071817Z
   session_id: 01a269959d7e
+- id: 01a269ba-c9f5-7102-9c76-280d2ea3dddb
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 03:10 MST (PR #5856): the brief''s test (b), a dispatch-seam test that captures the spawned child''s command, is missing. The two new tests call track_for_base and set_reviewer_track directly. Under the 12-06 rules this does not block: the wiring is one call, and the reviewer checks the set_reviewer_track call in child_with_program and the captured current.base by reading the code. It blocks only if that wiring is wrong. DEFERRED, not a new spec: a dispatch-seam test that fails if the call is deleted or the wrong base is captured.'
+  created_at: 2026-12-12T10:09:38.601764629Z
+  modified_at: 2026-12-12T10:09:38.601764629Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26951-e358-71b3-b939-1814675a1f41
   author: joe
