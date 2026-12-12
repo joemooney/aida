@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T07:06:36.806494400Z
+modified_at: 2026-12-12T08:04:25.354071099Z
 req_type: Doc
 tags:
 - benchmarks
@@ -206,6 +206,22 @@ comments:
     **Interpretation & Next Step:** On small/medium showcase PRs (work1 3/3, work2 10/10), cross-batch linked-diffs tied High F1 (0 gained/0 lost) with minor H+M/AugP noise because linked files already fit in the same batch. On huge multi-batch unseen PRs where cross-batch blindness actually occurs, it lifted High F1 +11.5 pp, High AugP +10.5 pp, H+M F1 +7.6 pp, cut FPs -23.5%, and ran 7.7% faster. Requesting work3 to verify on a Part 2 unseen large/multi-batch High-bearing PR cohort (n=3-5 more) before proposing a multi-batch-gated (`batches >= 4`) feature.
   created_at: 2026-12-12T07:06:36.806494400Z
   modified_at: 2026-12-12T07:06:36.806494400Z
+- id: 01a26948-248a-77d1-9a4a-646c468c035d
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 01:05 MST — Public Showcase Complement & Combined 29/32 Coverage (work1 #494 + #507, b4ce338b54f, --profile thorough)
+
+    **Provenance Note:** Same source revision `b4ce338b54f` across two builds (`work2` SHA-256 `1396dc8b...` + `work1` SHA-256 `d9e5d175...`), identical Codex GPT pinned default, `--profile thorough` (`xhigh/xhigh`), `follow_up=false`, CodeGraph 1.6.0, strict judge `gpt-6.1-terra-aws`.
+
+    | Slice | Cases Scored | High Grounded F1 (R, P) | High AugP | H+M Grounded F1 (R, P) | Overall AugP | Traps | Unchallenged |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | **Strict-only Showcase (work2 15/16 + work1 10/16)** | 25/32 | **84.00%** (21/29, 19/19 = 100%) | **100.00%** | 69.96% (69/126, 61/63) | 95.49% | 9 | 0 |
+    | **Supplementary 4-case High-bearing slice (#507: 3 binary-only exit-6 [80/80, 61/61, 37/37 text reviewed] + 1 dirty-checkout `.aida-store` artifact, judged on clean detached snapshots, 0 new review calls)** | +4/32 | **85.71%** (6/8, 6/6 = 100%) | 82.35% | **76.06%** (27/43, 27/28) | 85.47% | 5 | 0 |
+    | **Combined Showcase (Strict 25 + Supplementary 4; 37/39 High TPs covered; 3 missing = 2 CodeGraph-inactive + 1 Challenger exit-4)** | **29/32** | **84.38%** (27/37, 25/25 = **100.00%**) | — | **71.57%** (96/169, 88/91 = 96.7%) | — | 14 | **0** |
+
+    **Bonus Bug Discovery (#503):** On standalone non-AIDA repos whose commit messages happen to match a spec-ID pattern, `resolve_linked_specs` (`review_prepare.rs:7607`) calls `storage.load()` even when no store exists, leaving untracked `.aida-store` and `.aida-store.yaml.lock` in the reviewed checkout.
+  created_at: 2026-12-12T08:04:25.354071099Z
+  modified_at: 2026-12-12T08:04:25.354071099Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
