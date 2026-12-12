@@ -4442,3 +4442,122 @@ fn bug_2828_an_unreadable_clone_keeps_its_overlay() {
     assert!(!crate::lease_path(&fx.main, id).exists());
     assert!(kept.exists(), "the retry read the clone as unreadable");
 }
+
+/// TASK-4023: a real `bwrap` behind a shim first on PATH. Each unpushed-count
+/// launch is logged and sleeps 30 s (killed with its process group on timeout)
+/// on the first launch, or on every launch when `always`. The per-try limit is
+/// injected as 2 s; the probe's own timeout path does the rest.
+// trace:TASK-4023 | ai:claude
+fn slow_count_env(fx: &Fixture, always: bool) -> (crate::test_env::AmbientGuard, PathBuf) {
+    // The pass-through shim (a filter that never matches) runs the real bwrap.
+    let path = bwrap_shim_path(fx, "aida-task-4023-never-matches");
+    let real = fx.root.join("bwrap-shim/bwrap");
+    let dir = fx.root.join("slow-bwrap");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("launches");
+    let slow = if always {
+        "true"
+    } else {
+        r#"[ "$(wc -l < "$log")" -eq 1 ]"#
+    };
+    crate::test_exec::write_executable(
+        &dir.join("bwrap"),
+        format!(
+            "#!/bin/sh\nlog='{}'\ncase \"$*\" in *aida-seat-unpushed*)\n  echo x >> \"$log\"\n  \
+             if {slow}; then sleep 30; fi;;\nesac\nexec '{}' \"$@\"\n",
+            log.display(),
+            real.display()
+        ),
+    );
+    let path = format!("{}:{path}", dir.display());
+    let guard =
+        crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
+    PROBE_TRY_LIMIT.set(Some(std::time::Duration::from_secs(2)));
+    (guard, log)
+}
+
+fn launches(log: &Path) -> usize {
+    std::fs::read_to_string(log).map_or(0, |log| log.lines().count())
+}
+
+/// T1: a count slower than one try once, then fast, is answered by the retry.
+// trace:TASK-4023 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_4023_a_slow_first_probe_succeeds_on_its_retry() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "slow-once", "c0ffee402301");
+    let (_env, log) = slow_count_env(&fx, false);
+    assert_eq!(known(probe(&fx.main, &clone)).unpushed, 0);
+    assert_eq!(launches(&log), 2);
+}
+
+/// T2: a count slower than every try answers unknown, naming probe and seat.
+// trace:TASK-4023 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_4023_a_probe_slow_on_every_try_answers_unknown() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "slow-always", "c0ffee402302");
+    let (_env, log) = slow_count_env(&fx, true);
+    let Probe::Unknown(why) = probe(&fx.main, &clone) else {
+        panic!("a timed-out count must not read as known");
+    };
+    assert!(why.starts_with("unpushed commit count:"), "{why}");
+    assert!(why.contains(&clone.display().to_string()), "{why}");
+    assert_eq!(launches(&log), 2);
+}
+
+/// T3: on unknown, GC keeps the folder and its pin, and session end keeps the lease.
+// trace:TASK-4023 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let id = "c0ffee402303";
+    let clone = seat(&fx, "slow-keep", id);
+    let pin = pin_ref(&clone).unwrap();
+    let (_env, _log) = slow_count_env(&fx, true);
+    let kept = destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap();
+    let Destroyed::Kept { reason, .. } = kept else {
+        panic!("GC removed a seat whose probe timed out");
+    };
+    assert!(reason.contains("unpushed commit count"), "{reason}");
+    assert!(clone.is_dir() && ref_exists(&fx.main, &pin));
+    let error = end_session(id, false).unwrap_err().to_string();
+    assert!(error.contains("unpushed commit count"), "{error}");
+    assert!(error.contains(&clone.display().to_string()), "{error}");
+    assert!(crate::lease_path(&fx.main, id).exists());
+    assert!(clone.is_dir() && ref_exists(&fx.main, &pin));
+}
+
+/// T4: the extra try never runs past the caller's deadline.
+// trace:TASK-4023 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_4023_the_retry_stays_inside_the_callers_deadline() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "slow-deadline", "c0ffee402304");
+    let (_env, log) = slow_count_env(&fx, false);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let probe = probe_until(&fx.main, &clone, &[], Some(deadline));
+    assert!(matches!(probe, Probe::Unknown(_)), "{probe:?}");
+    assert!(std::time::Instant::now() < deadline + std::time::Duration::from_secs(1));
+    assert_eq!(
+        launches(&log),
+        1,
+        "the extra try did not fit and must be skipped"
+    );
+}

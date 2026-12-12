@@ -1431,8 +1431,11 @@ fn sandbox_args(
 // trace:TASK-2053 | ai:claude
 #[derive(Debug)]
 enum SandboxFailure {
-    /// No bwrap, a spawn failure, a timeout or a non-zero exit.
+    /// No bwrap, a spawn failure or a non-zero exit.
     Failed(String),
+    /// The sandboxed command did not finish within its time limit.
+    // trace:TASK-4023 | ai:claude
+    TimedOut(String),
     /// More than `cap` bytes on stdout: the first `cap` bytes.
     Truncated(Vec<u8>),
 }
@@ -1440,7 +1443,7 @@ enum SandboxFailure {
 impl std::fmt::Display for SandboxFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SandboxFailure::Failed(why) => f.write_str(why),
+            SandboxFailure::Failed(why) | SandboxFailure::TimedOut(why) => f.write_str(why),
             SandboxFailure::Truncated(kept) => {
                 write!(
                     f,
@@ -1599,8 +1602,9 @@ fn run_sandboxed_as(
         crate::BoundedCommandOutput::SpawnFailed => Err(failed(
             "bwrap is not available to sandbox the probe".to_string(),
         )),
-        crate::BoundedCommandOutput::TimedOut => Err(failed(format!(
-            "the sandboxed {program} did not finish within {timeout:?}"
+        crate::BoundedCommandOutput::TimedOut => Err(SandboxFailure::TimedOut(format!(
+            "the sandboxed {program} in seat {} did not finish within {timeout:?}",
+            clone.display()
         ))),
     }
 }
@@ -1650,9 +1654,56 @@ fn probe_run(
     args: &[&std::ffi::OsStr],
     program: &str,
 ) -> std::result::Result<String, String> {
-    run_sandboxed(clone, main, program, args, PROBE_OUTPUT_CAP)
+    run_probe_retrying(clone, main, program, args, PROBE_TIMEOUT, None)
         .map(|out| String::from_utf8_lossy(&out).into_owned())
         .map_err(|failure| failure.to_string())
+}
+
+// Tests inject a small per-try limit here; production never sets it.
+// trace:TASK-4023 | ai:claude
+#[cfg(test)]
+thread_local! {
+    static PROBE_TRY_LIMIT: std::cell::Cell<Option<std::time::Duration>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// The one runner for read-only seat probes: a try that times out gets ONE
+/// extra try, and both stay inside the caller's `deadline`. When less than a
+/// full `per_try` remains, the extra try is skipped and the timeout stands, so
+/// the caller reads the seat as unknown, never as clean.
+// trace:TASK-4023 | ai:claude
+fn run_probe_retrying(
+    clone: &Path,
+    main: &Path,
+    program: &str,
+    args: &[&std::ffi::OsStr],
+    per_try: std::time::Duration,
+    deadline: Option<std::time::Instant>,
+) -> std::result::Result<Vec<u8>, SandboxFailure> {
+    #[cfg(test)]
+    let per_try = PROBE_TRY_LIMIT.get().unwrap_or(per_try);
+    let try_end = || {
+        let end = std::time::Instant::now() + per_try;
+        Some(deadline.map_or(end, |deadline| deadline.min(end)))
+    };
+    let first = run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, try_end());
+    let room = || {
+        deadline
+            .is_none_or(|end| end.saturating_duration_since(std::time::Instant::now()) >= per_try)
+    };
+    match first {
+        Err(SandboxFailure::TimedOut(_)) if room() => {
+            run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, try_end()).map_err(
+                |failure| match failure {
+                    SandboxFailure::TimedOut(why) => {
+                        SandboxFailure::TimedOut(format!("{why} (second try)"))
+                    }
+                    other => other,
+                },
+            )
+        }
+        other => other,
+    }
 }
 
 // Status, HEAD, refs, tree and coverage by origin's freshly read heads, in one
@@ -1790,13 +1841,14 @@ fi"#;
 pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
     let timeout = std::time::Duration::from_secs(5);
     if let Some(seat) = host_recorded_clone(main, tree) {
-        let out = run_sandboxed_until(
+        // trace:TASK-4023 | ai:claude
+        let out = run_probe_retrying(
             &seat.root,
             &seat.main,
             "sh",
             &["-c".as_ref(), PENDING_MERGE_PATH.as_ref()],
-            PROBE_OUTPUT_CAP,
-            Some(std::time::Instant::now() + timeout),
+            timeout,
+            None,
         )
         .map_err(|why| anyhow::anyhow!("could not inspect seat merge state: {why}"))?;
         return Ok(!out.is_empty());
@@ -1830,7 +1882,8 @@ pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
 /// Read only HEAD reachability for final lane reporting, inside the clone sandbox.
 // trace:BUG-2464 | ai:codex
 pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<bool> {
-    let out = run_sandboxed_until(
+    // trace:TASK-4023 | ai:claude
+    let out = run_probe_retrying(
         clone,
         main,
         "git",
@@ -1841,8 +1894,8 @@ pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<boo
             "--not".as_ref(),
             "--remotes".as_ref(),
         ],
-        PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        std::time::Duration::from_secs(5),
+        None,
     )
     .ok()?;
     Some(!out.is_empty())
@@ -1875,7 +1928,8 @@ pub(crate) fn branch_has_commits_beyond_base(
     let clone = &seat.root;
     let base = pinned_base(main, clone).context("could not read seat base pin")?;
     let branch = format!("refs/heads/{branch}");
-    let out = run_sandboxed_until(
+    // trace:TASK-4023 | ai:claude
+    let out = run_probe_retrying(
         clone,
         main,
         "git",
@@ -1886,8 +1940,8 @@ pub(crate) fn branch_has_commits_beyond_base(
             "--not".as_ref(),
             base.as_ref(),
         ],
-        PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        std::time::Duration::from_secs(5),
+        None,
     )
     .map_err(|why| anyhow::anyhow!("could not inspect seat commits: {why}"))?;
     Ok(!out.is_empty())
@@ -2227,8 +2281,9 @@ pub(crate) fn probe_until(
 ) -> Probe {
     // trace:BUG-2384 | ai:claude
     let deadline = ship_cleanup_deadline(deadline, clone);
+    // trace:TASK-4023 | ai:claude
     let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
-        run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline)
+        run_probe_retrying(clone, main, program, args, PROBE_TIMEOUT, deadline)
             .map(|out| String::from_utf8_lossy(&out).into_owned())
             .map_err(|failure| failure.to_string())
     };
@@ -2261,7 +2316,7 @@ pub(crate) fn probe_until(
     // TASK-3882: raw NUL-separated records, so each path is quoted exactly
     // once from its bytes (never by Git, never through lossy text).
     // trace:TASK-3882 | ai:claude
-    let status = match run_sandboxed_until(
+    let status = match run_probe_retrying(
         clone,
         main,
         "git",
@@ -2279,7 +2334,7 @@ pub(crate) fn probe_until(
             ".".as_ref(),
             format!(":(exclude){MARKER_RELATIVE}").as_ref(),
         ],
-        PROBE_OUTPUT_CAP,
+        PROBE_TIMEOUT,
         deadline,
     ) {
         Ok(out) => out,
@@ -5946,8 +6001,9 @@ fn commit_pending_with(
     };
     let (name, email) = (read_identity("user.name")?, read_identity("user.email")?);
     let os = |s: &'static str| -> &'static std::ffi::OsStr { s.as_ref() };
+    // trace:TASK-4023 | ai:claude
     let probe_text = |args: &[&std::ffi::OsStr]| {
-        run_sandboxed(clone, main, "git", args, PROBE_OUTPUT_CAP)
+        run_probe_retrying(clone, main, "git", args, PROBE_TIMEOUT, None)
             .map(|out| String::from_utf8_lossy(&out).trim().to_string())
             .map_err(|failure| {
                 anyhow::anyhow!(
@@ -5983,13 +6039,14 @@ fn commit_pending_with(
     // trace:BUG-2558 TASK-3804 | ai:codex
     let inspect_merge = || {
         pending_merge_parent(&|program, args| {
-            run_sandboxed_until(
+            // trace:TASK-4023 | ai:claude
+            run_probe_retrying(
                 clone,
                 main,
                 program,
                 args,
-                PROBE_OUTPUT_CAP,
-                Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+                std::time::Duration::from_secs(5),
+                None,
             )
             .map_err(|why| anyhow::anyhow!("{why}"))
         })
