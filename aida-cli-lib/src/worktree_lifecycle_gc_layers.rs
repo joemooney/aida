@@ -4,11 +4,14 @@
 //! a malformed option, any backslash-spelled layer, or a failed link or bind proof.
 // trace:TASK-3793 | ai:claude
 use super::MountEntry;
+use anyhow::Context;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::ffi::{CString, OsString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
 /// Longest `..` walk before the proof gives up (and retains).
@@ -29,6 +32,9 @@ impl Chain {
         self.this == *id || self.ancestors.contains(id)
     }
 }
+
+/// One directory of a `..` walk: its identity and the mount ID it was seen on.
+type Step = (Ident, u64);
 
 /// Whether the row of mount ID `.0` has root `/`, given the statx device `.1`;
 /// `None` for an unlisted ID, a row on another device or conflicting rows (a
@@ -204,15 +210,19 @@ fn open_path(dir: libc::c_int, path: &Path, resolve: u64) -> io::Result<OwnedFd>
     Ok(unsafe { OwnedFd::from_raw_fd(fd as libc::c_int) })
 }
 
+/// Whether the step from `w[0]` up to `w[1]` left no subdirectory bind.
+fn crossed(w: &[Step], roots: Roots) -> bool {
+    w[0].1 == w[1].1 || roots(w[0].1, w[0].0 .0) == Some(true)
+}
+
 /// The `(identity, mount ID)` steps up to the root. Every step's mount must be
 /// listed on the step's device; each step out of a mount, and the last step,
 /// must be on a mount whose root is `/` (a subdirectory bind hides real ancestors).
 // trace:TASK-3793 | ai:claude
-fn prove(steps: &[(Ident, u64)], roots: Roots) -> io::Result<Chain> {
-    let root = |s: &(Ident, u64)| roots(s.1, s.0 .0);
-    let crossed = |w: &[(Ident, u64)]| w[0].1 == w[1].1 || root(&w[0]) == Some(true);
+fn prove(steps: &[Step], roots: Roots) -> io::Result<Chain> {
+    let root = |s: &Step| roots(s.1, s.0 .0);
     let proven = steps.iter().all(|s| root(s).is_some())
-        && steps.windows(2).all(crossed)
+        && steps.windows(2).all(|w| crossed(w, roots))
         && steps.last().is_some_and(|s| root(s) == Some(true));
     let (Some((first, rest)), true) = (steps.split_first(), proven) else {
         return Err(io::Error::other(
@@ -225,8 +235,8 @@ fn prove(steps: &[(Ident, u64)], roots: Roots) -> io::Result<Chain> {
     })
 }
 
-/// The identities from `fd` up to its root, proven against `roots`.
-fn ancestry(mut fd: OwnedFd, roots: Roots) -> io::Result<Chain> {
+/// The steps from `fd` up to its root.
+fn walk(mut fd: OwnedFd) -> io::Result<Vec<Step>> {
     let (id, mnt, _) = stat(&fd)?;
     let mut steps = vec![(id, mnt)];
     while steps.len() <= WALK_BOUND {
@@ -235,16 +245,91 @@ fn ancestry(mut fd: OwnedFd, roots: Roots) -> io::Result<Chain> {
         // The same inode on another mount is a bind's root, not the top.
         // trace:TASK-3793 | ai:claude
         if steps.last() == Some(&(parent, mnt)) {
-            return prove(&steps, roots);
+            return Ok(steps);
         }
         steps.push((parent, mnt));
     }
     Err(io::Error::other("ancestor walk exceeded its bound"))
 }
 
+/// A chain the host lookup of a layer has proven. `fd` is its first directory,
+/// held open so that no inode number can be reused while the chain may be.
+struct HostChain {
+    fd: OwnedFd,
+    steps: Vec<Step>,
+    reused: bool,
+}
+
+/// The host-proven chains of ONE layer, for its lookup in the process's root.
+/// A directory has one parent chain in its filesystem, so where a walk there
+/// meets a directory (statx device and inode) of a host chain, that chain shows
+/// the parents a bind hides. On btrfs statx reports a device per subvolume,
+/// not the mountinfo device: such a step is unlisted and retains.
+// trace:TASK-3793 | ai:claude
+#[derive(Default)]
+struct Known {
+    chains: Vec<HostChain>,
+    /// Set for the process-side lookup, which reads `chains` and never adds one.
+    process: bool,
+}
+
+impl Known {
+    /// The proven chain of `fd`; a host one is kept for the process side.
+    fn chain(&mut self, fd: OwnedFd, roots: Roots) -> io::Result<Chain> {
+        let steps = walk(fd.try_clone()?)?;
+        if self.process {
+            return self.complete(&steps, roots);
+        }
+        let chain = prove(&steps, roots)?;
+        let reused = false;
+        self.chains.push(HostChain { fd, steps, reused });
+        Ok(chain)
+    }
+
+    /// [`prove`], else `steps` plus the rest of the host chain that holds the
+    /// first shared directory. That step and all before it must be listed on
+    /// their device, with no step out of a subdirectory bind among them.
+    fn complete(&mut self, steps: &[Step], roots: Roots) -> io::Result<Chain> {
+        let unproven = match prove(steps, roots) {
+            Err(e) => e,
+            proven => return proven,
+        };
+        for (at, step) in steps.iter().enumerate() {
+            let left_bind = at > 0 && !crossed(&steps[at - 1..=at], roots);
+            if left_bind || roots(step.1, step.0 .0).is_none() {
+                break;
+            }
+            for host in &mut self.chains {
+                if let Some(same) = host.steps.iter().position(|h| h.0 == step.0) {
+                    host.reused = true;
+                    let rest = steps[1..].iter().chain(&host.steps[same + 1..]);
+                    return Ok(Chain {
+                        this: steps[0].0,
+                        ancestors: rest.map(|s| s.0).collect(),
+                    });
+                }
+            }
+        }
+        Err(unproven)
+    }
+
+    /// Walks every reused chain again from its held descriptor: the same
+    /// directories on the same mounts, or an error (retain).
+    fn confirm(&self, roots: Roots) -> io::Result<()> {
+        for host in self.chains.iter().filter(|h| h.reused) {
+            let again = walk(host.fd.try_clone()?)?;
+            prove(&again, roots)?;
+            if again != host.steps {
+                return Err(io::Error::other("a reused host chain changed"));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The candidate's identity chain, resolved in our root.
 pub(super) fn candidate_chain(candidate: &Path, roots: Roots) -> io::Result<Chain> {
-    ancestry(open_path(libc::AT_FDCWD, candidate, 0)?, roots)
+    prove(&walk(open_path(libc::AT_FDCWD, candidate, 0)?)?, roots)
 }
 
 /// Opens `layer` with no symlink on its path, else follows the link
@@ -256,13 +341,14 @@ fn open_layer(
     layer: &Path,
     cand: &Chain,
     roots: Roots,
+    known: &mut Known,
 ) -> io::Result<OwnedFd> {
     let strict = base | libc::RESOLVE_NO_SYMLINKS;
     match open_path(dir, layer, strict) {
         Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {}
         other => return other,
     }
-    follow_link(dir, strict, layer, cand, roots)
+    follow_link(dir, strict, layer, cand, roots, known)
         .map_err(|e| io::Error::other(format!("link proof: {e}")))
 }
 
@@ -275,6 +361,7 @@ fn follow_link(
     layer: &Path,
     cand: &Chain,
     roots: Roots,
+    known: &mut Known,
 ) -> io::Result<OwnedFd> {
     let parts: Vec<Component> = layer.components().skip(1).collect();
     let prefix = |n: usize| Path::new("/").join(parts[..n].iter().collect::<PathBuf>());
@@ -287,7 +374,7 @@ fn follow_link(
     };
     loop {
         if stat(&root)?.2 != unsafe { libc::geteuid() }
-            || ancestry(root.try_clone()?, roots)?.contains(&cand.this)
+            || known.chain(root.try_clone()?, roots)?.contains(&cand.this)
         {
             return Err(io::Error::other("link root not ours or inside"));
         }
@@ -337,20 +424,22 @@ pub(super) fn retains(
     };
     layers.iter().any(|(layer, _)| {
         let (mut resolved, mut host_gone) = (false, false);
+        let mut known = Known::default(); // this layer's only
         let bases = [
             Some((libc::AT_FDCWD, 0)),
             root.as_ref()
                 .map(|r| (r.as_raw_fd(), libc::RESOLVE_IN_ROOT)),
         ];
         for (dir, resolve) in bases.into_iter().flatten() {
+            known.process = dir != libc::AT_FDCWD;
             // Only the initial strict lookup's ENOENT is absent; a failed
             // link proof or ancestry walk retains.
-            let chain = match open_layer(dir, resolve, layer, candidate, roots) {
+            let chain = match open_layer(dir, resolve, layer, candidate, roots, &mut known) {
                 Err(e) if e.raw_os_error() == Some(libc::ENOENT) => {
                     host_gone |= dir == libc::AT_FDCWD;
                     continue;
                 }
-                opened => opened.and_then(|fd| ancestry(fd, roots)),
+                opened => opened.and_then(|fd| known.chain(fd, roots)),
             };
             match chain {
                 Ok(chain) if chain.contains(&candidate.this) || candidate.contains(&chain.this) => {
@@ -360,6 +449,13 @@ pub(super) fn retains(
                 Err(_) => return true,
             }
         }
+        #[cfg(test)]
+        if let Some(change) = BEFORE_CONFIRM.take() {
+            change();
+        }
+        if known.confirm(roots).is_err() {
+            return true;
+        }
         // trace:TASK-3793 | ai:claude
         // A host name that is gone proves nothing: a process-root match alone
         // may be a decoy, so only a host-resolved disjoint layer is eligible.
@@ -367,10 +463,128 @@ pub(super) fn retains(
     })
 }
 
+/// Proves, from fresh snapshots of every mountinfo under `proc_root`, that no
+/// mounted overlay layer overlaps `candidate`; any doubt is an error (retain).
+/// `skipped` are our own processes, though `/proc` may show them as root's.
+// trace:TASK-3793 | ai:claude
+pub(super) fn prove_disjoint(
+    proc_root: &Path,
+    candidate: &Path,
+    skipped: &[(u32, String)],
+) -> anyhow::Result<()> {
+    let parse = |raw: &[u8], from: &Path| {
+        let rows = super::parse_mountinfo(raw).with_context(|| from.display().to_string())?;
+        let listed = rows.iter().all(|m| m.id.is_some());
+        anyhow::ensure!(listed, "a mount without an ID in {}", from.display());
+        Ok(rows)
+    };
+    let ids = |rows: &[MountEntry]| rows.iter().map(|m| m.id).collect::<BTreeSet<_>>();
+    // SAFETY: geteuid has no preconditions.
+    let uid = unsafe { libc::geteuid() };
+    let foreign = |p: &Path| {
+        std::fs::symlink_metadata(p).is_ok_and(|m| m.uid() != uid)
+            && !skipped.iter().any(|(pid, _)| p.ends_with(pid.to_string()))
+    };
+    let own = proc_root.join("self/mountinfo");
+    let raw = std::fs::read(&own).with_context(|| own.display().to_string())?;
+    let ours = parse(&raw, &own)?;
+    prove_rows(candidate, &ours, 0, None, &[&own])?;
+    let our_ids = ids(&ours);
+    // One proof per mount-ID set. Equal IDs on unequal rows (an ID recycled
+    // between two reads) are proven apart.
+    let mut seen = vec![ours];
+    for entry in std::fs::read_dir(proc_root)? {
+        let (name, process) = entry.map(|e| (e.file_name(), e.path()))?;
+        if !name.as_bytes().iter().all(u8::is_ascii_digit) {
+            continue;
+        }
+        let info = super::test_proc::mountinfo_of(&process);
+        // The same processes as `check_overlay_mounts` skips: gone, without a
+        // mount namespace, or another user's and unreadable.
+        let bytes = match std::fs::read(&info).map_err(|e| (e.raw_os_error(), e)) {
+            Err((Some(libc::ENOENT | libc::EINVAL | libc::ESRCH), _)) => continue,
+            Err((Some(libc::EACCES), _)) if foreign(&process) => continue,
+            read => read
+                .map_err(|(_, e)| e)
+                .with_context(|| format!("opening {}", info.display()))?,
+        };
+        let theirs = parse(&bytes, &info)?;
+        if seen.contains(&theirs) {
+            continue;
+        }
+        // A set without an overlay names no layer: its root is not needed.
+        if theirs.iter().any(|m| m.fs == b"overlay") {
+            let root = (ids(&theirs) != our_ids).then(|| process.join("root"));
+            let mut both = parse(&raw, &own)?;
+            let first = both.len();
+            both.extend(parse(&bytes, &info)?);
+            prove_rows(candidate, &both, first, root.as_deref(), &[&own, &info])?;
+        }
+        seen.push(theirs);
+    }
+    Ok(())
+}
+
+/// Proves `candidate` disjoint from every overlay in `rows[first..]`, with the
+/// mount IDs it used unchanged in `sources` afterwards.
+// trace:TASK-3793 | ai:claude
+fn prove_rows(
+    candidate: &Path,
+    rows: &[MountEntry],
+    first: usize,
+    process_root: Option<&Path>,
+    sources: &[&Path],
+) -> anyhow::Result<()> {
+    let (by, used) = (by_id(rows), RefCell::new(BTreeSet::new()));
+    let roots = |id, dev| {
+        used.borrow_mut().insert(id);
+        by(id, dev)
+    };
+    let from = sources.last().map(|s| s.display().to_string());
+    let from = from.unwrap_or_default();
+    let chain = candidate_chain(candidate, &roots).context("its own path is unproven")?;
+    for mount in &rows[first..] {
+        anyhow::ensure!(
+            !retains(mount, &chain, process_root, &roots),
+            "the overlay at {:?} in {from} overlaps it or cannot be checked",
+            mount.mountpoint
+        );
+    }
+    #[cfg(test)]
+    if let Some(change) = BEFORE_REREAD.take() {
+        change();
+    }
+    let used = used.into_inner();
+    anyhow::ensure!(
+        !used.is_empty() && unchanged(&used, rows, sources),
+        "the mounts in {from} changed during the check"
+    );
+    Ok(())
+}
+
+#[cfg(test)] // the seam that changes a mountinfo between a proof and its re-read
+thread_local!(pub(super) static BEFORE_REREAD: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) });
+
+#[cfg(test)] // the seam that changes a layer between its two host walks
+thread_local!(static BEFORE_CONFIRM: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) });
+
+/// Mountinfo rows, each with root `/`, for the mounts on the way to `path`.
+#[cfg(test)]
+pub(super) fn fixture_rows(path: &Path) -> String {
+    let (mut rows, mut last) = (String::new(), None);
+    for dir in path.ancestors().collect::<Vec<_>>().into_iter().rev() {
+        let (Ident(dev, _), id, _) = stat(&open_path(libc::AT_FDCWD, dir, 0).unwrap()).unwrap();
+        if last.replace(id) != Some(id) {
+            let (major, minor, at) = (libc::major(dev), libc::minor(dev), dir.display());
+            rows += &format!("{id} 1 {major}:{minor} / {at} rw - ext4 disk rw\n");
+        }
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use std::cell::RefCell;
+    use super::{super::test_proc, *};
 
     const ANY: Roots = &|_, _| Some(true);
 
@@ -503,7 +717,9 @@ mod tests {
         .into_iter()
         .filter_map(|(opts, root, keep)| {
             let root = root.map(PathBuf::as_path);
-            let got = retains(&overlay(&opts), &chain, root, ANY);
+            // Every try must retain; a rename or mount anywhere on the host can
+            // fail one `..` lookup with EAGAIN, which retains an eligible row.
+            let got = (0..9).all(|_| retains(&overlay(&opts), &chain, root, ANY));
             (got != keep).then(|| format!("{opts} in {root:?}: got {got}"))
         })
         .collect::<Vec<_>>();
@@ -517,7 +733,6 @@ mod tests {
         }
         // GUARD: owner alone decides a foreign-owned `/` whose relative link
         // names a readable disjoint dir.
-        use std::os::unix::fs::MetadataExt;
         let me = unsafe { libc::geteuid() };
         let foreign = ["/lib", "/bin", "/sbin"].into_iter().find(|l| {
             std::fs::read_link(l).is_ok_and(|t| t.is_relative()) && Path::new(l).is_dir()
@@ -560,6 +775,80 @@ mod tests {
             let twice = super::super::parse_mountinfo(&twice).unwrap();
             assert_eq!(by_id(&twice)(10, sda), None, "AGREE: second row {row}");
         }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn bind_roots_host_chain_completes_only_the_same_listed_directory() {
+        let info = b"10 1 8:1 / / rw - ext4 /dev/sda1 rw\n\
+            20 10 8:1 /s /s rw - ext4 /dev/sda1 rw\n30 10 0:5 / /t rw - tmpfs t rw";
+        let mounts = super::super::parse_mountinfo(info).unwrap();
+        let roots = by_id(&mounts);
+        let (sda, tmp) = (libc::makedev(8, 1), libc::makedev(0, 5));
+        let [r, p, s, l, x] = [2, 3, 4, 5, 6].map(|ino| Ident(sda, ino));
+        let known = |steps: &[Step]| Known {
+            chains: vec![HostChain {
+                fd: open_path(libc::AT_FDCWD, Path::new("/"), 0).unwrap(),
+                steps: steps.to_vec(),
+                reused: false,
+            }],
+            process: true,
+        };
+        let host = [(l, 10), (s, 10), (p, 10), (r, 10)];
+        let bound = [(l, 20), (s, 20), (p, 10), (r, 10)];
+        let beside = [(x, 20), (s, 20), (p, 10), (r, 10)];
+        for (steps, this, rest) in [
+            (bound, l, vec![s, p, r, s, p, r]),
+            (beside, x, vec![s, p, r, p, r]),
+        ] {
+            let mut known = known(&host);
+            let chain = known.complete(&steps, &roots).expect("KNOWN: control");
+            assert_eq!((chain.this, chain.ancestors), (this, rest));
+            assert!(known.chains[0].reused, "KNOWN: no second walk due");
+        }
+        let elsewhere = host.map(|(id, _)| (Ident(tmp, id.1), 30));
+        let second = [(x, 10), (p, 10), (r, 10)];
+        let up = [(s, 20), (p, 10), (r, 10)];
+        let after = |first: Step| [&[first], &up[..]].concat();
+        for (host, steps, why) in [
+            (&elsewhere[..], bound.to_vec(), "DEVICE: same inodes on 0:5"),
+            (&host, after((l, 40)), "MATCH: on an unlisted mount"),
+            (&host, after((l, 30)), "MATCH: on a mount of 0:5"),
+            (&host, after((x, 40)), "BEFORE: an unlisted step"),
+            (
+                &host,
+                vec![(x, 20), (s, 10), (r, 10)],
+                "BEFORE: left a bind",
+            ),
+            (
+                &second,
+                bound.to_vec(),
+                "LAYER: layer 1 with layer 2's chain",
+            ),
+        ] {
+            let got = known(host).complete(&steps, &roots);
+            assert!(got.is_err(), "{why}: {got:?}");
+        }
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn bind_roots_reused_host_chain_must_walk_the_same_again() {
+        let tmp = tempfile::tempdir().unwrap();
+        let [a, b] = ["a/x", "b/x"].map(|d| {
+            std::fs::create_dir_all(tmp.path().join(d)).unwrap();
+            open_path(libc::AT_FDCWD, &tmp.path().join(d), 0).unwrap()
+        });
+        let mut known = Known::default();
+        known.chain(a, ANY).unwrap();
+        known.chains[0].reused = true;
+        known.confirm(ANY).expect("AGAIN: control");
+        known.chains[0].steps[1].1 ^= 1;
+        let got = known.confirm(ANY);
+        assert!(got.is_err(), "AGAIN: same directories on another mount");
+        known.chains[0].steps[1].1 ^= 1;
+        known.chains[0].steps[1].0 = walk(b).unwrap()[1].0;
+        assert!(known.confirm(ANY).is_err(), "AGAIN: another parent");
     }
 
     // trace:TASK-3793 | ai:claude
@@ -608,6 +897,39 @@ mod tests {
         assert!(kept, "STATX: layer judged without a mount ID");
     }
 
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn prove_disjoint_retains_on_an_unreadable_or_changed_foreign_mountinfo() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let (cand, x) = (tmp.path().join("c"), tmp.path().join("x"));
+        [&cand, &x].map(|d| std::fs::create_dir(d).unwrap());
+        let host = fixture_rows(&cand);
+        let _view = test_proc::mountinfo(&host);
+        let (proc, info) = (test_proc::root(), test_proc::root().join("78.mountinfo"));
+        std::fs::create_dir(proc.join("78")).unwrap();
+        symlink("/", proc.join("78/root")).unwrap();
+        let layer = format!("lowerdir={}", x.display());
+        let rows = format!("{host}900001 1 0:999 / /m rw - overlay none {layer}\n");
+        std::fs::write(&info, &rows).unwrap();
+        let proof =
+            || prove_disjoint(&proc, &cand, &[(78, "x".into())]).map_err(|e| format!("{e:#}"));
+        assert_eq!(proof(), Ok(()), "REREAD: unchanged control");
+        // Only the second re-read follows the proof over 78's rows.
+        let (changed, at) = (rows.replace(" rw\n", " ro\n"), info.clone());
+        let change = move || std::fs::write(at, changed).unwrap();
+        let arm = move || BEFORE_REREAD.set(Some(Box::new(change)));
+        BEFORE_REREAD.set(Some(Box::new(arm)));
+        let why = proof().expect_err("REREAD: a changed foreign mountinfo was accepted");
+        assert!(why.contains("78.mountinfo changed during"), "REREAD: {why}");
+        std::fs::set_permissions(&info, PermissionsExt::from_mode(0)).unwrap();
+        if std::fs::read(&info).is_ok() {
+            return println!("SKIPPED unreadable mountinfo: mode 000 is readable here (root)");
+        }
+        let why = proof().expect_err("UNREADABLE: accepted");
+        assert!(why.contains("opening"), "UNREADABLE: {why}");
+    }
+
     #[test]
     fn bind_roots_retain_through_a_real_bind() {
         use std::process::Command;
@@ -626,7 +948,7 @@ mod tests {
         let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
         let ok = out.status.success() && text.contains("1 passed");
         assert!(ok, "BIND: {text}");
-        println!("RAN bind fixture in a user+mount namespace: passed");
+        println!("RAN bind fixture in a user+mount namespace: {text}");
     }
 
     #[cfg(target_os = "linux")] // the module is Linux-only; the portability scan reads this
@@ -655,6 +977,30 @@ mod tests {
         mount("fs", "fs", Some(c"tmpfs"), 0);
         ["fs/x", "fs/m"].map(|d| std::fs::create_dir(t.join(d)).unwrap());
         mount("fs", "fs/m", None, libc::MS_BIND);
+        // STORE: `pr` stands in for a process root with `store` bound at its own
+        // name. There `named` is inside the candidate, `alias` is layer 9, `w`
+        // is all of `t`, and `k/sub` is bound from the process side itself.
+        let pr = format!("pr{}", t.display());
+        for dir in "9/diff l c/in big/c mv/diff".split(' ') {
+            std::fs::create_dir_all(t.join("store").join(dir)).unwrap();
+            std::fs::create_dir_all(t.join("w/store").join(dir)).unwrap();
+        }
+        for dir in ["store", "named", "alias", "w", "k/sub/y", "y"] {
+            std::fs::create_dir_all(t.join(dir)).unwrap();
+            std::fs::create_dir_all(t.join(&pr).join(dir)).unwrap();
+        }
+        let link = |to, at: &Path| std::os::unix::fs::symlink(to, at).unwrap();
+        link("../9/diff", &t.join("store/l/X"));
+        [t.join("k/X"), t.join(&pr).join("k/X")].map(|at| link("sub/y", &at));
+        for (src, dst) in [
+            ("store", "store"),
+            ("store/c/in", "named"),
+            ("store/9/diff", "alias"),
+            ("", "w"),
+            (&pr, "k/sub"),
+        ] {
+            mount(src, &format!("{pr}/{dst}"), None, libc::MS_BIND);
+        }
         let mounts = std::fs::read("/proc/self/mountinfo").unwrap();
         let mounts = super::super::parse_mountinfo(&mounts).unwrap();
         let (by, used) = (by_id(&mounts), RefCell::new(BTreeSet::new()));
@@ -677,9 +1023,53 @@ mod tests {
         // The tmpfs bind has root `/`, so only the full step keeps `t` in its chain.
         let top = candidate_chain(t, &roots).expect("CHAIN: t unproven");
         assert!(kept("fs/m/x", &top), "SELF-BIND: whole-fs layer disjoint");
+        // trace:TASK-3793 | ai:claude
+        let stored = |cand: &str, names: &str| {
+            let cand = candidate_chain(&t.join(cand), &roots).expect("STORE: candidate");
+            let names = names.split(':').map(|n| t.join(n).display().to_string());
+            let opts = format!("lowerdir={}", names.collect::<Vec<_>>().join(":"));
+            (0..9).all(|_| retains(&overlay(&opts), &cand, Some(&t.join("pr")), &roots))
+        };
+        for (cand, names, keep) in [
+            ("store/c", "store/9/diff", false),
+            ("store/c", "store/l/X", false),
+            ("store/c", "w/store/9/diff", false), // matches above the layer, at `t`
+            ("store/c", "store/mv/diff", false),  // control of the move below
+            ("store/c", "store/c/in", true),
+            ("store/big/c", "store/big", true),
+            ("store/c", "named", true),
+            ("store/c", "w/store/c/in", true), // only the completed chain overlaps
+            ("store/c", "store/9/diff:alias", true), // layer 1's chain, layer 2's bind
+            ("store/c", "k/X", true),          // only a process-side chain matches
+        ] {
+            assert_eq!(stored(cand, names), keep, "STORE: {names} for {cand}");
+        }
+        let (from, to) = (t.join("store/mv/diff"), t.join("store/c/diff"));
+        let change = move || std::fs::rename(from, to).unwrap();
+        BEFORE_CONFIRM.set(Some(Box::new(change)));
+        assert!(stored("store/c", "store/mv/diff"), "STORE: moved, eligible");
         let info = Path::new("/proc/self/mountinfo");
         let same = unchanged(&used.borrow(), &mounts, &[info]);
         assert!(same, "RECYCLE: rows moved");
+        // OWN: /proc may show a process of ours as root's. Entry 78 is a bound
+        // file of the host's root (unmapped here), its mountinfo a write-only one.
+        // trace:TASK-3793 | ai:claude
+        let _view = test_proc::mountinfo(&fixture_rows(&t.join("src")));
+        let (proc, info) = (test_proc::root(), test_proc::root().join("78.mountinfo"));
+        let entry = proc.join("78");
+        std::fs::write(&entry, "").unwrap();
+        mount("/etc/passwd", entry.to_str().unwrap(), None, libc::MS_BIND);
+        std::os::unix::fs::symlink("/proc/sysrq-trigger", &info).unwrap();
+        let owner = std::fs::symlink_metadata(&entry).unwrap().uid();
+        let read = std::fs::read(&info).map_err(|e| e.raw_os_error());
+        let honest = owner != 0 && read == Err(Some(libc::EACCES));
+        if honest {
+            let prove = |skipped: &[_]| prove_disjoint(&proc, &t.join("src"), skipped);
+            prove(&[]).expect("OWN: another user's process retained");
+            prove(&[(78, "x".into())]).expect_err("OWN: a process of ours was passed over");
+        }
+        // Past the test harness's capture, so the parent prints it.
+        let _ = std::fs::write("/dev/stderr", format!("OWN row ran: {honest}\n"));
         // TERMINAL: a root that is the bind of `src/sub`; `..` stops inside it.
         let (root, slash) = (c("m"), c"/");
         let rc = unsafe { (libc::chroot(root.as_ptr()), libc::chdir(slash.as_ptr())) };
