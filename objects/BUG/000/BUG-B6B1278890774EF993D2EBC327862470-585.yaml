@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-12T22:46:14.034408945Z
+modified_at: 2026-12-12T22:46:45.815203006Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -567,6 +567,13 @@ comments:
   content: 'PRODUCT COUNT 2026-12-12 15:50 (dell1, read-only, live binary 6126a27): 129 lane overlays, 118 without a session file. The NEWEST of the 118 is dated 2026-12-11 07:51; S1 (#5769, bb5ae73) landed ~07:57 MST that day. Zero new leftover overlays in ~32 h of lanes since S1 went live. The 3-day count (due ~12-14) is trending to 0, so S2 (launcher-written record) looks unnecessary. What remains: (a) one-time removal of the 118 pre-S1 overlays (the S1 sketch assigned that to product, by hand, under the permanent disk approval; dell1 has 251G free, not below the floor); (b) deferred findings b989e1a3 (test for attest_clone_lease unread) and fdd3616c (doc comment), a4769ecb; (c) comment-36 idea (skip a process proven not AIDA''s): needs advisor-signed proof, likely not needed now.'
   created_at: 2026-12-12T22:46:14.034408945Z
   modified_at: 2026-12-12T22:46:14.034408945Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c6f-f3f2-78f1-8e08-ebacad6772bb
+  author: joe
+  content: 'ADVISOR RULINGS (advisor-127, 2026-12-12 15:46, recorded by product): no deletion lane; S1 fixed the cause. (a) YES: product removes the 118 pre-S1 overlays once by hand with the permanent disk approval''s safeguards even above the floor: per overlay no lease/session file, no mount, no process cwd inside; chmod -R u+rwx before rm; log each to ~/lanes/disk-guard.log; only overlays older than 2026-12-11 07:57; tell Joe count + GB freed. (b) b989e1a3 and fdd3616c stay deferred notes, no lane. BUG-2828 completes after the 12-14 three-day count shows 0 new leftovers; if leftovers reappear, reopen with comment 36. (c) comment-36 idea dropped unless leftovers reappear.'
+  created_at: 2026-12-12T22:46:45.815203006Z
+  modified_at: 2026-12-12T22:46:45.815203006Z
   session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
 history:
