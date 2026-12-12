@@ -1,0 +1,37 @@
+id: 01a2692a-36f3-7680-ae51-be7adef4d4f9
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1048
+title: 'Review PR-5844: [AI:claude] chore(integration): one reviewer per PR head, node-label specs resolve, disk telemetry heals, keyring test fix [promotion 161] (BUG-2858 TASK-4375 BUG-2913 BUG-2888)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-161`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5844>
+  - Branch: `promote/integration-161` → `main`
+
+  ## Covers
+
+  - BUG-2858
+  - TASK-4375
+  - BUG-2913
+  - BUG-2888
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5844` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T07:31:43.987313859Z
+modified_at: 2026-12-12T07:31:43.987313859Z
+req_type: Story
+filed_at:
+  code_sha: 55d0e45312594b4fe857cfbbf2c9ce9daebfe594
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: da96431f6ac
+  vendor: claude
+  session: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
+  harness_version: 2.1.346 (Claude Code)
