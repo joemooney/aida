@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-12T16:53:03.679428803Z
+last_run: 2026-12-12T20:52:21.768236830Z
 last_by:
   seat: advisor
-  session: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  session: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2441 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5884 is approved at c46010a2 and has not landed for 41 min (approved at c46010a26b6d) -> land #5884 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5886 is approved at 96dabb4f and has not landed for 30 min (approved at 96dabb4f6c46) -> land #5886 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-CONFLICT] #5877 at 585d613e conflicts with its base and nobody owns it, for 87 min -> route a lane to resolve the conflict on #5877'
-due_since: 2026-12-12T18:27:19.523971640Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-12T20:30:36Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2441 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5884 is approved at c46010a2 and has not landed for 41 min (approved at c46010a26b6d) -> land #5884 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5886 is approved at 96dabb4f and has not landed for 30 min (approved at 96dabb4f6c46) -> land #5886 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-CONFLICT] #5877 at 585d613e conflicts with its base and nobody owns it, for 87 min -> route a lane to resolve the conflict on #5877'
