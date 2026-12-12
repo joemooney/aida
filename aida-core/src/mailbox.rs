@@ -301,6 +301,24 @@ pub fn recipient_id_rejection(id: &str) -> Option<String> {
     None
 }
 
+/// The one canonical person address, `person:<name>` with the name trimmed
+/// and lowercased, from `name` written with or without a `person:` prefix
+/// (any case). `None` when the name is one [`recipient_id_rejection`]
+/// refuses. Every sender and reader of person mail uses this spelling.
+// trace:TASK-4015 | ai:claude
+pub fn person_address(name: &str) -> Option<String> {
+    let name = name.trim();
+    let name = match name.get(..7) {
+        Some(prefix) if prefix.eq_ignore_ascii_case("person:") => &name[7..],
+        _ => name,
+    };
+    let name = name.trim();
+    if recipient_id_rejection(name).is_some() {
+        return None;
+    }
+    Some(format!("person:{}", name.to_lowercase()))
+}
+
 /// The *interpreted intent* of a message (TASK-782): how the recipient should
 /// treat it, an axis **orthogonal** to `urgent` (urgency is "how loud"; intent
 /// is "what kind").

@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, Utc};
 use fs2::FileExt;
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,6 +203,12 @@ fn notice(root: &Path, now: DateTime<Utc>) -> Result<Option<String>> {
 }
 
 pub(crate) fn handle(raw_client: &str) -> Result<()> {
+    let root = crate::find_project_root().unwrap_or_else(|_| ".".into());
+    handle_at(raw_client, &root, &mut std::io::stdout())
+}
+
+// trace:TASK-3143 | ai:claude — `handle` with its root and output injected.
+pub(crate) fn handle_at(raw_client: &str, root: &Path, out: &mut dyn Write) -> Result<()> {
     sweep_legacy_notices();
     let client = match NoticeClient::parse(raw_client) {
         Ok(client) => client,
@@ -210,11 +217,10 @@ pub(crate) fn handle(raw_client: &str) -> Result<()> {
             return Ok(());
         }
     };
-    let root = crate::find_project_root().unwrap_or_else(|_| ".".into());
-    match notice(&root, Utc::now()) {
+    match notice(root, Utc::now()) {
         Ok(message) => {
             if let Some(payload) = client.render(message) {
-                println!("{payload}");
+                let _ = writeln!(out, "{payload}");
             }
         }
         // No permission decision or refusal on ledger failure; Antigravity still
@@ -222,11 +228,27 @@ pub(crate) fn handle(raw_client: &str) -> Result<()> {
         Err(error) => {
             eprintln!("Expiry notice unavailable: {error:#}");
             if let Some(payload) = client.render(None) {
-                println!("{payload}");
+                let _ = writeln!(out, "{payload}");
             }
         }
     }
+    // After the notice: this seat adopts a renewal made in another terminal.
+    // Silent and fail-open; it never prints, blocks or fails the tool call.
+    // trace:TASK-3143 | ai:claude
+    let _ = std::panic::catch_unwind(|| retime_held_key(root));
     Ok(())
+}
+
+/// The grant gate's key retime with this thread's keyring and the notice leaf.
+// trace:TASK-3143 | ai:claude
+pub(crate) fn retime_held_key(root: &Path) {
+    crate::gate::seat_authority::retime_held_key(
+        root,
+        Utc::now(),
+        crate::grant_keyring::session_keyring_id(),
+        &|id| notice_leaf(id).ok(),
+        &|path, text| aida_core::write_atomic(path, text).is_ok(),
+    );
 }
 
 #[cfg(test)]

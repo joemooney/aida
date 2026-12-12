@@ -2061,8 +2061,9 @@ pub(crate) fn cap_list(items: &[String], max: usize, sep: &str) -> String {
 
 /// Is `recipient` a known seat, role, roster member or session identity?
 // trace:TASK-1492 | ai:claude
+// trace:TASK-4015 | ai:claude
 fn is_known_recipient(known: &BTreeSet<String>, recipient: &str) -> bool {
-    known.contains(&recipient.trim().to_lowercase())
+    known.contains(&crate::mail_key(recipient))
 }
 
 /// PURE: once per episode per recipient. Only KNOWN recipients (`known`,
@@ -3306,10 +3307,9 @@ pub(crate) fn run_redrive_pass_with(
 /// (`registry/team.toml` members and their roles) and the active work
 /// session leases (owner and role).
 // trace:TASK-1492 | ai:claude
-fn known_mail_recipients(project_root: &Path) -> BTreeSet<String> {
-    let mut known: BTreeSet<String> = crate::known_mailbox_identities(project_root)
-        .into_iter()
-        .collect();
+pub(crate) fn known_mail_recipients(project_root: &Path) -> BTreeSet<String> {
+    // trace:TASK-4015 | ai:claude
+    let mut known: BTreeSet<String> = crate::known_mail_keys(project_root).into_iter().collect();
     let mut add = |s: &str| {
         let t = s.trim().to_lowercase();
         if !t.is_empty() {

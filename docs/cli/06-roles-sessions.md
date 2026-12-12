@@ -249,6 +249,12 @@ next ordinary pickup (a filler, a drain wave or `aida queue work <ID>`) admits
 the spec once the floor holds. The guard's report and
 `.aida/disk-reclaim-ledger.jsonl` keep what its floor reclaim freed, even when
 the reclaim restored the floor.
+
+The guard also measures disk growth over 24 hours. A rate above
+`[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day) is a
+finding; 0 turns that finding off. The rate stays unknown until there is a
+sample about 24 hours old, and while two guard runs in that window overlapped.
+
 Fast-gate failures with explicit ENOSPC diagnostics are reported as
 `skipped(disk-full)` without consuming a source repair. Old failure receipts with
 those diagnostics receive the same classification; ordinary and unknown failures
@@ -468,6 +474,7 @@ than reconstruct its workflow. Ordinary prose and Claude prompts are preserved.
 **Key options (rationale only).**
 - `new <claude|codex|antigravity>` — use `aida agent new agy` as an alias for `aida agent new antigravity`. All vendor subcommands accept the same named launch flags. Codex also accepts a positional spec with `--bg`. `list-roles` enumerates the supported role taxonomy.
 - Pass `--effort <LEVEL>` to select a reasoning level supported by Claude, Codex, or Antigravity.
+- At a terminal, `aida agent new` without a vendor or level asks for them. Set `ask = false` in the `[agents]` table of `.aida/config.toml` or `.aida/agents.toml` to always take the defaults instead. <!-- trace:STORY-3801 | ai:claude -->
 - Unsupported options produce a diagnostic naming the vendor and flag. Codex warns and ignores `--permission-mode`. Antigravity warns and ignores `--permission-mode`, `--model`, and `--rotate`. Antigravity refuses `--bg` and `--seat`. The launcher also refuses `--sandbox` outside Claude, `--bypass-sandbox` on Claude, and `--no-mail-wake`, `--branch`, and `--base` outside Codex. <!-- trace:BUG-2838 | ai:codex -->
 - `new claude --spec <ID>` — creates a scoped worktree + lease *before* launch, so the agent starts already isolated on its spec. An ownership conflict is checked before bypass/resume prompts. To re-enter an inactive same-role lease, pass `--cwd` with its exact owning worktree; the existing session identity is retained. Live or unknown owners, branch/role mismatches, reasoned holds, and an unverified tree-holder scan refuse independent re-entry. Only dispatch immediately following successful fresh setup may warn and proceed when a scan is unverified and finds no holder; visible holders always refuse. Inspect with `aida session leases --all`; do not end the session just to redispatch it. <!-- trace:BUG-2002 | ai:codex -->
 - `new <tool> --grant-inline no` — never offer the one-time grant at a terminal that has no seat grant; refuse with the recovery command instead (the default, `auto`, offers it to a person at an interactive terminal). <!-- trace:STORY-2215 | ai:claude -->

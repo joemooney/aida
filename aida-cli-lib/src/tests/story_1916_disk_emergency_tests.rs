@@ -1616,6 +1616,7 @@ fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
         free_bytes: free * GIB,
         reclaimed_bytes: reclaimed * GIB,
         filesystems: vec![(1, 200 * GIB)],
+        started_at: None,
     };
     let mut history = vec![sample(now - chrono::Duration::days(1), "local", 100, 99)];
     assert_eq!(growth_rate(&history, "local", now), None);
@@ -1643,6 +1644,7 @@ fn disk_growth_history_appends_and_trims() {
                 free_bytes: 100 * GIB,
                 reclaimed_bytes: 40 * GIB,
                 filesystems: vec![(1, 200 * GIB)],
+                started_at: None,
             },
         )
         .unwrap()
@@ -1679,6 +1681,7 @@ fn task_4331_growth_rate_requires_matching_filesystems_throughout_window() {
         free_bytes: free * GIB,
         reclaimed_bytes: 0,
         filesystems: filesystems.to_vec(),
+        started_at: None,
     };
     let cases = [
         (same, 12, "local", same),
@@ -1715,6 +1718,80 @@ fn task_4331_legacy_growth_json_loads_without_comparable_history() {
     )
     .unwrap();
     assert_eq!(growth_rate(&history, "local", history[1].at), None);
+    assert!(history.iter().all(|row| row.started_at.is_none()));
+}
+
+// trace:TASK-4375 | ai:claude
+fn task_4375_sample(now: DateTime<Utc>, end: i64, start: Option<i64>, gib: u64) -> GrowthSample {
+    GrowthSample {
+        at: now - chrono::Duration::minutes(end),
+        host: "local".into(),
+        free_bytes: 100 * GIB,
+        reclaimed_bytes: gib * GIB,
+        filesystems: vec![(1, 200 * GIB)],
+        started_at: start.map(|start| now - chrono::Duration::minutes(start)),
+    }
+}
+
+// trace:TASK-4375 | ai:claude
+#[test]
+fn task_4375_only_a_damaged_growth_history_is_moved_aside() {
+    use std::os::unix::fs::PermissionsExt;
+    for kind in ["file", "symlink", "folder"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, real) = (tmp.path().join(".aida"), tmp.path().join("real.json"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&real, "{broken").unwrap();
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let file = dir.join("disk-guard-growth.json");
+        match kind {
+            "file" => std::fs::rename(&real, &file).unwrap(),
+            "symlink" => std::os::unix::fs::symlink(&real, &file).unwrap(),
+            _ => std::fs::create_dir(&file).unwrap(),
+        }
+        let append = |minutes| {
+            let sample = task_4375_sample(Utc::now(), minutes, None, 0);
+            Some(append_growth_sample(tmp.path(), sample).ok()?.len())
+        };
+        let aside = || {
+            let names = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path());
+            Vec::from_iter(names.filter(|p| p.to_string_lossy().contains(".malformed-")))
+        };
+        if kind != "file" {
+            assert_eq!(append(0), None, "{kind}");
+            let kept = std::fs::symlink_metadata(&file).unwrap().file_type();
+            let want = (kind == "symlink", kind == "folder");
+            assert_eq!((kept.is_symlink(), kept.is_dir()), want);
+            assert!(aside().is_empty(), "{kind}");
+            continue;
+        }
+        assert_eq!(append(1), Some(1));
+        let moved = aside();
+        assert_eq!(moved.len(), 1, "{moved:?}");
+        assert_eq!(std::fs::read(&moved[0]).unwrap(), b"{broken");
+        assert_eq!((append(0), aside()), (Some(2), moved));
+    }
+}
+
+// trace:TASK-4375 | ai:claude
+#[test]
+fn task_4375_overlapping_reclaiming_runs_make_the_rate_unknown() {
+    let now = Utc::now();
+    // (end, start, reclaimed GiB), minutes before `now`; the baseline ends 24h ago.
+    let rate = |rows: [(i64, Option<i64>, u64); 3]| {
+        let history = rows.map(|(end, start, gib)| task_4375_sample(now, end, start, gib));
+        growth_rate(&history, "local", now)
+    };
+    let (base, early) = ((1440, Some(1450), 0), (1440, Some(1500), 5));
+    let cases = [
+        [base, (60, Some(180), 5), (0, Some(120), 5)],
+        [base, (180, Some(200), 5), (0, Some(120), 5)],
+        [base, (60, Some(180), 0), (0, Some(120), 5)],
+        [early, (1380, Some(1450), 5), (0, Some(30), 5)],
+        [(1440, None, 5), (60, None, 5), (0, None, 5)],
+    ];
+    let want = [None, Some(10.0), Some(5.0), None, Some(10.0)];
+    assert_eq!(cases.map(rate), want);
 }
 
 #[test]

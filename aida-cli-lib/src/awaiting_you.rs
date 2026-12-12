@@ -1133,7 +1133,14 @@ pub(crate) fn split_mail_scopes_for_role(
     let operator = operator.trim();
     let stale = |m: &Message| is_stale_automated(m, now);
 
-    let own_all = unread_for_identities([operator], messages, watermarks);
+    // The operator's own person address is their inbox too.
+    // trace:TASK-4015 | ai:claude
+    let person = aida_core::mailbox::person_address(operator);
+    let own_all = unread_for_identities(
+        std::iter::once(operator).chain(person.as_deref()),
+        messages,
+        watermarks,
+    );
     let own_ids: std::collections::HashSet<&str> = own_all.iter().map(|m| m.id.as_str()).collect();
     let role = role
         .map(str::trim)
