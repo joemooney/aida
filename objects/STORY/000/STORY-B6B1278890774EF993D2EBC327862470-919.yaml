@@ -42,7 +42,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T11:32:58.077124243Z
+modified_at: 2026-12-12T11:33:22.657346008Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -209,6 +209,21 @@ comments:
   created_at: 2026-12-12T11:32:58.077124243Z
   modified_at: 2026-12-12T11:32:58.077124243Z
   session_id: 01a269fe-ddb5-7553-be87-d148b50f0c3a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a07-7330-7b12-a315-9227bf8fe212
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 2026-12-12 04:50 MST on the slice 3c SKETCH (product, 04:35): SIGNED with the answers and two added binding points.
+    Q1 YES: recording from ForgeRails::test through a pr_train_check.rs function returning () fits 'no landing uses the decision before slice 4'. Add the guard test that the recorder returns () and that no train branch reads the trial file.
+    Q2 Ship only, outside gate/. No change to gate/landing_merge.rs; Drain/Burndown/Release are not measured in this trial.
+    Q3 YES: the window counts one-PR train starts plus untrained Ship landings, so red trains count.
+    Q4 YES: record multi-PR trains as 'run: several PRs' and exclude them from the 50.
+    Q5 YES: 3c-1 (~170) first, 3c-2 (~60) after 3c-1 lands.
+    ADDED BINDING: (A) the train NEVER waits on the recorder: the reads run on a spawned thread the train does not join on its critical path (no join that can add delay to open/wait/merge); a recorder panic is caught and ignored. Same for 3c-2's 30 s check: it may add at most its timeout to Ship and never changes Ship's outcome or exit. (B) concurrent writers (auto-train, deputy, manual) must not corrupt the file: append each record as one O_APPEND write of one line; trim to the rolling cap by temp+rename only best-effort, and a lost trial line is acceptable, a torn line is not (the report skips unparsable lines). (C) skip the reads, recording not-measured, when the GitHub core rate limit is below 500 remaining (one cheap read, or reuse an existing rate-limit check if main has one).
+    Execution: drive, Claude opus lane, landing machinery so a STRICT independent review after publish; Refs STORY-HOME-919 slice 3c-1. Product briefs 3c-1; advisor signs.
+  created_at: 2026-12-12T11:33:22.657346008Z
+  modified_at: 2026-12-12T11:33:22.657346008Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
