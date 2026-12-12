@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T21:56:29.728494831Z
+modified_at: 2026-12-12T21:59:37.771724072Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -98,6 +98,12 @@ comments:
   modified_at: 2026-12-12T21:56:29.728494831Z
   session_id: 01a26c120185
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c44-cc2b-7af3-b4eb-979b82509052
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2952-s1-train-expect-head` at head `82e2b6d2c2edc734031775a8a73363ce3042b11f`.'
+  created_at: 2026-12-12T21:59:37.771719357Z
+  modified_at: 2026-12-12T21:59:37.771719357Z
+  session_id: 01a26c120185
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
