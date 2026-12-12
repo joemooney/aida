@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T02:14:02.981618134Z
+modified_at: 2026-12-12T03:47:04.525507560Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -356,6 +356,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2685c-88cd-7c70-9d30-be94169fc181
+  author: aida-session-start
+  timestamp: 2026-12-12T03:47:04.525506703Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
