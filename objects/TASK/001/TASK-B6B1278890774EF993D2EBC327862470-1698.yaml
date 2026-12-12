@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-12T00:22:52.848949577Z
+modified_at: 2026-12-12T00:25:49.958581923Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -241,6 +241,19 @@ comments:
   modified_at: 2026-12-11T23:06:24.011357304Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a267a4-4adc-73a1-8a2d-31d59cd5572a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e26e56e585a07246884cef5e41359c4d96914e48, with host-staged MERGE_HEAD 1f8941f07c6de717cf810588034e5752798f24f4 and the working-tree resolution for PR 5814.
+
+    AC1–AC4: N/A for this Refs-only conflict repair. Reviewed the PR's merge-base diff, the pending tree against HEAD and MERGE_HEAD, and the untracked-files list (empty). The pending tree against MERGE_HEAD has the same added and removed lines as the approved PR patch.
+
+    Authentication behavior: `sign_in_state` keeps V4a's typed result and output caps. It uses TASK-3972's `subscription_login == Login::File` for the unstaged probe. The actual run still requires successful staging for a marker-only login and emits notices with key names only. Checked canonical names against the forwarded aliases, empty credentials, no/file/marker-only login, and failed versus successful staging. The existing TASK-3972 regression exercises forwarding, withholding and redaction. The V4a child cleanup test remains intact. The edit only separates those two existing test bodies and clears the conflict markers. No credential permissions or refusal paths changed. Local test results belong to the resolved tree, and the new PR head still needs the requested independent review and CI.
+  created_at: 2026-12-12T00:25:49.958581923Z
+  modified_at: 2026-12-12T00:25:49.958581923Z
+  session_id: 01a267a15118
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
