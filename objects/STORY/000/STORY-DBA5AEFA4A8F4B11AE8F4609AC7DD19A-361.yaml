@@ -1,5 +1,6 @@
 id: 01a269fd-c1eb-74a2-b8ae-914f83c78d99
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-361
+agreed_id: STORY-4053
 title: 'Review PR-5864: [AI:claude] feat(lanes): a lane refused before it starts tells its dispatcher once per refusal reason (STORY-2690)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a269cc`) for branch `story-2690-refusal-notice-once`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T11:22:57.981678858Z
   session_id: 01a269ccd1d8
+  changes: []
+- id: 01a26a0e-2a7c-74d3-8bb9-beb80e842466
+  author: joe
+  timestamp: 2026-12-12T11:40:43.004552671Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3a164e2112ffb0a19aa1e8cd0c0ca31e3882a5ea
