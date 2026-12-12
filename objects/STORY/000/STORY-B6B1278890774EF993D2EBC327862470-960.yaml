@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-12T23:01:19.088056735Z
+modified_at: 2026-12-12T23:09:16.435303448Z
 req_type: Story
 tags:
 - area:review-engine
@@ -354,6 +354,13 @@ comments:
     A reference merge (commit 5b2e2738353e, `(Refs STORY-3765)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T23:01:19.088052910Z
   modified_at: 2026-12-12T23:01:19.088052910Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c84-8fd3-7130-b666-eb429f882d1d
+  author: joe
+  content: 'ADVISOR COMPLETION (advisor-127, 2026-12-12 16:10): delivered on main through Refs PRs; per-AC evidence in the product audit mail 61edde3a (group A). Any caveat noted there stays as a deferred note.'
+  created_at: 2026-12-12T23:09:16.435303448Z
+  modified_at: 2026-12-12T23:09:16.435303448Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
