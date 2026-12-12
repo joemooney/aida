@@ -94,3 +94,106 @@ fn resume_dry_run_bypasses_dispatch_authority_but_live_dispatch_stays_gated() {
     assert!(auto_complete_dispatch_authority_ok(true, true).is_ok());
     assert!(auto_complete_dispatch_authority_ok(false, true).is_ok());
 }
+
+/// Every file under `root`, so a refusal can prove it changed nothing.
+fn bug_2867_tree(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = vec![];
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        out.push(entry.path());
+        out.extend(bug_2867_tree(&entry.path()));
+    }
+    out.sort();
+    out
+}
+
+/// BUG-2867 (a): a preview flag the chosen route does not honour is refused
+/// with a line naming the flags, before any change to the project.
+// trace:BUG-2867 | ai:claude
+#[test]
+fn bug_2867_unhonoured_preview_flags_are_refused_before_any_change() {
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path().join("project");
+    std::fs::create_dir_all(project.join(".git")).unwrap();
+    let storage = crate::Storage::new(project.join(".aida-store"));
+    let prev = crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
+        project_root: project.clone(),
+        stdin_is_terminal: false,
+        stdout_is_terminal: false,
+        stderr_is_terminal: false,
+    }));
+    let before = bug_2867_tree(tmp.path());
+    for argv in [
+        "aida queue work --auto-complete --resume-dry-run",
+        "aida queue work TASK-1 --auto-complete --resume-dry-run",
+        "aida queue work next3 --auto-complete=through-merge --resume-dry-run",
+    ] {
+        let cli = crate::TEST_CLI
+            .try_parse_from(argv.split_whitespace())
+            .unwrap();
+        let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let store = storage.path().to_path_buf();
+        let err = crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store)
+            .expect_err(argv)
+            .to_string();
+        for flag in ["--resume-dry-run", "--resume-drain", "--from-pr"] {
+            assert!(err.contains(flag), "{argv}: {err}");
+        }
+        assert_eq!(
+            bug_2867_tree(tmp.path()),
+            before,
+            "{argv} changed the project"
+        );
+    }
+    crate::test_ambient::replace(prev);
+    for (argv, flag) in [
+        ("aida queue work --drain --no-launch", "--no-launch"),
+        ("aida queue work --drain --list-sessions", "--list-sessions"),
+        ("aida queue work TASK-1 --drain --no-launch", "--no-launch"),
+        ("aida queue work --auto-complete --no-launch", "--no-launch"),
+        (
+            "aida queue work --auto-complete --list-sessions",
+            "--list-sessions",
+        ),
+    ] {
+        let err = crate::TEST_CLI
+            .try_parse_from(argv.split_whitespace())
+            .expect_err(argv)
+            .to_string();
+        let first = err.lines().next().unwrap_or_default();
+        assert!(first.contains(flag), "{argv}: {err}");
+        assert!(
+            first.contains("--drain") || first.contains("--auto-complete"),
+            "{argv}: {err}"
+        );
+    }
+}
+
+/// BUG-2867 (b)+(c): over every route, the read-only exemption holds for
+/// exactly `--resume-drain` and `--from-pr` previews, and those two still
+/// pass without dispatch authority.
+// trace:BUG-2867 | ai:claude
+#[test]
+fn bug_2867_exemption_holds_for_exactly_the_two_preview_routes() {
+    for (resume_drain, from_pr) in [(false, false), (true, false), (false, true)] {
+        let live = resume_dry_run_preview_route(false, resume_drain, from_pr);
+        assert_eq!(live, Ok(false), "a live drive is never exempt");
+        let preview = resume_dry_run_preview_route(true, resume_drain, from_pr);
+        if resume_drain || from_pr {
+            assert_eq!(preview, Ok(true));
+            assert!(auto_complete_dispatch_authority_ok(preview.unwrap(), false).is_ok());
+        } else {
+            assert!(preview.is_err(), "fresh/head/batch route must refuse");
+        }
+    }
+    for argv in [
+        "aida queue work --auto-complete --resume-drain --resume-dry-run",
+        "aida queue work PR-7 --auto-complete --from-pr --resume-dry-run",
+    ] {
+        assert!(
+            crate::TEST_CLI
+                .try_parse_from(argv.split_whitespace())
+                .is_ok(),
+            "{argv}"
+        );
+    }
+}
