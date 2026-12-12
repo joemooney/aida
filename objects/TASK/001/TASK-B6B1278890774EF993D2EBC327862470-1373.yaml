@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-12T08:17:21.889646123Z
+modified_at: 2026-12-12T09:15:08.203481189Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -357,6 +357,19 @@ comments:
   modified_at: 2026-12-11T23:56:47.418159545Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26988-e22b-7752-976e-80df2a3e9726
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fddf31316f8 (PR 5853, base integration). F3 only, per the 2026-12-10 ruling.
+    Acceptance evidence: behavioral tests task3883_* cover (a) capped pickup at the current head is exhausted and not in backoff, (b) two retries back off and are not exhausted, (c) a later same-head attempt or a conclusive recorded verdict wins, (d) an older head never counts. Both must-fail mutations turn the expected test red; outputs are in the PR body.
+    Probes: (1) the cap moves to one constant and one helper, used in all three former literal sites; waits_on_pickup mirrors pickup_retry's preconditions and branch lowercasing. (3) With N attempts, the last one at the head decides, matching the existing per-attempt overwrite. (4) An alive recorded identity would show the PR as an operation in flight before any ruling; that is existing precedence, and the tests use a dead identity.
+    Fixes during review: the test fixture's live identity and missing owners masked the classify outcome; corrected.
+    Residual: facts.verdict is filled after the snapshot in pr_state.rs, so verdict precedence relies on classify's existing retry_exhausted && verdict.is_none() gate.
+  created_at: 2026-12-12T09:15:08.203481189Z
+  modified_at: 2026-12-12T09:15:08.203481189Z
+  session_id: 01a26953bf19
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
