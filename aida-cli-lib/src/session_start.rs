@@ -2662,6 +2662,11 @@ pub(crate) fn session_start_with_receipt(
                 // eval. trace:BUG-1624 | ai:claude
                 println!("export AIDA_SESSION_ID='{}'", sh_single_quote(&existing.id));
             }
+            // trace:TASK-3870 | ai:claude
+            crate::queue_cmd::fold::refuse_unconsumed(&format!(
+                "; session {} already holds the scope and is re-entered",
+                &existing.id[..existing.id.len().min(8)]
+            ))?;
             return Ok(SessionStartReceipt::existing(Some(existing.id.clone())));
         }
     }
@@ -2794,6 +2799,20 @@ pub(crate) fn session_start_with_receipt(
     // save below, atomic-enough with the lease creation.
     // trace:BUG-379 | ai:claude
     let preflight_store = Storage::new(project_root.join(".aida-store")).load().ok();
+    // A pending fold list binds to this scope's key, or refuses before setup.
+    // trace:TASK-3870 | ai:claude
+    let folded = crate::queue_cmd::fold::take_for(preflight_store.as_ref(), owns)?;
+    // Refuse early, before any tree or branch exists; `fold::publish` runs
+    // the deciding check under the admission lock.
+    let fold_check = crate::queue_cmd::fold::Check::new(
+        &project_root,
+        (owns, &folded),
+        adopted_orphan.as_ref().map(|o| o.id.as_str()),
+        || preflight_store.as_ref().map(std::borrow::Cow::Borrowed),
+    )?;
+    if let Some(check) = &fold_check {
+        check.run()?;
+    }
     // TASK-1468: a session never claims (and later bumps) a guessed spec — an
     // `owns` id naming more than one requirement refuses the start.
     // trace:TASK-1468 | ai:claude
@@ -3808,6 +3827,7 @@ pub(crate) fn session_start_with_receipt(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded, // trace:TASK-3870 | ai:claude
     };
     let lease_file = lease_path(&project_root, &id);
     // STORY-1429: atomic, so a reader never sees a half-written lease.
@@ -3821,15 +3841,29 @@ pub(crate) fn session_start_with_receipt(
     // trace:STORY-2254 | ai:claude
     {
         let body = toml::to_string_pretty(&lease)?;
+        // trace:TASK-3870 | ai:claude
+        #[cfg(test)]
+        crate::queue_cmd::fold::before_lock();
         crate::agent_launch::codex_bg_receipt::with_scope_entry(
             &project_root,
             inherited_role
                 .as_deref()
                 .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(owns)),
             owns,
-            || aida_core::write_atomic(&lease_file, &body).map_err(Into::into),
+            // A pending fold's grant is rechecked under its record lock at
+            // the rename of the staged lease. trace:TASK-3870 | ai:claude
+            || {
+                crate::queue_cmd::fold::publish(
+                    fold_check.as_ref(),
+                    &project_root,
+                    &lease_file,
+                    &body,
+                )
+            },
         )?;
     }
+    // trace:TASK-3870 | ai:claude
+    crate::queue_cmd::fold::consumed(fold_check.is_some());
     // The lease now stands; the claim protects it from here on.
     // trace:BUG-2697 | ai:claude
     unleased_claim.claim = None;
