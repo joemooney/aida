@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-12T22:36:17.977139833Z
+modified_at: 2026-12-12T22:39:19.928533256Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:88d53b03
@@ -415,6 +415,12 @@ comments:
   created_at: 2026-12-12T22:36:17.977135817Z
   modified_at: 2026-12-12T22:36:17.977135817Z
   session_id: 01a26c649fdb
+- id: 01a26c69-2578-74c0-adc3-d0fe4796b699
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4023-ac1-seat-probe-retry` at head `383822e29e126b4429791e56a2633fe7840486bc`.'
+  created_at: 2026-12-12T22:39:19.928529717Z
+  modified_at: 2026-12-12T22:39:19.928529717Z
+  session_id: 01a26c2ad633
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
