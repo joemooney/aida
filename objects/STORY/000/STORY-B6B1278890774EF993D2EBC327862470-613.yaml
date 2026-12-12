@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-613
 agreed_id: STORY-2690
 title: 'Spec status invariants and typed lane exits: a spec with an open PR is never unpickable for rework, and every lane exit has a typed result'
 description: 'Problem: on 2026-11-08 STORY-2571 stayed needs-attention so rework lanes died with not-pickable needs-triage, and PR-3640 received no fix across three attempts. The advisor inbox collected many exited-without-changes notices needing manual reading. BUG-2502 fixes one instance. Requirement: enforce that rework routing leaves the spec pickable, or refuses loudly at routing time; each lane exit records a closed-set result such as pushed, no-change-with-reason, refused-before-start or punted. Acceptance: a refused-before-start lane is never reported as a launched rework; repeated identical refusals surface once.'
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T11:57:38.345395033Z
+modified_at: 2026-12-12T11:57:59.032916296Z
 req_type: Story
 tags:
 - area:orchestration
@@ -864,6 +864,15 @@ history:
   timestamp: 2026-12-12T11:23:02.755291109Z
   session_id: 01a269ccd1d8
   changes: []
+- id: 01a26a1d-fabf-71f0-ad39-dc30d22c4589
+  author: joe
+  timestamp: 2026-12-12T11:57:59.359148539Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a7a14984cec5533987dfeccb70d1f91aaebbf22a
@@ -873,3 +882,6 @@ filed_at:
   aida_build_sha: 8a4a909a967
   vendor: claude
   session: 20abb7c3-8f9b-4a5e-b326-404921f3b450
+implementation_info:
+  implemented: false
+  reopened_at_sha: ad9105e1b217883c2063a475b4a7f67c316e0856
