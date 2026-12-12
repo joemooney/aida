@@ -764,7 +764,7 @@ impl RunnerCall<'_> {
 
     /// [`Self::program`] that also refuses a program inside `extra`.
     // trace:STORY-3966 | ai:claude
-    fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
+    pub(crate) fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
         match (self.var(RUNNER_CMD), self.agent) {
             (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd), extra),
             (None, Some(agent)) => {
