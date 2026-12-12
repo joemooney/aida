@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-12T09:41:56.138766330Z
+modified_at: 2026-12-12T10:17:24.365383007Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -151,6 +151,19 @@ comments:
   modified_at: 2026-12-12T09:24:18.257145196Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269c1-e48d-7272-83f2-3348a6bf4dbb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 59cca0667e9 (one commit, Refs BUG-2402).
+    Diagnosis: ~/.aida/usage.jsonl show rows since 12-10: 30 of 608 over 2000 ms; the context phase (show_cached_context) is the largest phase in most of them (p99 3936 ms, max 5165 ms). It read every cache summary (~10.4k rows with descriptions, ordered), whether or not the spec was an epic or batch-tagged. Linkage is already time-budgeted (~3 s cap); notice was the largest phase only in older rows.
+    Fix: aida-cli-lib/src/git_backend_cmd.rs show_cached_context. Epic rollup reads req_type=Epic rows, each batch check reads only rows with that tag (SQL LIKE, ASCII case-insensitive, a superset of the exact Rust check, which is unchanged), plain spec reads nothing. Error path keeps (None, None).
+    Evidence: tests bug_2402_plain_spec_context_reads_no_summaries and bug_2402_epic_and_batch_context_reads_are_narrowed (recording fake, no timing). Paired old/new runs, 7 each on 3 shapes: context p50 54-56 ms -> 1/14/14 ms; total p50 85/88/80 -> 29/44/38 ms.
+    Probes: LIKE '_'/'%' in a batch name over-matches only (the Rust check filters it out); a tag with JSON control-char escapes could under-match (not seen in batch tags). Residual: if YAML says Epic but a stale cache row still has the old type, the rollup falls back to req.effective_status(). show --card spends ~1.4 s in the unmeasured residual phase; separate path, not addressed here. Stale-cache calls use the same pinned-snapshot read (BUG-2466), and there is still no refresh wait.
+  created_at: 2026-12-12T10:17:24.365383007Z
+  modified_at: 2026-12-12T10:17:24.365383007Z
+  session_id: 01a269a0c580
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
