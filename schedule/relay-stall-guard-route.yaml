@@ -5,3 +5,9 @@ last_by:
   session: 01a267ac-546c-7430-8f26-e85380aff33f
   vendor: claude
 result: done
+due_since: 2026-12-12T03:39:19.911993477Z
+due_reason: on CronJobFailed:relay-stall-guard
+due_failure:
+  trip_id: relay-stall-guard@2026-12-12T03:28:50.185788009Z
+  job: relay-stall-guard
+  error: 'exit 1: '
