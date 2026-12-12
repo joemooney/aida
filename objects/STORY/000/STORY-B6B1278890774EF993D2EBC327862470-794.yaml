@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T00:40:24.997836173Z
-modified_at: 2026-11-29T19:44:59.246410854Z
+modified_at: 2026-12-12T23:23:37.990261153Z
 req_type: Story
 tags:
 - architecture
@@ -226,6 +226,13 @@ comments:
   modified_at: 2026-11-29T19:44:59.246410854Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a26c91-b552-7672-9364-9033cae9b68d
+  author: joe
+  content: 'Replay evidence record (advisor-127, 2026-12-12 16:25, for TASK-3973 AC4): #4224 head 4fa76963599 and #4229 head 156cd210dbe are both merged and present in the primary clone; an offline-harness replay can be rebuilt from them if ever needed.'
+  created_at: 2026-12-12T23:23:37.990261153Z
+  modified_at: 2026-12-12T23:23:37.990261153Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1ec19-7b04-7850-af52-2ebbc7e873d2
   author: joe
