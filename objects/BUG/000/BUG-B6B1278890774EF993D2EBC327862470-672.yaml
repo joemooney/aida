@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T08:06:23.137654065Z
+modified_at: 2026-12-12T08:06:46.647325669Z
 req_type: Bug
 tags:
 - track:integration
@@ -56,6 +56,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2945-forecast-grant` at head `3bedb2099c52d0b78ea5805ae1b3c3b8e708d7b4`.'
   created_at: 2026-12-12T08:06:23.137649633Z
   modified_at: 2026-12-12T08:06:23.137649633Z
+  session_id: 01a2692076a6
+- id: 01a2694a-4c77-7731-8957-9c80241f122f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2945-forecast-grant` at head `unavailable`.'
+  created_at: 2026-12-12T08:06:46.647321599Z
+  modified_at: 2026-12-12T08:06:46.647321599Z
   session_id: 01a2692076a6
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
