@@ -5400,6 +5400,40 @@ thread_local! {
     static CHALLENGER_ALLOWANCES: std::cell::RefCell<Vec<std::time::Duration>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// True when `raw` holds one JSON object matching the challenger `{"verdicts":[...]}`
+/// envelope (even if a verdict label is unknown or has the wrong JSON type), proving the
+/// runner started and spoke the verdict contract rather than failing to run.
+// trace:BUG-2951 | ai:antigravity
+fn challenger_output_has_verdict_envelope(raw: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct ProbeVerdict {
+        #[allow(dead_code)]
+        index: serde_json::Value,
+        #[allow(dead_code)]
+        verdict: serde_json::Value,
+    }
+    #[derive(serde::Deserialize)]
+    struct ProbeEnvelope {
+        #[allow(dead_code)]
+        verdicts: Vec<ProbeVerdict>,
+    }
+    let parse_at = |at: usize| {
+        let mut stream =
+            serde_json::Deserializer::from_str(&raw[at..]).into_iter::<ProbeEnvelope>();
+        stream
+            .next()
+            .and_then(Result::ok)
+            .map(|_| at + stream.byte_offset())
+    };
+    let starts = |from: usize| raw[from..].match_indices('{').map(move |(i, _)| from + i);
+    for at in starts(0) {
+        if let Some(end) = parse_at(at) {
+            return !starts(end).any(|next| parse_at(next).is_some());
+        }
+    }
+    false
+}
+
 fn challenger_now() -> Instant {
     #[cfg(test)]
     if let Some(now) = CHALLENGER_CLOCK.get() {
@@ -5980,27 +6014,36 @@ fn review_batches_from(
                                     .run_with_program_until(&prompt, cutoff)
                                 })?;
                                 response_bytes.fetch_add(out.len(), Relaxed);
-                                Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
+                                // trace:BUG-2951 | ai:antigravity
+                                let spoke_envelope = challenger_output_has_verdict_envelope(&out);
+                                Ok((
+                                    challenger::apply_verdicts(rows.to_vec(), &out),
+                                    prog,
+                                    spoke_envelope,
+                                ))
                             });
-                        let res = match res {
+                        let (res, spoke_envelope) = match res {
                             // trace:BUG-2904 | ai:claude
                             // Every chunk, a split half too, gets one repair before it is
                             // split again; an unusable verdict still leaves it unchallenged.
-                            Ok((Err(_), _)) if !repair => {
+                            Ok((Err(_), _, _)) if !repair => {
                                 pending.push((rows, true));
                                 continue;
                             }
-                            Ok((Err(_), _)) if rows.len() > 2 => {
+                            Ok((Err(_), _, _)) if rows.len() > 2 => {
                                 let (left, right) = rows.split_at(rows.len() / 2);
                                 pending.extend([(right, false), (left, false)]);
                                 continue;
                             }
-                            Ok((verdicts, prog)) => verdicts
-                                .context("runner output rejected")
-                                .map(|v| (v, prog)),
-                            Err(err) => Err(err),
+                            Ok((verdicts, prog, spoke_envelope)) => (
+                                verdicts
+                                    .context("runner output rejected")
+                                    .map(|v| (v, prog)),
+                                spoke_envelope,
+                            ),
+                            Err(err) => (Err(err), false),
                         };
-                        results.push((rows.to_vec(), res.map_err(fail)));
+                        results.push((rows.to_vec(), res.map_err(fail), spoke_envelope));
                     }
                     results
                 };
@@ -6029,13 +6072,17 @@ fn review_batches_from(
                                     vec![(
                                         Vec::new(),
                                         Err(anyhow::anyhow!("challenge batch thread panicked")),
+                                        false,
                                     )]
                                 })
                             })
                             .collect()
                     });
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    for (orig_rows, res) in chall_results {
+                    for (orig_rows, res, spoke_envelope) in chall_results {
+                        if spoke_envelope {
+                            challenger_verified = true;
+                        }
                         match res {
                             Ok(((kept, dropped), prog)) => {
                                 challenger_verified = true;
@@ -10703,7 +10750,9 @@ printf ']}}'
 "#,
             root = root.display(),
         );
-        crate::test_exec::write_executable(&challenger, &script);
+        if behavior != "__MISSING_RUNNER__" {
+            crate::test_exec::write_executable(&challenger, &script);
+        }
         let fe = [("AIDA_REVIEW_RUNNER_CMD".into(), finder.into_os_string())];
         let ce = [("AIDA_REVIEW_RUNNER_CMD".into(), challenger.into_os_string())];
         let call = |pass, parent_env, ms| RunnerCall {
@@ -10742,7 +10791,7 @@ printf ']}}'
         )
         .unwrap();
         assert_eq!(INLINE_CHALLENGES.get(), 1, "only the probe runs inline");
-        let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+        let calls = std::fs::read_to_string(root.join("calls")).unwrap_or_default();
         if calls == "0:8:0\n0:8:1\n" {
             let original = std::fs::read_to_string(root.join("prompt-0-8-0")).unwrap();
             let retry = std::fs::read_to_string(root.join("prompt-0-8-1")).unwrap();
@@ -10959,6 +11008,67 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
                 "4:4:1", "4:2:0", "4:2:1", "6:2:0", "6:2:1"
             ]
         );
+    }
+
+    // trace:BUG-2951 | ai:antigravity
+    #[test]
+    fn bug2951_ac1_probe_unusable_verdict_label_still_dispatches_later_waves() {
+        let (out, calls) = bug2904_fixture(
+            24,
+            r#"[ "$first" -ge 8 ] || { printf '{"verdicts":[{"index":0,"verdict":"undetermined"}]}\n'; exit 0; }"#,
+        );
+        let cause = out.3.cause.clone().unwrap_or_default();
+        assert!(
+            cause.contains("not reproduced|refuted") && cause.contains("undetermined"),
+            "unexpected cause: {cause}"
+        );
+        bug2904_assert_rows(out, 24, 0..8);
+        assert!(
+            calls.iter().any(|c| c == "8:8:0"),
+            "later wave missing: {calls:?}"
+        );
+        assert!(
+            calls.iter().any(|c| c == "16:8:0"),
+            "later wave missing: {calls:?}"
+        );
+
+        let (typed, typed_calls) = bug2904_fixture(
+            24,
+            r#"[ "$first" -ge 8 ] || { printf '{"verdicts":[{"index":0,"verdict":123}]}\n'; exit 0; }"#,
+        );
+        let typed_cause = typed.3.cause.clone().unwrap_or_default();
+        assert!(
+            typed_cause.contains("runner output rejected"),
+            "unexpected cause: {typed_cause}"
+        );
+        bug2904_assert_rows(typed, 24, 0..8);
+        assert!(typed_calls.iter().any(|c| c == "8:8:0"));
+    }
+
+    // trace:BUG-2951 | ai:antigravity
+    #[test]
+    fn bug2951_ac2_probe_spawn_auth_or_timeout_still_stops_later_waves() {
+        // Timeout in probe wave still stops later waves.
+        let (timeout_out, timeout_calls) =
+            bug2904_fixture_in(24, r#"[ "$first" -ge 8 ] || sleep 15"#, 300);
+        bug2904_assert_rows(timeout_out, 24, 0..24);
+        assert_eq!(timeout_calls, ["0:8:0"]);
+
+        // Non-zero auth/sign-in failure in probe wave still stops later waves.
+        let (auth_out, auth_calls) = bug2904_fixture(
+            24,
+            r#"[ "$first" -ge 8 ] || { echo 'Please log in' >&2; exit 1; }"#,
+        );
+        bug2904_assert_rows(auth_out, 24, 0..24);
+        assert!(
+            !auth_calls.is_empty() && auth_calls.iter().all(|c| c == "0:8:0"),
+            "later waves should not run: {auth_calls:?}"
+        );
+
+        // Spawn failure (missing runner executable) in probe wave still stops later waves.
+        let (spawn_out, spawn_calls) = bug2904_fixture(24, "__MISSING_RUNNER__");
+        assert!(spawn_calls.is_empty());
+        bug2904_assert_rows(spawn_out, 24, 0..24);
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
