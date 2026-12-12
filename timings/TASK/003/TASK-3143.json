@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3143",
+  "publishes": [
+    {
+      "at": "2026-12-12T08:48:49.694657952Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-12T04:13:44.139017326Z",
+      "spec": "TASK-3143",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5840,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "541c2b7e9ef71f0b4ed59636b02c34597a5759f3"
+      }
+    },
+    {
+      "ts": "2026-12-12T04:13:48.202767254Z",
+      "spec": "TASK-3143",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES at 541c2b7e9ef7 (round 1; head 2 commits behind main fca8ef8fd78c; no finding depends on the newer base). Production code reviewed by reading: it matches signed sketch A and the four advisor conditions. Order: grant id, then the record and key binding, then the per-keyring cache check, then the full grant_check_at verdict (same id), then possession_token, then remaining seconds rounded down with <=0 refused (0 is never passed), then extend. The cache and audit are written only after extend returns true. The hook runs after the notice, inside catch_unwind, prints nothing and cannot fail the call. The renew note names the old deadline. No authority is widened: the key timeout is capped at the verdict's expires_at, and every use still checks the record. Acceptance walk (brief tests a-f): a [behavioral-test] UNVERIFIED and broken (finding 1); b verified by reading (revoked, parent-revoked, expired, other-digest, not-held; each seat thread is spawned from the test thread); c (same deadline: no second line; later deadline: second line) UNVERIFIED, same fixture defect; d (failed attempt stores nothing) verified by reading, but it lives in the same test as c and that test panics first; e verified by reading (renew_elsewhere runs from the test thread before A and B exist); f verified by reading. MUST-FAIL mutations: not demonstrated. The implementer reports every keyring test SKIPPED in the lane, and the fast CI tier skips the test shards. CI pending at review time: fast compile and fast gates are pending; the shards are skipped. Non-blocking notes: (i) size is about 97 code and 219 test lines against the cap of 60 plus 100. (ii) A seat whose verdict is not Valid, or that holds no key (no cache written), re-runs the full grant_check_at on every tool call; this is probably cheap but unmeasured against the 1.8 s hook budget. Resume condition: fix the renew_elsewhere fixture, then run the task_3143 tests on a host with kernel keyrings using --nocapture with no SKIP lines, and paste the output plus the four MUST-FAIL results into the PR body.",
+        "recovery_hint": "address the review findings, move TASK-3143 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T07:12:35.678463580Z",
+      "spec": "TASK-3143",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5840,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1a6fb296a01551977a7041127ce91c774896a7cc"
+      }
+    },
+    {
+      "ts": "2026-12-12T08:46:36.550338643Z",
+      "spec": "TASK-3143",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5840
+      }
+    },
+    {
+      "ts": "2026-12-12T08:48:49.352627488Z",
+      "spec": "TASK-3143",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "77983a408c27cc93a9f38867706a00ece76b82ac",
+        "pr": 5840,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
