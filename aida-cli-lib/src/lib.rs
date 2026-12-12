@@ -311,6 +311,8 @@ mod pr_emergency_land;
 mod pr_head_guard;
 pub(crate) mod pr_list;
 mod pr_state;
+// trace:STORY-3512 | ai:claude
+mod pr_train_request;
 mod protocol_cmd;
 mod ps_integrate;
 mod ps_remote;
