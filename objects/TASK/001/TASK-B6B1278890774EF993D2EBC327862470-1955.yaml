@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T11:01:05.982359206Z
+modified_at: 2026-12-12T23:01:40.296258434Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -475,6 +475,13 @@ comments:
     A reference merge (commit 3a164e2112ff, `(Refs TASK-4015)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T11:01:05.982354451Z
   modified_at: 2026-12-12T11:01:05.982354451Z
+- id: 01a26c7d-9a0c-7960-883b-ace39758bf45
+  author: joe
+  content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 16:02): drain mode kept, main slot, Claude lane, LIGHT, cap 100 code/120 tests. One shared person-address normaliser (length bounds consistent with lane_result/mailbox_resolver) used by every listed reader: mailbox_logical.rs, status_awaiting.rs (awaiting and whoami count person:<user>), mailbox_cmd.rs (stranded/unknown), shift.rs (unread escalation), and mailbox archive --read-only --older-than. One must-fail per reader. If over the cap, ship the normaliser plus the first three readers with ''(Refs TASK-4015)'' and leave shift.rs and archive for a slice 2. No behaviour change beyond address normalisation.'
+  created_at: 2026-12-12T23:01:40.296258434Z
+  modified_at: 2026-12-12T23:01:40.296258434Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
