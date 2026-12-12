@@ -1,0 +1,31 @@
+id: 01a26c86-e579-7480-a60f-0d01135420fc
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-681
+agreed_id: BUG-2954
+title: A spec shows as shipped when a promotion commit body only mentions its ID
+description: |
+  `aida show` reports `linkage: shipped=true shipped_pr=N` for a spec when a commit on main only MENTIONS the spec ID, most often in an integration promotion's squash body ("the rest is SPEC-X", "SPEC-X stays open", a list of what remains). A reader takes that as proof that the spec's work landed.
+
+  Observed 2026-12-12 in a product audit of the 129 Approved specs: 67 showed shipped=true. Five of them had NOTHING of their own on main (STORY-2805, BUG-2669, TASK-3224, TASK-3326, TASK-4369). Their linkage came from promotion bodies or another spec's slice naming them as remaining work. Two seats proposed already-delivered or not-delivered specs as next work on the strength of this field.
+
+  Acceptance:
+  1. A commit counts toward a spec's shipped linkage only when the spec ID is in the commit's subject trailer (the parenthesized ID group at the end of the subject) or in a structured trailer line, not when it appears anywhere in the body text.
+  2. Promotion commits count only for the IDs in their own subject trailer.
+  3. A test: a promotion commit whose body says "SPEC-A stays open" does not make SPEC-A shipped; a commit with "(Refs SPEC-A)" in its subject does.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T23:11:49.625983685Z
+modified_at: 2026-12-12T23:11:49.625983685Z
+req_type: Bug
+tags:
+- track:integration
+filed_at:
+  code_sha: 6e012041561c8397513d7a954a781e296ad6431f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6126a270031
+  vendor: claude
+  session: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
