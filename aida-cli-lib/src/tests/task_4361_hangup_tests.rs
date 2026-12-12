@@ -105,7 +105,7 @@ fn fixture(mode: &str) -> ! {
         role_instance: RoleInstanceKind::Driver,
         seat: None,
         current_spec: Some("STORY-433".into()),
-        name: "codex-hangup".into(),
+        name: "hangup-relay".into(),
         lease_id: None,
         native_session_id: None,
         resumed_from: None,
@@ -320,8 +320,7 @@ fn task_4361_hangup() {
     assert_eq!(status.code(), Some(1), "{status:?} {subject}");
     assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
     until("the child's end", || gone(child));
-    // 9. --rotate installs no guard yet (its relay grant wait never reads one):
-    // a SIGHUP ends the launcher at once, as before this change.
+    // 9. --rotate installs no guard yet: a SIGHUP ends it at once, as before.
     let mut run = Run::start("rotate", None);
     let (status, subject) = run.end();
     assert_eq!(status.signal(), Some(libc::SIGHUP), "{status:?} {subject}");
