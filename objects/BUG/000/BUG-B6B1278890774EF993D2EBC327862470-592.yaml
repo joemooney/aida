@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-11T23:01:37.404284982Z
+modified_at: 2026-12-12T00:08:11.927954346Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -80,6 +80,20 @@ comments:
   modified_at: 2026-12-11T19:04:15.389865139Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26794-2598-7ac3-b8c2-29b16a218cb4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 101d2ad463b7073fa486b33f7473d5f8ce779f17 (slice 1, Refs).
+    Acceptance: the brief's tests a-f plus a failed-read unit test pass (6/6). The three MUST-FAIL mutations go red as required: without the check a, e and f fail; refusing every deletion fails b; skipping the HEAD read fails c (all six fail). Restored exactly.
+    Probes: the reads use -z and '--' with fixed names, so quoting and pathspec magic do not apply. A tracked symbolic link counts as one path (test e). Several missing directories are listed in one message. A failed read refuses. HEAD is unborn only when the read fails, and that refuses too. The merge-repair path refuses before the compile step and keeps the merge pending (test f). No existing test was changed.
+    Fixes made during self-review: two compile errors in how the argument list was built (type inference, then a temporary's lifetime).
+    Residual risk: replacing .claude/ with a symbolic link named .claude is staged as one path and is not refused. That follows the signed rule ('the index has none') and is noted in the PR.
+    Gates: check-ci-fast rc=0 (48 gates); aida-ci-guards 56 ok; story_1888/1728 80 ok; fmt, ratchets --only-set and structural guards ok.
+  created_at: 2026-12-12T00:08:11.927954346Z
+  modified_at: 2026-12-12T00:08:11.927954346Z
+  session_id: 01a26756a040
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
   author: joe
