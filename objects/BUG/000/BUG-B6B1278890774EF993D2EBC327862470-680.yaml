@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:15:42.250372127Z
+modified_at: 2026-12-12T22:16:49.311233787Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -44,6 +44,13 @@ comments:
   content: 'PRODUCT ROOT CAUSE 2026-12-12 15:35 (product #6), replaces the 15:10 and 15:25 notes: Joe''s fresh shell (pid 2284133) has ancestry bash -> aida-herdr server -> systemd --user. gate/review_authority.rs plain_terminal_ancestry (~722) treats any ancestor whose name starts with ''aida-'' as a runner and returns false, so terminal_operator fails (''operator consent requires a plain terminal''), BUG-2908''s may_ask question is skipped, and agy falls through to the containment refusal with no reason given. No AIDA_AGENT_*/grant/headless/deputy env is set; dev-activate env is irrelevant. Same binary as live (043a841). Two parts: (1) refusal must name the failing check (here: ''an AIDA program (aida-herdr) is in this terminal''s process ancestry'') and the remedy; (2) SECURITY CALL for Joe/advisor: whether a plain shell pane under aida-herdr counts as an operator terminal. Agents also run in herdr panes (herdr can drive panes), so relaxing it is not free.'
   created_at: 2026-12-12T22:15:42.250372127Z
   modified_at: 2026-12-12T22:15:42.250372127Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c54-8a68-7153-86f8-f58a5a43c7fe
+  author: joe
+  content: 'PRODUCT 15:40: part 1 brief a5afd01a932b queued (main, Claude, LIGHT, Refs) on advisor-127 ruling 15:16 P1-P3 + P4 no allowance. Part 2 (herdr pane as operator terminal) open: Joe''s call, advisor leans NO.'
+  created_at: 2026-12-12T22:16:49.311233787Z
+  modified_at: 2026-12-12T22:16:49.311233787Z
   session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
 history:
