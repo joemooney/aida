@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T08:12:58.753337251Z
+modified_at: 2026-12-12T08:13:33.034353878Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:694e294c
@@ -90,6 +90,13 @@ comments:
   created_at: 2026-12-12T08:12:58.753333841Z
   modified_at: 2026-12-12T08:12:58.753333841Z
   session_id: 01a2694e0cb1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26950-80ad-78c1-9807-01842744e860
+  author: joe
+  content: 'ADVISOR 2026-12-12 01:15 MST: #5846 APPROVED at 3bedb2099c52 (round 1), completing accepted. Reviewer note (non-blocking, kept as a note): a viewer seat sees ''claim unknown'' where the runner would say ''will run''. An exact match needs the grant checked as the runner''s principal, which is gate/ work the brief excluded on purpose. ''Claim unknown'' is the honest forecast.'
+  created_at: 2026-12-12T08:13:33.034353878Z
+  modified_at: 2026-12-12T08:13:33.034353878Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
