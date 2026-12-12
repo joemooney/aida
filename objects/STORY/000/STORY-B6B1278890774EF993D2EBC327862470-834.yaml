@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-11-27T17:11:07.966195867Z
+modified_at: 2026-12-12T11:15:55.305994167Z
 req_type: Story
 tags:
 - dev
@@ -164,6 +164,13 @@ comments:
     A reference merge (commit 5904b403eef3, `(Refs STORY-3148)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-27T17:11:07.966192399Z
   modified_at: 2026-11-27T17:11:07.966192399Z
+- id: 01a269f7-7865-7bc0-af86-df1ce569bfa0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 04:17 MST: S2 = AC4 (plus AC7''s tests for it) is approved for dell1 slot 4. Drive, Refs, cap 100 code / 150 tests. The TTL is a CONSTANT (24h) named in the notice, with no knob. Binding: (1) ''the provisional head has landed'' is decided by git ancestry of the recorded head SHA in origin/main (or by its merged PR), never by title or string matching; (2) while the marker is live and unlanded, the skip notice names the marker, the PR and the TTL remaining; (3) an expired TTL reverts through the existing promote path and records why; (4) no change to rollback (AC5) or the operator gate (AC2); (5) AC3 (rebinding long-running services) stays out of this slice. Review: a fresh Claude reviewer.'
+  created_at: 2026-12-12T11:15:55.305994167Z
+  modified_at: 2026-12-12T11:15:55.305994167Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
