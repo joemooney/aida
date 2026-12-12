@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-11-29T12:08:31.743490144Z
+modified_at: 2026-12-12T10:24:31.419991244Z
 req_type: Story
 tags:
 - area:orchestration
@@ -436,6 +436,13 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:08:31.743490144Z
   modified_at: 2026-11-29T12:08:31.743490144Z
+- id: 01a269c8-698a-7122-8d0f-cc86c9d1bf27
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 03:25 MST: NOT complete. Product''s gap check on main 3a164e2112f shows a RefusedBeforeStart lane mails nothing, and alert_no_work (lane_result.rs:133) sends for every NoChangeWithReason with no dedupe. Remaining slice, approved for a brief: one notice per (spec, normalised refusal reason) through the existing alert_no_work path. Dedupe state lives in the existing receipt, with no new store object, knob or env var. Test-first, cap 80 code / 120 tests, drive.'
+  created_at: 2026-12-12T10:24:31.419991244Z
+  modified_at: 2026-12-12T10:24:31.419991244Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1c5dd-0795-7ee0-b474-74b907f4c43a
   author: joe
