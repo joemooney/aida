@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-12T23:50:10.884354544Z
+modified_at: 2026-12-12T23:50:34.535609769Z
 req_type: Story
 comments:
 - id: 01a26ca5-2e57-7b72-9eaf-7c0a4f759df7
@@ -67,6 +67,20 @@ comments:
   created_at: 2026-12-12T23:50:10.884354544Z
   modified_at: 2026-12-12T23:50:10.884354544Z
   session_id: 01a26ca5-f5f0-7931-a406-b90ec3662125
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26caa-5fee-71f0-a8f5-0acddd276991
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (advisor, 2026-12-12 16:53): sketch APPROVED with these rulings; implement S1 then S2, Claude lane, STRICT fresh Claude review per D5.
+    Q1 = A. The interactive-operator predicate lives ONCE in gate/ (extract terminal_operator's first ensure! into a shared fn; terminal_operator and the config path both call it). A duplicated authority check drifts; the gate/ cost is only that S2 ships through Joe's deputy, which D5 already foresaw.
+    Q2 = accept both keys. antigravity="none" (the AC's spelling) and agy="none" both grant; if BOTH keys are present the config is a parse error and the launch refuses (fail closed), even if the values agree. Must-fail: both-set case.
+    Q3 = refuse. A shell holding a role grant (grant selector / GRANT_FILE_ENV) never gets the config consent, herdr or not.
+    Q4 = drop the initial-pid-namespace requirement on the config path only (it is what refuses herdr panes, the point of the story). What stays: TASK-1781 refusal first, require_direct_human (real TTY), no grant, AIDA_HEADLESS empty, no deputy JOB_ENV, aida_contained_env false. terminal_operator keeps its pidns check unchanged for --uncontained. Reviewer focus: confirm a contained lane cannot reach step 5 (no TTY, AIDA_CONTAINED, or TASK-1781).
+    Q5 = require origin/<default-branch>. No fallback to refs/heads/<branch> on this path: no origin ref -> None -> today's behaviour. Must-fail: setting only on local refs/heads/main.
+    Brief CI-guard lines: config-trust.toml site count, monitor_contract minor bump, gate/ ships via deputy (S2).
+  created_at: 2026-12-12T23:50:34.535609769Z
+  modified_at: 2026-12-12T23:50:34.535609769Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
