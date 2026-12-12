@@ -159,6 +159,14 @@ Heartbeat age is informational and does not determine process liveness.
 `aida ps` scans the last MiB of the worktree's current and rotated logs.
 <!-- trace:STORY-2748 | ai:codex -->
 
+Sessions on other hosts come from the shared claims in the local store copy and
+are as fresh as its last sync. A claim is written when the session starts and is
+not refreshed, so after 30 minutes its row reads `no sign of life for <age>` and
+the age only says how long ago the session started there. Such a claim still
+holds its spec, which is not listed as orphaned. A long age on a spec without
+news is the sign of an abandoned claim; look further with `aida session leases`.
+<!-- trace:BUG-2937 | ai:claude -->
+
 Until then those commands keep the record. Review-watch never signals a PID or
 process group recorded in another namespace. The TUI shows `?` for an unknown
 spec liveness reading. <!-- trace:BUG-2425 | ai:codex -->
