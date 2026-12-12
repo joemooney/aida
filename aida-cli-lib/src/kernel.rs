@@ -498,11 +498,24 @@ pub(crate) fn resolve_gh_binary() -> Option<std::path::PathBuf> {
 /// authority probes cannot be redirected by test environment variables.
 // trace:TASK-1795 trace:TASK-1803 | ai:antigravity
 pub(crate) fn resolve_gh_binary_for_probe() -> Option<std::path::PathBuf> {
+    resolve_forge_binary("gh", gh_probe_test_env(), "AIDA_DEBUG_GH")
+}
+
+fn gh_probe_test_env() -> &'static str {
     #[cfg(test)]
     let test_env = "AIDA_TEST_GH_BINARY";
     #[cfg(not(test))]
     let test_env = "";
-    resolve_forge_binary("gh", test_env, "AIDA_DEBUG_GH")
+    test_env
+}
+
+/// Same resolution and test-variable rule as `resolve_gh_binary_for_probe`,
+/// with every candidate `--version` probe bounded by one absolute deadline.
+// trace:TASK-3874 | ai:claude
+pub(crate) fn resolve_gh_binary_for_probe_before(
+    deadline: std::time::Instant,
+) -> Option<std::path::PathBuf> {
+    resolve_forge_binary_before("gh", gh_probe_test_env(), "AIDA_DEBUG_GH", Some(deadline))
 }
 
 /// BUG-1288: run `cmd` but never block past `timeout` waiting on it — a
