@@ -352,6 +352,12 @@ comments:
   modified_at: 2026-12-12T11:53:50.095457496Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a1a-656f-7961-b643-6fc2f92d508d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2862-list-launch-ready` at head `c2f60c5c7d0342aa9ffe50350efb37267981feb9`.'
+  created_at: 2026-12-12T11:54:04.527699810Z
+  modified_at: 2026-12-12T11:54:04.527699810Z
+  session_id: 01a269d1929e
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
