@@ -661,7 +661,7 @@ fn task_3870_ownership_ends_with_the_lane() {
     assert_eq!(lease.folded, orphan.folded);
     // That exemption holds even while the orphan still reads as retained.
     let (leases, wanted) = ([orphan.clone()], ("lead", &orphan.folded[..]));
-    let owner = |own| fold::owner_of(&leases, wanted, str::to_string, own, |_| true);
+    let owner = |own| fold::owner_of(&leases, wanted, str::to_string, own, |_, _| true);
     assert!(owner(None).is_some() && owner(Some(&orphan.id)).is_none());
 }
 
@@ -752,14 +752,14 @@ fn task_3870_ownership_is_switched_by_the_project_config() {
         lanes(&p.fx.main, value);
         queue_work(&p, "--fold TASK-938702").unwrap();
         let means = match on {
-            true => "reserved in this clone only",
+            true => {
+                "reserved in this clone for up to 30 minutes until the agent starts, \
+                 then while it runs"
+            }
             false => fold::RESERVES_NOTHING,
         };
         let said = format!("folded TASK-938702 into this lane's lease: {means}");
         assert_eq!(fold::SAID.take(), said, "{value}");
-        // The launch stamps its agent; a lane without one holds nothing.
-        let (id, pid) = (lead_lease(&p.fx.main).unwrap().id, std::process::id());
-        crate::session::stamp_lease_active_pid_at(&p.fx.main, &id, pid).unwrap();
         let other = begin("TASK-938702", true);
         assert_eq!(other.is_err(), on, "{value}: {other:?}");
         let why = format!("TASK-938702 is folded into {LEAD}'s lane");
@@ -999,4 +999,235 @@ fn task_3870_ownership_in_a_linked_worktree() {
         assert!(err.contains("folded into TASK-938703's lane"), "{err}");
     }
     assert_eq!(crate::list_leases(main).len(), 4);
+}
+
+/// Changes the one lease on `scope`, started `secs` ago, in its file.
+fn edit(main: &Path, scope: &str, secs: i64, change: impl FnOnce(&mut crate::SessionLease)) {
+    let mut leases = crate::list_leases(main).into_iter();
+    let mut lease = leases.find(|l| l.scope == scope).expect(scope);
+    lease.started_at = chrono::Utc::now() - chrono::Duration::seconds(secs);
+    change(&mut lease);
+    write_lease(main, &lease);
+}
+
+fn review(main: &Path, spec: &str) -> anyhow::Result<()> {
+    let mode = crate::ReviewLeaseConflictMode::AutoReleaseStale;
+    crate::acquire_review_lease_with_mode(main, spec, "b", mode).map(std::mem::forget)
+}
+
+/// A folded and has no agent yet: each route to a folded spec is refused, until
+/// the 30 minutes are over.
+#[test]
+fn task_3870_ownership_holds_until_the_agent_starts() {
+    for (secs, held) in [(10, true), (1801, false)] {
+        let p = project();
+        let main = &p.fx.main;
+        let _ambient = advisor(main);
+        let _on = Owned::on(main);
+        queue_work(&p, "--fold TASK-77,TASK-938703,TASK-938704,TASK-938705").unwrap();
+        edit(main, LEAD, secs, |_| {});
+        let mcp = crate::mcp::claim_task(main, "TASK-938704").unwrap();
+        for (route, out) in [
+            begin("TASK-77", false),
+            crate::claim::handle_claim("TASK-938703", None).map_err(|e| format!("{e:#}")),
+            mcp.starts_with("claimed: ").then_some(()).ok_or(mcp),
+            review(main, "TASK-938705").map_err(|e| format!("{e:#}")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(out.is_err(), held, "{secs} {route}: {out:?}");
+            let why = format!("folded into {LEAD}'s lane");
+            assert!(out.err().is_none_or(|e| e.contains(&why)), "{route}");
+        }
+    }
+}
+
+/// The other side: `--fold B` meets B's lease. Only a pickup that waits for its
+/// agent holds B; a dead claim, review or agent and a wrong clock do not.
+#[test]
+fn task_3870_ownership_meets_a_lane_that_waits_for_its_agent() {
+    const B: &str = "TASK-938703";
+    for (row, secs, held) in [
+        ("pickup", 10, true),
+        ("pickup", 1801, false),
+        ("claim", 10, false),
+        ("review", 10, false),
+        ("dead agent", 10, false),
+        ("future", -86400, false),
+        ("interrupted", 10, false),
+        ("retained ending", 10, false),
+    ] {
+        let p = project();
+        let main = &p.fx.main;
+        let _ambient = advisor(main);
+        let _on = Owned::on(main);
+        match row {
+            "claim" => crate::claim::handle_claim(B, None).unwrap(),
+            "review" => review(main, B).unwrap(),
+            _ => begin(B, false).unwrap(),
+        }
+        edit(main, B, secs, |lease| match row {
+            // As an older binary writes a review: no `active_pid`, no holder.
+            "claim" | "review" => {
+                (lease.active_pid, lease.holder_record) = (None, None);
+                lease.creator_pid = Some(dead_pid());
+            }
+            "dead agent" => lease.active_pid = Some(dead_pid()),
+            "interrupted" => lease.interrupted_at = Some(chrono::Utc::now()),
+            "retained ending" => lease.ending_retained_at = Some(chrono::Utc::now()),
+            _ => {}
+        });
+        let out = queue_work(&p, "--fold TASK-938703").map_err(|e| format!("{e:#}"));
+        assert_eq!(out.is_err(), held, "{row} {secs}: {out:?}");
+        let why = "--fold: TASK-938703 is already held by session";
+        assert!(out.err().is_none_or(|e| e.contains(why)), "{row}");
+    }
+}
+
+const ENDED: &str = "the reservation of TASK-77, TASK-938702 ended before this lane's agent \
+                     started; work on TASK-938700 only, or pick up again with --fold";
+
+/// A lane that folded two specs `secs` ago and has no agent.
+fn waiting(p: &Project, secs: i64) -> crate::SessionLease {
+    queue_work(p, "--fold TASK-77,TASK-938702").unwrap();
+    edit(&p.fx.main, LEAD, secs, |l| {
+        l.child_grant_id = Some("g".into())
+    });
+    fold::SAID.take();
+    lead_lease(&p.fx.main).unwrap()
+}
+
+/// The agent recorded on a lease: `pid`, with no holder record.
+fn stamped(lease: &mut crate::SessionLease, pid: Option<u32>) {
+    let start = pid.and_then(crate::process_probe::process_start_identity);
+    (lease.active_pid, lease.active_pid_start_time) = (pid, start);
+    lease.holder_record = None;
+}
+
+/// The lease on `scope` is kept by a live session that nothing stamped.
+fn unstamped(main: &Path, scope: &str, key: &str, secs: i64, pid: Option<u32>, entered: bool) {
+    edit(main, scope, secs, |l| {
+        stamped(l, pid);
+        l.manual_enter_at = entered.then(chrono::Utc::now);
+    });
+    let lease = crate::list_leases(main)
+        .into_iter()
+        .find(|l| l.scope == scope);
+    let spec = crate::gate::canon::SpecKey(key.parse().unwrap());
+    let key = crate::ownership::WorkKey::Spec { spec };
+    crate::ownership::reader::seed_lease_heartbeat(main, &lease.unwrap(), key, true);
+}
+
+/// A live session nothing stamped keeps a lane's own spec, never its fold list.
+#[test]
+fn task_3870_a_fold_list_holds_only_for_the_stamped_agent() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let _on = Owned::on(main);
+    begin("TASK-938707", false).unwrap();
+    unstamped(main, "TASK-938707", &p.keys[6], 1801, None, false);
+    let err = refused(&p, "--fold TASK-938707");
+    let why = "--fold: TASK-938707 is already held by session";
+    assert!(err.contains(why), "{err}");
+    queue_work(&p, "--fold TASK-938703,TASK-938705,TASK-938709").unwrap();
+    let lead = lead_key(&p);
+    for (spec, entered) in [("TASK-938703", false), ("TASK-938705", true)] {
+        unstamped(main, LEAD, &lead, 1801, None, entered);
+        begin(spec, false).unwrap();
+    }
+    // Its stamped agent died: the list ends at the next stamp too.
+    unstamped(main, LEAD, &lead, 10, Some(dead_pid()), false);
+    begin("TASK-938709", false).unwrap();
+    let id = lead_lease(main).unwrap().id;
+    crate::session::stamp_lease_active_pid_at(main, &id, std::process::id()).unwrap();
+    assert_eq!(lead_lease(main).unwrap().folded, Vec::<String>::new());
+}
+
+/// Each way an agent is stamped: the list ends when it did not hold just before.
+#[test]
+fn task_3870_a_late_agent_stamp_ends_the_fold_list() {
+    let p = project();
+    let main = &p.fx.main;
+    let _ambient = advisor(main);
+    let _on = Owned::on(main);
+    let lease = waiting(&p, 10);
+    let me = std::process::id();
+    let start = crate::process_probe::process_start_identity(me).unwrap();
+    let rows = [
+        (1750, None, true, true),
+        (1000, None, true, false),
+        (1750, None, false, false),
+        (10, Some(dead_pid()), true, true),
+        (10, Some(me), true, false),
+    ];
+    for (way, (secs, pid, on, gone)) in (0..3).flat_map(|w| rows.map(|r| (w, r))) {
+        lanes(main, &format!("fold_ownership = {on}"));
+        edit(main, LEAD, secs, |l| {
+            stamped(l, pid);
+            l.folded = lease.folded.clone();
+        });
+        let stamp = || match way {
+            0 => crate::session::stamp_lease_active_pid_at(main, &lease.id, me),
+            1 => crate::session::stamp_lease_detached_worker_at(main, &lease.id, "g", me, &start),
+            _ => {
+                crate::leases::adopt_spec_lease_for_subagent(main, &lease.worktree_path, Some(me));
+                Ok(())
+            }
+        };
+        stamp().unwrap();
+        let after = lead_lease(main).unwrap();
+        let kept = if gone { vec![] } else { lease.folded.clone() };
+        let row = format!("{way} {secs} {pid:?} {on}");
+        assert_eq!((after.active_pid, after.folded), (Some(me), kept), "{row}");
+        assert_eq!(fold::SAID.take(), if gone { ENDED } else { "" }, "{row}");
+        stamp().unwrap();
+        assert_eq!(fold::SAID.take(), "", "{row}");
+    }
+}
+
+/// A worktree entry waits at most 2 s for the lease lock, and never writes back
+/// a lease it read before a stamp made while it waited.
+#[test]
+fn task_3870_a_worktree_entry_cannot_undo_a_stamp() {
+    for row in ["stamp", "busy"] {
+        let p = project();
+        let main = p.fx.main.clone();
+        let _ambient = advisor(&main);
+        let _on = Owned::on(&main);
+        let lease = waiting(&p, 10);
+        // Held by another thread until the entry is back, at most a minute; or
+        // half a second, while it stamps the lease without its list.
+        let ((held, locked), (done, wait)) =
+            (std::sync::mpsc::channel(), std::sync::mpsc::channel());
+        let (busy, root) = (row == "busy", main.clone());
+        let hold = move || {
+            held.send(()).unwrap();
+            if !busy {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let mut stamp = lead_lease(&root).unwrap();
+                (stamp.active_pid, stamp.folded) = (Some(std::process::id()), vec![]);
+                write_lease(&root, &stamp);
+                return Ok(true);
+            }
+            Ok(wait
+                .recv_timeout(std::time::Duration::from_secs(60))
+                .is_ok())
+        };
+        let main_ = main.clone();
+        let holder =
+            std::thread::spawn(move || crate::session::with_lease_write_lock(&main_, hold));
+        locked.recv().unwrap();
+        crate::worktree_gc::handle_worktree_enter(LEAD, None, None).unwrap();
+        done.send(()).ok();
+        assert!(holder.join().unwrap().unwrap(), "the entry waited");
+        if busy {
+            assert_eq!(lead_lease(&main).unwrap(), lease);
+            continue;
+        }
+        let after = lead_lease(&main).unwrap();
+        assert!(after.manual_enter_at.is_some() && after.folded.is_empty());
+        assert_eq!(after.active_pid, Some(std::process::id()));
+    }
 }
