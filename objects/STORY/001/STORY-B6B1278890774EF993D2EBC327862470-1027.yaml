@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-11T16:56:26.104933583Z
+modified_at: 2026-12-12T00:02:54.563220667Z
 req_type: Story
 tags:
 - area:review-engine
@@ -26,6 +26,9 @@ tags:
 - deferred-comment:finding-hash:33298157
 - deferred-comment:finding-hash:49b2c9ee
 - deferred-comment:finding-hash:8a4ecc17
+- deferred-comment:finding-hash:8ebb9e0a
+- deferred-comment:finding-hash:f4313913
+- deferred-comment:finding-hash:f4e04661
 comments:
 - id: 01a262b0-1c92-7d82-a947-9e914109f9da
   author: joe
@@ -110,6 +113,42 @@ comments:
     A reference merge (commit 00e7a6943602, `(Refs STORY-3936)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T16:56:26.104928399Z
   modified_at: 2026-12-11T16:56:26.104928399Z
+- id: 01a2678f-4cd8-71b0-b835-f9c2408b2770
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4313913
+
+    from-review:STORY-3936
+    Reviewed sha: b4ce338b54f3d686e1794f57535f2733bc40f1df
+
+    aida-cli-lib/src/review_path_check.rs extract_line_candidates: the Dockerfile COPY/ADD destination is dropped only for the plain shell form. In the JSON-array form (COPY ["scripts/a.sh", "./scripts/dest.sh"]) the `[` guard skips the removal. In a backslash-continued COPY the `\` token is removed as the destination. In both cases the container destination is reported absent from the repo. That is a false absence in a narrow edge of the deferred finding 49b2c9ee fix. Handle the exec form and continuation lines, or skip them.
+  created_at: 2026-12-12T00:02:54.296214865Z
+  modified_at: 2026-12-12T00:02:54.296214865Z
+  session_id: 01a2678cfe29
+- id: 01a2678f-4d5d-7412-9f6b-62d3d8656aec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4e04661
+
+    from-review:STORY-3936
+    Reviewed sha: b4ce338b54f3d686e1794f57535f2733bc40f1df
+
+    aida-cli-lib/src/review_path_check.rs build_repo_path_index: dropping --name-only makes the ls-tree output about 2.2x larger (this repo: 169 KB to 373 KB for 3844 entries) against the unchanged 2 MiB MAX_TREE_BYTES cap. Repositories above roughly 20k tracked files now truncate and silently get no path-check section, which is fail-safe under AC2. Consider raising the cap in proportion, or reading modes with a separate bounded call.
+  created_at: 2026-12-12T00:02:54.429906989Z
+  modified_at: 2026-12-12T00:02:54.429906989Z
+  session_id: 01a2678cfe29
+- id: 01a2678f-4de3-7381-94eb-cb27ac633f49
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ebb9e0a
+
+    from-review:STORY-3936
+    Reviewed sha: b4ce338b54f3d686e1794f57535f2733bc40f1df
+
+    aida-cli-lib/src/review_prepare.rs story3936_repo_path_check_wiring_honors_trusted_base_and_default_on: the 'ignored' case uses an uncommitted worktree file. It does not cover a review-rules.toml committed on the reviewed head with repo_path_check = false while the trusted base leaves the key unset, which deferred finding 33298157 asked for. The trusted-base loader is shared and was not changed by this PR, so this is a test gap, not a regression. Add a head-committed case.
+  created_at: 2026-12-12T00:02:54.563216896Z
+  modified_at: 2026-12-12T00:02:54.563216896Z
+  session_id: 01a2678cfe29
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
   author: joe
