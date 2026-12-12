@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-12T06:17:39.322026095Z
+modified_at: 2026-12-12T11:02:47.737427738Z
 req_type: Task
 relationships:
 - rel_type:
@@ -860,6 +860,26 @@ history:
   timestamp: 2026-12-12T06:17:30.110711114Z
   session_id: 01a268ba35f8
   changes: []
+- id: 01a269eb-729b-7541-aacd-6e98a34a12e2
+  author: aida-auto-bump
+  timestamp: 2026-12-12T11:02:47.707803170Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269eb-72b9-7430-a68b-0331ac6763c9
+  timestamp: 2026-12-12T11:02:47.737423916Z
+  agent: aida
+  commit_sha: 27b594bbe82b68d85ffe4f331645ce3d41be115d
+  summary: 'PR 5843 at f85a0e354334 completes TASK-4017 (slice A of the STORY-3321 re-slice that advisor-125 signed on 2026-12-10). The signed sketch and brief replace the spec''s older AC text: no new ledger field, no cursor change, no sent marker; the mail is a copy of a due seat job. AC1 verified: tick_core (maintenance_schedule.rs ~1516-1528) mails only after write_batch_cas_opts returns Ok and the tick is not a hook tick. mail_due_failures reads the ledgers again from disk with load_all, so it is driven from the persisted due_since/due_failure and never from events.jsonl. It loops over every enabled Seat job and every distinct seat. Tests: due_mail_goes_to_every_seat_once_per_episode (two seats, one mail each); due_mail_failures_are_retried_and_isolated (the retry runs with an empty event list); due_mail_waits_for_a_written_ledger_and_a_full_tick (refused or failed write sends nothing; a hook tick sends nothing). AC2 verified: the stable ID is a SHA-256 of job, due_since and seat. try_exists checks both the local mailbox and the canonical store copy, as the advisor''s condition requires (test f, with a MUST-FAIL in the PR body). A try_exists error counts as a failed send. Mail runs after the cursor is saved, so one job''s failure cannot hold back another job''s cursor (test c asserts that B''s last_seen_event_ts advanced). Tests AC: the two-seat case, retry without events, idempotent second tick, and cursor isolation are covered. Title AC: the title completes only TASK-4017 and does not complete STORY-3321, as the brief requires. Spec status is done and no claimed criterion is left unmet, so no status finding is needed. Adversarial pass: the 0/1/N seat lists are handled (deduplicated with a BTreeSet). Seat ''*'' maps to Broadcast. sanitize_id is the identity on the [a-z0-9-] ID. The body holds only the ledger''s already-public error and prompt. No gate, grant or mail-transport code was touched. Informational, not a defect: the diff is 322 lines against the brief''s 180-line cap and the 300-line small-PR rule; 207 of those are tests, and the brief says not to punt for size. CI: fast compile and fast gates are green at the head; the full shard tier was skipped at fast tier. No findings.'
+  punted:
+  - 'punted: Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full pinned landing diff for original head dc2b21ea2201be40fa387d09a1e52d5647a9d1db against main 4b3dcc1de525f612a5df238096f2dfae0f02c4ca. The head is one release commit behind; none of the findings depends on code changed by that commit. GitHub FAST source and compile checks passed at the exact head. The implementer reported a passing maintenance run with the same Rust changes. No local tests were run. TASK-4017.AC1: unverified TASK-4017.AC2: unverified TASK-4017.Tests: unverified TASK-4017.acb2fbff: verified by the GitHub PR title''s sole completion trailer (TASK-4017), the body reference Refs STORY-3321, and the authoritative TASK-4017 brief specifying that placement. The supplied untraced list was checked against the diff. The added TASK-4017-traced regression (cargo test -p aida-cli-lib task_4017_route_mail_retries_once_and_isolates_cursors) stages two overlapping routes, blocks local mailbox writes, rotates the event log, seeds a mailbox file to model a crash before marking sent, and checks an unrelated cursor. It checks the raw inbox for three lowercase roles and exercises one non-Git store. The findings identify the uncovered production inbox, durability and isolation cases. STORY-3321 is referenced by this slice. Report retention and unconsumed-route escalation remain outside its completion scope.'
+  - 'punted: TASK-4017 AC1 FAIL. Pending deliveries can vanish when the event archive rotates again, and one unavailable recipient starves later recipients in the same route. AC2 PARTIAL. No-clobber publication, archive preservation and inter-route cursor isolation are covered for the tested address, but equivalent seat addresses can produce duplicate alarms. The single-seat fixture does not cover the two-seat or persisted post-rotation retry criteria. PR metadata correctly references STORY-3321 without claiming its completion. Reviewed landed tree fa539b6f7d516f7b16708eb4c72e7a82f0f5efeb on pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. None of the findings depend on the two intervening base commits. FAST checks passed for the original PR head and merge-hold clearance is pending. No local tests were run under reviewer policy.'
+  - 'punted: Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full landing diff at tree 8147a87aa753eddc409d829463374bfc17bf12ca against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and verified it matches the reconstructed Git diff. The attested head is 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da. AC1 FAIL. The code stages the exact timestamp and bounded body before sending and attempts all recipients, but the single staged trip and the existing store writers leave undelivered trips vulnerable to rotation. AC2 FAIL. The stable key, no-clobber publication, and separate job cursors help, but partial sidecar publication and same-timestamp events can leave mail undelivered after the cursor passes it. Tests PARTIAL. The new regression exercises two seats, canonical spellings, concurrent mailbox creation, preservation of archived mail, isolated cursors, and a single staged trip after two rotations. It leaves the multi-trip and partial sidecar failure paths uncovered. Scope PASS for STORY-3321 reference-only metadata. Scope FAIL for the binding r4 line caps. GitHub FAST source gates, compile, and Build (ubuntu-latest) passed at the attested head. The merge-hold status was pending. No local tests or builds were run. The standalone claim attempt was refused by a read-only filesystem.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -872,4 +892,6 @@ filed_at:
   harness_version: 2.1.333 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T11:02:47.707797171Z
+  completion_sha: 27b594bbe82b68d85ffe4f331645ce3d41be115d
   reopened_at_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
