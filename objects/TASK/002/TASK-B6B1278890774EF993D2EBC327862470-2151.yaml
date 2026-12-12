@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T01:51:45.562137361Z
-modified_at: 2026-12-08T08:02:54.335252318Z
+modified_at: 2026-12-12T23:10:33.182423659Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08b094e4
@@ -165,6 +165,13 @@ comments:
   content: Reference merge `819f1cf467b0bea587ec324640adfeccafc3a3a8` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-08T08:04:43.518470224Z
   modified_at: 2026-12-08T08:04:43.518470224Z
+- id: 01a26c85-bb9e-7401-aa4a-9e3234cdf211
+  author: joe
+  content: 'ADVISOR COMPLETION (advisor-127, 2026-12-12 16:10): delivered on main through Refs PRs; per-AC evidence in the product audit mail 61edde3a (group A). Any caveat noted there stays as a deferred note.'
+  created_at: 2026-12-12T23:10:33.182423659Z
+  modified_at: 2026-12-12T23:10:33.182423659Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2535a-f2e0-7843-a821-abb66fe547ad
   author: joe
