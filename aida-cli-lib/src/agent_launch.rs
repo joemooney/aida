@@ -7485,6 +7485,15 @@ pub(crate) fn run_tracked_agent(
     )
 }
 
+/// Whether a hangup guard caught a SIGHUP; never off unix. trace:TASK-4361 | ai:claude
+fn hung_up() -> bool {
+    #[cfg(unix)]
+    let seen = crate::hangup::seen();
+    #[cfg(not(unix))]
+    let seen = false;
+    seen
+}
+
 // trace:BUG-2188 | ai:codex
 // why: preserves the existing launch flags while handing ownership over at spawn.
 #[allow(clippy::too_many_arguments)]
@@ -7501,10 +7510,11 @@ fn run_tracked_agent_after_spawn(
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
-    // Caught from before the first spawn on. trace:TASK-4361 | ai:claude
+    // Caught from before the first spawn on; not under --rotate yet. trace:TASK-4361 | ai:claude
     #[cfg(unix)]
     let hangup = native_post_exit_spec(config, plan).and_then(|_| {
-        crate::hangup::Guard::install()
+        (!rotate)
+            .then(crate::hangup::Guard::install)?
             .map_err(|e| eprintln!("{} cannot catch a hangup: {e}", "warning:".yellow().bold()))
             .ok()
     });
@@ -7561,7 +7571,7 @@ fn run_tracked_agent_after_spawn(
                 spec,
                 &plan.name,
                 // Codex may exit 0 on a hangup. trace:TASK-4361 | ai:claude
-                status.success() && !crate::hangup::seen(),
+                status.success() && !hung_up(),
             )
         };
         #[cfg(unix)]
@@ -8404,11 +8414,13 @@ pub(crate) fn run_agent_generation_with_io(
                 let child = native.as_mut().expect("native child");
                 // The child gets the hangup that ended the session.
                 // trace:TASK-4361 | ai:claude
-                let status = if native_post_exit_spec(config, plan).is_some() {
-                    let limit = std::time::Duration::from_secs(10);
-                    crate::hangup::wait(child, crate::hangup::seen, limit)?
-                } else {
-                    child.wait()?
+                let status = match native_post_exit_spec(config, plan) {
+                    #[cfg(unix)]
+                    Some(_) => {
+                        let limit = std::time::Duration::from_secs(10);
+                        crate::hangup::wait(child, crate::hangup::seen, limit)?
+                    }
+                    _ => child.wait()?,
                 };
                 if let Some(terminal) = terminal_restore {
                     terminal.after_exit(status);

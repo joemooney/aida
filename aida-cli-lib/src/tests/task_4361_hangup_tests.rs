@@ -119,9 +119,10 @@ fn fixture(mode: &str) -> ! {
         });
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
+    let rotate = mode == "rotate";
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
-            if mode == "on_spawn" {
+            if mode == "on_spawn" || rotate {
                 until("the child", || {
                     std::fs::metadata(&pid_file).is_ok_and(|m| m.len() > 0)
                 });
@@ -129,7 +130,7 @@ fn fixture(mode: &str) -> ! {
             }
         };
         run_tracked_agent_after_spawn(
-            &agent, &config, &plan, None, &prompt, None, false, false, None, false, on_spawn,
+            &agent, &config, &plan, None, &prompt, None, false, false, None, rotate, on_spawn,
         )
     })
     .unwrap();
@@ -319,6 +320,12 @@ fn task_4361_hangup() {
     assert_eq!(status.code(), Some(1), "{status:?} {subject}");
     assert!(subject.starts_with("work (Refs STORY-433)"), "{subject}");
     until("the child's end", || gone(child));
+    // 9. --rotate installs no guard yet (its relay grant wait never reads one):
+    // a SIGHUP ends the launcher at once, as before this change.
+    let mut run = Run::start("rotate", None);
+    let (status, subject) = run.end();
+    assert_eq!(status.signal(), Some(libc::SIGHUP), "{status:?} {subject}");
+    assert!(!subject.starts_with("work"), "a guard caught it: {subject}");
 }
 
 /// Kills and reaps the child on every way out of the test.
