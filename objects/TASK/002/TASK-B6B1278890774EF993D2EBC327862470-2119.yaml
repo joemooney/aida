@@ -14,12 +14,12 @@ description: |-
   - Command-registry test: `aida gc` parses and is registered as a read/plan command; existing worktree gc parse tests stay green.
 
   Size estimate: ~260 lines. Depends on: none. Vendor: codex.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T19:11:06.634388921Z
+modified_at: 2026-12-12T20:19:42.111566409Z
 req_type: Task
 tags:
 - decomposed
@@ -272,6 +272,13 @@ comments:
   modified_at: 2026-12-12T19:11:06.634388921Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26be9-4f9f-7fe1-a5a9-60118249b6bf
+  author: lane-recovery
+  content: Reference merge `defbcd9c526e0c2de8359334d751a04e18ac9053` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T20:19:42.111553004Z
+  modified_at: 2026-12-12T20:19:42.111553004Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
@@ -382,6 +389,15 @@ history:
   session_id: 01a26b6958ac
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26be9-4f9f-7fe1-a5a9-602827225cf3
+  author: lane-recovery
+  timestamp: 2026-12-12T20:19:42.111566295Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
