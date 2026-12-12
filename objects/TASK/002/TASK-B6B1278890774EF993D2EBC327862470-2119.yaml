@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T21:55:29.404581611Z
+modified_at: 2026-12-12T22:23:33.473521379Z
 req_type: Task
 tags:
 - decomposed
@@ -430,6 +430,19 @@ comments:
   modified_at: 2026-12-12T21:53:07.917444504Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c5a-b461-79c0-8bd4-094e6283672a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f81124bde0c (round 1 on PR 5893).
+    - Finding 1 (AC1 bytes for sessions): sessions section now carries reclaimable_bytes: null in JSON; text line reads 'N reapable; M releasable; unknown bytes reclaimable'. Test gc_cmd_sessions_section_counts_and_explains_and_changes_nothing asserts key presence (s.get == Some(Null)). Must-fail: the first version used is_null(), which also passed with the field removed, because a missing serde_json key reads as Null. I changed it to a presence check; with the field dropped, the test fails at gc_cmd.rs:381 (left: None, right: Some(Null)).
+    - Finding 2 (finding 3 in the review, relabel keyed on session id): SKIPPED. The PR lookup callback in scan_reapable_with receives only the PR number. Keying on session would mean changing that shared scan path, which the brief puts off-limits and which exceeds the 20-line cap. Disclosed residual risk: a second lease on the same asked PR is relabelled too.
+    - Finding 4 (unshipped_work): new test gc_cmd_sessions_lists_unshipped_work_by_spec_and_branch feeds a ReapReport with one UnshippedWorkItem through sessions() and asserts both the JSON row and the text row. It uses a synthetic report, not a git branch fixture.
+    - Residual risk: scan_reapable_preview calls collect_unshipped_work_items with no_forge=false. That can query the forge (gh pr list), though it does no git fetch. Unchanged this round.
+  created_at: 2026-12-12T22:23:33.473521379Z
+  modified_at: 2026-12-12T22:23:33.473521379Z
+  session_id: 01a26c40be10
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
