@@ -7025,6 +7025,9 @@ pub(crate) mod fake {
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
         pub(crate) spec_lookups: Arc<Mutex<std::collections::VecDeque<ChangeLookup>>>,
+        /// Scripted `change_for_branch` answers, served before `open_for_branch`.
+        // trace:BUG-2811 | ai:claude
+        pub(crate) branch_lookups: Arc<Mutex<std::collections::VecDeque<ChangeLookup>>>,
         pub(crate) merged_for_branch: ChangeLookup,
         pub(crate) author: Option<String>,
         /// What `change_metadata` reports for `is_draft` — scripts the
@@ -7089,6 +7092,7 @@ pub(crate) mod fake {
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
                 spec_lookups: Arc::default(),
+                branch_lookups: Arc::default(),
                 merged_for_branch: ChangeLookup::NoChange,
                 author: Some("codex-bot".into()),
                 is_draft: false,
@@ -7173,7 +7177,10 @@ pub(crate) mod fake {
             })
         }
         fn change_for_branch(&self, _: &str) -> Result<ChangeLookup> {
-            Ok(self.open_for_branch.clone())
+            let mut lookups = self.branch_lookups.lock().unwrap();
+            Ok(lookups
+                .pop_front()
+                .unwrap_or_else(|| self.open_for_branch.clone()))
         }
         fn change_for_spec(&self, _: &str) -> Result<ChangeLookup> {
             let mut lookups = self.spec_lookups.lock().unwrap();
