@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T10:23:43.857358464Z
+modified_at: 2026-12-12T10:25:14.240159577Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -271,6 +271,20 @@ comments:
   created_at: 2026-12-12T10:23:43.857358464Z
   modified_at: 2026-12-12T10:23:43.857358464Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a269c9-10c6-7511-8cd5-d7891be823c0
+  author: joe
+  content: |-
+    SKETCH (product, 2026-12-12; for advisor sign-off). Question first: can execution_mode do the job without a new field? Answer: yes, for AC1-AC3.
+    - AC1 (refuse before claim, name the condition and the command): already on main. queue_cmd/work.rs ~399 queued_supervised_mode refuses a fresh pickup when the effective mode is guided, operator or decide (QueueFreshPickup::NeedsGuidedOrOperatorSession). The message (~305) names the mode and the ways forward: queue work --guided, aida do, or aida derisk <ID>.
+    - AC2 (structured data set at approval, not prose): execution_mode is a typed field on the spec. Setting guided at approval records 'sketch or sign-off pending'.
+    - AC3 (after sign-off the same launch proceeds without flags): the advisor records sign-off by moving the mode to drive or drain (aida edit SPEC --mode drive). The next launch passes the same preflight with no flag.
+    - What mode cannot say: WHICH condition is pending (sketch vs triage vs decision). decide already covers a pending decision. A spec comment carries the rest, which is enough for the advisor-run flow we use. No new field, store format or migration.
+    - AC4 (aida list filters launch-ready specs): NOT on main. aida list shows a mode column but has no filter. Proposed slice (heft 1, no schema): aida list --launch-ready keeps status=approved specs whose effective mode is drain or drive (the same queued_supervised_mode rule, so the list and the preflight cannot disagree). A test proves a guided spec is excluded and becomes listed after --mode drive.
+    Proposal: rule AC1-3 met through execution_mode, brief AC4 as the completing slice (cap 60 / 80), and drop the new-field idea.
+  created_at: 2026-12-12T10:25:14.240159577Z
+  modified_at: 2026-12-12T10:25:14.240159577Z
+  session_id: 01a2695b-1716-7b33-87e3-e6deea15f0f8
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
