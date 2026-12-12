@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T12:40:07.027417653Z
+modified_at: 2026-12-12T12:45:10.862704540Z
 req_type: Story
 tags:
 - agents
@@ -718,6 +718,15 @@ comments:
   created_at: 2026-12-12T12:40:07.027413930Z
   modified_at: 2026-12-12T12:40:07.027413930Z
   session_id: 01a26a42c1d0
+- id: 01a26a49-2f4e-7730-b001-e5b044a162a3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bc671d1fe1c. Finding 1: vendor_outage::resolve treats a fallback that [agents] enabled disables as unset, so the result is Refused. Lanes are refused, review-watch skips, and one notice names the disabled fallback. Evidence: s3_a_fallback_the_operator_disabled_refuses_as_if_unset, red on de97f83af59 and in the must-fail (codex chosen), green after the fix. Probes: the fallback name is normalised by resolve_fallback_vendor; an unparseable name counts as disabled (fail-closed). A missing or malformed [agents] enabled counts as all enabled, the same as resolve_enabled_headless_vendor for the primary (residual, not new). No env override for [agents] enabled exists on main. Finding 2 deferred. The round has 2 commits: the vendor-literal ratchet forced moving the helper under vendors/ after the first push, and amend/force-push were not allowed.
+  created_at: 2026-12-12T12:45:10.862704540Z
+  modified_at: 2026-12-12T12:45:10.862704540Z
+  session_id: 01a26a1a3f0e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
