@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T03:05:12.501740171Z
+modified_at: 2026-12-12T03:32:35.301988431Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -236,6 +236,15 @@ comments:
   modified_at: 2026-12-12T03:00:45.809458739Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2684f-4566-7cc2-8501-677b76dcf8d4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b0ea7a94f4c. This was a CI-red correction, not a review round. The diff adds 2 lines to the test fixture aida-cli-lib/src/gate/tests/fixtures/story_2492_forge.py: its fake gh now answers the five-column pr-list jq (with baseRefName) that pr_lookup.rs:153 sends. Probes: (1) the fixture string is byte-identical to the production raw string, so the two agree; (3) a search found no other fake that matches the four-column jq; (5) no production or authority code changed. Evidence: two_node_ship_watch_rework_and_train_entry_points ok (6 passed), fmt, ci-guards 56 ok, story_1888/1728 80 ok, check-ci-fast 48 gates passed. Residual risk: none beyond CI's full tier. The PR 5827 comment has the details.
+  created_at: 2026-12-12T03:32:35.301988431Z
+  modified_at: 2026-12-12T03:32:35.301988431Z
+  session_id: 01a26835e4e2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
