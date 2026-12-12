@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-12T23:27:44.417401329Z
+modified_at: 2026-12-12T23:59:02.610488018Z
 req_type: Bug
 tags:
 - coordination
@@ -1947,6 +1947,21 @@ comments:
   modified_at: 2026-12-12T23:23:54.588556046Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26cb2-1fd2-7593-9782-c8ff978ef9fd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0dfdee62d2496f9e2bacbdb256406a02cfd9fd3f (git diff origin/main...HEAD, 119 changed lines; working tree clean apart from untracked seat files).
+
+    - (1) [evidence: behavioral-test] leases.rs released_claims_line names each accepting hub; coordination.rs carries the hub in StaleClaim::Released(hub), taken from git_ops::store_pull_remote (the first hub of a redirected store push, the same route push_exact_outcome uses). store_local::tests::bug_2902_redirected_release_names_the_accepting_hub registers the gate on a gitlab-only clone, gets gitlab, and checks the line names gitlab and does not say gone on origin. Must-fail: with the old fixed origin text that test failed at store_local.rs:796; restored.
+    - (2) [evidence: behavioral-test] unreleased_claim_error: refused -> not released; push started (PushStarted or a Failed outcome from git) -> may have been released; otherwise -> claim remains and nothing was pushed. bug_2902_unconfirmed_push_says_whether_a_push_was_started covers both branches (a real pre-push error from push_exact_outcome with an empty sha, and a Failed outcome); bug_2902_lost_push_response_leaves_store_unchanged still sees may have been released.
+    - (3) [evidence: configuration-validation] The scripts/store-writers.toml row remove_path.rs|commit_without_path|commit_without_path_with_email names the commit-tree sink inside the run closure, its private GIT_INDEX_FILE and the boundary that no ref is updated; disposition stays blocked. The scanner keys rows on the sites it finds and does not see git_with_env argv in Rust, so the row was extended rather than added. check-store-writers.py and tests/test_store_writer_inventory.py pass.
+    - Probes: the route is resolved again just before the push (config read twice; a config change between the reads is a narrow race and affects only the wording). Secondary hubs of a fan-out are not named: push_to_redirect_hubs reports only the primary result. Count, release, keep and push decisions are unchanged.
+    - Gates: bug_2902 27/27 ok; aida-ci-guards 56 ok; story_1888/1728 81 ok; fmt ok; make check-ci-fast 48 gates passed; structural guards ok.
+  created_at: 2026-12-12T23:59:02.610488018Z
+  modified_at: 2026-12-12T23:59:02.610488018Z
+  session_id: 01a26c9531f6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
