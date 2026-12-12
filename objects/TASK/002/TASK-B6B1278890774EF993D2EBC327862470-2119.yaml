@@ -340,6 +340,13 @@ comments:
   created_at: 2026-12-12T21:38:46.218163631Z
   modified_at: 2026-12-12T21:38:46.218163631Z
   session_id: 01a26bfae246
+- id: 01a26c34-0584-7d11-83b4-231d6ac92923
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 14:42) on slice b #5893 @d9bc5aca48e: tests 163/150 (13 over) ACCEPTED, since tests are not code weight. Excluding git index files from the T1/T-H tree-compare is ACCEPTED (status refreshes index stat). Read-only gh lookups in preview are ACCEPTED: binding H forbids git fetch/store mutation, not read-only forge queries, matching ''session reap --dry-run''. None blocks; a review-watch Claude reviewer is on it (focus: reap-condition drift).'
+  created_at: 2026-12-12T21:41:18.046208116Z
+  modified_at: 2026-12-12T21:41:18.046208116Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
