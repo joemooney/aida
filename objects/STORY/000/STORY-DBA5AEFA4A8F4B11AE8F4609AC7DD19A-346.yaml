@@ -1,5 +1,6 @@
 id: 01a2685a-bea7-7cb1-8e12-cbdc769bb868
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-346
+agreed_id: STORY-4036
 title: 'Review PR-5838: [AI:claude] fix(review): a reviewer launch takes the one pickup claim, so a second launcher on the same PR head stops with a line naming the holder (BUG-2913)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2680a`) for branch `bug-2913-single-review-claim`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T03:45:18.210504228Z
   session_id: 01a2680a25dd
+  changes: []
+- id: 01a26860-2143-7552-a2bb-be6120665ecf
+  author: joe
+  timestamp: 2026-12-12T03:51:00.163641757Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 881c848b79a6b2cb73e6a10df15e11b822ec6ffb
