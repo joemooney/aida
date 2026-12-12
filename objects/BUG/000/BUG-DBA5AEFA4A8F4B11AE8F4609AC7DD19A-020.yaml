@@ -28,11 +28,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T02:02:03.750347884Z
+modified_at: 2026-12-12T02:10:50.708743918Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
+- deferred-comment:finding-hash:99334ab6
 - deferred-comment:finding-hash:b4bc487f
+- deferred-comment:finding-hash:d3ce2f40
 - merge-train
 - node-label
 comments:
@@ -177,6 +179,30 @@ comments:
   modified_at: 2026-12-12T02:02:03.750347884Z
   session_id: 01a267d7428a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26804-6e49-71f1-8b9e-8b3ef771e83c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3ce2f40
+
+    from-review:BUG-2888
+    Reviewed sha: edeba5eb3019ada14d9bfa21dd4a9f2d03fb28dc
+
+    AC1/AC3 evidence covers only the current record: a_label_named_spec_reaches_the_exclusion_check_resolved checks that resolve_exclusion_specs finds the stored spec under the canonical ID. Nothing tests the history path (an exclusion only in store history) or the exclusion-ledger path for a label-named PR, which the 2026-12-07 advisor ruling asked for ("current record, history and ledger, each with a test"). The behaviour holds by construction, because the canonical ID takes the same path as the full ID, which main already tests. Add a label-form case for history and for the ledger in a follow-up.
+  created_at: 2026-12-12T02:10:50.569685774Z
+  modified_at: 2026-12-12T02:10:50.569685774Z
+  session_id: 01a268014e4c
+- id: 01a26804-6ed4-7f30-8b9d-05d233d69ce3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:99334ab6
+
+    from-review:BUG-2888
+    Reviewed sha: edeba5eb3019ada14d9bfa21dd4a9f2d03fb28dc
+
+    Residual label paths, unchanged from main (stated by the implementer and confirmed): ship_gate_known_ids (pr_service.rs:504-519) still returns labels as written to ship_gate_spec_records_for_ids (supervised-hold lookup) and to the landing_merge attempt ids. Trace-derived IDs (`trace:TASK-HOME-NNN` in touched files) reach resolve_exclusion_specs' `traced` set unmapped, so an excluded spec named only by a label trace is not resolved. Not a regression. File a follow-up to map these through expand_or_keep, which needs a gate/ change.
+  created_at: 2026-12-12T02:10:50.708740308Z
+  modified_at: 2026-12-12T02:10:50.708740308Z
+  session_id: 01a268014e4c
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
