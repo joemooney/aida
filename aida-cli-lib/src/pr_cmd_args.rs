@@ -16,6 +16,9 @@ pub enum PrCommand {
     /// Derive PR states, next actions and owners without performing actions.
     // trace:STORY-2688 | ai:codex
     State(crate::pr_state::StateArgs),
+    /// Ask the operator's command deputy to train one open PR.
+    // trace:STORY-3512 | ai:claude
+    TrainRequest(crate::pr_train_request::TrainRequestArgs),
     // trace:BUG-2535 | ai:codex
     /// Internal: bounded post-merge reap and prune phase.
     #[clap(hide = true)]
