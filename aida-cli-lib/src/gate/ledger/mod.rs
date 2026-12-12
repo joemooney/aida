@@ -603,7 +603,8 @@ pub(crate) fn open_change_bound(
 }
 
 /// The open changes that count as `ids`' spec, each with the field that made
-/// it count. A change stacked on another listed change's branch is dropped;
+/// it count. A change stacked on the branch of a rider or of another listed
+/// change that claims the spec is dropped;
 /// so is one whose title claims other specs only. Without a title claim group
 /// the branch name decides; a change with neither title nor branch counts as
 /// `unknown`. The change on `published` is never dropped. `ids: None` (the
@@ -613,6 +614,7 @@ fn counted_open_changes(
     changes: &[crate::forge::ChangeRef],
     ids: Option<&[String]>,
     published: &str,
+    riders: &[u64],
 ) -> Vec<(crate::forge::ChangeRef, &'static str)> {
     let Some(ids) = ids else {
         return changes.iter().map(|c| (c.clone(), "unknown")).collect();
@@ -639,8 +641,18 @@ fn counted_open_changes(
         }
         title.is_none().then_some("unknown")
     };
+    // A child is stacked only on a parent that is itself this spec's change:
+    // a rider, or a change whose title or branch claims the spec. A parent
+    // that merely mentions the spec (or claims nothing) does not hide it.
+    // trace:BUG-2852 | ai:claude
+    let ours = |o: &crate::forge::ChangeRef| {
+        riders.contains(&o.id) || matches!(claim(o), Some("title" | "branch"))
+    };
     let stacked = |c: &crate::forge::ChangeRef| {
-        !c.base.is_empty() && changes.iter().any(|o| o.id != c.id && o.branch == c.base)
+        !c.base.is_empty()
+            && changes
+                .iter()
+                .any(|o| o.id != c.id && o.branch == c.base && ours(o))
     };
     changes
         .iter()
@@ -675,7 +687,7 @@ pub(crate) fn open_change_bound_with_riders(
             .ok()
             .filter(|ids| !ids.is_empty());
         let found = forge.open_changes_for_spec(spec)?;
-        let changes: Vec<_> = counted_open_changes(&found, ids.as_deref(), &req.branch)
+        let changes: Vec<_> = counted_open_changes(&found, ids.as_deref(), &req.branch, riders)
             .into_iter()
             .filter(|(change, _)| change.branch == req.branch || !riders.contains(&change.id))
             .collect();

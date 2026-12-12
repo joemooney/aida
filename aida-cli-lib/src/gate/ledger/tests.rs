@@ -2573,7 +2573,24 @@ fn bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts() {
         bug_2852_change(5, "story-9", "main", Some("helper for BUG-2852 (STORY-9)")),
         bug_2852_change(6, "tidy", "main", Some("chore: tidy")),
     ];
-    assert_eq!(bug_2852_publish(&root, mentions, "train/x", &[1]), Ok(99));
+    assert_eq!(
+        bug_2852_publish(&root, mentions.clone(), "train/x", &[1]),
+        Ok(99)
+    );
+    // j. A child stacked on the mention-only #5 is not stacked on a change
+    // of this spec: it still counts.
+    let mut stacked_on_mention = mentions;
+    stacked_on_mention.push(bug_2852_change(
+        11,
+        "bug-2852-y",
+        "story-9",
+        Some("more (BUG-2852)"),
+    ));
+    let error = bug_2852_publish(&root, stacked_on_mention, "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#11 on `bug-2852-y` (matched by title)"),
+        "{error}"
+    );
     // f. No claim group: the branch name decides.
     let branch = bug_2852_change(7, "bug-2852-more", "main", Some("work on things"));
     let error = bug_2852_publish(&root, vec![rider.clone(), branch], "train/x", &[1]).unwrap_err();
