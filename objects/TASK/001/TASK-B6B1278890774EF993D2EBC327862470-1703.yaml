@@ -16,8 +16,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T00:21:44.639756436Z
+modified_at: 2026-12-12T00:28:35.845867434Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:8743c982
+- deferred-comment:finding-hash:91cb30ba
+- deferred-comment:finding-hash:f8b3b109
 relationships:
 - rel_type: Child
   target_id: 01a1ec19-04a5-7a73-b69c-876cd6cd48e4
@@ -227,6 +231,42 @@ comments:
   modified_at: 2026-12-12T00:21:44.639756436Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a267a6-d17c-7a10-a692-4db43c0610b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8b3b109
+
+    from-review:PR-5809
+    Reviewed sha: cb1efe0b81a89b8a33df9988ba3cb18600c7f6e9
+
+    Test gap in the train landing code: derived_car_tree's eligibility refusal (aida-cli-lib/src/pr_train_regen.rs:464-466, Err(None) when an excluded path is not a 100644 blob at fork, tip or head: a delete, a rename, a symlink or a mode change) is untested. So is verify_structure's matching 'train car exclusion changed' mapping (pr_train_verified.rs:540-541). Add a case where the member deletes or chmods search-data.js and confirm it is judged strictly.
+  created_at: 2026-12-12T00:28:35.580659577Z
+  modified_at: 2026-12-12T00:28:35.580659577Z
+  session_id: 01a267a3ab78
+- id: 01a267a6-d201-7280-8786-5fb05ac2a9c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8743c982
+
+    from-review:PR-5809
+    Reviewed sha: cb1efe0b81a89b8a33df9988ba3cb18600c7f6e9
+
+    Reporting drift: `aida pr train --check` (stack_eligible_with) and the --dry-run/--local-ci LocalRails simulation build with E1 enabled but never run regenerate_or_rebuild. They can report an E1 member as riding (and simulate the tip's stale search-data) when the live train's regeneration would refuse (sandbox unavailable, or another car changes build.py), rebuild strictly and eject it. The live train stays safe. Only the preview differs. Follow-up: have --check note E1 cars as 'rides if regeneration runs'.
+  created_at: 2026-12-12T00:28:35.713124190Z
+  modified_at: 2026-12-12T00:28:35.713124190Z
+  session_id: 01a267a3ab78
+- id: 01a267a6-d285-7a33-90f1-a9461ae35fe4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91cb30ba
+
+    from-review:PR-5809
+    Reviewed sha: cb1efe0b81a89b8a33df9988ba3cb18600c7f6e9
+
+    Hardening beyond main: verify_structure (pr_train_verified.rs) proves an E1 car's tree and excluded list but does not require that the train's regeneration commit covers each excluded derived path. The invariant holds by construction today: regen_commit_with refuses when the entry is not selected, and regenerate_or_rebuild rebuilds strictly on refusal. A landing-proof check would make it independent of the build path.
+  created_at: 2026-12-12T00:28:35.845863693Z
+  modified_at: 2026-12-12T00:28:35.845863693Z
+  session_id: 01a267a3ab78
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
