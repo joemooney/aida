@@ -1,0 +1,32 @@
+id: 01a26ca0-bf9c-7fb3-a42e-e47ce82dc254
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-381
+title: 'Review PR-5900: [AI:claude] fix(train): a train dry run no longer shows up as a ship attempt in the mandate log (BUG-2948)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26c75`) for branch `bug-2948-dry-run-no-ship-attempt`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5900>
+  - Branch: `bug-2948-dry-run-no-ship-attempt` → `main`
+
+  ## Covers
+
+  - BUG-2948
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5900` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T23:40:03.868297747Z
+modified_at: 2026-12-12T23:40:03.868297747Z
+req_type: Story
+filed_at:
+  code_sha: 6e012041561c8397513d7a954a781e296ad6431f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6e012041561
+  session: 01a26c756aca
