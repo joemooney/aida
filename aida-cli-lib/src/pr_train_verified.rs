@@ -914,7 +914,7 @@ fn wait_exact_tip_ci(
 pub(crate) fn verify_structure(
     repo: &Path,
     train: &Built,
-    ledger: Option<&crate::gate::train_generated::TrainEntry>,
+    ledger: crate::gate::train_generated::Tolerance,
 ) -> Result<Vec<Value>> {
     anyhow::ensure!(!train.cars.is_empty(), "empty train proof");
     let mut parent = train.base.clone();
@@ -941,14 +941,21 @@ pub(crate) fn verify_structure(
                 .map_err(|e| anyhow::anyhow!(e.reason()))?;
         // A row-merged car (E2) is proved by its patch-id without the ledger
         // and by rebuilding its row merge. trace:TASK-3966 | ai:claude
+        // A derived-exclusion car (E1) is rebuilt from the same excluded
+        // list, which must be exactly the one its member earns. trace:TASK-3973 | ai:claude
         let exclude: Vec<&str> = car.row_merged.iter().map(String::as_str).collect();
+        let row_merge = exclude == [crate::gate::train_generated::LEDGER];
         if !exclude.is_empty() {
             let paths =
                 super::regen::touched(repo, &fork, &car.member.head).map_err(anyhow::Error::msg)?;
             anyhow::ensure!(
-                exclude == [crate::gate::train_generated::LEDGER]
-                    && ledger
-                        .is_some_and(|e| crate::gate::train_generated::ledger_member(e, &paths)),
+                match row_merge {
+                    true => ledger.ledger.is_some_and(|e| {
+                        crate::gate::train_generated::ledger_member(e, &paths)
+                    }),
+                    false =>
+                        exclude == crate::gate::train_generated::derived_excluded(ledger, &paths),
+                },
                 "train car row merge is not allowed"
             );
         }
@@ -975,8 +982,11 @@ pub(crate) fn verify_structure(
                     &car.member.head,
                 ],
             )?
-        } else {
+        } else if row_merge {
             super::regen::ledger_car_tree(repo, &fork, &parent, &car.member.head)?
+        } else {
+            super::regen::derived_car_tree(repo, &fork, &parent, &car.member.head, &exclude)
+                .map_err(|e| e.unwrap_or_else(|| anyhow::anyhow!("train car exclusion changed")))?
         };
         anyhow::ensure!(
             tree.trim() == git(repo, &["rev-parse", &format!("{}^{{tree}}", car.commit)])?,

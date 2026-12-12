@@ -6,6 +6,7 @@ use std::cell::Cell;
 
 fn merged_pr_lookup() -> PrLookup {
     PrLookup::Found(OpenPrInfo {
+        base_branch: None,
         number: 2201,
         title: "shipped months ago".into(),
         url: "https://github.com/example/aida/pull/2201".into(),

@@ -668,7 +668,7 @@ fn with_regen(f: &Fixture, commit: &str, report: &[RegenEntry]) -> crate::pr_tra
 }
 
 fn verify(f: &Fixture, commit: &str, report: &[RegenEntry]) -> Result<(), String> {
-    crate::pr_train::verify_structure(&f.repo, &with_regen(f, commit, report), None)
+    crate::pr_train::verify_structure(&f.repo, &with_regen(f, commit, report), Default::default())
         .map(|_| ())
         .map_err(|e| format!("{e:#}"))
 }
@@ -681,7 +681,7 @@ fn verify(f: &Fixture, commit: &str, report: &[RegenEntry]) -> Result<(), String
 fn verify_structure_accepts_the_canonical_regen_commit_and_refuses_each_forgery() {
     let f = fixture(HONEST);
     let last = f.train.tip.clone();
-    assert!(crate::pr_train::verify_structure(&f.repo, &f.train, None).is_ok());
+    assert!(crate::pr_train::verify_structure(&f.repo, &f.train, Default::default()).is_ok());
     let report = entry_report(0, STALE, b"fresh\n");
     let message = regen_message(&report);
     let good = commit_on(&f, &last, &[(SEARCH, "fresh\n")], &message);
@@ -746,12 +746,23 @@ fn stub_launch(
     body: &str,
     after: &[u8],
 ) -> crate::pr_train::regen::Launch {
-    let report = serde_json::to_string(&entry_report(0, STALE, after)).unwrap();
+    stub_launch_in(&f.repo, name, body, STALE, after)
+}
+
+#[cfg(unix)]
+fn stub_launch_in(
+    repo: &std::path::Path,
+    name: &str,
+    body: &str,
+    before: &[u8],
+    after: &[u8],
+) -> crate::pr_train::regen::Launch {
+    let report = serde_json::to_string(&entry_report(0, before, after)).unwrap();
     let script = format!(
         "#!/bin/sh\nwhile [ $# -gt 0 ] && [ \"$1\" != --chdir ]; do shift; done\n\
          wt=\"$2\"\nout=\"$wt/{SEARCH}\"\n{body}\nprintf '%s' '{report}'\n"
     );
-    let stub = f.repo.parent().unwrap().join(name);
+    let stub = repo.parent().unwrap().join(name);
     crate::test_exec::write_executable(&stub, &script);
     crate::pr_train::regen::Launch {
         program: stub.into(),
@@ -812,3 +823,7 @@ fn the_host_refuses_sandbox_output_that_is_not_the_reported_regular_file() {
 // trace:TASK-3966 | ai:claude
 #[path = "task_3966_train_ledger_tests.rs"]
 mod task_3966;
+
+// trace:TASK-3973 | ai:claude
+#[path = "task_3973_train_derived_tests.rs"]
+mod task_3973;

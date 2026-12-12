@@ -70,6 +70,22 @@ pub(crate) struct RepairEntry {
     pub preparation_success: Option<bool>,
     pub validation: Option<Validation>,
     pub refusal_notice: Option<RefusalNotice>,
+    // The round's own record that its process finished; a later round may then
+    // take the head over. trace:BUG-2761 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended: Option<RepairEnd>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum EndResult {
+    Published,
+    Refused,
+    Skipped,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct RepairEnd {
+    pub at: String,
+    pub result: EndResult,
 }
 impl RepairEntry {
     // A recorded failure survives adoption and staging retries. Only successful
@@ -577,7 +593,20 @@ impl RepairGuard {
             .find(|e| e.key == entry.key)
             .cloned();
         if let Some(previous) = replaced.as_ref() {
-            anyhow::ensure!(previous.spawn == SpawnOutcome::ProvenDead, "repair head already reserved; unknown spawn outcomes require proof that the prior lane is dead");
+            anyhow::ensure!(previous.spawn == SpawnOutcome::ProvenDead || previous.ended.is_some(), "repair head already reserved; unknown spawn outcomes require proof that the prior lane is dead");
+            // An ended round hands over with an audited release of its merge,
+            // so a late publication of that merge is refused. trace:BUG-2761 | ai:claude
+            if let (SpawnOutcome::Unknown | SpawnOutcome::Started, Some(end)) =
+                (&previous.spawn, &previous.ended)
+            {
+                self.journal.releases.push(ReservationRelease {
+                    merge: Some(ReleasedMerge::from(previous)),
+                    id: reservation_id(previous),
+                    uid: unsafe { libc::geteuid() },
+                    at: chrono::Utc::now().to_rfc3339(),
+                    reason: format!("lane ended: {:?}", end.result).to_lowercase(),
+                });
+            }
             // Upgrade releases written before merge inputs were included in the audit.
             for release in self
                 .journal
@@ -594,6 +623,7 @@ impl RepairGuard {
             entry.validation = None;
             entry.refusal_notice = previous.refusal_notice.clone();
         }
+        entry.ended = None;
         self.journal.entries.retain(|e| e.key != entry.key);
         self.journal.entries.push(entry.clone());
         self.save()?;
@@ -689,6 +719,8 @@ impl RepairGuard {
         previous: &str,
         successor: &str,
     ) -> Result<()> {
+        // trace:BUG-2761 | ai:claude
+        self.refuse_taken_over(branch, previous)?;
         let matching: Vec<_> = self
             .journal
             .entries
@@ -712,6 +744,10 @@ impl RepairGuard {
                 && entry.spawn != SpawnOutcome::ProvenDead
             {
                 entry.lane_id = successor.to_owned();
+            }
+            // The successor's worker starts on this entry. trace:BUG-2761 | ai:claude
+            if entry.tree_path == tree && entry.branch == branch && entry.lane_id == successor {
+                entry.ended = None;
             }
         }
         self.save()
@@ -791,6 +827,63 @@ impl RepairGuard {
             "ambiguous host repair journal evidence"
         );
         Ok(entry)
+    }
+    /// Refuse when this lane's reservation was released to another round.
+    // trace:BUG-2761 | ai:claude
+    fn refuse_taken_over(&self, branch: &str, lane: &str) -> Result<()> {
+        let taken = self.journal.releases.iter().any(|r| {
+            r.merge.as_ref().is_some_and(|m| {
+                m.branch == branch
+                    && r.id == format!("pr-{}-{}-{lane}", m.pr, m.head)
+                    && self.journal.entries.iter().any(|e| {
+                        e.key.pr == m.pr && e.key.original_head == m.head && e.lane_id != lane
+                    })
+            })
+        });
+        anyhow::ensure!(
+            !taken,
+            "this lane's conflict repair was taken over by a later round; nothing was started"
+        );
+        Ok(())
+    }
+
+    /// Set (`Some`) or clear (`None`) `ended` on this lane's live entries.
+    /// A project without a journal file is left without one.
+    // trace:BUG-2761 | ai:claude
+    pub(crate) fn mark_lane(
+        main: &Path,
+        tree: &Path,
+        branch: &str,
+        lane: &str,
+        result: Option<EndResult>,
+    ) -> Result<()> {
+        match std::fs::symlink_metadata(main.join(".aida/repair-journal.json")) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+            Ok(_) => {}
+        }
+        let mut guard = Self::lock(main)?;
+        if result.is_none() {
+            guard.refuse_taken_over(branch, lane)?;
+        }
+        let ended = result.map(|result| RepairEnd {
+            at: chrono::Utc::now().to_rfc3339(),
+            result,
+        });
+        let mut changed = false;
+        for entry in guard.journal.entries.iter_mut().filter(|e| {
+            e.lane_id == lane
+                && e.tree_path == tree
+                && e.branch == branch
+                && e.spawn != SpawnOutcome::ProvenDead
+        }) {
+            changed |= entry.ended != ended;
+            entry.ended = ended.clone();
+        }
+        if changed {
+            guard.save()?;
+        }
+        Ok(())
     }
     fn save(&self) -> Result<()> {
         let bytes = serde_json::to_vec_pretty(&self.journal)?;
@@ -1025,6 +1118,7 @@ mod tests {
                 preparation_success: Some(true),
                 validation: None,
                 refusal_notice: None,
+                ended: None,
             })
             .unwrap();
         let check = |guard: &RepairGuard| {
@@ -1074,6 +1168,7 @@ mod tests {
             preparation_success: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         };
         let entries = || RepairGuard::lock(main).unwrap().journal.entries;
         let reserve = |e| RepairGuard::lock(main).unwrap().reserve(e).unwrap();
@@ -1134,6 +1229,7 @@ mod tests {
                     preparation_success: None,
                     validation: None,
                     refusal_notice: None,
+                    ended: None,
                 };
                 RepairGuard::lock(main).unwrap().reserve(entry).unwrap();
                 notify_refusal_with(
@@ -1316,6 +1412,7 @@ mod tests {
             preparation_success: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         };
         guard.reserve(entry.clone()).unwrap();
         entry
@@ -1585,6 +1682,7 @@ mod tests {
                 preparation_success: None,
                 validation: None,
                 refusal_notice: None,
+                ended: None,
             })
             .unwrap();
         key
@@ -1799,6 +1897,7 @@ mod tests {
             preparation_success: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         };
         let mut guard = RepairGuard::lock(main).unwrap();
         guard.reserve(entry.clone()).unwrap();

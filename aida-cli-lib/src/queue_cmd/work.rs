@@ -729,6 +729,12 @@ pub(crate) fn run_queue_resume_to_exit(
     // D3 (BUG-2696 reopen): a self-published round sets Done only for its own
     // push, so remember where the seat stood before the child ran.
     // trace:BUG-2696 | ai:claude
+    // A run starting again on a repair entry clears its recorded end before
+    // the worker starts; a lane whose entry was taken over is refused here.
+    // trace:BUG-2761 | ai:claude
+    if let Some(branch) = branch.as_deref() {
+        crate::repair_journal::RepairGuard::mark_lane(&main, tree, branch, publication.2, None)?;
+    }
     let launch_head = (implementing && !host_published)
         .then(|| crate::standalone_implementer::implementer_launch_head(&main, tree))
         .flatten();
