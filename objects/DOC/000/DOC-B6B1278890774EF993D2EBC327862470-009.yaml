@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T18:35:12.981355794Z
+modified_at: 2026-12-12T19:43:23.774026349Z
 req_type: Doc
 tags:
 - benchmarks
@@ -537,6 +537,26 @@ comments:
       2. **`bench/diverse-second-lens` (`a2d55dcb293`, untouched `8/12k` Pass 1 + parallel reversed-order `16/24k` specialist Pass 2 into single shared Challenger):** Dispatched to `work1` (official public `test25` Thorough `25/25`) and `work2` (Panel 1 Balanced `16/16`, Run 2).
   created_at: 2026-12-12T18:35:12.981355794Z
   modified_at: 2026-12-12T18:35:12.981355794Z
+- id: 01a26bc8-127e-7bb2-a8c8-edf07d5f5f3c
+  author: joe
+  content: |-
+    ## Update 2026-12-12 12:45 MST — `bench/codegraph-coupled-batches` (`bc0c3ef4b40`) Panel 1 Balanced Regressed (`work2` #670) & `BUG-2951` PR Opened
+
+    ### 1. `bench/codegraph-coupled-batches` (`bc0c3ef4b40`, Panel 1 Balanced `16/16`, Confined Judge, `work2` #670)
+    - **Complete `16/16`, `0` incomplete, `0` unchallenged, binary SHA-256 `e588c39a...`** (cross-revision vs `b4ce` Balanced):
+      - **High Grounded F1:** **`86.79% -> 82.35%` (`-4.44 pp` regression!)** (`23/30 -> 21/30` R, `20/20 -> 19/19` P; `20` shared, `3` baseline-only, `1` candidate-only)
+      - **High AugP:** `93.48% -> 95.74%` (`+2.26 pp`)
+      - **H+M Grounded F1:** **`70.76% -> 65.29%` (`-5.46 pp` regression!)** (`57/103 -> 51/103`)
+      - **Overall AugP:** `94.04% -> 93.71%` (`142/9 -> 149/10`, traps `8 -> 8`)
+      - **Cost:** planned batches `73 -> 72`, review wall `1573.8s -> 1849.2s (+17.50%)`, Finder+Challenger bytes `+6.62%`.
+    - **Pattern across all 3 single-pass batching/context-expansion experiments:** `cohesive` (`-2.18 pp` Panel 1), `richer-pass0` (`-4.01 pp` `test25`), and `codegraph-coupled-batches` (`-4.44 pp` Panel 1) all confirm that altering our proven `8/12k` single-pass Finder prompt/packing hurts recall on Panel 1. Waiting on `work3` Part 2+1 (`codegraph-coupled-batches` on large PRs) before final drop/prune.
+    - **Active key test now running on BOTH `work1` (`test25` Thorough) and `work2` (Panel 1 Balanced Run 2):** `bench/diverse-second-lens` (`a2d55dcb293`), which keeps the `8/12k` Pass 1 Finder 100% untouched and runs a parallel wider reversed-order `16/24k` specialist lens into the single shared Challenger.
+
+    ### 2. `main` PR Progress
+    - **Train `#5880` MERGED (`441da11e893`, 12:03 MST):** Landed our 12th PR `#5878` (`BUG-2949`) + `#5876` (`BUG-2904` s3b).
+    - **Opened `BUG-2951` PR** (136 <= 150 lines, `review_prepare.rs` + `ratchet-set.json`, both AC1 and AC2 must-fail proofs captured, 2/2 `bug2951_` + 19/19 `bug2904_` + clippy + 48/48 `make check-ci-fast` green).
+  created_at: 2026-12-12T19:43:23.774026349Z
+  modified_at: 2026-12-12T19:43:23.774026349Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
