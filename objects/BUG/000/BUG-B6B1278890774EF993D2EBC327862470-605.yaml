@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T18:58:27.429800274Z
+modified_at: 2026-12-12T22:00:23.906802598Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -455,6 +455,13 @@ comments:
   modified_at: 2026-12-07T18:58:27.429800274Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c45-8145-74e2-801d-1bbd9ab84cbb
+  author: joe
+  content: 'OPERATOR (Joe, 2026-12-12 14:59 MST, via product seat): image paste WORKS in a new codex agent (aida agent new, codex). The Claude contained-seat case is still STORY-3597; the posture-none Claude seat test is still to do.'
+  created_at: 2026-12-12T22:00:23.906802598Z
+  modified_at: 2026-12-12T22:00:23.906802598Z
+  session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
