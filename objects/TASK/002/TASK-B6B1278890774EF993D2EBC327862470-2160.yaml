@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T05:19:11.388807412Z
+modified_at: 2026-12-12T05:27:18.836716986Z
 req_type: Task
 tags:
 - machinery
@@ -91,6 +91,12 @@ comments:
   modified_at: 2026-12-12T05:19:11.388807412Z
   session_id: 01a26859a9e5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a268b8-4e34-75a2-9399-551043f14a56
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4361-hangup-commit` at head `fd99a4c356a807f210b657d4e5b07a0277619165`.'
+  created_at: 2026-12-12T05:27:18.836713403Z
+  modified_at: 2026-12-12T05:27:18.836713403Z
+  session_id: 01a26859a9e5
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
