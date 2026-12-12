@@ -1,0 +1,7 @@
+{"schema": 1, "vendors": [
+{"vendor": "claude", "name": "Claude Code", "efforts": ["low", "medium", "high", "xhigh", "max"], "sandboxed": false, "confinement_verified": true, "may_post": true, "sign_in_checked": false, "sign_in": "run `claude` and use /login", "install": "`npm install -g @anthropic-ai/claude-code`"},
+{"vendor": "codex", "name": "the Codex CLI", "efforts": ["low", "medium", "high", "xhigh"], "sandboxed": true, "confinement_verified": true, "may_post": false, "sign_in_checked": true, "sign_in": "run `codex login`", "install": "`npm install -g @openai/codex`"},
+{"vendor": "agy", "name": "the Antigravity CLI", "efforts": ["low", "medium", "high", "xhigh", "max"], "sandboxed": true, "confinement_verified": false, "may_post": false, "sign_in_checked": false, "sign_in": "run `agy` and sign in", "install": "the Antigravity installer"},
+{"vendor": "opencode", "name": "OpenCode", "efforts": ["low", "medium", "high", "xhigh"], "sandboxed": false, "confinement_verified": false, "may_post": false, "sign_in_checked": false, "sign_in": "run `opencode auth login`", "install": "`npm install -g opencode-ai`"},
+{"vendor": "pi", "name": "the Pi coding agent CLI", "efforts": ["low", "medium", "high", "xhigh"], "sandboxed": false, "confinement_verified": false, "may_post": false, "sign_in_checked": false, "sign_in": "run `pi` and sign in", "install": "`npm install -g @mariozechner/pi-coding-agent`"}],
+"limits": {"deadline_ms": 900000, "stdout_max": 4194304, "stderr_max": 1048576, "request_max": 16777216}}
