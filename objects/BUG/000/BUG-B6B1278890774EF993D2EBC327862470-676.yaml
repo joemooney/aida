@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-676
 agreed_id: BUG-2949
 title: aida review prepare creates an AIDA store in a reviewed checkout that has none
 description: 'When aida review prepare runs in a repository with no AIDA store, and the PR text names spec IDs but --specs was not passed, resolve_linked_specs (aida-cli-lib/src/review_prepare.rs, ~7635) calls storage.load(). That call creates an untracked .aida-store directory and a lock file inside the reviewed checkout, which leaves the tree dirty and can be mistaken for part of the change under review. AC1: with no --specs and no existing store path, review prepare returns an empty linked-spec list and writes nothing into the checkout (test: tempdir repo with no store, PR body naming a spec ID; after prepare, no .aida-store and no lock file exist). AC2: with explicit --specs and no store, it still refuses with the existing ''needs the AIDA store'' error. Size: at most 60 lines. Found by an Antigravity review.'
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T16:53:11.760950466Z
-modified_at: 2026-12-12T16:53:55.416712599Z
+modified_at: 2026-12-12T19:07:38.172708586Z
 req_type: Bug
 tags:
 - implementer:agy
@@ -23,6 +23,22 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26ba7-5506-7673-adee-bd870a0b6089
+  author: aida-auto-bump
+  timestamp: 2026-12-12T19:07:38.118550431Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a26ba7-553c-7701-a604-9b4028d549d5
+  timestamp: 2026-12-12T19:07:38.172703487Z
+  agent: aida
+  commit_sha: 3d1c739728792e41eec610a8fcdd4043b6308dc0
+  summary: 'BUG-2949 PASS. Diff (merge-base 1624426b, 0 commits behind) adds a storage.path().exists() guard in resolve_linked_specs (aida-cli-lib/src/review_prepare.rs:7635-7645) before storage.load(), which on a missing non-directory path creates the store file and its .yaml.lock (aida-core/src/storage.rs:508-517). AC1 [behavioral-test]: verified by bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses — tempdir repo, commit naming ''Refs TASK-42'', no --specs: returns empty list and neither .aida-store nor .aida-store.yaml.lock exists (lock name matches Storage::new''s with_extension("yaml.lock")); without the guard load() would create .aida-store, so the test kills the mutation. The test calls resolve_linked_specs rather than the whole prepare run, but that is the only store access in review prepare. AC2 [behavioral-test]: verified by the same test — explicit --specs with no store bails with ''--specs needs the AIDA store'' and still creates nothing. Net safety vs main 1624426b: with a missing store path, main loaded an empty freshly created store, so implicit resolution already returned empty and explicit --specs already refused (with ''not in the AIDA store''); the PR keeps both outcomes, drops the side effect, and gives a clearer error. Directory (git-canonical) and SQLite paths that exist are unaffected. Title and sole commit carry the completing (BUG-2949) trailer, correct since both ACs are met. Test added to scripts/ratchet-set.json. Type protocol checklist: ''BUG-2949 (bug protocol): the PR touches at least one test file'' — met (new #[cfg(test)] test in review_prepare.rs plus ratchet-set entry). No findings. CI pending at review time (fast compile and fast gates running; merge-hold-gate green).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
@@ -33,3 +49,7 @@ filed_at:
   vendor: claude
   session: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T19:07:38.118541659Z
+  completion_sha: 3d1c739728792e41eec610a8fcdd4043b6308dc0
