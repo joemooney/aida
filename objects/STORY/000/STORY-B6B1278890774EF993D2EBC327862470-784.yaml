@@ -21,6 +21,7 @@ req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
 - deferred-comment:finding-hash:3a14f9ed
+- deferred-comment:finding-hash:a2d544e9
 - deferred-comment:finding-hash:e7faa68a
 - deferred-comment:finding-hash:f48cd89a
 relationships:
@@ -309,6 +310,18 @@ comments:
   modified_at: 2026-12-12T11:43:26.835225939Z
   session_id: 01a269d1929e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a15-1d93-7642-bdc1-15fd4bde0cc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a2d544e9
+
+    from-review:STORY-2862
+    Reviewed sha: c2f60c5c7d0342aa9ffe50350efb37267981feb9
+
+    The CLI/MCP parity rule (docs/internal/agents/aida-repository-guide.md) says a new list filter must also appear in the MCP list_requirements schema and handler. --launch-ready has no MCP equivalent, so MCP clients cannot ask for only the launch-ready approved specs. This was already deferred from #5263 (finding-hash f48cd89a) and the implementer names it as a residual. Follow-up: expose the same retain_launch_ready predicate on the MCP list schema and handler.
+  created_at: 2026-12-12T11:48:18.451675586Z
+  modified_at: 2026-12-12T11:48:18.451675586Z
+  session_id: 01a26a13ad08
 - id: 01a26a19-48e9-70f2-9563-335a431c3a3f
   author: aida-publication-done
   content: Implementer push c2f60c5c7d03 declared this spec complete for its scope; Done until it lands.
