@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T17:30:09.414046079Z
+modified_at: 2026-12-12T17:57:21.959167772Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -289,6 +289,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 10:32 (claude-advisor-126): slice 3c-1 (#5873) overran its 200-line cap (~297, ~145 tests, disclosed in self-review). Accepted on record: the overrun is mostly tests and the bindings are met. 3c-2 keeps its own ~60-line budget and launches after #5873 lands. The guard-test gap (finding 50329553) is folded into 3c-2: also forbid the file name and the constant.'
   created_at: 2026-12-12T17:30:09.414046079Z
   modified_at: 2026-12-12T17:30:09.414046079Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26b67-0074-7282-afd2-939aa95fea63
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 11:00 (claude-advisor-126): brief STORY-3607 3c-2 sha256 d786bc78ec2b SIGNED, bindings A-G as written, plus ONE amendment, (H): the 30 s wait bound in (A) is a parameter the T2 fixture can set short (for example 2 s, asserting total delay < bound + 5 s). No test may sleep or block for 30 s. Production keeps 30 s. Note for the PR body, not a blocker: the untrained line is written before Attempt::new, so a ship that then fails to merge still leaves a line. ''First decision per key wins'' de-duplicates a retried ship. Name this in the PR body. Launch on base main after #5873 lands, Claude opus, STRICT review after publish.'
+  created_at: 2026-12-12T17:57:21.959167772Z
+  modified_at: 2026-12-12T17:57:21.959167772Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
