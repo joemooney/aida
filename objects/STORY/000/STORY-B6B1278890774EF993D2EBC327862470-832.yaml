@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T10:52:49.328513616Z
+modified_at: 2026-12-12T11:30:19.757355812Z
 req_type: Story
 tags:
 - agents
@@ -624,6 +624,12 @@ comments:
   modified_at: 2026-12-12T10:52:49.328513616Z
   session_id: 01a269d98181
   harness_version: codex-cli 0.167.0
+- id: 01a26a04-a7ed-7081-941d-8c579464b684
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3134-s3-fallback-vendor` at head `de97f83af590101ae3a608fa079d4bb8b3a5289d`.'
+  created_at: 2026-12-12T11:30:19.757352400Z
+  modified_at: 2026-12-12T11:30:19.757352400Z
+  session_id: 01a269d98181
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
