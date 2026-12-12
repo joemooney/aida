@@ -17,12 +17,12 @@ description: |-
      - `codegraph`: `{ active, status }` where `status` distinguishes `trusted_primary_worktree`, `trusted_user_config`, `disabled_flag`, `skipped_same_checkout`, and `not_found` (never leaking credentials or raw ambient env vars).
   2. SARIF `runs[0].properties.aidaTelemetry` mirrors the non-secret `run_provenance` summary while preserving backward compatibility with existing `agent` / `finder_agent` fields.
   3. Unit tests verify `run_provenance` across single-finder, dual-finder, adversarial, `--follow-up`, `--no-codegraph`, and same-checkout vs. linked-worktree CodeGraph runs, and confirm no secret or env-var leakage.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-12T20:50:34.152740903Z
+modified_at: 2026-12-12T22:57:42.090005084Z
 req_type: Story
 tags:
 - area:review-engine
@@ -326,6 +326,11 @@ comments:
   created_at: 2026-12-12T20:50:34.152735048Z
   modified_at: 2026-12-12T20:50:34.152735048Z
   session_id: 01a26be1beae
+- id: 01a26c79-f6c9-7612-a4ca-379e18493c23
+  author: lane-recovery
+  content: Reference merge `1624426ba4174f6751082e84dada875989b984c7` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T22:57:42.089995126Z
+  modified_at: 2026-12-12T22:57:42.089995126Z
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
@@ -395,6 +400,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26c79-f6ca-7542-9c18-70fd1f474df8
+  author: lane-recovery
+  timestamp: 2026-12-12T22:57:42.090005028Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
