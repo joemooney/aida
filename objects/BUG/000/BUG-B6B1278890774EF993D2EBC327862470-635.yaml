@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T16:00:37.367441830Z
+modified_at: 2026-12-12T16:20:24.103417506Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1196,6 +1196,15 @@ comments:
   modified_at: 2026-12-12T15:56:23.403994252Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b0e-39a7-73b0-8b5d-534e96f60019
+  author: antigravity
+  content: |-
+    Live production verification of `bug-2904-challenger-probe-repair` (`a1e81b45c6d`, +54/-12, 13/13 `bug2904_` unit tests green) on the two giant >60-file unseen PRs (work3 #614, #629):
+    - Case 1: unchallenged findings **`126 -> 0`**
+    - Case 2: unchallenged findings **`340 -> 0`**
+    - Total: **`466 -> 0` unchallenged findings (-100%)**. Confined-sandbox scoring of the rescued findings is finishing now; branch is ready to open as a `Refs BUG-2904` PR once the Advisor seat is live.
+  created_at: 2026-12-12T16:20:24.103417506Z
+  modified_at: 2026-12-12T16:20:24.103417506Z
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
