@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24a48-dde6-7450-962c-110966fe204e
+  position: -2280000
+  added_by: role:implementer
+  note: PR-5827 full CI red on own change
+  added_at: 2026-12-12T03:00:46.795650584Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a210b8-0b89-7b72-a5d9-49f67101d886
   position: -2279000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: 'PR-5831 fast compile red: BUG-1502 audit not regenerated'
   added_at: 2026-12-12T02:09:44.470860596Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24a48-dde6-7450-962c-110966fe204e
-  position: -2276000
-  added_by: role:implementer
-  note: 'PR-5827 CR @0e5132ba3f37: two blocking findings'
-  added_at: 2026-12-12T00:40:40.524919196Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2262f-4805-7222-a125-106920342d44
