@@ -863,3 +863,59 @@ fn bug_2639_rotation_fault_survives_exit_and_maintenance_until_relaunch() {
         .contains("test diagnostic"));
     successor.end(crate::relay_mail::TerminalReason::Exit);
 }
+
+// trace:BUG-2930 | ai:claude
+#[test]
+fn bug_2930_a_new_handle_settles_only_a_stopped_advisor_or_product_rotation() {
+    use crate::relay_mail::{load_run, rotation_faults, settles_earlier_run, write_run};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let bind = |handle, role| RotationRun::bind_for_role(&root, handle, role);
+    let stop = |handle, role| {
+        let mut run = bind(handle, role).unwrap();
+        run.block(&anyhow::anyhow!("{handle} diagnostic")).unwrap();
+        run.run_id.clone()
+    };
+    let faults = || rotation_faults(&root).len();
+
+    // A product run bound before the stop settles nothing; nor does an advisor.
+    let _earlier = bind("claude-product-19", Some("product")).unwrap();
+    let product = stop("claude-product-20", Some("product"));
+    assert_eq!(faults(), 1, "an earlier bind must not settle the fault");
+    let _advisor = bind("claude-advisor-01", Some("advisor")).unwrap();
+    assert_eq!(faults(), 1, "an advisor must not settle a product fault");
+    let _product = bind("claude-product-21", Some("product")).unwrap();
+    assert_eq!(faults(), 0, "the next product run settles the fault");
+    let old = load_run(&root, &product).unwrap().unwrap();
+    let ended = old.terminal.clone().unwrap();
+    assert_eq!(ended.detail.unwrap(), "claude-product-20 diagnostic");
+    assert!(ended.resolved_at.is_some());
+
+    stop("claude-implementer-01", Some("implementer"));
+    let _implementer = bind("claude-implementer-02", Some("implementer")).unwrap();
+    let _no_role = bind("solo-seat", None).unwrap();
+    assert_eq!(faults(), 1, "another implementer's fault must stay");
+
+    // Old faults of the seat that fill the record limit do not refuse its bind.
+    let mut fault = old;
+    fault.notices_settled = true;
+    fault.terminal.as_mut().unwrap().resolved_at = None;
+    for _ in 0..1024 {
+        fault.run_id = uuid::Uuid::new_v4().to_string();
+        write_run(&root, &fault).unwrap();
+    }
+    let refused = bind("claude-implementer-04", Some("implementer")).err();
+    assert!(format!("{:#}", refused.unwrap()).contains("limit reached"));
+    bind("claude-product-22", Some("product")).unwrap();
+
+    for (new, earlier, settles) in [
+        (("a", Some("implementer")), ("a", Some("product")), true),
+        (("a", Some("dialog")), ("b", Some("advisor")), true),
+        (("a", Some("reviewer")), ("b", Some("reviewer")), false),
+        (("a", None), ("b", None), false),
+        (("a", None), ("b", Some("product")), false),
+        (("a", Some("product")), ("b", None), false),
+    ] {
+        assert_eq!(settles_earlier_run(new, earlier), settles, "{new:?}");
+    }
+}

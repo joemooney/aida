@@ -6,7 +6,9 @@
 //! authored none of the change.
 
 use super::review_runner::RunnerCall;
-use super::review_tuning::{resolve_challenger, step_up_challenger_effort, TrustedBase};
+use super::review_tuning::{
+    resolve_challenger, resolve_challenger_with_profile, step_up_challenger_effort, TrustedBase,
+};
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, ReviewVendor, REVIEW_VENDORS,
 };
@@ -26,7 +28,10 @@ a setting is omitted or at its default, adds new filesystem or security operatio
 unvalidated user-supplied path parameter, makes unchanged code newly reachable/wrong, fixes a \
 bug in one copy of a helper while leaving an identical buggy helper/callee in the same package \
 unfixed, or rewrites a codec/handler that actively calls a buggy helper producing concrete data \
-corruption or security failure, treat that as change-relevant rather than dismissing it as pre-existing), \
+corruption or security failure, or modifies a script, build file, or workflow whose \
+referenced repo-relative path is confirmed absent from the reviewed commit's git tree \
+(including when a rename or refactor left the reference dangling, unless generated at \
+build time), treat that as change-relevant rather than dismissing it as pre-existing), \
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
 restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
@@ -143,6 +148,18 @@ pub(crate) fn challenger_call<'a>(
     effort_flag: Option<&str>,
     base: &TrustedBase,
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
+    challenger_call_with_profile(finder, authors, forced, effort_flag, None, base)
+}
+
+// trace:STORY-3861 | ai:antigravity
+pub(crate) fn challenger_call_with_profile<'a>(
+    finder: &RunnerCall<'a>,
+    authors: &BTreeSet<&str>,
+    forced: Option<&'static ReviewVendor>,
+    effort_flag: Option<&str>,
+    profile_effort: Option<&str>,
+    base: &TrustedBase,
+) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
             // Refused before batch 1, preserving typed resolution errors (such as
@@ -175,7 +192,13 @@ pub(crate) fn challenger_call<'a>(
         stderr_cap: finder.stderr_cap,
         tuning: Default::default(),
     };
-    call.tuning = resolve_challenger(call.vendor(), finder.parent_env, effort_flag, base)?;
+    call.tuning = resolve_challenger_with_profile(
+        call.vendor(),
+        finder.parent_env,
+        effort_flag,
+        profile_effort,
+        base,
+    )?;
     // Challenger effort fallback when no explicit flag/env/config/seat effort was set:
     // - Same-vendor opposition steps up one tier (`low` -> `medium` -> `high` -> `xhigh`).
     // - Cross-vendor opposition defaults to `high` (when supported by the challenger vendor)

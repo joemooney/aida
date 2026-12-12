@@ -15,8 +15,8 @@
 
 use super::*;
 use crate::gate::mandate::MandateRefusal;
-use crate::gate::mandate_gates::{load_human_gates_at, HumanGates, ProtectedPaths};
-use crate::gate::train_generated::{ledger_entry, TrainEntry};
+use crate::gate::mandate_gates::{load_human_gates_for_base, HumanGates, ProtectedPaths};
+use crate::gate::train_generated::{ledger_entry, Tolerance, TrainEntry};
 #[path = "train_ci_display.rs"]
 mod train_ci_display;
 use std::time::{Duration, Instant};
@@ -667,7 +667,10 @@ fn collect_before_deadline(
         if !observe_actors && !expired() {
             stack_started = true;
             let start = Instant::now();
-            stack = stack_report(main_worktree, base, &mut rows, load_human_gates_at);
+            // The branch the live train reads its gates from. trace:TASK-4030 | ai:claude
+            let on = base.to_owned();
+            let load = move |r: &Path, tip: &str| load_human_gates_for_base(r, &on, tip);
+            stack = stack_report(main_worktree, base, &mut rows, load);
             log("git stack build", start.elapsed());
         }
         Ok(rows)
@@ -749,7 +752,7 @@ fn stack_eligible(
     ledger: Option<&'static TrainEntry>,
     expired: impl FnMut() -> bool,
 ) -> Result<()> {
-    stack_eligible_with(repo, base_tip, rows, Ok(ledger), |_| {}, expired).map(|_| ())
+    stack_eligible_with(repo, base_tip, rows, Ok(ledger.into()), |_| {}, expired).map(|_| ())
 }
 
 // trace:TASK-4223 | ai:codex
@@ -757,7 +760,7 @@ fn stack_eligible_with(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
-    ledger: Result<Option<&'static TrainEntry>, &anyhow::Error>,
+    ledger: Result<Tolerance, &anyhow::Error>,
     mut completed: impl FnMut(&Row),
     mut expired: impl FnMut() -> bool,
 ) -> Result<String> {
@@ -784,7 +787,7 @@ fn stack_eligible_with(
             completed(row);
             continue;
         }
-        let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger.ok().flatten());
+        let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger.unwrap_or_default());
         let probe = ledger.err().and_then(|error| {
             // A dry probe against the always-protected floor can identify a
             // policy-dependent refusal. Its car never advances the stack.
@@ -899,7 +902,7 @@ fn stack_report_inner(
             anyhow::ensure!(!expired(), "the time budget ran out");
             let gates = load(repo, &tip);
             anyhow::ensure!(!expired(), "the time budget ran out");
-            let ledger = gates.as_ref().map(|g| ledger_entry(&g.protected));
+            let ledger = gates.as_ref().map(|g| Tolerance::of(&g.protected)); // trace:TASK-3973 | ai:claude
             let car = stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
             let car = (car != tip).then_some(car);
             Ok((Some(tip), car))
@@ -1110,6 +1113,7 @@ mod task3924_waiter_tests {
 #[cfg(test)]
 mod task3964_stacked_tests {
     use super::*;
+    use crate::gate::mandate_gates::load_human_gates_at;
 
     fn git(repo: &Path, args: &[&str]) -> String {
         let out = crate::test_git::git_command()
@@ -1496,14 +1500,40 @@ mod task3964_stacked_tests {
         check_disjoint_store_writer_rows(&["diff", "patch-id"]);
     }
 
-    fn check_disjoint_store_writer_rows(commands: &[&str]) {
-        if crate::test_env::run_path_isolated_test() {
-            return;
-        }
-        use crate::gate::train_generated::{LEDGER, TRAIN_GENERATED};
-
+    /// `--check` gives the live train's E1 answer: a docs member whose search
+    /// data conflicts only when stacked rides, and is a would-eject once the
+    /// search data is protected. trace:TASK-3973 | ai:claude
+    #[test]
+    fn task3973_check_stacks_a_member_that_leaves_its_search_data_to_regeneration() {
+        const SEARCH: &str = "docs/showcase/search-data.js";
         let tmp = repo();
         let r = tmp.path();
+        std::fs::create_dir_all(r.join("docs/showcase")).unwrap();
+        std::fs::write(r.join(SEARCH), "a\nb\n").unwrap();
+        git(r, &["add", "-A"]);
+        git(r, &["commit", "--quiet", "-m", "search"]);
+        let main = git(r, &["rev-parse", "main"]);
+        let mut rows = Vec::new();
+        for (pr, guide, search) in [(1, "a", "A\nb\n"), (2, "b", "a\nB\n")] {
+            git(r, &["checkout", "--quiet", "-b", guide, "main"]);
+            std::fs::write(r.join(format!("docs/{guide}.md")), guide).unwrap();
+            std::fs::write(r.join(SEARCH), search).unwrap();
+            git(r, &["add", "-A"]);
+            git(r, &["commit", "--quiet", "-m", guide]);
+            rows.push(eligible(pr, &git(r, &["rev-parse", "HEAD"])));
+        }
+        let floor = Tolerance::of(ProtectedPaths::floor_ref());
+        for (tolerance, rides) in [(floor, true), (floor.strict(), false)] {
+            let mut checked = rows.clone();
+            stack_eligible_with(r, &main, &mut checked, Ok(tolerance), |_| {}, || false).unwrap();
+            assert!(checked[0].eligible, "{:?}", checked[0]);
+            assert_eq!(checked[1].eligible, rides, "{:?}", checked[1]);
+        }
+    }
+
+    /// Two PRs, each adding a ledger row: #2 stacks behind #1 only by the ledger merge.
+    fn ledger_prs(r: &Path) -> (String, Vec<Row>) {
+        use crate::gate::train_generated::LEDGER;
         let ledger = |ids: &[&str]| {
             let rows: String = ids
                 .iter()
@@ -1525,6 +1555,92 @@ mod task3964_stacked_tests {
             git(r, &["commit", "-qm", id]);
             rows.push(eligible(pr, &git(r, &["rev-parse", "HEAD"])));
         }
+        (main, rows)
+    }
+
+    /// The ledger-only car's `--check` answer in a clone of an origin with default
+    /// branch `base`, each `[branch, config]` and the operator's `[gate_branches]`
+    /// `entry` (or ""). `--check` must accept the live train's cars and move no ref.
+    /// trace:TASK-4030 | ai:claude
+    fn ledger_car(base: &'static str, configs: &[[&str; 2]], entry: &str) -> (bool, Evidence) {
+        let (tmp, clone) = (repo(), tempfile::tempdir().unwrap());
+        let (r, c) = (tmp.path(), clone.path().canonicalize().unwrap());
+        let (main, mut rows) = ledger_prs(r);
+        git(r, &["branch", "-m", "main", base]);
+        for [branch, config] in configs {
+            git(r, &["checkout", "-qB", branch, &main]);
+            std::fs::create_dir_all(r.join(".aida")).unwrap();
+            std::fs::write(r.join(".aida/config.toml"), config).unwrap();
+            git(r, &["add", ".aida"]);
+            git(r, &["commit", "-qm", "gate config"]);
+        }
+        git(r, &["clone", "-q", ".", c.to_str().unwrap()]);
+        let home = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
+        let _home =
+            crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
+        if !entry.is_empty() {
+            let text = format!("[gate_branches]\n{:?} = {entry:?}\n", c.join(".git"));
+            std::fs::create_dir(home.path().join(".aida")).unwrap();
+            std::fs::write(home.path().join(".aida/config.toml"), text).unwrap();
+        }
+        let members = [0, 1].map(|i| Member {
+            pr: rows[i].pr,
+            head: rows[i].head.clone().unwrap(),
+            ..Member::default()
+        });
+        let refs = git(&c, &["for-each-ref"]);
+        let load = move |r: &Path, tip: &str| load_human_gates_for_base(r, base, tip);
+        stack_report(&c, base, &mut rows, load);
+        assert_eq!(git(&c, &["for-each-ref"]), refs, "--check moved a ref");
+        let tip = fetch_base(&c, base).unwrap();
+        let live = build_with(&c, &tip, &members, regen::ledger_gate(&c)).unwrap();
+        let live: Vec<u64> = live.cars.iter().map(|car| car.member.pr).collect();
+        let check = rows.iter().filter(|r| r.eligible).map(|r| r.pr);
+        assert_eq!(check.collect::<Vec<_>>(), live, "{rows:?}");
+        assert!(rows[0].eligible, "{rows:?}");
+        (rows[1].eligible, rows[1].evidence)
+    }
+
+    const PROTECTS: &str = "mandate.human_gates.protected_paths = ['scripts/store-writers.toml']";
+
+    /// trace:TASK-4030 trace:TASK-4030.AC2 | ai:claude
+    #[test]
+    fn task4030_master_default_without_an_entry_is_unknown() {
+        assert_eq!(ledger_car("master", &[], ""), (false, Evidence::Unknown));
+    }
+
+    /// trace:TASK-4030 trace:TASK-4030.AC2 | ai:claude
+    #[test]
+    fn task4030_named_gate_branch_decides_in_both() {
+        for (policy, main, rides) in [(PROTECTS, "", false), ("", PROTECTS, true)] {
+            let configs = [["policy", policy], ["main", main]];
+            let car = ledger_car("main", &configs, "policy");
+            assert_eq!(car, (rides, Evidence::Read));
+        }
+    }
+
+    /// trace:TASK-4030 trace:TASK-4030.AC3 | ai:claude
+    #[test]
+    fn task4030_check_accepts_the_cars_the_live_train_accepts() {
+        for (base, config, entry, car) in [
+            ("main", "", "", (true, Evidence::Read)),
+            ("master", PROTECTS, "master", (false, Evidence::Read)),
+            ("main", "not toml", "", (false, Evidence::Unknown)),
+            ("main", "", "gone", (false, Evidence::Unknown)),
+        ] {
+            assert_eq!(ledger_car(base, &[[base, config]], entry), car, "{config}");
+        }
+    }
+
+    fn check_disjoint_store_writer_rows(commands: &[&str]) {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::gate::train_generated::TRAIN_GENERATED;
+
+        let tmp = repo();
+        let r = tmp.path();
+        let (main, rows) = ledger_prs(r);
         let mut strict = rows.clone();
         stack_eligible(r, &main, &mut strict, None, || false).unwrap();
         assert!(!strict[1].eligible);
@@ -1553,13 +1669,13 @@ mod task3964_stacked_tests {
                 ..Member::default()
             })
             .collect();
-        let plan = build_with(r, &main, &members, Some(entry)).unwrap();
+        let plan = build_with(r, &main, &members, Some(entry).into()).unwrap();
         assert_eq!(plan.cars.len(), 2);
         let tip = plan.tip.clone();
         let mut rails = LocalRails {
             repo: r.to_owned(),
             main: main.clone(),
-            ledger: Some(entry),
+            ledger: Some(entry).into(),
             initial_plan: Some(plan),
             history: Vec::new(),
             check: Box::new(|checkout| {
@@ -1605,7 +1721,9 @@ mod task3964_stacked_tests {
             && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
         let report = || {
             let mut checked = rows.clone();
-            stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
+            // trace:TASK-4030 | ai:claude
+            let load = |r: &Path, tip: &str| load_human_gates_for_base(r, "main", tip);
+            stack_report(clone.path(), "main", &mut checked, load);
             assert!(checked[0].eligible, "{checked:?}");
             checked
         };

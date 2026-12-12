@@ -35,6 +35,28 @@ impl std::fmt::Display for DeadlineExceeded {
 
 impl std::error::Error for DeadlineExceeded {}
 
+/// The caller's flag ended the run, or kept it from starting.
+// trace:STORY-3966 | ai:claude
+#[derive(Debug)]
+pub(crate) struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the caller cancelled the run")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
+/// [`Cancelled`] once the flag is set.
+// trace:STORY-3966 | ai:claude
+pub(crate) fn not_cancelled(cancel: Option<&AtomicBool>) -> Result<()> {
+    match cancel {
+        Some(flag) if flag.load(SeqCst) => Err(Cancelled.into()),
+        _ => Ok(()),
+    }
+}
+
 /// The runner exited with a non-zero status; typed so callers classify transient
 /// exits without matching formatted prose.
 // trace:STORY-3120 | ai:antigravity
@@ -112,7 +134,12 @@ pub(crate) struct RunnerCall<'a> {
 /// it fails. The default adds nothing.
 // trace:STORY-3966 | ai:claude
 #[derive(Default)]
-pub(crate) struct RunGuard {
+pub(crate) struct RunGuard<'a> {
+    /// Ends the run as its deadline would, and the descendants that left the
+    /// vendor's group with it.
+    pub cancel: Option<&'a AtomicBool>,
+    /// End a vendor without bubblewrap when the thread that started it is gone.
+    pub die_with_parent: bool,
     /// Folders besides the checkout that may hold neither the program nor the
     /// vendor's sign-in; canonical paths.
     pub forbidden: Vec<PathBuf>,
@@ -124,6 +151,38 @@ pub(crate) struct RunGuard {
     pub program: Option<PathBuf>,
     /// The stream a failed run's explanation came from.
     pub stream: Option<&'static str>,
+}
+
+/// What a vendor said before its run about being signed in.
+// trace:STORY-3966 | ai:claude
+#[derive(Debug)]
+pub(crate) enum SignIn {
+    /// Nothing to ask: another vendor, the custom program, or an API key.
+    NotNeeded,
+    SignedIn,
+    SignedOut(AuthRequired),
+    /// Not within the limit.
+    NoAnswer,
+    /// No usable answer, also where the probe was refused or cancelled.
+    Unclear(anyhow::Error),
+}
+
+/// A started vendor. Where the run returns or panics before its own kill, it is
+/// killed and reaped here: its starting thread must outlive it.
+// trace:STORY-3966 | ai:claude
+struct Started {
+    child: std::process::Child,
+    killed: bool,
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        if !self.killed {
+            // SAFETY: kill(2) on the runner's own, still unreaped, process group.
+            unsafe { libc::kill(-(self.child.id() as libc::pid_t), libc::SIGKILL) };
+            let _ = self.child.wait();
+        }
+    }
 }
 
 impl RunnerCall<'_> {
@@ -293,21 +352,22 @@ impl RunnerCall<'_> {
         Ok(real)
     }
 
-    /// Whether the operator has a subscription login on disk for `agent`
+    /// Which subscription login the operator has for `agent`: a file on disk
     /// (`~/.claude/.credentials.json` for Claude, `~/.codex/auth.json` for Codex,
-    /// `~/.gemini/antigravity-cli/antigravity-oauth-token` or
-    /// `~/.config/antigravity/credential-user-scope` for Antigravity).
-    /// When a subscription login is present, pay-per-token API key env vars
+    /// `~/.gemini/antigravity-cli/antigravity-oauth-token` for Antigravity), or
+    /// only the keyring marker `~/.config/antigravity/credential-user-scope`,
+    /// which counts as a login only when its token was staged for the call.
+    /// When a usable login is present, pay-per-token API key env vars
     /// (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY`,
     /// `CODEX_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`) are not forwarded
     /// so the CLI uses the operator's subscription instead of billing an API
     /// key separately.
-    // trace:TASK-3972 | ai:antigravity
-    fn has_subscription_login(&self, agent: &ReviewVendor) -> bool {
+    // trace:TASK-3972 | ai:antigravity+claude
+    fn subscription_login(&self, agent: &ReviewVendor) -> Login {
         let Some(home) = aida_core::home::home_in(&|key| self.var(key).map(PathBuf::from))
             .filter(|h| h.is_absolute())
         else {
-            return false;
+            return Login::None;
         };
         let non_empty_file =
             |p: PathBuf| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() > 0);
@@ -318,21 +378,24 @@ impl RunnerCall<'_> {
             };
             if let Some(cred_file) = auth.files.first() {
                 if non_empty_file(dir.join(cred_file)) {
-                    return true;
+                    return Login::File;
                 }
             }
             if let Some((_, _, scope_rel)) = auth.keyring_fallback {
                 if non_empty_file(home.join(scope_rel)) {
-                    return true;
+                    return Login::KeyringMarker;
                 }
             }
-            false
+            Login::None
         } else {
             let claude_dir = self
                 .var("CLAUDE_CONFIG_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| home.join(".claude"));
-            non_empty_file(claude_dir.join(".credentials.json"))
+            match non_empty_file(claude_dir.join(".credentials.json")) {
+                true => Login::File,
+                false => Login::None,
+            }
         }
     }
 
@@ -419,8 +482,12 @@ impl RunnerCall<'_> {
         if !std::fs::metadata(home.join(scope_rel)).is_ok_and(|m| m.is_file() && m.len() > 0) {
             return None;
         }
+        #[cfg(test)]
+        let helper = tests::KEYRING_HELPER.with(|h| h.borrow().clone());
+        #[cfg(not(test))]
+        let helper: Option<PathBuf> = None;
         let secret = run_keyring_helper(
-            Path::new("/usr/bin/python3"),
+            helper.as_deref().unwrap_or(Path::new("/usr/bin/python3")),
             stage_dir,
             self.parent_env,
             service,
@@ -556,45 +623,68 @@ impl RunnerCall<'_> {
     /// vendors and `AIDA_REVIEW_RUNNER_CMD` pass; so does a codex given
     /// `OPENAI_API_KEY` or `CODEX_API_KEY`, which `codex login status` does not
     /// count, and an inconclusive check, which only warns.
-    // trace:TASK-3955 | ai:claude
+    // trace:TASK-3955 STORY-3966 | ai:claude
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn sign_in_check(&self, limit: Duration) -> Result<()> {
-        let codex = self
-            .vendor()
-            .is_some_and(|v| v.program == CODEX_SIGN_IN_PROBE.program);
-        let has_sub = self
-            .vendor()
-            .is_some_and(|v| self.has_subscription_login(v));
-        if !codex
-            || (!has_sub
-                && (self.var("OPENAI_API_KEY").is_some() || self.var("CODEX_API_KEY").is_some()))
-        {
-            return Ok(());
-        }
-        let probe = RunnerCall {
-            agent: Some(&CODEX_SIGN_IN_PROBE),
-            pass: "sign-in check",
-            deadline: limit,
-            stdout_cap: STDERR_CAP,
-            tuning: ReviewTuning::default(),
-            ..*self
-        };
-        match probe.run("") {
-            Ok(_) => Ok(()),
-            Err(e) if e.downcast_ref::<AuthRequired>().is_some() => {
+        match self.sign_in_state(limit, None, &mut RunGuard::default()) {
+            SignIn::NotNeeded | SignIn::SignedIn => Ok(()),
+            SignIn::SignedOut(_) => {
                 bail!("codex is not signed in: run `codex login`, then retry the review")
             }
-            Err(e) if e.downcast_ref::<DeadlineExceeded>().is_some() => bail!(
+            SignIn::NoAnswer => bail!(
                 "codex did not answer its sign-in check within {}s; run `codex login status` \
                  to see why, or `codex login` to sign in",
                 limit.as_secs()
             ),
             // Inconclusive (an older codex without `login status`, say): the
             // review's own run reports any real failure.
-            Err(e) => {
+            SignIn::Unclear(e) => {
                 eprintln!("run review: codex sign-in check was inconclusive ({e:#}); continuing");
                 Ok(())
             }
+        }
+    }
+
+    /// The part of [`Self::sign_in_check`] that asks, and prints nothing.
+    /// `guard` is the probe's own; its secrets count also when this fails.
+    // trace:STORY-3966 | ai:claude
+    pub(crate) fn sign_in_state(
+        &self,
+        limit: Duration,
+        cutoff: Option<Instant>,
+        guard: &mut RunGuard<'_>,
+    ) -> SignIn {
+        let codex = self
+            .vendor()
+            .is_some_and(|v| v.program == CODEX_SIGN_IN_PROBE.program);
+        // A keyring marker alone is no login here: nothing is staged for the probe.
+        // trace:TASK-3972 | ai:claude
+        let has_sub = self
+            .vendor()
+            .is_some_and(|v| self.subscription_login(v) == Login::File);
+        if !codex
+            || (!has_sub
+                && (self.var("OPENAI_API_KEY").is_some() || self.var("CODEX_API_KEY").is_some()))
+        {
+            return SignIn::NotNeeded;
+        }
+        let probe = RunnerCall {
+            agent: Some(&CODEX_SIGN_IN_PROBE),
+            pass: "sign-in check",
+            deadline: limit,
+            stdout_cap: STDERR_CAP,
+            // A caller's smaller cap is meant for its run, not for this answer.
+            stderr_cap: STDERR_CAP,
+            tuning: ReviewTuning::default(),
+            ..*self
+        };
+        match probe.run_guarded("", cutoff, guard) {
+            Ok(_) => SignIn::SignedIn,
+            Err(e) if e.is::<DeadlineExceeded>() => SignIn::NoAnswer,
+            Err(e) => match e.downcast::<AuthRequired>() {
+                Ok(signed_out) => SignIn::SignedOut(signed_out),
+                Err(e) => SignIn::Unclear(e),
+            },
         }
     }
 
@@ -684,7 +774,7 @@ impl RunnerCall<'_> {
 
     /// [`Self::program`] that also refuses a program inside `extra`.
     // trace:STORY-3966 | ai:claude
-    fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
+    pub(crate) fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
         match (self.var(RUNNER_CMD), self.agent) {
             (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd), extra),
             (None, Some(agent)) => {
@@ -751,9 +841,11 @@ impl RunnerCall<'_> {
         &self,
         prompt: &str,
         cutoff: Option<Instant>,
-        guard: &mut RunGuard,
+        guard: &mut RunGuard<'_>,
     ) -> Result<String> {
         let RunGuard {
+            cancel,
+            die_with_parent,
             forbidden,
             all_forms,
             secrets: extra_secrets,
@@ -787,11 +879,37 @@ impl RunnerCall<'_> {
                 _ => Ok(()),
             });
         }
+        // bubblewrap does the same itself (--die-with-parent).
+        // trace:STORY-3966 | ai:claude
+        #[cfg(target_os = "linux")]
+        if *die_with_parent && !vendor.is_some_and(|agent| agent.confined_auth.is_some()) {
+            let parent = std::process::id() as libc::pid_t;
+            // SAFETY: prctl(2) and getppid(2) are async-signal-safe and touch
+            // only the child. The second call covers a parent gone before the first.
+            unsafe {
+                cmd.pre_exec(move || {
+                    if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    if libc::getppid() != parent {
+                        return Err(std::io::Error::from_raw_os_error(libc::ESRCH));
+                    }
+                    Ok(())
+                });
+            }
+        }
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         let auth = vendor.map_or(&[][..], |agent| agent.auth);
-        let has_subscription = vendor.is_some_and(|agent| self.has_subscription_login(agent));
+        // A keyring marker counts as a login only when its token was staged for
+        // THIS call; otherwise the exported key is passed on. trace:TASK-3972 | ai:claude
+        let staged = vendor
+            .and_then(|agent| agent.confined_auth.as_ref())
+            .and_then(|auth| auth.files.first())
+            .is_some_and(|file| auth_stage.path().join(file).is_file());
+        let login = vendor.map_or(Login::None, |agent| self.subscription_login(agent));
+        let has_subscription = login == Login::File || (login == Login::KeyringMarker && staged);
         let is_billed_api_key = |k: &str| {
             matches!(
                 k,
@@ -803,6 +921,38 @@ impl RunnerCall<'_> {
                     | "GOOGLE_API_KEY"
             )
         };
+        fn canonical(k: &str) -> &str {
+            match k {
+                "CODEX_API_KEY" => "OPENAI_API_KEY",
+                "GOOGLE_API_KEY" => "GEMINI_API_KEY",
+                other => other,
+            }
+        }
+        // Names only, never a value: the line and the error hint show which
+        // exported key the vendor does not get, or gets because no login was read.
+        let exported: Vec<_> = (self.parent_env.iter())
+            .map(|(k, _)| k.to_string_lossy())
+            .filter(|k| is_billed_api_key(k) && auth.contains(&canonical(k)))
+            .filter(|k| self.var(k).is_some())
+            .collect();
+        let mut key_hint = None;
+        // The sign-in probe is no review call of its own: one line per call.
+        let probe = self.pass == "sign-in check";
+        if let (Some(agent), false) = (vendor, exported.is_empty() || probe) {
+            let (names, program) = (exported.join(", "), agent.program);
+            if has_subscription {
+                let hint = format!(
+                    "{names} set but not passed on: {program} uses its subscription login instead"
+                );
+                key_notice(&hint);
+                key_hint = Some(hint);
+            } else if login == Login::KeyringMarker {
+                key_notice(&format!(
+                    "{program}'s subscription login could not be read, so {names} is used \
+                     instead (billed per token)"
+                ));
+            }
+        }
         for (key, value) in self.parent_env {
             let k = &*key.to_string_lossy();
             let route = PROXY_ENV.iter().any(|p| p.eq_ignore_ascii_case(k));
@@ -862,12 +1012,17 @@ impl RunnerCall<'_> {
             }
             argv
         }));
+        not_cancelled(*cancel)?;
         if expired() {
             return Err(DeadlineExceeded(self.deadline).into());
         }
-        let mut child = cmd
-            .spawn()
-            .with_context(|| format!("spawn {}", program.display()))?;
+        let mut running = Started {
+            child: cmd
+                .spawn()
+                .with_context(|| format!("spawn {}", program.display()))?,
+            killed: false,
+        };
+        let child = &mut running.child;
         *started = Some(program.clone());
         let group = child.id() as libc::pid_t;
         let pipes = pipe_ids([
@@ -921,15 +1076,24 @@ impl RunnerCall<'_> {
             if rc != 0 || unsafe { info.si_pid() } != 0 {
                 break true;
             }
-            if tripped.load(SeqCst) || Instant::now() >= deadline {
+            let stop = tripped.load(SeqCst) || not_cancelled(*cancel).is_err();
+            if stop || Instant::now() >= deadline {
                 break false;
             }
             std::thread::sleep(Duration::from_millis(20));
         };
         let finished = finished && !expired();
-        // Kill the whole group: stragglers would hold the pipes open.
-        // SAFETY: kill(2) on the runner's own, still unreaped, process group.
-        unsafe { libc::kill(-group, libc::SIGKILL) };
+        // On cancel also the descendants that left the group, listed before the
+        // kill takes away the parents they are found by. trace:STORY-3966 | ai:claude
+        let cancelled = not_cancelled(*cancel);
+        let escaping = match &cancelled {
+            Ok(()) => Vec::new(),
+            Err(_) => crate::exit_signal::collect_process_tree(group as u32),
+        };
+        // Kill the whole group: stragglers would hold the pipes open. The group
+        // is the runner's own and still unreaped.
+        crate::forwarded_signals::signal_child_tree(group as u32, &escaping, libc::SIGKILL);
+        running.killed = true;
         let status = child.wait()?;
         // A descendant that left the group (setsid, double fork) can hold the
         // pipes open forever: wait briefly, then SIGKILL every process found
@@ -963,6 +1127,7 @@ impl RunnerCall<'_> {
             } else {
                 ""
             };
+            cancelled?;
             bail!("review runner left descendants holding its pipes: {found}{leaked}");
         }
         let wrote = writer
@@ -970,6 +1135,7 @@ impl RunnerCall<'_> {
             .map_err(|_| anyhow!("stdin writer panicked"))?;
         let stdout = out.join().map_err(|_| anyhow!("stdout reader panicked"))?;
         let stderr = err.join().map_err(|_| anyhow!("stderr reader panicked"))?;
+        cancelled?;
         let (out_cap, err_cap) = (self.stdout_cap, self.stderr_cap);
         ensure!(
             !tripped.load(SeqCst),
@@ -1001,6 +1167,7 @@ impl RunnerCall<'_> {
                 stderr: said,
                 sign_in: agent.sign_in,
                 confined: agent.confined_auth.is_some(),
+                key_hint,
             }
             .into());
         }
@@ -1018,6 +1185,7 @@ impl RunnerCall<'_> {
                 vendor: agent.program,
                 detail,
                 pass: self.pass.to_owned(),
+                key_hint,
             }
             .into());
         }
@@ -1456,6 +1624,23 @@ fn resolved(path: &Path) -> PathBuf {
     }
 }
 
+/// The kind of subscription login found for a vendor.
+// trace:TASK-3972 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Login {
+    None,
+    File,
+    KeyringMarker,
+}
+
+/// One line to stderr about which credential a review call uses; names only.
+// trace:TASK-3972 | ai:claude
+fn key_notice(line: &str) {
+    eprintln!("run review: {line}");
+    #[cfg(test)]
+    tests::NOTICES.with(|n| n.borrow_mut().push(line.to_owned()));
+}
+
 /// Test stand-in for bwrap: records its argv in `<dir>/bwrap.argv`, then runs
 /// what follows `--` unconfined, so spawn tests need no user namespaces.
 // trace:BUG-2783 | ai:claude
@@ -1520,6 +1705,143 @@ mod tests {
 
     fn vars(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
         pairs.iter().map(|(k, v)| (k.into(), v.into())).collect()
+    }
+
+    thread_local! {
+        /// The keyring helper the next staging on this thread runs instead of python3.
+        pub(super) static KEYRING_HELPER: std::cell::RefCell<Option<PathBuf>> =
+            const { std::cell::RefCell::new(None) };
+        /// Every key notice printed on this thread.
+        pub(super) static NOTICES: std::cell::RefCell<Vec<String>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    /// A login that wins names the withheld key once; a keyring marker whose
+    /// token cannot be read is no login, so the key is passed on with the
+    /// API-key settings, and that is said too. Values never appear.
+    // trace:TASK-3972 | ai:claude
+    #[test]
+    fn task3972_withheld_key_is_named_and_unreadable_keyring_login_does_not_count() {
+        let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
+        let (b, h) = (bin.path(), home.path());
+        script(b, "codex", DUMP);
+        script(b, "agy", DUMP);
+        passthrough_bwrap(b);
+        let file = |rel: &str| {
+            std::fs::create_dir_all(h.join(rel).parent().unwrap()).unwrap();
+            std::fs::write(h.join(rel), "login").unwrap();
+        };
+        let (openai, gemini, token) = ("marker-oa-7f3a", "marker-gm-9c1d", "marker-tk-4e2b");
+        let path = format!("{}:/usr/bin:/bin", b.display());
+        let env = vars(&[("PATH", &path), ("HOME", h.to_str().unwrap())]);
+        let env = [
+            env,
+            vars(&[("OPENAI_API_KEY", openai), ("GEMINI_API_KEY", gemini)]),
+        ]
+        .concat();
+        let run = |name: &str, helper: Option<PathBuf>| {
+            KEYRING_HELPER.with(|k| *k.borrow_mut() = helper);
+            NOTICES.with(|n| n.borrow_mut().clear());
+            let out = (RunnerCall {
+                agent: vendor(name),
+                ..call(checkout.path(), &env)
+            })
+            .run("hi");
+            let said = NOTICES.with(|n| n.borrow_mut().split_off(0));
+            let leaked = [openai, gemini, token]
+                .iter()
+                .any(|v| format!("{said:?}").contains(v));
+            assert!(!leaked, "{said:?}");
+            (out, said)
+        };
+        // b. No login: no line, key passed.
+        let (out, said) = run("codex", None);
+        assert!(
+            out.unwrap()
+                .contains(&format!("env=OPENAI_API_KEY={openai}"))
+                && said.is_empty()
+        );
+        // a. A login file and a key: one line naming the key, the key withheld.
+        file(".codex/auth.json");
+        let (out, said) = run("codex", None);
+        assert!(
+            !out.unwrap().contains("OPENAI_API_KEY") && said.len() == 1,
+            "{said:?}"
+        );
+        assert!(said[0].contains("OPENAI_API_KEY") && said[0].contains("codex"));
+        // e. A quota failure ends with the same hint, no value anywhere.
+        let quota = format!(
+            "#!/bin/sh\necho 'ERROR: You have hit your usage limit {openai}' >&2\nexit 1\n"
+        );
+        script(b, "codex", &quota);
+        let (out, said) = run("codex", None);
+        let text = format!("{:#}", out.unwrap_err());
+        assert!(text.ends_with(&said[0]) && !text.contains(openai), "{text}");
+        // c. agy with only the keyring marker and a failing helper: no login.
+        file(".config/antigravity/credential-user-scope");
+        let fails = script(b, "helper-fails", "#!/bin/sh\nexit 1\n");
+        let (out, said) = run("agy", Some(fails));
+        let out = out.unwrap();
+        assert!(
+            out.contains(&format!("env=GEMINI_API_KEY={gemini}")),
+            "{out}"
+        );
+        assert!(
+            out.contains(AGY_GEMINI_API_KEY_SETTINGS) && said.len() == 1,
+            "{said:?}"
+        );
+        assert!(said[0].contains("GEMINI_API_KEY") && said[0].contains("could not be read"));
+        // d. The same marker with a working helper: staged, key withheld.
+        let works = script(b, "helper-works", &format!("#!/bin/sh\nprintf {token}\n"));
+        let (out, said) = run("agy", Some(works));
+        let all = format!("{out:?} {said:?}");
+        assert!(
+            ![openai, gemini, token].iter().any(|v| all.contains(v)),
+            "{all}"
+        );
+        assert!(
+            !all.contains(AGY_GEMINI_API_KEY_SETTINGS) && said.len() == 1,
+            "{all}"
+        );
+        assert!(said[0].contains("GEMINI_API_KEY") && said[0].contains("subscription login"));
+        // The token file is bound from the per-call stage, not from HOME.
+        let argv = std::fs::read_to_string(b.join("bwrap.argv")).unwrap();
+        assert!(argv
+            .lines()
+            .collect::<Vec<_>>()
+            .windows(3)
+            .any(|w| w[0] == "--ro-bind-try"
+                && w[2].ends_with("antigravity-oauth-token")
+                && !w[1].starts_with(h.to_str().unwrap())));
+    }
+
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_a_started_vendor_is_ended_only_where_the_run_did_not() {
+        use aida_core::liveness::process_start_identity_exact as identity;
+        for killed in [false, true] {
+            let mut sleep = Command::new("sleep");
+            let child = sleep.arg("30").process_group(0).spawn().unwrap();
+            let (pid, dropped) = (child.id(), Instant::now());
+            let began = identity(pid);
+            assert!(began.is_some());
+            drop(Started { child, killed });
+            if !killed {
+                // Without the kill the drop would wait for the whole sleep.
+                assert!(dropped.elapsed() < Duration::from_secs(15), "not killed");
+                assert_ne!(identity(pid), began, "the vendor lives on");
+                continue;
+            }
+            // Still ours to reap, and ended by this TERM: nothing came before it.
+            let (pid, mut status) = (pid as libc::pid_t, 0);
+            // SAFETY: kill(2) and waitpid(2) on our own, still unreaped, child.
+            unsafe {
+                assert_eq!(libc::waitpid(pid, &mut status, libc::WNOHANG), 0);
+                assert_eq!(libc::kill(pid, libc::SIGTERM), 0);
+                assert_eq!(libc::waitpid(pid, &mut status, 0), pid);
+            }
+            assert!(libc::WIFSIGNALED(status) && libc::WTERMSIG(status) == libc::SIGTERM);
+        }
     }
 
     #[test]

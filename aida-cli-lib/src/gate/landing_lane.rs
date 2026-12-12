@@ -7,11 +7,14 @@
 //! ```
 //!
 //! Fast requires well-formed `by-path` config and a nonempty diff outside the
-//! machinery globs and built-in floor. F2 handles `#[path]`/`include!` targets
-//! or classifies them as Slow. The classifier has no callers until F2.
+//! machinery globs and built-in floor. [`decide`] reads both through Git and is
+//! Slow for whatever it cannot establish. No gate calls it.
 // mandate-gate
 // trace:STORY-HOME-903 | ai:codex
 #![cfg_attr(not(test), allow(dead_code))]
+
+use super::unset_mode::{raw_changes, RawChange};
+use std::path::Path;
 
 /// Always machinery, whatever the project's list says.
 pub(crate) const BUILTIN_FLOOR: &[&str] = &[
@@ -170,6 +173,158 @@ pub(crate) fn classify(paths: &[String], config: &Result<LanesConfig, LanesConfi
     Lane::Fast
 }
 
+/// What the forge says about a pull request and local Git cannot.
+pub(crate) struct LanePr<'a> {
+    pub(crate) base: &'a str,
+    pub(crate) fork: bool,
+}
+
+/// The lane of one exact head, with the evidence it was judged on.
+#[derive(Debug)]
+pub(crate) struct LaneDecision {
+    pub(crate) lane: Lane,
+    pub(crate) head: String,
+    /// The default-branch commit that supplied the config and the diff base.
+    pub(crate) trusted_sha: Option<String>,
+    pub(crate) config_blob: Option<String>,
+    pub(crate) reason: String,
+    /// Every changed path on the built-in floor or the project's list.
+    pub(crate) machinery_hits: Vec<String>,
+}
+
+/// Judge `head_sha` against the trusted default branch, from local Git only.
+/// Whatever cannot be read or established is Slow, with the reason.
+// trace:STORY-3530 | ai:claude
+pub(crate) fn decide(root: &Path, pr: &LanePr, head_sha: &str) -> LaneDecision {
+    let mut decision = LaneDecision {
+        lane: Lane::Slow("not judged".into()),
+        head: head_sha.to_owned(),
+        trusted_sha: None,
+        config_blob: None,
+        reason: "no changed path is machinery".into(),
+        machinery_hits: Vec::new(),
+    };
+    decision.lane = judge(root, pr, head_sha, &mut decision).unwrap_or_else(Lane::Slow);
+    if let Lane::Slow(why) = &decision.lane {
+        decision.reason = why.clone();
+    }
+    decision
+}
+
+fn judge(root: &Path, pr: &LanePr, head: &str, seen: &mut LaneDecision) -> Result<Lane, String> {
+    use crate::trusted_config::{config_present_at_sha, read_config_at_sha};
+    let trusted = &crate::trusted_config::local_trusted_default_branch_sha(root)
+        .ok_or("the default branch cannot be resolved in this clone")?;
+    seen.trusted_sha = Some(trusted.clone());
+    if pr.fork {
+        return Err("the head is from another repository".into());
+    }
+    let default = super::dispatch_authority::resolve_verified_local_default_branch(root)
+        .map_err(|e| format!("{e:#}"))?;
+    if pr.base != default {
+        return Err(format!("the base `{}` is not `{default}`", pr.base));
+    }
+    let body = read_config_at_sha(root, trusted);
+    if body.is_none() && config_present_at_sha(root, trusted) != Some(false) {
+        return Err("the default branch's config cannot be read".into());
+    }
+    let entry = format!("{trusted}:.aida/config.toml");
+    seen.config_blob = git(root, &["rev-parse", &entry]).map(|(_, blob)| blob);
+
+    // Equal only for a full commit ID, so no ref or option reaches Git below.
+    let commit = format!("{head}^{{commit}}");
+    let found = git(root, &["rev-parse", "--verify", "--quiet", &commit]);
+    if found != Some((true, head.to_owned())) {
+        return Err("the head commit is not in this clone; fetch it and retry".into());
+    }
+    // With several merge bases, a diff against one can hide a reverted path.
+    let (_, bases) = git(root, &["merge-base", "--all", trusted, head])
+        .ok_or("Git could not find the merge base")?;
+    let base = match bases.lines().collect::<Vec<_>>()[..] {
+        [base] => base,
+        [] => return Err("the head shares no history with the default branch".into()),
+        _ => return Err("the head has more than one merge base".into()),
+    };
+    let changes =
+        raw_changes(lane_git(root), trusted, head).ok_or("Git could not read the changed files")?;
+    let paths: Vec<String> = changes.iter().map(|(_, path)| path.clone()).collect();
+    let config = parse(body.as_deref());
+    let floor = BUILTIN_FLOOR.iter().map(|g| glob::Pattern::new(g));
+    let mut globs: Vec<_> = floor.filter_map(Result::ok).collect();
+    globs.extend(config.iter().flat_map(|c| c.machinery.clone()));
+    let hits = paths.iter().filter(|p| first_match(p, &globs).is_some());
+    seen.machinery_hits = hits.cloned().collect();
+    if let Some(why) = changes.iter().find_map(special_mode) {
+        return Err(why);
+    }
+    let lane = classify(&paths, &config);
+    if lane == Lane::Fast {
+        refuse_source_mounts(root, [base, head], &paths)?;
+    }
+    Ok(lane)
+}
+
+/// A gate Git command that reports a missing object instead of fetching it.
+/// The gate's empty graft file makes Git print a hint; [`git`] reads any
+/// message as a failure, so that one hint is off.
+fn lane_git(root: &Path) -> std::process::Command {
+    let mut cmd = super::mandate_gates::gate_git_command(root);
+    cmd.args(["-c", "advice.graftFileDeprecated=false"]);
+    cmd.env("GIT_NO_LAZY_FETCH", "1");
+    cmd
+}
+
+/// One Git read: whether it exited 0 rather than 1 (no match), and its trimmed
+/// output. `None` for any other end, and for an exit 1 that printed an error:
+/// `git grep` also exits 1 for a blob it cannot read. Only a deadline set by
+/// the caller limits the time.
+fn git(root: &Path, args: &[&str]) -> Option<(bool, String)> {
+    let mut cmd = lane_git(root);
+    cmd.args(args);
+    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output).ok()?;
+    let code = out.status.code().filter(|code| matches!(code, 0 | 1))?;
+    if code == 1 && !out.stderr.is_empty() {
+        return None;
+    }
+    let text = String::from_utf8(out.stdout).ok()?;
+    Some((code == 0, text.trim().to_owned()))
+}
+
+/// Only adding, deleting or editing a regular file can be Fast.
+fn special_mode(([old, new], path): &RawChange) -> Option<String> {
+    let regular = |m: &String| matches!(m.as_str(), "000000" | "100644" | "100755");
+    if !regular(old) || !regular(new) {
+        return Some(format!("`{path}` is a symlink, submodule or special file"));
+    }
+    (old != new && old != "000000" && new != "000000")
+        .then(|| format!("`{path}` changes its file mode"))
+}
+
+/// `#[path = "..."]` (also inside `cfg_attr`) and `include!`, as a POSIX ERE.
+const SOURCE_MOUNT: &str = concat!(
+    r##"(^|[[,(/])[[:space:]]*(r#)?path[[:space:]]*(/[*/]|=[[:space:]]*(r?#*"|/[*/]|$))"##,
+    r"|#!?\[[[:space:]]*(r#)?path|(^|[^A-Za-z0-9_])include[[:space:]]*(!|/[*/])"
+);
+
+/// A mount can pull a file into machinery. Both whole sides of each changed
+/// Rust file are searched: an edit inside a longer mount need not show it.
+fn refuse_source_mounts(root: &Path, revs: [&str; 2], paths: &[String]) -> Result<(), String> {
+    let rust = paths
+        .iter()
+        .filter(|p| p.to_ascii_lowercase().ends_with(".rs"));
+    let rust: Vec<String> = rust.map(|p| format!(":(top,literal){p}")).collect();
+    if rust.is_empty() {
+        return Ok(());
+    }
+    let mut args = vec!["grep", "-laE", SOURCE_MOUNT, revs[0], revs[1], "--"];
+    args.extend(rust.iter().map(String::as_str));
+    match git(root, &args) {
+        Some((false, _)) => Ok(()),
+        Some(_) => Err("a changed Rust file uses `#[path]` or `include!`".into()),
+        None => Err("Git could not search the changed Rust files".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // trace:TASK-4303 | ai:claude
@@ -290,5 +445,152 @@ mod tests {
         let config = lanes(&["core/*.rs"]);
         assert!(slow(classify(&paths(&["core/a.rs"]), &config)).contains("`core/*.rs`"));
         assert_eq!(classify(&paths(&["core/sub/a.rs"]), &config), Lane::Fast);
+    }
+
+    fn git(repo: &Path, args: &[&str]) -> String {
+        let user = ["-c", "user.name=a", "-c", "user.email=a@example.test"];
+        let mut cmd = aida_testkit::test_git::git_command();
+        let out = cmd.current_dir(repo).args(user).args(args).output();
+        let out = out.unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    fn write(repo: &Path, path: &str, text: &str) {
+        std::fs::create_dir_all(repo.join(path).parent().unwrap()).unwrap();
+        std::fs::write(repo.join(path), text).unwrap();
+    }
+
+    fn mv(repo: &Path, from: &str, to: &str) {
+        git(repo, &["mv", &format!("{from}.rs"), &format!("{to}.rs")]);
+    }
+
+    fn commit(repo: &Path) -> String {
+        git(repo, &["add", "-A"]);
+        git(repo, &["commit", "-qm", "change"]);
+        git(repo, &["rev-parse", "HEAD"])
+    }
+
+    /// A clone whose trusted `origin/main` holds `config`, on branch `topic`.
+    fn project(config: &str) -> tempfile::TempDir {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git(root, &["init", "-qb", "topic"]);
+        write(root, ".aida/config.toml", config);
+        write(root, "aida-core/a.rs", "fn core() { /* body */ }\n");
+        write(root, "sat/a.rs", "fn satellite() { /* body */ }\n");
+        write(root, "sat/m.rs", "include!(\n\"a\")");
+        let (main, head) = ("refs/remotes/origin/main", "refs/remotes/origin/HEAD");
+        git(root, &["update-ref", main, &commit(root)]);
+        git(root, &["symbolic-ref", head, main]);
+        temp
+    }
+
+    fn on(root: &Path, base: &str, fork: bool, head: &str) -> LaneDecision {
+        decide(root, &LanePr { base, fork }, head)
+    }
+
+    #[test]
+    fn landing_lane_judges_each_kind_of_change() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let cases: [(&str, fn(&Path)); 10] = [
+            ("no changed", |r| write(r, "sat/a.rs", "let path = 1;\n")),
+            ("core/b.rs` is machinery", |r| mv(r, "sat/a", "aida-core/b")),
+            ("core/a.rs` is machinery", |r| mv(r, "aida-core/a", "sat/b")),
+            ("core/a.rs` is machinery", |r| {
+                std::fs::remove_file(r.join("aida-core/a.rs")).unwrap()
+            }),
+            ("special", |r| symlink("a.rs", r.join("sat/l")).unwrap()),
+            ("special file", |r| {
+                let link = format!("160000,{},sat/link", git(r, &["rev-parse", "HEAD"]));
+                git(r, &["update-index", "--add", "--cacheinfo", &link]);
+                std::fs::create_dir(r.join("sat/link")).unwrap();
+            }),
+            ("changes its file mode", |r| {
+                let mode = std::fs::Permissions::from_mode(0o755);
+                std::fs::set_permissions(r.join("sat/a.rs"), mode).unwrap();
+            }),
+            ("uses `#[", |r| write(r, "sat/n.rs", "(a,\npath = \"\"")),
+            ("uses `#[", |r| write(r, "sat/m.rs", "include!(\n\"b\")")),
+            ("uses `#[", |r| write(r, "sat/m.rs", "fn m() {}\n")),
+        ];
+        for (at, (want, edit)) in cases.into_iter().enumerate() {
+            let temp = project(BY_PATH);
+            edit(temp.path());
+            let got = on(temp.path(), "main", false, &commit(temp.path()));
+            assert_eq!(got.lane == Lane::Fast, at == 0, "{want}: {got:?}");
+            assert!(got.reason.contains(want), "{want}: {got:?}");
+            let hit = want.contains("` is machinery");
+            assert_eq!(got.machinery_hits.len(), hit as usize, "{got:?}");
+        }
+    }
+
+    #[test]
+    fn landing_lane_without_evidence_is_slow() {
+        let temp = project(BY_PATH);
+        let root = temp.path();
+        write(root, "docs/a.md", "a\n");
+        let head = commit(root);
+        let check = |base: &str, fork: bool, head: &str, want: &str| {
+            let why = slow(on(root, base, fork, head).lane);
+            assert!(why.contains(want), "{want}: {why}");
+        };
+        assert_eq!(on(root, "main", false, &head).lane, Lane::Fast);
+        check("release", false, &head, "the base `release` is not `main`");
+        check("main", true, &head, "another repository");
+        for missing in [&"0123456789".repeat(4), "topic", &head[..12], ""] {
+            check("main", false, missing, "not in this clone");
+        }
+        let tree = format!("{head}^{{tree}}");
+        let new = ["commit-tree", &tree, "-mx"];
+        let join = |parents: &[&str]| git(root, &[&new, parents].concat());
+        check("main", false, &join(&[]), "shares no history");
+        let other = join(&["-p", "origin/main"]);
+        let main = join(&["-p", &head, "-p", &other]);
+        git(root, &["update-ref", "refs/remotes/origin/main", &main]);
+        let tip = join(&["-p", &other, "-p", &head]);
+        check("main", false, &tip, "more than one merge base");
+    }
+
+    #[test]
+    fn landing_lane_failed_mount_search_is_slow() {
+        let temp = project(BY_PATH);
+        let root = temp.path();
+        write(
+            root,
+            "sat/a.rs",
+            "#[path = \"../aida-core/a.rs\"]\nmod a;\n",
+        );
+        let head = commit(root);
+        let why = slow(on(root, "main", false, &head).lane);
+        assert!(why.contains("uses `#[path]`"), "{why}");
+
+        // Without the blob the diff still reads, and `git grep` exits 1.
+        let blob = git(root, &["rev-parse", &format!("{head}:sat/a.rs")]);
+        let object = root.join(".git/objects").join(&blob[..2]).join(&blob[2..]);
+        std::fs::remove_file(object).unwrap();
+        let why = slow(on(root, "main", false, &head).lane);
+        assert!(why.contains("could not search"), "{why}");
+
+        // For an unknown revision `git grep` exits 128.
+        let unknown = "0123456789".repeat(4);
+        let found = refuse_source_mounts(root, ["origin/main", &unknown], &paths(&["sat/m.rs"]));
+        assert!(found.unwrap_err().contains("could not search"));
+    }
+
+    #[test]
+    fn landing_lane_config_comes_from_trusted_main_only() {
+        let temp = project(&BY_PATH.replace("by-path", "review-all"));
+        let root = temp.path();
+        write(root, "docs/a.md", "a\n");
+        let head = commit(root);
+        let emptied = "[landing.lanes]\nmode = \"by-path\"\nmachinery = []\n";
+        write(root, ".aida/config.toml", emptied);
+        let emptied = commit(root);
+        write(root, ".aida/config.toml", BY_PATH);
+        for (head, want) in [(head, "review-all"), (emptied, "built-in `.aida/**`")] {
+            let why = slow(on(root, "main", false, &head).lane);
+            assert!(why.contains(want), "{want}: {why}");
+        }
     }
 }

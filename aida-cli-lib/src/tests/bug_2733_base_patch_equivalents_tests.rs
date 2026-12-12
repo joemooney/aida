@@ -239,3 +239,29 @@ fn bug_2733_train_refusal_names_only_the_new_commits_spec() {
     );
     assert!(!why.contains("BUG-1") && !why.contains("STORY-2"), "{why}");
 }
+
+/// BUG-2798: the origin helper names every place, in order, cut after three.
+// trace:BUG-2798 | ai:claude
+#[test]
+fn bug_2798_origin_names_each_place_of_an_id() {
+    let origin = |head: &str, title: &str, subject: &str, body: &str, id: &str| {
+        crate::pr_train::member_spec_id_origin(head, title, subject, body, id)
+    };
+    let body = "intro\nfix: a (BUG-7)\nfix: b (Refs BUG-7)";
+    assert_eq!(origin("bug-7-x", "", "", "", "BUG-7"), "branch");
+    assert_eq!(origin("", "fix: BUG-7 words", "", "", "BUG-7"), "title");
+    assert_eq!(origin("", "", "s (BUG-7)", "", "BUG-7"), "subject");
+    assert_eq!(
+        origin("", "", "", body, "bug-0007"),
+        "body line 2, body line 3"
+    );
+    assert_eq!(
+        origin("bug-7-x", "t (BUG-7)", "s (BUG-7)", body, "BUG-7"),
+        "branch, title, subject and 2 more"
+    );
+    assert_eq!(origin("bug-7-x", "t (BUG-7)", "s", body, "BUG-8"), "");
+    // The helper reads what member_spec_ids reads: an ID only in body prose
+    // is not collected, and has no place.
+    assert!(!crate::pr_train::member_spec_ids("", "", "", "see BUG-9").contains(&"BUG-9".into()));
+    assert_eq!(origin("", "", "", "see BUG-9", "BUG-9"), "");
+}

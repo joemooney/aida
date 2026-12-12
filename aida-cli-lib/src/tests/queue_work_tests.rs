@@ -307,6 +307,7 @@ fn plan_with(mode: QueueWorkMode, scope: &str, entries: Vec<QueueWorkEntry>) -> 
 #[test]
 fn rework_pr_head_lookup_selects_open_pr_head_branch() {
     let lookup = PrLookup::Found(OpenPrInfo {
+        base_branch: None,
         number: 1704,
         title: "Rework STORY-994".into(),
         url: "https://example.test/pr/1704".into(),
@@ -322,6 +323,7 @@ fn rework_pr_head_lookup_selects_open_pr_head_branch() {
 #[test]
 fn rework_pr_head_lookup_ignores_missing_or_empty_branch() {
     let lookup = PrLookup::Found(OpenPrInfo {
+        base_branch: None,
         number: 1704,
         title: "Rework STORY-994".into(),
         url: "https://example.test/pr/1704".into(),
@@ -5144,6 +5146,7 @@ fn story_2690_no_argument_hold_refusal_keeps_resolved_head_and_rework() {
         let attempt = attempt.unwrap();
         if rework {
             let branch = rework_pr_head_branch_from_lookup(PrLookup::Found(OpenPrInfo {
+                base_branch: None,
                 number: 42,
                 title: "Rework BUG-1018".into(),
                 url: "https://example.test/pr/42".into(),

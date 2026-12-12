@@ -692,7 +692,23 @@ pub(crate) fn label_fields(label: &str) -> (&'static str, &'static str) {
 // trace:STORY-3038.AC1 | ai:codex
 fn preview_paths(root: &Path, base: &str, head: &str) -> Option<Vec<String>> {
     // trace:BUG-2900 | ai:codex
-    let mut cmd = super::mandate_gates::gate_git_command(root);
+    raw_changes(super::mandate_gates::gate_git_command(root), base, head)?
+        .into_iter()
+        .map(|(modes, path)| (!modes.iter().any(|m| m == "160000")).then_some(path))
+        .collect()
+}
+
+/// The old and new tree modes (`000000`: absent) and the path of one change.
+pub(super) type RawChange = ([String; 2], String);
+
+/// What `head` changes against its merge base with `base`, read by `cmd` (a
+/// `gate_git_command`). `None`: Git failed or its output is malformed.
+// trace:STORY-3530 | ai:claude
+pub(super) fn raw_changes(
+    mut cmd: std::process::Command,
+    base: &str,
+    head: &str,
+) -> Option<Vec<RawChange>> {
     cmd.args([
         "diff",
         "--raw",
@@ -713,11 +729,9 @@ fn preview_paths(root: &Path, base: &str, head: &str) -> Option<Vec<String>> {
     let mut paths = Vec::new();
     while let Some(header) = records.next() {
         let mut modes = header.strip_prefix(':')?.split(' ');
-        if [modes.next()?, modes.next()?].contains(&"160000") {
-            return None;
-        }
+        let modes = [modes.next()?, modes.next()?].map(str::to_owned);
         let path = records.next()?;
-        paths.push((!path.is_empty()).then(|| path.to_owned())?);
+        paths.push((modes, (!path.is_empty()).then(|| path.to_owned())?));
     }
     (out.stdout.is_empty() || out.stdout.ends_with(&[0])).then_some(paths)
 }

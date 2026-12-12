@@ -747,7 +747,14 @@ pub(crate) fn publish_queue_exit_recorded(
     clean_exit: bool,
     record: bool,
 ) -> Result<QueueExitOutcome> {
-    record_queue_exit(main, lane, clean_exit, record, || {
+    // trace:BUG-2761 | ai:claude
+    let host = crate::main_worktree_root_from(main);
+    let lane_branch = crate::list_leases(&host)
+        .into_iter()
+        .find(|lease| lease.id == lane)
+        .map(|lease| lease.branch);
+    let published = std::cell::Cell::new(false);
+    let result = record_queue_exit(main, lane, clean_exit, record, || {
         let main = crate::main_worktree_root_from(main);
         // trace:BUG-2488 | ai:codex
         crate::standalone_implementer::reconcile_signals(&main, tree, spec)?;
@@ -779,6 +786,7 @@ pub(crate) fn publish_queue_exit_recorded(
                 true,
             );
             result?;
+            published.set(true);
             crate::lane_fast_gate::finish_publication(&main, &branch, || {
                 let (pr, _) = crate::standalone_implementer::lookup_pr(&main, &branch)
                     .context("published PR unavailable for fast gate annotation")?;
@@ -844,7 +852,22 @@ pub(crate) fn publish_queue_exit_recorded(
                 )
             },
         )
-    })
+    });
+    // The round records its own end, so a later round may take its head over.
+    // trace:BUG-2761 | ai:claude
+    // A push that happened stays `published` even if a later step failed.
+    let end = match (published.get(), &result) {
+        (true, _) => crate::repair_journal::EndResult::Published,
+        (false, Err(_)) => crate::repair_journal::EndResult::Refused,
+        (false, Ok(_)) => crate::repair_journal::EndResult::Skipped,
+    };
+    let marked = lane_branch.map_or(Ok(()), |branch| {
+        crate::repair_journal::RepairGuard::mark_lane(&host, tree, &branch, lane, Some(end))
+    });
+    if let Err(error) = marked {
+        eprintln!("warning: could not record the repair round's end: {error:#}");
+    }
+    result
 }
 
 // Share the real writer/reader key and failure cleanup with boundary tests.
@@ -1833,6 +1856,22 @@ fn refuse_unvalidated_repair_merges(main: &Path, branch: &str, tip: &str) -> Res
     crate::repair_journal::RepairGuard::lock(main)?.require_validated_merges(branch, &merges)
 }
 
+// Test seam between the first journal read and the second one before the push.
+// trace:BUG-2761 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static BEFORE_SECOND_JOURNAL_READ: std::cell::RefCell<Option<Box<dyn Fn(&Path)>>> =
+        std::cell::RefCell::new(None);
+}
+#[cfg(test)]
+fn before_second_journal_read(main: &Path) {
+    BEFORE_SECOND_JOURNAL_READ.with(|hook| {
+        if let Some(hook) = hook.borrow().as_ref() {
+            hook(main)
+        }
+    });
+}
+
 /// A verified seat branch fetched into a quarantine ref: in main for a real
 /// run, or in a scratch repository borrowing main's objects for a dry run, so
 /// a dry run leaves no ref in main.
@@ -2465,6 +2504,16 @@ pub(crate) fn run_from_with_reconciliation(
         false,
         require_publication_branch(&main, &seat.root, &branch),
     )?;
+    // Read the journal again just before the push: a takeover since the first
+    // read refuses here; the lock is never held across the push.
+    // trace:BUG-2761 | ai:claude
+    #[cfg(test)]
+    before_second_journal_read(&main);
+    drop_quarantine_on_refusal(
+        &staged,
+        false,
+        refuse_unvalidated_repair_merges(&main, &branch, tip),
+    )?;
     eprintln!("  pushing {tip} to origin/{branch}");
     aida_core::git_ops::clear_sandbox_config_lock(&main);
     let push = aida_core::git_ops::host_git_command(&main)
@@ -3054,6 +3103,8 @@ fn open_seat_pr(
         draft: false,
     };
     crate::review_prepare::pre_pr_review(main, &req.base, tip);
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(main, branch, &req.title);
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
         .map_err(crate::forge::open_change_error)?;
     if change.id == 0 {

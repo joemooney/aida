@@ -1,6 +1,7 @@
 //! Process supervision for the operator's script deputy.
 // trace:STORY-2775 | ai:codex
 use super::Queue;
+use crate::deputy::progress::{diagnostic, Progress};
 use aida_core::proc_identity::{observe, ProcIdentity, Verdict};
 use anyhow::{Context, Result};
 use fs2::FileExt;
@@ -35,9 +36,6 @@ pub(crate) fn record_exit(q: &Queue, reason: &str) -> Result<()> {
         .open(q.root.join("runner.log"))
         .context("open runner.log")?;
     writeln!(log, "{line}")?;
-    // Keep the exit evidence even when the operator's terminal has hung up.
-    // trace:STORY-2775 | ai:codex
-    let _ = writeln!(std::io::stderr(), "{line}");
     Ok(())
 }
 
@@ -68,16 +66,16 @@ fn next_delay(previous: Duration, uptime: Duration) -> Duration {
     }
 }
 
-pub(crate) fn run(q: &Queue) -> Result<()> {
+pub(crate) fn run(q: &Queue, progress: Progress) -> Result<()> {
     // trace:BUG-2654 | ai:codex
     let program = crate::stale_binary::service_program()?;
     let mut command = Command::new(&program);
     command.env("AIDA_BIN", &program);
     command.args(std::env::args_os().skip(1).filter(|a| a != "--loop"));
-    run_command(q, &mut command)
+    run_command(q, &mut command, progress)
 }
 
-fn run_command(q: &Queue, command: &mut Command) -> Result<()> {
+fn run_command(q: &Queue, command: &mut Command, progress: Progress) -> Result<()> {
     // A separate lock spans runner exits and backoff. Never unlink lock files:
     // unlinking a flock inode would allow a second owner on a replacement inode.
     let lock = std::fs::OpenOptions::new()
@@ -96,7 +94,7 @@ fn run_command(q: &Queue, command: &mut Command) -> Result<()> {
     for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
         handlers.push(signal_hook::flag::register(signal, stop.clone())?);
     }
-    let result = supervise(q, &stop, command);
+    let result = supervise(q, &stop, command, progress);
     for handler in handlers {
         signal_hook::low_level::unregister(handler);
     }
@@ -104,7 +102,12 @@ fn run_command(q: &Queue, command: &mut Command) -> Result<()> {
     result
 }
 
-fn supervise(q: &Queue, stop: &AtomicBool, command: &mut Command) -> Result<()> {
+fn supervise(
+    q: &Queue,
+    stop: &AtomicBool,
+    command: &mut Command,
+    progress: Progress,
+) -> Result<()> {
     let mut state = State {
         pid: std::process::id(),
         identity: ProcIdentity::capture(std::process::id()).ok(),
@@ -116,8 +119,8 @@ fn supervise(q: &Queue, stop: &AtomicBool, command: &mut Command) -> Result<()> 
         crate::deputy::write_private_new(&tmp, &serde_json::to_vec(&state)?)?;
         std::fs::rename(tmp, q.root.join("loop.json"))?;
         let began = Instant::now();
-        let reason = match command.spawn() {
-            Err(e) => format!("spawn failed: {e}"),
+        let (reason, failed) = match command.spawn() {
+            Err(e) => (format!("spawn failed: {e}"), true),
             Ok(mut child) => {
                 // The child inherits the foreground process group and terminal.
                 // Forward TERM also when only the supervisor PID was targeted.
@@ -139,15 +142,25 @@ fn supervise(q: &Queue, stop: &AtomicBool, command: &mut Command) -> Result<()> 
                         }
                     }
                 };
-                format!(
-                    "rc={:?} signal={:?} uptime={}s",
-                    status.code(),
-                    status.signal(),
-                    began.elapsed().as_secs()
+                (
+                    format!(
+                        "rc={:?} signal={:?} uptime={}s",
+                        status.code(),
+                        status.signal(),
+                        began.elapsed().as_secs()
+                    ),
+                    !status.success(),
                 )
             }
         };
         record_exit(q, &reason)?;
+        // trace:STORY-2853 | ai:claude
+        let message = format!("script deputy {:?} runner exited: {reason}", q.name);
+        if failed && !stop.load(Ordering::SeqCst) {
+            diagnostic(chrono::Utc::now(), format_args!("{message}"));
+        } else {
+            progress.event(chrono::Utc::now(), format_args!("{message}"));
+        }
         if stop.load(Ordering::SeqCst) {
             break;
         }
@@ -211,6 +224,10 @@ mod tests {
         if let Some(root) = environment.get(CHILD_ROOT) {
             let q = super::super::queue_in(std::path::Path::new(root), "test").unwrap();
             record_exit(&q, "rc=7 reason=runner stopped").unwrap();
+            diagnostic(
+                chrono::Utc::now(),
+                format_args!("rc=7 reason=runner stopped"),
+            );
             return;
         }
         let dir = tempfile::tempdir().unwrap();
@@ -246,7 +263,7 @@ mod tests {
             command
                 .args(["-c", "echo $$ > child.pid; exec sleep 30"])
                 .current_dir(&q.root);
-            run_command(&q, &mut command).unwrap();
+            run_command(&q, &mut command, Progress::default()).unwrap();
             return;
         }
         // HUP to the supervisor alone must reap the runner without restarting.
@@ -334,7 +351,7 @@ mod tests {
         let mut command = Command::new("/bin/sh");
         command.args(["-c", script]);
         command.current_dir(&q.root);
-        supervise(&q, &stop, &mut command).unwrap();
+        supervise(&q, &stop, &mut command, Progress::default()).unwrap();
         monitor.join().unwrap();
         let log = std::fs::read_to_string(q.root.join("runner.log")).unwrap();
         let mut status = Vec::new();

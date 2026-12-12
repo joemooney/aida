@@ -77,6 +77,9 @@ pub struct ReviewWatchArgs {
 }
 
 const LIMIT: u64 = 2 * 1024 * 1024;
+/// A service log larger than this is rotated before the next pass opens it.
+// trace:BUG-2919 | ai:claude
+const LOG_LIMIT: u64 = 1024 * 1024;
 const STATE: &str = "state.json";
 pub(crate) const WATCH_HEAD: &str = "AIDA_REVIEW_WATCH_HEAD";
 const MAX_ENTRIES: usize = 2000;
@@ -600,11 +603,32 @@ impl Directory {
         self.open_file(name, create, false)
     }
     fn open_file(&self, name: &str, create: bool, history: bool) -> Result<File> {
-        let file = OpenOptions::new()
+        let mut options = OpenOptions::new();
+        options
             .read(true)
             .write(create)
             .create(create)
-            .truncate(false)
+            .truncate(false);
+        self.open_checked(name, history, &mut options)
+    }
+    /// A service log, opened for append with the same checks as [`Self::file`]
+    /// (state files never append). Past [`LOG_LIMIT`] it first becomes
+    /// `<name>.1`, replacing an older one; a failed rename keeps the current
+    /// file, since a log problem never stops a pass. trace:BUG-2919 | ai:claude
+    fn log(&self, name: &str) -> Result<File> {
+        let size = self
+            .open_file(name, false, false)
+            .and_then(|f| Ok(f.metadata()?.len()));
+        if size.is_ok_and(|len| len > LOG_LIMIT) {
+            let _ = std::fs::rename(
+                self.path().join(name),
+                self.path().join(format!("{name}.1")),
+            );
+        }
+        self.open_checked(name, false, OpenOptions::new().append(true).create(true))
+    }
+    fn open_checked(&self, name: &str, history: bool, options: &mut OpenOptions) -> Result<File> {
+        let file = options
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
             .open(self.path().join(name))
@@ -2305,6 +2329,79 @@ fn reviewer_marker_block(store: &Store, change: &forge::Change) -> Option<String
             "cannot rule out a live reviewer for {key} at {head}: {error:#}"
         )),
     }
+}
+
+/// The one line a refused reviewer launch prints before exiting 0; `holder`
+/// is `review-watch reservation KEY`, `pid P` or `marker`.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn pickup_refusal_line(key: &str, head: &str, holder: &str) -> String {
+    let short = Some(&head[..head.len().min(9)]).filter(|s| !s.is_empty());
+    let short = short.unwrap_or("an unknown head");
+    format!("{key} at {short}: a review is already running ({holder}); not launching")
+}
+
+/// The single claim a reviewer launch takes at pickup, under the same store
+/// transaction `reserve_dispatch` uses for the change: refused (with the line
+/// to print) while another review-watch attempt or a live marker holds this
+/// head, else the marker is written and held until the returned guard drops.
+/// An empty `head` is unknown and matches every head. The review-watch child
+/// of the reservation is admitted to its own attempt.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn claim_review_pickup(root: &Path, pr: u64, head: &str) -> Result<PickupClaim> {
+    // An origin review-watch cannot pin has no reservations: the marker alone.
+    let Ok(repository) = forge::Repository::load(root) else {
+        return claim_marker(root, &format!("PR-{pr}"), pr, head);
+    };
+    let gitlab = repository.identity.starts_with("gitlab:");
+    let store = Store::open(root, &repository.identity)?;
+    claim_pickup_in(
+        &store,
+        &format!("{}-{pr}", ["PR", "MR"][usize::from(gitlab)]),
+        pr,
+        head,
+    )
+}
+
+type PickupClaim = std::result::Result<crate::gate::review_marker::MarkerGuard, String>;
+
+fn claim_pickup_in(store: &Store, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
+    let env = aida_core::exec_context::Environment::capture();
+    let watch_child = env
+        .var(WATCH_HEAD)
+        .is_ok_and(|h| !head.is_empty() && h == head);
+    let me = watch_child.then(Identity::current).transpose()?;
+    store.transaction(key, |state| {
+        let own = |a: &Attempt| {
+            me.is_some()
+                && a.head == head
+                && a.phase == Phase::Running
+                && a.spawning
+                && a.worker.as_ref().is_none_or(|w| Some(w) == me.as_ref())
+        };
+        let attempts = state.entries.get(key).map_or(&[][..], |e| &e.attempts);
+        let covers = |a: &Attempt| crate::gate::review_marker::covers_head(&a.head, Some(head));
+        if attempts.iter().any(|a| active(a) && covers(a) && !own(a)) {
+            let holder = format!("review-watch reservation {key}");
+            return Ok(Err(pickup_refusal_line(key, head, &holder)));
+        }
+        claim_marker(&store.root, key, pr, head)
+    })
+}
+
+/// Refuse while a live marker holds `head`, else write and hold this
+/// process's marker. An unreadable marker refuses (fails closed).
+fn claim_marker(root: &Path, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
+    use crate::gate::review_marker::{hold, read, Marker};
+    let blocked = blocks_review_dispatch(root, pr, head);
+    if !matches!(blocked, Ok(false)) {
+        let holder = match (blocked, read(root, pr)) {
+            (Ok(true), Some(m)) if m.pid != 0 => format!("pid {}", m.pid),
+            _ => "marker".to_string(),
+        };
+        return Ok(Err(pickup_refusal_line(key, head, &holder)));
+    }
+    let marker = Marker::for_this_process(pr, Some(head), None, "reviewer pickup");
+    Ok(Ok(hold(root, marker)?))
 }
 
 /// Fast freshness (synthetic-merge conflict probing, no branch update) applies
@@ -5312,6 +5409,8 @@ fn parks(reason: &str) -> bool {
         "head already reserved",
         "global reviewer capacity",
         "a review of an earlier head still holds this change",
+        // A pickup claim now marks every running reviewer. trace:BUG-2913 | ai:claude
+        "live reviewer already holds",
     ]
     .iter()
     .any(|p| reason.starts_with(p))

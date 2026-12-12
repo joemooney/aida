@@ -10,8 +10,8 @@ use crate::launch::review_runner::{
     DeadlineExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
 };
 use crate::launch::review_tuning::{
-    committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
-    trusted_review_base_for, TrustedBase,
+    committed_review_rules, resolve_for_run, resolve_for_run_with_profile, trusted_default_vendor,
+    trusted_review_base, trusted_review_base_for, TrustedBase,
 };
 use crate::review_report::{
     render_bundle_html, render_bundle_human_cards, resolve_review_prepare_stdout_mode,
@@ -292,6 +292,12 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub second_finder_effort: Option<String>,
 
+    /// Review profile preset (`fast`, `balanced`, or `thorough`).
+    // trace:STORY-3861 | ai:antigravity
+    #[clap(long, value_name = "PROFILE")]
+    #[clap(help_heading = "Advanced")]
+    pub profile: Option<String>,
+
     /// Emit machine-readable JSON output.
     #[clap(long)]
     #[clap(help_heading = "Advanced")]
@@ -373,7 +379,68 @@ pub struct FinderRetryRecord {
     pub reason: String,
 }
 
-// trace:STORY-3765 BUG-2931 | ai:antigravity
+// trace:STORY-3861 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ResolvedReviewProfile {
+    pub name: String,
+    pub max_files_per_batch: usize,
+    pub pass0_lookup: bool,
+    pub max_pass0_batches: usize,
+    pub follow_up_pass: bool,
+    /// Profile's default reasoning effort (effective efforts are recorded in
+    /// `finder.effort` and `adversarial.challenger_effort`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_effort: Option<String>,
+}
+
+// trace:STORY-3861 | ai:antigravity
+fn parse_review_profile_value(source: &str, raw: &str) -> Result<(String, Option<&'static str>)> {
+    let trimmed = raw.trim();
+    match trimmed.to_ascii_lowercase().as_str() {
+        "fast" => Ok(("fast".into(), Some("medium"))),
+        "balanced" => Ok(("balanced".into(), None)),
+        "thorough" => Ok(("thorough".into(), Some("xhigh"))),
+        _ => anyhow::bail!(
+            "unknown {source} {:?}: expected fast, balanced, or thorough",
+            raw
+        ),
+    }
+}
+
+// trace:STORY-3861 | ai:antigravity
+fn resolve_review_profile(
+    cli_profile: Option<&str>,
+    cli_follow_up: bool,
+    rules: &ProjectReviewRulesConfig,
+) -> Result<ResolvedReviewProfile> {
+    // Validate every configured source even when overridden, matching effort validation.
+    let base = rules
+        .review_profile
+        .as_deref()
+        .map(|v| parse_review_profile_value("review-rules.toml review_profile", v))
+        .transpose()?;
+    let cli = cli_profile
+        .map(|v| parse_review_profile_value("--profile", v))
+        .transpose()?;
+    let (name, p_effort) = cli.or(base).unwrap_or_else(|| ("balanced".into(), None));
+    Ok(ResolvedReviewProfile {
+        name,
+        max_files_per_batch: rules
+            .max_files_per_batch
+            .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH)
+            .max(1),
+        pass0_lookup: rules.pass0_lookup.unwrap_or(true),
+        max_pass0_batches: rules.max_pass0_batches.unwrap_or(4).clamp(1, 8),
+        follow_up_pass: if cli_follow_up {
+            true
+        } else {
+            rules.follow_up_pass.unwrap_or(false)
+        },
+        default_effort: p_effort.map(str::to_owned),
+    })
+}
+
+// trace:STORY-3765 BUG-2931 STORY-3861 | ai:antigravity
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RunProvenance {
     pub aida_version: String,
@@ -387,6 +454,7 @@ pub struct RunProvenance {
     pub codegraph: CodegraphProvenance,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub finder_retries: Vec<FinderRetryRecord>,
+    pub profile: ResolvedReviewProfile,
 }
 
 /// Complete output of `aida review prepare`.
@@ -676,9 +744,9 @@ fn review_prepare(
     }
 
     // 4. Bundle reviewable files into semantic, token-bounded batches.
-    let max_files = rules_cfg
-        .max_files_per_batch
-        .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
+    let resolved_profile =
+        resolve_review_profile(args.profile.as_deref(), args.follow_up, &rules_cfg)?;
+    let max_files = resolved_profile.max_files_per_batch;
     let windowed: BTreeSet<_> = chunks.keys().cloned().collect();
     let mut ordinary = inventory.reviewable_files.clone();
     ordinary.retain(|f| !chunks.contains_key(&f.path));
@@ -848,7 +916,13 @@ fn review_prepare(
         };
         ensure_agent_installed(&call)?;
         let flags = (args.effort.as_deref(), args.model.as_deref());
-        call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, trusted)?;
+        call.tuning = resolve_for_run_with_profile(
+            call.vendor(),
+            &parent_env,
+            flags,
+            resolved_profile.default_effort.as_deref(),
+            trusted,
+        )?;
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
@@ -861,6 +935,13 @@ fn review_prepare(
         };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
+        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(true) {
+            target_rev.and_then(|rev| {
+                crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
+            })
+        } else {
+            None
+        };
         let prompt = |batch: &ReviewBatch, list_other_files: bool| {
             let mut p = batch_prompt_enriched(
                 &project_root,
@@ -882,6 +963,16 @@ fn review_prepare(
                 &manifest_lockfile_checks,
                 Some(&batch.files),
             ) {
+                p.push_str(&md);
+            }
+            if let Some(md) = repo_path_index.as_ref().and_then(|idx| {
+                crate::review_path_check::format_batch_repo_path_check_markdown(
+                    idx,
+                    &batch.files,
+                    &content_cache,
+                    &excludes,
+                )
+            }) {
                 p.push_str(&md);
             }
             Ok(p)
@@ -920,8 +1011,14 @@ fn review_prepare(
             };
             let authors = change_authors(&project_root, log)?;
             let effort = args.challenger_effort.as_deref();
-            let (pass, summary) =
-                challenger::challenger_call(&call, &authors, forced, effort, trusted)?;
+            let (pass, summary) = challenger::challenger_call_with_profile(
+                &call,
+                &authors,
+                forced,
+                effort,
+                resolved_profile.default_effort.as_deref(),
+                trusted,
+            )?;
             if let Some(note) = &summary.note {
                 eprintln!("adversarial review: {note}");
             }
@@ -986,8 +1083,8 @@ fn review_prepare(
             let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
             (p, cause)
         });
-        let pass0_enabled = rules_cfg.pass0_lookup.unwrap_or(true);
-        let max_pass0_batches = rules_cfg.max_pass0_batches.unwrap_or(4).clamp(1, 8);
+        let pass0_enabled = resolved_profile.pass0_lookup;
+        let max_pass0_batches = resolved_profile.max_pass0_batches;
         let lookup_env = target_rev
             .filter(|_| mode != "scan")
             .map(|rev| Pass0LookupEnv {
@@ -1007,7 +1104,7 @@ fn review_prepare(
             prompt,
             &inventory,
         )?;
-        let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
+        let effective_follow_up = resolved_profile.follow_up_pass;
         effective_follow_up_used = effective_follow_up;
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
             run_sibling_followup_pass(
@@ -1252,6 +1349,7 @@ fn review_prepare(
             status: codegraph_status.to_string(),
         },
         finder_retries: runner_metrics.finder_retries.clone(),
+        profile: resolved_profile,
     };
 
     let mut bundle = ReviewPreparationBundle {
@@ -5553,17 +5651,40 @@ fn review_batches(
                 }
                 checked => checked?,
             }
-            // Ask at most once for omitted files (leaving NotUnderstood to BUG-2929). trace:BUG-2931 | ai:antigravity
-            let seen: BTreeSet<_> = files.files.iter().map(|e| &e.path).collect();
+            // Ask at most once for omitted, skipped, or unrecognized-status reviewable files;
+            // keep NotUnderstood fail-closed unless the retry gives an unambiguous `reviewed`.
+            // trace:BUG-2931 BUG-2943 | ai:antigravity
+            let initial_ambiguous: BTreeSet<String> = files
+                .files
+                .iter()
+                .filter(|e| e.status == FileCoverageStatus::NotUnderstood)
+                .map(|e| e.path.clone())
+                .collect();
+            let seen: BTreeSet<String> = files
+                .files
+                .iter()
+                .filter(|e| {
+                    e.status == FileCoverageStatus::Reviewed && !initial_ambiguous.contains(&e.path)
+                })
+                .map(|e| e.path.clone())
+                .collect();
             let missed: Vec<_> = batch
                 .files
                 .iter()
-                .filter(|p| !seen.contains(p))
+                .filter(|p| !seen.contains(p.as_str()))
                 .cloned()
                 .collect();
             if !retried && !missed.is_empty() {
+                let any_listed = missed
+                    .iter()
+                    .any(|p| files.files.iter().any(|e| &e.path == p));
+                let retry_reason = if any_listed {
+                    "uncovered_files"
+                } else {
+                    "omitted_files"
+                };
                 eprintln!(
-                    "review batch {}: omitted {} file(s); retrying once",
+                    "review batch {}: {} uncovered file(s); retrying once ({retry_reason})",
                     i + 1,
                     missed.len()
                 );
@@ -5577,9 +5698,9 @@ fn review_batches(
                     .map(|p| format!("- `{p}`"))
                     .collect::<Vec<_>>()
                     .join("\n");
-                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted file(s) and return one raw JSON object:\n{list}\n");
-                // trace:BUG-2931 | ai:claude
-                let second = ask_again("omitted_files", &p).and_then(|reply| {
+                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these uncovered reviewable file(s) and return one raw JSON object with exact status \"reviewed\" for each (do not use \"skipped\" or any other status string):\n{list}\n");
+                // trace:BUG-2931 BUG-2943 | ai:antigravity
+                let second = ask_again(retry_reason, &p).and_then(|reply| {
                     let (mut rows, mut files) = parse(&reply).map_err(anyhow::Error::msg)?;
                     if let Some(part) = &batch.chunk {
                         normalize_window(part, &mut rows, Some(&mut files));
@@ -5588,7 +5709,7 @@ fn review_batches(
                     Ok((rows, files))
                 });
                 match second {
-                    Ok((mut r_rows, mut r_files)) => {
+                    Ok((mut r_rows, r_files)) => {
                         let same = |x: &RawReviewFinding, r: &RawReviewFinding| {
                             (&x.path, x.start_line, &x.message, &x.existing_code)
                                 == (&r.path, r.start_line, &r.message, &r.existing_code)
@@ -5597,8 +5718,19 @@ fn review_batches(
                             missed.contains(&r.path) && !rows.iter().any(|x| same(x, r))
                         });
                         rows.extend(r_rows);
-                        r_files.files.retain(|e| missed.contains(&e.path));
-                        files.files.extend(r_files.files);
+                        let retried_paths: BTreeSet<String> = r_files
+                            .files
+                            .iter()
+                            .filter(|e| missed.contains(&e.path))
+                            .map(|e| e.path.clone())
+                            .collect();
+                        files.files.retain(|e| !retried_paths.contains(&e.path));
+                        files.files.extend(
+                            r_files
+                                .files
+                                .into_iter()
+                                .filter(|e| missed.contains(&e.path)),
+                        );
                     }
                     Err(e) => no_second_answer(e),
                 }
@@ -7420,13 +7552,13 @@ fn open_confined_leaf(dir: PinnedDir, name: &OsStr) -> Result<Confined> {
     })
 }
 
-fn resolve_linked_specs(
+/// IDs from `--specs`, else from the commits of the change. trace:TASK-4277 | ai:claude
+fn linked_spec_ids(
     project_root: &Path,
-    storage: &Storage,
     args: &ReviewPrepareArgs,
     merge_base: Option<&str>,
     head_ref: Option<&str>,
-) -> Result<Vec<LinkedSpecAcceptance>> {
+) -> Result<Vec<String>> {
     let mut spec_ids: Vec<String> = Vec::new();
     if let Some(csv) = &args.specs {
         spec_ids.extend(
@@ -7454,7 +7586,17 @@ fn resolve_linked_specs(
         spec_ids.extend(cov.delivered);
         spec_ids.extend(cov.slice_refs);
     }
+    Ok(spec_ids)
+}
 
+fn resolve_linked_specs(
+    project_root: &Path,
+    storage: &Storage,
+    args: &ReviewPrepareArgs,
+    merge_base: Option<&str>,
+    head_ref: Option<&str>,
+) -> Result<Vec<LinkedSpecAcceptance>> {
+    let spec_ids = linked_spec_ids(project_root, args, merge_base, head_ref)?;
     // IDs resolve only through the loaded AIDA store, never a file of the
     // reviewed tree. Explicit `--specs` refuse a missing store or an unknown
     // ID instead of silently reviewing without criteria. trace:TASK-3869 | ai:claude
@@ -11707,6 +11849,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
                 stderr: "Not logged in".into(),
                 sign_in: "run `codex login`",
                 confined: false,
+                key_hint: None,
             });
             runner_failure(&call(pass), "b 1", e).to_string()
         };
@@ -14881,6 +15024,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             stderr: "not logged in".into(),
             sign_in: "codex login",
             confined: true,
+            key_hint: None,
         }
         .into();
         assert!(!is_transient_runner_error(&auth));
@@ -16314,7 +16458,11 @@ pub fn label() -> &'static str {
         let stray_row = r#"{"findings":[{"path":"z.rs","severity":"low","category":"bug","message":"z"}],"files":[]}"#;
         let unknown = ok.replace(r#""reviewed""#, r#""zorblax""#);
         let (both, b) = (&["a.rs", "b.rs"][..], &["b.rs"][..]);
-        let (bad, omit) = (&"malformed_json".into(), &"omitted_files".into());
+        let (bad, omit, uncov) = (
+            &serde_json::json!("malformed_json"),
+            &serde_json::json!("omitted_files"),
+            &serde_json::json!("uncovered_files"),
+        );
         // A None answer makes the second request itself fail; its one
         // transient retry is the third call.
         for (r1, r2, calls, reason, uncovered) in [
@@ -16327,7 +16475,7 @@ pub fn label() -> &'static str {
             (kept, Some(stray_row), "2", omit, b),
             (kept, Some(r#"{"findings":[],"files":[]}"#), "2", omit, b),
             (kept, None, "3", omit, b),
-            (&unknown, Some(ok), "1", &serde_json::Value::Null, b),
+            (&unknown, Some(&unknown), "2", uncov, b),
         ] {
             prep(r1, r2.unwrap_or_default());
             if r2.is_none() {
@@ -16382,5 +16530,285 @@ pub fn label() -> &'static str {
         let p = std::fs::read_to_string(&plog).unwrap();
         assert_eq!((n().as_str(), res.1.files.len()), ("2", 1));
         assert!(p.contains(&window), "{p}");
+        // trace:BUG-2943 | ai:antigravity
+        // AC1/AC2: Skipped and NotUnderstood recover once on unambiguous Reviewed retry.
+        let skipped = ok.replace(r#""reviewed""#, r#""skipped""#);
+        for r1 in [&skipped, &unknown] {
+            prep(r1, only_b);
+            handle_review_prepare(&args, &store).unwrap();
+            let v = out();
+            assert_eq!(
+                (n().as_str(), v["coverage_verification"]["passed"].as_bool()),
+                ("2", Some(true))
+            );
+            assert_eq!(&rsn(&v), uncov);
+        }
+        // AC4: mixed Reviewed + NotUnderstood in retry preserves fail-closed ambiguity.
+        let mixed = r#"{"findings":[],"files":[{"path":"b.rs","status":"reviewed"},{"path":"b.rs","status":"zorblax"}]}"#;
+        prep(&unknown, mixed);
+        assert!(handle_review_prepare(&args, &store).is_err());
+        let cov = &out()["coverage_verification"];
+        assert_eq!(
+            (
+                n().as_str(),
+                cov["passed"].as_bool(),
+                cov["ambiguous_files"][0].as_str()
+            ),
+            ("2", Some(false), Some("b.rs"))
+        );
+        // AC3: windowed chunk with Skipped or NotUnderstood strips stale row on Reviewed retry.
+        for st in ["skipped", "zorblax"] {
+            prep(
+                &format!(r#"{{"findings":[],"files":[{{"path":"b.rs","status":"{st}"}}]}}"#),
+                only_b,
+            );
+            let r = review_batches(&call, None, None, None, batches, prompt, &inventory).unwrap();
+            assert_eq!(
+                (n().as_str(), r.1.files.len(), &r.1.files[0].status),
+                ("2", 1, &FileCoverageStatus::Reviewed)
+            );
+        }
+    }
+
+    // trace:STORY-3861 | ai:antigravity
+    #[test]
+    fn story3861_profiles_precedence_unknown_refusal_and_trusted_base() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let def = ProjectReviewRulesConfig::default();
+        let mk = |name: &str, default_effort: Option<&str>| ResolvedReviewProfile {
+            name: name.into(),
+            max_files_per_batch: 8,
+            pass0_lookup: true,
+            max_pass0_batches: 4,
+            follow_up_pass: false,
+            default_effort: default_effort.map(str::to_owned),
+        };
+        assert_eq!(
+            resolve_review_profile(None, false, &def).unwrap(),
+            mk("balanced", None)
+        );
+        assert_eq!(
+            resolve_review_profile(Some("fast"), false, &def).unwrap(),
+            mk("fast", Some("medium"))
+        );
+        assert_eq!(
+            resolve_review_profile(Some("thorough"), false, &def).unwrap(),
+            mk("thorough", Some("xhigh"))
+        );
+        // Precedence: CLI > single trusted-base switch > profile > built-in default.
+        let base_cfg: ProjectReviewRulesConfig = toml::from_str(
+            "review_profile = \"thorough\"\nmax_files_per_batch = 6\ndefault_effort = \"high\"\nchallenger_effort = \"high\"\n",
+        )
+        .unwrap();
+        let from_base = resolve_review_profile(None, false, &base_cfg).unwrap();
+        assert_eq!(
+            (
+                from_base.name.as_str(),
+                from_base.max_files_per_batch,
+                from_base.default_effort.as_deref()
+            ),
+            ("thorough", 6, Some("xhigh"))
+        );
+        let p = resolve_review_profile(Some("fast"), false, &base_cfg).unwrap();
+        assert_eq!(
+            (
+                p.name.as_str(),
+                p.max_files_per_batch,
+                p.default_effort.as_deref()
+            ),
+            ("fast", 6, Some("medium"))
+        );
+        assert!(
+            resolve_review_profile(Some("fast"), true, &base_cfg)
+                .unwrap()
+                .follow_up_pass
+        );
+        // Validate both sources: unknown/empty CLI or unknown base even when overridden refuses.
+        assert!(resolve_review_profile(Some("turbo"), false, &def).is_err());
+        assert!(resolve_review_profile(Some(""), false, &base_cfg).is_err());
+        let bad_base: ProjectReviewRulesConfig =
+            toml::from_str("review_profile = \"bogus\"\n").unwrap();
+        assert!(resolve_review_profile(Some("fast"), false, &bad_base).is_err());
+        let codex = review_vendor("codex").unwrap();
+        let mut base_with_rules = TrustedBase::default();
+        base_with_rules.rules = base_cfg;
+        let eff = |cli: Option<&str>, prof: Option<&str>, b: &TrustedBase| {
+            resolve_for_run_with_profile(Some(codex), &[], (cli, None), prof, b)
+                .unwrap()
+                .effort()
+                .map(str::to_owned)
+        };
+        assert_eq!(
+            eff(None, Some("xhigh"), &TrustedBase::default()).as_deref(),
+            Some("xhigh")
+        );
+        assert_eq!(
+            eff(None, Some("medium"), &base_with_rules).as_deref(),
+            Some("high")
+        );
+        assert_eq!(
+            eff(Some("low"), Some("xhigh"), &base_with_rules).as_deref(),
+            Some("low")
+        );
+        // Challenger: profile effort applied when unset; base challenger_effort overrides it.
+        let ch_eff = |prof: Option<&str>, b: &TrustedBase| {
+            crate::launch::review_tuning::resolve_challenger_with_profile(
+                Some(codex),
+                &[],
+                None,
+                prof,
+                b,
+            )
+            .unwrap()
+            .effort()
+            .map(str::to_owned)
+        };
+        assert_eq!(
+            ch_eff(Some("xhigh"), &TrustedBase::default()).as_deref(),
+            Some("xhigh")
+        );
+        assert_eq!(
+            ch_eff(Some("medium"), &base_with_rules).as_deref(),
+            Some("high")
+        );
+        // End-to-end: unknown profile refuses before calling runner; worktree profile is ignored;
+        // committed trusted-base review_profile is selected when --profile is absent.
+        let td = tempfile::tempdir().unwrap();
+        let (root, run, marker) = (
+            td.path().join("repo"),
+            td.path().join("run"),
+            td.path().join("ran"),
+        );
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(&run, format!("#!/bin/sh\ncat >/dev/null\ntouch \"{}\"\necho '{{\"findings\":[],\"files\":[{{\"path\":\"a.rs\",\"status\":\"reviewed\"}}]}}'\n", marker.display())).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let _g = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_REVIEW_RUNNER_CMD", run.to_str())],
+        );
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "fn a() { 1; }\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "review_profile = \"thorough\"\n",
+        )
+        .unwrap();
+        let mut args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            profile: Some("bogus".into()),
+            ..Default::default()
+        };
+        assert!(handle_review_prepare(&args, &store).is_err() && !marker.exists());
+        args.profile = None;
+        handle_review_prepare(&args, &store).unwrap();
+        let out: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        assert_eq!(out["run_provenance"]["profile"]["name"], "balanced");
+        assert_eq!(
+            out["run_provenance"]["profile"]["default_effort"],
+            serde_json::Value::Null
+        );
+        // Commit review_profile at a new base, commit only a.rs, then edit worktree rules to "fast".
+        git_text(&root, &["add", ".aida/review-rules.toml"]).unwrap();
+        let base_with_profile = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "fn a() { 2; }\n").unwrap();
+        git_text(&root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "review_profile = \"fast\"\n",
+        )
+        .unwrap();
+        args.from = Some(base_with_profile);
+        handle_review_prepare(&args, &store).unwrap();
+        let out2: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        assert_eq!(out2["run_provenance"]["profile"]["name"], "thorough");
+        assert_eq!(out2["run_provenance"]["profile"]["default_effort"], "xhigh");
+    }
+
+    // trace:STORY-3936 | ai:antigravity
+    #[test]
+    fn story3936_repo_path_check_wiring_honors_trusted_base_and_default_on() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let td = tempfile::tempdir().unwrap();
+        let (root, run, plog) = (
+            td.path().join("r"),
+            td.path().join("run"),
+            td.path().join("p"),
+        );
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(
+            &run,
+            format!(
+                "#!/bin/sh\ncat >\"{p}\"\necho '{{\"findings\":[],\"files\":[{{\"path\":\"scripts/run.sh\",\"status\":\"reviewed\"}}]}}'\n",
+                p = plog.display()
+            ),
+        )
+        .unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let _g = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_REVIEW_RUNNER_CMD", run.to_str())],
+        );
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("scripts/run.sh"), "#!/bin/sh\necho ok\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base1 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        // Uncommitted worktree repo_path_check=false is ignored; unset base defaults ON.
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "repo_path_check = false\n",
+        )
+        .unwrap();
+        let mut args = ReviewPrepareArgs {
+            from: Some(base1),
+            run_review: true,
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let p1 = std::fs::read_to_string(&plog).unwrap();
+        assert!(
+            p1.contains("<<<BEGIN_REPO_PATH_CHECK>>>") && p1.contains("`scripts/run.sh`:2"),
+            "{p1}"
+        );
+        // Committed trusted-base repo_path_check=false suppresses the section.
+        git_text(&root, &["add", ".aida/review-rules.toml"]).unwrap();
+        let base2 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone2.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        args.from = Some(base2);
+        handle_review_prepare(&args, &store).unwrap();
+        let p2 = std::fs::read_to_string(&plog).unwrap();
+        assert!(!p2.contains("<<<BEGIN_REPO_PATH_CHECK>>>"), "{p2}");
     }
 }

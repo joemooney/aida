@@ -323,6 +323,7 @@ Commands:
                 controlled-vocabulary tokens (status/type/priority/relationship)
   regen         Freeze requirements into a deterministic regeneration corpus
   review        Review changes with an AI agent. Start with `aida review prepare`
+  vendor        Model vendors for programs: list them, check one, run one under limits
   init          Initialize AIDA in the current project
   memories      Starter-memory-pack drift discovery (`aida memories check`)
   tui           Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions
@@ -23108,6 +23109,9 @@ Advanced:
       --second-finder-effort <LEVEL>
           Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)
 
+      --profile <PROFILE>
+          Review profile preset (`fast`, `balanced`, or `thorough`)
+
       --json
           Emit machine-readable JSON output
 
@@ -23824,15 +23828,85 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida vendor
-Run a model vendor under fixed limits, for programs
+Model vendors for programs: list them, check one, run one under limits
 
 Usage: aida vendor [OPTIONS] <COMMAND>
 
 Commands:
-  run   Run one prompt: a JSON request on stdin, a JSON answer on stdout
-  help  Print this message or the help of the given subcommand(s)
+  list   The vendors and the limits of `run`, as JSON; checks nothing here
+  check  Whether VENDOR can run here: its program, its sandbox, its sign-in
+  run    Run one prompt: a JSON request on stdin, a JSON answer on stdout
+  help   Print this message or the help of the given subcommand(s)
 
 Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida vendor list
+The vendors and the limits of `run`, as JSON; checks nothing here
+
+Answer: schema, vendors, limits. Each vendor: vendor (the value for a
+request), name, efforts, sandboxed, confinement_verified, may_post,
+sign_in_checked, sign_in (how to sign in), install. Whether a vendor is
+installed or signed in is a question for `check`.
+
+Usage: aida vendor list [OPTIONS]
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida vendor check
+Whether VENDOR can run here: its program, its sandbox, its sign-in
+
+Answer, exactly one object unless the check was cancelled (as `run`):
+  schema, ready, vendor, program, sandbox, sign_in, elapsed_ms
+  program: state (ok, failed, not_checked), path, detail
+  sandbox: state (ok, failed, not_needed, not_checked), detail
+  sign_in: state (signed_in, signed_out, no_answer, unclear,
+           not_checked), detail, how (only when signed_out)
+The steps run in that order; after a failed one the rest are not_checked.
+`ready` means that nothing that was checked stands against a run; only
+codex has a sign-in check, and a run can still fail.
+Exit code: 0 ready; 10 a failed program or sandbox, or a bad VENDOR or
+checkout; 11 signed out; 14 no answer to the sign-in check (20 s at most).
+
+Usage: aida vendor check [OPTIONS] <VENDOR>
+
+Arguments:
+  <VENDOR>
+          A vendor as `list` names it, or as a request of `run` would
+
+Options:
+      --checkout <CHECKOUT>
+          The checkout a run would be given, an absolute folder: it may not hold the program either
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -23861,7 +23935,7 @@ larger or zero value is refused.
 The vendor program may not lie in the repository this command is started
 in, nor in `checkout`, an absolute folder.
 
-Answer, always exactly one object:
+Answer, exactly one object unless the run was cancelled:
   schema, outcome, text, redacted, vendor, program, detail, stream,
   sign_in, elapsed_ms
 `redacted` counts the places in `text` where a secret was replaced.
@@ -23874,7 +23948,23 @@ Outcome and exit code:
   usage_limit  12   the vendor's usage or rate limit is reached
   timed_out    13   the deadline passed
   vendor_error 14   bad exit, too much output, prompt not read whole,
-                    or processes left behind
+                    processes left behind, or no answer to the
+                    sign-in check
+Unless codex runs on an API key alone, it is first asked if it is signed in.
+That takes up to 20 seconds at worst and counts against the deadline. The
+other vendors have no such check: their sign-in failure shows when they
+run.
+
+To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it.
+A file, a terminal or a socket is not watched; some runtimes (Node.js)
+give a child a socket when asked for a pipe, so send TERM there. The
+vendor ends with its descendants, there is no answer, and this command ends
+  by that same signal, or
+  with exit code 15 when the reader of stdout is gone, or
+  by SIGPIPE when it goes away while the answer is being written.
+A cancel during the sandbox check before the start (codex, agy) can take
+up to 20 seconds. If this command itself is killed hard, the vendor ends
+too, but short-lived helpers it started can live on for a moment.
 
 AIDA_REVIEW_RUNNER_CMD in your environment replaces the vendor: that
 program runs WITHOUT the sandbox, and the answer names vendor "custom".
@@ -31846,6 +31936,7 @@ Usage: aida deputy [OPTIONS]
        aida deputy <COMMAND>
 
 Commands:
+  run     Run the command deputy in your terminal
   submit  Queue a job for the deputy and print its id
   status  Show a job's state and result
   log     Print a job's output
@@ -31875,6 +31966,12 @@ Options:
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
       --name <NAME>
           Name of this deputy; each name has its own queue and ledger
           
@@ -31901,6 +31998,66 @@ Options:
           is never stopped for it; its --timeout still applies
           
           [default: 10s]
+
+      --keep-after-mandate
+          Keep running after the mandate active at start expires or is stopped. Without it the
+          deputy stops claiming then and exits once its running jobs finish. It always does so when
+          your grant ends
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida deputy run
+Run the command deputy in your terminal
+
+Usage: aida deputy run [OPTIONS]
+
+Options:
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
+      --name <NAME>
+          Name of this deputy; each name has its own queue and ledger
+          
+          [default: default]
+
+      --workers <WORKERS>
+          How many jobs run at once
+          
+          [default: 2]
+
+      --allow-tty <PREFIX>
+          A command prefix that may run on a terminal (repeatable), e.g. 'aida merge-hold clear'
+
+      --ttl <TTL>
+          How long each --allow-tty entry lasts (capped at your grant's expiry)
+          
+          [default: 8h]
+
+      --allow-exec <PATH>
+          An executable other than `aida` that jobs may run (repeatable)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --tty-idle <TTY_IDLE>
+          A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It
+          is never stopped for it; its --timeout still applies
+          
+          [default: 10s]
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --keep-after-mandate
           Keep running after the mandate active at start expires or is stopped. Without it the
@@ -32325,6 +32482,12 @@ Start the script deputy in this terminal (your terminal only)
 Usage: aida deputy shell run [OPTIONS]
 
 Options:
+      --quiet
+          Show only refusals and errors
+
+      --verbose
+          Also relay live job output to this terminal
+
       --loop
           Restart the runner after exits, with exponential backoff up to 60 seconds
 
@@ -32345,14 +32508,6 @@ Options:
           
           [default: 12h]
 
-      --keep-days <DAYS>
-          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
-          `.aida/config.toml`, else 30)
-
-      --keep-after-mandate
-          Keep running after the mandate active at start expires or is stopped. Without it the
-          deputy stops claiming then
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -32363,9 +32518,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --keep-days <DAYS>
+          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
+          `.aida/config.toml`, else 30)
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --keep-after-mandate
+          Keep running after the mandate active at start expires or is stopped. Without it the
+          deputy stops claiming then
 
   -h, --help
           Print help (see a summary with '-h')
@@ -34178,6 +34341,7 @@ Integrations & servers
   github         GitHub Issues integration
   gitlab         GitLab Issues integration
   jira           Jira integration
+  vendor         Model vendors for programs: list them, check one, run one under limits
 Storage & data
   db             Database management (migrate, sync, merge-gate)
   cache          SQLite cache view (rebuild, status)
@@ -57230,6 +57394,11 @@ Working on aida itself
         "help": "Review pull request N (its base and head, and any specs it names)"
       },
       {
+        "name": "profile",
+        "takes_value": true,
+        "help": "Review profile preset (`fast`, `balanced`, or `thorough`)"
+      },
+      {
         "name": "propose-fixes",
         "takes_value": false,
         "help": "Run a confined post-review pass to propose minimal drop-in code fixes for confirmed findings. Populates SARIF 2.1.0 `fixes`, report suggestion blocks, and optional `--patch` output. Never modifies the working tree"
@@ -58037,7 +58206,7 @@ Working on aida itself
       "aida",
       "vendor"
     ],
-    "about": "Run a model vendor under fixed limits, for programs",
+    "about": "Model vendors for programs: list them, check one, run one under limits",
     "flags": [
       {
         "name": "canonical-ids",
@@ -58055,7 +58224,64 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       }
     ],
-    "hidden": true
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "vendor",
+      "list"
+    ],
+    "about": "The vendors and the limits of `run`, as JSON; checks nothing here",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "vendor",
+      "check"
+    ],
+    "about": "Whether VENDOR can run here: its program, its sandbox, its sign-in",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "checkout",
+        "takes_value": true,
+        "help": "The checkout a run would be given, an absolute folder: it may not hold the program either"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
   },
   {
     "path": [
@@ -58081,7 +58307,7 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       }
     ],
-    "hidden": true
+    "hidden": false
   },
   {
     "path": [
@@ -65910,6 +66136,11 @@ Working on aida itself
         "help": "Name of this deputy; each name has its own queue and ledger"
       },
       {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
         "name": "ttl",
         "takes_value": true,
         "help": "How long each --allow-tty entry lasts (capped at your grant's expiry)"
@@ -65918,6 +66149,82 @@ Working on aida itself
         "name": "tty-idle",
         "takes_value": true,
         "help": "A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It is never stopped for it; its --timeout still applies"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
+      },
+      {
+        "name": "workers",
+        "takes_value": true,
+        "help": "How many jobs run at once"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "deputy",
+      "run"
+    ],
+    "about": "Run the command deputy in your terminal",
+    "flags": [
+      {
+        "name": "allow-exec",
+        "takes_value": true,
+        "help": "An executable other than `aida` that jobs may run (repeatable)"
+      },
+      {
+        "name": "allow-tty",
+        "takes_value": true,
+        "help": "A command prefix that may run on a terminal (repeatable), e.g. 'aida merge-hold clear'"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "keep-after-mandate",
+        "takes_value": false,
+        "help": "Keep running after the mandate active at start expires or is stopped. Without it the deputy stops claiming then and exits once its running jobs finish. It always does so when your grant ends"
+      },
+      {
+        "name": "name",
+        "takes_value": true,
+        "help": "Name of this deputy; each name has its own queue and ledger"
+      },
+      {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
+        "name": "ttl",
+        "takes_value": true,
+        "help": "How long each --allow-tty entry lasts (capped at your grant's expiry)"
+      },
+      {
+        "name": "tty-idle",
+        "takes_value": true,
+        "help": "A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It is never stopped for it; its --timeout still applies"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
       },
       {
         "name": "workers",
@@ -66399,9 +66706,19 @@ Working on aida itself
         "help": "Name of this script deputy; each name has its own queue and audit log"
       },
       {
+        "name": "quiet",
+        "takes_value": false,
+        "help": "Show only refusals and errors"
+      },
+      {
         "name": "refresh",
         "takes_value": true,
         "help": "Re-mint the grant this often, between jobs"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "Also relay live job output to this terminal"
       }
     ],
     "hidden": false

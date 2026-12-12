@@ -297,10 +297,20 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder: Option<String>,
+    /// Optional review profile preset (`fast` | `balanced` | `thorough`), read strictly
+    /// from the trusted base.
+    // trace:STORY-3861 | ai:antigravity
+    #[serde(default)]
+    pub review_profile: Option<String>,
     /// Optional effort tier for the secondary finder pass, read only from the trusted base.
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder_effort: Option<String>,
+    /// Optional deterministic repo-relative path existence check toggle (default `false`),
+    /// read strictly from the trusted base.
+    // trace:STORY-3936 | ai:antigravity
+    #[serde(default)]
+    pub repo_path_check: Option<bool>,
     // Interpret this table only at the author handoff.
     // trace:TASK-HOME-2100 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]

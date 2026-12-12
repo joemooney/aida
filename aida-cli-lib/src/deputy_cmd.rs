@@ -101,6 +101,7 @@ fn run_deputy(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> 
     let mut out = std::io::stdout();
     match args.command {
         None => start(&args.start),
+        Some(DeputyCommand::Run(a)) => start(&a),
         Some(DeputyCommand::Submit(a)) => {
             let spool = deputy::current_spool(&a.name)?;
             let requester = deputy::current_requester(a.spec.clone());
@@ -188,39 +189,23 @@ fn start(a: &DeputyStartArgs) -> Result<()> {
     }
     policy::save(&spool, &pol)?;
 
+    let entries = pol.live_entries(now);
+    let tty_policy = if entries.is_empty() {
+        "no TTY entries".to_string()
+    } else {
+        entries
+            .iter()
+            .map(|entry| entry.label())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let left = crate::gate::seat_authority::format_remaining(grant.expires_at - now);
-    eprintln!("aida deputy {:?} — {} worker(s)", a.name, a.workers);
-    eprintln!(
-        "  grant: seat {} for {} (expires in {left})",
-        grant.seat, grant.principal
-    );
-    eprintln!("  spool: {}", spool.root.display());
-    eprintln!(
-        "  jobs:  `aida` commands{}",
-        if allow_exec.is_empty() {
-            String::new()
-        } else {
-            format!(
-                ", plus {}",
-                allow_exec
-                    .iter()
-                    .map(|p| p.display().to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        }
-    );
-    print_policy(&pol, now, Some(grant.expires_at));
-    eprintln!(
-        "  idle:  a terminal job silent for {tty_idle}s shows as waiting on a prompt (it keeps running until its --timeout)"
+    // trace:STORY-2853 | ai:claude
+    let startup = format!(
+        "started command deputy {:?}, seats: submitters with spool access, policy: aida and {:?}, TTY: {}, {} worker(s), operator seat {} for {} (expires in {left}), spool {}",
+        a.name, allow_exec, tty_policy, a.workers, grant.seat, grant.principal, spool.root.display()
     );
     let mandate = mandate_probe(a.keep_after_mandate, now);
-    if spool.paused().is_some() {
-        eprintln!("  PAUSED: claiming no jobs until `aida deputy resume`");
-    }
-    eprintln!(
-        "  Sessions submit with `aida deputy submit -- <command…>`. Ctrl-C stops the deputy."
-    );
 
     let main_for_probe = main.clone();
     let cache: Arc<Mutex<Option<(std::time::Instant, GrantState)>>> = Arc::new(Mutex::new(None));
@@ -246,6 +231,8 @@ fn start(a: &DeputyStartArgs) -> Result<()> {
     });
     let cfg = WorkerConfig {
         name: a.name.clone(),
+        progress: a.progress,
+        startup,
         workers: a.workers,
         allow_exec,
         tty_idle: Duration::from_secs(tty_idle),
@@ -287,21 +274,17 @@ pub(crate) type MandateStateFn =
 #[cfg(unix)]
 pub(crate) fn mandate_probe_with(
     keep_after_mandate: bool,
-    now: chrono::DateTime<Utc>,
+    _now: chrono::DateTime<Utc>,
     current_state: MandateStateFn,
 ) -> deputy::worker::MandateProbe {
     use crate::gate::mandate::MandateState;
     use std::sync::{Arc, Mutex};
     let MandateState::Active(m) = current_state() else {
-        eprintln!("  mandate: none active; the deputy runs until your grant ends or Ctrl-C");
         return deputy::worker::no_mandate_stop();
     };
-    let left = crate::gate::seat_authority::format_remaining(m.expires_at - now);
     if keep_after_mandate {
-        eprintln!("  mandate: {left} left; --keep-after-mandate keeps the deputy running after it");
         return deputy::worker::no_mandate_stop();
     }
-    eprintln!("  mandate: {left} left; the deputy stops claiming then (--keep-after-mandate keeps it running)");
     // Follow the mandate by id, not by the expiry seen at start: `aida
     // mandate renew` extends the same mandate in place, so a renewal moves
     // the stop point instead of ending the run at the old expiry.
@@ -448,32 +431,6 @@ fn log_policy(spool: &Spool, name: &str, event: &str, label: &str) {
     let mut row = LedgerRow::new(name, "-", "policy");
     row.summary = Some(format!("{event} {label}"));
     let _ = spool.ledger(&row);
-}
-
-fn print_policy(
-    pol: &policy::Policy,
-    now: chrono::DateTime<Utc>,
-    grant_expiry: Option<chrono::DateTime<Utc>>,
-) {
-    let live = pol.live_entries(now);
-    if live.is_empty() {
-        eprintln!("  terminal: no TTY entries — every job runs without a terminal");
-        return;
-    }
-    eprintln!("  terminal: jobs matching these prefixes run on a terminal:");
-    for e in live {
-        let until = match grant_expiry {
-            Some(g) if g < e.expires_at => g,
-            _ => e.expires_at,
-        };
-        let left = crate::gate::seat_authority::format_remaining(until - now);
-        eprintln!(
-            "    [{}] {}  ({left} left{})",
-            e.id,
-            e.label(),
-            if e.single_use { ", single use" } else { "" }
-        );
-    }
 }
 
 /// Queue a job and print its id; with `--wait`, print its output and the

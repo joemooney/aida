@@ -353,6 +353,9 @@ fn wait_gone(p: &ProcId) -> bool {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2254");
     let init = h.init(h.sleep_worker("2"));
     let sleep = canonical_program("sleep");
@@ -462,6 +465,9 @@ fn story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_parent_exit_before_transfer_stops_worker_unrun() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2255");
     let init = h.init(h.marker_worker());
     let mut run = start(&mut h, init, no_faults);
@@ -484,6 +490,9 @@ fn story_2254_bg_parent_exit_before_transfer_stops_worker_unrun() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2256");
     let init = h.init(h.sleep_worker("0.3"));
     let mut run = start(&mut h, init, no_faults);
@@ -504,6 +513,9 @@ fn story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_transfer_before_drop_never_rolls_back() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2257");
     let stranger = ProcId {
         pid: 1,
@@ -572,6 +584,9 @@ fn story_2254_bg_transfer_before_drop_never_rolls_back() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2259");
     let init = h.init(h.marker_worker());
     let path = h.dir.join("attempts").join(format!("{}.json", h.attempt));
@@ -614,6 +629,9 @@ fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_killed_bootstrap_is_not_acceptance() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2260");
     let init = h.init(h.sleep_worker("5"));
     let mut run = start(&mut h, init, |step, worker| {
@@ -644,6 +662,9 @@ fn story_2254_bg_killed_bootstrap_is_not_acceptance() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_strict_authorship_write_failure_refuses_before_exec() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2261");
     // The ledger path is a directory: the append fails for real.
     std::fs::create_dir_all(h.root().join(".aida/review-authorship.jsonl/blocked")).unwrap();
@@ -679,6 +700,9 @@ fn story_2254_bg_strict_authorship_write_failure_refuses_before_exec() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_registry_failure_rolls_back_exactly() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2262");
     std::fs::write(h.root().join(".aida/agents"), "not a directory").unwrap();
     let init = h.init(h.marker_worker());
@@ -710,6 +734,9 @@ fn story_2254_bg_registry_failure_rolls_back_exactly() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_generation_cas_cleanup_never_clobbers() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2263");
     let init = h.init(h.sleep_worker("1"));
     let mut run = start(&mut h, init, no_faults);
@@ -743,6 +770,9 @@ fn story_2254_bg_generation_cas_cleanup_never_clobbers() {
 // trace:TASK-HOME-2146.AC4 | ai:codex
 #[test]
 fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let mut h = harness("TASK-2264");
     let init = h.init(h.sleep_worker("0.3"));
     let root = h.root().to_path_buf();
@@ -795,6 +825,9 @@ fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2265");
     let own = own_process_chain();
     // A dead worker that left a descendant in its process group.
@@ -879,6 +912,9 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_occupancy_scan_unreadable_is_unknown() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
     let none = std::collections::HashSet::new();
     let probe = receipt::OccupancyProbe {
@@ -920,7 +956,7 @@ fn story_2254_bg_occupancy_scan_unreadable_is_unknown() {
 #[test]
 fn story_2254_bg_launch_status_and_recover_launch_cli() {
     // trace:BUG-2842 | ai:claude
-    if crate::test_env::run_path_isolated_test() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
         return;
     }
     let h = harness("TASK-2266");
@@ -1043,6 +1079,9 @@ fn story_2254_bg_abort_kills_owned_barrier_and_reaps_supervisor() {
 #[test]
 #[cfg(target_os = "linux")]
 fn story_2254_bg_until_exit_signals_group_before_reaping_leader() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2267");
     let mut leader = std::process::Command::new("sh")
         .args(["-c", "sleep 30 & echo $!"])
@@ -1092,6 +1131,9 @@ fn story_2254_bg_until_exit_signals_group_before_reaping_leader() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_until_exit_holds_scope_while_worktree_occupied() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let h = harness("TASK-2268");
     let mut lingerer = std::process::Command::new("sleep")
         .arg("30")
@@ -1231,6 +1273,9 @@ fn post_exit_case(role: &str, code: i32, linger: bool) -> PostExitCase {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_commits_pending_work_after_clean_exit() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 0, false);
     assert_eq!(case.calls.len(), 1, "the post-exit step ran once");
     let (tree, spec, clean) = &case.calls[0];
@@ -1247,6 +1292,9 @@ fn task_2712_bg_lane_commits_pending_work_after_clean_exit() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_failed_exit_commits_salvage_with_refs() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 3, false);
     assert_eq!(case.calls.len(), 1);
     assert!(!case.calls[0].2, "a non-zero exit is not clean");
@@ -1264,6 +1312,9 @@ fn task_2712_bg_lane_failed_exit_commits_salvage_with_refs() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_non_implementer_commits_nothing() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("reviewer", 0, false);
     assert!(case.calls.is_empty(), "{:?}", case.calls);
     assert!(case.pending, "the reviewer's tree was committed");
@@ -1276,6 +1327,9 @@ fn task_2712_bg_lane_non_implementer_commits_nothing() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2712_bg_lane_unproven_exit_commits_nothing() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     let case = post_exit_case("implementer", 0, true);
     assert!(case.calls.is_empty(), "{:?}", case.calls);
     assert!(case.pending);
@@ -1286,6 +1340,9 @@ fn task_2712_bg_lane_unproven_exit_commits_nothing() {
 #[test]
 #[cfg(target_os = "linux")]
 fn bug_2467_detached_registry_retains_requested_selection_for_resume() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
     for selection in [Vec::new(), vec!["reviewer".to_string()]] {
         let mut h = harness_delegating("BUG-2467", "advisor", &selection);
         let effective = h.grant().delegable_seats;
@@ -1386,6 +1443,170 @@ fn bug_2511_occupancy_unreadable_foreign_cwd() {
     assert!(
         matches!(scan(&probe, false), receipt::Occupancy::Occupied(why) if why.contains("running in"))
     );
+}
+
+/// One fake `/proc` entry: pid, parent, start tick, whether it is ours.
+type FakeProc = (u32, u32, u64, bool);
+
+/// An ssh login (4242) while a launch that began at tick 100 ends: its own
+/// sshd (20), the listener (10) and PID 1 belong to another user.
+const SSH_LOGIN: [FakeProc; 4] = [
+    (4242, 20, 150, true),
+    (20, 10, 149, false),
+    (10, 1, 50, false),
+    (1, 0, 1, false),
+];
+
+/// The name in `stat` holds a `)`, so only a parse after the last one works.
+fn write_stat(root: &Path, (pid, parent, start, _): FakeProc, group: u32, session: u32) {
+    let zeros = "0 ".repeat(15);
+    let stat = format!("{pid} (sshd) S 1 (x) S {parent} {group} {session} {zeros}{start} 0\n");
+    std::fs::write(root.join(pid.to_string()).join("stat"), stat).unwrap();
+}
+
+/// A fake `/proc` in which `hidden` of 4242 cannot be read. The folder mode
+/// stands for the owner (see [`fake_ours`]).
+fn fake_proc(procs: &[FakeProc], hidden: &str) -> tempfile::TempDir {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    for &row in procs {
+        let base = tmp.path().join(row.0.to_string());
+        std::fs::create_dir(&base).unwrap();
+        let mode = if row.3 { 0o700 } else { 0o755 };
+        std::fs::set_permissions(&base, std::fs::Permissions::from_mode(mode)).unwrap();
+        write_stat(tmp.path(), row, row.0, row.0);
+    }
+    // A folder fails both a read and a read_link, also for root.
+    std::fs::create_dir(tmp.path().join("4242").join(hidden)).unwrap();
+    tmp
+}
+
+fn fake_ours(meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    meta.permissions().mode() & 0o777 == 0o700
+}
+
+fn ssh_probe() -> receipt::OccupancyProbe<'static> {
+    receipt::OccupancyProbe {
+        worktree: Some(Path::new("/aida-bug-2941-tree")),
+        attempt: Some("our-attempt"),
+        not_before: Some(100),
+        ..Default::default()
+    }
+}
+
+/// Only 4242 is judged: the parents are excluded from the scan itself.
+fn scan_4242(
+    root: &Path,
+    probe: &receipt::OccupancyProbe<'_>,
+    ours: impl Fn(&std::fs::Metadata) -> bool,
+) -> receipt::Occupancy {
+    receipt::scan_occupancy_in_with_owner(root, probe, &[20, 10, 1].into(), ours)
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_ssh_login_does_not_block_the_scan() {
+    for hidden in ["cwd", "cmdline"] {
+        let tmp = fake_proc(&SSH_LOGIN, hidden);
+        let scan =
+            receipt::scan_occupancy_in_with_owner(tmp.path(), &ssh_probe(), &[].into(), fake_ours);
+        assert_eq!(scan, receipt::Occupancy::Clear, "{hidden}");
+    }
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_unproven_parents_stay_unknown() {
+    let [login, sshd, listener, init] = SSH_LOGIN;
+    let cases: [(&str, &[FakeProc]); 9] = [
+        (
+            "direct parent ours",
+            &[login, (20, 10, 149, true), listener, init],
+        ),
+        ("later parent ours", &[login, sshd, (10, 1, 50, true), init]),
+        ("only PID 1", &[(4242, 1, 150, true), init]),
+        ("no parent older", &[login, sshd, (10, 1, 100, false), init]),
+        ("parent missing", &[login, sshd, init]),
+        ("PID 1 missing", &[login, sshd, listener]),
+        (
+            "loop",
+            &[login, (20, 10, 100, false), (10, 20, 100, false), init],
+        ),
+        (
+            "adopted by an older parent",
+            &[login, (20, 1, 50, false), init],
+        ),
+        (
+            "parent younger than its child",
+            &[login, (20, 10, 151, false), listener, init],
+        ),
+    ];
+    for hidden in ["cwd", "cmdline"] {
+        let unknown = |name: &str, procs: &[FakeProc], probe: &receipt::OccupancyProbe<'_>| {
+            let tmp = fake_proc(procs, hidden);
+            let scan = scan_4242(tmp.path(), probe, fake_ours);
+            assert!(
+                matches!(&scan, receipt::Occupancy::Unknown(why) if why.contains("4242")),
+                "{name}, {hidden}: {scan:?}"
+            );
+        };
+        for (name, procs) in cases {
+            unknown(name, procs, &ssh_probe());
+        }
+        let mut probe = ssh_probe();
+        probe.not_before = None;
+        unknown("no known start", &SSH_LOGIN, &probe);
+        let mut probe = ssh_probe();
+        probe.group = Some(20);
+        unknown("parent in the group", &SSH_LOGIN, &probe);
+        let mut probe = ssh_probe();
+        probe.session = Some(10);
+        unknown("parent in the session", &SSH_LOGIN, &probe);
+    }
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_readable_evidence_still_occupies() {
+    let occupied = |root: &Path, probe: &receipt::OccupancyProbe<'_>, what: &str| {
+        let scan = scan_4242(root, probe, fake_ours);
+        assert!(
+            matches!(&scan, receipt::Occupancy::Occupied(why) if why.contains(what)),
+            "{what}: {scan:?}"
+        );
+    };
+    let tmp = fake_proc(&SSH_LOGIN, "cwd");
+    write_stat(tmp.path(), SSH_LOGIN[0], 42, 43);
+    let mut probe = ssh_probe();
+    probe.group = Some(42);
+    occupied(tmp.path(), &probe, "process group");
+    probe.group = None;
+    probe.session = Some(43);
+    occupied(tmp.path(), &probe, "session");
+    std::fs::write(tmp.path().join("4242/cmdline"), b"worker\0our-attempt\0").unwrap();
+    occupied(tmp.path(), &ssh_probe(), "names attempt");
+    let tmp = fake_proc(&SSH_LOGIN, "cmdline");
+    let cwd = tmp.path().join("4242/cwd");
+    std::os::unix::fs::symlink("/aida-bug-2941-tree/sub", cwd).unwrap();
+    occupied(tmp.path(), &ssh_probe(), "running in");
+}
+
+// trace:BUG-2941 | ai:claude
+#[test]
+fn bug_2941_process_that_changes_during_the_walk_stays_unknown() {
+    for changed in [(4242, 10, 150, true), (4242, 20, 151, true)] {
+        let tmp = fake_proc(&SSH_LOGIN, "cwd");
+        // Only the walk asks who owns a parent, after the scan read 4242.
+        let scan = scan_4242(tmp.path(), &ssh_probe(), |meta| {
+            let ours = fake_ours(meta);
+            if !ours {
+                write_stat(tmp.path(), changed, 4242, 4242);
+            }
+            ours
+        });
+        assert!(matches!(scan, receipt::Occupancy::Unknown(_)), "{scan:?}");
+    }
 }
 
 // trace:BUG-b6b1278890774ef993d2ebc327862470-508.AC1 | ai:codex

@@ -729,6 +729,12 @@ pub(crate) fn run_queue_resume_to_exit(
     // D3 (BUG-2696 reopen): a self-published round sets Done only for its own
     // push, so remember where the seat stood before the child ran.
     // trace:BUG-2696 | ai:claude
+    // A run starting again on a repair entry clears its recorded end before
+    // the worker starts; a lane whose entry was taken over is refused here.
+    // trace:BUG-2761 | ai:claude
+    if let Some(branch) = branch.as_deref() {
+        crate::repair_journal::RepairGuard::mark_lane(&main, tree, branch, publication.2, None)?;
+    }
     let launch_head = (implementing && !host_published)
         .then(|| crate::standalone_implementer::implementer_launch_head(&main, tree))
         .flatten();
@@ -3950,6 +3956,27 @@ pub(crate) fn auto_complete_dispatch_authority_ok(
     }
 }
 
+/// BUG-2867: decide the route before any authority exemption. Only the
+/// `--resume-drain` and `--from-pr` routes honour `--resume-dry-run`; on any
+/// other route the flag would skip the dispatch-authority check and still
+/// start real work, so it is refused before anything runs. `Ok(true)` means
+/// this invocation is one of the two read-only previews.
+// trace:BUG-2867 | ai:claude
+pub(crate) fn resume_dry_run_preview_route(
+    resume_dry_run: bool,
+    resume_drain: bool,
+    from_pr: bool,
+) -> Result<bool, &'static str> {
+    match (resume_dry_run, resume_drain || from_pr) {
+        (false, _) => Ok(false),
+        (true, true) => Ok(true),
+        (true, false) => Err(
+            "--resume-dry-run previews only a --resume-drain or --from-pr \
+             drive; add one of those flags or drop --resume-dry-run",
+        ),
+    }
+}
+
 // trace:TASK-1337 | ai:codex
 pub(crate) fn queue_work_role_mismatch(
     role: &str,
@@ -6156,6 +6183,18 @@ pub(crate) fn handle_queue_work(
                     .unwrap_or(plan.anchor_display.as_str());
                 crate::ci_failures::section_for_spec(root, spec_id)
             });
+        // Delivery reads the briefs again after setup; this only decides
+        // whether a spec comment may be worded as binding.
+        // trace:BUG-2918 | ai:claude
+        let brief_leads = brief_pickup
+            && !crate::brief::pickup_briefs(
+                &project_root,
+                launch_vendor.as_str(),
+                &plan.entries[0].spec_id,
+                &plan.anchor_display,
+                explicit_brief.as_ref(),
+            )?
+            .is_empty();
         let mut prompt = crate::rework_direction::assemble_pickup_prompt(
             &crate::rework_direction::PickupInputs {
                 plan: &plan,
@@ -6168,6 +6207,7 @@ pub(crate) fn handle_queue_work(
                 spec_comments: &spec_comments,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
+                brief_leads,
             },
         );
         // trace:TASK-3815 | ai:codex
@@ -6633,6 +6673,17 @@ pub(crate) fn handle_queue_work(
             return Ok(());
         }
 
+        // The one pickup claim per PR head, before any lease or worktree; a
+        // second launcher stops here, exit 0. trace:BUG-2913 | ai:claude
+        let _pickup_claim =
+            match reviewer_pickup_claim(&project_root, plan.review_target, &role, no_launch)? {
+                Ok(guard) => guard,
+                Err(line) => {
+                    println!("{line}");
+                    return Ok(());
+                }
+            };
+
         // Re-list after each guarded end: a prior owner may exit during pickup,
         // but PID scans and lease age cannot authorize reclaim. Ownership's judge
         // supplies death proof; tree coverage and ordinary session_end protect WIP.
@@ -7010,6 +7061,7 @@ pub(crate) fn handle_queue_work(
             let mut launch_vendor = launch_vendor;
             let mut resolved_model = resolved_model.clone();
             let mut prompt = prompt.clone();
+            let mut conflict_task = String::new();
             if !no_launch && !plan_only && !guided && role == "implementer" {
                 if let Some((pr, branch)) = rework_pr.as_ref() {
                     // Route first, then reserve; the reservation is recorded on
@@ -7041,7 +7093,7 @@ pub(crate) fn handle_queue_work(
                         &project_root,
                         files,
                         conflict,
-                        &mut prompt,
+                        &mut conflict_task,
                         &mut resolved_model,
                         |subject, body| {
                             crate::ship_from_seat::advisor_request(&project_root, subject, body)
@@ -7071,7 +7123,16 @@ pub(crate) fn handle_queue_work(
             if let Some(attempt) = &attempt {
                 attempt.set_briefs(briefs.iter().map(|b| b.path.clone()).collect());
             }
-            crate::brief::append_pickup_briefs(&mut prompt, &briefs);
+            // The prompt already calls the spec's comments background.
+            // trace:BUG-2918 | ai:claude
+            anyhow::ensure!(
+                !brief_leads || !briefs.is_empty(),
+                "the pickup brief was taken by another launch; retry the pickup"
+            );
+            if !briefs.is_empty() {
+                prompt = crate::vendors::headless::expand_invocation(launch_vendor, prompt);
+            }
+            crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);
                 agent.starting()
@@ -9101,6 +9162,30 @@ fn launch_head_decision(
     }
 }
 
+/// The pickup claim of a launched standalone reviewer of a PR (`None` for
+/// any other launch), or the line to print when another launcher holds it.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn reviewer_pickup_claim(
+    project_root: &std::path::Path,
+    review_target: Option<(ReviewForge, u64)>,
+    role: &str,
+    no_launch: bool,
+) -> Result<std::result::Result<Option<crate::gate::review_marker::MarkerGuard>, String>> {
+    let Some((_, pr)) = review_target
+        .filter(|_| !no_launch && is_standalone_reviewer(role, review_target.is_some()))
+    else {
+        return Ok(Ok(None));
+    };
+    let env = aida_core::exec_context::Environment::capture();
+    let head = env
+        .var(crate::review_watch::WATCH_HEAD)
+        .ok()
+        .map(str::to_owned)
+        .or_else(|| standalone_review_pr_head(project_root, pr))
+        .unwrap_or_default();
+    Ok(crate::review_watch::claim_review_pickup(project_root, pr, &head)?.map(Some))
+}
+
 /// BUG-2149: PR-N's head commit at collection time, read from the pinned
 /// forge repo. `None` when it cannot be resolved — which refuses collection.
 // trace:BUG-2149 | ai:claude
@@ -10076,6 +10161,12 @@ pub(super) fn handle_queue_command(
             strict,
             fold,
         } => {
+            // BUG-2867: refuse a preview flag the route does not honour
+            // before any lock, lease, claim, fetch or authority decision.
+            // trace:BUG-2867 | ai:claude
+            let read_only_preview =
+                resume_dry_run_preview_route(*resume_dry_run, *resume_drain, *from_pr)
+                    .map_err(|msg| anyhow::anyhow!(msg))?;
             if report_to.is_some() {
                 anyhow::ensure!(
                     role.as_deref()
@@ -10502,7 +10593,7 @@ pub(super) fn handle_queue_command(
                 // gated here; a live dispatch without `--resume-dry-run`
                 // stays refused. trace:BUG-1517 | ai:claude
                 if let Err(msg) = auto_complete_dispatch_authority_ok(
-                    *resume_dry_run,
+                    read_only_preview, // trace:BUG-2867 | ai:claude
                     crate::gate::role_authority::has_dispatch_authority(),
                 ) {
                     anyhow::bail!(msg);
@@ -11304,8 +11395,9 @@ mod bug_2832_tests {
     #[test]
     fn preview_flags_resolve_to_fully_headless_auto_complete() {
         for flags in [
-            ["--drain", "--no-launch"].as_slice(),
-            ["--drain", "--list-sessions"].as_slice(),
+            // BUG-2867: `--drain` now refuses --no-launch/--list-sessions.
+            // trace:BUG-2867 | ai:claude
+            ["--drain"].as_slice(),
             &["--auto-complete", "--no-human=both", "--resume-dry-run"],
         ] {
             let cli = crate::TEST_CLI

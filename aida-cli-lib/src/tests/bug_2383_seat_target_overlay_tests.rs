@@ -1595,9 +1595,62 @@ fn bug_2651_lease_end_removes_overlay_only_after_lease_disappears() {
     std::fs::create_dir_all(&sessions).unwrap();
     let lease = sessions.join("ended.toml");
     std::fs::write(&lease, "retained for salvage").unwrap();
-    cleanup_ended(main, "ended");
+    cleanup_ended(main, "ended").unwrap_err();
     assert!(overlay.exists());
     std::fs::remove_file(lease).unwrap();
-    cleanup_ended(main, "ended");
+    cleanup_ended(main, "ended").unwrap();
     assert!(!overlay.exists());
+}
+
+// trace:BUG-2828 | ai:claude
+#[test]
+fn bug_2828_one_line_says_whether_the_overlay_was_removed_or_kept() {
+    use crate::worktree_lifecycle_gc::test_proc;
+    let tmp = tempfile::tempdir().unwrap();
+    let main = tmp.path().canonicalize().unwrap();
+    let overlay = lane_overlay_dir(&main.join("target"), "ended");
+    std::fs::create_dir_all(overlay.join("upper")).unwrap();
+    let lease = aida_core::liveness::leases_dir(&main).join("ended.toml");
+    std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+    let error = |kind: std::io::ErrorKind| Err(std::io::Error::from(kind));
+    let line = |removal, unreadable| settle_overlay(&main, "ended", &removal, unreadable);
+    let kept = |line: Option<String>, why: &str| {
+        let start = format!("lane build folder {} kept: ", overlay.display());
+        let line = line.expect("a kept folder is reported");
+        assert!(line.starts_with(&start) && line.contains(why), "{line}");
+        assert!(!line.contains('\n') && overlay.join("upper").is_dir());
+    };
+    std::fs::write(&lease, "").unwrap();
+    kept(line(Ok(()), false), "lease still exists");
+    std::fs::remove_file(&lease).unwrap();
+    kept(line(Ok(()), true), "clone could not be read");
+    kept(
+        line(error(std::io::ErrorKind::NotFound), false),
+        "did not end",
+    );
+    kept(
+        line(error(std::io::ErrorKind::PermissionDenied), false),
+        "could not be removed",
+    );
+    let root = "23 1 0:1 / / rw - tmpfs tmpfs rw\n";
+    let o = overlay.display();
+    for (mounts, why) in [
+        (String::new(), "empty mount inventory"),
+        (
+            format!("{root}24 23 0:2 / {o}/upper rw - tmpfs t rw\n"),
+            "mounted or backs",
+        ),
+        (
+            format!("{root}24 23 0:2 / /seat rw - overlay o rw,upperdir={o}/upper\n"),
+            "backs a mount",
+        ),
+    ] {
+        let _view = test_proc::mountinfo(&mounts);
+        kept(line(Ok(()), false), why);
+    }
+    let _view = test_proc::mountinfo(root);
+    let removed = format!("lane build folder {} removed", overlay.display());
+    assert_eq!(line(Ok(()), false), Some(removed));
+    assert!(!overlay.exists());
+    assert_eq!(line(Ok(()), false), None, "nothing to report");
 }

@@ -160,6 +160,8 @@ pub(crate) use work::canonical_branch_lease_refusal;
 pub(crate) use work::kept_for_transient_admission;
 // trace:STORY-2749 | ai:claude
 pub(crate) use work::conflict_route_admission;
+// trace:BUG-2867 | ai:claude
+pub(crate) use work::resume_dry_run_preview_route;
 pub(crate) use work::ResumePublicationFailure;
 // trace:BUG-2776 | ai:claude
 pub(crate) use work::{
@@ -212,7 +214,7 @@ pub(crate) use work::{
 #[cfg(test)]
 pub(crate) use work::{
     derive_queue_work_prompt, latest_ruling_comment, prepend_ruling, resolve_pickup_attempt,
-    rework_pr_head_branch_from_lookup,
+    reviewer_pickup_claim, rework_pr_head_branch_from_lookup,
 };
 pub(crate) use work::{
     effective_execution_mode, headless_plan_refusal, launcher_track,

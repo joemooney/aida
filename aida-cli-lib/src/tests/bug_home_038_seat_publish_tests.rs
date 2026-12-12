@@ -601,6 +601,52 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     assert_eq!(*opened_for.borrow(), vec!["seat-feat".to_string()]);
 }
 
+/// A title naming a spec the branch skips warns, then opens unchanged.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_seat_pr_warns_before_opening_on_a_title_mismatch() {
+    let fx = fixture();
+    let title = "fix: seat change (BUG-1)";
+    let (clone, _) = seat_with_commit(&fx, "warn", "c0ffee282601", "bug-2-seat", title);
+    let mut store = aida_core::RequirementsStore::new();
+    for id in ["BUG-1", "BUG-2"] {
+        let mut r = aida_core::Requirement::new(format!("{id} title"), String::new());
+        r.spec_id = Some(id.into());
+        store.requirements.push(r);
+    }
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let forge = crate::forge::fake::RecordingForge {
+        opens_as: Some(77),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::<(String, usize)>::new()));
+    let (log, opened) = (seen.clone(), forge.opened.clone());
+    crate::trailer_coverage::WARNED.with(|h| {
+        *h.borrow_mut() = Some(Box::new(move |w: &str| {
+            log.borrow_mut()
+                .push((w.to_string(), opened.lock().unwrap().len()))
+        }))
+    });
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()),
+        after_open: &|_, _| {},
+    };
+    crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+    let opened = forge.opened.lock().unwrap().clone();
+    assert_eq!(opened.len(), 1);
+    assert_eq!(opened[0].title, title);
+    let seen = seen.borrow();
+    assert!(
+        seen.len() == 1 && seen[0].0.contains("names BUG-1"),
+        "{seen:?}"
+    );
+    assert_eq!(seen[0].1, 0, "the warning printed after the PR opened");
+}
+
 // trace:BUG-2604 | ai:codex
 #[test]
 fn bug_2604_seat_publication_selects_track_base() {
@@ -3967,7 +4013,9 @@ fn task_2902_rotation_retains_intent_and_lease_release_cleans_binding() {
         assert!(!clone.join(".aida/native-publication.json").exists());
         assert_ne!(std::fs::read(&expected).unwrap(), binding);
         if generation.is_some() {
-            assert!(crate::remove_session_lease_record_only(&fx.main, lease));
+            assert!(crate::remove_session_lease_record_only(
+                &fx.main, lease, false
+            ));
         } else {
             crate::session_reap::release_lease_files(&fx.main, lease);
         }
@@ -7792,4 +7840,223 @@ fn bug_2784_publication_merge_unions_json_list_additions() {
         merged.contains("\"left\"") && merged.contains("\"right\""),
         "{merged}"
     );
+}
+
+/// BUG-2835: a leased seat clone on branch `name` whose HEAD tracks `files`
+/// (added with `-f`, since the seat ignores `/.aida/*`) and, when given,
+/// `link` as a symbolic link; then one real change, `fix.txt`, left pending.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+fn bug_2835_seat(
+    fx: &Fixture,
+    name: &str,
+    id: &str,
+    files: &[&str],
+    link: Option<&str>,
+) -> PathBuf {
+    let clone = super::s4_host_git_tests::leased_clone_on(fx, name, id, name);
+    for path in files {
+        let file = clone.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "scaffold\n").unwrap();
+        git_ok(&clone, &["add", "-f", "--", path]);
+    }
+    if let Some(link) = link {
+        std::os::unix::fs::symlink("elsewhere", clone.join(link)).unwrap();
+        git_ok(&clone, &["add", "--", link]);
+    }
+    if !files.is_empty() || link.is_some() {
+        git_ok(
+            &clone,
+            &[
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "user.name=Seat",
+                "-c",
+                "user.email=seat@example.com",
+                "commit",
+                "-qm",
+                "scaffold",
+            ],
+        );
+    }
+    std::fs::write(clone.join("fix.txt"), "real fix\n").unwrap();
+    clone
+}
+
+/// The paths a commit changed, as `<status>\t<path>` lines.
+#[cfg(target_os = "linux")]
+fn bug_2835_changed(clone: &Path, tip: &str) -> String {
+    git_ok(
+        clone,
+        &["diff-tree", "--no-commit-id", "--name-status", "-r", tip],
+    )
+}
+
+/// a and d: a seat whose tracked `.claude/` is gone is refused with the
+/// directory and its count; HEAD, the index and the real change stay. Once
+/// `.claude/` is restored the next run commits only the real change.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2835_missing_claude_dir_is_refused_until_restored() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let files = [".claude/a.md", ".claude/b.md", ".claude/c.md"];
+    let clone = bug_2835_seat(&fx, "gone", "c0ffee283501", &files, None);
+    let base = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let index = git_ok(&clone, &["write-tree"]);
+    std::fs::remove_dir_all(clone.join(".claude")).unwrap();
+    let message = "fix: real (Refs BUG-1)";
+    let err = format!(
+        "{:#}",
+        commit_pending(&fx.main, &clone, "gone", message).unwrap_err()
+    );
+    assert!(err.contains(".claude (3 tracked files)"), "{err}");
+    assert!(err.contains("Nothing was committed"), "{err}");
+    let restore = format!("git -C {} checkout HEAD -- .claude", clone.display());
+    assert!(err.contains(&restore), "{err}");
+    assert!(err.contains("commit it in the seat by hand"), "{err}");
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), base);
+    assert_eq!(git_ok(&clone, &["write-tree"]), index, "the index moved");
+    assert!(clone.join("fix.txt").exists(), "the real change is kept");
+
+    git_ok(&clone, &["checkout", "HEAD", "--", ".claude"]);
+    let tip = commit_pending(&fx.main, &clone, "gone", message)
+        .unwrap()
+        .unwrap();
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^"]), base);
+    assert_eq!(bug_2835_changed(&clone, &tip), "A\tfix.txt");
+}
+
+/// b: one deleted file of three is ordinary work and is committed.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2835_single_scaffold_deletion_is_committed() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let files = [".claude/a.md", ".claude/b.md", ".claude/c.md"];
+    let clone = bug_2835_seat(&fx, "one", "c0ffee283502", &files, None);
+    std::fs::remove_file(clone.join(".claude/b.md")).unwrap();
+    let tip = commit_pending(&fx.main, &clone, "one", "fix: real (Refs BUG-1)")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        bug_2835_changed(&clone, &tip),
+        "D\t.claude/b.md\nA\tfix.txt"
+    );
+}
+
+/// c: without a tracked `.claude/` in HEAD the seat commits as before.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2835_untracked_scaffold_commits() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let clone = bug_2835_seat(&fx, "none", "c0ffee283503", &[], None);
+    let tip = commit_pending(&fx.main, &clone, "none", "fix: real (Refs BUG-1)")
+        .unwrap()
+        .unwrap();
+    assert_eq!(bug_2835_changed(&clone, &tip), "A\tfix.txt");
+}
+
+/// e: the same refusal for a missing `.aida` (its ignored seat marker still
+/// there) and a missing `.codex` tracked as one symbolic link.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2835_missing_aida_and_codex_link_are_refused() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let files = [".aida/config.toml", ".aida/rules/one.md"];
+    let clone = bug_2835_seat(&fx, "both", "c0ffee283504", &files, Some(".codex"));
+    let base = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let index = git_ok(&clone, &["write-tree"]);
+    std::fs::remove_file(clone.join(".aida/config.toml")).unwrap();
+    std::fs::remove_dir_all(clone.join(".aida/rules")).unwrap();
+    std::fs::remove_file(clone.join(".codex")).unwrap();
+    let err = format!(
+        "{:#}",
+        commit_pending(&fx.main, &clone, "both", "fix: real (Refs BUG-1)").unwrap_err()
+    );
+    assert!(err.contains(".codex (1 tracked file)"), "{err}");
+    assert!(err.contains(".aida (2 tracked files)"), "{err}");
+    assert!(err.contains("checkout HEAD -- .codex .aida"), "{err}");
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), base);
+    assert_eq!(git_ok(&clone, &["write-tree"]), index, "the index moved");
+}
+
+/// f: the merge-repair path refuses before its compile check; the merge
+/// stays pending and HEAD does not move.
+// trace:BUG-2835 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2835_merge_repair_refuses_a_missing_claude_dir() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let _mail = crate::test_aida_exe::set("/bin/true".into());
+    let fx = fixture();
+    let clone = leased_clone(&fx, "scaffold-repair", "c0ffee283505");
+    git_ok(&fx.main, &["branch", "feat"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "feat"]);
+    std::fs::create_dir_all(clone.join(".claude")).unwrap();
+    for name in ["a.md", "b.md", "c.md"] {
+        std::fs::write(clone.join(".claude").join(name), "scaffold\n").unwrap();
+    }
+    std::fs::write(clone.join("README.md"), "rework\n").unwrap();
+    let message = "fix: repair (Refs BUG-1)";
+    let head = commit_pending(&fx.main, &clone, "feat", message)
+        .unwrap()
+        .unwrap();
+    publish_rework_merge(&fx.main, &clone, "feat", &head).unwrap();
+    std::fs::write(fx.main.join("README.md"), "main moved\n").unwrap();
+    git_ok(&fx.main, &["commit", "-qam", "main moved"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "main"]);
+    prepare_leased_rework_merge(&fx.main, &clone, "feat", false, 2835, "test-lane").unwrap();
+    let base = git_ok(&clone, &["rev-parse", "MERGE_HEAD"]);
+    std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
+    std::fs::remove_dir_all(clone.join(".claude")).unwrap();
+
+    let err = commit_pending_with(&fx.main, &clone, "feat", message, &|_, _, _, _| {
+        panic!("compiled a repair that deletes .claude")
+    })
+    .unwrap_err();
+    let err = format!("{err:#}");
+    assert!(err.contains(".claude (3 tracked files)"), "{err}");
+    assert!(err.contains("Nothing was committed"), "{err}");
+    assert!(err.contains("pending repair merge retained"), "{err}");
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), head);
+    assert_eq!(git_ok(&clone, &["rev-parse", "MERGE_HEAD"]), base);
+}
+
+/// A failed read refuses; the count comes from HEAD and the index alone.
+// trace:BUG-2835 | ai:claude
+#[test]
+fn bug_2835_scaffold_check_refuses_on_a_failed_read() {
+    let seat = Path::new("/seat");
+    let err = refuse_missing_scaffold(seat, &|_| anyhow::bail!("sandbox down")).unwrap_err();
+    assert!(format!("{err:#}").contains("sandbox down"), "{err:#}");
+    let head_only = |args: &[&std::ffi::OsStr]| -> anyhow::Result<String> {
+        let claude_in_head =
+            args[0] == "ls-tree" && args.last().and_then(|a| a.to_str()) == Some(".claude");
+        Ok(if claude_in_head { "a\0b\0" } else { "" }.to_string())
+    };
+    let err = format!(
+        "{:#}",
+        refuse_missing_scaffold(seat, &head_only).unwrap_err()
+    );
+    assert!(err.contains(".claude (2 tracked files)"), "{err}");
+    assert!(refuse_missing_scaffold(seat, &|_| Ok("x\0".into())).is_ok());
 }

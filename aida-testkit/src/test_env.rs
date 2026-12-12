@@ -34,6 +34,11 @@ use std::sync::{Mutex, MutexGuard};
 /// than skipping.
 pub const REQUIRE_BWRAP_LIVE_ENV: &str = "AIDA_REQUIRE_BWRAP_LIVE";
 
+/// Set by the live Codex containment suite: same contract as
+/// [`REQUIRE_BWRAP_LIVE_ENV`].
+// trace:BUG-2858 | ai:claude
+pub const REQUIRE_CODEX_CONTAINMENT_LIVE_ENV: &str = "AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE";
+
 // trace:TASK-3838 | ai:codex
 pub const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
 
@@ -245,14 +250,58 @@ pub fn run_path_isolated_test() -> bool {
 /// Returns None in the child.
 // trace:BUG-2119 | ai:claude
 pub fn run_path_isolated_test_output() -> Option<std::process::Output> {
-    run_path_isolated_test_output_with_cwd(false, &[])
+    run_path_isolated_test_output_with_cwd(false, &[], false)
 }
+
+/// [`run_path_isolated_test`] in a PID namespace of its own with its own
+/// `/proc`, for tests that run a real process scan: in a user namespace (the
+/// lane sandbox) the kernel hides other processes of this user, so a scan of
+/// the host answers "unknown". Without a namespace, one stderr line says so.
+// trace:BUG-2842 | ai:claude
+pub fn run_pid_isolated_test() -> bool {
+    pid_isolated_test_output().is_some()
+}
+
+// The passed child's output and whether it ran in its own PID namespace.
+// trace:BUG-2842 | ai:claude
+fn pid_isolated_test_output() -> Option<(std::process::Output, bool)> {
+    use std::io::Write as _;
+    let mut namespace = false;
+    if !is_path_isolated_process() {
+        let probe = std::process::Command::new("unshare")
+            .args(PID_NAMESPACE.split(' '))
+            .arg("true")
+            .output();
+        namespace = matches!(&probe, Ok(out) if out.status.success());
+        if !namespace {
+            let name = std::thread::current().name().unwrap_or("?").to_string();
+            // Not `eprintln!`: libtest hides that when the test passes.
+            let _ = writeln!(std::io::stderr(), "{}", no_pid_ns_line(&name, &probe));
+        }
+    }
+    run_path_isolated_test_output_with_cwd(false, &[], namespace).map(|out| (out, namespace))
+}
+
+/// The test's name, and the exit status with `unshare`'s first error line.
+// trace:BUG-2842 | ai:claude
+fn no_pid_ns_line(test: &str, probe: &std::io::Result<std::process::Output>) -> String {
+    let cause = match probe {
+        Ok(out) => match String::from_utf8_lossy(&out.stderr).lines().next() {
+            Some(first) if !first.trim().is_empty() => format!("{}: {}", out.status, first.trim()),
+            _ => out.status.to_string(),
+        },
+        Err(err) => format!("unshare: {err}"),
+    };
+    format!("NO PID NAMESPACE {test}: it scans the host's processes ({cause})")
+}
+
+const PID_NAMESPACE: &str = "--user --map-current-user --pid --fork --kill-child --mount-proc --";
 
 /// Isolate a test that does not need the invoking repository, with a scratch cwd
 /// that remains alive even if a sibling removes the parent process's cwd.
 // trace:BUG-2623 | ai:codex
 pub fn run_path_isolated_test_in_scratch() -> bool {
-    run_path_isolated_test_output_with_cwd(true, &[]).is_some()
+    run_path_isolated_test_output_with_cwd(true, &[], false).is_some()
 }
 
 /// Preserve the scratch choices and target in isolated bwrap fixture tests.
@@ -263,12 +312,13 @@ pub fn run_path_isolated_bwrap_fixture_test() -> bool {
         "AIDA_TEST_SCRATCH",
         "XDG_RUNTIME_DIR",
     ];
-    run_path_isolated_test_output_with_cwd(false, &keys).is_some()
+    run_path_isolated_test_output_with_cwd(false, &keys, false).is_some()
 }
 
 fn run_path_isolated_test_output_with_cwd(
     scratch_cwd: bool,
     keys: &[&str],
+    pid_namespace: bool,
 ) -> Option<std::process::Output> {
     let thread = std::thread::current();
     let name = thread.name().expect("libtest thread name");
@@ -286,9 +336,14 @@ fn run_path_isolated_test_output_with_cwd(
         "[user]\nname = AIDA Test\nemail = test@example.invalid\n[init]\ndefaultBranch = main\n",
     )
     .unwrap();
-    let mut command = std::process::Command::new(
-        std::env::current_exe().expect("resolve current test executable"),
-    );
+    let exe = std::env::current_exe().expect("resolve current test executable");
+    let mut command = std::process::Command::new(&exe);
+    if pid_namespace {
+        // The shell is PID 1 and reaps orphans; the test is its child.
+        let shell = ["sh", "-c", "\"$0\" \"$@\"; exit $?"];
+        command = std::process::Command::new("unshare");
+        command.args(PID_NAMESPACE.split(' ')).args(shell).arg(&exe);
+    }
     // Repository-dependent tests retain the invoking cwd by default.
     // trace:BUG-2623 | ai:codex
     if scratch_cwd {
@@ -328,9 +383,11 @@ fn run_path_isolated_test_output_with_cwd(
     }
     // The live-bwrap CI gate turns a bwrap skip into a failure; the child must
     // see it too, or an isolated live test skips silently under the gate.
-    // trace:TASK-2161 | ai:claude
-    if let Some(live) = std::env::var_os(REQUIRE_BWRAP_LIVE_ENV) {
-        command.env(REQUIRE_BWRAP_LIVE_ENV, live);
+    // trace:TASK-2161 trace:BUG-2858 | ai:claude
+    for flag in [REQUIRE_BWRAP_LIVE_ENV, REQUIRE_CODEX_CONTAINMENT_LIVE_ENV] {
+        if let Some(live) = env.get(flag) {
+            command.env(flag, live);
+        }
     }
     let output = command.output().expect("spawn isolated test");
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -783,6 +840,36 @@ mod tests {
         );
     }
 
+    /// BUG-2858: with only the Codex live flag set, the isolated child sees
+    /// it, so a keyring skip there fails instead of passing. The guard lives
+    /// on a helper thread: this thread must isolate without holding the lock.
+    // trace:BUG-2858 | ai:claude
+    #[test]
+    fn isolated_child_sees_the_codex_live_flag() {
+        if is_path_isolated_process() {
+            let env = aida_core::exec_context::Environment::capture();
+            let flag = env.get(REQUIRE_CODEX_CONTAINMENT_LIVE_ENV);
+            assert_eq!(flag, Some(OsStr::new("1")));
+            assert_eq!(env.get(REQUIRE_BWRAP_LIVE_ENV), None);
+            return;
+        }
+        let (set, is_set) = std::sync::mpsc::channel();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        let holder = std::thread::spawn(move || {
+            let _env = EnvVarsGuard::apply(&[
+                (REQUIRE_CODEX_CONTAINMENT_LIVE_ENV, Some("1")),
+                (REQUIRE_BWRAP_LIVE_ENV, None),
+            ]);
+            set.send(()).unwrap();
+            let _ = released.recv();
+        });
+        is_set.recv().unwrap();
+        let output = run_path_isolated_test_output();
+        drop(release);
+        holder.join().unwrap();
+        assert!(output.is_some());
+    }
+
     /// TASK-1559 AC1: a second `env_lock()` on a thread that already holds it
     /// panics immediately instead of self-deadlocking.
     // trace:TASK-1559 | ai:claude
@@ -982,6 +1069,22 @@ fn negated_guard_with_the_body_in_the_block() {
         std::env::set_current_dir("fixture-negated-body").unwrap();
     }
 }
+
+#[test]
+fn pid_guarded() {
+    if crate::test_env::run_pid_isolated_test() {
+        return;
+    }
+    std::env::set_current_dir("fixture-pid").unwrap();
+}
+
+#[test]
+fn inverted_pid_guard() {
+    if !crate::test_env::run_pid_isolated_test() {
+        return;
+    }
+    std::env::set_current_dir("fixture-pid-inverted").unwrap();
+}
 "#;
         let mut offenders = Vec::new();
         scan_block_for_unisolated_cwd(Path::new("seeded.rs"), sample, 1, &mut offenders);
@@ -993,7 +1096,53 @@ fn negated_guard_with_the_body_in_the_block() {
                 "seeded.rs:27: std::env::set_current_dir(\"fixture-async\").unwrap();",
                 // trace:BUG-2842 | ai:claude
                 "seeded.rs:43: std::env::set_current_dir(\"fixture-inverted\").unwrap();",
+                "seeded.rs:66: std::env::set_current_dir(\"fixture-pid-inverted\").unwrap();",
             ]
+        );
+    }
+
+    // AC1: in its own PID namespace the child's process 1 is the guard's shell.
+    // Without one the guard's stderr line says so; the child only runs alone.
+    // trace:BUG-2842 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pid_isolated_child_sees_its_own_shell_as_process_one() {
+        let name = std::thread::current().name().unwrap().to_string();
+        if let Some((output, namespace)) = pid_isolated_test_output() {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            // libtest prints the test's own header before it on the line.
+            let own_shell = stdout
+                .lines()
+                .any(|l| l.contains("pid 1: sh -c ") && l.ends_with(&format!(" {name}")));
+            assert!(!namespace || own_shell, "{stdout}");
+            return;
+        }
+        assert!(is_path_isolated_process());
+        let cmdline = std::fs::read("/proc/1/cmdline").unwrap_or_default();
+        let cmdline = String::from_utf8_lossy(&cmdline).replace('\0', " ");
+        println!("pid 1: {}", cmdline.trim_end());
+    }
+
+    // AC2: the line about a missing namespace is one short line.
+    // trace:BUG-2842 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn no_pid_namespace_line_names_test_and_cause() {
+        let failed = Ok(std::process::Output {
+            status: std::os::unix::process::ExitStatusExt::from_raw(1 << 8),
+            stdout: Vec::new(),
+            stderr: b"unshare: unshare failed: Operation not permitted\nmore\n".to_vec(),
+        });
+        assert_eq!(
+            no_pid_ns_line("t::a", &failed),
+            "NO PID NAMESPACE t::a: it scans the host's processes \
+             (exit status: 1: unshare: unshare failed: Operation not permitted)"
+        );
+        let missing = std::process::Command::new("/nonexistent/aida-no-unshare").output();
+        assert_eq!(
+            no_pid_ns_line("t::b", &missing),
+            "NO PID NAMESPACE t::b: it scans the host's processes \
+             (unshare: No such file or directory (os error 2))"
         );
     }
 }
@@ -1121,11 +1270,12 @@ fn is_fn_item_start(trimmed: &str) -> bool {
     s.starts_with("fn ") || s.starts_with("fn\t") || s.starts_with("fn<")
 }
 
-const ISOLATED_GUARD_CALLS: [&str; 4] = [
+const ISOLATED_GUARD_CALLS: [&str; 5] = [
     "run_path_isolated_test()",
     "run_path_isolated_test_output()",
     "run_path_isolated_test_in_scratch()",
     "run_path_isolated_bwrap_fixture_test()",
+    "run_pid_isolated_test()",
 ];
 
 /// `if !<guard>() { return ...`: the guards are true in the parent, so this

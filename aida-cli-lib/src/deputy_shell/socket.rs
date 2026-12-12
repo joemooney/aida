@@ -415,14 +415,13 @@ mod unix {
                         // unread bytes resets the peer, which would lose the
                         // reply.
                         let _ = read_request(&stream, BUSY_DRAIN);
-                        reply(
-                            stream,
-                            &Response::refused(&refusal(
-                                "busy",
-                                format!(
-                                    "the script deputy is already handling {MAX_CONNECTIONS} requests; try again"
-                                ),
-                            )),
+                        let why = format!(
+                            "the script deputy is already handling {MAX_CONNECTIONS} requests; try again"
+                        );
+                        reply(stream, &Response::refused(&refusal("busy", &why)));
+                        crate::deputy::progress::diagnostic(
+                            clock(),
+                            format_args!("script deputy {:?}: refused request: {why}", q2.name),
                         );
                     }
                     Ok((stream, _)) => {
@@ -431,13 +430,26 @@ mod unix {
                         live.push(std::thread::spawn(move || {
                             let resp = serve_one(&q3, &probes3, &clock3, &stream, service.as_ref());
                             reply(stream, &resp);
+                            // trace:STORY-2853 | ai:claude
+                            if let (Some(reason), Some(why)) = (resp.reason, resp.why) {
+                                crate::deputy::progress::diagnostic(
+                                    clock3(),
+                                    format_args!(
+                                        "script deputy {:?}: refused request: {reason}: {why}",
+                                        q3.name
+                                    ),
+                                );
+                            }
                         }));
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(Duration::from_millis(25));
                     }
                     Err(e) => {
-                        eprintln!("deputy shell {}: accept failed: {e}", q2.name);
+                        crate::deputy::progress::diagnostic(
+                            clock(),
+                            format_args!("deputy shell {}: accept failed: {e}", q2.name),
+                        );
                         std::thread::sleep(Duration::from_millis(250));
                     }
                 }

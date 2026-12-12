@@ -104,6 +104,17 @@ fn quick() -> RotationPolicy {
 
 /// Supervise a codex launch with its mail wake requested (`pending`).
 fn supervise(fx: &Fixture, plan: AgentLaunchPlan, on_gap: &mut dyn FnMut(u64)) -> RotationOutcome {
+    let tick = &mut || panic!("unexpected relaunch wait");
+    supervise_ticking(fx, plan, quick(), on_gap, tick)
+}
+
+fn supervise_ticking(
+    fx: &Fixture,
+    plan: AgentLaunchPlan,
+    policy: RotationPolicy,
+    on_gap: &mut dyn FnMut(u64),
+    tick: &mut dyn FnMut(),
+) -> RotationOutcome {
     let _serial = crate::agent_rotation::supervisor_test_lock();
     run_rotating_agent(
         &fx.binary,
@@ -116,9 +127,9 @@ fn supervise(fx: &Fixture, plan: AgentLaunchPlan, on_gap: &mut dyn FnMut(u64)) -
         false,
         Some(agent_registry::MailWake::Pending),
         Supervision {
-            policy: quick(),
+            policy,
             on_gap,
-            tick: &mut || panic!("unexpected relaunch wait"),
+            tick,
         },
         || {},
     )
@@ -449,4 +460,80 @@ exit 0
     assert!(matches!(outcome, RotationOutcome::Exited(s) if s.success()));
     assert_eq!(generations(&fx).len(), 8);
     TEST_EVENTS.with(|slot| slot.replace(None));
+}
+
+/// The launch path itself restores the terminal after a death by signal, and
+/// does so before the relaunch countdown. Each case runs this test again as
+/// the foreground process of its own terminal.
+// trace:BUG-2896 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
+    use std::process::Command;
+    const RESET: &str = "\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
+    let env = aida_core::exec_context::Environment::capture();
+    if let Ok(case) = env.var("BUG_2896_LAUNCH") {
+        let state = || {
+            let tty = std::fs::File::open("/dev/tty").unwrap();
+            let out = Command::new("stty").arg("-g").stdin(tty).output().unwrap();
+            assert!(out.status.success());
+            out.stdout
+        };
+        let ending = match case {
+            "exit" => "stty \"$cooked\" < /dev/tty; exit 0",
+            _ => "kill -TERM $$",
+        };
+        let fx = fixture(&format!(
+            "[ \"$gen\" = 1 ] || exit 0\nbind_thread\ncooked=$(stty -g < /dev/tty)\n\
+             stty raw -echo < /dev/tty || exit 9\nhandoff again \"$thread\"\n{ending}\n"
+        ));
+        let (before, mut at_countdown) = (state(), Vec::new());
+        let policy = RotationPolicy {
+            countdown_secs: 1,
+            ..RotationPolicy::default()
+        };
+        let tick = &mut || at_countdown.push(state());
+        supervise_ticking(&fx, plan(&fx.project, None), policy, &mut |_| {}, tick);
+        assert_eq!(generations(&fx).len(), 2);
+        assert_eq!(at_countdown.len(), 1);
+        // Without a terminal on its stdio the launcher leaves the raw mode alone.
+        assert_eq!(at_countdown[0] == before, case != "no-terminal");
+        return;
+    }
+    let exe = crate::test_exec::current_test_runner();
+    let name = std::thread::current().name().unwrap().to_string();
+    for case in ["signal", "exit", "no-terminal"] {
+        let home = tempfile::tempdir().unwrap();
+        let log = home.path().join("log");
+        std::fs::write(&log, "").unwrap();
+        let redirect = match case {
+            "no-terminal" => "< /dev/null > \"$HOME/log\" 2>&1",
+            _ => "",
+        };
+        // `timeout` is the deadline; it ends the whole process group of the case.
+        let inner = format!(
+            "exec timeout -s KILL 60 '{}' --exact {name} --nocapture {redirect}",
+            exe.display()
+        );
+        let out = Command::new("script")
+            .args(["-qec", &inner, "/dev/null"])
+            .env("BUG_2896_LAUNCH", case)
+            .env("SHELL", "/bin/sh")
+            .env("HOME", home.path())
+            .env("XDG_CONFIG_HOME", home.path())
+            .stdin(std::process::Stdio::null())
+            .output()
+            .unwrap();
+        let output = [out.stdout, std::fs::read(&log).unwrap()].concat();
+        let output = String::from_utf8_lossy(&output);
+        let countdown = output.find("\rrelaunching ");
+        assert!(countdown.is_some(), "{case}: {output:?}");
+        if case == "signal" {
+            assert_eq!(output.matches(RESET).count(), 1, "{case}: {output:?}");
+            assert!(output.find(RESET) < countdown, "{case}: {output:?}");
+        } else {
+            assert!(!output.contains("\x1b[?2026l"), "{case}: {output:?}");
+        }
+        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
+    }
 }

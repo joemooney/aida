@@ -4419,6 +4419,7 @@ fn prepare_host_repair_routed(
             preparation_success: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         })?;
         drop(journal);
         if let Some(attempt) = attempt {
@@ -6166,6 +6167,8 @@ fn commit_pending_with(
         if merge_base.is_none() {
             unstage_marker()?;
         }
+        // trace:BUG-2835 | ai:claude
+        refuse_missing_scaffold(clone, &probe_text)?;
         if let Some((key, lane, _)) = &repair {
             let write_tree = || -> Result<String> {
                 Ok(String::from_utf8(
@@ -6288,6 +6291,50 @@ fn commit_pending_with(
             }
         }
     }
+}
+
+/// BUG-2835: the staged index must not drop every path HEAD tracks under
+/// `.claude`, `.codex` or `.aida` (a seat clone missing a whole scaffold
+/// directory). Single deletions there stay ordinary work. `read` runs git in
+/// the read-only probe sandbox; a failed read refuses too.
+// trace:BUG-2835 | ai:claude
+fn refuse_missing_scaffold(
+    clone: &Path,
+    read: &dyn Fn(&[&std::ffi::OsStr]) -> Result<String>,
+) -> Result<()> {
+    let mut missing = Vec::new();
+    for dir in [".claude", ".codex", ".aida"] {
+        let count = |args: &[&str]| -> Result<usize> {
+            let tail = ["--", dir];
+            let argv: Vec<&std::ffi::OsStr> =
+                args.iter().chain(&tail).map(|arg| arg.as_ref()).collect();
+            Ok(read(&argv)?
+                .split('\0')
+                .filter(|path| !path.is_empty())
+                .count())
+        };
+        let tracked = count(&["ls-tree", "-r", "--name-only", "-z", "HEAD"])?;
+        if tracked > 0 && count(&["ls-files", "-z", "--cached"])? == 0 {
+            missing.push((dir, tracked));
+        }
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let named: Vec<String> = missing
+        .iter()
+        .map(|(dir, n)| format!("{dir} ({n} tracked file{})", if *n == 1 { "" } else { "s" }))
+        .collect();
+    let dirs: Vec<&str> = missing.iter().map(|(dir, _)| *dir).collect();
+    anyhow::bail!(
+        "refusing to commit the seat's pending work: it would delete every tracked file under \
+         {}. Nothing was committed. If the directory is missing by mistake, restore it with \
+         `git -C {} checkout HEAD -- {}` and run again; if the removal is meant, commit it in \
+         the seat by hand",
+        named.join(", "),
+        clone.display(),
+        dirs.join(" ")
+    )
 }
 
 // trace:TASK-3804 | ai:codex
@@ -7057,6 +7104,11 @@ mod seat_clone_mailbox_tests;
 #[cfg(test)]
 #[path = "tests/bug_home_038_seat_publish_tests.rs"]
 pub(crate) mod seat_publish_tests;
+
+// trace:BUG-2761 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2761_ended_repair_tests.rs"]
+mod bug_2761_ended_repair_tests;
 
 // trace:BUG-2705 | ai:claude
 #[cfg(test)]

@@ -17,7 +17,9 @@ use std::time::Duration;
 const MAX_FIELD_BYTES: usize = 120;
 const MAX_MANIFEST_BYTES: usize = 256 * 1024;
 const MAX_LOCKFILE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_MANIFESTS_PER_PR: usize = 16;
 const MAX_DISAGREEMENTS: usize = 20;
+const MAX_TOTAL_DISAGREEMENTS: usize = 60;
 const GIT_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,6 +31,8 @@ pub enum NotCheckedReason {
     UnsupportedLockfileVersion,
     MissingLockfile,
     ReadError,
+    SkippedEntries,
+    ManifestLimit,
 }
 
 impl NotCheckedReason {
@@ -40,6 +44,8 @@ impl NotCheckedReason {
             Self::UnsupportedLockfileVersion => "unsupported_lockfile_version",
             Self::MissingLockfile => "missing_lockfile",
             Self::ReadError => "read_error",
+            Self::SkippedEntries => "skipped_entries",
+            Self::ManifestLimit => "manifest_limit",
         }
     }
 }
@@ -59,6 +65,10 @@ pub struct LockfileDisagreement {
     pub detail: String,
 }
 
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManifestLockfileCheck {
     pub manifest_path: String,
@@ -70,6 +80,8 @@ pub struct ManifestLockfileCheck {
     pub disagreements: Vec<LockfileDisagreement>,
     #[serde(default)]
     pub truncated_count: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub skipped_entries: usize,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -240,6 +252,13 @@ pub fn format_checks_markdown(
         if c.truncated_count > 0 {
             let _ = writeln!(out, "  - ... ({} more omitted)", c.truncated_count);
         }
+        if c.skipped_entries > 0 {
+            let _ = writeln!(
+                out,
+                "  - skipped: {} entry/entries (unreadable requirement or unresolved workspace key)",
+                c.skipped_entries
+            );
+        }
     }
     out.push_str("<<<END_MANIFEST_LOCKFILE_DATA>>>\n\n");
     Some(out)
@@ -313,12 +332,35 @@ fn matches_npm_workspaces(ro: &serde_json::Map<String, Value>, rk: &str) -> bool
         })
 }
 
+#[derive(Default)]
+struct CheckBuf {
+    ds: Vec<LockfileDisagreement>,
+    tr: usize,
+    sk: usize,
+    cap: usize,
+}
+
+impl CheckBuf {
+    fn push(&mut self, s: &str, n: &str, detail: String) {
+        if self.ds.len() < self.cap {
+            self.ds.push(LockfileDisagreement {
+                section: s.into(),
+                name: n.into(),
+                detail,
+            });
+        } else {
+            self.tr += 1;
+        }
+    }
+}
+
 fn check_npm(
     r: &Path,
     rev: &str,
     m: &str,
     chg: &BTreeSet<String>,
     ex: Ex<'_>,
+    cap: usize,
 ) -> ManifestLockfileCheck {
     use NotCheckedReason as R;
     let mut lp = None;
@@ -328,7 +370,7 @@ fn check_npm(
             .filter(|s| !skip.split(' ').any(|p| s.starts_with(p)))
     }
     let a = "packages";
-    let res = (|| -> Result<(Vec<LockfileDisagreement>, usize), R> {
+    let res = (|| -> Result<CheckBuf, R> {
         let mo = read_json_obj(r, rev, m, MAX_MANIFEST_BYTES, R::ReadError)?;
         let f = find_ancestor_lockfile(r, rev, m, "package-lock.json", ex)?
             .ok_or(R::MissingLockfile)?;
@@ -355,9 +397,9 @@ fn check_npm(
             None => return Err(R::Unparseable),
         }
         let pkgs = lo.get(a).and_then(Value::as_object).ok_or(R::Unparseable)?;
-        let (mut ds, mut tr) = (Vec::new(), 0usize);
+        let (mut ds, mut tr, mut sk) = (Vec::new(), 0usize, 0usize);
         let mut add = |s: &str, n: &str, detail: String| {
-            if ds.len() < MAX_DISAGREEMENTS {
+            if ds.len() < cap {
                 ds.push(LockfileDisagreement {
                     section: s.into(),
                     name: n.into(),
@@ -370,13 +412,17 @@ fn check_npm(
         let Some(pe) = pkgs.get(rk).and_then(Value::as_object) else {
             let k = if rk.is_empty() { "(root)" } else { rk };
             add("workspace", k, "missing".into());
-            return Ok((ds, tr));
+            return Ok(CheckBuf { ds, tr, sk, cap });
         };
         let secs = "dependencies devDependencies optionalDependencies peerDependencies";
         for sec in secs.split(' ') {
             let mm = mo.get(sec).and_then(Value::as_object);
             let lm = pe.get(sec).and_then(Value::as_object);
             for (n, v) in mm.into_iter().flatten() {
+                if !v.is_string() {
+                    sk += 1;
+                    continue;
+                }
                 let Some(ms) = reg(v) else { continue };
                 match lm.and_then(|x| x.get(n)).and_then(Value::as_str) {
                     Some(ls) if ls == ms => {}
@@ -393,12 +439,27 @@ fn check_npm(
                 }
             }
         }
-        Ok((ds, tr))
+        Ok(CheckBuf { ds, tr, sk, cap })
     })();
-    let (status, disagreements, truncated_count) = match res {
-        Ok((ds, tr)) if ds.is_empty() => (LockfileCheckStatus::Consistent, ds, tr),
-        Ok((ds, tr)) => (LockfileCheckStatus::Mismatch, ds, tr),
-        Err(reason) => (LockfileCheckStatus::NotChecked(reason), Vec::new(), 0),
+    finalize_check(m, lp, chg, res)
+}
+
+fn finalize_check(
+    m: &str,
+    lp: Option<String>,
+    chg: &BTreeSet<String>,
+    res: Result<CheckBuf, NotCheckedReason>,
+) -> ManifestLockfileCheck {
+    let (status, disagreements, truncated_count, skipped_entries) = match res {
+        Ok(b) if !b.ds.is_empty() || b.tr > 0 => (LockfileCheckStatus::Mismatch, b.ds, b.tr, b.sk),
+        Ok(b) if b.sk > 0 => (
+            LockfileCheckStatus::NotChecked(NotCheckedReason::SkippedEntries),
+            b.ds,
+            b.tr,
+            b.sk,
+        ),
+        Ok(b) => (LockfileCheckStatus::Consistent, b.ds, b.tr, b.sk),
+        Err(reason) => (LockfileCheckStatus::NotChecked(reason), Vec::new(), 0, 0),
     };
     let lockfile_modified_in_pr = lp.as_ref().is_some_and(|p| chg.contains(p));
     ManifestLockfileCheck {
@@ -408,6 +469,7 @@ fn check_npm(
         status,
         disagreements,
         truncated_count,
+        skipped_entries,
     }
 }
 
@@ -435,29 +497,40 @@ pub fn collect_manifest_lockfile_checks(
     ex: Ex<'_>,
 ) -> Vec<ManifestLockfileCheck> {
     let mut out = Vec::new();
+    let mut checked = 0usize;
+    let mut total_dis = 0usize;
     for m in ms {
         if path_excluded(m, ex, false) {
             continue;
         }
-        match Path::new(m).file_name().and_then(OsStr::to_str) {
-            Some("package.json") => out.push(check_npm(r, rev, m, chg, ex)),
-            Some("Cargo.toml") => out.push(check_cargo(r, rev, m, chg, ex)),
-            _ => {}
+        let kind = match Path::new(m).file_name().and_then(OsStr::to_str) {
+            Some("package.json") => 0u8,
+            Some("Cargo.toml") => 1u8,
+            _ => continue,
+        };
+        if checked >= MAX_MANIFESTS_PER_PR {
+            out.push(ManifestLockfileCheck {
+                manifest_path: m.into(),
+                lockfile_path: None,
+                lockfile_modified_in_pr: false,
+                status: LockfileCheckStatus::NotChecked(NotCheckedReason::ManifestLimit),
+                disagreements: Vec::new(),
+                truncated_count: 0,
+                skipped_entries: 0,
+            });
+            continue;
         }
+        let cap = MAX_DISAGREEMENTS.min(MAX_TOTAL_DISAGREEMENTS.saturating_sub(total_dis));
+        let item = if kind == 0 {
+            check_npm(r, rev, m, chg, ex, cap)
+        } else {
+            check_cargo(r, rev, m, chg, ex, cap)
+        };
+        checked += 1;
+        total_dis += item.disagreements.len();
+        out.push(item);
     }
     out
-}
-
-fn push_dis(ds: &mut Vec<LockfileDisagreement>, tr: &mut usize, s: &str, n: &str, detail: String) {
-    if ds.len() < MAX_DISAGREEMENTS {
-        ds.push(LockfileDisagreement {
-            section: s.into(),
-            name: n.into(),
-            detail,
-        });
-    } else {
-        *tr += 1;
-    }
 }
 
 fn read_toml_tbl(
@@ -496,26 +569,34 @@ fn check_cargo_table(
     ws: Option<&toml::Table>,
     lv: &BTreeMap<String, Vec<semver::Version>>,
     is_target: bool,
-    ds: &mut Vec<LockfileDisagreement>,
-    tr: &mut usize,
+    only_used: Option<&BTreeSet<String>>,
+    buf: &mut CheckBuf,
 ) {
     for (key, val) in tbl {
         let (mut opt, mut pkg) = (false, key.as_str());
+        if let Some(p) = val
+            .as_table()
+            .and_then(|t| t.get("package"))
+            .and_then(toml::Value::as_str)
+        {
+            pkg = p;
+        }
+        if only_used.is_some_and(|used| !used.contains(pkg)) {
+            continue;
+        }
         let vs: Option<&str> = match val {
             toml::Value::String(s) => Some(s.as_str()),
             toml::Value::Table(t) => {
                 opt = t.get("optional").and_then(toml::Value::as_bool) == Some(true);
-                if let Some(p) = t.get("package").and_then(toml::Value::as_str) {
-                    pkg = p;
-                }
                 if t.contains_key("path") || t.contains_key("git") {
-                    None
+                    continue;
                 } else if t.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
                     match ws.and_then(|w| w.get(key)) {
                         Some(toml::Value::String(s)) => Some(s.as_str()),
-                        Some(toml::Value::Table(wt))
-                            if !wt.contains_key("path") && !wt.contains_key("git") =>
-                        {
+                        Some(toml::Value::Table(wt)) => {
+                            if wt.contains_key("path") || wt.contains_key("git") {
+                                continue;
+                            }
                             if let Some(p) = wt.get("package").and_then(toml::Value::as_str) {
                                 pkg = p;
                             }
@@ -530,15 +611,14 @@ fn check_cargo_table(
             _ => None,
         };
         let Some(req) = vs.and_then(|s| semver::VersionReq::parse(s).ok()) else {
+            buf.sk += 1;
             continue;
         };
         match lv.get(pkg) {
             Some(list) if list.iter().any(|v| req.matches(v)) => {}
             Some(list) => {
                 let have: Vec<_> = list.iter().map(ToString::to_string).collect();
-                push_dis(
-                    ds,
-                    tr,
+                buf.push(
                     sec,
                     pkg,
                     format!(
@@ -548,13 +628,7 @@ fn check_cargo_table(
                 );
             }
             None if opt || is_target => {}
-            None => push_dis(
-                ds,
-                tr,
-                sec,
-                pkg,
-                format!("manifest requires {req}, missing"),
-            ),
+            None => buf.push(sec, pkg, format!("manifest requires {req}, missing")),
         }
     }
 }
@@ -565,10 +639,11 @@ fn check_cargo(
     m: &str,
     chg: &BTreeSet<String>,
     ex: Ex<'_>,
+    cap: usize,
 ) -> ManifestLockfileCheck {
     use NotCheckedReason as R;
     let mut lp = None;
-    let res = (|| -> Result<(Vec<LockfileDisagreement>, usize), R> {
+    let res = (|| -> Result<CheckBuf, R> {
         let mt = read_toml_tbl(r, rev, m, MAX_MANIFEST_BYTES, R::ReadError)?;
         let f = find_ancestor_lockfile(r, rev, m, "Cargo.lock", ex)?.ok_or(R::MissingLockfile)?;
         let (ld, md) = (
@@ -602,6 +677,7 @@ fn check_cargo(
             .and_then(toml::Value::as_array)
             .ok_or(R::Unparseable)?;
         let mut lv: BTreeMap<String, Vec<semver::Version>> = BTreeMap::new();
+        let mut local_used: BTreeSet<String> = BTreeSet::new();
         for p in pkgs.iter().filter_map(toml::Value::as_table) {
             if let (Some(n), Some(vs)) = (
                 p.get("name").and_then(toml::Value::as_str),
@@ -611,15 +687,50 @@ fn check_cargo(
                     lv.entry(n.into()).or_default().push(v);
                 }
             }
+            // Local packages omit `source`; first token of each dep names a used package.
+            // trace:STORY-3758 | ai:antigravity
+            if p.get("source").is_none() {
+                for dep in p
+                    .get("dependencies")
+                    .and_then(toml::Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(toml::Value::as_str)
+                {
+                    if let Some(name) = dep.split_whitespace().next() {
+                        local_used.insert(name.into());
+                    }
+                }
+            }
         }
         let ws = wt
             .get("workspace")
             .and_then(toml::Value::as_table)
             .and_then(|w| w.get("dependencies").and_then(toml::Value::as_table));
-        let (mut ds, mut tr) = (Vec::new(), 0);
+        let mut buf = CheckBuf {
+            cap,
+            ..Default::default()
+        };
+        // Compare root [workspace.dependencies] entries used by a local package in Cargo.lock.
+        // trace:STORY-3758 | ai:antigravity
+        if let Some(w) = mt.get("workspace") {
+            let wt = w.as_table().ok_or(R::Unparseable)?;
+            if let Some(wd) = wt.get("dependencies") {
+                let t = wd.as_table().ok_or(R::Unparseable)?;
+                check_cargo_table(
+                    "workspace.dependencies",
+                    t,
+                    None,
+                    &lv,
+                    false,
+                    Some(&local_used),
+                    &mut buf,
+                );
+            }
+        }
         for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
             if let Some(t) = mt.get(sec).and_then(toml::Value::as_table) {
-                check_cargo_table(sec, t, ws, &lv, false, &mut ds, &mut tr);
+                check_cargo_table(sec, t, ws, &lv, false, None, &mut buf);
             }
         }
         for (cfg, tv) in mt
@@ -637,28 +748,15 @@ fn check_cargo(
                         ws,
                         &lv,
                         true,
-                        &mut ds,
-                        &mut tr,
+                        None,
+                        &mut buf,
                     );
                 }
             }
         }
-        Ok((ds, tr))
+        Ok(buf)
     })();
-    let (status, disagreements, truncated_count) = match res {
-        Ok((ds, tr)) if ds.is_empty() => (LockfileCheckStatus::Consistent, ds, tr),
-        Ok((ds, tr)) => (LockfileCheckStatus::Mismatch, ds, tr),
-        Err(reason) => (LockfileCheckStatus::NotChecked(reason), Vec::new(), 0),
-    };
-    let lockfile_modified_in_pr = lp.as_ref().is_some_and(|p| chg.contains(p));
-    ManifestLockfileCheck {
-        manifest_path: m.into(),
-        lockfile_path: lp,
-        lockfile_modified_in_pr,
-        status,
-        disagreements,
-        truncated_count,
-    }
+    finalize_check(m, lp, chg, res)
 }
 
 #[cfg(test)]
@@ -677,6 +775,8 @@ mod tests {
             UnsupportedLockfileVersion,
             MissingLockfile,
             ReadError,
+            SkippedEntries,
+            ManifestLimit,
         ] {
             let c = ManifestLockfileCheck {
                 manifest_path: "package.json".into(),
@@ -685,6 +785,7 @@ mod tests {
                 status: LockfileCheckStatus::NotChecked(r),
                 disagreements: Vec::new(),
                 truncated_count: 0,
+                skipped_entries: 0,
             };
             let md = format_checks_markdown(&[c], None).unwrap();
             assert!(md.contains(&format!("NOT CHECKED ({})", r.as_str())));
@@ -886,6 +987,147 @@ mod tests {
         assert_eq!(
             run("crates/app/Cargo.toml", &ex)[0].status,
             S::NotChecked(R::Excluded)
+        );
+    }
+
+    fn git_run(root: &Path, args: &[&str]) {
+        assert!(Command::new("git")
+            .current_dir(root)
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
+
+    fn git_repo_commit(root: &Path, fs: &[(&str, &str)]) {
+        if !root.join(".git").exists() {
+            git_run(root, &["init", "-q"]);
+        }
+        for (p, b) in fs {
+            let fp = root.join(p);
+            let _ = fp.parent().map(std::fs::create_dir_all);
+            std::fs::write(fp, b).unwrap();
+        }
+        git_run(root, &["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+    }
+
+    fn check_paths(root: &Path, ms: &[String]) -> Vec<ManifestLockfileCheck> {
+        let chg: BTreeSet<String> = ms.iter().cloned().collect();
+        collect_manifest_lockfile_checks(root, "HEAD", ms, &chg, &[])
+    }
+
+    // trace:STORY-3758 | ai:antigravity
+    #[test]
+    fn story3758_1c_root_workspace_deps_checked_against_lockfile() {
+        use LockfileCheckStatus as S;
+        let d = tempfile::tempdir().unwrap();
+        let lk = concat!(
+            "version=3\n",
+            "[[package]]\nname=\"app\"\nversion=\"0.1.0\"\ndependencies=[\"serde 1.0.210\",\"ext 1.0.0\"]\n",
+            "[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\nsource=\"registry+https://x\"\n",
+            "[[package]]\nname=\"ext\"\nversion=\"1.0.0\"\nsource=\"registry+https://x\"\ndependencies=[\"trans 1.0.0\"]\n",
+            "[[package]]\nname=\"trans\"\nversion=\"1.0.0\"\nsource=\"registry+https://x\"\n",
+        );
+        let ok = "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"1.0\"\nunused=\"1.0\"\ntrans=\"2.0\"\nloc={path=\"../loc\"}\n";
+        git_repo_commit(d.path(), &[("Cargo.toml", ok), ("Cargo.lock", lk)]);
+        let ms = ["Cargo.toml".into()];
+        let r = check_paths(d.path(), &ms);
+        assert!(r[0].status == S::Consistent && r[0].skipped_entries == 0);
+        let bad = "[workspace]\nmembers=[]\n[workspace.dependencies]\nserde=\"2.0\"\nunused=\"1.0\"\ntrans=\"2.0\"\n";
+        git_repo_commit(d.path(), &[("Cargo.toml", bad)]);
+        let mm = check_paths(d.path(), &ms);
+        assert!(mm[0].status == S::Mismatch && mm[0].disagreements.len() == 1);
+        assert_eq!(mm[0].disagreements[0].section, "workspace.dependencies");
+        assert_eq!(mm[0].disagreements[0].name, "serde");
+    }
+
+    // trace:STORY-3758 | ai:antigravity
+    #[test]
+    fn story3758_1c_unreadable_and_missing_workspace_key_marked_skipped_not_consistent() {
+        use {LockfileCheckStatus as S, NotCheckedReason as R};
+        let d = tempfile::tempdir().unwrap();
+        let rm = "[workspace]\nmembers=[\"crates/*\"]\n[workspace.dependencies]\nserde=\"1.0\"\n";
+        let am = "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nserde={workspace=true}\nghost={workspace=true}\nbad=\"not-semver\"\n";
+        let lk = "version=3\n[[package]]\nname=\"serde\"\nversion=\"1.0.210\"\n";
+        git_repo_commit(
+            d.path(),
+            &[
+                ("Cargo.toml", rm),
+                ("crates/a/Cargo.toml", am),
+                ("Cargo.lock", lk),
+            ],
+        );
+        let res = check_paths(d.path(), &["crates/a/Cargo.toml".into()]);
+        assert!(res[0].status == S::NotChecked(R::SkippedEntries) && res[0].skipped_entries == 2);
+        let md = format_checks_markdown(&res, None).unwrap();
+        assert!(
+            md.contains("NOT CHECKED (skipped_entries)") && md.contains("skipped: 2"),
+            "{md}"
+        );
+        assert!(!md.to_ascii_lowercase().contains("consistent"), "{md}");
+    }
+
+    // trace:STORY-3758 | ai:antigravity
+    #[test]
+    fn story3758_1c_caps_16_manifests_and_60_total_disagreements() {
+        use {LockfileCheckStatus as S, NotCheckedReason as R};
+        let d = tempfile::tempdir().unwrap();
+        let mut files: Vec<(String, String)> = vec![
+            (
+                "Cargo.toml".into(),
+                "[workspace]\nmembers=[\"c*\"]\n".into(),
+            ),
+            (
+                "Cargo.lock".into(),
+                "version=3\n[[package]]\nname=\"ok\"\nversion=\"1.0.0\"\n".into(),
+            ),
+        ];
+        let mut ms = Vec::new();
+        for i in 0..18 {
+            ms.push(format!("c{i}/Cargo.toml"));
+            if i < MAX_MANIFESTS_PER_PR {
+                let mut body =
+                    format!("[package]\nname=\"c{i}\"\nversion=\"0.1.0\"\n[dependencies]\n");
+                for j in 0..if i < 4 { 20 } else { 0 } {
+                    let _ = writeln!(body, "m{i}_{j}=\"1.0\"");
+                }
+                files.push((format!("c{i}/Cargo.toml"), body));
+            }
+        }
+        let refs: Vec<_> = files
+            .iter()
+            .map(|(a, b)| (a.as_str(), b.as_str()))
+            .collect();
+        git_repo_commit(d.path(), &refs);
+        let res = check_paths(d.path(), &ms);
+        assert_eq!(res.len(), 18);
+        assert_eq!(
+            res.iter()
+                .filter(|c| c.status != S::NotChecked(R::ManifestLimit))
+                .count(),
+            MAX_MANIFESTS_PER_PR
+        );
+        assert!(res[16..]
+            .iter()
+            .all(|c| c.status == S::NotChecked(R::ManifestLimit) && c.lockfile_path.is_none()));
+        assert_eq!(
+            res.iter().map(|c| c.disagreements.len()).sum::<usize>(),
+            MAX_TOTAL_DISAGREEMENTS
+        );
+        assert!(
+            res[3].status == S::Mismatch
+                && res[3].disagreements.is_empty()
+                && res[3].truncated_count == 20
+        );
+        let md = format_checks_markdown(&res, None).unwrap();
+        assert!(
+            md.contains("`c16/Cargo.toml` | lockfile: none (modified_in_pr: no) | status: NOT CHECKED (manifest_limit)"),
+            "{md}"
+        );
+        assert!(
+            md.contains("`c17/Cargo.toml` | lockfile: none (modified_in_pr: no) | status: NOT CHECKED (manifest_limit)"),
+            "{md}"
         );
     }
 }

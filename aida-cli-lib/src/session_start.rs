@@ -1914,7 +1914,7 @@ impl Drop for SessionStartCleanup {
             }
         }
         if let Some(id) = &self.lease_id {
-            if !remove_session_lease_record_only(&self.root, id) {
+            if !remove_session_lease_record_only(&self.root, id, false) {
                 eprintln!("launch cleanup could not remove lease {id}; inspect `aida session leases --all`");
                 return;
             }
@@ -2961,13 +2961,16 @@ pub(crate) fn session_start_with_receipt(
     }
     // Given a bare name that only origin has, `git worktree add` checks that
     // branch out instead of making ours, so a linked worktree names the remote
-    // ref. A clone keeps the bare name: it fetches the branch itself.
-    // trace:TASK-3709 | ai:claude
+    // ref. A clone keeps the bare name: it fetches the branch itself. This
+    // covers every explicit --base, not `Local` bases. A name git resolves
+    // itself (a tag, a commit, `HEAD`) stays as given.
+    // trace:TASK-3709 trace:TASK-4382 | ai:claude
     let origin_only_base = match session_base {
-        Some(SessionBase::QueueBranch(branch))
+        Some(SessionBase::Explicit(branch) | SessionBase::QueueBranch(branch))
             if tree_kind != crate::seat_clone::TreeKind::Clone
                 && !reuse_existing
                 && !session_git_ref_exists(&project_root, &format!("refs/heads/{branch}"))
+                && !session_git_ref_exists(&project_root, &format!("{branch}^{{commit}}"))
                 && session_git_ref_exists(
                     &project_root,
                     &format!("refs/remotes/origin/{branch}"),
@@ -3889,7 +3892,7 @@ pub(crate) fn session_start_with_receipt(
             &lease.id,
         )?;
         aggregate_session_activity_into_roles(&project_root, &orphan.id);
-        if !remove_session_lease_record_only(&project_root, &orphan.id) {
+        if !remove_session_lease_record_only(&project_root, &orphan.id, false) {
             // Not `aida session end`: that would tear down the adopted tree.
             eprintln!(
                 "{} could not remove the adopted orphaned lease {}; delete {} by hand (its \

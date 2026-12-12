@@ -264,8 +264,10 @@ pub(crate) struct Car {
     pub member: Member,
     pub commit: String,
     pub patch_id: String,
-    /// The keyed-ledger paths this car row-merged (E2): its patch-id leaves
-    /// them out and its row delta covers them. trace:TASK-3966 | ai:claude
+    /// The registered outputs this car's patch-id leaves out: the keyed
+    /// ledger it row-merged (E2), whose row delta covers it, or the derived
+    /// outputs it left to the train's regeneration with the tip's file (E1).
+    /// trace:TASK-3966 TASK-3973 | ai:claude
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub row_merged: Vec<String>,
 }
@@ -366,7 +368,7 @@ pub(crate) fn car_message(m: &Member) -> String {
 
 #[cfg(test)]
 pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
-    build_with(repo, base, members, None)
+    build_with(repo, base, members, Default::default())
 }
 
 /// Build a train on `base` from `members`, in order, in `repo`'s object store
@@ -382,7 +384,7 @@ pub(crate) fn build_with(
     repo: &Path,
     base: &str,
     members: &[Member],
-    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    ledger: crate::gate::train_generated::Tolerance,
 ) -> Result<Built> {
     let base = rev_parse(repo, base).with_context(|| format!("train base `{base}`"))?;
     let mut tip = base.clone();
@@ -452,13 +454,7 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
             .unwrap_or("")
             .trim()
             .to_string(),
-        Some(1) => {
-            return Err(
-                "it conflicts with main or an earlier member of this train; \
-                 merge main into the PR (resolving by hand) and re-train"
-                    .to_string(),
-            )
-        }
+        Some(1) => return Err(CONFLICT.to_string()),
         _ => {
             return Err(format!(
                 "`git merge-tree --write-tree --merge-base` failed (needs git 2.40 or later): {}",
@@ -473,13 +469,7 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
     let got = crate::gate::review_carryover::patch_id(repo, tip, &commit)
         .map_err(|e| format!("its car has no patch-id: {}", e.reason()))?;
     if got != want {
-        return Err(format!(
-            "{STACKED_DRIFT} on main and the earlier members (patch-id {} \
-             approved, {} in the train), so the approval does not cover what would land; \
-             merge main into the PR and re-train",
-            short(&want),
-            short(&got)
-        ));
+        return Err(drift(&want, &got));
     }
     Ok(Car {
         member: m.clone(),
@@ -489,6 +479,19 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
     })
 }
 
+const CONFLICT: &str = "it conflicts with main or an earlier member of this train; \
+                        merge main into the PR (resolving by hand) and re-train";
+
+fn drift(want: &str, got: &str) -> String {
+    format!(
+        "{STACKED_DRIFT} on main and the earlier members (patch-id {} \
+         approved, {} in the train), so the approval does not cover what would land; \
+         merge main into the PR and re-train",
+        short(want),
+        short(got)
+    )
+}
+
 // trace:TASK-3653 | ai:codex
 // trace:TASK-3724 | ai:codex
 fn add_car_with_ledger(
@@ -496,19 +499,68 @@ fn add_car_with_ledger(
     base: &str,
     tip: &str,
     m: &Member,
-    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    ledger: crate::gate::train_generated::Tolerance,
 ) -> Result<Car> {
-    match (add_car(repo, base, tip, m), ledger) {
-        (Err(why), Some(entry)) => match add_ledger_car(repo, base, tip, m, entry) {
-            Ok(car) => Ok(car),
-            Err(None) => Err(anyhow::Error::msg(why)),
-            Err(Some(error)) if git_timed_out(&error) => Err(error),
-            Err(Some(error)) => Err(anyhow::anyhow!(
-                "{why} (store-writers row merge: {error:#})"
-            )),
-        },
-        (car, _) => car.map_err(anyhow::Error::msg),
+    let why = match add_car(repo, base, tip, m) {
+        Ok(car) => return Ok(car),
+        Err(why) => why,
+    };
+    let mut refusal = anyhow::Error::msg(why.clone());
+    if let Some(entry) = ledger.ledger {
+        match add_ledger_car(repo, base, tip, m, entry) {
+            Ok(car) => return Ok(car),
+            Err(None) => {}
+            Err(Some(error)) if git_timed_out(&error) => return Err(error),
+            Err(Some(error)) => {
+                refusal = anyhow::anyhow!("{why} (store-writers row merge: {error:#})")
+            }
+        }
     }
+    // trace:TASK-3973 | ai:claude
+    add_derived_car(repo, base, tip, m, ledger).map_err(|e| e.unwrap_or(refusal))
+}
+
+/// E1: the car of a member that stacking ejected, when its edit to an
+/// enabled derived output can be left to the train's regeneration: the car
+/// keeps the tip's file there, and its patch-id without those paths must
+/// equal the member's. A failure refuses with today's reason for that step;
+/// `Err(None)`: not eligible, so the earlier reason stands.
+// trace:TASK-3973 | ai:claude
+fn add_derived_car(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    tolerance: crate::gate::train_generated::Tolerance,
+) -> std::result::Result<Car, Option<anyhow::Error>> {
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base, CarryOverRefusal};
+    let refusal = |e: CarryOverRefusal| match e {
+        CarryOverRefusal::GitTimedOut => std::io::Error::from(std::io::ErrorKind::TimedOut).into(),
+        _ => anyhow::Error::msg(e.reason()),
+    };
+    let eligibility = |e: anyhow::Error| git_timed_out(&e).then_some(e);
+    let head = rev_parse(repo, &m.head).map_err(eligibility)?;
+    let fork = single_merge_base(repo, base, &head)
+        .map_err(refusal)
+        .map_err(eligibility)?;
+    let paths = regen::touched_paths(repo, &fork, &head).map_err(eligibility)?;
+    let excluded = crate::gate::train_generated::derived_excluded(tolerance, &paths);
+    if excluded.is_empty() {
+        return Err(None);
+    }
+    let tree = regen::derived_car_tree(repo, &fork, tip, &head, &excluded)?;
+    let commit = commit_tree(repo, &tree, tip, &car_message(m)).map_err(Some)?;
+    let want = patch_id_excluding(repo, &fork, &head, &excluded).map_err(refusal)?;
+    let got = patch_id_excluding(repo, tip, &commit, &excluded).map_err(refusal)?;
+    if got != want {
+        return Err(Some(anyhow::Error::msg(drift(&want, &got))));
+    }
+    Ok(Car {
+        member: m.clone(),
+        commit,
+        patch_id: got,
+        row_merged: excluded.iter().map(|p| p.to_string()).collect(),
+    })
 }
 
 fn git_timed_out(error: &anyhow::Error) -> bool {
@@ -1866,7 +1918,7 @@ pub(crate) struct LocalRails<'a> {
     pub main: String,
     pub check: Box<dyn FnMut(&Path) -> std::result::Result<(), String> + 'a>,
     pub history: Vec<String>,
-    pub ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    pub ledger: crate::gate::train_generated::Tolerance,
     pub initial_plan: Option<Built>,
 }
 
@@ -2329,15 +2381,68 @@ pub(crate) fn member_spec_ids(
 ) -> Vec<String> {
     let mut ids = crate::pr_ship::extract_pr_spec_ids(head_ref, title);
     for line in std::iter::once(subject).chain(body.lines()) {
-        // Policy reads every constituent claim and reference; only the landed
-        // completion body is narrowed to the PR's completing claims.
-        // trace:BUG-2635 | ai:codex
-        crate::pr_lookup::push_paren_spec_ids_from_line(line, &mut ids);
-        ids.extend(crate::pr_ship::refs_spec_ids_in_text(line));
+        ids.extend(member_line_spec_ids(line));
     }
     ids.sort();
     ids.dedup();
     ids
+}
+
+/// The IDs one message line names in its trailing groups and Refs groups.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_line_spec_ids(line: &str) -> Vec<String> {
+    // Policy reads every constituent claim and reference; only the landed
+    // completion body is narrowed to the PR's completing claims.
+    // trace:BUG-2635 | ai:codex
+    let mut ids = Vec::new();
+    crate::pr_lookup::push_paren_spec_ids_from_line(line, &mut ids);
+    ids.extend(crate::pr_ship::refs_spec_ids_in_text(line));
+    ids
+}
+
+/// Every place of a member that names `id`, through the parsers of
+/// [`member_spec_ids`]: `branch`, `title`, `subject`, `body line N` (from 1).
+/// The first three are named, then `and K more`; empty when none names it.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_spec_id_origin(
+    head_ref: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+    id: &str,
+) -> String {
+    let names = |ids: Vec<String>| ids.iter().any(|s| aida_core::id_identity::same_id(s, id));
+    let mut places = Vec::new();
+    if names(crate::pr_ship::extract_pr_spec_ids(head_ref, "")) {
+        places.push("branch".to_string());
+    }
+    if names(crate::pr_ship::extract_pr_spec_ids("", title)) {
+        places.push("title".to_string());
+    }
+    if names(member_line_spec_ids(subject)) {
+        places.push("subject".to_string());
+    }
+    for (n, line) in body.lines().enumerate() {
+        if names(member_line_spec_ids(line)) {
+            places.push(format!("body line {}", n + 1));
+        }
+    }
+    let more = places.len().saturating_sub(3);
+    let named = places[..places.len() - more].join(", ");
+    if more == 0 {
+        named
+    } else {
+        format!("{named} and {more} more")
+    }
+}
+
+/// `id`, followed by its origin in parentheses when it has one.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn placed(id: &str, origin: String) -> String {
+    match origin.is_empty() {
+        true => id.to_string(),
+        false => format!("{id} ({origin})"),
+    }
 }
 
 /// Ship's spec-policy gates for one member, through ship's own filters:
@@ -2345,13 +2450,27 @@ pub(crate) fn member_spec_ids(
 /// which only a human at a terminal or (STORY-1698) an active mandate's
 /// cover passes. `Some` is the refusal.
 // trace:STORY-1690 trace:STORY-529 trace:BUG-727 trace:STORY-1698 | ai:claude
+#[cfg(test)]
 pub(crate) fn member_spec_policy_refusal(
     records: Vec<crate::pr_cmd::ShipGateSpecRecord>,
     interactive_tty: bool,
     mandate_cover: impl FnOnce() -> std::result::Result<(), Option<MemberGateError>>,
 ) -> Option<MemberGateError> {
+    member_spec_policy_refusal_at(records, interactive_tty, |_| String::new(), mandate_cover)
+}
+
+/// [`member_spec_policy_refusal`], naming each refused ID's `origin`.
+// trace:BUG-2798 | ai:claude
+pub(crate) fn member_spec_policy_refusal_at(
+    records: Vec<crate::pr_cmd::ShipGateSpecRecord>,
+    interactive_tty: bool,
+    origin: impl Fn(&str) -> String,
+    mandate_cover: impl FnOnce() -> std::result::Result<(), Option<MemberGateError>>,
+) -> Option<MemberGateError> {
+    let named = |id: &str| placed(id, origin(id));
     let draft_only = crate::pr_cmd::draft_only_specs_in(&records);
     if !draft_only.is_empty() {
+        let draft_only: Vec<String> = draft_only.iter().map(|id| named(id)).collect();
         return Some(
             format!(
                 "{} tagged `{}`: a human reviews and merges it; the train does not",
@@ -2371,7 +2490,12 @@ pub(crate) fn member_spec_policy_refusal(
     let refusal = mandate_cover().err()?;
     let marked: Vec<String> = holds
         .iter()
-        .map(|(id, label)| format!("{id} is marked {label}"))
+        // The origin follows the label, so `<ID> is marked` stays one phrase
+        // that readers and checks can find. trace:BUG-2798 | ai:claude
+        .map(|(id, label)| match origin(id) {
+            o if o.is_empty() => format!("{id} is marked {label}"),
+            o => format!("{id} is marked {label} (named in the {o})"),
+        })
         .collect();
     let reason = format!(
         "{}: its merge needs a human at a terminal or an active mandate; the train never \
@@ -2565,7 +2689,8 @@ fn typed_gate_member_with(
     let mut cover_slot: Option<
         std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>>,
     > = None;
-    if let Some(why) = member_spec_policy_refusal(records, tty, || {
+    let origin = |id: &str| member_spec_id_origin(&head_ref, &meta.title, &subject, &body, id);
+    if let Some(why) = member_spec_policy_refusal_at(records, tty, origin, || {
         let cover = checks.mandate_cover(pr, &ids, &head_ref, &head);
         let outcome = cover.as_ref().map(|_| ()).map_err(Clone::clone);
         cover_slot = Some(cover);
@@ -4361,8 +4486,9 @@ impl TrainForge for LiveTrainForge<'_> {
         }
         let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);
-        regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
-        Ok(train)
+        let (repo, root) = (&self.main_worktree, &self.project_root);
+        // trace:TASK-3973 | ai:claude
+        regen::regenerate_or_rebuild(repo, train, ledger, |t| regen::regenerate(repo, root, t))
     }
 
     fn gate(&mut self, pr: u64) -> std::result::Result<Member, String> {

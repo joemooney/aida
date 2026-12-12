@@ -791,6 +791,8 @@ mod worker_fixtures {
 
     fn cfg(max_jobs: usize) -> WorkerConfig {
         WorkerConfig {
+            progress: Default::default(),
+            startup: "started test command deputy".into(),
             name: "test".into(),
             workers: 2,
             allow_exec: vec![],
@@ -813,6 +815,77 @@ mod worker_fixtures {
 
     fn out(spool: &Spool, id: &str) -> String {
         std::fs::read_to_string(spool.out_path(id)).unwrap_or_default()
+    }
+
+    // trace:STORY-2853 | ai:codex
+    #[test]
+    fn story_2853_command_runner_progress_modes() {
+        use crate::deputy_cmd::{DeputyArgs, DeputyCommand};
+        use clap::Parser;
+        const MODE: &str = "AIDA_TEST_2853_COMMAND_MODE";
+        let environment = aida_core::exec_context::Environment::capture();
+        if let Some(mode) = environment.get(MODE).and_then(std::ffi::OsStr::to_str) {
+            let mut args = vec!["deputy", "run"];
+            if !mode.is_empty() {
+                args.push(mode);
+            }
+            let Some(DeputyCommand::Run(args)) = DeputyArgs::parse_from(args).command else {
+                panic!("expected command runner");
+            };
+            let dir = tempfile::tempdir().unwrap();
+            let spool = spool_in(&dir);
+            let accepted = job(
+                sh(r"printf live-stdout; printf 'live-stderr\033[2J' >&2"),
+                None,
+                30,
+            );
+            spool.submit(&accepted).unwrap();
+            let denied = job(JobBody::Argv(vec!["/bin/true".into()]), None, 30);
+            spool.submit(&denied).unwrap();
+            let mut config = cfg(2);
+            config.progress = args.progress;
+            run(&spool, &config);
+            assert_eq!(out(&spool, &accepted.id), "live-stdoutlive-stderr\x1b[2J");
+            assert_eq!(spool.read_result(&denied.id).unwrap().rc, RC_REFUSED);
+            return;
+        }
+
+        for mode in ["", "--quiet", "--verbose"] {
+            let output =
+                std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                    .args([
+                        "--exact",
+                        "deputy::tests::worker_fixtures::story_2853_command_runner_progress_modes",
+                    ])
+                    .env(MODE, mode)
+                    .output()
+                    .unwrap();
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success(), "{stdout}\n{stderr}");
+            assert!(stderr.contains("refused job"), "{stderr}");
+            for phrase in [
+                "started test command deputy",
+                "claimed from",
+                " started",
+                "finished: rc 0",
+                "transcript",
+            ] {
+                assert_eq!(stderr.contains(phrase), mode != "--quiet", "{stderr}");
+            }
+            for line in stderr.lines() {
+                assert!(
+                    chrono::NaiveTime::parse_from_str(&line[1..9], "%H:%M:%S").is_ok(),
+                    "{line}"
+                );
+            }
+            assert_eq!(
+                stdout.contains(r"live-stdoutlive-stderr\x1b[2J"),
+                mode == "--verbose",
+                "{stdout}"
+            );
+            assert!(!stdout.contains('\x1b'), "{stdout}");
+        }
     }
 
     #[test]

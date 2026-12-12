@@ -3940,6 +3940,11 @@ mod bug_1934_grant_binding_tests;
 #[path = "tests/bug_1934_keyring_tests.rs"]
 mod bug_1934_keyring_tests;
 
+// trace:TASK-3143 | ai:claude
+#[cfg(test)]
+#[path = "tests/task_3143_key_retime_tests.rs"]
+mod task_3143_key_retime_tests;
+
 // trace:BUG-2209 | ai:claude
 #[cfg(test)]
 #[path = "tests/bug_2209_roster_leak_tests.rs"]
@@ -4590,8 +4595,9 @@ fn extend_one(
             if has_key_binding(g) {
                 let secs = (new - Utc::now()).num_seconds().clamp(1, u32::MAX as i64) as u32;
                 if !crate::grant_keyring::extend(&g.id, secs) {
+                    // trace:TASK-3143 | ai:claude
                     done.key_note = Some(format!(
-                        "its session key is held by another process and still expires at {}: sandboxed tool calls that present the key are refused after that, while bound processes keep the grant",
+                        "its session key is held by another process; that seat extends it at its next tool call. A seat that makes no tool call before {} still loses the key: sandboxed tool calls that present it are refused after that, while bound processes keep the grant",
                         g.expires_at.to_rfc3339()
                     ));
                 }
@@ -4599,6 +4605,78 @@ fn extend_one(
             done
         }
     }
+}
+
+/// TASK-3143: a seat's tool-call hook moves the timeout of the session key
+/// THIS process holds to its grant record's `expires_at`, after a renewal in
+/// another terminal moved the record. Only the ordinary full verdict lets it
+/// run; the key's timeout is never the authority. Every failure is silent.
+/// The caller supplies this thread's keyring id, the grant's notice leaf and
+/// the atomic writer (they live outside `gate/`).
+// trace:TASK-3143 | ai:claude
+pub(crate) fn retime_held_key(
+    root: &Path,
+    now: DateTime<Utc>,
+    ring: Option<i64>,
+    leaf_of: &dyn Fn(&str) -> Option<PathBuf>,
+    write: &dyn Fn(&Path, &str) -> bool,
+) {
+    let _ = retime_held_key_inner(root, now, ring, leaf_of, write);
+}
+
+// trace:TASK-3143 | ai:claude
+fn retime_held_key_inner(
+    root: &Path,
+    now: DateTime<Utc>,
+    ring: Option<i64>,
+    leaf_of: &dyn Fn(&str) -> Option<PathBuf>,
+    write: &dyn Fn(&Path, &str) -> bool,
+) -> Option<()> {
+    let id = current_grant_id()?;
+    let record = read_grant(&id).ok()?;
+    if !has_key_binding(&record) {
+        return None;
+    }
+    // A cache, never evidence: per grant AND per keyring, because two
+    // terminals can hold one grant in two keyrings.
+    let (ring, leaf) = (ring?, leaf_of(&id)?);
+    let cache = leaf.join(format!("key-retimed-{ring}"));
+    let handled = std::fs::read_to_string(&cache)
+        .ok()
+        .and_then(|s| DateTime::parse_from_rfc3339(s.trim()).ok())
+        .map(|at| at.with_timezone(&Utc));
+    if handled == Some(record.expires_at) {
+        return None;
+    }
+    let GrantCheck::Valid(grant) = grant_check_at(root, now) else {
+        return None;
+    };
+    if grant.id != id {
+        return None;
+    }
+    possession_token(&grant)?;
+    // Whole seconds rounded down; never 0 (no timeout) and never raised.
+    let secs = (grant.expires_at - Utc::now())
+        .num_seconds()
+        .min(u32::MAX as i64);
+    if secs <= 0 || !crate::grant_keyring::extend(&id, secs as u32) {
+        return None;
+    }
+    let deadline = grant.expires_at.to_rfc3339();
+    let _ = std::fs::create_dir_all(&leaf);
+    let _ = write(&cache, &deadline);
+    let line = serde_json::json!({
+        "at": Utc::now().to_rfc3339(), "grant": id, "seat": grant.seat,
+        "previous_expires_at": handled.map(|at| at.to_rfc3339()), "expires_at": deadline,
+    });
+    use std::io::Write;
+    let mut audit = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(leaf.join("key-extensions.jsonl"))
+        .ok()?;
+    let _ = writeln!(audit, "{line}");
+    Some(())
 }
 
 /// Why the locked re-check did not extend a grant.
