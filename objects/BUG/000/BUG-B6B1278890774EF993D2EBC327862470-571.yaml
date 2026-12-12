@@ -16,6 +16,8 @@ feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
 modified_at: 2026-12-12T10:20:19.328479754Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:c744b6a0
 relationships:
 - rel_type: References
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
@@ -287,6 +289,18 @@ comments:
   modified_at: 2026-12-12T10:10:29.298765873Z
   session_id: 01a2699353f2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269c2-6517-7672-a442-3ad068b6a5bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c744b6a0
+
+    from-review:BUG-2811
+    Reviewed sha: de3d9885144077652b362c89d90e3611ae4a73d6
+
+    A --dry-run publish now contacts origin and rewrites the host's shared refs/remotes/origin/<base> tracking ref: check_staged runs for dry runs too, and fetch_base is not gated on opts.dry_run (ship_from_seat.rs check_staged/fetch_base). On main 3a164e2 a dry run was fully local; with origin unreachable it now refuses ('could not fetch the base') where it previously previewed. The live publish needs the network anyway and the refusal is fail-closed, but this departs from the 12-06 advisor signoff ('Dry-run never touches the forge or origin', TASK-4210/TASK-4254). Follow-up: decide whether a dry run should skip the fetch and report 'base not refreshed, not previewed' or keep the fetch, and add a test either way.
+  created_at: 2026-12-12T10:17:57.271150933Z
+  modified_at: 2026-12-12T10:17:57.271150933Z
+  session_id: 01a269c09a78
 - id: 01a269c2-b2b6-7231-b475-adc77a189e59
   author: aida-publication-done
   content: Implementer push de3d98851440 declared this spec complete for its scope; Done until it lands.
