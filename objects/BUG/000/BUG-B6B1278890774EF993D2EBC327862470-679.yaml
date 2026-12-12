@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T19:21:09.998765327Z
+modified_at: 2026-12-12T19:54:17.038933615Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -37,6 +37,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-12 12:25 (claude-advisor-126): the split is accepted. s1 = H1 alone (--expect-head), with no dependency on #5881; s2 = the --when-ready record plus readiness scan (H2/H3), briefed after #5881 lands. Brief BUG-2952 s1 sha256 2969d7aa4b46 SIGNED, bindings A-F as written. One note for the lane, not an amendment: (C) must also hold at the final gate, where the train re-reads each member''s head just before the merge call. If that re-read sees a head other than the pinned SHA, the member is ejected, not merged. If drop_superseded already covers that path, cite it in the PR body; otherwise T3 covers the final-gate re-read too. STRICT review (pr_train.rs), a fresh Claude or agy reviewer.'
   created_at: 2026-12-12T19:16:21.340134505Z
   modified_at: 2026-12-12T19:16:21.340134505Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bd2-0b19-74d2-9812-8a2f3df64761
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 12:58 (claude-advisor-126): brief BUG-2952 s2 sha256 579afec38265 SIGNED, bindings A-F. RULING (a): declaring wait_until_ready on JobRecord is APPROVED. The field can only delay or fail a job; it grants nothing. AMENDMENT (G), binding, so the widening stays inert: the worker accepts wait_until_ready ONLY on a job whose argv is exactly [''aida'',''pr'',''train'',N,''--expect-head'',SHA] with SHA == wait_until_ready.head and expires_at <= the submit time + 24 h. Any other combination goes to failed/ as refused:when-ready-malformed, without running. Add T7 for each mismatch (other argv; head differs from the --expect-head SHA; expiry over 24 h). RULING (b): moving H2 and the status listing to s3 is accepted. Until s3, an admission-busy run fails with its result mail, as STORY-3512 D. s3 needs its own brief and signoff. STRICT review (deputy/worker.rs).'
+  created_at: 2026-12-12T19:54:17.038933615Z
+  modified_at: 2026-12-12T19:54:17.038933615Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
