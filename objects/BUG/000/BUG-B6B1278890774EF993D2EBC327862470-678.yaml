@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-678
 agreed_id: BUG-2951
 title: 'Review Challenger: an unparseable label in the first probe wave stops every later wave'
 description: 'In an adversarial review run, the first Challenger wave acts as a probe. When that probe returns runner output whose verdict label is unknown or cannot be parsed, review_prepare sets challenger_verified=false and stops all later waves, so every later finding stays unchallenged (466 findings on two large PRs). Only genuine runner failures should stop the later waves: the runner could not start, sign-in failed, or it timed out. Follow-up of BUG-2904 (advisor ruling 2026-12-12 10:00); BUG-2904 itself completes with PR 5876. AC1: when the first wave returns output but no usable label, the later waves still run; the affected rows are marked unchallenged with that reason. AC2: a spawn, auth or timeout failure in the first wave still stops the later waves, as on main. Tests first, with a must-fail for each AC (revert once, paste the red assertion, restore). Size: at most 150 changed lines. Antigravity implementer. Same file as BUG-2904''s slices (review_prepare.rs); start after PR 5876 is on main.'
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T18:55:23.109521316Z
-modified_at: 2026-12-12T18:56:12.730130390Z
+modified_at: 2026-12-12T20:59:14.228156163Z
 req_type: Bug
 tags:
 - challenger
@@ -42,6 +42,22 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26c0d-8198-7371-8180-27740e89bb94
+  author: aida-auto-bump
+  timestamp: 2026-12-12T20:59:14.200235876Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a26c0d-81b4-77b3-8550-1b7f2a7aef54
+  timestamp: 2026-12-12T20:59:14.228151649Z
+  agent: aida
+  commit_sha: 043a841eba538a648c11c246a0d66f5f2dc17f51
+  summary: 'BUG-2951 PASS at c46010a26b6d (merge-base diff vs main 71c02374, landed tree 0375d8b3; head 1 commit behind base, #5881 touches neither review_prepare.rs nor ratchet-set.json, so no finding depends on it). AC1 verified by bug2951_ac1_probe_unusable_verdict_label_still_dispatches_later_waves: the probe returns a {"verdicts":[...]} envelope with an unknown label (''undetermined'') or a wrong-type label (123); challenger_output_has_verdict_envelope (review_prepare.rs ~5406) flags it, the wave loop sets challenger_verified (~6082), later waves 8:8:0 and 16:8:0 run, rows 0..8 stay unchallenged with the rejection cause. AC2 verified by bug2951_ac2_probe_spawn_auth_or_timeout_still_stops_later_waves: timeout, non-zero auth exit and a missing runner all reach the Err arm with spoke_envelope=false, so all 24 rows stay unchallenged and no later call runs, matching main. Existing bug2904_malformed_probe_preserves_queued_rows_without_dispatch (non-envelope prose still stops later waves) is unchanged; this matches the spec title (''unparseable label'') and keeps BUG-2904''s contract. Adversarial pass: the probe parser accepts a nested envelope inside a wrapper object, rejects two envelopes (conservative), and treats an empty verdicts array as a live runner, which is correct for AC1. A probe whose first call speaks the envelope but whose repair/split call then times out still stops later waves, because only the final sub-result''s flag counts; that is conservative and consistent with AC2, not a defect. Fixture changes (skip writing the runner for __MISSING_RUNNER__, unwrap_or_default on the calls file) are test-only; the other callers still assert on specific call lists, so an empty calls file cannot pass them silently. Title and the single commit carry the completing trailer (BUG-2951), which is correct because both ACs are met. Diff about 136 lines, under the 150 cap. Type protocol, BUG-2951 ''PR touches at least one test file'': met (the #[cfg(test)] module in review_prepare.rs gains two tests, and they are registered in scripts/ratchet-set.json). CI pending at review time (fast gates and fast compile in progress; ci-tier and publish-merge-hold-status green). No findings.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
@@ -52,3 +68,7 @@ filed_at:
   vendor: claude
   session: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T20:59:14.200225507Z
+  completion_sha: 043a841eba538a648c11c246a0d66f5f2dc17f51
