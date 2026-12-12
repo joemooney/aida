@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T21:51:20.528861473Z
+modified_at: 2026-12-12T21:52:16.741104182Z
 req_type: Task
 tags:
 - decomposed
@@ -398,6 +398,13 @@ comments:
   created_at: 2026-12-12T21:51:20.528861473Z
   modified_at: 2026-12-12T21:51:20.528861473Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c3e-0ff2-7c22-bc97-d64e90cd79d2
+  author: joe
+  content: 'Advisor ruling: Round 1: add reclaimable_bytes (JSON null, text unknown) to the gc sessions section with a test; if <=20 lines key the PR-unknown relabel on session id; if cheap add an unshipped_work fixture. Brief brief-TASK-4324-b-r1.md sha 1282c271b366.'
+  created_at: 2026-12-12T21:52:16.370850738Z
+  modified_at: 2026-12-12T21:52:16.370850738Z
+  session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
