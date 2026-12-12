@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T01:21:54.190085957Z
+modified_at: 2026-12-12T02:02:03.750347884Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -161,6 +161,22 @@ comments:
   modified_at: 2026-12-11T23:52:40.205853810Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a267fc-6466-7a43-96c4-cf63cfa91b79
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: edeba5eb301 (git diff origin/integration...HEAD; working tree clean apart from pre-existing untracked seat files).
+    AC1 [evidence: behavioral-test] a_label_and_its_full_form_are_one_gate_id: label branch + full title, and the reverse, give the one canonical ID once.
+    AC2 [evidence: behavioral-test] a_label_named_spec_reaches_the_exclusion_check_resolved: resolve_exclusion_specs gets the canonical ID and finds the stored spec.
+    AC3 [evidence: behavioral-test] an_unknown_or_literally_stored_label_stays_as_written.
+    AC4 [evidence: behavioral-test] a_label_finds_its_own_spec_verdict_and_no_other: a verdict recorded for the canonical spec is found via the label; a label for another node finds nothing.
+    Must-fail: dropping the two mapping lines fails AC1, AC2 and AC4 (AC3 passes, as expected). Restored exactly.
+    Probes: case (the extracted IDs are upper-case and expand upper-cases its output); multiplicity (label + full collapse in normalized_spec_ids); literal-first kept (expand_or_keep); expand also follows retired local IDs to the current ID, which is the same one-spec-one-ID rule. No authority path is added and no refusal becomes an allow: a label only turns into an ID the store or verdict files really hold.
+    Residual: ship_gate_known_ids still returns labels as written. Its gate consumers go through pr_gate_subject (mapped now), but the supervised-hold lookup (ship_gate_spec_records_for_ids) and the landing_merge Attempt ids get the label as written. Mapping it there would break the gate/ test task_2067 bug_056, which pins the label refusal message; gate/ is out of scope for this brief. Diff is 132 lines against a cap of 120 (114 of them tests).
+  created_at: 2026-12-12T02:02:03.750347884Z
+  modified_at: 2026-12-12T02:02:03.750347884Z
+  session_id: 01a267d7428a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
