@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-12T03:25:13.105738478Z
+modified_at: 2026-12-12T07:17:54.085888478Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -125,6 +125,13 @@ comments:
     A reference merge (commit 0b480d3111d9, `(Refs BUG-2835)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T03:25:13.105734962Z
   modified_at: 2026-12-12T03:25:13.105734962Z
+- id: 01a2691d-8dde-7d71-850e-44a4dd97e61e
+  author: joe
+  content: 'Advisor signed brief s2 37fa491def4d (2026-12-12 00:20 MST): prompt text only, by project; completes the spec per the 12-10 15:19 ruling.'
+  created_at: 2026-12-12T07:17:54.085888478Z
+  modified_at: 2026-12-12T07:17:54.085888478Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
   author: joe
