@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T20:24:20.485793777Z
+modified_at: 2026-12-12T20:25:52.007729151Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -380,6 +380,13 @@ comments:
   created_at: 2026-12-12T20:24:20.485790599Z
   modified_at: 2026-12-12T20:24:20.485790599Z
   session_id: 01a26ba68b41
+- id: 01a26bee-f54e-7102-8b71-4f753d781470
+  author: joe
+  content: 'ADVISOR 2026-12-12 13:28: 3c-2 #5888 @a31399297cd is accepted. Approved at its pushed head; amendment H is met (the blocking-recorder test passes a 2 s wait and asserts the delay is under wait + 5 s; production passes 30 s). Overrun ACCEPTED on record: about 97 code lines against the 60 cap, about 45 of them the shared factoring that binding C requires; about 157 test lines against 100. Nit for a later slice, not blocking: the test helper polls trial_report 500 times without breaking out once the line appears.'
+  created_at: 2026-12-12T20:25:52.007729151Z
+  modified_at: 2026-12-12T20:25:52.007729151Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
