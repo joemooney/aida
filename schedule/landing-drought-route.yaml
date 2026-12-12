@@ -9,6 +9,6 @@ note: 'Cause: supervised specs need advisor/mandate ship (product refused). Advi
 due_since: 2026-12-12T07:29:03.809643418Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-12T08:18:04.134622743Z
+  trip_id: landing-drought@2026-12-12T08:44:07.875149528Z
   job: landing-drought
   error: 'exit 1: '
