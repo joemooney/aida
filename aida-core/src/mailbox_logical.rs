@@ -291,8 +291,8 @@ impl ResolvedAudience {
                 continue;
             }
             if facts.observed_user() == Some(key.as_str()) && class != IdentityClass::Shared {
-                let person = format!("person:{}", key.trim().to_lowercase());
-                personal = bounded(&person).then_some(person);
+                // trace:TASK-4015 | ai:claude
+                personal = crate::mailbox::person_address(&key).filter(|p| bounded(p));
             }
             if key.starts_with("person:") {
                 continue;

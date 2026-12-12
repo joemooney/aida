@@ -369,7 +369,57 @@ pub(crate) fn session_binding_from_row(
 }
 
 pub(crate) fn inbox_identities() -> Vec<String> {
-    aida_core::mailbox_identity::inbox_identities(&collect_mail_identity_facts())
+    inbox_identities_for(&collect_mail_identity_facts())
+}
+
+/// The inbox identities of `facts`, plus the operator's own `person:<user>`
+/// address when the user is one of its personal (not shared) identities.
+// trace:TASK-4015 | ai:claude
+pub(crate) fn inbox_identities_for(facts: &MailIdentityFacts) -> Vec<String> {
+    use aida_core::mailbox_identity::{classified_identities, IdentityClass};
+    let classified = classified_identities(facts);
+    let person = classified
+        .iter()
+        .any(|(id, class)| *class != IdentityClass::Shared && id.eq_ignore_ascii_case(facts.user()))
+        .then(|| aida_core::mailbox::person_address(facts.user()))
+        .flatten();
+    classified
+        .into_iter()
+        .map(|(id, _)| id)
+        .chain(person)
+        .collect()
+}
+
+/// Whether `address` is written as a `person:` address (any case or padding).
+// trace:TASK-4015 | ai:claude
+pub(crate) fn is_person_address(address: &str) -> bool {
+    address
+        .trim()
+        .get(..7)
+        .is_some_and(|p| p.eq_ignore_ascii_case("person:"))
+}
+
+/// The comparison key of a recipient: its canonical person address, else the
+/// trimmed, lowercased spelling.
+// trace:TASK-4015 | ai:claude
+pub(crate) fn mail_key(recipient: &str) -> String {
+    is_person_address(recipient)
+        .then(|| aida_core::mailbox::person_address(recipient))
+        .flatten()
+        .unwrap_or_else(|| recipient.trim().to_lowercase())
+}
+
+/// [`known_mailbox_identities`] plus the `person:<name>` address of every
+/// enrolled person, so person mail is never classified as unknown.
+// trace:TASK-4015 | ai:claude
+pub(crate) fn known_mail_keys(project_root: &std::path::Path) -> std::collections::HashSet<String> {
+    let mut known = known_mailbox_identities(project_root);
+    known.extend(
+        known_mailbox_people(&project_root.join(".aida-store"))
+            .keys()
+            .filter_map(|name| aida_core::mailbox::person_address(name)),
+    );
+    known
 }
 
 pub(crate) use aida_core::mailbox_identity::MailIdentityFacts;

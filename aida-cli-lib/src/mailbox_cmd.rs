@@ -30,9 +30,9 @@ pub(crate) use mailbox_cmd_args::*;
 use crate::cli::MailboxCommand;
 use crate::{
     digest_mailbox_to_canonical, ensure_mailbox_mutation_allowed, humanize_relative,
-    inbox_identities, known_mailbox_identities, list_roles, mailbox_line_body, mailbox_policy,
-    mailbox_store, print_mailbox_line, print_mailbox_line_tagged, render_mailbox_notice,
-    resolve_mailbox_message, Cli, Command,
+    inbox_identities, list_roles, mailbox_line_body, mailbox_policy, mailbox_store,
+    print_mailbox_line, print_mailbox_line_tagged, render_mailbox_notice, resolve_mailbox_message,
+    Cli, Command,
 };
 use anyhow::Context;
 
@@ -489,10 +489,15 @@ pub(crate) fn handle_mailbox_command<'a>(
                     }
                 }
             };
-            let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
+            // A lane alert keeps the person address, in its one spelling.
+            // trace:TASK-4015 | ai:claude
+            let personal = to
+                .as_deref()
+                .filter(|s| lane && crate::is_person_address(s))
+                .and_then(aida_core::mailbox::person_address);
             let recipient = resolution
                 .as_ref()
-                .map(|r| Recipient::Agent(personal.unwrap_or(&r.address).to_owned()))
+                .map(|r| Recipient::Agent(personal.clone().unwrap_or_else(|| r.address.clone())))
                 .unwrap_or(Recipient::Broadcast);
             if let Some(note) = resolution.as_ref().and_then(|r| r.reader_notice.as_ref()) {
                 eprintln!("{note}");
@@ -963,12 +968,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             // uses, so a misaddressed handoff is visible instead of silently
             // stranded. trace:BUG-679 | ai:claude
             if *stranded {
-                let known = known_mailbox_identities(project_root);
-                let rows = aida_core::mailbox::stranded_recipients_read_by(
-                    &merged,
-                    |r| known.contains(&r.trim().to_lowercase()),
-                    |r, m| evidence.read_by(r, m),
-                );
+                let rows = stranded_rows(project_root, &merged, &evidence);
                 warn_partial_evidence(&evidence);
                 if rows.is_empty() {
                     println!(
@@ -1701,6 +1701,22 @@ pub(crate) fn archive_phantom_inboxes_for(
             .with_context(|| format!("archiving phantom-recipient message {id}"))?;
     }
     Ok(report)
+}
+
+/// `aida mailbox list --stranded`: recipients with unread mail that match no
+/// known identity.
+// trace:BUG-679 trace:TASK-4015 | ai:claude
+pub(crate) fn stranded_rows(
+    project_root: &std::path::Path,
+    merged: &[aida_core::mailbox::Message],
+    evidence: &mailbox_store::ReadEvidence,
+) -> Vec<aida_core::mailbox::StrandedRecipient> {
+    let known = crate::known_mail_keys(project_root);
+    aida_core::mailbox::stranded_recipients_read_by(
+        merged,
+        |r| known.contains(&crate::mail_key(r)),
+        |r, m| evidence.read_by(r, m),
+    )
 }
 
 // trace:TASK-1211 | ai:codex
