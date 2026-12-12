@@ -53,6 +53,8 @@ req_type: Story
 tags:
 - architecture
 - daemon
+- deferred-comment:finding-hash:dab441e2
+- deferred-comment:finding-hash:df79c6ae
 - reconciler
 comments:
 - id: 01a26ba3-5ee2-71d2-8778-c7a23377acca
@@ -116,6 +118,30 @@ comments:
   modified_at: 2026-12-12T19:54:22.291242117Z
   session_id: 01a26bb07ef6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26be2-2708-7cf2-8f38-d8e6a07eab1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dab441e2
+
+    from-review:PR-5887
+    Reviewed sha: 86dbad9943b08f03043e54db3f8cf1f99e56c197
+
+    Each timer tick now lists open PRs twice. backlog_report::read_holders calls forge.landing_open_changes() (gh pr list --limit 1000), and sweep_orphaned_reviews already makes its own open-PR listing in the same full_tick_reads (maintenance_schedule.rs full_tick_reads; backlog_report.rs read_holders). The PR body says 'no new forge call', but that is one more GitHub call per timer tick. Follow-up: share one open-PR read between the orphan sweep and the reconcile report, or cache it, before S2a's shared-poller budget work.
+  created_at: 2026-12-12T20:11:52.968336320Z
+  modified_at: 2026-12-12T20:11:52.968336320Z
+  session_id: 01a26bdff810
+- id: 01a26be2-278e-7f52-b782-2eb5b6f48131
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df79c6ae
+
+    from-review:PR-5887
+    Reviewed sha: 86dbad9943b08f03043e54db3f8cf1f99e56c197
+
+    T5 (story_4063_report_writes_nothing_and_hook_ticks_skip_it) is a text-only check of reconcile_report.rs. It does not cover what the module calls. coordination::exited_holder_is_dead -> unbound_claim_blocker runs aida_core::git_ops::worktree_dirty_state on this host's claim clones (git status can refresh .git/index), and it can eprintln 'shared claim retained' notes. The callees write no store, lease or claim records, so must-fail (c) holds in substance. Follow-up for S1b: make the guard follow callees (or list the allowed read-only callees) so a future write in a shared helper cannot slip past it.
+  created_at: 2026-12-12T20:11:53.102026272Z
+  modified_at: 2026-12-12T20:11:53.102026272Z
+  session_id: 01a26bdff810
 - id: 01a26be5-54a8-7772-9703-db070058bc0e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4063-s1a-tick-stuck-report` at head `86dbad9943b08f03043e54db3f8cf1f99e56c197`.'
