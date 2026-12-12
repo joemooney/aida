@@ -1,0 +1,15 @@
+pid_namespace = 4026531836
+claim_id = "bafcb8e0-adde-44c3-855f-7ec09854b8d3"
+scope = "PR-5887"
+node_id = "b6b1278890774ef993d2ebc327862470"
+clone_path = "/home/joe/ai/aida"
+checkout_is_primary = true
+host = "imac"
+pid = 833460
+pid_start_time = "linux-starttime:67372167"
+agent = "reviewer"
+started_at = "2026-12-12T20:09:29.912593748+00:00"
+heartbeat_at = "2026-12-12T20:09:29.912593748+00:00"
+ttl_secs = 1800
+process_backed = false
+review_verb = true
