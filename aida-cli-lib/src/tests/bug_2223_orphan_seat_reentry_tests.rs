@@ -341,6 +341,7 @@ fn story_2710_actual_orphan_adoption_transfers_pending_repair() {
             regenerated_tree: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         })
         .unwrap();
     drop(journal);
