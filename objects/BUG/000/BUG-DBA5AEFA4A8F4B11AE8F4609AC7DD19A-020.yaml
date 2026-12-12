@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T04:22:54.053724357Z
+modified_at: 2026-12-12T04:31:54.224426733Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -266,6 +266,12 @@ comments:
   modified_at: 2026-12-12T04:22:54.053724357Z
   session_id: 01a2685c43d9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26885-9370-7722-8b08-25ced9553f62
+  author: aida-publication-done
+  content: Implementer push 902886441cba declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T04:31:54.224425893Z
+  modified_at: 2026-12-12T04:31:54.224425893Z
+  session_id: 01a2685c43d9
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
@@ -372,6 +378,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26885-9370-7722-8b08-25b1db38c5a1
+  author: aida-publication-done
+  timestamp: 2026-12-12T04:31:54.224422809Z
+  session_id: 01a2685c43d9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
