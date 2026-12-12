@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-613
 agreed_id: STORY-2690
 title: 'Spec status invariants and typed lane exits: a spec with an open PR is never unpickable for rework, and every lane exit has a typed result'
 description: 'Problem: on 2026-11-08 STORY-2571 stayed needs-attention so rework lanes died with not-pickable needs-triage, and PR-3640 received no fix across three attempts. The advisor inbox collected many exited-without-changes notices needing manual reading. BUG-2502 fixes one instance. Requirement: enforce that rework routing leaves the spec pickable, or refuses loudly at routing time; each lane exit records a closed-set result such as pushed, no-change-with-reason, refused-before-start or punted. Acceptance: a refused-before-start lane is never reported as a launched rework; repeated identical refusals surface once.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T13:27:02.851487542Z
+modified_at: 2026-12-12T18:14:59.374088362Z
 req_type: Story
 tags:
 - area:orchestration
@@ -942,6 +942,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26b77-220e-7611-a156-b6665962cdd4
+  author: aida-auto-bump
+  timestamp: 2026-12-12T18:14:59.342417886Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26b77-222e-7041-b75b-1fcf6129f535
+  timestamp: 2026-12-12T18:14:59.374084874Z
+  agent: aida
+  commit_sha: 4768d4fc001c075c83323a3724420a4d5d5e3df1
+  summary: 'Round 1 at 1f661d518ca0 (completing STORY-2690; title and commit subjects carry (STORY-2690), spec status done). Diff reviewed against pinned main bf5eb7745952 (head is 1 commit behind origin main; no finding depends on the newer base). AC walk for STORY-2690: (1) rework routing leaves the spec pickable or refuses loudly: not-applicable-because delivered by #4278 (advisor ruling 2026-11-19), and this diff does not touch it. (2) every lane exit records a closed-set result: not-applicable-because the Kind enum and finish_result typing are already on main and unchanged here. (3) a refused-before-start lane is never reported as a launched rework: not-applicable-because delivered earlier; finish_result still types unstarted exits as RefusedBeforeStart. (4) repeated identical refusals surface once: verified by lane_result::tests::story_2690_identical_refusals_send_the_dispatcher_one_notice (two refusals differing only in lease UUID, pid, hex claim and timestamp give one mail; a different reason gives a second). Implementation: finish_result calls alert_refused only for !started. It builds the key reason_code + refusal_key(detail), skips when any receipt for the same spec already holds that key, mails through the shared notify_dispatcher (refactored from alert_no_work, behaviour unchanged), then records refusal_notice in the receipt. Delivery errors are reported on stderr and never change the refusal outcome. The only explicit finalizers outside finish_result are started kinds, so no refusal path is missed. The fix-round test change in story_1662_queue_work_wiring narrowly allows one mailbox message with the refusal subject, the .source-id and one appended events line, then still applies the strict assert_unchanged. store-writers.toml and ratchet-set.json entries match the new items. The deferred findings already on the spec from the a0153f4 review (no re-arm, dispatcher-agnostic and unlocked key, over-broad digit normalisation) remain follow-ups and are not repeated. CI at the head: fast compile and fast gates green; the full shards did not run (ci:fast). The prior full run''s only failures were the two story_1662 tests this round fixes. merge-hold-gate is pending clearance, which is not evidence this review waits on. No blocking-class finding: two p3/test-gap follow-ups.'
+  punted:
+  - 'punted: Advisor relay of the codex reviewer''s verdict, lost to BUG-2522 (hold placement refused in the native sandbox). Full text at https://github.com/joemooney/aida/pull/3809#issuecomment-6786885667. Finding: [P2] queue_cmd/rework.rs:1449-1460 must honor ALL preserved human parking gates (every parking tag and any pending DecisionRequest, not only the exact needs-human tag) before claiming that rework routing succeeded; queue_drain_pickup_policy does not inspect the others.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: a7a14984cec5533987dfeccb70d1f91aaebbf22a
@@ -953,4 +971,6 @@ filed_at:
   session: 20abb7c3-8f9b-4a5e-b326-404921f3b450
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T18:14:59.342411368Z
+  completion_sha: 4768d4fc001c075c83323a3724420a4d5d5e3df1
   reopened_at_sha: ad9105e1b217883c2063a475b4a7f67c316e0856
