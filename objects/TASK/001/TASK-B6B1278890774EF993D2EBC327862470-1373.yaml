@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, diagnostic fidelity) the live review-watch dispatcher persists the full relevant queue-work failure (not only the last nonempty line) for reviewer launches (review_watch.rs:1668/1706/2668/2773). Test.
   - AC2: (F3) a capped pickup projects retry_backoff=false/retry_exhausted=true so reconciliation stops re-observing a head that needs operator release (review_watch.rs:4686); (F4) ordinary reservations omit pickup_retries=0 so mixed-version readers with deny_unknown_fields still accept them (review_watch.rs:330/370). A test each.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-11T23:56:47.418159545Z
+modified_at: 2026-12-12T08:17:21.889646123Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -564,6 +564,13 @@ history:
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26953-fde1-7651-8baa-8ac77e55f709
+  author: aida-session-start
+  timestamp: 2026-12-12T08:17:21.889641240Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 8a4c9ba4ba59688cb5f8b320e9b0c0bf19925dc0
