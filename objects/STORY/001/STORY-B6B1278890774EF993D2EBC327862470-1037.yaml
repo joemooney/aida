@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T02:09:40.472007067Z
+modified_at: 2026-12-12T02:09:43.662657977Z
 req_type: Story
 tags:
 - architecture
@@ -584,6 +584,13 @@ comments:
   content: 'ADVISOR RULING (fix round 1, PR #5831 @8d947853848, CI red on its own change): CI (fast compile) ratchet fails aida-cli --test bug_1502_format_json_audit (checked_in_audit_catalog_matches_without_store_setup, checked_in_audit_is_exhaustive_and_every_honoured_probe_parses: ''regenerate the BUG-1502 audit''). The new ''aida vendor list'' / ''aida vendor check'' commands are missing from the checked-in format-json audit. Regenerate the audit (generated file only, no production change), run ''cargo test -p aida-cli --test bug_1502_format_json_audit'' and the lane pre-push gate (make check-ci-fast), and push ONE commit onto the existing PR branch. The approval at 8d947853848 carries to the new head only through a delta review that confirms the diff is the generated audit alone.'
   created_at: 2026-12-12T02:09:33.010504574Z
   modified_at: 2026-12-12T02:09:33.010504574Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26803-681f-7cc1-80a2-7f01b212c27b
+  author: joe
+  content: 'PR-5831 fast compile red: BUG-1502 audit not regenerated'
+  created_at: 2026-12-12T02:09:43.455628523Z
+  modified_at: 2026-12-12T02:09:43.455628523Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
