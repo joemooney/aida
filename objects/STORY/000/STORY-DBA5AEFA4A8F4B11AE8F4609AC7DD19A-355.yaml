@@ -1,5 +1,6 @@
 id: 01a26991-a4be-73e0-9c74-4f75d2068734
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-355
+agreed_id: STORY-4045
 title: 'Review PR-5853: [AI:claude] fix(review-watch): a review pickup that used all its retries is shown as exhausted (TASK-3883)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26953`) for branch `task-3883-capped-pickup`.
@@ -48,6 +49,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a269a2-7deb-7ad0-a17f-5a1e1083e05f
+  author: joe
+  timestamp: 2026-12-12T09:43:06.475604158Z
+  changes: []
 filed_at:
   code_sha: 14dec315f205ca3ae0ad2e88535402ab6a87d69a
   branch: main

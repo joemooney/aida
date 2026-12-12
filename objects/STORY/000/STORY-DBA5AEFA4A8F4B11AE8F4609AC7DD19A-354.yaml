@@ -1,5 +1,6 @@
 id: 01a26977-ebb1-7b22-a40a-fa7c63fb8d63
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-354
+agreed_id: STORY-4046
 title: 'Review PR-5850: [AI:claude] fix(mailbox): mail sent to person:<name> is seen and counted the same way by every inbox reader (Refs TASK-4015)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26936`) for branch `task-4015-person-normaliser`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T08:57:01.031521707Z
   session_id: 01a2693613f3
+  changes: []
+- id: 01a269a2-7e27-76c2-bb69-8030294ddf4c
+  author: joe
+  timestamp: 2026-12-12T09:43:06.535290872Z
   changes: []
 filed_at:
   code_sha: da96431f6acfcd7bb91ded68f92278c8b327f85e
