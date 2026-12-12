@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a24a48-dde6-7450-962c-110966fe204e
-  position: -2280000
+  position: -2281000
   added_by: role:implementer
-  note: PR-5827 full CI red on own change
-  added_at: 2026-12-12T03:00:46.795650584Z
+  note: 'PR-5827 r2 CR @b0ea7a94f4c: base-cycle drops both'
+  added_at: 2026-12-12T03:50:46.280154922Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a210b8-0b89-7b72-a5d9-49f67101d886
