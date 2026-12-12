@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T22:01:07.486066778Z
+modified_at: 2026-12-12T22:38:18.874401109Z
 req_type: Doc
 tags:
 - benchmarks
@@ -632,6 +632,27 @@ comments:
     - On first 12/25 cases (`30/35` Highs): `50.00%` (`10/30` R, `10/10` P) vs `b4ce` `63.64%` (`14/30` R, `12/12` P), H+M F1 `66.18%` vs `67.15%`, traps `8` vs `9`, `0` unchallenged. Waiting for full `25/25` completion + forensic diagnosis before any `test25` conclusion.
   created_at: 2026-12-12T22:01:07.486066778Z
   modified_at: 2026-12-12T22:01:07.486066778Z
+- id: 01a26c68-36fa-7d33-aac6-37cc0fb69432
+  author: joe
+  content: |-
+    ## Update 2026-12-12 15:40 MST — `bench/diverse-second-lens` (`a2d55dcb293`) Official Public `test25` Thorough Regressed (`work1` #693–#694)
+
+    Complete `25/25` confined-sandbox run on official public `test25` (`--profile thorough`, `23` exit 0, `2` binary-only exit 6, `0` unchallenged, `0` logged specialist failures, `1` CodeGraph inactive, `4` Finder retries in `1` case, cross-revision vs `b4ce` Thorough):
+
+    | Metric | Confined `b4ce` Thorough (`25/25`) | `bench/diverse-second-lens` Thorough (`25/25`) | Delta |
+    |---|---:|---:|---:|
+    | **High Grounded F1** | **62.75%** (`16/35` R, `14/14 = 100%` P) | **51.06%** (`12/35` R, `11/11 = 100%` P) | **-11.69 pp** |
+    | **High AugP** | 92.77% | **93.59%** | +0.82 pp |
+    | **H+M Grounded F1** | 66.39% (`81/163`, `72/72` P) | **67.17%** (`83/163`, `74/75` P) | +0.78 pp |
+    | **Overall AugP** | **92.74%** | 90.79% | -1.95 pp |
+    | **Matched FP Traps** | 16 | 17 | +1 trap |
+    | **Outside-46 (`17/17`) High F1** | **37.50%** (`3/13`) | 26.67% (`2/13`) | -10.83 pp |
+    | **High Shared / Base-only / Cand-only** | — | **11 / 5 / 1** (`18` neither) | -4 net Highs |
+    | **Review Wall / Bytes** | ~100m | **179.8m** (`225m` total) / `22.7M` Finder + `11.6M` Chall | +~80% wall |
+
+    **Critical Mystery Under Investigation:** The exact same binary (`a2d55dcb293`) jumped Panel 1 Balanced `+3.97 pp` same-binary (`88.89% -> 92.86%`, `0` lost, `+2` from prior `0/6` persistent-miss bucket) and held Part 2 (`93.3%`, `+7.0 pp` H+M F1), yet dropped `-11.69 pp` (`11/5/1`) on `test25` Thorough! Dispatched a zero-LLM forensic audit to `work1` on the `5` baseline-only Highs (checking `CodeGraph inactive`, `4-Finder-retries`, Challenger refutations, severity downgrades, and triad flakiness) before choosing the next step.
+  created_at: 2026-12-12T22:38:18.874401109Z
+  modified_at: 2026-12-12T22:38:18.874401109Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
