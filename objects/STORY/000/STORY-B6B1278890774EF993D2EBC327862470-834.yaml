@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-12T15:56:25.774088951Z
+modified_at: 2026-12-12T23:45:00.968264730Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-12-12T15:56:25.774076045Z
   modified_at: 2026-12-12T15:56:25.774076045Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ca5-48e7-7ec2-ba6d-2731a761562c
+  author: joe
+  content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 16:45): drive, LIGHT, Claude lane. AC4: dev_autopromote landed detection must work on squash-merged main (patch-id / tree or PR-merged evidence, not is-ancestor), with a must-fail that a squash-landed change is detected (finding 9d90e01c). AC6: the outage playbook doc. Refs unless all ACs close.'
+  created_at: 2026-12-12T23:45:00.968264730Z
+  modified_at: 2026-12-12T23:45:00.968264730Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
