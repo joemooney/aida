@@ -248,3 +248,252 @@ fn s1b_every_usage_limit_exit_names_itself() {
     assert_eq!(message, format!("{note}; {detail}"));
     assert_eq!(vendor_outage::exit_message(None, detail.clone()), detail);
 }
+
+// Slice 3: `[agents] fallback_vendor`. trace:STORY-3134 | ai:claude
+use std::cell::RefCell;
+use vendor_outage::Effective;
+
+/// A project with a hermetic home and, when given, a configured fallback.
+fn project(fallback: Option<&str>) -> (tempfile::TempDir, crate::test_env::EnvVarsGuard) {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path().join("home");
+    std::fs::create_dir_all(home.join(".aida")).unwrap();
+    std::fs::create_dir_all(tmp.path().join(".aida")).unwrap();
+    if let Some(f) = fallback {
+        let body = format!("[agents]\nfallback_vendor = \"{f}\" # while out\n");
+        std::fs::write(tmp.path().join(".aida/config.toml"), body).unwrap();
+    }
+    let home = home.to_str().unwrap().to_owned();
+    let env = crate::test_env::EnvVarsGuard::apply(&[
+        ("HOME", Some(&home)),
+        ("AIDA_HOME", Some(&home)),
+        ("AIDA_HEADLESS_VENDOR", None),
+    ]);
+    (tmp, env)
+}
+
+/// Collects the notices a pass would send.
+fn sent() -> RefCell<Vec<String>> {
+    RefCell::new(Vec::new())
+}
+
+fn push(notices: &RefCell<Vec<String>>) -> impl Fn(String) -> anyhow::Result<()> + '_ {
+    move |body| {
+        notices.borrow_mut().push(body);
+        Ok(())
+    }
+}
+
+fn record_until(root: &std::path::Path, vendor: &str, until: DateTime<Utc>) {
+    vendor_outage::record(root, &Outage::new(vendor, Some(until), "limit".into())).unwrap();
+}
+
+#[test]
+fn s3_unset_fallback_refuses_as_today_and_sends_one_notice_per_outage() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _env) = project(None);
+    let root = tmp.path();
+    let until = Utc::now() + Duration::hours(2);
+    record_until(root, "codex", until);
+    let notices = sent();
+    let send = push(&notices);
+    let today = vendor_outage::refuse_launch(root, "codex")
+        .unwrap_err()
+        .to_string();
+    for _pass in 0..2 {
+        let lane = crate::vendors::usage_limit::lane_vendor(root, Codex, false, &send).unwrap();
+        assert_eq!(
+            lane, Codex,
+            "the lane keeps its vendor and is refused as today"
+        );
+        let err = crate::lane_host::preflight_at(root, "codex", false, Utc::now()).unwrap_err();
+        assert_eq!(err.to_string(), today);
+        let review = vendor_outage::review_vendor(root, "codex", "HEAD", Utc::now(), &send);
+        assert_eq!(
+            review.unwrap(),
+            Ok("codex".into()),
+            "review-watch skips as today"
+        );
+    }
+    assert_eq!(notices.borrow().len(), 1, "one notice per outage");
+    let body = notices.borrow()[0].clone();
+    let reset = until
+        .with_timezone(&Local)
+        .format("%Y-%m-%d %H:%M")
+        .to_string();
+    assert!(body.contains("`codex`") && body.contains(&reset), "{body}");
+    assert!(body.contains("[agents]\nfallback_vendor = \""), "{body}");
+    // A new outage (a new reset time) is noticed once more.
+    record_until(root, "codex", until + Duration::hours(1));
+    crate::vendors::usage_limit::lane_vendor(root, Codex, false, &send).unwrap();
+    crate::vendors::usage_limit::lane_vendor(root, Codex, false, &send).unwrap();
+    assert_eq!(notices.borrow().len(), 2);
+    // A failed send is not marked, so a later pass sends it.
+    record_until(root, "codex", until + Duration::hours(3));
+    let failed = |_: String| -> anyhow::Result<()> { anyhow::bail!("no inbox") };
+    crate::vendors::usage_limit::lane_vendor(root, Codex, false, &failed).unwrap();
+    crate::vendors::usage_limit::lane_vendor(root, Codex, false, &send).unwrap();
+    assert_eq!(notices.borrow().len(), 3);
+}
+
+#[test]
+fn s3_fallback_runs_only_until_the_reset_then_the_primary_returns() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let reset = local(2026, 12, 12, 10, 41);
+    let outages = [Outage::new("codex", Some(reset), "limit".into())];
+    let at = |now| vendor_outage::effective_vendor("codex", Some("claude"), &outages, now);
+    let fallback = Effective::Fallback {
+        primary: "codex".into(),
+        until: reset,
+        vendor: "claude".into(),
+    };
+    assert_eq!(at(reset - Duration::seconds(1)), fallback);
+    assert_eq!(
+        at(reset + Duration::seconds(1)),
+        Effective::Use("codex".into())
+    );
+    // No fallback, or a fallback that is itself out: today's refusal.
+    let refused = Effective::Refused(outages[0].clone());
+    let now = reset - Duration::seconds(1);
+    assert_eq!(
+        vendor_outage::effective_vendor("codex", None, &outages, now),
+        refused
+    );
+    let both = [
+        outages[0].clone(),
+        Outage::new("claude", Some(reset), "l".into()),
+    ];
+    let out = vendor_outage::effective_vendor("codex", Some("claude"), &both, now);
+    assert_eq!(out, refused);
+    // The configured knob drives a lane, with no notice.
+    let (tmp, _env) = project(Some("Claude"));
+    record_until(tmp.path(), "codex", Utc::now() + Duration::hours(2));
+    let notices = sent();
+    let send = push(&notices);
+    let lane = crate::vendors::usage_limit::lane_vendor(tmp.path(), Codex, false, &send).unwrap();
+    assert_eq!((lane, notices.borrow().len()), (Claude, 0));
+}
+
+#[test]
+fn s3_an_explicit_vendor_is_refused_while_out_and_never_replaced() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _env) = project(Some("claude"));
+    let root = tmp.path();
+    record_until(root, "codex", Utc::now() + Duration::hours(2));
+    let notices = sent();
+    let send = push(&notices);
+    let lane = crate::vendors::usage_limit::lane_vendor(root, Codex, true, &send).unwrap();
+    assert_eq!(lane, Codex, "named on the command line");
+    assert!(crate::lane_host::preflight(root, lane.as_str(), false).is_err());
+    // An unknown fallback name is an error naming the valid ones.
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[agents]\nfallback_vendor = \"gpt\"\n",
+    )
+    .unwrap();
+    let err = crate::vendors::usage_limit::lane_vendor(root, Codex, false, &send).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("`gpt` is not a vendor AIDA can launch"),
+        "{err:#}"
+    );
+}
+
+#[test]
+fn s3_a_fallback_that_implemented_the_pr_does_not_review_it() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _env) = project(Some("claude"));
+    let root = tmp.path();
+    let git = |args: &[&str]| crate::test_git::submodule::git(root, args);
+    git(&["init", "-q"]);
+    git(&["config", "user.name", "t"]);
+    git(&["config", "user.email", "t@example.test"]);
+    let commit = |subject: &str| {
+        git(&["commit", "-q", "--allow-empty", "-m", subject]);
+        git(&["rev-parse", "HEAD"])
+    };
+    let by_fallback = commit("[AI:claude] feat(x): y (Refs STORY-1)");
+    let by_other = commit("[AI:codex] feat(x): z (Refs STORY-1)");
+    let until = Utc::now() + Duration::hours(2);
+    record_until(root, "codex", until);
+    let notices = sent();
+    let send = push(&notices);
+    let review = |head: &str| vendor_outage::review_vendor(root, "codex", head, Utc::now(), &send);
+    assert_eq!(
+        review(&by_other).unwrap(),
+        Ok("claude".into()),
+        "fallback dispatched"
+    );
+    let reason = review(&by_fallback).unwrap().unwrap_err();
+    let reset = until
+        .with_timezone(&Local)
+        .format("%Y-%m-%d %H:%M")
+        .to_string();
+    assert!(
+        reason.starts_with(
+            "fallback vendor claude implemented this PR; review waits for codex after "
+        ) && reason.contains(&reset),
+        "{reason}"
+    );
+    assert!(
+        review("0000000").unwrap().is_err(),
+        "an unknown implementer is not dispatched"
+    );
+    assert_eq!(notices.borrow().len(), 1, "{:?}", notices.borrow());
+    assert!(notices.borrow()[0].contains(&reason));
+}
+
+/// A fallback `[agents] enabled` disables is never chosen: the lane is
+/// refused, review-watch skips, and one notice names the disabled fallback.
+/// No env override for `[agents] enabled` exists to cover here.
+#[test]
+fn s3_a_fallback_the_operator_disabled_refuses_as_if_unset() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _env) = project(None);
+    let root = tmp.path();
+    let config = "[agents]\nenabled = [\"claude\"]\nvendor = \"claude\"\n";
+    std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    // The fallback comes from the global agents.toml, as the finding names.
+    let global = root.join("home/.aida/agents.toml");
+    std::fs::write(&global, "[agents]\nfallback_vendor = \"codex\"\n").unwrap();
+    record_until(root, "claude", Utc::now() + Duration::hours(2));
+    let notices = sent();
+    let send = push(&notices);
+    let today = vendor_outage::refuse_launch(root, "claude")
+        .unwrap_err()
+        .to_string();
+    for _pass in 0..2 {
+        let lane = crate::vendors::usage_limit::lane_vendor(root, Claude, false, &send).unwrap();
+        assert_eq!(lane, Claude, "the disabled codex fallback is not chosen");
+        let err = crate::lane_host::preflight_at(root, "claude", false, Utc::now()).unwrap_err();
+        assert_eq!(err.to_string(), today, "the lane is refused");
+        let review = vendor_outage::review_vendor(root, "claude", "HEAD", Utc::now(), &send);
+        let vendor = review.unwrap().expect("no skip reason before the refusal");
+        assert_eq!(vendor, "claude", "review-watch pins no fallback");
+        assert!(
+            vendor_outage::refuse_launch_at(root, &vendor, Utc::now()).is_err(),
+            "review-watch skips: it reserves and dispatches nothing"
+        );
+    }
+    assert_eq!(notices.borrow().len(), 1, "{:?}", notices.borrow());
+    let body = notices.borrow()[0].clone();
+    assert!(
+        body.contains("`claude`") && body.contains("codex"),
+        "{body}"
+    );
+    assert!(body.contains("[agents] enabled"), "{body}");
+    // With codex enabled, the same fallback runs the lane.
+    let enabled = config.replace("[\"claude\"]", "[\"claude\", \"codex\"]");
+    std::fs::write(root.join(".aida/config.toml"), enabled).unwrap();
+    let lane = crate::vendors::usage_limit::lane_vendor(root, Claude, false, &send).unwrap();
+    assert_eq!(lane, Codex);
+}

@@ -948,15 +948,18 @@ pub(crate) fn enabled_headless_vendors(
     vendors
 }
 
+/// Whether this run's vendor was named by a `--vendor` flag (or the env a
+/// flagged parent hands its children): a fallback never replaces it.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn headless_vendor_named() -> bool {
+    headless_vendor_override().is_some()
+        || std::env::var("AIDA_HEADLESS_VENDOR")
+            .ok()
+            .is_some_and(|raw| aida_core::vendors::session_name(&raw).is_ok())
+}
+
 fn explicit_headless_vendor_selected(worktree_root: &Path) -> bool {
-    if headless_vendor_override().is_some() {
-        return true;
-    }
-    if std::env::var("AIDA_HEADLESS_VENDOR")
-        .ok()
-        .and_then(|raw| HeadlessVendor::parse(&raw))
-        .is_some()
-    {
+    if headless_vendor_named() {
         return true;
     }
     let cfg = crate::read_project_config_value(worktree_root);
