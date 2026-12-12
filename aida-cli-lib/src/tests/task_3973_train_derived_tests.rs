@@ -209,6 +209,21 @@ fn a_refused_regeneration_rebuilds_the_train_strictly_once() {
     }
 }
 
+/// h: a member that only touches generated outputs is judged strictly: no
+/// exclusion, so a conflict with an earlier car ejects with the strict
+/// conflict reason, not a refusal from the excluded patch-id.
+// trace:TASK-3973 | ai:claude
+#[test]
+fn a_member_that_only_touches_the_search_data_is_judged_strictly() {
+    assert!(derived_excluded(floor(), &[SEARCH.to_string()]).is_empty());
+    let d = Docs::new();
+    let members = [
+        d.member(1, &[("docs/a.md", "A\n"), (SEARCH, "A\nb\n")]),
+        d.member(2, &[(SEARCH, "a\nB\n")]),
+    ];
+    ejected(&d.build(&members, floor()), "it conflicts with main");
+}
+
 /// g: the landing proof refuses a car whose excluded list was extended, and
 /// an honest car once a config layer protects the search data.
 #[test]
