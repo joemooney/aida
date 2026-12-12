@@ -16768,6 +16768,7 @@ Usage: aida pr [OPTIONS] <COMMAND>
 Commands:
   emergency-land     Operator-only emergency squash merge with verified protection restoration
   state              Derive PR states, next actions and owners without performing actions
+  train-request      Ask the operator's command deputy to train one open PR
   auto-queue-review  File the reviewer story for the change (PR/MR) open on the current branch and
                      queue it to the `reviewer` role. Idempotent: when a `Review PR-<n>:` / `Review
                      MR-<n>:` story already exists for it, reuses that story, queues it again, and
@@ -16869,6 +16870,43 @@ Usage: aida pr state [OPTIONS]
 Options:
       --json
           Emit the read-only decisions as JSON
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida pr train-request
+Ask the operator's command deputy to train one open PR
+
+Usage: aida pr train-request [OPTIONS] <N>
+
+Arguments:
+  <N>
+          The open PR to train
+
+Options:
+      --spec <SPEC-ID>
+          The spec this request is for (recorded in the deputy's ledger)
+
+      --wait
+          Wait for the train and exit with its exit code
+
+      --name <NAME>
+          Which deputy
+          
+          [default: default]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -50939,6 +50977,47 @@ Working on aida itself
         "name": "json",
         "takes_value": false,
         "help": "Emit the read-only decisions as JSON"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "pr",
+      "train-request"
+    ],
+    "about": "Ask the operator's command deputy to train one open PR",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "name",
+        "takes_value": true,
+        "help": "Which deputy"
+      },
+      {
+        "name": "spec",
+        "takes_value": true,
+        "help": "The spec this request is for (recorded in the deputy's ledger)"
+      },
+      {
+        "name": "wait",
+        "takes_value": false,
+        "help": "Wait for the train and exit with its exit code"
       }
     ],
     "hidden": false

@@ -469,6 +469,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida pr` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida pr emergency-land` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida pr state` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+| `aida pr train-request` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida pr post-ship-sweep` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida pr post-ship-cleanup` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida pr auto-queue-review` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
