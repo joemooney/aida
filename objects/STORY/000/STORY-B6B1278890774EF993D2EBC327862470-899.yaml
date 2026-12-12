@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-12T18:17:19.118404793Z
+modified_at: 2026-12-12T18:32:17.406521530Z
 req_type: Story
 tags:
 - docs:impacted
@@ -87,6 +87,13 @@ comments:
     Residual risks: the check-then-submit race above; slice 2 items (retries, drop at claim when the PR closed, --status rows, /tmp/train retirement docs).
   created_at: 2026-12-12T18:17:19.118404793Z
   modified_at: 2026-12-12T18:17:19.118404793Z
+  session_id: 01a26b3168a0
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26b86-f8fe-71d2-ae2e-c3173ad501cf
+  author: dirtlab
+  content: 'Slice 1 published: PR 5881 at 828bb5ca256 (Refs STORY-3512). aida pr train-request N via the existing deputy_cmd::submit path; refuses bad N, PRs that are not open (and failed forge reads), and live duplicates; dead jobs (no result past timeout+600s) only warn. The amend after the first self-review added the store-writer inventory row; the self-review findings are unchanged. Slice 2 (retries, drop at claim, --status rows, /tmp/train retirement docs) is still open.'
+  created_at: 2026-12-12T18:32:17.406521530Z
+  modified_at: 2026-12-12T18:32:17.406521530Z
   session_id: 01a26b3168a0
   harness_version: 2.1.337 (Claude Code)
 history:
