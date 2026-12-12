@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-12T05:26:40.059160233Z
+modified_at: 2026-12-12T05:26:52.540019880Z
 req_type: Bug
 tags:
 - coordination
@@ -87,6 +87,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2937-no-sign-of-life` at head `a8908afba8a59784af6574091f2a5bedd8d2f43f`.'
   created_at: 2026-12-12T05:26:14.247882471Z
   modified_at: 2026-12-12T05:26:14.247882471Z
+  session_id: 01a2687d1587
+- id: 01a268b7-e77c-7c02-aac1-f21026304742
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2937-no-sign-of-life` at head `unavailable`.'
+  created_at: 2026-12-12T05:26:52.540016397Z
+  modified_at: 2026-12-12T05:26:52.540016397Z
   session_id: 01a2687d1587
 history:
 - id: 01a263a8-f191-77b0-ae2f-c743699c1538
