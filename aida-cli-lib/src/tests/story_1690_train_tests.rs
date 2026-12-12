@@ -1965,6 +1965,8 @@ struct FakeForge {
     gate_checked_covers: Vec<String>,
     /// A root whose TASK-9 every gate pass reads through the real lookup.
     store_root: Option<std::path::PathBuf>,
+    // trace:STORY-3607 | ai:claude
+    wait_calls: usize,
 }
 
 impl FakeForge {
@@ -2057,6 +2059,7 @@ impl TrainForge for FakeForge {
         })
     }
     fn wait_ci(&mut self, _change: &crate::forge::ChangeRef, _train: &Built) -> Result<CiVerdict> {
+        self.wait_calls += 1;
         if self.ci_unreadable {
             return Err(TrainCiReadError(anyhow::anyhow!("no CI registered within 600s")).into());
         }
@@ -2075,6 +2078,12 @@ impl TrainForge for FakeForge {
             );
         }
         Ok(CiVerdict::Green)
+    }
+    fn trial_api(&self) -> check::TrialApi {
+        Box::new(|_, _| {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            anyhow::bail!("blocked")
+        })
     }
     // trace:BUG-2214 | ai:claude
     fn release_hold(
@@ -7861,4 +7870,116 @@ fn bug_2900_train_lists_gitlinks_ignored_in_gitmodules() {
         super::regen::touched_paths(repo, "HEAD^", &head).unwrap(),
         vec![path]
     );
+}
+
+// trace:STORY-3607 | ai:claude
+fn trial(lines: &[(&str, u64, &str)]) -> (tempfile::TempDir, std::path::PathBuf) {
+    let (root, torn) = (
+        tempfile::tempdir().unwrap(),
+        r#"{"kind":"decision","pr":9,"answer":"skip-ide"#,
+    );
+    let dir = root.path().join(".aida/train");
+    let body = lines.iter().fold(format!("{torn}\n"), |body, (kind, pr, value)| {
+        body + &format!(r#"{{"kind":"{kind}","pr":{pr},"head":"head{pr}","train_tip":"car{pr}","answer":"{value}","result":"{value}"}}"#) + "\n"
+    });
+    std::fs::create_dir_all(&dir)
+        .and_then(|()| std::fs::write(dir.join("train-ci-trial.jsonl"), body))
+        .unwrap();
+    (root, dir)
+}
+
+#[test]
+fn story_3607_trial_report_counts_the_last_50_one_pr_train_starts() {
+    let mut lines: Vec<_> = (100..160)
+        .flat_map(|pr| [("decision", pr, "skip-identical"), ("result", pr, "red")])
+        .collect();
+    lines.extend((200..246).map(|pr| ("decision", pr, "run")));
+    let fixture = [
+        (1, "skip-identical", "red"),
+        (2, "skip-disjoint", "green"),
+        (3, "run", "red"),
+        (4, "not-measured", "unknown"),
+    ];
+    lines.extend(
+        fixture
+            .into_iter()
+            .flat_map(|(pr, answer, result)| [("decision", pr, answer), ("result", pr, result)]),
+    );
+    lines.extend([("decision", 0, "run: several PRs"), ("decision", 1, "run")]);
+    let (json, text) = check::trial_report(&trial(&lines).1);
+    let counts = r#"{"trains":50,"would_skip_identical":1,"would_skip_disjoint_only":1,"run":47,"not_measured":1,"would_skip_with_red_train_ci":1}"#;
+    assert_eq!(
+        json,
+        serde_json::from_str::<serde_json::Value>(counts).unwrap()
+    );
+    assert_eq!(text, "Train CI trial (last 50 of 50 one-PR trains, information only): would-skip-identical 1, would-skip-disjoint only 1, run 47, not-measured 1; WOULD-SKIP WITH A RED TRAIN CI: 1");
+}
+
+#[test]
+fn story_3607_an_unwritable_trial_file_leaves_the_train_unchanged_and_a_skip_still_waits() {
+    let run = |blocked: bool| {
+        let ((_root, dir), started) = (
+            trial(&[("decision", 1, "skip-identical")]),
+            std::time::Instant::now(),
+        );
+        let skips = check::trial_report(&dir).0["would_skip_identical"].clone();
+        if blocked {
+            let path = dir.join("train-ci-trial.jsonl");
+            std::fs::remove_file(&path)
+                .and_then(|()| std::fs::create_dir(&path))
+                .unwrap();
+        }
+        let (mut f, train) = (FakeForge::mains(&["m0"]), train_of("m0", &fms(&[1])));
+        f.on_main = vec![("Lcar1".into(), "m0".into())];
+        let mut rails = ForgeRails::new(&mut f, "t".into()).with_journal(&dir);
+        let verdicts = rails
+            .test(std::slice::from_ref(&train))
+            .map_err(|e| format!("{e:#}"));
+        let landing = rails.land(&train).map_err(|e| format!("{e:#}"));
+        assert!(
+            started.elapsed().as_secs() < 10,
+            "the train waited on the recorder"
+        );
+        drop(rails);
+        (verdicts, landing, f.merged.clone(), f.wait_calls, skips)
+    };
+    let landed = (
+        Ok(vec![CiVerdict::Green]),
+        Ok(Landing::Landed("m0".into())),
+        vec![(901, "car1".into())],
+        1,
+        1.into(),
+    );
+    assert_eq!((run(true), run(false)), (landed.clone(), landed));
+}
+
+#[test]
+fn story_3607_a_low_rate_limit_records_not_measured_without_check_reads() {
+    let ((_root, dir), reads) = (
+        trial(&[]),
+        std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+    );
+    let (seen, train) = (reads.clone(), train_of("m0", &fms(&[1])));
+    let api: check::TrialApi = Box::new(move |_, endpoint| {
+        seen.lock().unwrap().push(endpoint.to_owned());
+        let stdout = br#"{"resources":{"core":{"remaining":499}}}"#.to_vec();
+        Ok(std::process::Output {
+            status: Default::default(),
+            stdout,
+            stderr: Vec::new(),
+        })
+    });
+    check::record_train_start(
+        &dir,
+        &train,
+        &FakeForge::default().open(&train, "t-1").unwrap(),
+        api,
+    );
+    for _ in 0..500 {
+        if check::trial_report(&dir).0["trains"] == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    assert_eq!(check::trial_report(&dir).0["not_measured"], 1);
+    assert_eq!(*reads.lock().unwrap(), ["rate_limit"]);
 }

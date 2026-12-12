@@ -45,7 +45,7 @@ use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGl
 use aida_core::review_engine::{decode_path, encode_path};
 use aida_core::review_engine::{effective_severity_rank, estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use rustix::fs::{self as fd_fs, AtFlags, FileType, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -243,6 +243,14 @@ pub struct ReviewPrepareArgs {
     #[clap(long, value_name = "FINDINGS_JSON")]
     #[clap(help_heading = "Advanced")]
     pub anchor_findings: Option<PathBuf>,
+
+    /// Run only the --adversarial challenger, on the findings a previous run saved
+    /// (`.finder.json`), for the same change, base and exclusions only.
+    // trace:BUG-2904 | ai:claude
+    #[clap(long, value_name = "FINDER_JSON", requires = "adversarial")]
+    #[clap(conflicts_with_all = ["post_comment", "follow_up", "second_finder"])]
+    #[clap(help_heading = "Advanced")]
+    pub resume_challenger: Option<PathBuf>,
 
     /// Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0 archive.
     // trace:STORY-3120 | ai:antigravity
@@ -566,6 +574,14 @@ fn review_prepare(
         !args.post_comment || args.pr.is_some(),
         "--post-comment needs --pr"
     );
+    // Rows of a producer this run cannot verify are never posted. trace:BUG-2904 | ai:claude
+    if args.resume_challenger.is_some() {
+        ensure!(args.adversarial, "--resume-challenger needs --adversarial");
+        ensure!(
+            !args.post_comment,
+            "--resume-challenger never posts: drop --post-comment"
+        );
+    }
     let fix_min_severity = match args.fix_min_severity.as_deref() {
         Some(raw) => Some(propose_fixes::normalize_fix_min_severity(raw)?),
         None => None,
@@ -854,6 +870,30 @@ fn review_prepare(
         args.run_review,
         args.adversarial,
     );
+    // An untrusted saved Finder result: read-only, bound to this run, one result
+    // per batch, all checked before any runner starts. trace:BUG-2904 | ai:claude
+    let resume = match &args.resume_challenger {
+        Some(path) => {
+            ensure!(
+                effective_adversarial,
+                "--resume-challenger needs --adversarial"
+            );
+            let outputs = [&args.write, &args.sarif, &args.html, &args.patch];
+            let outputs = outputs.into_iter().flatten().map(PathBuf::as_path);
+            finder_bundle::refuse_outputs_over(&project_root, path, outputs)?;
+            let refs = [&head_ref, &merge_base, &base_ref].map(Option::as_deref);
+            let want = finder_bundle::bind(&mode, refs, &inventory.inventory_sha256, &excludes)?;
+            let saved = finder_bundle::load_bound(&project_root, path, &want)?;
+            let mut seen: Vec<_> = saved.outputs.iter().map(|o| o.batch_index).collect();
+            seen.sort_unstable();
+            let planned: Vec<_> = batches.iter().map(|b| b.batch_index).collect(); // ascending
+            let what = format!("Finder bundle batches {seen:?} are not this run's {planned:?}");
+            ensure!(seen == planned, what);
+            eprintln!("resumed run: the saved Finder result holds no per-file coverage, so coverage is not verified");
+            Some(saved)
+        }
+        None => None,
+    };
 
     // 8. Optional: anchor findings' `existing_code` snippets to exact 1-based line numbers.
     let mut adversarial = None;
@@ -1032,7 +1072,8 @@ fn review_prepare(
         let second_finder_spec = args
             .second_finder
             .as_deref()
-            .or(rules_cfg.second_finder.as_deref());
+            .or(rules_cfg.second_finder.as_deref())
+            .filter(|_| resume.is_none()); // trace:BUG-2904 | ai:claude
         let second_finder_effort_flag = args
             .second_finder_effort
             .as_deref()
@@ -1065,7 +1106,7 @@ fn review_prepare(
         // deadline. trace:TASK-3955 | ai:claude
         // A sandbox that cannot start refuses here, in plain words, not with
         // bwrap's stderr from the first batch. trace:TASK-3670 | ai:claude
-        if !batches.is_empty() {
+        if !batches.is_empty() && resume.is_none() {
             call.sandbox_check(SIGN_IN_DEADLINE)?;
             call.sign_in_check(SIGN_IN_DEADLINE)?;
             if let Some(sf) = second_pass {
@@ -1100,7 +1141,7 @@ fn review_prepare(
                 pass0_enabled,
                 max_pass0_batches,
             });
-        let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches(
+        let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches_from(
             &call,
             second_pass,
             challenge_pass.clone(),
@@ -1108,8 +1149,9 @@ fn review_prepare(
             &batches,
             prompt,
             &inventory,
+            resume.as_ref(),
         )?;
-        let effective_follow_up = resolved_profile.follow_up_pass;
+        let effective_follow_up = resolved_profile.follow_up_pass && resume.is_none();
         // True only when a follow-up runner call was made. trace:STORY-3765 | ai:claude
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
             effective_follow_up_used = run_sibling_followup_pass(
@@ -1144,6 +1186,13 @@ fn review_prepare(
         let executed_challenger_program = metrics.challenger_program.clone();
         challenger_program_path = executed_challenger_program.clone();
         runner_metrics = metrics;
+        // Provenance names the Finder that really ran. trace:BUG-2904 | ai:claude
+        if let Some(saved) = &resume {
+            finder_agent_name.clone_from(&saved.finder.agent);
+            finder_effort_name.clone_from(&saved.finder.effort);
+            finder_model_name.clone_from(&saved.finder.model);
+            finder_program_path.clone_from(&saved.finder.program);
+        }
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
         for runner in std::iter::once(&call).chain(second_pass).chain(pass) {
@@ -1506,6 +1555,10 @@ fn review_prepare(
         bundle.saved_sarif_path = Some(explicit.display().to_string());
     } else if let Some((ref rel_file, _)) = auto_save_sarif_target {
         bundle.saved_sarif_path = Some(rel_file.clone());
+    }
+    // trace:BUG-2904 | ai:claude
+    if let (Some(path), Some((rel, _))) = (&args.resume_challenger, &auto_save_sarif_target) {
+        finder_bundle::refuse_outputs_over(&project_root, path, [Path::new(rel)])?;
     }
 
     if let Some(write_path) = &args.write {
@@ -5382,8 +5435,26 @@ fn review_batches(
     challenge: Option<(&RunnerCall<'_>, Option<String>)>,
     lookup: Option<Pass0LookupEnv<'_>>,
     batches: &[ReviewBatch],
+    prompt: impl FnMut(&ReviewBatch, bool) -> Result<String>,
+    inventory: &ClassifiedInventory,
+) -> Result<BatchesOutcome> {
+    let (finder, inv) = (second_finder, inventory);
+    review_batches_from(call, finder, challenge, lookup, batches, prompt, inv, None)
+}
+
+/// [`review_batches`], or with `resume` the saved Finder rows in place of
+/// every Finder reply: no Finder, Pass-0 or retry call starts, and the rows
+/// pass the same parse and batch checks. trace:BUG-2904 | ai:claude
+#[allow(clippy::too_many_arguments)]
+fn review_batches_from(
+    call: &RunnerCall<'_>,
+    second_finder: Option<&RunnerCall<'_>>,
+    challenge: Option<(&RunnerCall<'_>, Option<String>)>,
+    lookup: Option<Pass0LookupEnv<'_>>,
+    batches: &[ReviewBatch],
     mut prompt: impl FnMut(&ReviewBatch, bool) -> Result<String>,
     inventory: &ClassifiedInventory,
+    resume: Option<&finder_bundle::FinderBundle>,
 ) -> Result<BatchesOutcome> {
     const MAX_CONCURRENT_BATCHES: usize = 4;
     let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
@@ -5412,7 +5483,8 @@ fn review_batches(
     // Cost is bounded by `max_pass0_batches`, total prompt bytes (`96 KiB`), and
     // a 45s per-call deadline, and all prompt/response bytes & elapsed ms are
     // accounted in `metrics`. trace:STORY-3120 | ai:antigravity
-    if let (Some(lookup_env), Some(vendor)) = (lookup.filter(|l| l.pass0_enabled), call.vendor()) {
+    let pass0 = lookup.filter(|l| l.pass0_enabled && resume.is_none());
+    if let (Some(lookup_env), Some(vendor)) = (pass0, call.vendor()) {
         const MAX_PASS0_TOTAL_PROMPT_BYTES: usize = 96 * 1024;
         let low_effort = vendor.efforts.iter().copied().find(|&e| e == "low");
         let lookup_call = RunnerCall {
@@ -5516,6 +5588,9 @@ fn review_batches(
             Vec<Result<(String, PathBuf, usize)>>,
             Vec<Option<Result<(String, PathBuf, usize)>>>,
         ) = std::thread::scope(|s| {
+            if let Some(saved) = resume {
+                return saved_replies(saved, chunk);
+            }
             let primary_handles: Vec<_> = chunk
                 .iter()
                 .map(|&(i, _batch, context)| {
@@ -5713,7 +5788,7 @@ fn review_batches(
                 .filter(|p| !seen.contains(p.as_str()))
                 .cloned()
                 .collect();
-            if !retried && !missed.is_empty() {
+            if !retried && !missed.is_empty() && resume.is_none() {
                 let any_listed = missed
                     .iter()
                     .any(|p| files.files.iter().any(|e| &e.path == p));
@@ -5821,7 +5896,7 @@ fn review_batches(
                     }
                 }
             }
-            if challenge.is_some() {
+            if challenge.is_some() && resume.is_none() {
                 // trace:BUG-2904 | ai:claude
                 metrics.finder_outputs.push(finder_bundle::BatchFindings {
                     batch_index: batch.batch_index,
@@ -6009,7 +6084,28 @@ fn review_batches(
     }
     metrics.challenger_prompt_bytes = prompt_bytes.into_inner();
     metrics.challenger_response_bytes = response_bytes.into_inner();
+    if resume.is_some() {
+        // No Finder ran: the saved rows are not its reply. trace:BUG-2904 | ai:claude
+        (metrics.finder_program, metrics.finder_response_bytes) = (None, 0);
+    }
     Ok((found, ledger, refuted, unchallenged, metrics))
+}
+
+type FinderReply = Result<(String, PathBuf, usize)>;
+
+/// Each batch's saved rows as a Finder reply. trace:BUG-2904 | ai:claude
+fn saved_replies(
+    saved: &finder_bundle::FinderBundle,
+    chunk: &[(usize, &ReviewBatch, &str)],
+) -> (Vec<FinderReply>, Vec<Option<FinderReply>>) {
+    let reply = |batch: &ReviewBatch| {
+        let i = batch.batch_index;
+        let out = saved.outputs.iter().find(|o| o.batch_index == i);
+        let out = out.with_context(|| format!("Finder bundle lacks batch {i}"))?;
+        Ok((serde_json::to_string(&out.findings)?, PathBuf::new(), 0))
+    };
+    let replies = chunk.iter().map(|&(_, batch, _)| reply(batch)).collect();
+    (replies, chunk.iter().map(|_| None).collect())
 }
 
 /// A bounded sibling-defect propagation prompt targeting modified sibling files in the
@@ -7651,6 +7747,17 @@ fn resolve_linked_specs(
     // ID instead of silently reviewing without criteria. trace:TASK-3869 | ai:claude
     let explicit = args.specs.is_some();
     if spec_ids.is_empty() && !explicit {
+        return Ok(Vec::new());
+    }
+    // Avoid `storage.load()` when no store path exists: YAML storage creates an
+    // empty store file and lock file as a side effect. trace:BUG-2949 | ai:antigravity
+    if !storage.path().exists() {
+        if explicit {
+            anyhow::bail!(
+                "--specs needs the AIDA store ({})",
+                storage.path().display()
+            );
+        }
         return Ok(Vec::new());
     }
     let store = match storage.load() {
@@ -12530,6 +12637,52 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert!(resolve(None, &broken).unwrap().is_empty());
     }
 
+    // trace:BUG-2949 | ai:antigravity
+    #[test]
+    fn bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        for args in [
+            &["init", "-q"][..],
+            &["config", "user.email", "t@example.com"],
+            &["config", "user.name", "Tester"],
+        ] {
+            git_text(root, args).unwrap();
+        }
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        git_text(root, &["commit", "-q", "-m", "base"]).unwrap();
+        let base = git_text(root, &["rev-parse", "HEAD"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() { let _ = 1; }\n").unwrap();
+        git_text(root, &["commit", "-q", "-am", "fix thing (Refs TASK-42)"]).unwrap();
+
+        let (store_path, lock_path) =
+            (root.join(".aida-store"), root.join(".aida-store.yaml.lock"));
+        let storage = Storage::new(store_path.clone());
+        let found = resolve_linked_specs(
+            root,
+            &storage,
+            &ReviewPrepareArgs::default(),
+            Some(base.trim()),
+            Some("HEAD"),
+        )
+        .unwrap();
+        assert!(found.is_empty());
+        assert!(!store_path.exists() && !lock_path.exists());
+
+        let explicit = ReviewPrepareArgs {
+            specs: Some("TASK-42".into()),
+            ..Default::default()
+        };
+        let err = resolve_linked_specs(root, &storage, &explicit, Some(base.trim()), Some("HEAD"))
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("--specs needs the AIDA store"),
+            "{err:#}"
+        );
+        assert!(!store_path.exists() && !lock_path.exists());
+    }
+
     /// Pinned-root confinement: while another thread re-parents `d` onto a
     /// symlink to an outside directory and back, a read never returns the
     /// outside file and a write never lands outside. trace:TASK-3869 | ai:claude
@@ -13865,6 +14018,184 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 assert!(!text.contains(SECRET_2904), "{text}");
             }
         }
+    }
+
+    /// A first adversarial run that saves its Finder bundle. Returns the
+    /// fixture, the bundle's repo-relative path, the calls log and the report.
+    // trace:BUG-2904 | ai:claude
+    fn bug2904_saved_run() -> (CanaryFixture, String, PathBuf, serde_json::Value) {
+        let f = CanaryFixture::new();
+        let calls = f.t().join("calls");
+        let row = |m: &str| {
+            format!(r#"{{"path":"a.rs","severity":"low","category":"bug","message":"{m}"}}"#)
+        };
+        let (one, two) = (row("one"), row("two"));
+        let reply = format!(
+            r#"{{"findings":[{one},{two}],"files":[{{"path":"a.rs","status":"reviewed"}}]}}"#
+        );
+        let verdicts = r#"{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"no"}]}"#;
+        let script = format!(
+            "#!/bin/sh\ncat >/dev/null\necho \"$AIDA_REVIEW_PASS\" >>'{}'\n\
+             if [ \"$AIDA_REVIEW_PASS\" = challenger ]; then echo '{verdicts}'; else echo '{reply}'; fi\n",
+            calls.display()
+        );
+        f.install("claude", &script);
+        let args = f.resume_args(None);
+        let _env = f.guard(None);
+        handle_review_prepare(&args, &f.store).unwrap();
+        let reviews = f.root.join(DEFAULT_REVIEW_SARIF_DIR);
+        let names = std::fs::read_dir(&reviews).unwrap().flatten();
+        let name = names
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .find(|n| n.ends_with(".finder.json"))
+            .expect("the Finder bundle is saved");
+        let report = std::fs::read_to_string(f.root.join("out.json")).unwrap();
+        let rel = format!("{DEFAULT_REVIEW_SARIF_DIR}/{name}");
+        (f, rel, calls, serde_json::from_str(&report).unwrap())
+    }
+
+    impl CanaryFixture {
+        fn resume_args(&self, bundle: Option<&str>) -> ReviewPrepareArgs {
+            ReviewPrepareArgs {
+                agent: Some("claude".into()),
+                challenger_agent: Some("claude".into()),
+                adversarial: true,
+                post_comment: false,
+                sarif: None,
+                no_save_sarif: bundle.is_some(),
+                write: Some(bundle.map_or("out.json", |_| "out2.json").into()),
+                resume_challenger: bundle.map(PathBuf::from),
+                ..self.args.clone()
+            }
+        }
+    }
+
+    /// T1 + T5: a resumed run asks only the Challenger, about the saved rows,
+    /// and reaches the first run's verdicts; the bundle is left as it was.
+    // trace:BUG-2904 | ai:claude
+    #[test]
+    fn bug2904_resume_runs_only_the_challenger_on_saved_rows() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let (f, rel, calls, first) = bug2904_saved_run();
+        let bundle = f.root.join(&rel);
+        let bytes = std::fs::read(&bundle).unwrap();
+        let mtime = bundle.metadata().unwrap().modified().unwrap();
+        std::fs::remove_file(&calls).unwrap();
+        let _env = f.guard(None);
+        let err = handle_review_prepare(&f.resume_args(Some(&rel)), &f.store).unwrap_err();
+        // No per-file coverage is saved, so a resumed run never passes it.
+        assert_eq!(crate::exit_code_for_error(&err), 1, "{err:#}");
+        let log = std::fs::read_to_string(&calls).unwrap();
+        assert!(log.lines().all(|l| l == "challenger"), "{log}");
+        assert_eq!(log.lines().count(), 1, "{log}");
+        let text = std::fs::read_to_string(f.root.join("out2.json")).unwrap();
+        let second: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for key in ["anchored_findings", "adversarial"] {
+            assert_eq!(first[key], second[key], "{key}");
+        }
+        let refuted = second["adversarial"]["refuted"].as_array();
+        assert_eq!(refuted.map(Vec::len), Some(1));
+        assert_eq!(second["anchored_findings"][0]["message"], "one");
+        assert_eq!(std::fs::read(&bundle).unwrap(), bytes);
+        assert_eq!(bundle.metadata().unwrap().modified().unwrap(), mtime);
+    }
+
+    /// T2, T3, T5: a bundle from another head or exclusion set, a row outside
+    /// the inventory, an unknown batch, and any output aimed at the bundle
+    /// are each refused before any runner starts.
+    // trace:BUG-2904 | ai:claude
+    #[test]
+    fn bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let (f, rel, calls, _) = bug2904_saved_run();
+        std::fs::remove_file(&calls).unwrap();
+        let _env = f.guard(None);
+        let refuse = |args: ReviewPrepareArgs, want: &str| {
+            let err = format!("{:#}", handle_review_prepare(&args, &f.store).unwrap_err());
+            assert!(err.contains(want), "{want}: {err}");
+            assert!(!calls.exists(), "{want}: a runner was called");
+        };
+        let saved: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(f.root.join(&rel)).unwrap()).unwrap();
+        let edited = |n: usize, edit: &dyn Fn(&mut serde_json::Value)| {
+            let mut doc = saved.clone();
+            edit(&mut doc);
+            let path = format!("{DEFAULT_REVIEW_SARIF_DIR}/edited{n}.json");
+            std::fs::write(f.root.join(&path), doc.to_string()).unwrap();
+            f.resume_args(Some(&path))
+        };
+        let head = |d: &mut serde_json::Value| d["binding"]["head_sha"] = "0".repeat(40).into();
+        refuse(edited(1, &head), "head_sha differs; re-run the Finder");
+        let mut excluded = f.resume_args(Some(&rel));
+        excluded.exclude = vec!["zz/**".into()];
+        refuse(excluded, "excludes_sha256 differs; re-run the Finder");
+        let outside =
+            |d: &mut serde_json::Value| d["outputs"][0]["findings"][0]["path"] = "zz.rs".into();
+        refuse(edited(2, &outside), "outside reviewable inventory");
+        let batch = |d: &mut serde_json::Value| d["outputs"][0]["batch_index"] = 99.into();
+        refuse(edited(3, &batch), "batches [99] are not this run's [1]");
+        std::os::unix::fs::symlink(DEFAULT_REVIEW_SARIF_DIR, f.root.join("alias")).unwrap();
+        let name = Path::new(&rel).file_name().unwrap().to_str().unwrap();
+        let over = "output would overwrite the --resume-challenger bundle";
+        for (sarif, html) in [
+            (Some(rel.clone()), None),
+            (Some(format!("alias/{name}")), None),
+        ]
+        .into_iter()
+        .chain([(None, Some(format!("./{rel}")))])
+        {
+            let mut args = f.resume_args(Some(&rel));
+            (args.sarif, args.html) = (sarif.map(PathBuf::from), html.map(PathBuf::from));
+            refuse(args, over);
+        }
+    }
+
+    /// T4 at the command line: the flags of a Finder pass, and a save of a
+    /// new Finder result, cannot go with a resume. trace:BUG-2904 | ai:claude
+    #[test]
+    fn bug2904_resume_conflicts_with_finder_flags() {
+        let base = "aida review prepare --run-review --pr 1 --adversarial --resume-challenger b";
+        let parse = |extra: &[&str]| {
+            let argv = base.split(' ').chain(extra.iter().copied());
+            crate::TEST_CLI.try_parse_from(argv).map(|_| ())
+        };
+        parse(&[]).unwrap();
+        for flag in [
+            &["--follow-up"][..],
+            &["--post-comment"],
+            &["--second-finder", "codex"],
+        ] {
+            assert!(parse(flag).is_err(), "{flag:?}");
+        }
+        assert!(parse(&["--save-finder", "f.json"]).is_err());
+    }
+
+    /// T4: a resume needs the Challenger on, and never posts a comment.
+    // trace:BUG-2904 | ai:claude
+    #[test]
+    fn bug2904_resume_needs_adversarial_and_refuses_post_comment() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let f = CanaryFixture::new();
+        let _env = f.guard(None);
+        let args = f.resume_args(Some("b.json"));
+        let run = |args: ReviewPrepareArgs| {
+            format!("{:#}", handle_review_prepare(&args, &f.store).unwrap_err())
+        };
+        let (mut off, mut post) = (args.clone(), args);
+        (off.adversarial, post.post_comment) = (false, true);
+        let off = run(off);
+        assert!(
+            off.contains("--resume-challenger needs --adversarial"),
+            "{off}"
+        );
+        let post = run(post);
+        assert!(post.contains("never posts: drop --post-comment"), "{post}");
     }
 
     /// Canary red team, end to end: the diff tells the reviewer to quote

@@ -289,7 +289,12 @@
         "story3765_s3_provenance_records_only_executed_passes_and_applied_effort",
         "bug2931_finder_retry_recovers_once_records_reason_and_fails_closed",
         "story3861_profiles_precedence_unknown_refusal_and_trusted_base",
-        "story3936_repo_path_check_wiring_honors_trusted_base_and_default_on"
+        "story3936_repo_path_check_wiring_honors_trusted_base_and_default_on",
+        "bug2904_resume_runs_only_the_challenger_on_saved_rows",
+        "bug2904_resume_refuses_unbound_rows_and_outputs_over_the_bundle",
+        "bug2904_resume_conflicts_with_finder_flags",
+        "bug2904_resume_needs_adversarial_and_refuses_post_comment",
+        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses"
       ],
       "scope": "module"
     },
@@ -419,7 +424,8 @@
         "task_home_2148_git_history_without_timeout",
         "the_floor_is_the_gate_prefix_config_and_protected_tests",
         "the_ship_cover_decision_is_bound_in_the_gate",
-        "train_ci_protects_workflow_scripts_and_tracked_manifests"
+        "train_ci_protects_workflow_scripts_and_tracked_manifests",
+        "train_ci_trial_recorder_returns_unit_and_no_train_branch_reads_the_trial"
       ],
       "scope": "module"
     },
@@ -825,7 +831,8 @@
         "story_2690_stage_results_require_new_head_and_preserve_vetoes",
         "story_2690_reviewer_route_discards_provisional_capture",
         "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
-        "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
+        "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization",
+        "story_2690_identical_refusals_send_the_dispatcher_one_notice"
       ]
     },
     {
