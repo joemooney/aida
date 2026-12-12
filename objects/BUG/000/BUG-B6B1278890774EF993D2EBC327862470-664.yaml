@@ -19,12 +19,12 @@ description: |
 
   Not in scope: `aida integrate`, `aida human` and `aida awaiting` keep their own orphan list until a later decision.
   Source: advisor ruling of 2026-12-10 23:08 MST on TASK-4323.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-12T05:17:51.430839410Z
+modified_at: 2026-12-12T05:25:07.491483281Z
 req_type: Bug
 tags:
 - coordination
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-12T05:17:51.430839410Z
   session_id: 01a2687d1587
   harness_version: 2.1.337 (Claude Code)
+- id: 01a268b6-4d23-78e2-bb71-d4891ab229f9
+  author: aida-publication-done
+  content: Implementer push a8908afba8a5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T05:25:07.491482649Z
+  modified_at: 2026-12-12T05:25:07.491482649Z
+  session_id: 01a2687d1587
 history:
 - id: 01a263a8-f191-77b0-ae2f-c743699c1538
   author: joe
@@ -93,6 +99,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a268b6-4d23-78e2-bb71-d479f929a924
+  author: aida-publication-done
+  timestamp: 2026-12-12T05:25:07.491477218Z
+  session_id: 01a2687d1587
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 44b2348cabcef7cf30dc7cd29e5dd6930ebd068f
