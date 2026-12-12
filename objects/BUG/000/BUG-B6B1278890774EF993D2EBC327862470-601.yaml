@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-12T23:34:45.639266173Z
+modified_at: 2026-12-12T23:35:16.522706238Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1134,6 +1134,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2844-s1-refuse-primary-checkout` at head `61b4c5325d3f27e3b94adb0938400ae72997bb13`.'
   created_at: 2026-12-12T23:34:45.639262862Z
   modified_at: 2026-12-12T23:34:45.639262862Z
+  session_id: 01a26c7833e4
+- id: 01a26c9c-5d2a-7af0-aafc-f9eb3626c8b5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2844-s1-refuse-primary-checkout` at head `unavailable`.'
+  created_at: 2026-12-12T23:35:16.522702723Z
+  modified_at: 2026-12-12T23:35:16.522702723Z
   session_id: 01a26c7833e4
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
