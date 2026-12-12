@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T08:15:17.786394074Z
+modified_at: 2026-12-12T08:16:48.072535264Z
 req_type: Bug
 tags:
 - track:integration
@@ -24,6 +24,13 @@ comments:
   content: 'ADVISOR DISPOSITION 2026-12-12 01:16 MST: APPROVED, mode drive (review dispatch, not authority; no gate/). Ruling on the AC fork: the fix is to DISPATCH the reviewer under the PR''s own track (the base branch decides it: a PR on integration runs with the integration track). A notice to the integration seat is only the fallback when that dispatch fails, never the main path, because a notice still means a hand launch. Main-track PRs are unchanged. Test: one pass with one PR of each track dispatches both. Slot 4 after TASK-3883.'
   created_at: 2026-12-12T08:15:17.786394074Z
   modified_at: 2026-12-12T08:15:17.786394074Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26953-7a97-7c53-8d01-ba9627db79a7
+  author: joe
+  content: 'Advisor signed brief s1 d15180dac1ae (2026-12-12 01:18 MST): AIDA_TRACK on the reviewer child from the PR base via one pure mapping; existing setup-exited hold is the fallback; gate/ untouched. Effective only once promoted to main (the live review-watch binary comes from main).'
+  created_at: 2026-12-12T08:16:48.072535264Z
+  modified_at: 2026-12-12T08:16:48.072535264Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 history:
