@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T11:30:12.629950898Z
+modified_at: 2026-12-12T11:31:16.838062373Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1112,6 +1112,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 04:36 MST: s4 takes the dell1 main slot after STORY-3765. Mode drive. Scope: an unrecognized or ''undetermined'' Challenger verdict label goes through the existing repair path, and repair may retry on bisected sub-chunks, so no finding is left unchallenged (2nd sighting: 126 findings unchallenged; earlier exit 4 on ''undetermined''). Claude opus lane, test-first with must-fail, cap ~120 code, Refs (s3b --resume-challenger stays separate). Review-engine output only; no credential, gate/ or launcher files. Product briefs; advisor signs.'
   created_at: 2026-12-12T11:30:12.629950898Z
   modified_at: 2026-12-12T11:30:12.629950898Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a05-87bd-7632-a4a2-90eb2125f795
+  author: joe
+  content: 'ADVISOR SIGNED brief-BUG-2904-s4.md sha256 dd966cdf7324 (2026-12-12 04:39 MST): drive, Claude opus lane on main, Refs, cap 120 code/160 tests, test-first. Binding (a)-(e) as written; (c) fail-safe is the key point: an unusable label never becomes refuted or reproduced, and apply_verdicts'' refusals stay unchanged. Follow-up pass routing is optional within the cap, otherwise remainder. Launches after STORY-3765 in the dell1 main slot.'
+  created_at: 2026-12-12T11:31:16.838062373Z
+  modified_at: 2026-12-12T11:31:16.838062373Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
