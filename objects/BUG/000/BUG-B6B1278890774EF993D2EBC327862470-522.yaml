@@ -13,11 +13,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:55:42.132578895Z
+modified_at: 2026-12-12T03:54:03.276597235Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
 - deferred-comment:finding-hash:df3716eb
+- deferred-comment:finding-hash:e40731c6
 - lanes
 - repair
 - strict
@@ -1112,6 +1113,18 @@ comments:
   modified_at: 2026-12-12T02:50:22.765947686Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26862-ec8c-72e0-911e-c5f35a5e582e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e40731c6
+
+    from-review:PR-5835
+    Reviewed sha: 59bc46c1646d0b70f5373503a7ebaef1edc54c89
+
+    Style: the new BUG-2761 clear block in aida-cli-lib/src/queue_cmd/work.rs (run_queue_resume_to_exit, ~line 732) is inserted between the BUG-2696 D3 comment ('remember where the seat stood before the child ran') and the launch_head statement that comment describes, so the D3 comment now documents the mark_lane call. Move the new block above the D3 comment.
+  created_at: 2026-12-12T03:54:03.276593409Z
+  modified_at: 2026-12-12T03:54:03.276593409Z
+  session_id: 01a268611ed3
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
