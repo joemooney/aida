@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T22:53:07.462295451Z
+modified_at: 2026-12-12T23:29:54.646906174Z
 req_type: Bug
 comments:
 - id: 01a26985-848e-7213-8675-23b1b1984e62
@@ -29,6 +29,19 @@ comments:
   modified_at: 2026-12-12T22:47:48.050177403Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c97-73d6-7fb3-8b4e-335038195158
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0a59f04125ec145acb5dfc33439ddb0b870dc6d7 (PR 5900).
+    Acceptance: (A) the dry-run train path now builds LiveChecks with dry_run=opts.dry_run, and record_ship_refused skips mandate_drive::ship_refused when it is set (pr_train.rs record_ship_refused). --check is read_only and returns through preview_ship_cover before reaching the row, so it is unchanged. Admission is untouched. (B) Every other LiveChecks site passes dry_run=false, so real trains, re-checks and the verified final gate write the row as before. (C) The bug_2948 tests pass (2/2). With the fix reverted, the dry-run test goes red (left 1, right 0) and the real-train test stays green. (D) Not under gate/.
+    Probes: multiplicity: only one train-path writer of a refused ship row (rg emit_session_ship/ship_refused). The landed row (record_member_landed) is never reached on a dry run. Authority: no grant or gate decision changed, only the audit write. A false dry_run keeps the old behaviour, so the change cannot fail open.
+    Residual risk: a dry run still records the held-gate event (record_gate_held) in the events log. That is not the mandate log and the brief does not cover it, so I left it unchanged.
+    Gates: check-ci-fast passed (48 gates), ci-guards 56/56, story_1888 + story_1728 81/81, fmt clean.
+  created_at: 2026-12-12T23:29:54.646906174Z
+  modified_at: 2026-12-12T23:29:54.646906174Z
+  session_id: 01a26c756aca
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26985-79cc-7b53-bff4-f58037dcc677
   author: joe
