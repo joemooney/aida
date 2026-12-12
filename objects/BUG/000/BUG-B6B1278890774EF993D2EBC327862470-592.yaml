@@ -258,12 +258,34 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a269ea-f373-77e3-a88e-55647043eca9
+  author: aida-auto-bump
+  timestamp: 2026-12-12T11:02:15.155668407Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+- id: 01a269ec-341f-7670-90cc-6f9445f020ec
+  author: aida-pull-merge
+  timestamp: 2026-12-12T11:03:37.247860813Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-12T11:02:15.155656622Z","completion_sha":"38bab77f187e0e7c95e2dc63e192d05cd1abe0eb"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-12T11:01:45.007236809Z","completion_sha":"0b480d3111d9d79007cc11ba09aff6bead01fa15"}'
 processing_record:
 - id: 01a269ea-7db8-75c1-a09a-86b18c0fb44b
   timestamp: 2026-12-12T11:01:45.016598711Z
   agent: aida
   commit_sha: 0b480d3111d9d79007cc11ba09aff6bead01fa15
   summary: Completed via merge 0b480d31
+- id: 01a269ea-f39e-7691-a03d-2ca211b9a80a
+  timestamp: 2026-12-12T11:02:15.198064723Z
+  agent: aida
+  commit_sha: 38bab77f187e0e7c95e2dc63e192d05cd1abe0eb
+  summary: 'APPROVED at bbfd1589d291 (0 commits behind pinned base da96431f6ac; CI pending at review time, fast compile/gates running, merge-hold-gate green). Completing PR for BUG-2835 (slice 2, title and sole commit carry the (BUG-2835) trailer, which matches the advisor ruling of 2026-12-10 15:19 and the signed s2 brief 37fa491def4d that say this slice completes the spec). Spec status is in-progress, not done. AC1 (seat clone contains .claude or ship excludes masked paths): verified by slice 1 already on main, 0b480d3111d (#5825). The advisor ruled that the refusal path satisfies it. Tests: bug_2835_missing_claude_dir_is_refused_until_restored and bug_2835_merge_repair_refuses_a_missing_claude_dir in bug_home_038_seat_publish_tests.rs. AC2 (ship refuses a commit deleting untouched tracked scaffold): verified by slice 1 tests bug_2835_missing_claude_dir_is_refused_until_restored, bug_2835_missing_aida_and_codex_link_are_refused, bug_2835_single_scaffold_deletion_is_committed and bug_2835_scaffold_check_refuses_on_a_failed_read. AC3 (without [validation], lanes do not assume agent profile or check-ci-fast): verified by this diff. lane_job_contract (standalone_implementer.rs:161) chooses the full LANE_JOB_CONTRACT only when Cargo.toml has [profile.agent] and a GNUmakefile, makefile or Makefile has a line starting check-ci-fast:. Both call sites use it: standalone_implementer::run at :1840 and session/headless.rs with_implementer_jobs at :2254. Tests: bug_2835_a_project_with_the_agent_profile_and_fast_gate_gets_the_full_contract, bug_2835_a_project_without_them_is_not_told_to_run_them and bug_2835_an_offered_runner_in_another_project_does_not_name_the_fast_gate. The drain_launcher test fixture now writes an agent project so it keeps asserting the full contract. The AIDA repo itself still gets the full contract: Cargo.toml:88 is [profile.agent] and Makefile:570 starts with check-ci-fast:. Bug protocol checklist, ''the PR touches at least one test file'': met (bug_2383_lane_job_tests.rs). Deep pass: the change only alters prompt text, with no gate, authority or sandbox code and no regression against main, because a non-AIDA project was previously told to run commands that fail at once. The host-side fast gate and the runner''s argv allow-list are untouched and outside this slice. Two p3 follow-ups, both deferred.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
