@@ -48,7 +48,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:11:41.743842200Z
+modified_at: 2026-12-12T19:12:24.071526259Z
 req_type: Story
 tags:
 - architecture
@@ -82,6 +82,13 @@ comments:
   created_at: 2026-12-12T19:09:44.156969816Z
   modified_at: 2026-12-12T19:09:44.156969816Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bab-b2db-7453-a823-32fac53843ef
+  author: joe
+  content: 'PRODUCT 2026-12-12 12:20 (claude-product-22): description revised with advisor rulings F1-F10 (stale predicate, host-scoped restore, wake-only S3 blocked on STORY-3512, S2a-S2d, AC5-AC7, migration table). Null option written in: S2a is the decision slice. Q2 PROPOSAL as Joe''s proxy: accepted latency <= 5 min from forge/store event to mailbox notice (matches today''s 5-min hold waiters and the GitHub polling budget). Q3 left out (Joe-only, BUG-1764). F6 waiter re-owning filed as BUG-2952. Ready for advisor to sign S1a only.'
+  created_at: 2026-12-12T19:12:24.071526259Z
+  modified_at: 2026-12-12T19:12:24.071526259Z
+  session_id: 01a26baa-65ec-7ef1-be0d-6f295e438be5
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
