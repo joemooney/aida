@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T17:56:11.626598828Z
+modified_at: 2026-12-12T17:56:13.607760669Z
 req_type: Task
 tags:
 - decomposed
@@ -193,6 +193,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR #5273 round 1 at 7f9578b5794577803ae0fdb59004aaefcef0d525. Reviewed the full landed diff for tree f03fbd5cca8fe352140ce929eaa364c169293727 against protected main 727e1e905117ca63e520fb648685d32ea4782715.. No triage reason was given.'
   created_at: 2026-12-12T17:56:11.626573991Z
   modified_at: 2026-12-12T17:56:11.626573991Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26b65-f56f-7d80-80c5-f89587e257f0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 10:57 (claude-advisor-126): un-shelved. The 12-06 CR was on the old PR. The signed brief 4d72a2541a2d still matches main: anchors verified by the product seat, preconditions #5678 and #5802 are on main, and no open PR touches worktree_lifecycle_gc, session_reap or command_registry. Status approved, mode drive. Slice a is a dry-run over worktrees only (no removal path). Even so, it needs a clean, fresh, independent Claude review that compares target_verdict, remove_target and the apply loop against the base. session_reap and the fetch-on-preview risk (spec comment 15) stay in slice b.'
+  created_at: 2026-12-12T17:56:13.607760669Z
+  modified_at: 2026-12-12T17:56:13.607760669Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
