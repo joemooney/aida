@@ -818,39 +818,137 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         .is_some());
     let count = load().requirements.len();
 
-    // Crash-before-write is indistinguishable from lost evidence: retain the
-    // journal and refuse rather than issuing a second potentially duplicate write.
+    // Crash-before-write: --reconcile drops a journal whose write a complete
+    // scan cannot find, and writes nothing.
     let ambiguous = work.note("Ambiguous operation");
     good(&work.publish());
     let journal = json!({"version":1,"checksum":ambiguous,"action":"create","target":null,"operation":uuid::Uuid::new_v4().to_string(),"store":store_path.canonicalize().unwrap()});
+    let name = format!("operation-{ambiguous}.json");
     private
-        .write(
-            &format!("operation-{ambiguous}.json"),
-            &serde_json::to_vec(&journal).unwrap(),
-        )
+        .write(&name, &serde_json::to_vec(&journal).unwrap())
         .unwrap();
-    bad(
-        &f.run(&["intent", "process", &ambiguous, "--action", "create"]),
-        "Refusing automatic replay",
-    );
-    assert_eq!(load().requirements.len(), count);
-    assert!(private
-        .read(&format!("operation-{ambiguous}.json"))
-        .unwrap()
-        .is_some());
-    good(&f.run(&[
+    let reconcile = [
         "intent",
         "process",
         &ambiguous,
         "--action",
         "pending",
         "--reconcile",
-    ]));
-    assert!(private
-        .read(&format!("operation-{ambiguous}.json"))
-        .unwrap()
-        .is_none());
+    ];
+    good(&f.run(&reconcile));
+    assert!(private.read(&name).unwrap().is_none());
     assert_eq!(load().requirements.len(), count);
+}
+
+// A busy store stops the first run with the journal kept and refuses while the
+// store cannot be scanned; once it is free, the plain re-run replays the SAME
+// operation and finishes with one spec. trace:BUG-2881 | ai:claude
+#[test]
+fn bug_2881_rerun_after_busy_store_replays_the_same_operation_once() {
+    let (f, checksum) = busy_fixture("Busy store retry");
+    let store = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
+    let args = ["intent", "process", &checksum, "--action", "create"];
+    let hold = aida_core::db::hold_store_write(&store).unwrap();
+    // T1: the writer cannot take the store lock in time.
+    let first = f
+        .cmd(&args)
+        .env("AIDA_STORE_LOCK_TIMEOUT_SECS", "1")
+        .output()
+        .unwrap();
+    bad(&first, "journal retained");
+    bad(&first, "--reconcile");
+    let operation = journal_operation(&f, &checksum);
+    // T3: the store cannot be scanned on the re-run: refused, journal kept.
+    let refused = f.run(&args);
+    bad(&refused, "Cannot verify the prior write");
+    bad(&refused, "--reconcile");
+    assert_eq!(journal_operation(&f, &checksum), operation);
+    drop(hold);
+    good(&f.run(&args));
+    assert_single_receipted_spec(&f, &checksum, "Busy store retry", &operation);
+}
+
+// T2: a write whose result the parent never read, or that a replay made, is
+// found by its marker and never repeated. trace:BUG-2881 | ai:claude
+#[test]
+fn bug_2881_rerun_finds_an_unread_write_and_creates_no_second_spec() {
+    use std::os::unix::fs::PermissionsExt;
+    let script = |f: &Fixture, body: &str| {
+        let path = f._temp.path().join("writer");
+        fs::write(&path, format!("#!/bin/sh\nunset AIDA_BIN\n{body}\n")).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+        path
+    };
+    for (title, first, replay) in [
+        // The child wrote, then the parent was killed before reading it.
+        (
+            "Unread write",
+            "\"$REAL_AIDA\" \"$@\"; kill -KILL $PPID",
+            None,
+        ),
+        // Nothing written; the replay's child writes and is then killed, so
+        // only the search after the child can report the spec.
+        (
+            "Replayed write",
+            "kill -KILL $$",
+            Some("\"$REAL_AIDA\" \"$@\" && kill -KILL $$"),
+        ),
+    ] {
+        let (f, checksum) = busy_fixture(title);
+        let args = ["intent", "process", &checksum, "--action", "create"];
+        let run = |body: &str| {
+            let writer = script(&f, body);
+            let cmd = &mut f.cmd(&args);
+            cmd.env("AIDA_BIN", writer)
+                .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"));
+            cmd.output().unwrap()
+        };
+        assert!(!run(first).status.success());
+        let operation = journal_operation(&f, &checksum);
+        good(&replay.map_or_else(|| f.run(&args), run));
+        assert_single_receipted_spec(&f, &checksum, title, &operation);
+    }
+}
+
+fn busy_fixture(title: &str) -> (Fixture, String) {
+    let f = Fixture::new();
+    let remote = remote(&f._temp);
+    let work = Fixture::new();
+    good(&enroll_writer(&work, &remote, false));
+    f.git(&["branch", "-D", "aida-store"]);
+    let init = "init --no-skills --no-hooks --no-agent-config --no-roles";
+    good(&f.run(&init.split_whitespace().collect::<Vec<_>>()));
+    good(&enroll_with_inbox(&f, &remote, true, true));
+    let checksum = work.note(title);
+    good(&work.publish());
+    (f, checksum)
+}
+
+fn journal_operation(f: &Fixture, checksum: &str) -> String {
+    let path = f
+        .root
+        .join(format!(".git/aida-intake/operation-{checksum}.json"));
+    let journal: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    journal["operation"].as_str().unwrap().to_owned()
+}
+
+fn assert_single_receipted_spec(f: &Fixture, checksum: &str, title: &str, operation: &str) {
+    let path = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
+    let backend = aida_core::GitBackend::new(&path).unwrap();
+    let store = aida_core::DatabaseBackend::load(&backend).unwrap();
+    let specs: Vec<_> = store
+        .requirements
+        .iter()
+        .filter(|r| r.title == title)
+        .collect();
+    assert_eq!(specs.len(), 1, "exactly one spec for {title}");
+    assert!(specs[0].tags.contains(&format!("intake-op:{operation}")));
+    let receipt = fs::read(f.intake().join(format!("receipts/{checksum}.json"))).unwrap();
+    let receipt: Value = serde_json::from_slice(&receipt).unwrap();
+    assert_eq!(receipt["operation"], operation);
+    assert_eq!(receipt["destination"], specs[0].id.to_string());
+    let journal = format!(".git/aida-intake/operation-{checksum}.json");
+    assert!(!f.root.join(journal).exists());
 }
 
 #[test]
@@ -1567,10 +1665,9 @@ fn published_receipt_reconciles_a_crash_before_the_local_writer() {
     let name = format!("operation-{checksum}.json");
     private.write(&name, &serde_json::to_vec(&json!({"version":1,"checksum":checksum,"action":"create","target":null,"operation":uuid::Uuid::new_v4().to_string(),"store":store_path.canonicalize().unwrap()})).unwrap()).unwrap();
     good(&other.run(&["intent", "process", &checksum, "--action", "dismiss"]));
-    bad(
-        &f.run(&["intent", "process", &checksum, "--action", "dismiss"]),
-        "journal retained",
-    );
+    let retained = f.run(&["intent", "process", &checksum, "--action", "dismiss"]);
+    bad(&retained, "journal retained");
+    bad(&retained, "--reconcile");
     good(&f.run(&[
         "intent",
         "process",

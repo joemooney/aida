@@ -1302,6 +1302,14 @@ fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
     Ok((path, store))
 }
 
+// Every refusal that keeps the journal names the command that finishes it.
+// trace:BUG-2881 | ai:claude
+macro_rules! reconcile_hint {
+    () => {
+        " Run `aida intent process <checksum> --action <same action> --reconcile` once no earlier `aida intent process` or `aida add` for this message is still running; it never writes twice."
+    };
+}
+
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 fn evidence(journal: &Journal) -> Result<Option<String>> {
     let path = canonical_store_path()?;
@@ -1325,8 +1333,10 @@ fn evidence(journal: &Journal) -> Result<Option<String>> {
     // Only a complete scan under the store lock can establish absence.
     let matches = match scan() {
         Ok(matches) if !matches.is_empty() => matches,
-        _ => aida_core::db::with_store_write_lock_bounded(&path, scan)
-            .context("Cannot verify the prior write; journal retained for manual reconciliation")?,
+        _ => aida_core::db::with_store_write_lock_bounded(&path, scan).context(concat!(
+            "Cannot verify the prior write; journal retained for manual reconciliation.",
+            reconcile_hint!()
+        ))?,
     };
     match matches.as_slice() {
         [] => Ok(None),
@@ -1440,7 +1450,10 @@ fn process(
             legacy_reconcile_notice(&journal, reconcile);
             match evidence(&journal)? {
                 None if reconcile => {}
-                None => bail!("Receipt exists but local operation evidence is missing; journal retained for manual reconciliation; rerun with --reconcile after confirming the old writer stopped"),
+                None => bail!(concat!(
+                    "Receipt exists but local operation evidence is missing; journal retained for manual reconciliation.",
+                    reconcile_hint!()
+                )),
                 Some(destination) => {
                     if receipt.operation != journal.operation
                         || receipt.action != journal.action
@@ -1565,9 +1578,15 @@ fn process(
         }
         if destination.is_none() {
             anyhow::ensure!(!unmarked, "{REQUIRES_INBOX}");
-            if existing.is_some() {
-                bail!("Ambiguous prior spec write: durable journal retained; inspect intake-op evidence and reconcile manually. Refusing automatic replay");
-            }
+            // A complete scan under the store lock found no write, and this
+            // process holds the message lock an earlier live writer would
+            // still hold, so replay under the SAME operation: its marker is
+            // unchanged and the search after the child finds any write.
+            // trace:BUG-2881 | ai:claude
+            anyhow::ensure!(
+                intake.message_lock.is_some(),
+                "Message lock not held; refusing to write"
+            );
             let marker = format!("intake-op:{}", journal.operation);
             let tags = finding_tags
                 .as_ref()
@@ -1623,8 +1642,10 @@ fn process(
                 Instant::now() + Duration::from_secs(30),
             );
             use std::os::unix::process::ExitStatusExt;
-            const UNCERTAIN: &str =
-                "Spec writer may have written; journal retained for manual reconciliation";
+            const UNCERTAIN: &str = concat!(
+                "Spec writer may have written; journal retained for manual reconciliation.",
+                reconcile_hint!()
+            );
             if matches!(&result, Err(err) if err.is::<transport_process::SpawnFailed>()) {
                 intake.private.remove(&journal_name)?;
                 bail!(
