@@ -603,24 +603,19 @@ pub(crate) fn mark_lease_manual_enter(
     lease_id: &str,
 ) -> Result<()> {
     let path = lease_path(project_root, lease_id);
-    // The entry must not hang on a busy lock; a late one ends the fold list in
-    // the same write. trace:TASK-3870 | ai:claude
-    let may_end = queue_cmd::fold::may_end(project_root, lease_id, None);
+    // The entry must not hang on a busy lock, nor write back a lease read before
+    // a stamp. trace:TASK-3870 | ai:claude
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    let ended = session::with_lease_write_lock_until(project_root, Some(deadline), || {
+    session::with_lease_write_lock_until(project_root, Some(deadline), || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc: toml_edit::DocumentMut = body
             .parse()
             .with_context(|| format!("parsing lease {}", path.display()))?;
-        let ended = queue_cmd::fold::end_if_late(may_end, &mut doc);
         doc["manual_enter_at"] = toml_edit::value(chrono::Utc::now().to_rfc3339());
         write_atomic(&path, doc.to_string())
-            .with_context(|| format!("writing lease {}", path.display()))?;
-        Ok(ended)
-    })?;
-    queue_cmd::fold::say_ended(project_root, ended);
-    Ok(())
+            .with_context(|| format!("writing lease {}", path.display()))
+    })
 }
 
 /// Re-derive the worktree's current branch and, when it has drifted from
