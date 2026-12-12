@@ -303,7 +303,7 @@ pub fn check_worktree_removal(worktree: &Path) -> Result<(), WorktreeInUse> {
 
 /// Check cache removal without exempting the caller or its process chain.
 // trace:BUG-2684 | ai:codex
-/// An open-file list it could not read in full is "holder unknown".
+/// A process it skipped, or whose open files it read only in part, is "holder unknown".
 pub fn check_cache_removal(path: &Path) -> Result<(), WorktreeInUse> {
     check_cache_unheld_in(Path::new("/proc"), path, std::process::id())
 }
@@ -553,6 +553,10 @@ fn scan_holders(
 
     let mut holders = Vec::new();
     let mut incomplete = None;
+    let mut skip = |pid| {
+        let comm = comm_of(proc_root, pid);
+        skipped.push((pid, comm.unwrap_or_else(|| "comm unreadable".into())));
+    };
     for &pid in &pids {
         if exempt_caller && excluded.contains(&pid) {
             continue;
@@ -566,13 +570,13 @@ fn scan_holders(
         // Non-dumpable or more capable (sshd, ssh-agent): the caller judges it.
         // trace:TASK-3793 | ai:claude
         if !exempt_caller && uninspectable_own(proc_root, pid) {
-            let comm = comm_of(proc_root, pid);
-            skipped.push((pid, comm.unwrap_or_else(|| "comm unreadable".into())));
+            skip(pid);
             continue;
         }
         // Cache removal does not exempt the caller, and a process whose open
-        // files could not all be checked is a possible holder.
-        // trace:BUG-2684 | ai:claude
+        // files were checked only in part is a possible holder. One of ours
+        // whose open files cannot be listed at all is for the caller to judge.
+        // trace:BUG-2684 TASK-3793 | ai:claude
         match holds(proc_root, pid, &inside, !exempt_caller) {
             Ok(Some(hold)) => holders.push(WorktreeHolder {
                 pid,
@@ -580,7 +584,8 @@ fn scan_holders(
                 hold,
             }),
             Ok(None) => {}
-            Err(reason) => {
+            Err(Doubt::Unlisted) => skip(pid),
+            Err(Doubt::Unknown(reason)) => {
                 incomplete.get_or_insert(reason);
             }
         }
@@ -654,15 +659,30 @@ fn ancestry(ppid: &BTreeMap<u32, u32>, pid: u32) -> Vec<u32> {
     out
 }
 
+/// Why the strict scan cannot say whether a process holds the tree: holder
+/// unknown for a reason, or [`unlisted_own`] with cwd, root and exe outside it.
+// trace:TASK-3793 | ai:claude
+enum Doubt {
+    Unlisted,
+    Unknown(String),
+}
+
+impl From<String> for Doubt {
+    fn from(reason: String) -> Self {
+        Doubt::Unknown(reason)
+    }
+}
+
 /// The first way `pid` holds the worktree, checked from cheapest to costliest.
 /// `Err` (strict mode only) means some of this process's links could not be
-/// read, so it may hold the tree.
+/// read, so it may hold the tree. The fd step comes after cwd, root and exe:
+/// [`Doubt::Unlisted`] relies on it.
 fn holds(
     proc_root: &Path,
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
     strict: bool,
-) -> Result<Option<HoldKind>, String> {
+) -> Result<Option<HoldKind>, Doubt> {
     let dir = proc_root.join(pid.to_string());
     let link = |name: &str| -> Result<Option<PathBuf>, String> {
         match std::fs::read_link(dir.join(name)) {
@@ -697,22 +717,41 @@ fn holds(
     Ok(mapped_hold(&dir, inside))
 }
 
-/// Reading the cwd of `pid` is refused, it has not exited, and its readable
-/// status shows all four uids (real, effective, saved, filesystem) equal to ours.
+/// Reading the cwd of `pid` is refused, and it is [`own_and_alive`].
 // trace:TASK-3793 | ai:claude
 #[cfg(unix)]
 fn uninspectable_own(proc_root: &Path, pid: u32) -> bool {
     let dir = proc_root.join(pid.to_string());
-    let status = || std::fs::read_to_string(dir.join("status"));
+    std::fs::read_link(dir.join("cwd")).is_err_and(|e| refused(&e)) && own_and_alive(&dir)
+}
+
+/// Opening the `fd` directory failed with `e`, a refusal, while cwd, root and
+/// exe can be read, and the process is [`own_and_alive`].
+// trace:TASK-3793 | ai:claude
+#[cfg(unix)]
+fn unlisted_own(dir: &Path, e: &std::io::Error) -> bool {
+    let read = |link| std::fs::read_link(dir.join(link)).is_ok();
+    refused(e) && ["cwd", "root", "exe"].into_iter().all(read) && own_and_alive(dir)
+}
+
+/// The process has not exited, and its readable status shows all four uids
+/// (real, effective, saved, filesystem) equal to ours.
+// trace:TASK-3793 | ai:claude
+#[cfg(unix)]
+fn own_and_alive(dir: &Path) -> bool {
     // SAFETY: geteuid has no preconditions.
     let uid = unsafe { libc::geteuid() };
-    std::fs::read_link(dir.join("cwd")).is_err_and(|e| refused(&e))
-        && status().is_ok_and(|status| all_uids_are(&status, uid))
-        && !exited(&dir)
+    std::fs::read_to_string(dir.join("status")).is_ok_and(|status| all_uids_are(&status, uid))
+        && !exited(dir)
 }
 
 #[cfg(not(unix))]
 fn uninspectable_own(_: &Path, _: u32) -> bool {
+    false
+}
+
+#[cfg(not(unix))]
+fn unlisted_own(_: &Path, _: &std::io::Error) -> bool {
     false
 }
 
@@ -779,22 +818,23 @@ fn unreadable(_dir: &Path, pid: u32, what: &str, e: &std::io::Error) -> Result<(
 /// The fd pass for automatic cache removal: a list cut short at
 /// [`MAX_FDS_PER_PROCESS`], an unreadable entry or link, or an unreadable fd
 /// directory of one of this user's processes is "holder unknown", never
-/// "unheld".
-// trace:BUG-2684 | ai:claude
+/// "unheld"; a refused directory is [`Doubt::Unlisted`] if [`unlisted_own`].
+// trace:BUG-2684 TASK-3793 | ai:claude
 fn strict_fd_hold(
     dir: &Path,
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
-) -> Result<Option<HoldKind>, String> {
+) -> Result<Option<HoldKind>, Doubt> {
     let fds = match std::fs::read_dir(dir.join("fd")) {
         Ok(fds) => fds,
-        Err(e) => return unreadable(dir, pid, "the open files", &e).map(|()| None),
+        Err(e) if unlisted_own(dir, &e) => return Err(Doubt::Unlisted),
+        Err(e) => return Ok(unreadable(dir, pid, "the open files", &e).map(|()| None)?),
     };
     for (seen, fd) in fds.enumerate() {
         if seen == MAX_FDS_PER_PROCESS {
-            return Err(format!(
+            return Err(Doubt::Unknown(format!(
                 "pid {pid} has more than {MAX_FDS_PER_PROCESS} open files, so not all were checked"
-            ));
+            )));
         }
         let fd = fd.map_err(|e| format!("could not read the open files of pid {pid} ({e})"))?;
         match std::fs::read_link(fd.path()) {
@@ -946,6 +986,72 @@ mod tests {
         let root = std::fs::read_dir(&hidden).is_ok(); // root reads mode 000
         mode(0o755);
         assert!(root || verdict.unwrap_err().summary().contains("pid 300"));
+    }
+
+    // trace:TASK-3793 | ai:claude
+    #[test]
+    fn task_3793_process_whose_open_files_cannot_be_listed_is_skipped_only_if_ours_and_outside() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_t, fake, wt, outside) = fixture();
+        fake.add(200, 1, "aida worktree gc", &outside);
+        let dir = fake.add(300, 1, "helper", &outside);
+        let set = |link: &str, to: &Path| {
+            let _ = std::fs::remove_file(dir.join(link));
+            symlink(to, dir.join(link)).unwrap();
+        };
+        let fd = dir.join("fd");
+        let mode = |m| std::fs::set_permissions(&fd, PermissionsExt::from_mode(m)).unwrap();
+        let uid = unsafe { libc::geteuid() };
+        let status = |saved: u32| {
+            let text = format!("Uid:\t{uid}\t{uid}\t{saved}\t{uid}\n");
+            std::fs::write(dir.join("status"), text).unwrap();
+        };
+        std::fs::write(dir.join("comm"), "helper\n").unwrap();
+        set("fd/3", &outside.join("log"));
+        set("root", Path::new("/"));
+        set("exe", &outside);
+        status(uid);
+        mode(0);
+        if std::fs::read_dir(&fd).is_ok() {
+            return println!("SKIPPED refused fd listing: mode 000 is readable here (root)");
+        }
+        let scan = || check_cache_removal_in(&fake.root, &wt, 200);
+        let skipped = vec![(300, "helper".to_string())];
+        assert_eq!(scan().unwrap(), skipped);
+        let unheld = check_cache_unheld_in(&fake.root, &wt, 200).expect_err("WRAPPER: freed");
+        assert_eq!(unheld.unverified, Some(uninspectable_reason(&skipped)));
+        check_removal_in(&fake.root, &wt, 200).expect("the worktree scan changed");
+        for (link, back, hold) in [
+            ("cwd", &*outside, HoldKind::Cwd),
+            ("root", Path::new("/"), HoldKind::Root),
+            ("exe", &*outside, HoldKind::Executable),
+        ] {
+            set(link, &wt.join("target"));
+            for verdict in [scan().map(|_| ()), check_removal_in(&fake.root, &wt, 200)] {
+                let holders = verdict.expect_err(link).holders;
+                assert_eq!((holders[0].pid, &holders[0].hold), (300, &hold), "{link}");
+            }
+            set(link, back);
+        }
+        let unknown = |row: &str, what: &str| {
+            let why = scan().expect_err(row).unverified.expect(row);
+            assert!(why.contains(&format!("{what} of pid 300")), "{row}: {why}");
+        };
+        status(uid + 1);
+        unknown("foreign uid", "the open files");
+        std::fs::remove_file(dir.join("status")).unwrap();
+        unknown("status unreadable", "the open files");
+        status(uid);
+        std::fs::remove_file(dir.join("exe")).unwrap();
+        unknown("exe not read", "the open files");
+        set("exe", &outside);
+        mode(0o400); // the directory lists, its links are refused
+        unknown("one link refused", "an open file");
+        mode(0o700);
+        assert_eq!(scan().unwrap(), [], "a readable list is verified");
+        std::fs::remove_dir_all(&fd).unwrap();
+        std::fs::write(&fd, "not a directory").unwrap();
+        unknown("fd is no directory", "the open files");
     }
 
     fn pids(h: &[WorktreeHolder]) -> Vec<u32> {
