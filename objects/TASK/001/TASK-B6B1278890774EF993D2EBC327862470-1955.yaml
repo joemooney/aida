@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared person-address normaliser is used by every mailbox reader and classifier: mailbox_logical.rs (address length bounds consistent with lane_result.rs and mailbox_resolver.rs), status_awaiting.rs (awaiting and whoami counts include the person:<user> key), mailbox_cmd.rs (stranded or unknown recipient classification), shift.rs (unread-mail escalation), and mailbox archive --read-only --older-than (inbox_identities includes the authorised person key).
   - AC2: a regression sends a person-addressed alert to an unseated operator and checks every surface above sees it consistently.
   - Deferred from the #4954 rounds, included here: lane-result receipt robustness (non-UTF-8 brief paths, aborting the doctor scan on a malformed/oversized receipt, the cutoff applied after enumeration, labelling legacy no-work receipts) and the unbounded terminal-quote log scan (16 MiB per event, full-log capture).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T07:29:25.620183829Z
+modified_at: 2026-12-12T07:44:58.874400916Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -574,6 +574,13 @@ history:
   author: joe
   timestamp: 2026-12-12T05:43:33.222532032Z
   changes: []
+- id: 01a26936-57fa-77a0-8992-292215e8db7e
+  author: aida-session-start
+  timestamp: 2026-12-12T07:44:58.874396842Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
