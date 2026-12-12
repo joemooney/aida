@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T03:41:12.450773486Z
+modified_at: 2026-12-12T03:50:33.529891783Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -276,6 +276,13 @@ comments:
   created_at: 2026-12-12T03:41:13.739522084Z
   modified_at: 2026-12-12T03:41:13.739522084Z
   session_id: 01a268550ba3
+- id: 01a2685f-b8a7-7f01-b2d3-cd30bb071163
+  author: joe
+  content: 'ADVISOR RULING (FINAL fix round, PR #5827 @b0ea7a94f4c): BLOCKING: a base cycle between two changes that claim the same spec must not drop both. Per the signed sketch ''a cycle counts'': when following a change''s stacked-parent chain revisits a change, treat the change as NOT stacked (it counts). Add test: A based on B''s branch and B on A''s, both claiming the spec, so a third change is refused exactly as on main, plus a must-fail (remove the cycle check and the test goes red). gate/ledger/mod.rs + gate/ledger/tests.rs only, at most 30 code lines. Gate: cargo test -p aida-cli-lib bug_2852 + make check-ci-fast. This is the last round: after it, the PR lands (Joe''s yes) or is shrunk.'
+  created_at: 2026-12-12T03:50:33.383530150Z
+  modified_at: 2026-12-12T03:50:33.383530150Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
