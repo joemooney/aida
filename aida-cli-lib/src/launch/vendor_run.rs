@@ -22,6 +22,8 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+#[path = "vendor_check.rs"]
+mod vendor_check;
 #[path = "vendor_run_args.rs"]
 mod vendor_run_args;
 use vendor_run_args::{VendorArgs, VendorCommand};
@@ -117,8 +119,7 @@ fn execute_within(
     cancel: Option<&AtomicBool>,
     sign_in_max: Duration,
 ) -> Result<Answer, Cancelled> {
-    let (mut guard, mut vendor) = (RunGuard::default(), None);
-    (guard.all_forms, guard.die_with_parent, guard.cancel) = (true, true, cancel);
+    let (mut guard, mut vendor) = (guarded(cancel, Vec::new()), None);
     let result = request.and_then(|r| run(&r, environment, &mut guard, &mut vendor, sign_in_max));
     let mut secrets = RunnerCall::env_secrets(&environment.vars);
     secrets.append(&mut guard.secrets);
@@ -200,18 +201,9 @@ fn run(
         "model and effort must not be empty"
     );
     let tuning = review_tuning::resolve(Some(agent), &[("effort", effort)], &[("model", model)])?;
-    guard.forbidden = start_repository(&environment.start_dir)?;
-    // Without a checkout an empty folder stands in for it and forbids nothing.
-    let empty = tempfile::tempdir()?;
-    let checkout = match &request.checkout {
-        Some(dir) => {
-            ensure!(dir.is_absolute(), "checkout must be an absolute path");
-            let dir = dir.canonicalize().context("checkout cannot be read")?;
-            ensure!(dir.is_dir(), "checkout must be a folder");
-            dir
-        }
-        None => empty.path().to_owned(),
-    };
+    let (forbidden, checkout, _empty) =
+        places(&environment.start_dir, request.checkout.as_deref())?;
+    guard.forbidden = forbidden;
     let cutoff = environment.started + Duration::from_millis(deadline);
     let left = || cutoff.saturating_duration_since(Instant::now());
     let call = RunnerCall {
@@ -236,13 +228,7 @@ fn run(
     checked?;
     // A signed-out codex would retry until the deadline. The probe reports into
     // a guard of its own: only where its answer is the last one does it count.
-    let mut probe = RunGuard {
-        cancel: guard.cancel,
-        die_with_parent: guard.die_with_parent,
-        forbidden: guard.forbidden.clone(),
-        all_forms: guard.all_forms,
-        ..RunGuard::default()
-    };
+    let mut probe = guarded(guard.cancel, guard.forbidden.clone());
     let limit = sign_in_max.min(left());
     let state = call.sign_in_state(limit, Some(cutoff), &mut probe);
     guard.secrets.append(&mut probe.secrets);
@@ -262,6 +248,40 @@ fn run(
         }
     }
     call.run_guarded(&request.prompt, Some(cutoff), guard)
+}
+
+/// What a run of this command adds to a vendor call: the cancel, an end with
+/// the starting thread, all forms of a secret, and `forbidden`.
+fn guarded(cancel: Option<&AtomicBool>, forbidden: Vec<PathBuf>) -> RunGuard<'_> {
+    let (all_forms, die_with_parent) = (true, true);
+    RunGuard {
+        cancel,
+        die_with_parent,
+        forbidden,
+        all_forms,
+        ..RunGuard::default()
+    }
+}
+
+/// The folders that may not hold the program, bwrap or the sign-in: the
+/// repository around `start`, and `checkout`, which only adds one. Without a
+/// checkout an empty folder stands in for it and forbids nothing.
+fn places(
+    start: &Path,
+    checkout: Option<&Path>,
+) -> Result<(Vec<PathBuf>, PathBuf, tempfile::TempDir)> {
+    let forbidden = start_repository(start)?;
+    let empty = tempfile::tempdir()?;
+    let checkout = match checkout {
+        Some(dir) => {
+            ensure!(dir.is_absolute(), "checkout must be an absolute path");
+            let dir = dir.canonicalize().context("checkout cannot be read")?;
+            ensure!(dir.is_dir(), "checkout must be a folder");
+            dir
+        }
+        None => empty.path().to_owned(),
+    };
+    Ok((forbidden, checkout, empty))
 }
 
 /// `asked`, or `max` when absent. Too large is refused, never cut, so that the
@@ -353,19 +373,42 @@ fn watch_caller(mut seen: [usize; 3]) -> Arc<AtomicBool> {
 
 fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
     let started = Instant::now();
-    let VendorCommand::Run = <VendorArgs as clap::FromArgMatches>::from_arg_matches(matches)?.inner;
+    let command = <VendorArgs as clap::FromArgMatches>::from_arg_matches(matches)?.inner;
+    if let VendorCommand::List = command {
+        return print(&vendor_check::list(), 0);
+    }
     let environment = RunEnvironment {
         vars: aida_core::exec_context::Environment::capture().to_pairs(),
         start_dir: std::env::current_dir().unwrap_or_default(),
         started,
     };
-    // Until the request is here no vendor runs, and a signal ends this process
-    // as usual: a handler would swallow it and the read would go on.
-    let request = read_request(std::io::stdin().lock());
+    match command {
+        VendorCommand::Check { vendor, checkout } => answer_caller(
+            |cancel| vendor_check::check(&vendor, checkout.as_deref(), &environment, cancel),
+            |answer| answer.outcome.exit_code(),
+        ),
+        _ => {
+            // Until the request is here no vendor runs, and a signal ends this
+            // process as usual: a handler would swallow it and the read would go on.
+            let request = read_request(std::io::stdin().lock());
+            answer_caller(
+                |cancel| execute(request, &environment, cancel),
+                |answer| answer.outcome.exit_code(),
+            )
+        }
+    }
+}
+
+/// `work` under the signal handlers and the watch of stdout; then its answer,
+/// or none once the caller cancelled.
+fn answer_caller<T: Serialize>(
+    work: impl FnOnce(Option<&AtomicBool>) -> Result<T, Cancelled>,
+    code: impl FnOnce(&T) -> i32,
+) -> Result<()> {
     let handlers = Forwarding::install().context("the signal handlers cannot be installed")?;
     let mut seen = handlers.seen;
     let cancel = watch_caller(seen);
-    let answer = execute(request, &environment, Some(&cancel));
+    let answer = work(Some(&cancel));
     // Before the answer is written: a write into a full pipe is restarted after
     // a handled signal, and would wait for its reader for ever.
     drop(handlers);
@@ -378,10 +421,14 @@ fn run_vendor(matches: &clap::ArgMatches, _ctx: &DispatchCtx) -> Result<()> {
     let Some(answer) = answer.ok().filter(|_| !cancel.load(SeqCst)) else {
         std::process::exit(READER_GONE)
     };
+    print(&answer, code(&answer))
+}
+
+fn print(answer: &impl Serialize, code: i32) -> Result<()> {
     let mut out = std::io::stdout().lock();
-    writeln!(out, "{}", serde_json::to_string(&answer)?)?;
+    writeln!(out, "{}", serde_json::to_string(answer)?)?;
     out.flush()?;
-    std::process::exit(answer.outcome.exit_code())
+    std::process::exit(code)
 }
 
 pub(crate) static VENDOR: CommandReg = CommandReg {

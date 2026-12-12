@@ -89,6 +89,9 @@ pub(crate) struct AuthRequired {
     /// The run was bubblewrap-confined, so its auth file was read-only.
     // trace:BUG-2783 | ai:claude
     pub confined: bool,
+    /// The exported key not passed on because a subscription login won
+    /// (names only). trace:TASK-3972 | ai:claude
+    pub key_hint: Option<String>,
 }
 
 /// Why a confined run's auth can fail where an unconfined one would not: the
@@ -109,7 +112,7 @@ impl std::fmt::Display for AuthRequired {
         if self.confined {
             write!(f, "; {}: {CONFINED_AUTH_HINT}", self.vendor)?;
         }
-        Ok(())
+        key_hint(f, &self.key_hint)
     }
 }
 
@@ -123,6 +126,17 @@ pub(crate) struct QuotaExceeded {
     pub vendor: &'static str,
     pub detail: String,
     pub pass: String,
+    /// As [`AuthRequired::key_hint`]. trace:TASK-3972 | ai:claude
+    pub key_hint: Option<String>,
+}
+
+/// `; <hint>` at the end of an auth or quota error, when a key was withheld.
+// trace:TASK-3972 | ai:claude
+fn key_hint(f: &mut std::fmt::Formatter<'_>, hint: &Option<String>) -> std::fmt::Result {
+    match hint {
+        Some(hint) => write!(f, "; {hint}"),
+        None => Ok(()),
+    }
 }
 
 impl std::fmt::Display for QuotaExceeded {
@@ -142,7 +156,7 @@ impl std::fmt::Display for QuotaExceeded {
                 f,
                 "{} hit its usage or rate limit ({}); retry after the limit resets",
                 self.vendor, self.detail
-            )
+            )?;
         } else {
             write!(
                 f,
@@ -150,8 +164,9 @@ impl std::fmt::Display for QuotaExceeded {
                 self.vendor,
                 self.detail,
                 others.join(" or ")
-            )
+            )?;
         }
+        key_hint(f, &self.key_hint)
     }
 }
 

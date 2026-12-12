@@ -2896,6 +2896,7 @@ impl RealPhaseDriver {
         );
         match change_lookup_from_pr_lookup_for_branch(open_for_branch, branch) {
             crate::forge::ChangeLookup::Found(c) => Phase1PrResolve::Found(OpenPrInfo {
+                base_branch: None,
                 number: c.id,
                 title: c.title.unwrap_or_default(),
                 url: c.url,

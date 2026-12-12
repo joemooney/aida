@@ -604,6 +604,7 @@ fn bug_2761_pickup_rollback_retires_only_an_unspawned_attempts_reservation() {
         preparation_success: None,
         validation: None,
         refusal_notice: None,
+        ended: None,
     };
     let reserved = |tree: &Path| {
         RepairGuard::lock(&fx.main)

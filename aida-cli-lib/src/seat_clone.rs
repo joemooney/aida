@@ -4419,6 +4419,7 @@ fn prepare_host_repair_routed(
             preparation_success: None,
             validation: None,
             refusal_notice: None,
+            ended: None,
         })?;
         drop(journal);
         if let Some(attempt) = attempt {
@@ -7098,6 +7099,11 @@ mod seat_clone_mailbox_tests;
 #[cfg(test)]
 #[path = "tests/bug_home_038_seat_publish_tests.rs"]
 pub(crate) mod seat_publish_tests;
+
+// trace:BUG-2761 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2761_ended_repair_tests.rs"]
+mod bug_2761_ended_repair_tests;
 
 // trace:BUG-2705 | ai:claude
 #[cfg(test)]

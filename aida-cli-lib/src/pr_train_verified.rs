@@ -793,7 +793,9 @@ pub(super) fn preflight(live: &LiveTrainForge<'_>, train: &Built, branch: &str) 
             &car.member.subject,
             &car.member.body,
         )?;
-        let ids = aliases(&live.project_root, &ids)?;
+        let (title, subject, body) = (&source.title, &car.member.subject, &car.member.body);
+        let origin = |id: &str| member_spec_id_origin(&source.head_ref, title, subject, body, id);
+        let ids = aliases(&live.project_root, &ids, origin)?;
         let bodies = read_bodies(&live.project_root, car.member.pr, &ids, &car.member.head)?;
         // Budget both possible summaries using the full key set and include
         // the source envelope (not just metadata nested inside it).
@@ -912,7 +914,7 @@ fn wait_exact_tip_ci(
 pub(crate) fn verify_structure(
     repo: &Path,
     train: &Built,
-    ledger: Option<&crate::gate::train_generated::TrainEntry>,
+    ledger: crate::gate::train_generated::Tolerance,
 ) -> Result<Vec<Value>> {
     anyhow::ensure!(!train.cars.is_empty(), "empty train proof");
     let mut parent = train.base.clone();
@@ -939,14 +941,21 @@ pub(crate) fn verify_structure(
                 .map_err(|e| anyhow::anyhow!(e.reason()))?;
         // A row-merged car (E2) is proved by its patch-id without the ledger
         // and by rebuilding its row merge. trace:TASK-3966 | ai:claude
+        // A derived-exclusion car (E1) is rebuilt from the same excluded
+        // list, which must be exactly the one its member earns. trace:TASK-3973 | ai:claude
         let exclude: Vec<&str> = car.row_merged.iter().map(String::as_str).collect();
+        let row_merge = exclude == [crate::gate::train_generated::LEDGER];
         if !exclude.is_empty() {
             let paths =
                 super::regen::touched(repo, &fork, &car.member.head).map_err(anyhow::Error::msg)?;
             anyhow::ensure!(
-                exclude == [crate::gate::train_generated::LEDGER]
-                    && ledger
-                        .is_some_and(|e| crate::gate::train_generated::ledger_member(e, &paths)),
+                match row_merge {
+                    true => ledger.ledger.is_some_and(|e| {
+                        crate::gate::train_generated::ledger_member(e, &paths)
+                    }),
+                    false =>
+                        exclude == crate::gate::train_generated::derived_excluded(ledger, &paths),
+                },
                 "train car row merge is not allowed"
             );
         }
@@ -973,8 +982,11 @@ pub(crate) fn verify_structure(
                     &car.member.head,
                 ],
             )?
-        } else {
+        } else if row_merge {
             super::regen::ledger_car_tree(repo, &fork, &parent, &car.member.head)?
+        } else {
+            super::regen::derived_car_tree(repo, &fork, &parent, &car.member.head, &exclude)
+                .map_err(|e| e.unwrap_or_else(|| anyhow::anyhow!("train car exclusion changed")))?
         };
         anyhow::ensure!(
             tree.trim() == git(repo, &["rev-parse", &format!("{}^{{tree}}", car.commit)])?,
@@ -1031,7 +1043,9 @@ pub(crate) fn merge_step_spec_ids(
         ids.is_empty() || !covered.is_empty(),
         "train source specs are uncovered by the branch/lease coverage filter"
     );
-    aliases(root, &covered)
+    aliases(root, &covered, |id| {
+        member_spec_id_origin(head_ref, title, subject, body, id)
+    })
 }
 
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {
@@ -1085,6 +1099,8 @@ fn resolved_member_spec_ids(
 ) -> Result<Vec<String>> {
     let ids = member_spec_ids(head_ref, title, subject, body);
     let explicit = member_spec_ids("", title, subject, body);
+    let mut strict = member_spec_ids("", "", subject, body);
+    strict.extend(member_line_spec_ids(title));
     let store = spec_store(root)?;
     let mut explicit_resolves = false;
     for id in &explicit {
@@ -1092,6 +1108,12 @@ fn resolved_member_spec_ids(
     }
     let mut out = Vec::new();
     for id in ids {
+        // An unknown ID only in the title's prose (no trailing or Refs group)
+        // is a word such as `non-UTF-8`, not a claim. trace:BUG-2798 | ai:claude
+        let named = |list: &[String]| list.iter().any(|s| aida_core::id_identity::same_id(s, &id));
+        if named(&explicit) && !named(&strict) && source_spec(&store, &id)?.is_none() {
+            continue;
+        }
         if !explicit.contains(&id) && source_spec(&store, &id)?.is_none() {
             // Queue-work appends a numeric rework suffix. Preserve the owning
             // spec's policy gates when that exact stripped hint resolves.
@@ -1118,14 +1140,16 @@ fn resolved_member_spec_ids(
     Ok(out)
 }
 
-fn aliases(root: &Path, ids: &[String]) -> Result<Vec<String>> {
+/// The alias set of `ids`; an unresolved ID refuses, naming its `origin`.
+// trace:BUG-2798 | ai:claude
+fn aliases(root: &Path, ids: &[String], origin: impl Fn(&str) -> String) -> Result<Vec<String>> {
     // trace:BUG-2441 | ai:codex
     anyhow::ensure!(!ids.is_empty(), "train source has no resolvable spec");
     let store = spec_store(root)?;
     let mut out = ids.to_vec();
     for id in ids {
         let req = source_spec(&store, id)?
-            .with_context(|| format!("unresolved train source spec {id}"))?;
+            .with_context(|| format!("unresolved train source spec {}", placed(id, origin(id))))?;
         out.extend(
             [
                 req.spec_id.clone(),

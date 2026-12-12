@@ -1222,6 +1222,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                         }
                         self.set_pr_number(pr as u32);
                         break Some(OpenPrInfo {
+                            base_branch: None,
                             number: pr,
                             title: String::new(),
                             url: String::new(),
@@ -1415,6 +1416,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // phase 2 can shepherd it toward merge (unless it is draft-only).
         // trace:BUG-1791 | ai:codex
         let adopted_pr = OpenPrInfo {
+            base_branch: None,
             number: pr.id,
             title: pr.title.clone().unwrap_or_default(),
             url: pr.url.clone(),
@@ -3807,6 +3809,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         };
         let pr = match lookup {
             crate::forge::ChangeLookup::Found(c) => Some(OpenPrInfo {
+                base_branch: None,
                 number: c.id,
                 title: c.title.unwrap_or_default(),
                 url: c.url,

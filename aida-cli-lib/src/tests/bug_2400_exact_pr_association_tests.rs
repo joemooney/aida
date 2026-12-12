@@ -942,6 +942,74 @@ fn bug_2451_github_pickup_sees_all_open_prs_instead_of_first_match() {
     assert!(error.contains("#42") && error.contains("#43"), "{error}");
 }
 
+// k. The GitHub list carries each PR's base into the change.
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_github_open_changes_carry_the_base_branch() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new();
+    let root = f.dir.path();
+    let rows = format!(
+        "{}{}",
+        row(42, "fix (BUG-2392)", "parent").replace("\tparent\n", "\tparent\tmain\n"),
+        row(43, "more (BUG-2392)", "child").replace("\tchild\n", "\tchild\tparent\n")
+    );
+    std::fs::write(root.join("search"), &rows).unwrap();
+    std::fs::write(root.join("all"), &rows).unwrap();
+    let forge = crate::forge::GitHubForge::new(root);
+    use crate::forge::Forge as _;
+    let changes = forge.open_changes_for_spec("BUG-2392").unwrap();
+    let bases: Vec<_> = changes.iter().map(|c| (c.id, c.base.as_str())).collect();
+    assert_eq!(bases, vec![(42, "main"), (43, "parent")]);
+    let calls = std::fs::read_to_string(root.join("args")).unwrap();
+    assert!(calls.contains("baseRefName"), "{calls}");
+}
+
+// j. The one-open-change guard cannot read the spec's IDs (a distributed
+// store that cannot be opened): every listed change counts, as before.
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_unreadable_spec_ids_count_every_change() {
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::create_dir_all(root.join(".aida-store")).unwrap();
+    std::fs::write(root.join(".aida-store/objects"), "not a dir").unwrap();
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[deployment]\nmode = 'distributed'\nstore_path = '.aida-store'\n",
+    )
+    .unwrap();
+    assert!(crate::pr_lookup::pr_spec_association_ids(&root, "BUG-2852").is_err());
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.opens_as = Some(99);
+    forge.all_for_spec = Some(vec![crate::forge::ChangeRef {
+        id: 5,
+        url: String::new(),
+        branch: "story-9".into(),
+        base: "main".into(),
+        title: Some("helper for BUG-2852 (STORY-9)".into()),
+    }]);
+    let req = crate::forge::OpenChange {
+        branch: "train/x".into(),
+        base: "main".into(),
+        title: "train".into(),
+        body: String::new(),
+        draft: false,
+    };
+    let error = crate::gate::ledger::open_change_bound(&forge, &root, req, &["BUG-2852".into()])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("#5 on `story-9` (matched by unknown)"),
+        "{error}"
+    );
+    assert!(forge.opened.lock().unwrap().is_empty());
+}
+
 // trace:BUG-2451 | ai:codex
 #[test]
 fn bug_2451_github_pickup_ignores_train_carrying_rider_commits() {

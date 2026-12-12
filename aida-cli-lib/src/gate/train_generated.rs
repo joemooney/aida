@@ -166,15 +166,77 @@ pub(crate) fn ledger_entry(protected: &ProtectedPaths) -> Option<&'static TrainE
         .find(|e| e.class == TrainClass::KeyedLedger)
 }
 
+/// What a train may leave to its regeneration, as [`runnable`] leaves it
+/// enabled: the keyed ledger's row merge (E2) and the derived outputs (E1).
+// trace:TASK-3973 | ai:claude
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Tolerance {
+    pub ledger: Option<&'static TrainEntry>,
+    /// Bit `i`: `TRAIN_GENERATED[i]` is an enabled `Derived` entry.
+    derived: u64,
+}
+
+impl Tolerance {
+    pub(crate) fn of(protected: &ProtectedPaths) -> Self {
+        let (entries, _) = runnable(protected);
+        let derived = TRAIN_GENERATED
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.class == TrainClass::Derived)
+            .filter(|(_, e)| entries.iter().any(|r| r.name == e.name))
+            .fold(0, |mask, (i, _)| mask | 1 << i);
+        Self {
+            ledger: ledger_entry(protected),
+            derived,
+        }
+    }
+
+    /// E1 off: every derived output is judged strictly.
+    pub(crate) fn strict(self) -> Self {
+        Self { derived: 0, ..self }
+    }
+}
+
+impl From<Option<&'static TrainEntry>> for Tolerance {
+    fn from(ledger: Option<&'static TrainEntry>) -> Self {
+        Self { ledger, derived: 0 }
+    }
+}
+
+fn generated(p: &String) -> bool {
+    TRAIN_GENERATED
+        .iter()
+        .any(|e| e.outputs.contains(&p.as_str()))
+}
+
+/// E1: the enabled derived outputs a member's own diff (`paths`) changes and
+/// may leave to the train's regeneration: the member does not change that
+/// entry's generator, and changes something outside the generated outputs.
+/// Empty: the strict check stands. The caller also requires each path to be
+/// a regular 100644 file at the fork, the tip and the head.
+// trace:TASK-3973 | ai:claude
+pub(crate) fn derived_excluded(tolerance: Tolerance, paths: &[String]) -> Vec<&'static str> {
+    if !paths.iter().any(|p| !generated(p)) {
+        return Vec::new();
+    }
+    TRAIN_GENERATED
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| tolerance.derived >> i & 1 == 1)
+        .filter(|(_, e)| {
+            !paths
+                .iter()
+                .any(|p| e.generators.iter().any(|g| input_matches(g, p)))
+        })
+        .flat_map(|(_, e)| e.outputs.iter().copied())
+        .filter(|o| paths.iter().any(|p| p == o))
+        .collect()
+}
+
 /// A member whose own diff (`paths`) may be row-merged (E2): it changes the
 /// ledger, not the ledger's generator, and something outside the generated
 /// outputs. Anything else keeps the strict check. trace:TASK-3966 | ai:claude
 pub(crate) fn ledger_member(entry: &TrainEntry, paths: &[String]) -> bool {
-    let generated = |p: &String| {
-        TRAIN_GENERATED
-            .iter()
-            .any(|e| e.outputs.contains(&p.as_str()))
-    };
     entry.outputs == [LEDGER]
         && paths.iter().any(|p| p == LEDGER)
         && !paths
