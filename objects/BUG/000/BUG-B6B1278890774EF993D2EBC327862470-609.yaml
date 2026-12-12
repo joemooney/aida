@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T05:02:30.240678735Z
+modified_at: 2026-12-12T05:03:30.892685882Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -320,6 +320,12 @@ comments:
   content: Implementer push a1c186e7d335 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-12T05:02:30.240678074Z
   modified_at: 2026-12-12T05:02:30.240678074Z
+  session_id: 01a26879b0e9
+- id: 01a268a2-844c-7ad3-b5c0-391269e95e93
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2852-stacked-child` at head `a1c186e7d3355e7f741fd3327f070a95b85e1aa1`.'
+  created_at: 2026-12-12T05:03:30.892678843Z
+  modified_at: 2026-12-12T05:03:30.892678843Z
   session_id: 01a26879b0e9
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
