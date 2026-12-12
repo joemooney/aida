@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T11:57:59.032916296Z
+modified_at: 2026-12-12T11:58:50.754034794Z
 req_type: Story
 tags:
 - area:orchestration
@@ -531,6 +531,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 05:20 MST on PR 5864 @a0153f43e44 (full CI red on its own change: story_1662_queue_work_wiring cap_refusal_exits_34_and_leaves_no_lease_worktree_or_queue_row and live_legacy_slot_refuses_before_setup see events.jsonl + mailbox/.source-id + mailbox/<uuid>.json). OPTION 1: the refusal notice is this spec''s intended effect, so ONE fix round changes those two tests'' no-mutation check to allow EXACTLY one refusal notice (one mailbox message, .source-id, one events line) and still assert that nothing else changed (no lease, worktree, queue row or other file). Test-only, cap ~0 code / 30 tests, Claude lane on the existing branch story-2690-refusal-notice-once; the targeted run must include aida-cli --test story_1662_queue_work_wiring. Ahead of STORY-3607 3c-1 (open-PR rework before new work). Option 2 (no notice for capacity refusals) is NOT ruled now: filed as a follow-up note here, decided after the dedupe has run a day.'
   created_at: 2026-12-12T11:57:38.345395033Z
   modified_at: 2026-12-12T11:57:38.345395033Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a1e-c453-7bb2-a059-849129ca31e3
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-2690-r1.md sha256 ee13308c3831 (2026-12-12 05:24 MST): test-only fix round for PR 5864, existing branch, one commit, completing, cap 0 code / 30 tests; binding (a)-(e) as written (a new narrow helper; assert_unchanged stays strict elsewhere; punt if the failure is more than the notice). Ahead of STORY-3607 3c-1 for the next main slot.'
+  created_at: 2026-12-12T11:58:50.754034794Z
+  modified_at: 2026-12-12T11:58:50.754034794Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
