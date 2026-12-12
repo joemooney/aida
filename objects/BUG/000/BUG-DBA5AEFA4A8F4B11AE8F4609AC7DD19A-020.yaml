@@ -227,6 +227,13 @@ comments:
   created_at: 2026-12-12T02:14:02.981613279Z
   modified_at: 2026-12-12T02:14:02.981613279Z
   session_id: 01a267d7428a
+- id: 01a26808-befa-7c81-aa46-8dc640181a20
+  author: joe
+  content: 'ADVISOR RULING (fix round 1 of 1, PR #5833 @edeba5eb301, integration): BLOCKING (authority bypass): the label to canonical-ID mapping must NOT replace the AUTHORSHIP subject. Keep the raw IDs as typed (and add the canonical form) in the authorship set, so an author lease/claim scoped by the label (session start --owns) still matches and the author self-approval refusal is no weaker than at 71723feaedb. Add a test: an author owning the label form is refused self-approval of the PR that names the full form, and the reverse. DEFERRED (not this round): untested label history/ledger exclusion cases; residual unmapped label paths (ship_gate_known_ids consumers, trace-derived IDs). Size: test overage past the 120 cap is accepted. One commit on the existing branch; LIGHT gate (cargo test -p aida-cli-lib bug_2888 + make check-ci-fast).'
+  created_at: 2026-12-12T02:15:33.370929146Z
+  modified_at: 2026-12-12T02:15:33.370929146Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
