@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T19:04:16.575214129Z
+modified_at: 2026-12-12T19:56:14.802594015Z
 req_type: Bug
 comments:
 - id: 01a26985-9a21-7630-a745-5eec3209dc14
@@ -42,6 +42,18 @@ comments:
   modified_at: 2026-12-12T18:59:47.842304429Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26bd3-d652-7fa1-b738-10d89c29300b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 96dabb4 (PR 5886, Refs slice s1).
+    Acceptance: AC1 [evidence: behavioral-test] bug_2947_t1 (a trace-only, Completed, shipped spec with a decide-mode history version and ledger entry is covered); T2 and T3 show that named, unshipped or open specs stay refused. AC3 [evidence: behavioral-test]: T1 is the test; on unchanged main it failed. Must-fails: reverting (A) turns T1 red; dropping the named condition turns T2 red; dropping the shipped condition turns T3 red (amendment F). AC2 [evidence: behavioral-test] PARTIAL: T4 shows the refusal says 'named by the PR' or 'reached through a trace comment in the changed code'. It does not split title/body/commit or give the trace file:line, because pr_service.rs and mandate_traces.rs are outside this brief.
+    Probes: the class strings match between always_human_class and the ledger ('decide-mode'). Fail-closed is kept: current None, history Err and named specs are unchanged. excluded_class does not treat decide mode as sensitive, so decide is not counted again under Excluded. Two old tests that asserted decide stays sticky for completed shipped traces were changed on purpose (TASK-965 case 4; TASK-967 test renamed).
+    Residual risk: a completed, shipped trace spec whose CURRENT mode is still decide also expires. The brief asks for this (same rule as operator-only), but the reviewer should confirm it. rustfmt reformatted the MandateRefusal enum because of the new field (about 40 lines that only change formatting).
+  created_at: 2026-12-12T19:56:14.802594015Z
+  modified_at: 2026-12-12T19:56:14.802594015Z
+  session_id: 01a26ba3a07f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26985-8f25-7050-b881-9a582b7fa1ad
   author: joe
