@@ -52,10 +52,15 @@ impl Host {
     }
 
     fn command(&self) -> Command {
+        self.aida(&["run"])
+    }
+
+    fn aida(&self, args: &[&str]) -> Command {
         let root = self.dir.path();
         let mut command = Command::new(env!("CARGO_BIN_EXE_aida"));
         command
-            .args(["vendor", "run"])
+            .arg("vendor")
+            .args(args)
             .env_clear()
             .env("PATH", format!("{}/bin:/usr/bin:/bin", root.display()))
             .env("HOME", root.join("home"))
@@ -446,8 +451,12 @@ impl Running {
     }
 
     fn ask(host: &Host, hup: libc::sighandler_t) -> Self {
+        Running::ask_for(host, hup, json!({}))
+    }
+
+    fn ask_for(host: &Host, hup: libc::sighandler_t, more: Value) -> Self {
         let mut running = Running::start(host.command(), hup);
-        let request = request(json!({})).to_string();
+        let request = request(more).to_string();
         let mut stdin = running.0.stdin.take().unwrap();
         stdin.write_all(request.as_bytes()).unwrap();
         running
@@ -604,6 +613,118 @@ fn story3966_a_file_as_stdout_gets_the_answer() {
     assert_eq!(answer["text"], "ok\n");
 }
 
+/// A codex that does `status` for `login status`, and for `exec` leaves the
+/// file `bin/codex.exec` and does `exec`. The sandbox is passed through.
+fn codex(status: &str, exec: &str) -> Host {
+    let host = Host::new();
+    host.script("bin/bwrap", BWRAP);
+    let body = format!(
+        "if [ \"$1 $2\" = 'login status' ]; then\n: >\"$0.asked\"\n{status}\nexit 0\nfi\n\
+         : >\"$0.exec\"; cat >/dev/null; {exec}"
+    );
+    host.script("bin/codex", &body);
+    host
+}
+
+/// Whether `login status` and `exec` were started.
+fn started(host: &Host) -> (bool, bool) {
+    let at = |name: &str| host.dir.path().join("bin").join(name).exists();
+    (at("codex.asked"), at("codex.exec"))
+}
+
+#[test]
+fn story3966_a_signed_out_codex_is_named_before_its_run() {
+    let host = codex("echo 'Not logged in' >&2; exit 1", "sleep 600");
+    let (answer, code) = host.ask(json!({"vendor": "codex", "stderr_max": 5}));
+    assert_eq!((&answer["outcome"], code), (&json!("signed_out"), 11));
+    assert_eq!(answer["detail"], "Not logged in");
+    assert_eq!(answer["sign_in"], "run `codex login`");
+    assert_eq!(answer["stream"], "stderr");
+    let program = host.dir.path().join("bin/codex").canonicalize().unwrap();
+    assert_eq!(answer["program"], json!(program));
+    assert!(answer["elapsed_ms"].as_u64().unwrap() < 15_000, "{answer}");
+    assert_eq!(started(&host), (true, false));
+}
+
+#[test]
+fn story3966_an_unclear_or_needless_sign_in_check_lets_codex_run() {
+    let old = codex(
+        "echo \"unrecognized subcommand 'login'\" >&2; exit 2",
+        "echo ok",
+    );
+    let mut command = old.command();
+    let mut child = command.stderr(Stdio::piped()).spawn().unwrap();
+    let request = request(json!({"vendor": "codex"})).to_string();
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(request.as_bytes()).unwrap();
+    drop(stdin);
+    let out = child.wait_with_output().unwrap();
+    let answer: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        (&answer["text"], out.status.code()),
+        (&json!("ok\n"), Some(0))
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+    assert_eq!(started(&old), (true, true));
+
+    let mut key = codex("echo 'Not logged in' >&2; exit 1", "echo ok");
+    key.vars.push(("OPENAI_API_KEY", "sk-test".into()));
+    let (answer, code) = key.ask(json!({"vendor": "codex"}));
+    assert_eq!((&answer["text"], code), (&json!("ok\n"), 0), "{answer}");
+    assert_eq!(started(&key), (false, true));
+}
+
+#[test]
+fn story3966_the_deadline_also_ends_the_sign_in_check() {
+    let host = codex("sleep 60", "echo ok");
+    let (answer, code) = host.ask(json!({"vendor": "codex", "deadline_ms": 3000}));
+    assert_eq!((&answer["outcome"], code), (&json!("timed_out"), 13));
+    assert_eq!(
+        (&answer["program"], started(&host)),
+        (&Value::Null, (true, false))
+    );
+}
+
+#[test]
+fn story3966_a_signal_during_the_sign_in_check_ends_codex_and_the_command() {
+    let host = codex(FAMILY, "echo ok");
+    let more = json!({"vendor": "codex"});
+    let mut command = Running::ask_for(&host, libc::SIG_DFL, more);
+    let (vendor, sent) = (family(&host), Instant::now());
+    command.signal(libc::SIGTERM);
+    assert_eq!(command.end().signal(), Some(libc::SIGTERM));
+    assert!(sent.elapsed() < Duration::from_secs(10), "not cancelled");
+    assert_eq!(command.said(), "");
+    all_ended(&vendor);
+    assert_eq!(started(&host), (true, false));
+}
+
+/// The value the check staged stays a secret after codex has renewed it.
+#[test]
+fn story3966_the_secrets_of_the_sign_in_check_are_redacted() {
+    let auth = |value: &str| format!(r#"{{"tokens":{{"access_token":"{value}"}}}}"#);
+    let renew = format!(
+        "echo '{}' >\"$HOME/.codex/auth.json\"",
+        auth("staged-new-2")
+    );
+    for (status, code, field, want) in [
+        (
+            "echo 'Not logged in: staged-old-1' >&2; exit 1",
+            11,
+            "detail",
+            "Not logged in: [REDACTED]",
+        ),
+        (renew.as_str(), 0, "text", "[REDACTED] [REDACTED]\n"),
+    ] {
+        let host = codex(status, "echo staged-old-1 staged-new-2");
+        let home = host.dir.path().join("home/.codex");
+        std::fs::create_dir(&home).unwrap();
+        std::fs::write(home.join("auth.json"), auth("staged-old-1")).unwrap();
+        let (answer, got) = host.ask(json!({"vendor": "codex"}));
+        assert_eq!((&answer[field], got), (&json!(want), code), "{answer}");
+    }
+}
+
 /// The answer is larger than the pipe and nobody reads it.
 #[test]
 fn story3966_a_signal_while_the_answer_is_written_ends_the_command() {
@@ -614,4 +735,172 @@ fn story3966_a_signal_while_the_answer_is_written_ends_the_command() {
     command.signal(libc::SIGTERM);
     assert_eq!(command.end().signal(), Some(libc::SIGTERM));
     drop(stdout);
+}
+
+/// `aida vendor check ARGS`, its answer without the time, and its exit code;
+/// `ready` is true exactly when the exit code is 0.
+fn check(host: &Host, args: &[&str]) -> (Value, i32) {
+    let out = host.aida(&[&["check"], args].concat()).output().unwrap();
+    let mut answer: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(answer["elapsed_ms"].as_u64().unwrap() < 30_000, "{answer}");
+    answer["elapsed_ms"] = json!(0);
+    let code = out.status.code().unwrap();
+    assert_eq!(answer["ready"], json!(code == 0), "{answer}");
+    (answer, code)
+}
+
+/// A whole check answer: the states of program, sandbox and sign-in, the
+/// program's path and the sign-in's detail; the other details are null.
+fn checked(ready: bool, vendor: Value, steps: [&str; 3], path: Value, said: Value) -> Value {
+    json!({"schema": 1, "ready": ready, "vendor": vendor,
+        "program": {"state": steps[0], "path": path, "detail": null},
+        "sandbox": {"state": steps[1], "detail": null},
+        "sign_in": {"state": steps[2], "detail": said, "how": null}, "elapsed_ms": 0})
+}
+
+#[test]
+fn story3966_list_names_every_vendor_and_the_limits_and_reads_nothing() {
+    let want: Value = serde_json::from_str(include_str!("story_3966_vendor_list.json")).unwrap();
+    let host = Host::new();
+    let empty = || {
+        host.aida(&["list"])
+            .env_clear()
+            .current_dir(host.dir.path())
+            .output()
+    };
+    for out in [host.aida(&["list"]).output(), empty()] {
+        let out = out.unwrap();
+        assert_eq!(out.status.code(), Some(0));
+        assert_eq!(serde_json::from_slice::<Value>(&out.stdout).unwrap(), want);
+    }
+}
+
+#[test]
+fn story3966_check_runs_the_checks_of_run_and_starts_no_run() {
+    let host = codex("echo 'Logged in using ChatGPT'", "echo ok");
+    let program = json!(host.dir.path().join("bin/codex").canonicalize().unwrap());
+    let want = checked(
+        true,
+        json!("codex"),
+        ["ok", "ok", "signed_in"],
+        program,
+        Value::Null,
+    );
+    assert_eq!(check(&host, &["codex"]), (want, 0));
+    assert_eq!(started(&host), (true, false));
+
+    let host = codex("echo 'Not logged in' >&2; exit 1", "sleep 600");
+    let (mut answer, code) = check(&host, &["codex"]);
+    assert_eq!(
+        (code, &answer["sign_in"]["how"]),
+        (11, &json!("run `codex login`"))
+    );
+    answer["sign_in"]["how"] = Value::Null;
+    let program = json!(host.dir.path().join("bin/codex").canonicalize().unwrap());
+    let said = json!("Not logged in");
+    let want = checked(
+        false,
+        json!("codex"),
+        ["ok", "ok", "signed_out"],
+        program,
+        said,
+    );
+    assert_eq!((answer, started(&host)), (want, (true, false)));
+
+    let mut key = codex("exit 1", "echo ok");
+    key.vars.push(("OPENAI_API_KEY", "sk-test".into()));
+    let (answer, code) = check(&key, &["codex"]);
+    let why = "the Codex CLI runs on an API key without a sign-in, so it is not asked";
+    let got = (&answer["sign_in"]["state"], &answer["sign_in"]["detail"]);
+    assert_eq!(
+        (got, code, started(&key)),
+        ((&json!("not_checked"), &json!(why)), 0, (false, false))
+    );
+
+    let host = Host::new();
+    let claude = host.script("bin/claude", ": >\"$0.ran\"");
+    let why = "Claude Code has no sign-in check; a sign-in failure shows when it runs";
+    let steps = ["ok", "not_needed", "not_checked"];
+    let want = checked(true, json!("claude"), steps, json!(claude), json!(why));
+    assert_eq!(check(&host, &["claude"]), (want, 0));
+    assert!(!host.dir.path().join("bin/claude.ran").exists());
+}
+
+/// The start repository is forbidden also when `--checkout` names another
+/// folder; a bad argument is refused in the same shape.
+#[test]
+fn story3966_check_refuses_what_run_refuses_and_starts_nothing() {
+    let mut host = Host::new();
+    let root = host.dir.path().canonicalize().unwrap();
+    git(&["init", "-q"], &[&root.join("repo")]);
+    host.script("repo/claude", ": >\"$0.ran\"");
+    host.vars = vec![("PATH", format!("{}/repo:/usr/bin:/bin", root.display()))];
+    host.start = root.join("repo");
+    let home = root.join("home");
+    let failed = ["failed", "not_checked", "not_checked"];
+    for (args, vendor, said) in [
+        (
+            ["claude", "--checkout", home.to_str().unwrap()],
+            json!("claude"),
+            "outside",
+        ),
+        (["nope", "--checkout", "/"], Value::Null, "nope"),
+        (["codex", "--checkout", "rel"], Value::Null, "absolute"),
+    ] {
+        let (mut answer, code) = check(&host, &args);
+        let detail = answer["program"]["detail"].take();
+        let named = detail.as_str().is_some_and(|d| d.contains(said));
+        assert!(named, "{answer} {detail}");
+        let want = checked(false, vendor, failed, Value::Null, Value::Null);
+        assert_eq!((answer, code), (want, 10));
+    }
+    assert!(!root.join("repo/claude.ran").exists());
+}
+
+#[test]
+fn story3966_a_signal_during_check_ends_the_sign_in_check_and_the_command() {
+    let host = codex(FAMILY, "echo ok");
+    let mut command = Running::start(host.aida(&["check", "codex"]), libc::SIG_DFL);
+    let (vendor, sent) = (family(&host), Instant::now());
+    command.signal(libc::SIGTERM);
+    assert_eq!(command.end().signal(), Some(libc::SIGTERM));
+    assert!(sent.elapsed() < Duration::from_secs(10), "not cancelled");
+    assert_eq!(command.said(), "");
+    all_ended(&vendor);
+}
+
+/// No value of the sign-in and no word of a custom command appears.
+#[test]
+fn story3966_check_shows_no_secret_and_no_custom_command() {
+    let host = codex("echo 'Not logged in: staged-old-1' >&2; exit 1", "echo ok");
+    std::fs::create_dir(host.dir.path().join("home/.codex")).unwrap();
+    let auth = r#"{"tokens":{"access_token":"staged-old-1"}}"#;
+    std::fs::write(host.dir.path().join("home/.codex/auth.json"), auth).unwrap();
+    let (answer, code) = check(&host, &["codex"]);
+    assert_eq!(
+        (&answer["sign_in"]["detail"], code),
+        (&json!("Not logged in: [REDACTED]"), 11)
+    );
+
+    let mut host = Host::new();
+    for (tool, code) in [
+        (host.script("bin/marker-word", "echo ok"), 0),
+        ("/no/marker-word".into(), 10),
+    ] {
+        host.vars = vec![(CUSTOM, tool)];
+        let (answer, got) = check(&host, &["claude"]);
+        assert!(!answer.to_string().contains("marker"), "{answer}");
+        let states = [
+            &answer["vendor"],
+            &answer["program"]["state"],
+            &answer["sandbox"]["state"],
+        ];
+        let want = if code == 0 {
+            ["custom", "ok", "not_needed"]
+        } else {
+            ["custom", "failed", "not_checked"]
+        };
+        assert_eq!((got, states.map(|s| s.as_str().unwrap())), (code, want));
+        assert_eq!(answer["program"]["path"], Value::Null);
+    }
 }

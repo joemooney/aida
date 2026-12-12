@@ -935,7 +935,7 @@ fn review_prepare(
         };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
-        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(false) {
+        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(true) {
             target_rev.and_then(|rev| {
                 crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
             })
@@ -5651,17 +5651,40 @@ fn review_batches(
                 }
                 checked => checked?,
             }
-            // Ask at most once for omitted files (leaving NotUnderstood to BUG-2929). trace:BUG-2931 | ai:antigravity
-            let seen: BTreeSet<_> = files.files.iter().map(|e| &e.path).collect();
+            // Ask at most once for omitted, skipped, or unrecognized-status reviewable files;
+            // keep NotUnderstood fail-closed unless the retry gives an unambiguous `reviewed`.
+            // trace:BUG-2931 BUG-2943 | ai:antigravity
+            let initial_ambiguous: BTreeSet<String> = files
+                .files
+                .iter()
+                .filter(|e| e.status == FileCoverageStatus::NotUnderstood)
+                .map(|e| e.path.clone())
+                .collect();
+            let seen: BTreeSet<String> = files
+                .files
+                .iter()
+                .filter(|e| {
+                    e.status == FileCoverageStatus::Reviewed && !initial_ambiguous.contains(&e.path)
+                })
+                .map(|e| e.path.clone())
+                .collect();
             let missed: Vec<_> = batch
                 .files
                 .iter()
-                .filter(|p| !seen.contains(p))
+                .filter(|p| !seen.contains(p.as_str()))
                 .cloned()
                 .collect();
             if !retried && !missed.is_empty() {
+                let any_listed = missed
+                    .iter()
+                    .any(|p| files.files.iter().any(|e| &e.path == p));
+                let retry_reason = if any_listed {
+                    "uncovered_files"
+                } else {
+                    "omitted_files"
+                };
                 eprintln!(
-                    "review batch {}: omitted {} file(s); retrying once",
+                    "review batch {}: {} uncovered file(s); retrying once ({retry_reason})",
                     i + 1,
                     missed.len()
                 );
@@ -5675,9 +5698,9 @@ fn review_batches(
                     .map(|p| format!("- `{p}`"))
                     .collect::<Vec<_>>()
                     .join("\n");
-                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these omitted file(s) and return one raw JSON object:\n{list}\n");
-                // trace:BUG-2931 | ai:claude
-                let second = ask_again("omitted_files", &p).and_then(|reply| {
+                let p = format!("{PROMPT_HEAD}{ctx}\n\nIMPORTANT: Review ONLY these uncovered reviewable file(s) and return one raw JSON object with exact status \"reviewed\" for each (do not use \"skipped\" or any other status string):\n{list}\n");
+                // trace:BUG-2931 BUG-2943 | ai:antigravity
+                let second = ask_again(retry_reason, &p).and_then(|reply| {
                     let (mut rows, mut files) = parse(&reply).map_err(anyhow::Error::msg)?;
                     if let Some(part) = &batch.chunk {
                         normalize_window(part, &mut rows, Some(&mut files));
@@ -5686,7 +5709,7 @@ fn review_batches(
                     Ok((rows, files))
                 });
                 match second {
-                    Ok((mut r_rows, mut r_files)) => {
+                    Ok((mut r_rows, r_files)) => {
                         let same = |x: &RawReviewFinding, r: &RawReviewFinding| {
                             (&x.path, x.start_line, &x.message, &x.existing_code)
                                 == (&r.path, r.start_line, &r.message, &r.existing_code)
@@ -5695,8 +5718,19 @@ fn review_batches(
                             missed.contains(&r.path) && !rows.iter().any(|x| same(x, r))
                         });
                         rows.extend(r_rows);
-                        r_files.files.retain(|e| missed.contains(&e.path));
-                        files.files.extend(r_files.files);
+                        let retried_paths: BTreeSet<String> = r_files
+                            .files
+                            .iter()
+                            .filter(|e| missed.contains(&e.path))
+                            .map(|e| e.path.clone())
+                            .collect();
+                        files.files.retain(|e| !retried_paths.contains(&e.path));
+                        files.files.extend(
+                            r_files
+                                .files
+                                .into_iter()
+                                .filter(|e| missed.contains(&e.path)),
+                        );
                     }
                     Err(e) => no_second_answer(e),
                 }
@@ -16422,7 +16456,11 @@ pub fn label() -> &'static str {
         let stray_row = r#"{"findings":[{"path":"z.rs","severity":"low","category":"bug","message":"z"}],"files":[]}"#;
         let unknown = ok.replace(r#""reviewed""#, r#""zorblax""#);
         let (both, b) = (&["a.rs", "b.rs"][..], &["b.rs"][..]);
-        let (bad, omit) = (&"malformed_json".into(), &"omitted_files".into());
+        let (bad, omit, uncov) = (
+            &serde_json::json!("malformed_json"),
+            &serde_json::json!("omitted_files"),
+            &serde_json::json!("uncovered_files"),
+        );
         // A None answer makes the second request itself fail; its one
         // transient retry is the third call.
         for (r1, r2, calls, reason, uncovered) in [
@@ -16435,7 +16473,7 @@ pub fn label() -> &'static str {
             (kept, Some(stray_row), "2", omit, b),
             (kept, Some(r#"{"findings":[],"files":[]}"#), "2", omit, b),
             (kept, None, "3", omit, b),
-            (&unknown, Some(ok), "1", &serde_json::Value::Null, b),
+            (&unknown, Some(&unknown), "2", uncov, b),
         ] {
             prep(r1, r2.unwrap_or_default());
             if r2.is_none() {
@@ -16490,6 +16528,44 @@ pub fn label() -> &'static str {
         let p = std::fs::read_to_string(&plog).unwrap();
         assert_eq!((n().as_str(), res.1.files.len()), ("2", 1));
         assert!(p.contains(&window), "{p}");
+        // trace:BUG-2943 | ai:antigravity
+        // AC1/AC2: Skipped and NotUnderstood recover once on unambiguous Reviewed retry.
+        let skipped = ok.replace(r#""reviewed""#, r#""skipped""#);
+        for r1 in [&skipped, &unknown] {
+            prep(r1, only_b);
+            handle_review_prepare(&args, &store).unwrap();
+            let v = out();
+            assert_eq!(
+                (n().as_str(), v["coverage_verification"]["passed"].as_bool()),
+                ("2", Some(true))
+            );
+            assert_eq!(&rsn(&v), uncov);
+        }
+        // AC4: mixed Reviewed + NotUnderstood in retry preserves fail-closed ambiguity.
+        let mixed = r#"{"findings":[],"files":[{"path":"b.rs","status":"reviewed"},{"path":"b.rs","status":"zorblax"}]}"#;
+        prep(&unknown, mixed);
+        assert!(handle_review_prepare(&args, &store).is_err());
+        let cov = &out()["coverage_verification"];
+        assert_eq!(
+            (
+                n().as_str(),
+                cov["passed"].as_bool(),
+                cov["ambiguous_files"][0].as_str()
+            ),
+            ("2", Some(false), Some("b.rs"))
+        );
+        // AC3: windowed chunk with Skipped or NotUnderstood strips stale row on Reviewed retry.
+        for st in ["skipped", "zorblax"] {
+            prep(
+                &format!(r#"{{"findings":[],"files":[{{"path":"b.rs","status":"{st}"}}]}}"#),
+                only_b,
+            );
+            let r = review_batches(&call, None, None, None, batches, prompt, &inventory).unwrap();
+            assert_eq!(
+                (n().as_str(), r.1.files.len(), &r.1.files[0].status),
+                ("2", 1, &FileCoverageStatus::Reviewed)
+            );
+        }
     }
 
     // trace:STORY-3861 | ai:antigravity
@@ -16659,5 +16735,78 @@ pub fn label() -> &'static str {
             serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
         assert_eq!(out2["run_provenance"]["profile"]["name"], "thorough");
         assert_eq!(out2["run_provenance"]["profile"]["default_effort"], "xhigh");
+    }
+
+    // trace:STORY-3936 | ai:antigravity
+    #[test]
+    fn story3936_repo_path_check_wiring_honors_trusted_base_and_default_on() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let td = tempfile::tempdir().unwrap();
+        let (root, run, plog) = (
+            td.path().join("r"),
+            td.path().join("run"),
+            td.path().join("p"),
+        );
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(
+            &run,
+            format!(
+                "#!/bin/sh\ncat >\"{p}\"\necho '{{\"findings\":[],\"files\":[{{\"path\":\"scripts/run.sh\",\"status\":\"reviewed\"}}]}}'\n",
+                p = plog.display()
+            ),
+        )
+        .unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let _g = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_REVIEW_RUNNER_CMD", run.to_str())],
+        );
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("scripts/run.sh"), "#!/bin/sh\necho ok\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base1 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        // Uncommitted worktree repo_path_check=false is ignored; unset base defaults ON.
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "repo_path_check = false\n",
+        )
+        .unwrap();
+        let mut args = ReviewPrepareArgs {
+            from: Some(base1),
+            run_review: true,
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let p1 = std::fs::read_to_string(&plog).unwrap();
+        assert!(
+            p1.contains("<<<BEGIN_REPO_PATH_CHECK>>>") && p1.contains("`scripts/run.sh`:2"),
+            "{p1}"
+        );
+        // Committed trusted-base repo_path_check=false suppresses the section.
+        git_text(&root, &["add", ".aida/review-rules.toml"]).unwrap();
+        let base2 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone2.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        args.from = Some(base2);
+        handle_review_prepare(&args, &store).unwrap();
+        let p2 = std::fs::read_to_string(&plog).unwrap();
+        assert!(!p2.contains("<<<BEGIN_REPO_PATH_CHECK>>>"), "{p2}");
     }
 }

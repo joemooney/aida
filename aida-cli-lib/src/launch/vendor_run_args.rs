@@ -1,7 +1,7 @@
 //! `aida vendor` clap types, owned by `vendor_run.rs`.
 // trace:STORY-3966 | ai:claude
 
-/// Run a model vendor under fixed limits, for programs.
+/// Model vendors for programs: list them, check one, run one under limits.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "vendor")]
 pub(crate) struct VendorArgs {
@@ -11,6 +11,36 @@ pub(crate) struct VendorArgs {
 
 #[derive(clap::Subcommand, Debug)]
 pub(crate) enum VendorCommand {
+    /// The vendors and the limits of `run`, as JSON; checks nothing here
+    ///
+    /// Answer: schema, vendors, limits. Each vendor: vendor (the value for a
+    /// request), name, efforts, sandboxed, confinement_verified, may_post,
+    /// sign_in_checked, sign_in (how to sign in), install. Whether a vendor is
+    /// installed or signed in is a question for `check`.
+    #[clap(verbatim_doc_comment)]
+    List,
+    /// Whether VENDOR can run here: its program, its sandbox, its sign-in
+    ///
+    /// Answer, exactly one object unless the check was cancelled (as `run`):
+    ///   schema, ready, vendor, program, sandbox, sign_in, elapsed_ms
+    ///   program: state (ok, failed, not_checked), path, detail
+    ///   sandbox: state (ok, failed, not_needed, not_checked), detail
+    ///   sign_in: state (signed_in, signed_out, no_answer, unclear,
+    ///            not_checked), detail, how (only when signed_out)
+    /// The steps run in that order; after a failed one the rest are not_checked.
+    /// `ready` means that nothing that was checked stands against a run; only
+    /// codex has a sign-in check, and a run can still fail.
+    /// Exit code: 0 ready; 10 a failed program or sandbox, or a bad VENDOR or
+    /// checkout; 11 signed out; 14 no answer to the sign-in check (20 s at most).
+    #[clap(verbatim_doc_comment)]
+    Check {
+        /// A vendor as `list` names it, or as a request of `run` would.
+        vendor: String,
+        /// The checkout a run would be given, an absolute folder: it may not
+        /// hold the program either.
+        #[clap(long)]
+        checkout: Option<std::path::PathBuf>,
+    },
     /// Run one prompt: a JSON request on stdin, a JSON answer on stdout
     ///
     /// Request, at most 16 MiB; an unknown field is refused:
@@ -35,14 +65,20 @@ pub(crate) enum VendorCommand {
     ///   usage_limit  12   the vendor's usage or rate limit is reached
     ///   timed_out    13   the deadline passed
     ///   vendor_error 14   bad exit, too much output, prompt not read whole,
-    ///                     or processes left behind
-    /// A signed-out codex can run until its deadline and is then timed_out.
+    ///                     processes left behind, or no answer to the
+    ///                     sign-in check
+    /// Unless codex runs on an API key alone, it is first asked if it is signed in.
+    /// That takes up to 20 seconds at worst and counts against the deadline. The
+    /// other vendors have no such check: their sign-in failure shows when they
+    /// run.
     ///
-    /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it;
-    /// a file or a terminal is not watched. The vendor ends with its descendants,
-    /// there is no answer, and this command ends
+    /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it.
+    /// A file, a terminal or a socket is not watched; some runtimes (Node.js)
+    /// give a child a socket when asked for a pipe, so send TERM there. The
+    /// vendor ends with its descendants, there is no answer, and this command ends
     ///   by that same signal, or
-    ///   with exit code 15 when the reader of stdout is gone.
+    ///   with exit code 15 when the reader of stdout is gone, or
+    ///   by SIGPIPE when it goes away while the answer is being written.
     /// A cancel during the sandbox check before the start (codex, agy) can take
     /// up to 20 seconds. If this command itself is killed hard, the vendor ends
     /// too, but short-lived helpers it started can live on for a moment.

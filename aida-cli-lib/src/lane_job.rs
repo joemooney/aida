@@ -2430,15 +2430,28 @@ pub(crate) fn seat_dirs() -> Result<(PathBuf, PathBuf)> {
     })
 }
 
-/// A new job id: time-ordered, unique per process.
+/// A new job id: time-ordered, unique across sandboxed clients that share a
+/// PID and counter.
 pub(crate) fn new_id() -> String {
     static SEQ: AtomicU32 = AtomicU32::new(0);
-    format!(
-        "j{}-{}-{}",
-        chrono::Utc::now().format("%Y%m%dT%H%M%S%3f"),
+    build_id(
+        chrono::Utc::now(),
         std::process::id(),
-        SEQ.fetch_add(1, Ordering::Relaxed)
+        SEQ.fetch_add(1, Ordering::Relaxed),
+        &random_part(),
     )
+}
+
+/// 12 random hexadecimal characters. trace:TASK-3710 | ai:claude
+fn random_part() -> String {
+    uuid::Uuid::new_v4().simple().to_string()[..12].to_string()
+}
+
+/// The id from its parts, time first so ids sort by time. With the largest
+/// PID and counter it is 54 bytes, inside [`valid_id`]'s 64.
+// trace:TASK-3710 | ai:claude
+fn build_id(now: chrono::DateTime<chrono::Utc>, pid: u32, seq: u32, random: &str) -> String {
+    format!("j{}-{pid}-{seq}-{random}", now.format("%Y%m%dT%H%M%S%3f"))
 }
 
 /// Submit `job` to `inbox` as `id`.
@@ -2447,9 +2460,15 @@ pub(crate) fn submit(inbox: &Path, id: &str, job: &JobRequest) -> Result<()> {
     let tmp = inbox.join(format!(".{id}.job.tmp"));
     std::fs::write(&tmp, serde_json::to_vec(job)?)
         .with_context(|| format!("write {}", tmp.display()))?;
-    std::fs::rename(&tmp, inbox.join(format!("{id}.job")))
-        .with_context(|| format!("submit job {id}"))?;
-    Ok(())
+    // A hard link never replaces a job already in the inbox. trace:TASK-3710 | ai:claude
+    let linked = std::fs::hard_link(&tmp, inbox.join(format!("{id}.job")));
+    let _ = std::fs::remove_file(&tmp);
+    match linked {
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            anyhow::bail!("a job with id {id} is already in the inbox; it was not replaced")
+        }
+        other => other.with_context(|| format!("submit job {id}")),
+    }
 }
 
 /// What a bounded wait for a job found.
@@ -2744,6 +2763,61 @@ mod tests;
 #[cfg(test)]
 #[path = "tests/bug_2434_lane_os_wrap_tests.rs"]
 mod bug_2434_tests;
+
+// trace:TASK-3710 | ai:claude
+#[cfg(test)]
+mod task_3710_job_id_tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    fn at(ms: i64) -> chrono::DateTime<chrono::Utc> {
+        chrono::Utc.timestamp_millis_opt(ms).unwrap()
+    }
+
+    #[test]
+    fn task_3710_same_time_pid_and_counter_give_different_ids() {
+        let now = chrono::Utc::now();
+        let ids: Vec<_> = (0..2)
+            .map(|_| build_id(now, 2, 0, &random_part()))
+            .collect();
+        assert_ne!(ids[0], ids[1]);
+        assert_ne!(new_id(), new_id());
+    }
+
+    #[test]
+    fn task_3710_longest_id_passes_the_runner_check() {
+        let id = build_id(at(253_402_300_799_999), u32::MAX, u32::MAX, "ffffffffffff");
+        assert_eq!(id.len(), 54, "{id}");
+        assert!(valid_id(&id), "{id}");
+        assert!(valid_id(&new_id()));
+    }
+
+    #[test]
+    fn task_3710_ids_sort_by_time() {
+        let early = build_id(at(1_000), u32::MAX, u32::MAX, "ffffffffffff");
+        let late = build_id(at(1_001), 2, 0, "000000000000");
+        assert!(early < late, "{early} {late}");
+    }
+
+    #[test]
+    fn task_3710_a_second_submit_with_the_same_id_never_replaces_the_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let job = |cmd: &str| JobRequest {
+            argv: vec!["cargo".into(), cmd.into()],
+            env: BTreeMap::new(),
+        };
+        submit(dir.path(), "j-same", &job("test")).unwrap();
+        let path = dir.path().join("j-same.job");
+        let first = std::fs::read(&path).unwrap();
+        let err = submit(dir.path(), "j-same", &job("check")).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("already in the inbox"),
+            "{err:#}"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), first);
+        assert!(!dir.path().join(".j-same.job.tmp").exists());
+    }
+}
 
 #[cfg(unix)]
 #[cfg(test)]

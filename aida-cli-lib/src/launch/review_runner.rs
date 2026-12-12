@@ -153,6 +153,20 @@ pub(crate) struct RunGuard<'a> {
     pub stream: Option<&'static str>,
 }
 
+/// What a vendor said before its run about being signed in.
+// trace:STORY-3966 | ai:claude
+#[derive(Debug)]
+pub(crate) enum SignIn {
+    /// Nothing to ask: another vendor, the custom program, or an API key.
+    NotNeeded,
+    SignedIn,
+    SignedOut(AuthRequired),
+    /// Not within the limit.
+    NoAnswer,
+    /// No usable answer, also where the probe was refused or cancelled.
+    Unclear(anyhow::Error),
+}
+
 /// A started vendor. Where the run returns or panics before its own kill, it is
 /// killed and reaped here: its starting thread must outlive it.
 // trace:STORY-3966 | ai:claude
@@ -601,9 +615,37 @@ impl RunnerCall<'_> {
     /// vendors and `AIDA_REVIEW_RUNNER_CMD` pass; so does a codex given
     /// `OPENAI_API_KEY` or `CODEX_API_KEY`, which `codex login status` does not
     /// count, and an inconclusive check, which only warns.
-    // trace:TASK-3955 | ai:claude
+    // trace:TASK-3955 STORY-3966 | ai:claude
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn sign_in_check(&self, limit: Duration) -> Result<()> {
+        match self.sign_in_state(limit, None, &mut RunGuard::default()) {
+            SignIn::NotNeeded | SignIn::SignedIn => Ok(()),
+            SignIn::SignedOut(_) => {
+                bail!("codex is not signed in: run `codex login`, then retry the review")
+            }
+            SignIn::NoAnswer => bail!(
+                "codex did not answer its sign-in check within {}s; run `codex login status` \
+                 to see why, or `codex login` to sign in",
+                limit.as_secs()
+            ),
+            // Inconclusive (an older codex without `login status`, say): the
+            // review's own run reports any real failure.
+            SignIn::Unclear(e) => {
+                eprintln!("run review: codex sign-in check was inconclusive ({e:#}); continuing");
+                Ok(())
+            }
+        }
+    }
+
+    /// The part of [`Self::sign_in_check`] that asks, and prints nothing.
+    /// `guard` is the probe's own; its secrets count also when this fails.
+    // trace:STORY-3966 | ai:claude
+    pub(crate) fn sign_in_state(
+        &self,
+        limit: Duration,
+        cutoff: Option<Instant>,
+        guard: &mut RunGuard<'_>,
+    ) -> SignIn {
         let codex = self
             .vendor()
             .is_some_and(|v| v.program == CODEX_SIGN_IN_PROBE.program);
@@ -614,32 +656,25 @@ impl RunnerCall<'_> {
             || (!has_sub
                 && (self.var("OPENAI_API_KEY").is_some() || self.var("CODEX_API_KEY").is_some()))
         {
-            return Ok(());
+            return SignIn::NotNeeded;
         }
         let probe = RunnerCall {
             agent: Some(&CODEX_SIGN_IN_PROBE),
             pass: "sign-in check",
             deadline: limit,
             stdout_cap: STDERR_CAP,
+            // A caller's smaller cap is meant for its run, not for this answer.
+            stderr_cap: STDERR_CAP,
             tuning: ReviewTuning::default(),
             ..*self
         };
-        match probe.run("") {
-            Ok(_) => Ok(()),
-            Err(e) if e.downcast_ref::<AuthRequired>().is_some() => {
-                bail!("codex is not signed in: run `codex login`, then retry the review")
-            }
-            Err(e) if e.downcast_ref::<DeadlineExceeded>().is_some() => bail!(
-                "codex did not answer its sign-in check within {}s; run `codex login status` \
-                 to see why, or `codex login` to sign in",
-                limit.as_secs()
-            ),
-            // Inconclusive (an older codex without `login status`, say): the
-            // review's own run reports any real failure.
-            Err(e) => {
-                eprintln!("run review: codex sign-in check was inconclusive ({e:#}); continuing");
-                Ok(())
-            }
+        match probe.run_guarded("", cutoff, guard) {
+            Ok(_) => SignIn::SignedIn,
+            Err(e) if e.is::<DeadlineExceeded>() => SignIn::NoAnswer,
+            Err(e) => match e.downcast::<AuthRequired>() {
+                Ok(signed_out) => SignIn::SignedOut(signed_out),
+                Err(e) => SignIn::Unclear(e),
+            },
         }
     }
 
@@ -729,7 +764,7 @@ impl RunnerCall<'_> {
 
     /// [`Self::program`] that also refuses a program inside `extra`.
     // trace:STORY-3966 | ai:claude
-    fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
+    pub(crate) fn program_outside(&self, extra: &[PathBuf]) -> Result<PathBuf> {
         match (self.var(RUNNER_CMD), self.agent) {
             (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd), extra),
             (None, Some(agent)) => {
@@ -1602,6 +1637,35 @@ mod tests {
 
     fn vars(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
         pairs.iter().map(|(k, v)| (k.into(), v.into())).collect()
+    }
+
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_a_started_vendor_is_ended_only_where_the_run_did_not() {
+        use aida_core::liveness::process_start_identity_exact as identity;
+        for killed in [false, true] {
+            let mut sleep = Command::new("sleep");
+            let child = sleep.arg("30").process_group(0).spawn().unwrap();
+            let (pid, dropped) = (child.id(), Instant::now());
+            let began = identity(pid);
+            assert!(began.is_some());
+            drop(Started { child, killed });
+            if !killed {
+                // Without the kill the drop would wait for the whole sleep.
+                assert!(dropped.elapsed() < Duration::from_secs(15), "not killed");
+                assert_ne!(identity(pid), began, "the vendor lives on");
+                continue;
+            }
+            // Still ours to reap, and ended by this TERM: nothing came before it.
+            let (pid, mut status) = (pid as libc::pid_t, 0);
+            // SAFETY: kill(2) and waitpid(2) on our own, still unreaped, child.
+            unsafe {
+                assert_eq!(libc::waitpid(pid, &mut status, libc::WNOHANG), 0);
+                assert_eq!(libc::kill(pid, libc::SIGTERM), 0);
+                assert_eq!(libc::waitpid(pid, &mut status, 0), pid);
+            }
+            assert!(libc::WIFSIGNALED(status) && libc::WTERMSIG(status) == libc::SIGTERM);
+        }
     }
 
     #[test]

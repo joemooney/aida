@@ -215,7 +215,7 @@ pub(crate) fn command_groups() -> &'static [(&'static str, &'static [(&'static s
                 // trace:STORY-3966 | ai:claude
                 (
                     "vendor",
-                    "Run a model vendor under fixed limits, for programs",
+                    "Model vendors for programs: list them, check one, run one under limits",
                 ),
             ],
         ),

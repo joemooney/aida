@@ -18,6 +18,9 @@ pub(crate) mod contained;
 pub(crate) mod agy;
 pub(crate) mod context;
 pub(crate) mod control;
+// Pure policy, not wired into any launch yet. trace:TASK-4306 | ai:claude
+#[allow(dead_code)]
+pub(crate) mod credential_posture;
 mod grant;
 pub(crate) use control::control_child;
 pub(crate) use grant::{

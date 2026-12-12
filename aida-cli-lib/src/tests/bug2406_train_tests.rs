@@ -510,7 +510,7 @@ fn bug2920_label_trains(place: &str) {
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
     let (train, change) = f.opened(&mut live);
-    let ids = aliases(f.root(), &["BUG-HOME-173".into()]).unwrap();
+    let ids = aliases(f.root(), &["BUG-HOME-173".into()], |_| String::new()).unwrap();
     assert!(ids.contains(&"BUG-2400".to_string()), "{ids:?}");
     let lease = live.lease(change.id).unwrap();
     live.merge_verified(&change, &train, lease.as_ref())
@@ -2119,8 +2119,10 @@ fn task3112_rework_hint_retains_owning_spec_beside_refs_metadata() {
     let mut store = aida_core::DatabaseBackend::load(&backend).unwrap();
     store.requirements[0].execution_mode = Some(aida_core::ExecutionMode::Operator);
     aida_core::DatabaseBackend::save(&backend, &store).unwrap();
-    let policies =
-        crate::pr_cmd::ship_gate_spec_records_for_ids(f.root(), aliases(f.root(), &ids).unwrap());
+    let policies = crate::pr_cmd::ship_gate_spec_records_for_ids(
+        f.root(),
+        aliases(f.root(), &ids, |_| String::new()).unwrap(),
+    );
     assert!(
         policies
             .iter()
@@ -3040,3 +3042,114 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
 // A child, because the fixture above is private. trace:TASK-3923 | ai:claude
 #[path = "task_3923_fix_first_ruling_tests.rs"]
 mod task_3923;
+
+/// BUG-2798: set the fixture specs' execution mode (the store is read anew).
+fn bug2798_set_mode(f: &Fixture, mode: aida_core::ExecutionMode) {
+    let backend = aida_core::GitBackend::new(&f.root().join(".aida-store"))
+        .unwrap()
+        .with_auto_commit(false);
+    let mut store = aida_core::DatabaseBackend::load(&backend).unwrap();
+    for req in &mut store.requirements {
+        req.execution_mode = Some(mode);
+    }
+    aida_core::DatabaseBackend::save(&backend, &store).unwrap();
+}
+
+/// BUG-2798: the alias check of a member, naming each unresolved ID's place.
+fn bug2798_aliases(f: &Fixture, title: &str, subject: &str, body: &str) -> Result<Vec<String>> {
+    let ids = resolved_member_spec_ids(f.root(), "", title, subject, body)?;
+    aliases(f.root(), &ids, |id| {
+        crate::pr_train::member_spec_id_origin("", title, subject, body, id)
+    })
+}
+
+// trace:BUG-2798 | ai:claude
+#[test]
+fn bug2798_unknown_id_in_title_prose_blocks_nothing() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let title = "fix: refuse non-UTF-8 file names (BUG-2400)";
+    let read = crate::pr_train::member_spec_ids("", title, "", "");
+    assert!(read.contains(&"NON-UTF-8".to_string()), "{read:?}");
+    let ids = resolved_member_spec_ids(f.root(), "", title, "", "").unwrap();
+    assert_eq!(ids, ["BUG-2400"]);
+    let aliases = bug2798_aliases(&f, title, "", "").unwrap();
+    assert!(aliases.contains(&"BUG-2400".to_string()), "{aliases:?}");
+    // Nothing else names a spec: the member still refuses.
+    let err = bug2798_aliases(&f, "fix: refuse non-UTF-8 file names", "", "").unwrap_err();
+    assert!(
+        format!("{err:#}").contains("train source has no resolvable spec"),
+        "{err:#}"
+    );
+}
+
+// trace:BUG-2798 | ai:claude
+#[test]
+fn bug2798_unknown_id_in_a_group_still_refuses_and_names_its_place() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    for (title, body, place) in [
+        (
+            "fix: refuse non-UTF-8 file names (BUG-2400, BUG-9999)",
+            "",
+            "(title)",
+        ),
+        (
+            "fix: refuse non-UTF-8 file names (BUG-2400) (Refs BUG-9999)",
+            "",
+            "(title)",
+        ),
+        (
+            "fix: refuse non-UTF-8 file names (BUG-2400)",
+            "squashed:\nchore: names (BUG-9999)",
+            "(body line 2)",
+        ),
+    ] {
+        let err = bug2798_aliases(&f, title, "", body).unwrap_err();
+        let why = format!("{err:#}");
+        assert!(
+            why.contains(&format!("unresolved train source spec BUG-9999 {place}")),
+            "{title}: {why}"
+        );
+    }
+}
+
+// trace:BUG-2798 | ai:claude
+#[test]
+fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    bug2798_set_mode(&f, aida_core::ExecutionMode::Operator);
+    let (title, body) = ("fix: the BUG-2400 case", "squashed:\nchore: y (STORY-2220)");
+    let ids = resolved_member_spec_ids(f.root(), "", title, "", body).unwrap();
+    assert_eq!(ids, ["BUG-2400", "STORY-2220"]);
+    let records = crate::pr_cmd::ship_gate_spec_records_for_ids(f.root(), ids);
+    let origin = |id: &str| crate::pr_train::member_spec_id_origin("", title, "", body, id);
+    let refusal =
+        crate::pr_train::member_spec_policy_refusal_at(records, false, origin, || Err(None));
+    let Some(crate::pr_train::MemberGateError::Refused(why)) = refusal else {
+        panic!("expected a supervised refusal: {refusal:?}");
+    };
+    // `<ID> is marked <mode>` stays one phrase; the origin follows the mode.
+    for (id, place) in [("BUG-2400", "title"), ("STORY-2220", "body line 2")] {
+        let at = why.find(&format!("{id} is marked ")).expect(&why);
+        let clause = why[at..]
+            .split(['.', ':'])
+            .next()
+            .unwrap()
+            .split(", ")
+            .next();
+        assert!(
+            clause
+                .unwrap()
+                .ends_with(&format!("(named in the {place})")),
+            "{why}"
+        );
+    }
+}
