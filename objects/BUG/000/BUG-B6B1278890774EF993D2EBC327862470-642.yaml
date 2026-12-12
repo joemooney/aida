@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T03:58:22.613265799Z
+modified_at: 2026-12-12T03:59:32.256477494Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:20a536c4
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-12T03:58:22.613262491Z
   modified_at: 2026-12-12T03:58:22.613262491Z
   session_id: 01a26863a1ff
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26867-f269-7450-9883-c53b0f612844
+  author: joe
+  content: 'ADVISOR RULING 2026-12-11 21:00 MST (#5838 @68c6f2c5085, APPROVED): the COMPLETING trailer stands. The signed brief scoped AC2 to the primary checkout, and review-watch plus deputy reviewer launches run there today. DEFERRED follow-up (kept here, not a new spec): AC2 cross-host, where a dell1-launched reviewer and primary review-watch share no marker lock, and the untested work.rs call site for the AC3 one-line exit (finding 2). Integration seat: merge to integration after its CI; review-after-merge is satisfied by this approval at the exact head.'
+  created_at: 2026-12-12T03:59:32.256477494Z
+  modified_at: 2026-12-12T03:59:32.256477494Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
