@@ -18,9 +18,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-12T12:19:30.501550982Z
+modified_at: 2026-12-12T12:35:56.357418071Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:21635ec9
+- deferred-comment:finding-hash:589e0452
+- deferred-comment:finding-hash:9d90e01c
 - dev
 - landing
 - operator
@@ -190,6 +193,42 @@ comments:
   modified_at: 2026-12-12T12:19:30.501550982Z
   session_id: 01a269fc5064
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a40-b831-7071-aea4-56ecae9c9ddf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d90e01c
+
+    from-review:PR-5868
+    Reviewed sha: e3b8fb7c2e5fe5c8c421cd367bf3757fb4722127
+
+    AC4 landing clause effectively unmet in this repository: aida-cli-lib/src/dev_autopromote.rs run_tick decides 'landed' only by steps.is_ancestor(m.head, chosen). main here is a linear history of squash/train-rebuilt commits (checked at base 51217d2fb02: PR #5855 head f7d40a7c8f93 is NOT an ancestor of main, though its change landed as 30068c6de64). Scenario: an operator runs `aida dev provisional <PR>`, the PR lands via the train; expected (AC4: 'When the PR lands on main, the next green main build replaces the provisional and clears the marker automatically'); observed: every tick skips 'provisional' with a notice that falsely says 'Its head has not landed on green main', and live reverts only at the 24h TTL. The implementer disclosed this as a residual risk. Not a regression: on main 51217d2fb02 a provisional live is never replaced at all (NotLiveSource). Follow-up: decide landing by content (e.g. git cherry/patch-id of the recorded head's diff vs origin/main, or the train's landing record for the marker's PR), which the advisor ruling's 'or by its merged PR' allows, and add a test.
+  created_at: 2026-12-12T12:35:56.081858137Z
+  modified_at: 2026-12-12T12:35:56.081858137Z
+  session_id: 01a26a3e9f98
+- id: 01a26a40-b8ba-7af2-a246-fb1d79df7822
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:589e0452
+
+    from-review:PR-5868
+    Reviewed sha: e3b8fb7c2e5fe5c8c421cd367bf3757fb4722127
+
+    Provisional status is hidden when main has no green commit: in run_tick the marker hold runs only after newest_green chooses a commit, so while main is red/pending the tick reports 'no-green' (or other earlier skips) instead of the PROVISIONAL notice naming the PR and TTL remaining. Nothing is overwritten (no safety issue), but the loud notice AC4 asks for is absent in that state. Follow-up: evaluate an unexpired, unlanded marker (or at least append it to the skip detail) before/independent of the green walk.
+  created_at: 2026-12-12T12:35:56.218653787Z
+  modified_at: 2026-12-12T12:35:56.218653787Z
+  session_id: 01a26a3e9f98
+- id: 01a26a40-b945-7c13-a4b3-71814296563e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21635ec9
+
+    from-review:PR-5868
+    Reviewed sha: e3b8fb7c2e5fe5c8c421cd367bf3757fb4722127
+
+    provisional_verdict (aida-cli-lib/src/dev_autopromote.rs) byte-slices &m.head[..m.head.len().min(12)]; ProvisionalMarker.head is not validated on read, so a corrupt .promoted record with a multi-byte character in head panics the scheduled --if-main-green tick (same pattern as the already-deferred status_line follow-up on STORY-3148). Use chars().take(12) or validate 40-hex on read.
+  created_at: 2026-12-12T12:35:56.357414086Z
+  modified_at: 2026-12-12T12:35:56.357414086Z
+  session_id: 01a26a3e9f98
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
