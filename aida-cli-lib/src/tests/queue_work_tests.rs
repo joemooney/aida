@@ -892,6 +892,7 @@ fn implementer_lease(scope: &str) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 
@@ -1925,6 +1926,7 @@ fn lease_for(id: &str, scope: &str, age_secs: i64) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 
