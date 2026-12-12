@@ -603,6 +603,13 @@ comments:
   created_at: 2026-12-12T10:32:08.184057358Z
   modified_at: 2026-12-12T10:32:08.184057358Z
   session_id: 01a269634df9
+- id: 01a269d0-4758-7b31-975c-d74b2febc557
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 03:34 MST on #5859 (S3, head 26019d0d11e): (1) SIZE ACCEPTED. About 336 non-test changed lines against a cap of 150 is a process overrun, not a blocking finding under the 12-06 rules. Shrinking it costs a full extra round, so it lands at this size. The overrun is noted here, and the next S-slice brief gets a hard per-file split. (2) The CONFLICT with main (agents_config.rs and config-trust.toml against #5848, STORY-3801 s4) goes to ONE codex conflict-repair round, MERGE-ONLY: merge origin/main, keep both sides'' config keys, change no logic, and no new commit other than the merge. (3) Review after the repair: a fresh Claude reviewer at the merged head. It must check that the vendor-fallback selection in session/headless.rs and review_watch.rs never falls back to a vendor the operator disabled, and that a usage-limit error is typed and not matched on strings. (4) The mode stays as set: no deletion, permission or credential code.'
+  created_at: 2026-12-12T10:33:06.944069067Z
+  modified_at: 2026-12-12T10:33:06.944069067Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
