@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T17:28:02.371748446Z
-modified_at: 2026-12-12T11:31:37.771167700Z
+modified_at: 2026-12-12T12:36:59.526489693Z
 req_type: Story
 tags:
 - area:review-engine
@@ -225,6 +225,18 @@ comments:
   modified_at: 2026-12-12T11:27:10.315176192Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a41-b006-7841-867d-962cd0d1082e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 01e7e44394ad (slice 2, Refs only; the spec stays open).
+    Acceptance evidence: [evidence: behavioral-test] story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak (padded canary "SECRET_CANARY_960\n" in OPENAI_API_KEY + trimmed value as the model; absent from the JSON, the explicit/auto SARIF and the --record-telemetry archive, whose run_provenance equals the JSON's) and story3765_s2_spaced_program_name_and_adversarial_enabled_only_with_challenger (path with spaces in a directory and in the file name; adversarial off + folded cross-batch duplicate gives enabled=false and null challenger fields). Must-fail: each of the four fixes reverted alone made its assertion red; restored.
+    Probe findings: with --record-telemetry, the telemetry record's finder_model was also unredacted (it reaches the JSON bundle and the archive SARIF); it now takes run_provenance's scrubbed model/effort. Callers of program_basename checked: finder, second finder, challenger; all three pass the executed program path from RunnerCall::program_outside (a custom runner value is validated as one file path), never a command line with arguments.
+    Residual risks: the trimmed-value redaction uses the exact list's 4-byte floor. The telemetry record still stores the full finder_program path (as before). Left for later: confinement_mode per executed pass, follow_up and challenger configured-vs-executed, applied vs requested effort, CodeGraph source vs outcome, follow-up pass test depth.
+  created_at: 2026-12-12T12:36:59.526489693Z
+  modified_at: 2026-12-12T12:36:59.526489693Z
+  session_id: 01a26a0507d2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
