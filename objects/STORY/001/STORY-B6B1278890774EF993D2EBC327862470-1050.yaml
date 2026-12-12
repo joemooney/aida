@@ -1,0 +1,34 @@
+id: 01a269f3-b590-7770-8fd0-6fe07fdf9d97
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1050
+title: 'Review PR-5863: [AI:claude] chore(integration): review-watch starts the reviewer of an integration PR on the integration track [promotion 163] (BUG-2946)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-163`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5863>
+  - Branch: `promote/integration-163` → `main`
+
+  ## Covers
+
+  - BUG-2946
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5863` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T11:11:49.136178751Z
+modified_at: 2026-12-12T11:11:49.136178751Z
+req_type: Story
+filed_at:
+  code_sha: 8d8fa534fcf83c2c544cb2c67d08f0e36a78b9c0
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3a164e2112f
+  vendor: claude
+  session: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
+  harness_version: 2.1.346 (Claude Code)
