@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T17:28:27.195039672Z
-modified_at: 2026-12-11T15:00:42.197464666Z
+modified_at: 2026-12-12T11:31:33.764027708Z
 req_type: Story
 tags:
 - area:review-engine
@@ -525,6 +525,13 @@ comments:
   modified_at: 2026-12-11T15:00:42.197456918Z
   session_id: 01a26514-19da-7a91-998b-16248ed8d69f
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26a05-c9c4-7090-be26-2776d3ad3912
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 04:41 MST on the product seat''s completion check (main 30068c6de64): NOT complete; stays open. AC1, AC2 npm+Cargo, AC3 core and ruling 1c are met (PRs 5679 5692 5707 5725 5766). Remaining: AC2 Python (pyproject + uv.lock/poetry.lock) and Go (go.mod/go.sum), plus deferred findings 82318f2c 68f6c466 8d60a3d1 ac0a5d56 265619b7 471124b0 and test gaps 15bf5194 5554f4bd 3053f4b4 eb1bdba9. Finding 52f96ecf is DROPPED as cosmetic. No split: next slice is ONE follow-up that takes the correctness findings (82318f2c 68f6c466 and the three Cargo ones) with their test gaps; Python/Go after it. Not scheduled for dell1 now (behind the review-engine work in flight).'
+  created_at: 2026-12-12T11:31:33.764027708Z
+  modified_at: 2026-12-12T11:31:33.764027708Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2579f-8f9b-7493-a3d6-16b68317404b
   author: joe
