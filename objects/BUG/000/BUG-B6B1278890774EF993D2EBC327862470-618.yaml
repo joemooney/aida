@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-618
 agreed_id: BUG-2867
 title: Bind the drain dispatch-authority exemption to a read-only preview route
 description: Found during PR-5190 round 3. The queue-work router grants the read-only resume-preview dispatch exemption from a raw CLI flag before it chooses the route. Fresh dispatch can still be selected and has no preview parameter. The same top-level authority check is skipped on pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 and PR head 905b7168084f8815101362d6231ed92facf35dd7. Downstream phase-seat admission is a separate control. Resolve the route before granting the exemption. Regression coverage should establish that only the two read-only preview routes bypass dispatch authorization, and that invalid combinations refuse before any drain work or state change. Related to BUG-1517.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:15:41.511415187Z
-modified_at: 2026-12-11T23:14:12.327665186Z
+modified_at: 2026-12-12T01:47:29.066748351Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -69,6 +69,11 @@ comments:
   modified_at: 2026-12-11T23:14:12.327665186Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a267ef-0b8e-7270-bc37-3bb9073be496
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2867 was In Progress when merge 81549cbb48cfade873079f0df98027eeeaf40477 completed it; verify that no active round remains.'
+  created_at: 2026-12-12T01:47:29.038864072Z
+  modified_at: 2026-12-12T01:47:29.038864072Z
 history:
 - id: 01a24d00-f746-7c33-9174-8b6453c78206
   author: joe
@@ -90,6 +95,20 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a267ef-0b8e-7270-bc37-3bcf511ed2b0
+  author: aida-auto-bump
+  timestamp: 2026-12-12T01:47:29.038873738Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a267ef-0baa-7f43-80fe-c903bb3321fd
+  timestamp: 2026-12-12T01:47:29.066744224Z
+  agent: aida
+  commit_sha: 81549cbb48cfade873079f0df98027eeeaf40477
+  summary: 'BUG-2867 PASS at c42e1af5be31; CI was still pending at review time. The PR completes BUG-2867, and the title and its one commit both carry the (BUG-2867) trailer. Every requirement in the spec is met. (1) The route is decided before the exemption: resume_dry_run_preview_route (queue_cmd/work.rs:3959) is the first statement of the queue-work arm (work.rs:10113), so it runs before any lock, lease, fetch or authority decision. The dispatch-authority check (work.rs:10528) now receives the resolved route, not the raw --resume-dry-run flag. Evidence: bug_2867_exemption_holds_for_exactly_the_two_preview_routes, a route table showing that only --resume-drain and --from-pr previews are exempt and that both still pass without dispatch authority. (2) Invalid combinations are refused before any change: bug_2867_unhonoured_preview_flags_are_refused_before_any_change runs the fresh, single-spec and nextN routes with --resume-dry-run through handle_queue_command. It asserts that the error names the flags and that the project tree is unchanged. (3) In comment 0, --drain with --no-launch or --list-sessions is now refused by clap''s conflicts_with_all on drain (queue_cmd_args.rs:922). The same test checks the parse errors. --auto-complete already conflicted with both flags. Narrowing the BUG-2832 parse test to plain --drain is correct, because those combinations are now invalid by design. I searched with rg and found no internal argv builder or doc that passes --drain with --no-launch or --list-sessions. session/inline_tests.rs:5276 expects the --brief combinations to fail and is unaffected. Fail-open probe: the refusal is a pure function with no I/O and no fallback path that could allow the work, and no test was weakened apart from the intended narrowing. Bug protocol checklist: ''the PR touches at least one test file'' is met (tests/auto_complete_head_tests.rs and the bug_2832_tests module). Stale base: the head is 1 commit behind main; that commit is #5806, a title warning in ship, unrelated, and no finding depends on it. No findings.'
+  review_verdict: approved
 filed_at:
   code_sha: 905b7168084f8815101362d6231ed92facf35dd7
   branch: pr-5190
@@ -97,3 +116,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: a0e19da1119
   vendor: codex
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T01:47:29.038850496Z
+  completion_sha: 81549cbb48cfade873079f0df98027eeeaf40477
