@@ -45,7 +45,9 @@ file/batch not shown here, based on unverified external runtime/spec assumptions
 CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP handlers, or \
 reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
-finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
+finding, using ONLY the exact verdict strings `reproduced` or `refuted` (never `undetermined`, \
+`uncertain`, or `confirmed`; if counter-evidence is insufficient to refute, use `reproduced`): \
+{\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";
 
 /// A finder finding the challenger refuted, with its reason.
@@ -284,6 +286,14 @@ fn find_verdicts(raw: &str) -> Result<Verdicts> {
     }
     let cause = first_error.unwrap_or_else(|| "no JSON object".to_owned());
     bail!("challenger output is not verdict JSON: {cause}")
+}
+
+/// Return true when `raw` holds a parseable verdict JSON envelope (even if an
+/// individual verdict label or index failed validation), proving the runner
+/// speaks the challenger JSON contract rather than emitting unrelated/malformed output.
+// trace:BUG-2904 | ai:antigravity
+pub(crate) fn has_verdict_envelope(raw: &str) -> bool {
+    find_verdicts(raw).is_ok()
 }
 
 /// Keep reproduced findings and set refuted ones aside. A missing,

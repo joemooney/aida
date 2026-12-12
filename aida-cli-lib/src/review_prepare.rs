@@ -5858,7 +5858,7 @@ fn review_batches(
                             challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
                                 if repair {
                                     prompt.push_str(
-                                        "\nReturn only strict JSON with one verdict per finding.\n",
+                                        "\nReturn only strict JSON with one verdict per finding. Every \"verdict\" MUST be literally \"reproduced\" or \"refuted\" (never \"undetermined\", \"uncertain\", \"confirmed\", or any other label); when counter-evidence is insufficient to refute, use \"reproduced\".\n",
                                     );
                                 }
                                 let (out, prog) = retry_transient_runner(Some(deadline), || {
@@ -5888,24 +5888,32 @@ fn review_batches(
                                     .run_with_program_until(&prompt, cutoff)
                                 })?;
                                 response_bytes.fetch_add(out.len(), Relaxed);
-                                Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
+                                let spoke_envelope = challenger::has_verdict_envelope(&out);
+                                Ok((
+                                    challenger::apply_verdicts(rows.to_vec(), &out),
+                                    prog,
+                                    spoke_envelope,
+                                ))
                             });
                         let res = match res {
-                            Ok((Err(_), _)) if !repair && rows.len() == chunk.len() => {
+                            Ok((Err(_), _, _)) if !repair && rows.len() == chunk.len() => {
                                 pending.push((rows, true));
                                 continue;
                             }
-                            Ok((Err(_), _)) if rows.len() > 2 => {
+                            Ok((Err(_), _, _)) if rows.len() > 2 => {
                                 let (left, right) = rows.split_at(rows.len() / 2);
                                 pending.extend([(right, false), (left, false)]);
                                 continue;
                             }
-                            Ok((verdicts, prog)) => verdicts
-                                .context("runner output rejected")
-                                .map(|v| (v, prog)),
-                            Err(err) => Err(err),
+                            Ok((verdicts, prog, spoke_envelope)) => (
+                                verdicts
+                                    .context("runner output rejected")
+                                    .map(|v| (v, prog)),
+                                spoke_envelope,
+                            ),
+                            Err(err) => (Err(err), false),
                         };
-                        results.push((rows.to_vec(), res.map_err(fail)));
+                        results.push((rows.to_vec(), res.0.map_err(fail), res.1));
                     }
                     results
                 };
@@ -5934,13 +5942,17 @@ fn review_batches(
                                     vec![(
                                         Vec::new(),
                                         Err(anyhow::anyhow!("challenge batch thread panicked")),
+                                        false,
                                     )]
                                 })
                             })
                             .collect()
                     });
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    for (orig_rows, res) in chall_results {
+                    for (orig_rows, res, spoke_envelope) in chall_results {
+                        if spoke_envelope {
+                            challenger_verified = true;
+                        }
                         match res {
                             Ok(((kept, dropped), prog)) => {
                                 challenger_verified = true;
@@ -10606,7 +10618,7 @@ printf ']}}'
         if calls == "0:8:0\n0:8:1\n" {
             let original = std::fs::read_to_string(root.join("prompt-0-8-0")).unwrap();
             let retry = std::fs::read_to_string(root.join("prompt-0-8-1")).unwrap();
-            let reminder = "Return only strict JSON with one verdict per finding.\n";
+            let reminder = "Return only strict JSON with one verdict per finding. Every \"verdict\" MUST be literally \"reproduced\" or \"refuted\" (never \"undetermined\", \"uncertain\", \"confirmed\", or any other label); when counter-evidence is insufficient to refute, use \"reproduced\".\n";
             assert_eq!(retry.strip_suffix(reminder), Some(original.as_str()));
             assert_eq!(
                 result.4.challenger_prompt_bytes + 1,
@@ -10773,6 +10785,26 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
             calls,
             ["0:8:0", "0:8:1", "0:4:0", "0:2:0", "2:2:0", "4:4:0", "4:2:0", "6:2:0"]
         );
+    }
+
+    // trace:BUG-2904 | ai:antigravity
+    #[test]
+    fn bug2904_unsupported_verdict_probe_dispatches_later_waves_and_repairs_binary_label() {
+        // Probe emits valid verdict JSON envelope with unsupported `"undetermined"` label;
+        // later waves return normal verdicts and MUST still be dispatched (only probe rows unchallenged).
+        let (out, _calls) = bug2904_fixture(
+            24,
+            r#"[ "$first" -ge 8 ] || { printf '{"verdicts":[{"index":0,"verdict":"undetermined"}]}\n'; exit 0; }"#,
+        );
+        bug2904_assert_rows(out, 24, 0..8);
+
+        // When the runner fixes `"undetermined"` on the strict binary-verdict repair retry,
+        // 0 findings remain unchallenged.
+        let (repaired, _) = bug2904_fixture(
+            8,
+            r#"printf '%s\n' "$prompt" | grep -q 'never "undetermined"' || { printf '{"verdicts":[{"index":0,"verdict":"undetermined"}]}\n'; exit 0; }"#,
+        );
+        bug2904_assert_rows(repaired, 8, 0..0);
     }
 
     /// Every runner failure is one line (agent mode keeps only the first)
