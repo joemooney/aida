@@ -329,6 +329,13 @@ comments:
   modified_at: 2026-12-12T11:51:45.749647646Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a18-c03c-7680-b14f-2152867a099b
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-2862-r1.md sha256 f695c7cc261d (2026-12-12 05:15 MST): fix round 1 for PR 5865, existing branch, one commit, completing, cap 10/40; binding (a)-(d) as written. Slot 4 when STORY-3148 ends, else the next main slot after the #5859 rework.'
+  created_at: 2026-12-12T11:52:16.481716386Z
+  modified_at: 2026-12-12T11:52:16.481716386Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a26a19-48e9-70f2-9563-335a431c3a3f
   author: aida-publication-done
   content: Implementer push c2f60c5c7d03 declared this spec complete for its scope; Done until it lands.
