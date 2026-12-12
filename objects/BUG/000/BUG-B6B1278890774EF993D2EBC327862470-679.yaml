@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T21:15:11.689147545Z
+modified_at: 2026-12-12T21:56:29.728494831Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -83,6 +83,20 @@ comments:
   created_at: 2026-12-12T21:15:11.689147545Z
   modified_at: 2026-12-12T21:15:11.689147545Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c41-eda0-7152-930d-f8213349ea1e
+  author: joe
+  content: |-
+    ## Implementer self-review (s1 #5889, pickup session 2026-12-12)
+    Reviewed HEAD: ca07de9c01a (PR head, advisor-accepted) plus local merge 82e2b6d of origin/main 043a841 (not pushed; pushing would move the approved head).
+    - Merge with main (incl. STORY-3512 train-request) is clean: diff vs origin/main is only the 7 s1 files.
+    - PR CI run 49023896345: lib-1 'Run tests' failed; logs unreachable from this seat (blob host denied).
+    - Local repro on the merged tree: cargo test -p aida-cli-lib --lib -- train help_snapshot => 577 passed, 1 failed: gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points, panic 'review dispatcher exceeded 25 seconds' (story_2492_entry_tests.rs:55) at load ~25. Rerun alone: passed (201 s). Wall-clock flake, unrelated to --expect-head (the train only refused because the reviewer child timed out).
+    - Action: re-ran failed CI jobs on the same head (gh run rerun 49023896345 --failed).
+    Residual risk: the lib-1 CI failure is not proven to be this same test, because its log was unreadable. s2 waits until s1 is on main, per the advisor brief.
+  created_at: 2026-12-12T21:56:29.728494831Z
+  modified_at: 2026-12-12T21:56:29.728494831Z
+  session_id: 01a26c120185
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
