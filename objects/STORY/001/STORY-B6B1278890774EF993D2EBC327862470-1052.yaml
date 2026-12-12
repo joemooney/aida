@@ -33,12 +33,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:02:21.517080085Z
+modified_at: 2026-12-12T19:03:18.141062269Z
 req_type: Story
 tags:
 - architecture
 - daemon
 - reconciler
+comments:
+- id: 01a26ba3-5ee2-71d2-8778-c7a23377acca
+  author: joe
+  content: 'OPERATOR REQUEST (Joe, 2026-12-12 12:02 MST, product seat): have a Fable model review this design; the advisor writes strict review instructions and oversees the design. Product filed this draft from Joe''s proposal plus product''s review (no write path through the daemon, no peer-credential attestation, mailbox/file-spool IPC, per-user per-project units, slices S1a/S1b/S2/S3; multi-binary split is a separate spec). Stays Draft until advisor signoff.'
+  created_at: 2026-12-12T19:03:18.141062269Z
+  modified_at: 2026-12-12T19:03:18.141062269Z
+  session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
+  harness_version: 2.1.346 (Claude Code)
 filed_at:
   code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
   branch: main
