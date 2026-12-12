@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:51:07.856189186Z
+modified_at: 2026-12-12T22:59:10.581745494Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -65,6 +65,12 @@ comments:
   modified_at: 2026-12-12T22:51:07.856189186Z
   session_id: 01a26c573672
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c7b-5075-7970-b683-22ce20796277
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2953-p1-consent-refusal-reason` at head `7ab17211d33772634f838956dd64f1b6bb77fb15`.'
+  created_at: 2026-12-12T22:59:10.581725179Z
+  modified_at: 2026-12-12T22:59:10.581725179Z
+  session_id: 01a26c573672
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
   author: joe
