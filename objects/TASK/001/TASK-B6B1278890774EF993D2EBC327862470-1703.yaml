@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-11T23:46:00.481515924Z
+modified_at: 2026-12-12T00:19:10.203775288Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -214,6 +214,12 @@ comments:
   modified_at: 2026-12-11T23:46:00.481515924Z
   session_id: 01a26771ac95
   harness_version: codex-cli 0.167.0
+- id: 01a2679e-30fb-7830-aa8e-480eb608bec4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3973-s3a-derived-exclusion` at head `cb1efe0b81a89b8a33df9988ba3cb18600c7f6e9`.'
+  created_at: 2026-12-12T00:19:10.203771790Z
+  modified_at: 2026-12-12T00:19:10.203771790Z
+  session_id: 01a26771ac95
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
