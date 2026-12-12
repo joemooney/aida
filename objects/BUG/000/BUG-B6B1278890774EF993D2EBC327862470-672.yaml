@@ -1,0 +1,27 @@
+id: 01a267e7-5d9e-7ae3-9aee-5232f6573162
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-672
+agreed_id: BUG-2945
+title: 'Deputy job list forecasts ''would be refused: grant'' for a queued job whose grant the runner accepts'
+description: |-
+  Seen 2026-12-11 18:31 MST. Another seat (product) ran `aida deputy shell list` outside the sandbox. It marked three queued advisor jobs '[would be refused: grant]'. The runner had accepted two other jobs from the same submitter grant and the same session minutes earlier: one landed, and one was running with attribution 'ok [attributed, same-host, grant-valid, peer-attested, seat-allowed, holder-live]'. So the claim forecast in deputy_shell_cmd.rs (claim_forecast / list_with, from BUG-2579) disagrees with the runner's real claim check. Probably the forecast evaluates the grant from the viewing seat's side, not the runner's. A wrong forecast makes a seat think healthy jobs are stuck, and it led to a needless resubmit request.
+
+  Acceptance:
+  1. For a queued job, `aida deputy shell list` gives the same verdict as the runner's claim check, whichever seat runs the list. A job whose submitter grant the runner accepts is never shown as 'would be refused: grant'.
+  2. When the viewing process cannot evaluate the submitter's grant, the list says the claim is unknown (as forecast_blind does for an unobservable runner) and does not forecast a refusal.
+  3. A test lists a queued job as a seat other than its submitter while the submitter's grant is valid. It asserts 'will run' or 'claim unknown', never 'would be refused: grant'.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T01:39:05.758487259Z
+modified_at: 2026-12-12T01:39:05.758487259Z
+req_type: Bug
+filed_at:
+  code_sha: bc7a744a6a4840d06ab2c6d436bbe36bf63b46ba
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bc7a744a6a4
+  vendor: claude
+  session: 01a267c5-2061-75a1-9602-5262e9d1415c
+  harness_version: 2.1.346 (Claude Code)
