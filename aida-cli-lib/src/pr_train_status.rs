@@ -506,14 +506,18 @@ pub(crate) fn train_status(json: bool) -> Result<()> {
     )?;
     // trace:STORY-2905 | ai:claude
     let standing_down = crate::gate::landing_merge::train_stand_down_line(&main_worktree);
+    // Information only; never changes the exit code. trace:STORY-3607 | ai:claude
+    let (trial, trial_text) = super::check::trial_report(&main_worktree.join(".aida/train"));
     if json {
         let mut value = serde_json::to_value(&status)?;
+        value["train_ci_trial"] = trial;
         if let (Some(line), Some(obj)) = (standing_down, value.as_object_mut()) {
             obj.insert("auto_train".into(), serde_json::json!(line));
         }
         println!("{}", serde_json::to_string_pretty(&value)?);
     } else {
         println!("{}", render(&status));
+        println!("{trial_text}");
         if let Some(line) = standing_down {
             println!("Auto-train: {line}");
         }

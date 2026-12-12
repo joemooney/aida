@@ -439,6 +439,126 @@ fn render_check(
     Ok(text)
 }
 
+// The read-only train-CI trial: whether each train's second CI run could have
+// been skipped, and its real result. Host-local; no train path reads it.
+// trace:STORY-3607 | ai:claude
+pub(crate) type TrialApi = Box<dyn FnMut(&Path, &str) -> Result<std::process::Output> + Send>;
+const TRIAL: &str = "train-ci-trial.jsonl";
+
+/// One line per record in one O_APPEND write; the trim to 200 lines is best effort.
+fn append_trial(dir: &Path, line: serde_json::Value) {
+    use std::io::Write;
+    let (path, mut open) = (dir.join(TRIAL), std::fs::OpenOptions::new());
+    let file = open.create(true).append(true).open(&path);
+    let Ok(()) = file.and_then(|mut f| f.write_all(format!("{line}\n").as_bytes())) else {
+        return;
+    };
+    let body = std::fs::read_to_string(&path).unwrap_or_default();
+    let extra = body.lines().count().saturating_sub(200);
+    let keep: String = body.lines().skip(extra).map(|l| format!("{l}\n")).collect();
+    let temporary = dir.join(format!("{TRIAL}.{}.tmp", uuid::Uuid::new_v4()));
+    if extra > 0
+        && std::fs::write(&temporary, keep)
+            .and_then(|()| std::fs::rename(&temporary, &path))
+            .is_err()
+    {
+        let _ = std::fs::remove_file(temporary);
+    }
+}
+
+/// Records a train start on a thread the train never joins.
+pub(super) fn record_train_start(
+    dir: &Path,
+    t: &Built,
+    train: &crate::forge::ChangeRef,
+    mut api: TrialApi,
+) {
+    let (Some(root), [car, ..]) = (dir.parent().and_then(Path::parent), &t.cars[..]) else {
+        return;
+    };
+    let (dir, root, car, several) = (
+        dir.to_owned(),
+        root.to_owned(),
+        car.clone(),
+        t.cars.len() > 1,
+    );
+    let mut line = serde_json::json!({"kind": "decision", "pr": car.member.pr, "head": car.member.head,
+        "train_tip": t.tip, "main_tip": t.base, "train_pr": train.id});
+    let tips = (train.base.clone(), (Some(t.base.clone()), Some(car.commit)));
+    let _ = std::thread::Builder::new().spawn(move || {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let core = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+                let out = api(&root, "rate_limit").ok()?.stdout;
+                serde_json::from_slice::<serde_json::Value>(&out).ok()?["resources"]["core"]
+                    ["remaining"]
+                    .as_u64()
+            });
+            line["answer"] = match core {
+                _ if several => "run: several PRs".into(),
+                Some(left) if left >= 500 => {
+                    let pr = (car.member.pr, Some(car.member.head));
+                    let check = train_ci_display::read(root, tips, pr, Some(deadline), api).json();
+                    let [same, disjoint] =
+                        ["skip_identical", "skip_disjoint"].map(|k| check[k]["answer"].as_str());
+                    line["check"] = check.clone();
+                    match (same, disjoint) {
+                        (Some("skip"), _) => "skip-identical",
+                        (_, Some("skip")) => "skip-disjoint",
+                        (Some("run"), Some("run")) => "run",
+                        _ => "not-measured",
+                    }
+                    .into()
+                }
+                _ => "not-measured".into(),
+            };
+            append_trial(&dir, line);
+        }));
+    });
+}
+
+/// Records a one-PR train's final train CI result.
+pub(super) fn record_train_result(dir: &Path, t: &Built, result: &str) {
+    if let [car] = &t.cars[..] {
+        append_trial(
+            dir,
+            serde_json::json!({"kind": "result", "pr": car.member.pr,
+            "head": car.member.head, "train_tip": t.tip, "result": result}),
+        );
+    }
+}
+
+/// The last 50 one-PR train starts joined with their results, as JSON and one
+/// line of text; the first decision for a train wins, unparsable lines are skipped.
+pub(super) fn trial_report(dir: &Path) -> (serde_json::Value, String) {
+    let body = std::fs::read_to_string(dir.join(TRIAL)).unwrap_or_default();
+    let lines: Vec<serde_json::Value> = body.lines().flat_map(serde_json::from_str).collect();
+    let key = |l: &serde_json::Value| format!("{} {} {}", l["pr"], l["head"], l["train_tip"]);
+    let (mut seen, mut counts) = (std::collections::HashSet::new(), [0usize; 5]);
+    let one_pr =
+        |l: &&serde_json::Value| l["kind"] == "decision" && l["answer"] != "run: several PRs";
+    let decisions: Vec<_> = lines
+        .iter()
+        .filter(one_pr)
+        .filter(|l| seen.insert(key(l)))
+        .collect();
+    let window = &decisions[decisions.len().saturating_sub(50)..];
+    for d in window {
+        let slot = ["skip-identical", "skip-disjoint", "run"]
+            .iter()
+            .position(|a| d["answer"] == *a);
+        counts[slot.unwrap_or(3)] += 1;
+        let red = |r: &serde_json::Value| {
+            r["kind"] == "result" && r["result"] == "red" && key(r) == key(d)
+        };
+        counts[4] += usize::from(matches!(slot, Some(0 | 1)) && lines.iter().any(red));
+    }
+    let ([a, b, c, d, e], n) = (counts, window.len());
+    let json = serde_json::json!({"trains": n, "would_skip_identical": a, "would_skip_disjoint_only": b,
+        "run": c, "not_measured": d, "would_skip_with_red_train_ci": e});
+    (json, format!("Train CI trial (last {n} of 50 one-PR trains, information only): would-skip-identical {a}, would-skip-disjoint only {b}, run {c}, not-measured {d}; WOULD-SKIP WITH A RED TRAIN CI: {e}"))
+}
+
 #[cfg(test)]
 pub(crate) fn check_at(
     opts: &CheckOptions<'_>,
