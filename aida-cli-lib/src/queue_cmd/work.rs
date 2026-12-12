@@ -3956,6 +3956,27 @@ pub(crate) fn auto_complete_dispatch_authority_ok(
     }
 }
 
+/// BUG-2867: decide the route before any authority exemption. Only the
+/// `--resume-drain` and `--from-pr` routes honour `--resume-dry-run`; on any
+/// other route the flag would skip the dispatch-authority check and still
+/// start real work, so it is refused before anything runs. `Ok(true)` means
+/// this invocation is one of the two read-only previews.
+// trace:BUG-2867 | ai:claude
+pub(crate) fn resume_dry_run_preview_route(
+    resume_dry_run: bool,
+    resume_drain: bool,
+    from_pr: bool,
+) -> Result<bool, &'static str> {
+    match (resume_dry_run, resume_drain || from_pr) {
+        (false, _) => Ok(false),
+        (true, true) => Ok(true),
+        (true, false) => Err(
+            "--resume-dry-run previews only a --resume-drain or --from-pr \
+             drive; add one of those flags or drop --resume-dry-run",
+        ),
+    }
+}
+
 // trace:TASK-1337 | ai:codex
 pub(crate) fn queue_work_role_mismatch(
     role: &str,
@@ -10092,6 +10113,12 @@ pub(super) fn handle_queue_command(
             panes,
             strict,
         } => {
+            // BUG-2867: refuse a preview flag the route does not honour
+            // before any lock, lease, claim, fetch or authority decision.
+            // trace:BUG-2867 | ai:claude
+            let read_only_preview =
+                resume_dry_run_preview_route(*resume_dry_run, *resume_drain, *from_pr)
+                    .map_err(|msg| anyhow::anyhow!(msg))?;
             if report_to.is_some() {
                 anyhow::ensure!(
                     role.as_deref()
@@ -10505,7 +10532,7 @@ pub(super) fn handle_queue_command(
                 // gated here; a live dispatch without `--resume-dry-run`
                 // stays refused. trace:BUG-1517 | ai:claude
                 if let Err(msg) = auto_complete_dispatch_authority_ok(
-                    *resume_dry_run,
+                    read_only_preview, // trace:BUG-2867 | ai:claude
                     crate::gate::role_authority::has_dispatch_authority(),
                 ) {
                     anyhow::bail!(msg);
@@ -11306,8 +11333,9 @@ mod bug_2832_tests {
     #[test]
     fn preview_flags_resolve_to_fully_headless_auto_complete() {
         for flags in [
-            ["--drain", "--no-launch"].as_slice(),
-            ["--drain", "--list-sessions"].as_slice(),
+            // BUG-2867: `--drain` now refuses --no-launch/--list-sessions.
+            // trace:BUG-2867 | ai:claude
+            ["--drain"].as_slice(),
             &["--auto-complete", "--no-human=both", "--resume-dry-run"],
         ] {
             let cli = crate::TEST_CLI

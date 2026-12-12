@@ -77,6 +77,9 @@ pub struct ReviewWatchArgs {
 }
 
 const LIMIT: u64 = 2 * 1024 * 1024;
+/// A service log larger than this is rotated before the next pass opens it.
+// trace:BUG-2919 | ai:claude
+const LOG_LIMIT: u64 = 1024 * 1024;
 const STATE: &str = "state.json";
 pub(crate) const WATCH_HEAD: &str = "AIDA_REVIEW_WATCH_HEAD";
 const MAX_ENTRIES: usize = 2000;
@@ -600,11 +603,32 @@ impl Directory {
         self.open_file(name, create, false)
     }
     fn open_file(&self, name: &str, create: bool, history: bool) -> Result<File> {
-        let file = OpenOptions::new()
+        let mut options = OpenOptions::new();
+        options
             .read(true)
             .write(create)
             .create(create)
-            .truncate(false)
+            .truncate(false);
+        self.open_checked(name, history, &mut options)
+    }
+    /// A service log, opened for append with the same checks as [`Self::file`]
+    /// (state files never append). Past [`LOG_LIMIT`] it first becomes
+    /// `<name>.1`, replacing an older one; a failed rename keeps the current
+    /// file, since a log problem never stops a pass. trace:BUG-2919 | ai:claude
+    fn log(&self, name: &str) -> Result<File> {
+        let size = self
+            .open_file(name, false, false)
+            .and_then(|f| Ok(f.metadata()?.len()));
+        if size.is_ok_and(|len| len > LOG_LIMIT) {
+            let _ = std::fs::rename(
+                self.path().join(name),
+                self.path().join(format!("{name}.1")),
+            );
+        }
+        self.open_checked(name, false, OpenOptions::new().append(true).create(true))
+    }
+    fn open_checked(&self, name: &str, history: bool, options: &mut OpenOptions) -> Result<File> {
+        let file = options
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
             .open(self.path().join(name))

@@ -28,7 +28,10 @@ a setting is omitted or at its default, adds new filesystem or security operatio
 unvalidated user-supplied path parameter, makes unchanged code newly reachable/wrong, fixes a \
 bug in one copy of a helper while leaving an identical buggy helper/callee in the same package \
 unfixed, or rewrites a codec/handler that actively calls a buggy helper producing concrete data \
-corruption or security failure, treat that as change-relevant rather than dismissing it as pre-existing), \
+corruption or security failure, or modifies a script, build file, or workflow whose \
+referenced repo-relative path is confirmed absent from the reviewed commit's git tree \
+(including when a rename or refactor left the reference dangling, unless generated at \
+build time), treat that as change-relevant rather than dismissing it as pre-existing), \
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
 restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
