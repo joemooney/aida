@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-12T21:23:57.823986404Z
+modified_at: 2026-12-12T22:29:43.077615082Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -384,6 +384,23 @@ comments:
   modified_at: 2026-12-12T21:23:57.823986404Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c60-5825-72d3-a9ab-3ea2778abc91
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 383822e29e126b4429791e56a2633fe7840486bc (PR #5896, AC1 slice, Refs). Reviewed git diff origin/main...HEAD; the working tree is clean apart from pre-existing untracked editor and agent dirs.
+
+    AC1: [evidence: behavioral-test] One helper, run_probe_retrying (aida-cli-lib/src/seat_clone.rs, after probe_run), used by probe_until (submodule, status, ref tips, unpushed count), branch_has_commits_beyond_base (leased-branch reachability for ship_from_seat), head_has_unpushed_commits, has_pending_merge, commit_pending's probe_text and inspect_merge, and probe_run. Only a TimedOut is retried, once, at the same per-try limit (5 s or main's 120 s). The extra try is skipped when the caller's deadline has less than one try left. T1-T4 in task_2053_seat_clone_lifecycle_tests.rs use a real bwrap with a slow shim and an injected 2 s per-try limit. Must-fail: with no retry, T1 and T2 go red; with a timeout read as 0 commits, T2, T3 and T4 go red.
+
+    Probe 5 (fail-open): a timeout becomes SandboxFailure::TimedOut, then Err, then Probe::Unknown or Err at every changed site. Unknown already keeps the folder in destroy (Kept) and bails in session end (lease, clone and pin unchanged); T3 checks both. No lease, grant, mandate or gate code is touched. Failed and Truncated results are not retried, and the commit sandbox is never retried.
+
+    Residual risks and not claimed: ship cleanup's 10 s scan and the 30 s session-end coverage scans never fit a second try (D2), so they behave as on main. dispatch_snapshot keeps its single 5 s read (the advisor's ruling on PR 5072). A probe with no deadline can now take up to 2x its per-try limit. AC2 per-site retry tests remain for a later slice.
+
+    Gates: targeted tests plus bug2641 plus gate-path and command-registry tests: 86 passed. aida-ci-guards: 56 passed. make check-ci-fast exit 0. bug2641 also passed on main under the same load.
+  created_at: 2026-12-12T22:29:43.077615082Z
+  modified_at: 2026-12-12T22:29:43.077615082Z
+  session_id: 01a26c2ad633
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
