@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T12:50:43.295864356Z
+modified_at: 2026-12-12T13:37:00.917624893Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -232,6 +232,19 @@ comments:
   modified_at: 2026-12-12T11:35:50.459540531Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a78-a3f5-7e31-bfa4-9c4fceafeeb6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 24e46c4b1a8 (slice 3c-1, Refs only).
+    Acceptance evidence: T1 trial report counts/JSON/text, multi-PR line excluded, torn line skipped (story_3607_trial_report_counts_the_last_50_one_pr_train_starts); T2+T3 trial path is a directory -> same verdicts, landing, merge and wait_ci count (1) as with a writable file, a recorded skip still waits, train never waits on a 30 s blocking recorder (story_3607_an_unwritable_trial_file_leaves_the_train_unchanged_and_a_skip_still_waits); T4 guard next to the train_ci guard: recorder returns (), one plain-statement call in pr_train.rs, only --status reads the trial (train_ci_trial_recorder_returns_unit_and_no_train_branch_reads_the_trial); T5 rate limit 499 -> not-measured and only the rate_limit read (story_3607_a_low_rate_limit_records_not_measured_without_check_reads).
+    Must-fail: recorder error propagated with ? -> T2 fails (Is a directory); thread joined on the critical path -> T2 fails (the train waited on the recorder, 30 s). Both restored.
+    Probes: key (pr, head, train tip) built identically on both sides from JSON values; 0/1/N: empty file -> 0 of 50, duplicate decision first wins, several-PR trains excluded, InfraRed rerun with same tip joins any red result. Concurrent writers: one O_APPEND write per line; the temp+rename trim may drop a concurrent line, never tears one.
+    Residual risks: 297 changed lines vs 200 cap (tests ~145); rate-limit read is one gh api rate_limit through the trial api (existing core-budget readers spawn gh with no test seam); InfraRed is not counted as a red train CI; a recorder thread still running when the CLI process exits loses its line (CI waits are minutes, reads cap at 20 s).
+  created_at: 2026-12-12T13:37:00.917624893Z
+  modified_at: 2026-12-12T13:37:00.917624893Z
+  session_id: 01a26a4e03cf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
