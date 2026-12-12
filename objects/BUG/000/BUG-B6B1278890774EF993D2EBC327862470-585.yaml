@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-12T22:46:45.815203006Z
+modified_at: 2026-12-12T22:47:22.869046554Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -574,6 +574,13 @@ comments:
   content: 'ADVISOR RULINGS (advisor-127, 2026-12-12 15:46, recorded by product): no deletion lane; S1 fixed the cause. (a) YES: product removes the 118 pre-S1 overlays once by hand with the permanent disk approval''s safeguards even above the floor: per overlay no lease/session file, no mount, no process cwd inside; chmod -R u+rwx before rm; log each to ~/lanes/disk-guard.log; only overlays older than 2026-12-11 07:57; tell Joe count + GB freed. (b) b989e1a3 and fdd3616c stay deferred notes, no lane. BUG-2828 completes after the 12-14 three-day count shows 0 new leftovers; if leftovers reappear, reopen with comment 36. (c) comment-36 idea dropped unless leftovers reappear.'
   created_at: 2026-12-12T22:46:45.815203006Z
   modified_at: 2026-12-12T22:46:45.815203006Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c70-84b5-78d3-853d-4ff0a8d548da
+  author: joe
+  content: 'PRODUCT 2026-12-12 15:55: one-time pre-S1 reap done on dell1 per advisor ruling (a): 111 overlays removed (all older than 12-11 07:57, no session file, no session-record mention, no mount in any /proc/*/mountinfo (all readable), no process cwd inside; chmod -R u+rwx then rm; each logged in dell1 ~/lanes/disk-guard.log). 18 kept: 11 with session files, 7 pre-S1 whose id appears in a session record (kept to be safe). Free on /home/dirtlab/ai: 251G -> 466G. Three-day count of NEW leftovers continues to 12-14.'
+  created_at: 2026-12-12T22:47:22.869046554Z
+  modified_at: 2026-12-12T22:47:22.869046554Z
   session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
 history:
