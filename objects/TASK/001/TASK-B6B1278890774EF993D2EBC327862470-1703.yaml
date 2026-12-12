@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T00:28:35.845867434Z
+modified_at: 2026-12-12T00:40:04.165380093Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8743c982
@@ -267,6 +267,13 @@ comments:
   created_at: 2026-12-12T00:28:35.845863693Z
   modified_at: 2026-12-12T00:28:35.845863693Z
   session_id: 01a267a3ab78
+- id: 01a267b1-52b6-74c1-871c-c178503988a7
+  author: joe
+  content: 'ADVISOR RULING (fix round 1 of 1, PR #5809 @cb1efe0b81a): BLOCKING only: add a test for the untested refusal branch in gate/train_generated.rs (derived_excluded: a member touching only generated outputs is judged strictly) — ADR-76 strict path. All other review findings are DEFERRED follow-ups, not in this round. Push onto the existing PR branch; one commit; LIGHT gate (one targeted cargo test -p aida-cli-lib train_generated + make check-ci-fast). Claude lane (no conflict work).'
+  created_at: 2026-12-12T00:40:04.022502056Z
+  modified_at: 2026-12-12T00:40:04.022502056Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
