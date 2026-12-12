@@ -1,5 +1,6 @@
 id: 01a26a20-f73b-7ce3-9ca2-7111007a6e62
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1051
+agreed_id: STORY-4055
 title: 'Review PR-5867: [AI:claude] chore(integration): folded specs stay reserved until the lane''s agent starts, and a fold list holds only for its stamped agent [promotion 164] (Refs TASK-3870)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-164`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a26a88-481d-7ca1-8e9c-ea0aefff2071
+  author: joe
+  timestamp: 2026-12-12T13:54:05.981378144Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c06b1b97a9b874e688501acb35ca2740e9e20481
   branch: integration

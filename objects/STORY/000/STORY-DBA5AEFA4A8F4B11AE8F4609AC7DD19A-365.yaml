@@ -1,5 +1,6 @@
 id: 01a26a49-846a-73d2-b780-c16982b56259
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-365
+agreed_id: STORY-4058
 title: 'Review PR-5870: [AI:claude] fix(review): review run provenance records only what really ran and never a padded credential (Refs STORY-3765)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26a05`) for branch `story-3765-s2-provenance-accuracy`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T12:45:43.184192991Z
   session_id: 01a26a0507d2
+  changes: []
+- id: 01a26a88-4afb-7dd1-90cf-e493ffc72777
+  author: joe
+  timestamp: 2026-12-12T13:54:06.715847901Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: ad9105e1b217883c2063a475b4a7f67c316e0856

@@ -1,5 +1,6 @@
 id: 01a26a46-41cf-7190-84a1-514c0eecb6cb
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-364
+agreed_id: STORY-4060
 title: 'Review PR-5869: [AI:claude] fix(review): a Challenger verdict label it cannot use is repaired, also in a split chunk, instead of leaving the chunk unchallenged (Refs BUG-2904)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26a09`) for branch `bug-2904-s4-verdict-label-repair`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-12T12:41:58.991323716Z
 modified_at: 2026-12-12T12:41:58.991323716Z
 req_type: Story
+history:
+- id: 01a26a88-4c67-7c01-bc4c-d3b9bcf03d13
+  author: joe
+  timestamp: 2026-12-12T13:54:07.079439176Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ad9105e1b217883c2063a475b4a7f67c316e0856
   branch: main

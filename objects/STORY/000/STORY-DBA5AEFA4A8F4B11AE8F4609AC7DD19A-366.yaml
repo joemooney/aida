@@ -1,5 +1,6 @@
 id: 01a26a80-ac3d-7422-80aa-dd401997639b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-366
+agreed_id: STORY-4059
 title: 'Review PR-5873: [AI:claude] feat(train): each train records whether its second CI run could have been skipped, and the status shows the last 50 (Refs STORY-3607)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26a4e`) for branch `story-3607-3c1-train-ci-trial`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T13:45:57.406324332Z
   session_id: 01a26a4e03cf
+  changes: []
+- id: 01a26a88-4b84-7191-933a-6231de9d5d37
+  author: joe
+  timestamp: 2026-12-12T13:54:06.852772015Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 51217d2fb0257696893cd2a9046ed5cb1e0df72a
