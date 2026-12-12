@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-609
 agreed_id: BUG-2852
 title: One-open-change guard matches stacked PRs' bodies, branch names and commit messages, so a stacked child permanently blocks its parent's train
 description: '2026-12-05/06: #5196 (STORY-3120) failed its train repeatedly: ''STORY-3120 already has open change #5201''. #5201 is a STACKED child (base = #5196''s branch). The duplicate-change guard (pr_lookup collect_spec_prs, used via gate/ledger/mod.rs:634) finds a spec''s open PRs by GitHub search, which matched #5201''s title, body (''Refs: STORY-3120''), branch name (story-3120-…, tokenized as STORY-3120) AND its commit messages: 33 commits carry ''Refs STORY-3120'', because a stack inherits its parent''s commits. Editing title and body cannot fix that, so the advisor had to temporarily CLOSE #5201 to let #5196 train. Failed attempts also left an orphan train branch (train/4413f100…-1, f8262b6f4c3, no PR). Stacked series are the natural shape for big features (the review adoption stack). AC1: a PR claims a spec only through its own TITLE trailer (the completing parens group), never body, branch name or commit text; a stacked child whose base is another open PR''s branch never counts as a duplicate of the base''s spec. AC2: the refusal, when it does fire, names both PRs and the matching field. AC3: a failed train attempt''s orphan train branch with no PR is cleaned by the train''s own recovery or listed by `aida land stalls`. AC4: a test with a stacked child that carries the parent''s commits and Refs lines does not block the parent''s train.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T03:00:46.015344127Z
+modified_at: 2026-12-12T03:05:12.501740171Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -319,6 +319,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a26836-3435-75b1-a1d4-ba1be65a5789
+  author: aida-session-start
+  timestamp: 2026-12-12T03:05:12.501738283Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332
   branch: main
