@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-12T22:09:42.758120328Z
+modified_at: 2026-12-12T22:10:18.692159885Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1063,6 +1063,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3874-ac2-risk-resolver-deadline` at head `adf7f870d6307d705aeedf128966905a9cfbc5cf`.'
   created_at: 2026-12-12T22:09:42.758115538Z
   modified_at: 2026-12-12T22:09:42.758115538Z
+  session_id: 01a26c27bac8
+- id: 01a26c4e-93c4-7952-bf98-e213deb241ff
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3874-ac2-risk-resolver-deadline` at head `unavailable`.'
+  created_at: 2026-12-12T22:10:18.692155828Z
+  modified_at: 2026-12-12T22:10:18.692155828Z
   session_id: 01a26c27bac8
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
