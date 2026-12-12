@@ -1,0 +1,32 @@
+id: 01a26ca4-784b-76d1-a4c4-80c2503cdc98
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1053
+title: An operator's committed config choice lets Antigravity start without AIDA containment from any terminal, herdr panes included
+description: |
+  Operator decision (Joe, 2026-12-12 16:43 MST, in the product seat): instead of asking at every agy start for consent from a plain operator terminal, the operator makes the choice ONCE in the trusted default-branch config, the same way `[contained.vendors] codex = "native"` works today (TASK-2631: read only from committed origin/main; branch-local edits are ignored).
+
+  Why: the operator works inside aida-herdr panes. The operator-terminal check rightly refuses any terminal with an `aida-*` program in its process ancestry (BUG-2953), so the BUG-2908 start-without-containment question never appears there, and the operator cannot start an interactive Antigravity session from their normal workspace. A durable, committed choice that no agent can make is a better proof of intent than "a human is at this keyboard right now".
+
+  Acceptance:
+  1. `[contained.vendors] antigravity = "none"` is accepted in the trusted default-branch config, alongside the existing "aida" and "native" values (agent_config.rs ~657-668). Any other value for antigravity, or the key set only in a branch-local or user file, is refused as today.
+  2. With that setting on origin/main, `aida agent new agy` (and `agy` picked from the vendor menu) starts a posture-none session from any terminal, herdr panes included, without the terminal question: the same warning line and the same TASK-4292 audit event as a consented uncontained start, with the audit naming the config source instead of a terminal operator.
+  3. Without the setting, behaviour is unchanged: the BUG-2908 question at a plain operator terminal, and the refusal elsewhere (with BUG-2953's reason line).
+  4. The setting never applies to headless, --bg, lane, deputy or contained-parent launches: those keep refusing exactly as today (the TASK-1781 contained-parent refusal stays first).
+  5. Tests: setting on main -> interactive start without the question plus the audit row; setting only in a branch-local file -> ignored; headless launch with the setting -> still refused; must-fail for each.
+
+  Related: BUG-2953 part 2 (whether a herdr pane may count as an operator terminal) stays open as a separate option; the operator is changing herdr's own source and may later offer a herdr-side proof of human input.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T23:44:07.755646872Z
+modified_at: 2026-12-12T23:44:07.755646872Z
+req_type: Story
+filed_at:
+  code_sha: 6e012041561c8397513d7a954a781e296ad6431f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6e012041561
+  vendor: claude
+  session: 01a26c4f-d8af-7b73-9342-344f730de98b
+  harness_version: 2.1.346 (Claude Code)
