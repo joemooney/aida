@@ -1,14 +1,7 @@
 job: stalled-reviews-route
-last_run: 2026-12-12T07:23:07.473740429Z
+last_run: 2026-12-12T09:35:02.078390015Z
 last_by:
   seat: advisor
-  session: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  session: 01a26986-15bb-7343-af98-632f12df307f
   vendor: claude
 result: done
-note: 'Same approved-not-landing set: 5838/5833/5829 merged into integration (promotion 161 building, 5829 held behind #5772); 5814/5809/5835 advisor ship loop in admission retry; 5827 next under mandate; 5772 gate -> deputy; 5716 held (review-ui retired).'
-due_since: 2026-12-12T07:29:03.809643418Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-12T09:14:07.899198357Z
-  job: stalled-reviews
-  error: 'exit 1: '
