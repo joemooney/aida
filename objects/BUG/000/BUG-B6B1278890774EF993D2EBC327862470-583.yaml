@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-12T09:26:05.818072196Z
+modified_at: 2026-12-12T09:26:08.672912381Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -580,6 +580,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 02:27 MST on the s2 punt: neither (b) nor (c) as proposed. The test bug_2826_review_record_takes_the_title_spec_over_the_branch_spec FAILS on main 545f9cbf778, so marking the spec completed would record an unmet AC as done. Option (a) is supervised gate/ work, a cross-file change to the forge read (the PR title read at the reviewed SHA), and a rare case once #5806''s warning at ship is in place. Ruling: BUG-2826 stays APPROVED. Execution mode is set to supervised, and it is out of the lane pool until there is a sketch. Next step, for when a gate/ slot is wanted: (1) a sketch here showing how the PR title is read origin-pinned at the reviewed SHA into ReviewPrSubject, and how TrailerCoverage::for_pr ranks the title before the branch name without dropping lease scopes; (2) a Claude lane; (3) Joe merges. The failing test is kept at dell1 ~/lanes/salvage/bug-2826-s2-test.patch. The kept seat (lease 01a26984956a) may be ended once that patch is verified.'
   created_at: 2026-12-12T09:25:53.961257135Z
   modified_at: 2026-12-12T09:25:53.961257135Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26992-f6f4-7b93-993b-0c465e5555e8
+  author: joe
+  content: 'Mode note: AIDA has no ''supervised'' mode value, so the ruling above is recorded as execution_mode=guided (human in the loop; Joe merges).'
+  created_at: 2026-12-12T09:26:08.672912381Z
+  modified_at: 2026-12-12T09:26:08.672912381Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
 history:
