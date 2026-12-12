@@ -227,6 +227,12 @@ history:
   session_id: 01a25789-70f8-7923-9ca0-58a6ec13e4e7
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a26a00-6925-7ca0-98bc-f467ce60d295
+  author: joe
+  timestamp: 2026-12-12T11:25:41.541476196Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 - id: 01a26a05-744b-7e61-bf14-44d9d7128532
   author: aida-session-start
   timestamp: 2026-12-12T11:31:12.075028290Z
@@ -240,6 +246,7 @@ history:
   session_id: 01a26a0507d2
   harness_version: 2.1.337 (Claude Code)
   changes: []
+execution_mode: drive
 filed_at:
   code_sha: d709247438d02f945784acafd6f5dbb32c74ce18
   branch: main
