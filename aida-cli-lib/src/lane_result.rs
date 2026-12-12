@@ -1470,7 +1470,7 @@ fn dispatch_inbox(
     // Check the catalog through the explicit person namespace. A session's
     // role, vendor and launch aliases do not identify its dispatch inbox.
     let user = facts.user();
-    let person = format!("person:{}", user.trim().to_lowercase());
+    let person = aida_core::mailbox::person_address(user)?; // trace:TASK-4015 | ai:claude
     (classified_identities(facts)
         .iter()
         .any(|(id, class)| *class != IdentityClass::Shared && id.eq_ignore_ascii_case(user))
