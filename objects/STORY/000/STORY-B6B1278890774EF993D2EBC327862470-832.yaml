@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T11:54:18.040317495Z
+modified_at: 2026-12-12T12:40:07.027417653Z
 req_type: Story
 tags:
 - agents
@@ -23,7 +23,10 @@ tags:
 - deferred-comment:finding-hash:200bcac8
 - deferred-comment:finding-hash:2d12dd91
 - deferred-comment:finding-hash:48972db9
+- deferred-comment:finding-hash:57989898
+- deferred-comment:finding-hash:5b467bb4
 - deferred-comment:finding-hash:ae11cbed
+- deferred-comment:finding-hash:b066ee57
 - landing
 - throughput
 relationships:
@@ -679,6 +682,42 @@ comments:
   modified_at: 2026-12-12T11:37:59.088972117Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a44-8b68-75c0-a6bb-0bbcf7a90e50
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b066ee57
+
+    from-review:PR-5859
+    Reviewed sha: bc671d1fe1cc56108c4b4ac025270fd3da725b1c
+
+    vendor_outage::resolve (aida-cli-lib/src/vendor_outage.rs:209) sends the one-time operator notice only when no usable fallback is configured. When fallback_vendor equals the primary, or the fallback is itself recorded out, effective_vendor returns Refused but no notice is sent, so lanes and reviews wait silently. This was round 1 finding 2; the advisor ruled it non-blocking (p3) at 05:00 MST, and it is still present at bc671d1. Follow-up: notify once per outage on every Refused outcome, naming why the configured fallback is unusable.
+  created_at: 2026-12-12T12:40:06.760732524Z
+  modified_at: 2026-12-12T12:40:06.760732524Z
+  session_id: 01a26a42c1d0
+- id: 01a26a44-8bed-7b23-89ff-db88785e633b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57989898
+
+    from-review:PR-5859
+    Reviewed sha: bc671d1fe1cc56108c4b4ac025270fd3da725b1c
+
+    An operator-run `aida queue work PR-N --role reviewer --no-human` without --vendor goes through usage_limit::lane_vendor (queue_cmd/work.rs:5440 and :10301). While the primary is out, it runs the reviewer on the fallback without review_vendor's independence pre-check, so the fallback can review a PR it implemented. Main allows same-vendor review, and review-watch (which passes --vendor) is covered, so this is not an authority bypass. Binding (3) is only fully met on the review-watch path. Follow-up: route reviewer-role launches through vendor_outage::review_vendor, or skip the fallback for them.
+  created_at: 2026-12-12T12:40:06.893756733Z
+  modified_at: 2026-12-12T12:40:06.893756733Z
+  session_id: 01a26a42c1d0
+- id: 01a26a44-8c73-70b2-aa24-e74def50f604
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b467bb4
+
+    from-review:PR-5859
+    Reviewed sha: bc671d1fe1cc56108c4b4ac025270fd3da725b1c
+
+    lane_vendor runs twice on one `aida queue work --no-human` launch, once in the handle_queue_command preflight and once in handle_queue_work, so the line 'X is out until ...; this lane runs on Y' prints twice. notice_once dedups the mail. Cosmetic; resolve the vendor once and pass it down.
+  created_at: 2026-12-12T12:40:07.027413930Z
+  modified_at: 2026-12-12T12:40:07.027413930Z
+  session_id: 01a26a42c1d0
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
