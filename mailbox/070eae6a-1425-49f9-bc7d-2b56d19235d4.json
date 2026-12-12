@@ -1,0 +1,18 @@
+{
+  "id": "070eae6a-1425-49f9-bc7d-2b56d19235d4",
+  "thread_id": "070eae6a-1425-49f9-bc7d-2b56d19235d4",
+  "from": "default",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797098409381,
+  "body": "lane host disrad-dvp98b3puw: live binary c9318d02944b is 4 main commit(s) / 2h behind origin/main 1624426ba417. Last autobuild result: skip: no green commit newer than live c9318d02944b6269bfa508ae8e6dcaca35fb5e80 on origin/main 1624426ba417. Log: /home/dirtlab/.aida/autobuild.log; doctor --lane-host shows the same.",
+  "subject": "lane-host autobuild stale",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
