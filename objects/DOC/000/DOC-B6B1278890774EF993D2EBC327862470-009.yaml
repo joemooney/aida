@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T06:45:20.498891220Z
+modified_at: 2026-12-12T07:06:36.806494400Z
 req_type: Doc
 tags:
 - benchmarks
@@ -184,6 +184,28 @@ comments:
     - **Remote Judging Handoff:** Bundled to `fable-b4ce338b54f-xhigh-showcase32-bundle.json` (316,753 bytes) and shipped to `work2` via `aida msg --channel work2 send --file` (#98–#101) for strict `gpt-6.1-terra-aws` judging and `GPT/xhigh ∪ Claude Fable 5.2/xhigh` Oracle Union computation. No further Fable sweeps started per operator directive.
   created_at: 2026-12-12T06:45:20.498891220Z
   modified_at: 2026-12-12T06:45:20.498891220Z
+- id: 01a26913-3786-7280-bf68-0c8e468ea8f0
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 00:06 MST — Huge Unseen Part 1 PRs Paired A/B: Shippable Stack vs + Cross-Batch Linked-Neighbor Diffs (work3, 3/3 Complete)
+
+    **Panel:** 3 huge unseen Part 1 High-bearing PRs (9 High / 13 H+M golden annotations).
+    **Arms:** Control `7ed3b5417f5` (shippable stack, `--profile thorough`, `xhigh/xhigh`, `follow_up=false`, CodeGraph 1.6.0) vs Treatment `dc8377d1e14` (`+ cross-batch-linked-diffs`). Both arms **3/3 exit 0, 100% coverage, 0 unaccounted/windowed/unchallenged** (Treatment case 2 recovered cleanly after upstream 503).
+
+    | Metric | Control (`7ed3b5417f5`) | Linked-Diffs Treatment (`dc8377d1e14`) | Delta |
+    |---|---:|---:|---:|
+    | **High Grounded F1 (R, P)** | 50.0% (3/9, 3/3 = 100%) | **61.5%** (4/9, 4/4 = 100%) | **+11.5 pp** (3 kept / 1 gained / 0 lost) |
+    | **High AugP** | 82.6% (19/23) | **93.1%** (27/29) | **+10.5 pp** |
+    | **H+M Grounded F1 (R, P)** | 55.6% (5/13, 5/5 = 100%) | **63.2%** (6/13, 6/6 = 100%) | **+7.6 pp** |
+    | **Overall AugP** | 86.7% (111/128) | **90.2%** (120/133) | **+3.5 pp** |
+    | **Judge FPs / Traps / Unchallenged** | 17 / 1 / 0 | **13 / 1 / 0** | **-4 FPs (-23.5%)** |
+    | **BUG-2943 retries (total across 3 PRs)** | 10 (7, 2, 1) | **2 (1, 0, 1)** | **-80% retries** |
+    | **Sum successful review duration** | 68m26s | **63m11s** | **-7.7% faster** |
+    | **Finder prompt bytes** | 9,550,024 | 10,295,819 | +7.8% |
+
+    **Interpretation & Next Step:** On small/medium showcase PRs (work1 3/3, work2 10/10), cross-batch linked-diffs tied High F1 (0 gained/0 lost) with minor H+M/AugP noise because linked files already fit in the same batch. On huge multi-batch unseen PRs where cross-batch blindness actually occurs, it lifted High F1 +11.5 pp, High AugP +10.5 pp, H+M F1 +7.6 pp, cut FPs -23.5%, and ran 7.7% faster. Requesting work3 to verify on a Part 2 unseen large/multi-batch High-bearing PR cohort (n=3-5 more) before proposing a multi-batch-gated (`batches >= 4`) feature.
+  created_at: 2026-12-12T07:06:36.806494400Z
+  modified_at: 2026-12-12T07:06:36.806494400Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
