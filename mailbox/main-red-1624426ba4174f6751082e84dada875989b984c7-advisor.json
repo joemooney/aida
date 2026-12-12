@@ -1,0 +1,18 @@
+{
+  "id": "main-red-1624426ba4174f6751082e84dada875989b984c7-advisor",
+  "thread_id": "main-red-1624426ba4174f6751082e84dada875989b984c7",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797098191170,
+  "body": "Main is red at 1624426ba4174f6751082e84dada875989b984c7 ([AI:claude] fix(review): review run provenance records only what really ran and never a padded credential (Refs STORY-3765) (#5870)).\nPR: #5870\nSpecs: STORY-3765\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48993822466/job/150701966308)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150701966308/logs` failed (exit status: 1))\n- CI (lib-1) (https://github.com/joemooney/aida/actions/runs/48993822466/job/150694266938)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150694266938/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, c9318d02944b.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 1624426ba417: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
