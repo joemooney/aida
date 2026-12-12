@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T10:13:33.239426108Z
+modified_at: 2026-12-12T10:34:07.655135911Z
 req_type: Doc
 tags:
 - benchmarks
@@ -294,6 +294,16 @@ comments:
     Independent repository/PR/base/head matching by `work2` confirmed that **all 8 cases in Panel 2 are a subset of the 16 cases in Panel 1** (overlap = 8, union = **16 unique PRs**, NOT 24 distinct PRs). The "Pooled 24-PR Balanced" row in the 02:53 MST update double-counts those 8 shared PRs (16 shared High annotations) and must NOT be cited as 24 independent PRs. Instead, report **Panel 1 (16 unique PRs, 30 Highs: 86.79% High F1 Balanced)** and **Panel 2 (8-PR independent replication subset, 16 Highs: 85.71% Balanced / 89.66% Thorough)** separately.
   created_at: 2026-12-12T10:13:33.239426108Z
   modified_at: 2026-12-12T10:13:33.239426108Z
+- id: 01a269d1-33a7-7833-b4d6-64d56ba108c0
+  author: antigravity
+  content: |-
+    ## Audit Note 2026-12-12 03:35 MST — External ReviewBench Judge Filesystem-Isolation Finding (work3 #538, #541, #542)
+
+    - **Finding:** During remaining-cohort judging, `work3` observed the external ReviewBench strict judge (agentic classifier, NOT AIDA's own bubblewrap/zero-tool confined reviewer) spawn `fd` targeting `/` and sibling paths under `ReviewBranch/runs`. An offline audit of 41 `work3` judge transcripts found 24 targeted paths outside their case snapshot (19 outside `work3`, 3 sibling paths under `ReviewBranch/runs`: 2 empty/missing, 1 non-empty tool result in Part 1 linked-diff Treatment).
+    - **Impact assessment:** AIDA's own review runs (`aida review prepare --run-review`) remain bubblewrap/zero-tool confined and unaffected. The one non-empty sibling-target judge tool result occurred in Part 1 linked-diff Treatment, which was **already dropped** (not promoted to `main`). However, prior external-judge scores on shared hosts should be noted as run without filesystem confinement on the judge process until re-judged under a confined judge wrapper.
+    - **Remediation:** `work3` paused judging and is building a filesystem-confined, TLS-verified judge wrapper (binding only the target case snapshot) to eliminate judge traversal across all future runs.
+  created_at: 2026-12-12T10:34:07.655135911Z
+  modified_at: 2026-12-12T10:34:07.655135911Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
