@@ -23,12 +23,12 @@ description: |
 
   ## Notes
   The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-12T07:29:27.050604642Z
+modified_at: 2026-12-12T07:35:35.083760255Z
 req_type: Story
 tags:
 - agent-new
@@ -645,6 +645,13 @@ history:
   author: joe
   timestamp: 2026-12-11T15:44:24.198974545Z
   changes: []
+- id: 01a2692d-bdab-7140-8cff-76e9665cc50f
+  author: aida-session-start
+  timestamp: 2026-12-12T07:35:35.083756978Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
