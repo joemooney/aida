@@ -11,10 +11,10 @@ use crate::gate::review_authority::{with_identity_source, IdentitySource, ProcEn
 use crate::launch::issue_launch_child;
 use crate::test_env::EnvVarsGuard;
 
-const SUBJECT: &str = "bug-1934-keyring-fixture-user";
+pub(super) const SUBJECT: &str = "bug-1934-keyring-fixture-user";
 const FOREIGN: &str = "proc:999999@linux-starttime:1";
 
-fn pinned_env() -> EnvVarsGuard {
+pub(super) fn pinned_env() -> EnvVarsGuard {
     let mut env = EnvVarsGuard::snapshot(&["AIDA_USER", GRANT_ENV, "AIDA_SESSION_ID"]);
     env.set_key("AIDA_USER", SUBJECT);
     env.unset_key("AIDA_SESSION_ID");
@@ -23,7 +23,7 @@ fn pinned_env() -> EnvVarsGuard {
 
 /// Give this test thread a fresh, empty session keyring. `false` when the
 /// kernel refuses the keyring (the caller skips).
-fn fresh_keyring() -> bool {
+pub(super) fn fresh_keyring() -> bool {
     let ok = crate::grant_keyring::available()
         && crate::grant_keyring::install("00000000-0000-4000-8000-000000000000", b"-", 60).is_ok();
     if !ok {
@@ -46,7 +46,7 @@ fn set_binding(id: &str, binding: Vec<String>) {
 
 /// A presenter whose ancestry holds none of the grant's processes: an agent
 /// the daemon started, `aida` under `claude` under the daemon.
-fn daemon_lane() -> IdentitySource {
+pub(super) fn daemon_lane() -> IdentitySource {
     let p = |pid: u32, name: &str| ProcEntry {
         pid,
         name: name.into(),
@@ -61,7 +61,7 @@ fn daemon_lane() -> IdentitySource {
 }
 
 /// A grant bound to a foreign process and to `secret`'s key.
-fn key_bound_grant(root: &Path, secret: &str) -> String {
+pub(super) fn key_bound_grant(root: &Path, secret: &str) -> String {
     let id = test_support::mint_grant_for(root, SUBJECT, "advisor", &[]);
     set_binding(&id, vec![FOREIGN.into(), key_token(secret.as_bytes())]);
     id
