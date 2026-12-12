@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-12T22:00:49.999329109Z
+modified_at: 2026-12-12T22:09:42.758120328Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1058,6 +1058,12 @@ comments:
   modified_at: 2026-12-12T22:00:49.999329109Z
   session_id: 01a26c27bac8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c4e-0766-7e31-b2fb-be9a907fda34
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3874-ac2-risk-resolver-deadline` at head `adf7f870d6307d705aeedf128966905a9cfbc5cf`.'
+  created_at: 2026-12-12T22:09:42.758115538Z
+  modified_at: 2026-12-12T22:09:42.758115538Z
+  session_id: 01a26c27bac8
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
