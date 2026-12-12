@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-12T04:53:07.873772361Z
 due_reason: on CronJobFailed:relay-stall-guard
 due_failure:
-  trip_id: relay-stall-guard@2026-12-12T05:42:07.870944021Z
+  trip_id: relay-stall-guard@2026-12-12T06:20:06.340677568Z
   job: relay-stall-guard
   error: 'exit 1: '
