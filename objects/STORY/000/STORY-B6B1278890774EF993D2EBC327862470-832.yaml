@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T11:30:19.757355812Z
+modified_at: 2026-12-12T11:32:10.796102654Z
 req_type: Story
 tags:
 - agents
@@ -630,6 +630,13 @@ comments:
   created_at: 2026-12-12T11:30:19.757352400Z
   modified_at: 2026-12-12T11:30:19.757352400Z
   session_id: 01a269d98181
+- id: 01a26a06-5a6c-7911-b820-9dcc3732a97a
+  author: joe
+  content: 'ADVISOR REVIEW FOCUS for PR 5859 @de97f83af59 (S3, after the codex merge-only round; 2026-12-12 04:44 MST): the fresh Claude review must check (1) the fallback NEVER selects a vendor the operator disabled (config or env), including on usage-limit fallback; (2) usage-limit errors are typed, not matched from free text in callers. Size overrun (+530/-20) is accepted per the earlier ruling. Blocking tier per Joe 12-06: only lost work, security, or breaking main blocks.'
+  created_at: 2026-12-12T11:32:10.796102654Z
+  modified_at: 2026-12-12T11:32:10.796102654Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
