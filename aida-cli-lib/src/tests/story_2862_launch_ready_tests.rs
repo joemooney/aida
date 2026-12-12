@@ -72,3 +72,36 @@ fn story_2862_launch_ready_implies_approved_and_refuses_another_status() {
         Some("draft")
     );
 }
+
+// The distributed pre-pass must hand --launch-ready on to the git-backend
+// dispatcher; only the legacy store refuses it.
+#[test]
+fn story_2862_launch_ready_continues_past_the_distributed_pre_pass() {
+    use crate::cmdkit::{DispatchCtx, Flow, StoreCtx};
+    use clap::CommandFactory;
+    let matches = ListArgs::command()
+        .try_get_matches_from(["list", "--launch-ready"])
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let store = StoreCtx::Distributed {
+        store_path: dir.path(),
+        project_root_hint: None,
+    };
+    let ctx = DispatchCtx {
+        globals: None,
+        store: Some(store),
+    };
+    assert_eq!(run_list(&matches, &ctx).unwrap(), Flow::Continue);
+    let path = dir.path().join("requirements.db");
+    let storage = aida_core::Storage::new(&path);
+    let store = StoreCtx::Legacy {
+        storage: &storage,
+        requirements_path: &path,
+    };
+    let ctx = DispatchCtx {
+        globals: None,
+        store: Some(store),
+    };
+    let err = run_list(&matches, &ctx).unwrap_err().to_string();
+    assert!(err.contains("--launch-ready"), "{err}");
+}

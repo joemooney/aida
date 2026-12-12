@@ -4594,10 +4594,9 @@ fn run_list(
             }
             Ok(crate::cmdkit::Flow::Continue)
         }
-        // trace:STORY-2862 | ai:claude — never silently ignore the filter.
-        Some(
-            crate::cmdkit::StoreCtx::Distributed { .. } | crate::cmdkit::StoreCtx::Legacy { .. },
-        ) if args.launch_ready => {
+        // trace:STORY-2862 | ai:claude — never silently ignore the filter; the
+        // distributed pre-pass continues to the git dispatcher, which applies it.
+        Some(crate::cmdkit::StoreCtx::Legacy { .. }) if args.launch_ready => {
             anyhow::bail!("`--launch-ready` needs this project's git requirements store.")
         }
         Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
