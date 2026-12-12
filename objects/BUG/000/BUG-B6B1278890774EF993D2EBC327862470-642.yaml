@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T03:00:43.594150982Z
+modified_at: 2026-12-12T03:36:34.620291520Z
 req_type: Bug
 tags:
 - track:integration
@@ -60,6 +60,13 @@ comments:
     Residual: parks() now treats 'live reviewer already holds' as non-parking, because the watch's own child now holds the marker. One-line test-only re-export in queue_cmd/mod.rs (outside the brief's file list). A reviewer's own 'aida review claim' replaces the pid marker with a TTL claim, as before. Nothing under gate/ changed.
   created_at: 2026-12-12T03:00:43.594150982Z
   modified_at: 2026-12-12T03:00:43.594150982Z
+  session_id: 01a2680a25dd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26852-ec3c-7ba1-a629-8d96d3ff6b05
+  author: dirtlab
+  content: 'PR 5838 open against integration at 68c6f2c5085 (one commit). After the self-review two gate fixes were folded in: the new env reads go through ExecContext (exec-context ratchet), and three store-writer rows were regenerated. make check-ci-fast rc=0, the targeted bug_2913 tests 4/4 at the final head, review_watch::tests 120/120, aida-ci-guards 56/56.'
+  created_at: 2026-12-12T03:36:34.620291520Z
+  modified_at: 2026-12-12T03:36:34.620291520Z
   session_id: 01a2680a25dd
   harness_version: 2.1.337 (Claude Code)
 history:
