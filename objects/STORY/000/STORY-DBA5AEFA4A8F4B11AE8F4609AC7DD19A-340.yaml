@@ -1,5 +1,6 @@
 id: 01a2679c-318b-7790-9561-ec865d9fc052
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-340
+agreed_id: STORY-4029
 title: 'Review PR-5825: [AI:claude] fix(seat): the host commit refuses to record a missing .claude, .codex or .aida directory as deleted (Refs BUG-2835)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26756`) for branch `bug-2835-missing-scaffold`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T00:17:14.271095160Z
   session_id: 01a26756a040
+  changes: []
+- id: 01a267ad-78d7-7460-8c60-69499f5c76df
+  author: joe
+  timestamp: 2026-12-12T00:35:51.639149041Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
