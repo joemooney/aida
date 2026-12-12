@@ -7168,6 +7168,31 @@ fn admit_change_fixture(reprobe_rework: bool, outage: bool) {
     );
 }
 
+// An integration-base PR's reviewer runs on the integration track; any other
+// base leaves the child's track as review-watch's own.
+// trace:BUG-2946 | ai:claude
+#[test]
+fn bug2946_track_for_base_maps_only_integration() {
+    assert_eq!(track_for_base("integration"), Some("integration"));
+    assert_eq!(track_for_base("main"), None);
+    assert_eq!(track_for_base("feature/parent"), None);
+}
+
+// trace:BUG-2946 | ai:claude
+#[test]
+fn bug2946_reviewer_child_runs_on_its_pr_base_track() {
+    let track = |base: &str| {
+        let mut command = Command::new("true");
+        set_reviewer_track(&mut command, base);
+        command
+            .get_envs()
+            .find(|(key, _)| *key == "AIDA_TRACK")
+            .map(|(_, value)| value.map(|v| v.to_owned()))
+    };
+    assert_eq!(track("integration"), Some(Some("integration".into())));
+    assert_eq!(track("main"), None);
+}
+
 // A pickup that used all its retries is shown as exhausted. trace:TASK-3883 | ai:claude
 mod task3883_capped_pickup {
     use super::*;
