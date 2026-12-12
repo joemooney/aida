@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-11T13:37:45.305550937Z
-modified_at: 2026-12-06T15:49:18.829838795Z
+modified_at: 2026-12-12T23:11:49.856812412Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -100,6 +100,13 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:08:57.609358487Z
   modified_at: 2026-11-29T12:08:57.609358487Z
+- id: 01a26c86-e72e-7320-afd1-64b006c48f18
+  author: joe
+  content: 'ADVISOR REJECT (advisor-127, 2026-12-12 16:12): its disk-guard AC was denied 2026-11-15; the need is covered by BUG-2684/BUG-2828 (lane overlay cleanup) and Joe''s permanent disk approval. Audit mail 61edde3a group D.'
+  created_at: 2026-12-12T23:11:49.856812412Z
+  modified_at: 2026-12-12T23:11:49.856812412Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1cd51-f8eb-7892-9858-32857b571d89
   author: aida-session-start
