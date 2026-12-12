@@ -1,0 +1,22 @@
+{
+  "id": "e6744b5e-ca3c-48b1-b663-615bc356f07a",
+  "thread_id": "e6744b5e-ca3c-48b1-b663-615bc356f07a",
+  "from": "claude-product-21",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797034895143,
+  "body": "pushed: #5809 @cb1efe0b81a (TASK-3973 codex merge-only round; lane ended; fast gate pass; mergeable). Review note: conflict resolution passes the train base instead of literal main to load_human_gates_for_base.",
+  "subject": "pushed: #5809 @cb1efe0b81a (TASK-3973 merge)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f8d1887d4fdb081ed849c18dc4ebdb9b4a101dc9131d2744b160f4e5d3f647d2",
+  "from_vendor": "claude"
+}
