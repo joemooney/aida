@@ -1073,12 +1073,15 @@ table refuses keys it does not know.
 - It holds for up to 30 minutes until A's agent starts, then while that agent
   runs. Ending A's session ends it at once. An agent that starts later runs
   without the list.
-- An agent started by hand in the worktree without `aida worktree enter`, more
-  than 30 minutes after the pickup, is not noticed, and neither is a subagent
-  sent there that late. The old list then holds again while it runs, though
-  another lane may have B. Pick A up again after 30 minutes.
-- The warning that a reservation ended goes to the launcher's terminal only, not
-  yet into the lane's log.
+- An agent started by hand in the worktree, with or without `aida worktree
+  enter`, has the list for 30 minutes after the pickup and no longer.
+- A lane whose agent ended loses the list when the next agent starts there.
+  Pick A up again with `--fold` to get it back.
+- The warning that a reservation ended goes to the launcher's stderr. It is kept
+  only if the caller keeps that stream.
+- For an agent recorded in another PID namespace, the 24 hours after which it
+  counts as ended run from the last write of the lease file. A later write makes
+  the list hold again.
 - A claim or review is refused in a worktree that has its own `.aida/sessions`
   folder, or none yet, because other lanes would not see it. Run it in the main
   checkout.
