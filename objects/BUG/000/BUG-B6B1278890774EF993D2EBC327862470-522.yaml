@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: `aida queue rework` / a lane-run resume ADOPTS an existing retained clone + journal entry for the SAME spec/PR (no force-claim, no salvage, no attestation) and continues from its staged merge, verifying the tree matches the journal (original_head, conflict paths) before adopting; any mismatch → refuse with guidance.
   - AC2: A test where a punted conflict lane (staged merge + journal entry + retained lease) is resumed by the next dispatch, which finishes the merge in the same seat.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T04:17:47.995482663Z
+modified_at: 2026-12-12T08:13:35.920825081Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1149,6 +1149,13 @@ comments:
   created_at: 2026-12-12T04:17:47.995477640Z
   modified_at: 2026-12-12T04:17:47.995477640Z
   session_id: 01a2682d11e9
+- id: 01a26950-8b30-7352-a43f-b7af349ab870
+  author: lane-recovery
+  content: Reference merge `6c5d68cf13c27e0dcc769cea188835c121c70061` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T08:13:35.920818044Z
+  modified_at: 2026-12-12T08:13:35.920818044Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
@@ -1451,6 +1458,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26950-8b30-7352-a43f-b7b06aa79369
+  author: lane-recovery
+  timestamp: 2026-12-12T08:13:35.920824971Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
   branch: main

@@ -10,12 +10,12 @@ description: |-
   - AC2: the resolved binary path is logged/attested in the review receipt.
   - AC3: tests: a planted codex shim earlier on PATH or in a writable dir is NOT executed; a missing native binary fails closed with a named next step.
   - AC4: #4854 drops this change (or rebases onto this spec once it lands).
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-12T01:09:25.439001593Z
+modified_at: 2026-12-12T08:13:49.929428389Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:050bca8d
@@ -260,6 +260,13 @@ comments:
   created_at: 2026-12-12T01:09:25.438997281Z
   modified_at: 2026-12-12T01:09:25.438997281Z
   session_id: 01a267a15118
+- id: 01a26950-c1e9-7140-ba98-6a85ee5fc0b2
+  author: lane-recovery
+  content: Reference merge `5d04e09c01d137425b543d53341da6e4ee36fee8` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T08:13:49.929418715Z
+  modified_at: 2026-12-12T08:13:49.929418715Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
@@ -363,6 +370,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26950-c1e9-7140-ba98-6a95c9fd35df
+  author: lane-recovery
+  timestamp: 2026-12-12T08:13:49.929426241Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
