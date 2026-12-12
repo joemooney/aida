@@ -1150,6 +1150,13 @@ comments:
   created_at: 2026-12-12T12:42:14.614264043Z
   modified_at: 2026-12-12T12:42:14.614264043Z
   session_id: 01a26a090a52
+- id: 01a26a4c-d170-7553-b0a8-b317f27bc06a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 05:52 MST: s3b (--resume-challenger: AC2 + AC3c on the signed s3 sketch, items 4 and AC3(c)) takes the next free main slot. Drive, Claude opus lane, test-first, clean independent review after publish (reads the saved Finder bundle). It completes BUG-2904 if every AC holds; the brief must say so or list the remainder.'
+  created_at: 2026-12-12T12:49:08.783569638Z
+  modified_at: 2026-12-12T12:49:08.783569638Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
