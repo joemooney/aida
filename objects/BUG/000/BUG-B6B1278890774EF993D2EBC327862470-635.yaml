@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T17:16:36.895881629Z
+modified_at: 2026-12-12T17:22:23.884820897Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -26,11 +26,13 @@ tags:
 - deferred-comment:finding-hash:12c5dfeb
 - deferred-comment:finding-hash:167ec257
 - deferred-comment:finding-hash:20ee8928
+- deferred-comment:finding-hash:2689d773
 - deferred-comment:finding-hash:283fd4ec
 - deferred-comment:finding-hash:29d5c0a8
 - deferred-comment:finding-hash:3029e3c5
 - deferred-comment:finding-hash:31ccef8f
 - deferred-comment:finding-hash:393e288d
+- deferred-comment:finding-hash:3f274962
 - deferred-comment:finding-hash:3f4e3bde
 - deferred-comment:finding-hash:45507fcb
 - deferred-comment:finding-hash:46b7106b
@@ -49,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:c984c9f5
 - deferred-comment:finding-hash:cb166754
 - deferred-comment:finding-hash:d06b879a
+- deferred-comment:finding-hash:eb73b855
 comments:
 - id: 01a25707-0e99-7612-911f-60a16d543307
   author: joe
@@ -1254,6 +1257,42 @@ comments:
   modified_at: 2026-12-12T17:16:36.895881629Z
   session_id: 01a26afb693c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26b46-fadf-7dc2-bb14-b3dea5c6dc26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb73b855
+
+    from-review:BUG-2904
+    Reviewed sha: 4cade0ab62fd935d8794124067caa6d047122de9
+
+    Test bug2904_resume_conflicts_with_finder_flags (review_prepare.rs:14096) asserts `--save-finder f.json` is refused, but no --save-finder flag exists anywhere in aida-cli-lib (rg finds only this line). The assertion passes because clap rejects an unknown argument, so it proves no conflict and would stay green whatever resume does. Drop it or point it at a real flag.
+  created_at: 2026-12-12T17:22:23.583967524Z
+  modified_at: 2026-12-12T17:22:23.583967524Z
+  session_id: 01a26b44f381
+- id: 01a26b46-fb73-7e60-94d4-3312b8fd6d47
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f274962
+
+    from-review:BUG-2904
+    Reviewed sha: 4cade0ab62fd935d8794124067caa6d047122de9
+
+    The PR subject carries a completing (BUG-2904) trailer. AC1 holds as written on main: a malformed probe chunk is retried, then bisected, and any successful sub-chunk sets challenger_verified so later waves still run (review_prepare.rs:6008-6060, bug2904_malformed_probe_preserves_queued_rows_without_dispatch). But the advisor's ruling at 2026-12-12 10:00 MST accepted s5 (a fully malformed wave-1 probe aborts all later waves) as `Refs BUG-2904`, to start after this PR lands. Landing this PR completes BUG-2904, so s5 would reference a completed spec. The advisor should either reopen BUG-2904 for s5 or file s5 under its own spec.
+  created_at: 2026-12-12T17:22:23.731253788Z
+  modified_at: 2026-12-12T17:22:23.731253788Z
+  session_id: 01a26b44f381
+- id: 01a26b46-fc0c-7682-8d9c-26ebf701bdeb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2689d773
+
+    from-review:BUG-2904
+    Reviewed sha: 4cade0ab62fd935d8794124067caa6d047122de9
+
+    A resumed run always fails coverage and exits 1, because the v1 Finder bundle holds no per-file coverage (review_prepare.rs:135 warning; docs/review-process.md). The exit code is the same as a real failure, so a script cannot tell a successful resume from a broken one. Follow-up: a v2 bundle with per-batch coverage, or a distinct exit status for a resume. The implementer flagged this, and it is documented.
+  created_at: 2026-12-12T17:22:23.884816558Z
+  modified_at: 2026-12-12T17:22:23.884816558Z
+  session_id: 01a26b44f381
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
