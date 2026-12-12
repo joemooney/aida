@@ -249,6 +249,12 @@ next ordinary pickup (a filler, a drain wave or `aida queue work <ID>`) admits
 the spec once the floor holds. The guard's report and
 `.aida/disk-reclaim-ledger.jsonl` keep what its floor reclaim freed, even when
 the reclaim restored the floor.
+
+The guard also measures disk growth over 24 hours. A rate above
+`[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day) is a
+finding; 0 turns that finding off. The rate stays unknown until there is a
+sample about 24 hours old, and while two guard runs in that window overlapped.
+
 Fast-gate failures with explicit ENOSPC diagnostics are reported as
 `skipped(disk-full)` without consuming a source repair. Old failure receipts with
 those diagnostics receive the same classification; ordinary and unknown failures

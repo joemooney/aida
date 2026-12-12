@@ -963,6 +963,10 @@ pub(crate) struct GrowthSample {
     pub reclaimed_bytes: u64,
     #[serde(default)]
     pub filesystems: Vec<(u64, u64)>,
+    /// When the run began, before its first reclaim; `at` is its end.
+    // trace:TASK-4375 | ai:claude
+    #[serde(default)]
+    pub started_at: Option<DateTime<Utc>>,
 }
 
 /// The growth sample's reading of one filesystem: device, space and type all
@@ -1072,7 +1076,22 @@ pub(crate) fn append_growth_sample(root: &Path, sample: GrowthSample) -> Result<
             Err(error) => return Err(error.into()),
         }
     }
-    let mut history = read_growth_history(root)?;
+    // Only a history that is not valid JSON is moved aside; any other read
+    // error keeps the file and fails as before.
+    // trace:TASK-4375 | ai:claude
+    let mut history = match read_growth_history(root) {
+        Err(error) if error.downcast_ref::<serde_json::Error>().is_some() => {
+            let stamp = Utc::now().format("%Y%m%dT%H%M%S%.9fZ");
+            let aside = dir.join(format!("disk-guard-growth.json.malformed-{stamp}"));
+            std::fs::rename(root.join(GROWTH_HISTORY_FILE), &aside)?;
+            eprintln!(
+                "warning: disk guard growth history was damaged; moved it to {} and started a new one",
+                aside.display()
+            );
+            Vec::new()
+        }
+        read => read?,
+    };
     let cutoff = sample.at - chrono::Duration::days(7);
     history.retain(|row| row.at >= cutoff);
     history.push(sample);
@@ -1108,6 +1127,20 @@ pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Ut
     {
         return None;
     }
+    // Two overlapping runs that both reclaimed may count the same freed
+    // space twice. Rows without `started_at` predate the field.
+    // trace:TASK-4375 | ai:claude
+    let mut reclaiming: Vec<_> = local
+        .clone()
+        .filter(|row| row.at >= baseline.at && row.at <= latest.at && row.reclaimed_bytes > 0)
+        .collect();
+    reclaiming.sort_by_key(|row| row.at);
+    if reclaiming
+        .windows(2)
+        .any(|pair| pair[1].started_at.is_some_and(|start| start < pair[0].at))
+    {
+        return None;
+    }
     let reclaimed: i128 = local
         .filter(|row| row.at > baseline.at && row.at <= latest.at)
         .map(|row| i128::from(row.reclaimed_bytes))
@@ -1120,7 +1153,8 @@ pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Ut
 pub(crate) fn render_growth(rate: Option<f64>) -> String {
     match rate {
         Some(v) => format!("{v:.1} GiB/day"),
-        None => "insufficient history".into(),
+        // trace:TASK-4375 | ai:claude
+        None => "unknown (not enough history, or guard runs overlapped)".into(),
     }
 }
 

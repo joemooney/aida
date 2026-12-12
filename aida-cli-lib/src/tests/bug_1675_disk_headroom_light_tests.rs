@@ -320,6 +320,30 @@ fn story_1916_fail_reason_leads_with_the_stuck_sentence() {
     assert_eq!(reason.lines().count(), 1, "one stderr line: {reason}");
 }
 
+// trace:TASK-4375 | ai:claude
+#[test]
+fn task_4375_fail_reason_carries_stuck_and_growth() {
+    let finding = |id: &str, summary: &str| DoctorFinding {
+        category: DISK_HEADROOM_CATEGORY.into(),
+        id: id.into(),
+        summary: summary.into(),
+        action: String::new(),
+        safe_heal: false,
+    };
+    let stuck = finding("disk-headroom-project", "Below floor. STUCK: 1.0 GiB short");
+    let growth = finding("disk-headroom-growth", "24h disk growth is 40.0 GiB/day");
+    let reason = |findings: &[DoctorFinding]| disk_headroom_fail_reason(findings).unwrap();
+    let one = "— 1 finding(s) in disk-headroom";
+    assert!(reason(&[stuck.clone()]).starts_with(&format!("STUCK: 1.0 GiB short {one}")));
+    let only_growth = reason(&[growth.clone()]);
+    assert!(only_growth.starts_with(&format!("24h disk growth is 40.0 GiB/day {one}")));
+    let both = reason(&[growth, stuck]);
+    assert!(
+        both.starts_with("STUCK: 1.0 GiB short; 24h disk growth is 40.0 GiB/day — 2 finding(s)"),
+        "{both}"
+    );
+}
+
 /// AC4: the default agent (TOON) rendering carries the status block too.
 // trace:STORY-1916.Visibility | ai:claude
 #[test]
@@ -343,7 +367,7 @@ fn story_1916_toon_report_carries_the_disk_status() {
         "disk_ceiling_pct",
         "disk_last_guard_run",
         "disk_24h_growth",
-        "insufficient history",
+        "unknown (not enough history, or guard runs overlapped)",
         "disk_last_reclaim",
     ] {
         assert!(toon.contains(want), "missing {want}: {toon}");
@@ -499,6 +523,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
                 free_bytes: 160 * GIB,
                 reclaimed_bytes: 0,
                 filesystems: vec![(1, 200 * GIB), (2, 200 * GIB)],
+                started_at: None,
             },
         )
         .unwrap();
@@ -567,6 +592,48 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
     }
 }
 
+// trace:TASK-4375 | ai:claude
+#[test]
+fn task_4375_a_lost_growth_sample_changes_only_the_warning() {
+    use crate::disk_emergency as de;
+    use fs2::FileExt;
+    let run = |locked: bool| {
+        let tmp = project_with_unloadable_store(60);
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let lock = std::fs::File::create(root.join(".aida/disk-guard-growth.lock")).unwrap();
+        if locked {
+            lock.lock_exclusive().unwrap();
+        }
+        let (dev, avail, total) = (1, GIB, GIB);
+        let fs = de::FsStats { dev, avail, total };
+        let report = disk_headroom_light_report_finish(
+            root,
+            None,
+            true,
+            || 0,
+            || disk_headroom_light_report_with(root, |_| Some(GIB), None),
+            Vec::new,
+            || vec![("project", root.join("x"), fs)],
+            || 3 * GIB,
+            |_, _| (0, Vec::new()),
+        );
+        let saved = crate::disk_emergency::read_growth_history(root).map(|h| h.len());
+        let kept = (report.total, report.floor_reclaim_freed_bytes);
+        (saved.unwrap(), format!("{:?} {kept:?}", report.findings))
+    };
+    let (free, held) = (run(false), run(true));
+    assert_eq!((free.0, held.0, free.1), (1, 0, held.1));
+    let words = [true, false].map(|saving| growth_history_warning(saving, "busy"));
+    assert_eq!(
+        words,
+        [
+            "warning: this run's disk guard growth sample was not saved: busy",
+            "warning: disk guard growth history unavailable: busy",
+        ]
+    );
+}
+
 #[test]
 fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
     use crate::disk_emergency as de;
@@ -580,6 +647,7 @@ fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
             free_bytes: 160 * GIB,
             reclaimed_bytes: 0,
             filesystems: vec![(1, 200 * GIB), (2, 200 * GIB)],
+            started_at: None,
         },
     )
     .unwrap();

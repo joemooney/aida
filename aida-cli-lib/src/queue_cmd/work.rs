@@ -6662,6 +6662,17 @@ pub(crate) fn handle_queue_work(
             return Ok(());
         }
 
+        // The one pickup claim per PR head, before any lease or worktree; a
+        // second launcher stops here, exit 0. trace:BUG-2913 | ai:claude
+        let _pickup_claim =
+            match reviewer_pickup_claim(&project_root, plan.review_target, &role, no_launch)? {
+                Ok(guard) => guard,
+                Err(line) => {
+                    println!("{line}");
+                    return Ok(());
+                }
+            };
+
         // Re-list after each guarded end: a prior owner may exit during pickup,
         // but PID scans and lease age cannot authorize reclaim. Ownership's judge
         // supplies death proof; tree coverage and ordinary session_end protect WIP.
@@ -9137,6 +9148,30 @@ fn launch_head_decision(
         Ok(Some(_)) => anyhow::bail!("the forge returned no head commit for PR-{pr}"),
         Err(e) => anyhow::bail!("{e}"),
     }
+}
+
+/// The pickup claim of a launched standalone reviewer of a PR (`None` for
+/// any other launch), or the line to print when another launcher holds it.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn reviewer_pickup_claim(
+    project_root: &std::path::Path,
+    review_target: Option<(ReviewForge, u64)>,
+    role: &str,
+    no_launch: bool,
+) -> Result<std::result::Result<Option<crate::gate::review_marker::MarkerGuard>, String>> {
+    let Some((_, pr)) = review_target
+        .filter(|_| !no_launch && is_standalone_reviewer(role, review_target.is_some()))
+    else {
+        return Ok(Ok(None));
+    };
+    let env = aida_core::exec_context::Environment::capture();
+    let head = env
+        .var(crate::review_watch::WATCH_HEAD)
+        .ok()
+        .map(str::to_owned)
+        .or_else(|| standalone_review_pr_head(project_root, pr))
+        .unwrap_or_default();
+    Ok(crate::review_watch::claim_review_pickup(project_root, pr, &head)?.map(Some))
 }
 
 /// BUG-2149: PR-N's head commit at collection time, read from the pinned

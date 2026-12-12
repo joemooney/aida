@@ -2331,6 +2331,79 @@ fn reviewer_marker_block(store: &Store, change: &forge::Change) -> Option<String
     }
 }
 
+/// The one line a refused reviewer launch prints before exiting 0; `holder`
+/// is `review-watch reservation KEY`, `pid P` or `marker`.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn pickup_refusal_line(key: &str, head: &str, holder: &str) -> String {
+    let short = Some(&head[..head.len().min(9)]).filter(|s| !s.is_empty());
+    let short = short.unwrap_or("an unknown head");
+    format!("{key} at {short}: a review is already running ({holder}); not launching")
+}
+
+/// The single claim a reviewer launch takes at pickup, under the same store
+/// transaction `reserve_dispatch` uses for the change: refused (with the line
+/// to print) while another review-watch attempt or a live marker holds this
+/// head, else the marker is written and held until the returned guard drops.
+/// An empty `head` is unknown and matches every head. The review-watch child
+/// of the reservation is admitted to its own attempt.
+// trace:BUG-2913 | ai:claude
+pub(crate) fn claim_review_pickup(root: &Path, pr: u64, head: &str) -> Result<PickupClaim> {
+    // An origin review-watch cannot pin has no reservations: the marker alone.
+    let Ok(repository) = forge::Repository::load(root) else {
+        return claim_marker(root, &format!("PR-{pr}"), pr, head);
+    };
+    let gitlab = repository.identity.starts_with("gitlab:");
+    let store = Store::open(root, &repository.identity)?;
+    claim_pickup_in(
+        &store,
+        &format!("{}-{pr}", ["PR", "MR"][usize::from(gitlab)]),
+        pr,
+        head,
+    )
+}
+
+type PickupClaim = std::result::Result<crate::gate::review_marker::MarkerGuard, String>;
+
+fn claim_pickup_in(store: &Store, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
+    let env = aida_core::exec_context::Environment::capture();
+    let watch_child = env
+        .var(WATCH_HEAD)
+        .is_ok_and(|h| !head.is_empty() && h == head);
+    let me = watch_child.then(Identity::current).transpose()?;
+    store.transaction(key, |state| {
+        let own = |a: &Attempt| {
+            me.is_some()
+                && a.head == head
+                && a.phase == Phase::Running
+                && a.spawning
+                && a.worker.as_ref().is_none_or(|w| Some(w) == me.as_ref())
+        };
+        let attempts = state.entries.get(key).map_or(&[][..], |e| &e.attempts);
+        let covers = |a: &Attempt| crate::gate::review_marker::covers_head(&a.head, Some(head));
+        if attempts.iter().any(|a| active(a) && covers(a) && !own(a)) {
+            let holder = format!("review-watch reservation {key}");
+            return Ok(Err(pickup_refusal_line(key, head, &holder)));
+        }
+        claim_marker(&store.root, key, pr, head)
+    })
+}
+
+/// Refuse while a live marker holds `head`, else write and hold this
+/// process's marker. An unreadable marker refuses (fails closed).
+fn claim_marker(root: &Path, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
+    use crate::gate::review_marker::{hold, read, Marker};
+    let blocked = blocks_review_dispatch(root, pr, head);
+    if !matches!(blocked, Ok(false)) {
+        let holder = match (blocked, read(root, pr)) {
+            (Ok(true), Some(m)) if m.pid != 0 => format!("pid {}", m.pid),
+            _ => "marker".to_string(),
+        };
+        return Ok(Err(pickup_refusal_line(key, head, &holder)));
+    }
+    let marker = Marker::for_this_process(pr, Some(head), None, "reviewer pickup");
+    Ok(Ok(hold(root, marker)?))
+}
+
 /// Fast freshness (synthetic-merge conflict probing, no branch update) applies
 /// only to a change based on the protected branch. Integration-track and
 /// stacked changes keep the ordinary stale-base handling, never a refusal.
@@ -5336,6 +5409,8 @@ fn parks(reason: &str) -> bool {
         "head already reserved",
         "global reviewer capacity",
         "a review of an earlier head still holds this change",
+        // A pickup claim now marks every running reviewer. trace:BUG-2913 | ai:claude
+        "live reviewer already holds",
     ]
     .iter()
     .any(|p| reason.starts_with(p))

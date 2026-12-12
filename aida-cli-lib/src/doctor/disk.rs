@@ -124,6 +124,8 @@ pub(super) fn disk_headroom_light_report_finish(
     floor_reclaim: impl FnOnce() -> u64,
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
+    // trace:TASK-4375 | ai:claude
+    let started_at = chrono::Utc::now();
     let mut reclaimed = 0u64;
     if scheduled {
         reclaimed = measure_reclaim(&probe_monitored, emergency_run).1;
@@ -166,6 +168,7 @@ pub(super) fn disk_headroom_light_report_finish(
         cfg,
         scheduled,
         reclaimed,
+        started_at,
         &mut report,
         probe_growth,
     );
@@ -204,6 +207,7 @@ fn report_disk_growth(
     cfg: Option<&toml::Value>,
     scheduled: bool,
     reclaimed_bytes: u64,
+    started_at: chrono::DateTime<chrono::Utc>,
     report: &mut DoctorReport,
     probe_growth: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
 ) -> Option<f64> {
@@ -228,6 +232,7 @@ fn report_disk_growth(
             free_bytes,
             reclaimed_bytes,
             filesystems,
+            started_at: Some(started_at),
         })
     });
     let sampled = sample.is_some();
@@ -235,7 +240,7 @@ fn report_disk_growth(
         Some(sample) => de::append_growth_sample(root, sample),
         None => de::read_growth_history(root),
     }
-    .map_err(|error| eprintln!("warning: disk guard growth history unavailable: {error:#}"))
+    .map_err(|error| eprintln!("{}", growth_history_warning(sampled, &format!("{error:#}"))))
     .ok()?;
     let rate = de::growth_rate(&history, &host, now)?;
     let threshold = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
@@ -256,6 +261,16 @@ fn report_disk_growth(
         report.total = report.findings.len();
     }
     Some(rate)
+}
+
+/// A failed save loses this run's sample; a failed read only hides the rate.
+// trace:TASK-4375 | ai:claude
+pub(super) fn growth_history_warning(saving: bool, reason: &str) -> String {
+    if saving {
+        format!("warning: this run's disk guard growth sample was not saved: {reason}")
+    } else {
+        format!("warning: disk guard growth history unavailable: {reason}")
+    }
 }
 
 /// The re-probed report after the guard's floor reclaim: a floor finding
