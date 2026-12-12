@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T12:40:02.112529178Z
+modified_at: 2026-12-12T13:12:06.782941311Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -364,6 +364,15 @@ comments:
   created_at: 2026-12-12T11:54:47.350456154Z
   modified_at: 2026-12-12T11:54:47.350456154Z
   session_id: 01a269d1929e
+- id: 01a26a61-d77e-7813-b29b-68858c323833
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d6c83c3f460. Fix round 1 (brief r1): run_list now refuses --launch-ready only for StoreCtx::Legacy. The Distributed pre-pass returns Flow::Continue, so the flag reaches the StoreCtx::Git arm where retain_launch_ready applies. Evidence: the dispatch-level test story_2862_launch_ready_continues_past_the_distributed_pre_pass uses real ArgMatches and checks Distributed gives Continue and Legacy refuses. It was red on c2f60c5c7d0, green after the fix, and red again in the must-fail with Distributed put back. Probes: the None arm with --launch-ready already continued; the Legacy refusal is still covered by a test; the filter, the status rule and the gate code are unchanged. Residual: the test does not run the full git-backend dispatch end to end; it stops at run_list. Gates: check-ci-fast rc=0 (48 gates), ci-guards 56 ok, story_1888/1728 80 ok, fmt, ratchets and structural guards ok.
+  created_at: 2026-12-12T13:12:06.782941311Z
+  modified_at: 2026-12-12T13:12:06.782941311Z
+  session_id: 01a26a4438c4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
