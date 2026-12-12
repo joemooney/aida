@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T16:36:20.772885484Z
+modified_at: 2026-12-12T18:05:33.836143084Z
 req_type: Doc
 tags:
 - benchmarks
@@ -473,6 +473,34 @@ comments:
     - **Wall time / bytes:** `1573.8s -> 1937.3s (+23.1%)`, combined bytes `+33.9%`, planned batches `73 -> 73` unchanged.
   created_at: 2026-12-12T16:36:20.772885484Z
   modified_at: 2026-12-12T16:36:20.772885484Z
+- id: 01a26b6e-810c-77f0-83a6-bd912f951572
+  author: joe
+  content: |-
+    ## Update 2026-12-12 11:06 MST — `bench/richer-pass0-context` (`477f9cc64a13`) Thorough Panel 1 & Official `test25` Results (Confined Judge)
+
+    Completed both Thorough arms of `bench/richer-pass0-context` (`max_pass0_batches 4->12`, `384/36 KiB`, `6` files/greps, `medium` Pass-0 effort, unchanged `8/12k` batching) inside the verified case-only bubblewrap judge sandboxes:
+
+    ### 1. Same-Sandbox Panel 1 (`16/16` & matched `15/15` Thorough, work2 `#646`)
+    - **Full `16/16`:** High F1 **84.62%** (`22/30` R, `19/19 = 100.0%` P), High AugP `96.08%`, H+M F1 `70.77%`, Overall AugP `95.75%`, `203` true / `9` false, `0` retries.
+    - **Matched `15/15` vs confined `b4ce338b54f` Thorough:**
+      - **High Grounded F1:** **84.00% -> 84.00%** (exact tie, `21/29` R, `19/19 = 100%` P; `20` shared, `1` baseline-only, `1` candidate-only)
+      - **High AugP:** `100.00% -> 96.00%` (`-4.00 pp`)
+      - **H+M Grounded F1:** `72.10% -> 71.29%` (`-0.81 pp`)
+      - **Overall AugP:** `95.12% -> 96.06%` (`+0.94 pp`)
+      - **Judged True / False:** `156 / 8` -> **`195 / 8` (+39 novel true findings, 0 extra FPs!)**
+      - **Cost:** review wall `+9.0%`, combined prompt bytes `+35.1%`.
+
+    ### 2. Official Public `test25` (`25/25` Thorough, work1 `#644`–`#645`)
+    - **High Grounded F1:** **`62.75%` -> `58.74%` (`-4.01 pp` regression!)** (`16/35` R, `14/14 = 100%` P -> `15/35` R, `14/15 = 93.3%` P; `12` shared, `4` baseline-only, `3` candidate-only)
+    - **High AugP:** `92.77% -> 93.48%` (`+0.71 pp`)
+    - **H+M Grounded F1:** `66.39% -> 65.54%` (`-0.85 pp`)
+    - **Overall AugP:** `92.74% -> 92.01%` (`-0.73 pp`)
+    - **Traps:** `16 -> 18`; Outside-46 (`17/17`) tied at `37.50%` (`3/13`); review wall `122.2 min`, prompt bytes `~+30%`.
+
+    ### Preliminary Verdict on `bench/richer-pass0-context`
+    While richer Pass-0 lifts novel true findings (`+27` on Balanced, `+39` on Thorough), it fails to improve High Grounded F1 on Panel 1 (`86.79% -> 86.79%` and `84.00% -> 84.00%`) and **regresses `test25` High Grounded F1 by `-4.01 pp`** (`62.75% -> 58.74%`) at `+30–35%` prompt-byte cost. Waiting on `work3` Part 1+2 (`8` unseen large PRs) before final drop & worktree prune.
+  created_at: 2026-12-12T18:05:33.836143084Z
+  modified_at: 2026-12-12T18:05:33.836143084Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
