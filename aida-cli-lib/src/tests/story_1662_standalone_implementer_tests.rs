@@ -140,6 +140,7 @@ fn outcome_classifier_gives_one_line_and_exit_code_per_outcome() {
 #[test]
 fn a_pure_git_change_zero_is_not_an_opened_pr() {
     let change = |number| crate::OpenPrInfo {
+        base_branch: None,
         number,
         title: String::new(),
         url: String::new(),
@@ -153,6 +154,7 @@ fn a_pure_git_change_zero_is_not_an_opened_pr() {
 #[test]
 fn only_a_pr_on_the_lease_branch_is_this_runs_outcome() {
     let pr = |number, head: &str| crate::OpenPrInfo {
+        base_branch: None,
         number,
         title: String::new(),
         url: String::new(),
@@ -165,6 +167,7 @@ fn only_a_pr_on_the_lease_branch_is_this_runs_outcome() {
     );
     assert!(!is_run_pr(&pr(0, "claude/story-9"), "claude/story-9"));
     let headless = crate::OpenPrInfo {
+        base_branch: None,
         head_branch: None,
         ..pr(44, "x")
     };

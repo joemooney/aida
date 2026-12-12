@@ -2483,6 +2483,186 @@ fn bug_2451_publication_refuses_two_found_changes_even_from_original_head() {
     assert!(forge.opened.lock().unwrap().is_empty());
 }
 
+// trace:BUG-2852 | ai:claude
+fn bug_2852_change(
+    id: u64,
+    branch: &str,
+    base: &str,
+    title: Option<&str>,
+) -> crate::forge::ChangeRef {
+    crate::forge::ChangeRef {
+        id,
+        url: String::new(),
+        branch: branch.into(),
+        base: base.into(),
+        title: title.map(Into::into),
+    }
+}
+
+/// Publish `branch` for BUG-2852 against a forge that lists `changes`:
+/// the number of the change the guard opened or reused, or its refusal.
+// trace:BUG-2852 | ai:claude
+fn bug_2852_publish(
+    root: &Path,
+    changes: Vec<crate::forge::ChangeRef>,
+    branch: &str,
+    riders: &[u64],
+) -> std::result::Result<u64, String> {
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.opens_as = Some(99);
+    forge.all_for_spec = Some(changes);
+    let req = crate::forge::OpenChange {
+        branch: branch.into(),
+        base: "main".into(),
+        title: "train".into(),
+        body: String::new(),
+        draft: false,
+    };
+    super::open_change_bound_with_riders(
+        &forge,
+        root,
+        req,
+        &["BUG-2852".into()],
+        riders,
+        &mut |_| Ok(()),
+    )
+    .map(|c| c.id)
+    .map_err(|e| e.to_string())
+}
+
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_stacked_child_of_a_listed_change_does_not_block_its_train() {
+    let _env = uncontained();
+    let (_tmp, root) = root();
+    let rider = bug_2852_change(1, "bug-2852-parent", "main", Some("fix (BUG-2852)"));
+    let child = |base: &str| bug_2852_change(2, "bug-2852-child", base, Some("more (BUG-2852)"));
+    // a. The child is stacked on rider 1's branch: the train opens.
+    let opened = bug_2852_publish(
+        &root,
+        vec![rider.clone(), child("bug-2852-parent")],
+        "train/x",
+        &[1],
+    );
+    assert_eq!(opened, Ok(99));
+    // b. The same child on main is a second change.
+    let error =
+        bug_2852_publish(&root, vec![rider.clone(), child("main")], "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#2 on `bug-2852-child` (matched by title)"),
+        "{error}"
+    );
+    // c. An unknown base counts.
+    assert!(bug_2852_publish(&root, vec![rider.clone(), child("")], "train/x", &[1]).is_err());
+    // d. Stacked on another spec's PR, which is not this spec's change.
+    let error =
+        bug_2852_publish(&root, vec![rider, child("story-9-parent")], "train/x", &[1]).unwrap_err();
+    assert!(error.contains("#2"), "{error}");
+}
+
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts() {
+    let _env = uncontained();
+    let (_tmp, root) = root();
+    let rider = bug_2852_change(1, "bug-2852-parent", "main", Some("fix (BUG-2852)"));
+    // e. A mid-title mention beside another spec's group, or a title that
+    // names no spec on a branch that does not either (a commit-only match).
+    let mentions = vec![
+        rider.clone(),
+        bug_2852_change(5, "story-9", "main", Some("helper for BUG-2852 (STORY-9)")),
+        bug_2852_change(6, "tidy", "main", Some("chore: tidy")),
+    ];
+    assert_eq!(
+        bug_2852_publish(&root, mentions.clone(), "train/x", &[1]),
+        Ok(99)
+    );
+    // j. A child stacked on the mention-only #5 is not stacked on a change
+    // of this spec: it still counts.
+    let mut stacked_on_mention = mentions;
+    stacked_on_mention.push(bug_2852_change(
+        11,
+        "bug-2852-y",
+        "story-9",
+        Some("more (BUG-2852)"),
+    ));
+    let error = bug_2852_publish(&root, stacked_on_mention, "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#11 on `bug-2852-y` (matched by title)"),
+        "{error}"
+    );
+    // f. No claim group: the branch name decides.
+    let branch = bug_2852_change(7, "bug-2852-more", "main", Some("work on things"));
+    let error = bug_2852_publish(&root, vec![rider.clone(), branch], "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#7 on `bug-2852-more` (matched by branch)"),
+        "{error}"
+    );
+    // i. A Refs group claims the spec.
+    let refs = bug_2852_change(8, "other", "main", Some("slice (Refs BUG-2852)"));
+    let error = bug_2852_publish(&root, vec![rider.clone(), refs], "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#8 on `other` (matched by title)"),
+        "{error}"
+    );
+    // No title and no branch match: fail closed.
+    let blind = bug_2852_change(9, "other", "main", None);
+    let error = bug_2852_publish(&root, vec![rider, blind], "train/x", &[1]).unwrap_err();
+    assert!(
+        error.contains("#9 on `other` (matched by unknown)"),
+        "{error}"
+    );
+}
+
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_published_branch_is_reused_and_two_real_changes_still_refuse() {
+    let _env = uncontained();
+    let (_tmp, root) = root();
+    // g. Two real changes.
+    let real = vec![
+        bug_2852_change(1, "a", "main", Some("fix (BUG-2852)")),
+        bug_2852_change(2, "b", "main", Some("fix (BUG-2852)")),
+    ];
+    let error = bug_2852_publish(&root, real, "a", &[]).unwrap_err();
+    assert!(error.contains("multiple open changes"), "{error}");
+    assert!(error.contains("#2 on `b` (matched by title)"), "{error}");
+    // h. The change on the published branch is reused, claim or not, and
+    // also when it is stacked on another listed change.
+    for title in ["chore", "fix (BUG-2852)"] {
+        let own = bug_2852_change(8, "bug-x", "a", Some(title));
+        let parent = bug_2852_change(3, "a", "main", Some("x (STORY-9)"));
+        assert_eq!(
+            bug_2852_publish(&root, vec![parent, own], "bug-x", &[]),
+            Ok(8)
+        );
+    }
+}
+
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_two_changes_stacked_on_each_other_both_count() {
+    let _env = uncontained();
+    let (_tmp, root) = root();
+    // k. #1 is based on #2's branch and #2 on #1's: a base cycle, so neither
+    // is stacked and publishing a third change is refused as on main.
+    let cycle = vec![
+        bug_2852_change(1, "a", "b", Some("fix (BUG-2852)")),
+        bug_2852_change(2, "b", "a", Some("more (BUG-2852)")),
+    ];
+    let error = bug_2852_publish(&root, cycle.clone(), "c", &[]).unwrap_err();
+    assert!(error.contains("multiple open changes"), "{error}");
+    assert!(
+        error.contains("#1 on `a`") && error.contains("#2 on `b`"),
+        "{error}"
+    );
+    // l. A child hanging off the cycle is stacked on a counted change.
+    let mut child = cycle;
+    child.push(bug_2852_change(3, "d", "a", Some("tail (BUG-2852)")));
+    let error = bug_2852_publish(&root, child, "c", &[]).unwrap_err();
+    assert!(!error.contains("#3"), "{error}");
+}
+
 // trace:BUG-2517 | ai:codex
 #[test]
 fn bug_2517_foreign_copy_is_ignored_without_rewriting_history() {
