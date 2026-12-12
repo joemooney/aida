@@ -9,6 +9,6 @@ note: 'Same approved-not-landing set: 5838/5833/5829 merged into integration (pr
 due_since: 2026-12-12T07:29:03.809643418Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-12T07:21:55.430273621Z
+  trip_id: stalled-reviews@2026-12-12T07:52:21.270562121Z
   job: stalled-reviews
   error: 'exit 1: '
