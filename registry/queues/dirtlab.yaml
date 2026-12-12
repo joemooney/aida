@@ -246,3 +246,11 @@
   added_at: 2026-12-12T01:44:38.299251835Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a267f7-73df-75e0-b58f-4d4a94b48555
+  position: 3238000
+  added_by: dirtlab
+  note: auto-queued by `session end` (01a267ad); covers 0 specs
+  added_at: 2026-12-12T01:56:55.438810713Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
