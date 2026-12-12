@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-09T14:33:56.588894015Z
+modified_at: 2026-12-12T09:15:19.670368645Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1972464a
@@ -1877,6 +1877,13 @@ comments:
     A reference merge (commit 7d449f437e00, `(Refs BUG-2860)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T14:33:56.588887997Z
   modified_at: 2026-12-09T14:33:56.588887997Z
+- id: 01a26989-0fbb-7d01-b748-8126901d7fa2
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 02:16 MST: COMPLETED. Five Refs slices have landed (#5317 #5410 #5485 #5582 #5593). All of the last 300 night-shift runs exit 0, and a long run now stops at the 90 s deadline and resumes on the next tick (elapsed=90142ms at 08:21Z), so the kill no longer happens. Deferred, non-blocking: the #5593 finding on the test at story_2351…:123 is recorded here as a note, not a new spec.'
+  created_at: 2026-12-12T09:15:19.670368645Z
+  modified_at: 2026-12-12T09:15:19.670368645Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
