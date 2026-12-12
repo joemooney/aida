@@ -58,6 +58,13 @@ pub(crate) fn decide_vendor(
     VendorDecision::Ask { options, default }
 }
 
+/// Whether the vendor and reasoning questions may be asked: a person is at
+/// the terminal and the project did not set `[agents] ask = false`.
+// trace:STORY-3801 | ai:claude
+pub(crate) fn questions_on(project_root: &std::path::Path, interactive: bool) -> bool {
+    interactive && aida_core::agents_config::resolve_agent_new_ask(project_root)
+}
+
 /// The supported interactive vendors with why each cannot start here, if so.
 // trace:STORY-3801 | ai:codex
 pub(crate) fn installed_vendor_rows(project_root: &std::path::Path) -> Vec<VendorRow> {
@@ -370,6 +377,38 @@ mod story_3801_vendor_question_tests {
             repeat_command(&explicit, None, Some("max")),
             "aida agent new --git-read-only claude --effort max --name 'a b'"
         );
+    }
+
+    #[test]
+    fn story_3801_agents_ask_false_turns_both_questions_off() {
+        use aida_core::agents_config::resolve_agent_new_ask_from as ask_from;
+        let tmp = tempfile::tempdir().unwrap();
+        let project = tmp.path().join("project");
+        std::fs::create_dir_all(project.join(".aida")).unwrap();
+        let config = project.join(".aida/config.toml");
+        let two = rows([None, None, Some("not installed")]);
+        let options = AgentNewOptions::default();
+        // Absent (no file, or no key): both questions stay open at a terminal.
+        assert!(ask_from(None, Some(&config), None));
+        std::fs::write(&config, "[agents]\nvendor = \"codex\"\n").unwrap();
+        let on = ask_from(None, Some(&config), None);
+        let asked = decide_vendor(None, on, &two, Some("codex"));
+        assert!(matches!(asked, VendorDecision::Ask { .. }), "{asked:?}");
+        assert!(effort_open(&options, on));
+        // The project file wins over any global `~/.aida/agents.toml`.
+        std::fs::write(&config, "[agents]\nvendor = \"codex\"\nask = false\n").unwrap();
+        let off = questions_on(&project, true);
+        assert_eq!(
+            decide_vendor(None, off, &two, Some("codex")),
+            use_(Some("codex"))
+        );
+        assert!(!effort_open(&options, off));
+        // `ask = true` and a malformed value keep today's behaviour.
+        for body in ["[agents]\nask = true\n", "[agents]\nask = \"no\"\n"] {
+            std::fs::write(&config, body).unwrap();
+            assert!(ask_from(None, Some(&config), None), "{body}");
+        }
+        assert!(!questions_on(&project, false));
     }
 
     #[test]
