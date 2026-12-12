@@ -18,8 +18,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T09:11:30.341881519Z
+modified_at: 2026-12-12T09:11:32.959804198Z
 req_type: Bug
+comments:
+- id: 01a26985-9a21-7630-a745-5eec3209dc14
+  author: joe
+  content: 'ADVISOR 2026-12-12 02:13 MST: APPROVED, priority high (it forced promotion 161 through the operator''s deputy). Mode left unset: gate/mandate_ship.rs.'
+  created_at: 2026-12-12T09:11:32.959804198Z
+  modified_at: 2026-12-12T09:11:32.959804198Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26985-8f25-7050-b881-9a582b7fa1ad
   author: joe
