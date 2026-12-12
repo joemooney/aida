@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T12:44:31.516115819Z
+modified_at: 2026-12-12T13:16:23.223435602Z
 req_type: Story
 tags:
 - area:orchestration
@@ -540,6 +540,15 @@ comments:
   modified_at: 2026-12-12T11:58:50.754034794Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a65-c137-7c41-971a-bf0b4a06a144
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1f661d518ca. Fix round 1 is test-only: the assert_only_refusal_notice helper in aida-cli/tests/story_1662_queue_work_wiring.rs allows exactly one new mailbox .json with subject 'Lane refused before start', the mailbox .source-id and one appended events.jsonl line. It then calls the strict assert_unchanged, which no other caller sees changed. Must-fail: a stray repo/.aida/stray.txt write was caught. story_1662 5/5 passed, lane_result::tests and the sweep 20/20, ci-guards ok, check-ci-fast 48 gates ok. Residual risk: the mailbox match takes any new .json under repo/.aida/mailbox/ (including subdirectories) as the single notice, but the count of 1 and the subject check keep it narrow.
+  created_at: 2026-12-12T13:16:23.223435602Z
+  modified_at: 2026-12-12T13:16:23.223435602Z
+  session_id: 01a26a485616
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1c5dd-0795-7ee0-b474-74b907f4c43a
   author: joe
