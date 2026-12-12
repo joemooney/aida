@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:13:25.564666382Z
+modified_at: 2026-12-12T22:14:26.134521459Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-12T22:13:25.564666382Z
   modified_at: 2026-12-12T22:13:25.564666382Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c52-5b14-71e0-8b91-90965de9cda2
+  author: joe
+  content: 'PRODUCT CORRECTION 2026-12-12 15:25 (product #6): my 15:10 cause is WRONG. ''(aida-agent↻)'' is NOT an agent wrapper: it is the ''aida dev activate'' PS1 token (dev_cmd.rs ps1_staleness_token / handle_dev_ps1): profile ''agent'', and ↻ = no known build matches HEAD. So Joe''s shell is a dev-activated shell, possibly running a pinned AIDA_DEV_BIN build that differs from live. Which terminal_operator condition fails (gate/seat_authority.rs ~1887: AIDA_AGENT_NAME/TYPE, grant selector, grant-file env, AIDA_HEADLESS, deputy env, contained, pid ns, operator principal, foreground + plain_terminal_ancestry) is UNKNOWN. Brief on hold until Joe''s shell reports ''command -v aida; aida --version; env | grep ^AIDA_ | cut -d= -f1''. The fix (refusal names the failed condition) is likely still right; the advisor''s wrapper ruling may be moot.'
+  created_at: 2026-12-12T22:14:26.134521459Z
+  modified_at: 2026-12-12T22:14:26.134521459Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
