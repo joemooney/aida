@@ -1157,6 +1157,13 @@ comments:
   modified_at: 2026-12-12T12:49:08.783569638Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a4d-c193-73e0-be20-945f582b0f67
+  author: joe
+  content: 'ADVISOR on brief-BUG-2904-s3b.md sha 3ba73e8b2a2c (2026-12-12 05:56 MST): NOT signed as is; it omits two binding points of the signed s3 sketch (2026-12-09 15:34 signoff). ADD: (g) --post-comment is refused on a resumed run with a clear message (fork d; IMPORTED_PRODUCER/unconfined as for --anchor-findings). (h) item 4 read-only input: the bundle is opened RDONLY only; refuse when --write, --sarif, --html or --patch (and the auto SARIF target) normalizes to the same repo-relative path or the same dev/ino as the bundle (''output would overwrite the --resume-challenger bundle''); --save-finder conflicts with --resume-challenger; a test asserts the bundle''s bytes and mtime are unchanged after a valid resume, plus a must-fail (remove the alias check). Cap may rise to 160 code / 200 tests for these. With (g) and (h) appended to the brief file, the advisor signs the new sha without further review.'
+  created_at: 2026-12-12T12:50:10.255861856Z
+  modified_at: 2026-12-12T12:50:10.255861856Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
