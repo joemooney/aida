@@ -182,8 +182,10 @@ pub(crate) fn stamp_lease_holder_at(
         .join("sessions")
         .join(format!("{lease_id}.toml"));
     let start_time = crate::process_probe::process_start_identity(pid);
+    // trace:TASK-3870 | ai:claude
+    let may_end = fold::may_end(project_root);
     // trace:STORY-1662 | ai:claude
-    with_lease_write_lock(project_root, || {
+    let ended = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc = body
@@ -215,6 +217,8 @@ pub(crate) fn stamp_lease_holder_at(
                 })
             })
             .unwrap_or(holder);
+        // In the same write as the stamp. trace:TASK-3870 | ai:claude
+        let ended = fold::end_if_late(may_end, &mut doc);
         doc["active_pid"] = value(i64::from(pid));
         doc["holder_record"] = value(serde_json::to_string(selected)?);
         // trace:BUG-2425 | ai:codex
@@ -243,8 +247,9 @@ pub(crate) fn stamp_lease_holder_at(
         if let Ok(lease) = toml::from_str::<crate::SessionLease>(&doc.to_string()) {
             crate::ownership::dual::lease_written(project_root, &lease);
         }
-        Ok(())
+        Ok(ended)
     })?;
+    fold::say_ended(project_root, ended);
     // BUG-1918: the spawned worker — not the launcher that claimed — works
     // this lease; record its process as one of the lease's authors so the
     // ledger outlives the lease.
@@ -316,7 +321,9 @@ pub(crate) fn stamp_lease_detached_worker_with_holder_at(
         .join(".aida")
         .join("sessions")
         .join(format!("{lease_id}.toml"));
-    with_lease_write_lock(project_root, || {
+    // trace:TASK-3870 | ai:claude
+    let may_end = fold::may_end(project_root);
+    let ended = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc = body
@@ -352,6 +359,7 @@ pub(crate) fn stamp_lease_detached_worker_with_holder_at(
             );
         }
         doc["holder_record"] = value(serde_json::to_string(holder)?);
+        let ended = fold::end_if_late(may_end, &mut doc);
         doc["active_pid"] = value(i64::from(pid));
         doc["active_pid_start_time"] = value(start);
         if let Some(ns) = crate::agent_registry::current_pid_namespace() {
@@ -383,6 +391,8 @@ pub(crate) fn stamp_lease_detached_worker_with_holder_at(
         if let Ok(lease) = toml::from_str::<crate::SessionLease>(&doc.to_string()) {
             crate::ownership::dual::lease_written(project_root, &lease);
         }
-        Ok(())
-    })
+        Ok(ended)
+    })?;
+    fold::say_ended(project_root, ended);
+    Ok(())
 }

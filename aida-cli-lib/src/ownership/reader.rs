@@ -710,6 +710,14 @@ pub(crate) fn lease_retained(root: &Path, lease: &crate::SessionLease) -> bool {
     LeaseReader::new(root).retained(lease)
 }
 
+/// Whether the agent stamped on `lease` as its `active_pid` is proven gone
+/// (`Some(true)`), alive (`Some(false)`) or cannot be judged (`None`). It judges
+/// that agent alone; another live session in the worktree never counts.
+// trace:TASK-3870 | ai:claude
+pub(crate) fn stamped_agent_gone(lease: &crate::SessionLease) -> Option<bool> {
+    crate::leases::lease_owner_gone(lease)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
