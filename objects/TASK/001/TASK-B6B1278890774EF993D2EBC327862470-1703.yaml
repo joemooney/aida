@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T00:40:11.646368337Z
+modified_at: 2026-12-12T00:40:14.812118043Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8743c982
@@ -272,6 +272,23 @@ comments:
   content: 'ADVISOR RULING (fix round 1 of 1, PR #5809 @cb1efe0b81a): BLOCKING only: add a test for the untested refusal branch in gate/train_generated.rs (derived_excluded: a member touching only generated outputs is judged strictly) — ADR-76 strict path. All other review findings are DEFERRED follow-ups, not in this round. Push onto the existing PR branch; one commit; LIGHT gate (one targeted cargo test -p aida-cli-lib train_generated + make check-ci-fast). Claude lane (no conflict work).'
   created_at: 2026-12-12T00:40:04.022502056Z
   modified_at: 2026-12-12T00:40:04.022502056Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a267b1-7c0c-7ef1-b149-30cba2949d2b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5809):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cb1efe0b81a8
+    Recorded: 2026-12-12T00:28:28.451142458+00:00
+    Findings:
+    1. ADR-76 untested refusal path in gate code: derived_excluded (aida-cli-lib/src/gate/train_generated.rs:58-61) returns empty for a member whose diff touches ONLY generated outputs (sketch rule: 'A member that only touches generated files is checked strictly'). No test covers it: tests a-g all give the member a non-generated path too, and test d's direct derived_excluded asserts include docs/b.md. Mutation: deleting the early return still ejects such a member, but only because the EmptyDiff refusal in patch_id_excluding catches it, with a different reason. So the gate rule itself is unproven. Fix: add a derived_excluded(floor(), &[SEARCH]) assertion that the result is empty, plus a build test where an only-search-data member that conflicts with an earlier car ejects with 'it conflicts with main'.
+    2. Test gap in the train landing code: derived_car_tree's eligibility refusal (aida-cli-lib/src/pr_train_regen.rs:464-466, Err(None) when an excluded path is not a 100644 blob at fork, tip or head: a delete, a rename, a symlink or a mode change) is untested. So is verify_structure's matching 'train car exclusion changed' mapping (pr_train_verified.rs:540-541). Add a case where the member deletes or chmods search-data.js and confirm it is judged strictly.
+    3. Reporting drift: `aida pr train --check` (stack_eligible_with) and the --dry-run/--local-ci LocalRails simulation build with E1 enabled but never run regenerate_or_rebuild. They can report an E1 member as riding (and simulate the tip's stale search-data) when the live train's regeneration would refuse (sandbox unavailable, or another car changes build.py), rebuild strictly and eject it. The live train stays safe. Only the preview differs. Follow-up: have --check note E1 cars as 'rides if regeneration runs'.
+    4. Hardening beyond main: verify_structure (pr_train_verified.rs) proves an E1 car's tree and excluded list but does not require that the train's regeneration commit covers each excluded derived path. The invariant holds by construction today: regen_commit_with refuses when the entry is not selected, and regenerate_or_rebuild rebuilds strictly on refusal. A landing-proof check would make it independent of the build path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-12T00:40:14.604073571Z
+  modified_at: 2026-12-12T00:40:14.604073571Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
