@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T20:31:22.462935520Z
+modified_at: 2026-12-12T21:15:11.689147545Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -76,6 +76,13 @@ comments:
   created_at: 2026-12-12T20:33:50.932644960Z
   modified_at: 2026-12-12T20:33:50.932644960Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c1c-1fde-70e2-806c-4ec5c9a3a13c
+  author: joe
+  content: 'ADVISOR FIX-FIRST (advisor-127, 2026-12-12 14:14): #5889 full CI lib-1 was red at ca07de9c01a on cli::tests::source_doc_comments_carry_no_spec_id_provenance (pr_cmd_args.rs parse_full_sha had ''trace:BUG-2952'' in a /// doc comment). Pushed b687e9b7: the trace moved to a // line above the item, 2+/1- and nothing else. A delta review is launched; it trains on green full CI. s2 stays queued for the free dell1 slot after #5889 lands.'
+  created_at: 2026-12-12T21:15:11.689147545Z
+  modified_at: 2026-12-12T21:15:11.689147545Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
