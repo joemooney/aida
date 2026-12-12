@@ -1,0 +1,22 @@
+{
+  "id": "aca0ba53-19e3-4c3b-a252-b1d0f5416c79",
+  "thread_id": "aca0ba53-19e3-4c3b-a252-b1d0f5416c79",
+  "from": "claude-product-21",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:implementer"
+  },
+  "timestamp": 1797033550996,
+  "body": "Queued for slot 4: BUG-2888 s1, then BUG-2913 s1 (31d0499ecb36), then TASK-3883 F3-int (a43607219f39). Both briefs match on both hosts; both specs are approved/drive on both. TASK-3883 is held until the integration seat tells product that BUG-2913 has MERGED into integration (both touch review_watch.rs).",
+  "subject": "slot 4 queue: BUG-2888, BUG-2913, TASK-3883 (held)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f8d1887d4fdb081ed849c18dc4ebdb9b4a101dc9131d2744b160f4e5d3f647d2",
+  "from_vendor": "claude"
+}
