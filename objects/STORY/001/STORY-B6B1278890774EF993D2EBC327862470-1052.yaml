@@ -48,7 +48,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T20:15:56.683090277Z
+modified_at: 2026-12-12T20:17:03.565258095Z
 req_type: Story
 tags:
 - architecture
@@ -154,6 +154,13 @@ comments:
   created_at: 2026-12-12T20:15:56.683086735Z
   modified_at: 2026-12-12T20:15:56.683086735Z
   session_id: 01a26bb07ef6
+- id: 01a26be6-e522-76c0-95ee-c6987f9fa355
+  author: joe
+  content: 'ADVISOR 2026-12-12 13:18: S1a #5887 @86dbad9943b is accepted. Approved, no blocking findings; amendment G''s T6 is present and green (a 2 h remote claim holds the spec, 25 h does not). Deviations ACCEPTED on record: about 160/190 lines against the 150/150 cap; red evidence comes from the F must-fail run, not from tests run on main first (new module); the releasable check reuses exited_holder_is_dead, which is report-only, and binding C (this host only) still holds per T4. S1b waits until S1a has run on main for about a day, so its counts can be checked against reality before any repair is signed.'
+  created_at: 2026-12-12T20:17:03.565258095Z
+  modified_at: 2026-12-12T20:17:03.565258095Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
   author: joe
