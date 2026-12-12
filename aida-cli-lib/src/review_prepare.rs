@@ -5857,9 +5857,7 @@ fn review_batches(
                         let res =
                             challenger::challenge_prompt(rows, context).and_then(|mut prompt| {
                                 if repair {
-                                    prompt.push_str(
-                                        "\nReturn only strict JSON with one verdict per finding.\n",
-                                    );
+                                    prompt.push_str(CHALLENGER_REPAIR_REMINDER);
                                 }
                                 let (out, prog) = retry_transient_runner(Some(deadline), || {
                                     let remaining =
@@ -5891,7 +5889,10 @@ fn review_batches(
                                 Ok((challenger::apply_verdicts(rows.to_vec(), &out), prog))
                             });
                         let res = match res {
-                            Ok((Err(_), _)) if !repair && rows.len() == chunk.len() => {
+                            // trace:BUG-2904 | ai:claude
+                            // Every chunk, a split half too, gets one repair before it is
+                            // split again; an unusable verdict still leaves it unchallenged.
+                            Ok((Err(_), _)) if !repair => {
                                 pending.push((rows, true));
                                 continue;
                             }
@@ -6221,6 +6222,14 @@ fn build_sibling_followup_tasks(
     }
     tasks
 }
+
+/// Appended to a Challenger prompt whose answer could not be used; it names
+/// the only verdict labels `apply_verdicts` accepts. trace:BUG-2904 | ai:claude
+const CHALLENGER_REPAIR_REMINDER: &str = concat!(
+    "\nReturn only strict JSON with one verdict per finding.\n",
+    r#"Every "verdict" must be exactly "reproduced" or "refuted"; no other label is accepted."#,
+    "\n"
+);
 
 /// Optional, fail-safe confined sibling-defect propagation pass: checks modified sibling
 /// files for defect patterns already confirmed elsewhere in the PR, then verifies any new
@@ -10549,6 +10558,7 @@ repair=0
 case "$prompt" in *'Return only strict JSON with one verdict per finding.'*) repair=1;; esac
 printf '%s:%s:%s\n' "$first" "$count" "$repair" >> '{root}/calls'
 printf '%s\n' "$prompt" > '{root}/prompt-'"$first-$count-$repair"
+bad=-1
 {behavior}
 printf '{{"verdicts":['
 i=0
@@ -10556,6 +10566,7 @@ while [ "$i" -lt "$count" ]; do
     [ "$i" -eq 0 ] || printf ','
     verdict=reproduced
     [ "$(( (first + i) % 2 ))" -eq 0 ] || verdict=refuted
+    [ "$((first + i))" -ne "$bad" ] || verdict=undetermined
     printf '{{"index":%s,"verdict":"%s"}}' "$i" "$verdict"
     i=$((i + 1))
 done
@@ -10606,8 +10617,10 @@ printf ']}}'
         if calls == "0:8:0\n0:8:1\n" {
             let original = std::fs::read_to_string(root.join("prompt-0-8-0")).unwrap();
             let retry = std::fs::read_to_string(root.join("prompt-0-8-1")).unwrap();
-            let reminder = "Return only strict JSON with one verdict per finding.\n";
-            assert_eq!(retry.strip_suffix(reminder), Some(original.as_str()));
+            assert_eq!(
+                retry.strip_suffix(BUG2904_REMINDER),
+                Some(original.as_str())
+            );
             assert_eq!(
                 result.4.challenger_prompt_bytes + 1,
                 original.len() + retry.len()
@@ -10667,8 +10680,49 @@ printf ']}}'
         bug2904_assert_rows(out, 8, 2..4);
         assert_eq!(
             calls,
-            ["0:8:0", "0:8:1", "0:4:0", "0:2:0", "2:2:0", "4:4:0"]
+            ["0:8:0", "0:8:1", "0:4:0", "0:4:1", "0:2:0", "2:2:0", "2:2:1", "4:4:0"]
         );
+    }
+
+    // trace:BUG-2904 | ai:claude
+    const BUG2904_REMINDER: &str = concat!(
+        "Return only strict JSON with one verdict per finding.\n",
+        r#"Every "verdict" must be exactly "reproduced" or "refuted"; no other label is accepted."#,
+        "\n"
+    );
+    const BUG2904_NAMED: &str = r#"*'must be exactly "reproduced" or "refuted"'*"#;
+
+    #[test]
+    fn bug2904_unknown_label_repaired_when_the_repair_names_the_labels() {
+        let named = BUG2904_NAMED;
+        let behavior = format!(r#"case "$prompt" in {named}) ;; *) bad=1;; esac"#);
+        let (out, calls) = bug2904_fixture(8, &behavior);
+        bug2904_assert_rows(out, 8, 0..0);
+        assert_eq!(calls, ["0:8:0", "0:8:1"]);
+        // The fixture pinned the repair prompt to the original plus this reminder.
+        let reminder = BUG2904_REMINDER;
+        assert!(reminder.starts_with("Return only strict JSON with one verdict per finding.\n"));
+        assert!(reminder.contains(r#""reproduced""#) && reminder.contains(r#""refuted""#));
+    }
+
+    #[test]
+    fn bug2904_each_split_chunk_gets_exactly_one_repair() {
+        let behavior = r#"[ "$repair" = 1 ] && [ "$count" -lt 8 ] || bad=$first"#;
+        let (out, calls) = bug2904_fixture(8, behavior);
+        bug2904_assert_rows(out, 8, 0..0);
+        let expected = ["0:8:0", "0:8:1", "0:4:0", "0:4:1", "4:4:0", "4:4:1"];
+        assert_eq!(calls, expected);
+    }
+
+    #[test]
+    fn bug2904_persistently_unknown_label_stays_unchallenged_not_refuted() {
+        let (out, calls) = bug2904_fixture(8, "bad=3");
+        // Row 3 would be refuted by parity; it and its two-row chunk stay unchallenged.
+        bug2904_assert_rows(out, 8, 2..4);
+        let expected = [
+            "0:8:0", "0:8:1", "0:4:0", "0:4:1", "0:2:0", "2:2:0", "2:2:1", "4:4:0",
+        ];
+        assert_eq!(calls, expected);
     }
 
     #[test]
@@ -10771,7 +10825,10 @@ if [ "$count" = 8 ]; then echo malformed; exit 0; fi
         bug2904_assert_rows(out, 24, 0..24);
         assert_eq!(
             calls,
-            ["0:8:0", "0:8:1", "0:4:0", "0:2:0", "2:2:0", "4:4:0", "4:2:0", "6:2:0"]
+            [
+                "0:8:0", "0:8:1", "0:4:0", "0:4:1", "0:2:0", "0:2:1", "2:2:0", "2:2:1", "4:4:0",
+                "4:4:1", "4:2:0", "4:2:1", "6:2:0", "6:2:1"
+            ]
         );
     }
 
