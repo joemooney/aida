@@ -619,7 +619,11 @@ impl RecipientDirectory {
             bail!("send refused: recipient {why}");
         }
         let key = target.to_lowercase();
-        if let Some(name) = key.strip_prefix("person:") {
+        if key.starts_with("person:") {
+            // trace:TASK-4015 | ai:claude
+            let address = aida_core::mailbox::person_address(&key)
+                .ok_or_else(|| anyhow::anyhow!("send refused: '{target}' names no person"))?;
+            let name = &address["person:".len()..];
             return self
                 .people
                 .get(name)

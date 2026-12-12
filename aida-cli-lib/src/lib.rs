@@ -1536,6 +1536,11 @@ mod story_2539_vendor_literal_ratchet_tests;
 #[path = "tests/task_3965_version_probe_tests.rs"]
 mod task_3965_version_probe_tests;
 
+#[cfg(test)]
+// trace:TASK-4015 | ai:claude
+#[path = "tests/task_4015_mailbox_tests.rs"]
+mod task_4015_mailbox_tests;
+
 // MCP application boundary; retain the established helper paths.
 // trace:TASK-3429 | ai:codex
 pub use brief::clear_pending_brief;
