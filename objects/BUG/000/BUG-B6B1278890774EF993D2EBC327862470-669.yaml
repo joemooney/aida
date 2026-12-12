@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-669
 agreed_id: BUG-2942
 title: auto-queue-review fails to queue a review when the PR title is over 200 characters (store push refused)
 description: 'Seen 2026-12-11 13:08 MST on promotion PR #5802, whose title is 206 characters. Running ''aida pr auto-queue-review'' at open time did not queue a review: per the integration seat log, the story title went over the 200-character cap and the store push was refused. The exact error text was lost when the seat''s context rotated. Rerunning ''aida pr auto-queue-review --branch promote/integration-156'' at 13:10 worked (''reuses canonical review story ... repaired 1 missing link''), so the first run had left a half-created story with a missing link. Likely cause: the ''Review PR-N: <PR title>'' story title goes over 200 characters (the cap in requirements_cli.rs MAX_TITLE_LEN / TASK-888 truncates on add, but some path rejects it or pushes the untruncated title). Expected: the story title is truncated safely (or the full PR title moves to the description), and the first run queues the review. Promotion titles that list several specs hit this regularly.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T20:10:47.644622148Z
-modified_at: 2026-12-11T22:18:33.211985454Z
+modified_at: 2026-12-12T00:10:48.210959828Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -105,6 +105,20 @@ history:
   session_id: 01a266b9-97b7-7983-b92c-012faeb63355
   harness_version: 2.1.345 (Claude Code)
   changes: []
+- id: 01a26796-87f6-7651-a860-127fe409b485
+  author: aida-auto-bump
+  timestamp: 2026-12-12T00:10:48.182388048Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26796-8812-74a2-a14a-38f213d98a82
+  timestamp: 2026-12-12T00:10:48.210955547Z
+  agent: aida
+  commit_sha: c8e500d355a8b76e41f3b6265775f492825e1138
+  summary: 'Promotion 160 (completing BUG-2942, Refs BUG-2842) reviewed on the merge-base diff 34ec9bcb..1be0a3bc (6 files, +313/-24). The head is 1 commit behind main; no finding depends on code the base has changed since. BUG-2942 PASS: review_story_title (review_gates.rs:1655-1669) keeps the whole ''Review <LABEL>: '' prefix, which review_title_matches (session_start.rs:385) reads by prefix. It caps the title at 200 characters, matching MAX_TITLE_LEN in requirements_cli.rs, with a trailing ellipsis, and it counts characters, not bytes. The only call site that builds the title now uses it (rg finds no other ''Review {}: {}'' builder). Evidence is in bug_2942_long_review_title_tests: boundaries at 199/200/201/300, multi-byte cuts, a GitHub PR and a GitLab MR, and an auto-queue run that files the cut title and whose retry reuses the same story (AlreadyExists, one add). BUG-2842 (Refs-only) covered ACs PASS: run_pid_isolated_test runs the test under ''unshare --user --map-current-user --pid --fork --kill-child --mount-proc'' with a sh PID 1 that reaps orphans and passes the exit status through. Without a namespace it prints one NO PID NAMESPACE line and still runs the test isolated, so the test is not silently skipped. AC1 is evidenced by pid_isolated_child_sees_its_own_shell_as_process_one and AC2 by no_pid_namespace_line_names_test_and_cause. The cwd-guard scanner recognises the new guard, and the seeded inverted-guard case is caught. The 2254/2712/2467/3712 tests are only wrapped by the guard: no assertion was weakened or removed. The PR title carries (BUG-2942) only and the BUG-2842 commit is Refs, which is correct for an in-progress spec. CI pending at review time (ci-tier fast and publish-merge-hold-status running).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 285821b3d3bac0c9aeb4ed31413b879401d43448
@@ -115,3 +129,7 @@ filed_at:
   vendor: claude
   session: 01a266b9-97b7-7983-b92c-012faeb63355
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T00:10:48.182381938Z
+  completion_sha: c8e500d355a8b76e41f3b6265775f492825e1138
