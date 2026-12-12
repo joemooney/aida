@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T09:29:39.323403888Z
+modified_at: 2026-12-12T09:44:09.104617474Z
 req_type: Bug
 tags:
 - track:integration
@@ -33,6 +33,18 @@ comments:
   modified_at: 2026-12-12T08:16:48.072535264Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269a3-7290-7641-9110-d7c638b960fc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0d6386f212c (diff vs origin/integration; 2 files, +23 code / +25 tests).
+    Acceptance: review_watch.rs child_with_program captures change.base in the exact-head preflight and set_reviewer_track() sets AIDA_TRACK=integration on the queue-work child only when the base is the integration branch (track_for_base, same rule and constant as land::track_of). Other bases leave the child's env untouched. Tests bug2946_track_for_base_maps_only_integration and bug2946_reviewer_child_runs_on_its_pr_base_track pass (lane job, test result: ok, 2 passed).
+    Probes: (1) exact case-sensitive equality, same as land::track_of; git refs are case-sensitive. (3) base RefCell starts empty; the spawn runs only after a successful preflight, and an empty base maps to None (unchanged). (4) not an authority path: AIDA_TRACK is not a protected key in the story_2326 launch ledger; aida-ci-guards lib tests 56/56 ok.
+    Residual: a review-watch that itself runs with AIDA_TRACK=integration still passes that to a main PR's child (unchanged behaviour, per brief). Effective only after promotion to main, since the live review-watch binary is built from main.
+  created_at: 2026-12-12T09:44:09.104617474Z
+  modified_at: 2026-12-12T09:44:09.104617474Z
+  session_id: 01a269959d7e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26951-e358-71b3-b939-1814675a1f41
   author: joe
