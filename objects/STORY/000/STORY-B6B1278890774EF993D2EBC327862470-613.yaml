@@ -12,6 +12,9 @@ modified_at: 2026-12-12T11:23:11.723945398Z
 req_type: Story
 tags:
 - area:orchestration
+- deferred-comment:finding-hash:98d77184
+- deferred-comment:finding-hash:ba167cb7
+- deferred-comment:finding-hash:f5915aad
 relationships:
 - rel_type:
     custom: implemented-by
@@ -469,6 +472,42 @@ comments:
   modified_at: 2026-12-12T11:05:54.809591511Z
   session_id: 01a269ccd1d8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269fb-804e-7f41-b69f-1522d225c465
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba167cb7
+
+    from-review:STORY-2690
+    Reviewed sha: a0153f43e44582e94c1c1480f4a537239af03701
+
+    Follow-up: the refusal-notice dedupe never re-arms. aida-cli-lib/src/lane_result.rs alert_refused matches any earlier receipt with the same (spec, reason_code + normalised detail) forever: there is no PR-head, policy-fingerprint or age bound (the 2026-11-10 signoff amendment (a) proposed spec + PR head + reason code + policy fingerprint with 7-day pruning; the 2026-12-12 03:24 ruling (c) narrowed it to (spec, normalised reason), which this PR follows). Scenario: a stale-lease refusal of SPEC-X is mailed on day 1; the same refusal after a new head or weeks later is silent while the old receipt exists, and .aida/lane-results has no retention. Consider re-arming on a new head or after an age window.
+  created_at: 2026-12-12T11:20:19.790063523Z
+  modified_at: 2026-12-12T11:20:19.790063523Z
+  session_id: 01a269f97419
+- id: 01a269fb-80d6-7301-a25c-163ff90cc2f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f5915aad
+
+    from-review:STORY-2690
+    Reviewed sha: a0153f43e44582e94c1c1480f4a537239af03701
+
+    Follow-up: the dedupe key ignores the dispatcher, and the scan has no lock. If dispatcher A was mailed for (SPEC-X, reason), a later refusal dispatched by B (a different seat or person) is not mailed to B; two concurrent identical refusals can both mail because the read_dir scan and the later persist of refusal_notice are not atomic. Both are within the brief's (spec, reason) key and were acknowledged by the implementer; consider including the recipient in the key and an O_EXCL marker if duplicate or missed notices show up.
+  created_at: 2026-12-12T11:20:19.926906819Z
+  modified_at: 2026-12-12T11:20:19.926906819Z
+  session_id: 01a269f97419
+- id: 01a269fb-815e-79d1-be41-1b088efbb845
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98d77184
+
+    from-review:STORY-2690
+    Reviewed sha: a0153f43e44582e94c1c1480f4a537239af03701
+
+    Follow-up: refusal_key (aida-cli-lib/src/lane_result.rs) replaces every token containing a digit, and every all-hex token of 7+ chars, with '#'. Refusals that differ only in a meaningful number (for example a disk threshold or a PR number in 'PR 5864 is open' vs 'PR 5900 is open') collapse to one key, so the second distinct refusal is not mailed; plain words of 7+ hex letters (e.g. 'defaced') also collapse. Acceptable for the notice, but a narrower normaliser (UUID/timestamp/pid/claim patterns) would keep distinct numeric reasons apart.
+  created_at: 2026-12-12T11:20:20.062187243Z
+  modified_at: 2026-12-12T11:20:20.062187243Z
+  session_id: 01a269f97419
 - id: 01a269fc-c00e-7283-b09c-c0135768a6a5
   author: aida-publication-done
   content: Implementer push a0153f43e445 declared this spec complete for its scope; Done until it lands.
