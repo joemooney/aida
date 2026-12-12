@@ -48,6 +48,12 @@ impl LaunchVendor {
     }
 }
 
+/// The session spelling of a vendor name, or an error naming the valid ones.
+// trace:STORY-3134 | ai:claude
+pub fn session_name(raw: &str) -> Result<&'static str, UnknownVendor> {
+    LaunchVendor::parse(raw).map(|v| profile(v).session_name)
+}
+
 /// Values supplied by an effectful adapter, selected by the registry's closed
 /// identity. Keeps adapter configuration local without duplicating vendor arms.
 // trace:STORY-2326 | ai:codex

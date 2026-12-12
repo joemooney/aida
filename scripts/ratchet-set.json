@@ -217,6 +217,9 @@
         "bug2904_transient_retry_spends_remaining_chunk_time",
         "bug2904_deadline_diagnostic_keeps_fractions",
         "bug2904_finder_bundle_redacted_exact_exclude_and_warn_only",
+        "bug2904_unknown_label_repaired_when_the_repair_names_the_labels",
+        "bug2904_each_split_chunk_gets_exactly_one_repair",
+        "bug2904_persistently_unknown_label_stays_unchallenged_not_refuted",
         "bug2775_runner_errors_name_runner_pass_batch_and_cause",
         "bug2775_run_review_agent_resolves_and_states_the_default",
         "bug2779_top_level_error_keeps_its_cause",
@@ -282,6 +285,7 @@
         "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
         "bug2856_bounded_lookup_past_64k_prefix_never_panics",
         "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak",
+        "story3765_s2_spaced_program_name_and_adversarial_enabled_only_with_challenger",
         "bug2931_finder_retry_recovers_once_records_reason_and_fails_closed",
         "story3861_profiles_precedence_unknown_refusal_and_trusted_base",
         "story3936_repo_path_check_wiring_honors_trusted_base_and_default_on"

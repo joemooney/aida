@@ -124,6 +124,12 @@ pub(crate) fn status_line(m: &ProvisionalMarker) -> String {
     )
 }
 
+/// The fresh checkout a provisional build of `primary` is made in; its live
+/// record names this tree. trace:STORY-3148 | ai:claude
+pub(crate) fn provisional_tree(primary: &Path) -> std::path::PathBuf {
+    primary.join("target").join("provisional").join("src")
+}
+
 fn git_command(repo: &Path, args: &[&str]) -> std::process::Command {
     let mut cmd = aida_core::git_ops::host_git_command(repo);
     cmd.args(args)
@@ -206,8 +212,8 @@ pub(crate) fn handle(raw_target: &str, reason: &str, expect: Option<&str>) -> Re
     let _lock = crate::dev_build::try_checkout_build_lock(&primary)?
         .context("build in progress in the primary checkout")?;
     // A fresh checkout of exactly `head`: never a PR checkout's own state.
+    let tree = provisional_tree(&primary);
     let base = primary.join("target").join("provisional");
-    let tree = base.join("src");
     let tree_arg = tree.display().to_string();
     let _ = git(&primary, &["worktree", "remove", "--force", &tree_arg]);
     if tree.exists() {

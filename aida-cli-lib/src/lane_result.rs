@@ -1452,7 +1452,7 @@ pub(crate) fn report_address(root: &Path, address: &str) -> Result<String> {
 }
 
 // trace:TASK-3978 | ai:codex
-fn dispatch_inbox(
+pub(crate) fn dispatch_inbox(
     main: &Path,
     facts: &aida_core::mailbox_identity::MailIdentityFacts,
 ) -> Option<String> {
