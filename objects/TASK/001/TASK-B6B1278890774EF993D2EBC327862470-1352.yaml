@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-12T01:19:29.605745620Z
+modified_at: 2026-12-12T01:28:52.522426572Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:427221f6
 - deferred-comment:finding-hash:54a3d4cc
 - deferred-comment:finding-hash:584d7f78
+- deferred-comment:finding-hash:5d0023fa
 - deferred-comment:finding-hash:640acedb
 - deferred-comment:finding-hash:6f8da6f7
 - deferred-comment:finding-hash:7bc07295
@@ -1195,6 +1196,19 @@ comments:
   created_at: 2026-12-12T01:20:17.529055565Z
   modified_at: 2026-12-12T01:20:17.529055565Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a267de-022a-7650-a406-6318ccd3ce2b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5d0023fa
+
+    from-review:PR-5829
+    Reviewed sha: 5eee550142383e936025993781b325ffa048befe
+
+    aida-cli-lib/src/queue_cmd/fold.rs say_ended: the warning reads 'the reservation of X ended before this lane's agent started', but since this slice it also fires when a resumed lane (or a subagent adoption) stamps a new agent after the earlier stamped agent died, where the reservation ended after an agent had started. The remedy part ('pick up again with --fold') is right, as the signoff asked; reword the first clause, e.g. 'ended because no agent of this lane held it', in a later slice.
+  created_at: 2026-12-12T01:28:52.522422739Z
+  modified_at: 2026-12-12T01:28:52.522422739Z
+  session_id: 01a267db9158
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
