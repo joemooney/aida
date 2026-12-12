@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T23:01:40.296258434Z
+modified_at: 2026-12-12T23:02:09.007780672Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -480,6 +480,13 @@ comments:
   content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 16:02): drain mode kept, main slot, Claude lane, LIGHT, cap 100 code/120 tests. One shared person-address normaliser (length bounds consistent with lane_result/mailbox_resolver) used by every listed reader: mailbox_logical.rs, status_awaiting.rs (awaiting and whoami count person:<user>), mailbox_cmd.rs (stranded/unknown), shift.rs (unread escalation), and mailbox archive --read-only --older-than. One must-fail per reader. If over the cap, ship the normaliser plus the first three readers with ''(Refs TASK-4015)'' and leave shift.rs and archive for a slice 2. No behaviour change beyond address normalisation.'
   created_at: 2026-12-12T23:01:40.296258434Z
   modified_at: 2026-12-12T23:01:40.296258434Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c7e-0a2f-7681-841d-9391b44f33b5
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 16:03): my 16:02 signature is WITHDRAWN. AC1/AC2 landed in #5850 (3a164e2112f) with must-fails per reader. TASK-4015 is COMPLETED. The deferred items stay as notes here, not new specs: (i) the #4954 lane-result receipt robustness bullet and the unbounded terminal-quote scan; 7446da7c (addressed_to matches person: verbatim; no sender writes legacy ''person:Joe'' today); 429959b8 (note only). Refile (i) as a task only if a real failure is seen.'
+  created_at: 2026-12-12T23:02:09.007780672Z
+  modified_at: 2026-12-12T23:02:09.007780672Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
