@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T20:06:14.951541255Z
+modified_at: 2026-12-12T20:06:48.680550983Z
 req_type: Bug
 comments:
 - id: 01a26985-9a21-7630-a745-5eec3209dc14
@@ -59,6 +59,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2947-s1-trace-decide-expiry` at head `96dabb4f6c463644b30ddff2dc27ab669979da85`.'
   created_at: 2026-12-12T20:06:14.951536054Z
   modified_at: 2026-12-12T20:06:14.951536054Z
+  session_id: 01a26ba3a07f
+- id: 01a26bdd-8268-73a1-88ab-2f4901a8c547
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2947-s1-trace-decide-expiry` at head `unavailable`.'
+  created_at: 2026-12-12T20:06:48.680546912Z
+  modified_at: 2026-12-12T20:06:48.680546912Z
   session_id: 01a26ba3a07f
 history:
 - id: 01a26985-8f25-7050-b881-9a582b7fa1ad
