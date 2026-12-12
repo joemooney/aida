@@ -135,6 +135,18 @@ comments:
   modified_at: 2026-12-12T07:17:54.085888478Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26946-4c02-7c33-a951-911dc280b804
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bbfd1589d29; slice 2 (completes the spec).
+    AC3 [evidence: behavioral-test]: lane_job_contract (standalone_implementer.rs) returns LANE_JOB_CONTRACT only when Cargo.toml has a [profile.agent] line and GNUmakefile/makefile/Makefile has a line starting check-ci-fast:; both append sites (standalone_implementer run, headless with_implementer_jobs) use it. Tests bug_2835_* in bug_2383_lane_job_tests.rs: full contract (a), no profile / no Makefile / absent root (b), with_implementer_jobs with an offered runner (c). Must-fail: with the helper forced to LANE_JOB_CONTRACT, b and c failed (rc=101).
+    Probes: a commented or inline-commented [profile.agent] line, or a 'check-ci-fast :' rule, gives the neutral text: it fails safe (the lane is told to use the project's own commands). Make itself reads only the first of GNUmakefile/makefile/Makefile, and the helper accepts any of them; an edge case, not a regression. No gate, runner or authority code is touched.
+    Residual: make check-ci-fast ran on the first push (1e64c48); the amend only rewords the neutral string.
+  created_at: 2026-12-12T08:02:24.386383573Z
+  modified_at: 2026-12-12T08:02:24.386383573Z
+  session_id: 01a26923d18d
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2694c-b85c-71a1-bd22-b2c6ece607f3
   author: joe
   content: |-
