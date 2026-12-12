@@ -15,12 +15,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T11:32:10.796102654Z
+modified_at: 2026-12-12T11:36:02.043058833Z
 req_type: Story
 tags:
 - agents
 - batch:shift-20261212-0543
 - deferred-comment:finding-hash:200bcac8
+- deferred-comment:finding-hash:2d12dd91
 - deferred-comment:finding-hash:48972db9
 - deferred-comment:finding-hash:ae11cbed
 - landing
@@ -637,6 +638,18 @@ comments:
   modified_at: 2026-12-12T11:32:10.796102654Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a09-e0fb-7a52-97f9-f09a9d208b46
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d12dd91
+
+    from-review:PR-5859
+    Reviewed sha: de97f83af590101ae3a608fa079d4bb8b3a5289d
+
+    When `fallback_vendor` equals the primary, or the fallback is itself out, vendor_outage::resolve sends no operator notice. It notifies only when `fallback` is None, so the operator is never told that lanes are waiting. AC3's notice exists so that a refusal is never silent. Follow-up: notify on every Refused outcome (once per outage), and name the reason when a fallback is configured but unusable. vendor_outage.rs:205.
+  created_at: 2026-12-12T11:36:02.043055178Z
+  modified_at: 2026-12-12T11:36:02.043055178Z
+  session_id: 01a26a07c510
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
