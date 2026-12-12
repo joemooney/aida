@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:59:44.771545103Z
+modified_at: 2026-12-12T23:44:28.798620764Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -83,6 +83,13 @@ comments:
   created_at: 2026-12-12T23:00:56.680358365Z
   modified_at: 2026-12-12T23:00:56.680358365Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ca4-cb5a-7022-b1e7-916287fa7df9
+  author: joe
+  content: 'PART 2 NOTE (product 2026-12-12 16:45, Joe 16:43): Joe chose a committed per-vendor config choice instead (STORY-HOME-1053: [contained.vendors] antigravity = "none" on origin/main). Joe is also changing herdr''s own source, so a herdr-side proof of human input stays a possible later option for part 2.'
+  created_at: 2026-12-12T23:44:28.798620764Z
+  modified_at: 2026-12-12T23:44:28.798620764Z
+  session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
