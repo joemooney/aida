@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T18:01:07.372531466Z
+modified_at: 2026-12-12T19:00:02.045427917Z
 req_type: Task
 tags:
 - decomposed
@@ -202,6 +202,18 @@ comments:
   modified_at: 2026-12-12T17:56:13.607760669Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba0-5f7d-7f61-820f-013d780b7b9f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0ac00e09bd3 (PR 5882, slice a, Refs).
+    Acceptance evidence: shared scan() in worktree_lifecycle_gc.rs returns rows + uninspected count with no render/apply/cursor write; run keeps authorize_apply, cursor save, apply loop and rendering. target_verdict, remove_target, remove/remove_with, inspect* and the apply loop are byte-identical. Tests a+c (gc_cmd_reports_eligible_and_kept_and_writes_nothing, with and without AIDA_SCHEDULE_CHILD=1), b (gc_cmd_incomplete_or_uninspected_total_is_unknown), d (task_4324_shared_scan_matches_pre_refactor_rows: verbatim pre-refactor sequence vs scan, rows JSON + remaining + cursor path) all pass. MUST-FAIL: summing incomplete rows turned b red; saving the cursor from scan turned c red under AIDA_SCHEDULE_CHILD=1; both restored.
+    Probe findings: (1) paths with newlines print raw in the text output (JSON is safe); (2) --format toon prints the human text; (3) the scheduled cursor is now written after the build-folder scan, not before (same value).
+    Residual risks: forge closed-PR lookup in inspect may still reach the forge (deferred no-fetch guarantee); sessions section deferred to slice b; diff is ~349 lines, over the 250 cap, mostly tests.
+  created_at: 2026-12-12T19:00:02.045427917Z
+  modified_at: 2026-12-12T19:00:02.045427917Z
+  session_id: 01a26b6958ac
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
