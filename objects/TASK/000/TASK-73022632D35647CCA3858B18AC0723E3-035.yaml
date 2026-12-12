@@ -5,12 +5,12 @@ title: Grant renewal cannot extend session keys held in other terminals' keyring
 description: |
   `aida mandate renew` (TASK-3820, PR-4280) extends grant records in place, but a grant's session key (used by sandboxed presenters such as agent tool calls) lives in the holder's session keyring with a TTL set at issue time. The renew process can only move the key expiry for keys it possesses (grant_keyring::extend); keys held by other terminals keep the old expiry, and the table prints a note. Follow-up: let a holder adopt the extension (e.g. a hook/statusline tick that re-times its own key when its grant's expires_at moved), so sandboxed tool calls in other terminals survive the old deadline.
   Raised by the implementer while working TASK-3820. Commit d790cb075a.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T05:55:33.012836010Z
+modified_at: 2026-12-12T06:02:45.734217820Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -250,6 +250,12 @@ comments:
   modified_at: 2026-12-12T05:55:33.012836010Z
   session_id: 01a268a4c449
   harness_version: 2.1.337 (Claude Code)
+- id: 01a268d8-c266-79b1-ad78-c6d3d6f4459b
+  author: aida-publication-done
+  content: Implementer push 1a6fb296a015 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T06:02:45.734217250Z
+  modified_at: 2026-12-12T06:02:45.734217250Z
+  session_id: 01a268a4c449
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
@@ -362,6 +368,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a268d8-c266-79b1-ad78-c6cce36770c9
+  author: aida-publication-done
+  timestamp: 2026-12-12T06:02:45.734214228Z
+  session_id: 01a268a4c449
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d790cb075a4eaedd9e914fb037265c1e7c0e409f
   branch: task-b6b1278890774ef993d2ebc327862470-1104
