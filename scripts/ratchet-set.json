@@ -232,6 +232,7 @@
         "t3869_non_utf8_path_round_trips_to_sarif",
         "t3869_pinned_root_survives_concurrent_symlink_swap",
         "t3869_specs_resolve_only_through_store_and_refuse_unknown",
+        "bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses",
         "bug2783_unconfined_runner_review_is_never_posted",
         "bug_2783_bwrap_confined_codex_never_reads_the_canary",
         "task3955_signed_out_codex_is_refused_before_any_batch",
