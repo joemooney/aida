@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T08:23:32.328198104Z
+modified_at: 2026-12-12T08:24:36.215556847Z
 req_type: Story
 tags:
 - agents
@@ -557,6 +557,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 01:25 MST, S3 (AC3): GO, main, Refs, WITHOUT #5168''s two follow-ups (pausing no-review work during an outage; cancellations counted as failures). Those stay notes for a later slice, which keeps S3 small. Bindings: (1) [agents] fallback_vendor unset = today''s behaviour exactly (alert only, plus ONE operator notice per outage with the reset time and the switch command). (2) When set, lanes and review-watch use it only while the primary is recorded unavailable, and return to the primary after reset. (3) A fallback reviewer goes through the same independence and attestation checks as any reviewer; the fallback never bypasses them. If the fallback would break reviewer independence for a PR, review-watch does not dispatch, and the notice says why. (4) No gate/, no grant or transport code. Cap 150 code lines, tests separate.'
   created_at: 2026-12-12T08:23:32.328198104Z
   modified_at: 2026-12-12T08:23:32.328198104Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2695a-9f3a-7b00-92c5-3e421a0a4dae
+  author: joe
+  content: 'Advisor signed S3 brief 6594b164e9ce (2026-12-12 01:27 MST): carries the four 01:25 bindings verbatim; explicit vendor never replaced; independence pre-check reuses reviewer-path code (enforcement stays in gate/ at record time).'
+  created_at: 2026-12-12T08:24:36.215556847Z
+  modified_at: 2026-12-12T08:24:36.215556847Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 history:
