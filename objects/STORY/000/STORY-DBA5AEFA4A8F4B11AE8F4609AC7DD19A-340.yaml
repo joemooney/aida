@@ -1,0 +1,34 @@
+id: 01a2679c-318b-7790-9561-ec865d9fc052
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-340
+title: 'Review PR-5825: [AI:claude] fix(seat): the host commit refuses to record a missing .claude, .codex or .aida directory as deleted (Refs BUG-2835)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26756`) for branch `bug-2835-missing-scaffold`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5825>
+  - Branch: `bug-2835-missing-scaffold` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2835
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5825` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T00:16:59.275935401Z
+modified_at: 2026-12-12T00:16:59.275935401Z
+req_type: Story
+filed_at:
+  code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2db7d8c7851
+  session: 01a26756a040
