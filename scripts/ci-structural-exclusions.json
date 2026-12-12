@@ -596,5 +596,6 @@
   "aida-core/src/scaffolding/inventory.rs::folder_form_skill_carries_its_helpers": "Scaffolding-inventory behavior test of skill classification and include flags. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-core/src/scaffolding/inventory.rs::inventory_honours_every_include_flag": "Behavioral/runtime inventory fixture requiring application types or filesystem setup; remains FULL.",
   "aida-core/src/scaffolding/inventory.rs::portable_inventory_includes_aida_handoff": "Behavioral/runtime inventory fixture requiring application types or filesystem setup; remains FULL.",
-  "aida-core/src/scaffolding/inventory.rs::portable_inventory_prefers_skills_portable_body": "Behavioral/runtime inventory fixture requiring application types or filesystem setup; remains FULL."
+  "aida-core/src/scaffolding/inventory.rs::portable_inventory_prefers_skills_portable_body": "Behavioral/runtime inventory fixture requiring application types or filesystem setup; remains FULL.",
+  "aida-cli-lib/src/worktree_lifecycle_gc.rs::task_4324_shared_scan_matches_pre_refactor_rows": "TASK-4324 behavioral equivalence test of the shared lifecycle scan over Git fixtures; covered by worktree_lifecycle_gc and FULL."
 }
