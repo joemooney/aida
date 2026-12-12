@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-12T09:26:24.560481650Z
+modified_at: 2026-12-12T09:27:21.128583074Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -595,6 +595,13 @@ comments:
   created_at: 2026-12-12T09:26:24.560474516Z
   modified_at: 2026-12-12T09:26:24.560474516Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26994-11ef-7340-a3d0-71fe6bb1eb02
+  author: joe
+  content: 'Product 2026-12-12: the s2 lane''s failing test (bug_2826_review_record_takes_the_title_spec_over_the_branch_spec, 45 lines in gate/tests/trailer_coverage_tests.rs) is kept as a patch at .aida/salvage/bug-2826-s2-test.patch in the primary checkout, for the lane after the sketch.'
+  created_at: 2026-12-12T09:27:21.128583074Z
+  modified_at: 2026-12-12T09:27:21.128583074Z
+  session_id: 01a2695b-1716-7b33-87e3-e6deea15f0f8
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
