@@ -14,10 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T11:12:31.406315829Z
+modified_at: 2026-12-12T11:17:51.332095580Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a8c57afe
+- deferred-comment:finding-hash:d9ed182e
 - track:integration
 relationships:
 - rel_type:
@@ -94,6 +95,18 @@ comments:
   created_at: 2026-12-12T10:17:33.911040201Z
   modified_at: 2026-12-12T10:17:33.911040201Z
   session_id: 01a269c071d5
+- id: 01a269f9-3c64-7a33-82b0-796667a65bf3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9ed182e
+
+    from-review:BUG-2946
+    Reviewed sha: b2edd9fa8f43b50cd30bd0b951efe89b322a12a2
+
+    BUG-2946 AC acc524ae ('A test: one main-track and one integration-track PR needing review in the same pass; both get a reviewer ... and neither is dispatched twice') has no test at b2edd9fa8f43. The two new tests (bug2946_track_for_base_maps_only_integration, bug2946_reviewer_child_runs_on_its_pr_base_track in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs) call track_for_base/set_reviewer_track directly; deleting the set_reviewer_track call in child_with_program's spawn closure (aida-cli-lib/src/review_watch.rs) or capturing the wrong base in the preflight would fail no test. Follow-up: a dispatch-seam test that captures the spawned queue-work child for a main and an integration PR in one pass and asserts AIDA_TRACK plus a single dispatch each. Already deferred by the advisor on the spec (ruling 2026-12-12 03:10, finding-hash a8c57afe).
+  created_at: 2026-12-12T11:17:51.332085345Z
+  modified_at: 2026-12-12T11:17:51.332085345Z
+  session_id: 01a269f7d985
 history:
 - id: 01a26951-e358-71b3-b939-1814675a1f41
   author: joe
