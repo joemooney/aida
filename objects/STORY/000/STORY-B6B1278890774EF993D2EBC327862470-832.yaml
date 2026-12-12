@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T11:36:56.008751888Z
+modified_at: 2026-12-12T11:37:59.088972117Z
 req_type: Story
 tags:
 - agents
@@ -670,6 +670,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T11:36:55.806368859Z
   modified_at: 2026-12-12T11:36:55.806368859Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a0b-aafd-7b93-ba43-3459e68fce88
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-3134-s3-r1.md sha256 b953a891be58 (2026-12-12 05:04 MST): fix round 1 for PR 5859 on the existing branch, one commit, Refs, cap 60/90. Binding (a)-(e) as written; the check lives in the one resolver, not per caller. Ordering agreed: this rework takes the next free dell1 main slot ahead of STORY-3607 3c-1 (an authority-bypass fix on an open PR before new work).'
+  created_at: 2026-12-12T11:37:59.088972117Z
+  modified_at: 2026-12-12T11:37:59.088972117Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
