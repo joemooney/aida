@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:49:10.629473881Z
+modified_at: 2026-12-12T02:49:13.858961081Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1080,6 +1080,22 @@ comments:
   content: 'ADVISOR RULING (fix round 1 of 1, PR #5835 @4f784374cc1): BLOCKING only: the resume call site in work.rs that CLEARs the ended record (the repair-reservation authority path) has no test; add one that drives it through the resume path, not only the primitive (test d covers the primitive), ADR-76. DEFERRED: the p3 end-result label and the style comment placement. One commit on the existing PR branch; LIGHT gate (cargo test -p aida-cli-lib bug_2761 + make check-ci-fast).'
   created_at: 2026-12-12T02:49:03.101446745Z
   modified_at: 2026-12-12T02:49:03.101446745Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26827-92ab-75e1-9868-cdb2b4f4bd9c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5835):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4f784374cc19
+    Recorded: 2026-12-12T02:44:31.042895495+00:00
+    Findings:
+    1. Untested wiring in the repair-reservation authority path (ADR-76). aida-cli-lib/src/queue_cmd/work.rs:735-737 adds the call RepairGuard::mark_lane(&main, tree, branch, publication.2, None)? in run_queue_resume_to_exit. That call clears `ended` before a resumed worker starts, and it refuses a lane that was taken over. It is the only thing that stops a later reserve() from taking over a live resumed lane: after this PR, reserve accepts any entry with `ended` set (repair_journal.rs:596). No test drives run_queue_resume_to_exit and asserts the journal effect. Test d (bug_2761_resumed_or_adopted_round_keeps_its_reservation) and test e call mark_lane(None) directly. If the work.rs call is deleted, every bug_2761 test stays green, yet a resumed lane keeps `ended` while its worker runs, and a concurrent dispatch takes the head over with a release record. On main 16daa31d7df a takeover needs ProvenDead, so this is a new, unpinned path. Fix: add a test that runs run_queue_resume_to_exit (the bug_home_038_seat_publish_tests / bug_2428 harnesses already call it) on a seat whose entry is ended. Assert that `ended` is None before the vendor child is spawned, or that reserve_new is refused during the run. Assert also that a taken-over lane's resume returns the 'taken over' error before any spawn. Show the test must-fail without the work.rs call.
+    2. The end result is mislabelled when a push lands and a later step inside run_at_with_fast_gate fails (for example PR creation or lookup). ship_from_seat.rs:788 sets published only after run_at_with_fast_gate returns Ok, so a round that pushed but then errored records `refused`. Takeover and the release still work as intended; only the audit reason in the release record is wrong. Follow-up: set published from the push outcome itself.
+    3. Comment and doc-comment placement. (1) work.rs:729-737: the new BUG-2761 block sits between the BUG-2696 D3 comment and the launch_head line it describes, so the D3 comment now reads as if it explained mark_lane. (2) bug_2169_contained_clone_bwrap_tests.rs:1410-1413: the new test was inserted after the `/// T3 positive...` doc comment, so that doc comment now attaches to bug_2761_bwrap_seat_cannot_write_the_repair_journal, and the T3 test loses it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-12T02:49:13.643372841Z
+  modified_at: 2026-12-12T02:49:13.643372841Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
