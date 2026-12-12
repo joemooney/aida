@@ -27,9 +27,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-12T07:32:22.622922525Z
+modified_at: 2026-12-12T07:38:51.372823436Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:1bcd7910
 - deferred-comment:finding-hash:58838516
 - deferred-comment:finding-hash:9dd2023d
 relationships:
@@ -124,6 +125,18 @@ comments:
   created_at: 2026-12-11T23:48:25.638544286Z
   modified_at: 2026-12-11T23:48:25.638544286Z
   session_id: 01a26749c6e7
+- id: 01a26930-bc6c-7152-a327-0bcdaeeaae60
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bcd7910
+
+    from-review:TASK-4375
+    Reviewed sha: df2d01b6556a36db4623fc75c8f841efa850a95e
+
+    BUG-2913 test gap: no test drives two reviewer_pickup_claim calls against one head while the first guard (a live-PID marker) is still held, so the 'pid P' refusal path in claim_marker (review_watch.rs) is covered only by the pickup_refusal_line format check and by the review-watch-side test, not end to end through the launcher. Follow-up: add a test that holds the first pickup guard and asserts the second pickup returns the line naming 'pid <this pid>' and writes no new marker.
+  created_at: 2026-12-12T07:38:51.372819331Z
+  modified_at: 2026-12-12T07:38:51.372819331Z
+  session_id: 01a2692e7efe
 history:
 - id: 01a261e0-6f0b-7801-8318-a914d2eb05ba
   author: joe
