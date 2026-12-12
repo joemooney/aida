@@ -48,7 +48,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:12:47.702589331Z
+modified_at: 2026-12-12T19:14:21.149545724Z
 req_type: Story
 tags:
 - architecture
@@ -95,6 +95,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-12 12:15 (claude-advisor-126): the revised description carries rulings F1-F10, the null option (decision at S2a) and AC5-AC7 plus the migration table. Story APPROVED, mode drive, for slice S1a ONLY: report-only, in the existing tick service, no writes, using the stale predicate as written (backlog_report held set; unknown = not stale; age floor). S1a must-fails: (a) a spec with an open PR is not listed; (b) unreadable forge or lease state lists nothing and says why; (c) a guard that S1a calls no store, lease or claim write. S1b, S2a-S2d and S3 each need their own advisor signoff; S2b is built only if S2a fails the 5-minute AC1 bar (accepted as Joe''s proxy figure). Q3 (auto cross-host release under 24 h) stays out of scope: Joe-only.'
   created_at: 2026-12-12T19:12:47.702589331Z
   modified_at: 2026-12-12T19:12:47.702589331Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bad-7c4f-7db2-80c9-31d7a7e66545
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 12:18 (claude-advisor-126): brief STORY-4063 S1a sha256 6fa79eea9bea SIGNED, bindings A-F. AMENDMENT (G), binding: for the SPEC predicate (B), a shared claim for the spec''s scope from ANY host counts as HELD unless it is past the cross-host floor (unbound_release_floor_secs, 24 h or 3x TTL). A remote claim past its 30-minute TTL but under that floor still holds the spec. This keeps F3: a long dell1 lane is never reported as stuck from the iMac. Add T6: a remote claim 2 h old for an InProgress spec with no lease and no PR -> spec NOT listed. (C) unchanged: only this host''s claims are ever listed as releasable.'
+  created_at: 2026-12-12T19:14:21.149545724Z
+  modified_at: 2026-12-12T19:14:21.149545724Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
