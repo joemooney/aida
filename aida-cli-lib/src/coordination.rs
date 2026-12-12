@@ -724,7 +724,7 @@ fn implementer_claims(
 /// Floor on an unbound claim's heartbeat age before it can be released: 24
 /// hours, or three claim TTLs when that is longer.
 // trace:BUG-2773 | ai:claude
-fn unbound_release_floor_secs(holder: &Claim) -> u64 {
+pub(crate) fn unbound_release_floor_secs(holder: &Claim) -> u64 {
     (24 * 3600).max(holder.ttl_secs.saturating_mul(3))
 }
 
