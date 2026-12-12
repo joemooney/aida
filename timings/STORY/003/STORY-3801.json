@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3801",
+  "publishes": [
+    {
+      "at": "2026-12-12T10:15:05.977044512Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-10T19:18:54.682328164Z",
+      "spec": "STORY-3801",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T08:18:57.072571183Z",
+      "spec": "STORY-3801",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5848,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cff28674114602051236ef3ff3d99268ff2198cd"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:11:54.052514113Z",
+      "spec": "STORY-3801",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5848
+      }
+    },
+    {
+      "ts": "2026-12-12T10:14:54.300119887Z",
+      "spec": "STORY-3801",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c8347367529e1b27876c52fd72c689e470cdd573",
+        "pr": 5848,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
