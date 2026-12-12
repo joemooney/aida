@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T11:36:52.780520177Z
+modified_at: 2026-12-12T11:36:56.008751888Z
 req_type: Story
 tags:
 - agents
@@ -655,6 +655,21 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 05:00 MST on the CR at de97f83af59 (PR 5859): finding 1 (a vendor disabled under [agents] enabled can still be chosen as the fallback) is BLOCKING, security/authority bypass, exactly the advisor review focus (1). ONE fix round: the fallback resolver must skip (never select) any vendor the operator disabled via config or env, with a test that a disabled configured fallback refuses as if unset (same one-time notice) plus a must-fail. The p3 (no notice when the fallback is unusable) is accepted as non-blocking: fold it into the same round only if it is the natural consequence of treating a disabled fallback as unset; otherwise a deferral note. Typed usage-limit errors: verified OK. Size overrun stays accepted. Claude lane (product launches); fresh Claude review of the new head after.'
   created_at: 2026-12-12T11:36:24.050780359Z
   modified_at: 2026-12-12T11:36:24.050780359Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a0a-b2fe-71d3-a480-a44c8a00a39b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5859):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: de97f83af590
+    Recorded: 2026-12-12T11:35:54.234962167+00:00
+    Findings:
+    1. The lane fallback ignores the `[agents] enabled` gate, so a vendor the operator disabled can still run lanes. This was the advisor's review focus (1). In aida-cli-lib/src/vendors/usage_limit.rs:lane_vendor, the Effective::Fallback arm returns `HeadlessVendor::parse(&vendor)` and never checks it against `crate::init_cmd::read_enabled_agent_selection`. Both callers, aida-cli-lib/src/queue_cmd/work.rs:5430 (handle_queue_work) and :10276 (handle_queue_command preflight), call `resolve_enabled_headless_vendor` only for the PRIMARY. They then accept the fallback unchecked, and lane_host::preflight_at checks only outage and containment. Scenario: `[agents] enabled = ["claude"]` with `vendor = "claude"`, and `fallback_vendor = "codex"` (or a fallback inherited from the global ~/.aida/agents.toml). claude is recorded out, and `aida queue work SPEC --no-human` launches a codex lane. On main 30068c6de64e at the same state, the launch is refused (vendor_outage::refuse_launch_at). The PR turns that refusal into a launch on a disabled vendor, which bypasses an operator policy gate. Review-watch (aida-cli-lib/src/review_watch.rs:5055, vendor_outage::review_vendor) also selects the disabled fallback and pins it in the reservation. Only the child `aida queue work --vendor <fallback>` refuses it later (resolve_enabled_headless_vendor bails on an explicit disabled vendor), so every pass reserves and dispatches a reviewer that fails. Fix: in effective_vendor/resolve, treat a fallback that `[agents] enabled` disables like an outaged fallback: no Fallback, so the result is Refused, and send the one-time notice that names the disabled fallback. Add an s3 test with an enabled primary, a disabled fallback and the primary out, asserting a refusal (lane) and a skip (review-watch). The s3 tests cover no enabled/disabled configuration.
+    2. When `fallback_vendor` equals the primary, or the fallback is itself out, vendor_outage::resolve sends no operator notice. It notifies only when `fallback` is None, so the operator is never told that lanes are waiting. AC3's notice exists so that a refusal is never silent. Follow-up: notify on every Refused outcome (once per outage), and name the reason when a fallback is configured but unusable. vendor_outage.rs:205.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-12T11:36:55.806368859Z
+  modified_at: 2026-12-12T11:36:55.806368859Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
