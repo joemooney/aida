@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T12:32:57.176707436Z
+modified_at: 2026-12-12T12:40:35.630783800Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1133,6 +1133,11 @@ comments:
   modified_at: 2026-12-12T12:32:57.176707436Z
   session_id: 01a26a090a52
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a44-fc2e-7673-a7fd-031da02b7193
+  author: antigravity
+  content: 'Critical root cause update (2026-12-12, work3 #581 — 466 unchallenged findings across 2 giant PRs: 126 + 340): In `aida-cli-lib/src/review_prepare.rs:5913–5965`, when the first Challenger batch (`probe`) fails `apply_verdicts` (e.g. unrecognized verdict label like "undetermined" where the runner executed cleanly and returned JSON), `challenger_verified` stays `false` and lines 5960–5965 `break` out of ALL remaining waves, dumping every remaining finding across all 20+ batches into `unchallenged` without even calling Challenger! Fix needs two small pieces: (1) distinguish runner/auth/spawn failure from verdict-contract rejection so a healthy runner sets `challenger_verified = true` and never aborts sibling batches; (2) restate strict `"reproduced"|"refuted"` (never `"undetermined"`) in the repair prompt (`:5861`) and allow repair retry on bisected sub-chunks (`:5894`).'
+  created_at: 2026-12-12T12:40:35.630783800Z
+  modified_at: 2026-12-12T12:40:35.630783800Z
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
