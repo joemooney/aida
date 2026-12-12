@@ -9,18 +9,17 @@ description: |-
   1. For a queued job, `aida deputy shell list` gives the same verdict as the runner's claim check, whichever seat runs the list. A job whose submitter grant the runner accepts is never shown as 'would be refused: grant'.
   2. When the viewing process cannot evaluate the submitter's grant, the list says the claim is unknown (as forecast_blind does for an unobservable runner) and does not forecast a refusal.
   3. A test lists a queued job as a seat other than its submitter while the submitter's grant is valid. It asserts 'will run' or 'claim unknown', never 'would be refused: grant'.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T09:55:14.524557929Z
+modified_at: 2026-12-12T11:02:31.776080080Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3954ed4f
 - deferred-comment:finding-hash:694e294c
 - deferred-comment:finding-hash:7dc9d6b9
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -169,6 +168,22 @@ history:
   session_id: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a269eb-3443-7ee2-90fb-c25667420cae
+  author: aida-auto-bump
+  timestamp: 2026-12-12T11:02:31.747903874Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269eb-3460-7980-a7f5-f32bb4ea7c38
+  timestamp: 2026-12-12T11:02:31.776075389Z
+  agent: aida
+  commit_sha: 67fe424feab689574865fd3e539ef8abbb7ca219
+  summary: 'Promotion 162 (BUG-2945 + TASK-3883), reviewed as the merge-base diff against pinned main 7263b46f (landed tree 6b2f80ca). BUG-2945: PASS. ac59e651/acfedefa: verified by bug_2945_another_seat_listing_a_valid_grant_never_sees_a_grant_refusal; the viewer AIDA_USER differs from the submitter''s, and the test asserts ''will run'' or ''claim unknown'' and never a grant refusal. ace795d6: verified by bug_2945_an_unreadable_grant_record_is_a_claim_unknown_with_the_reason. Expired grants are still refused (bug_2945_an_expired_grant_..._still_refused). The runner''s claim path (attribution::verdict) is unchanged: ListForecast wraps only the list''s probe. The seat/subject/principal mismatch ''grant'' refusal (attribution.rs:258) has no Rejected capture, so it stays refused. TASK-3883: PASS for its F3-only scope, per the advisor-125 ruling of 2026-12-10 (AC1 moves to STORY-3291; F4 was delivered by #4550). AC2/F3 verified by task3883_capped_pickup_exhausted_only_at_current_head_without_retries_left (cap, below cap, older head) and task3883_later_conclusive_verdict_wins_over_capped_pickup. waits_on_pickup mirrors pickup_retry''s preconditions and lowercases the branch the same way. PICKUP_RETRY_LIMIT=3 replaces all three literals, so retry timing is unchanged. AC1 and AC2/F4: not applicable, for the reasons above; the spec text still lists them, which deferred finding 6770be48 already tracks. Title and both commit subjects carry completing trailers; that is correct for the narrowed scopes. Nothing under gate/ changes. CI pending at review time; no local cargo run. One p3 follow-up, deferred.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: bc7a744a6a4840d06ab2c6d436bbe36bf63b46ba
@@ -179,3 +194,7 @@ filed_at:
   vendor: claude
   session: 01a267c5-2061-75a1-9602-5262e9d1415c
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T11:02:31.747896869Z
+  completion_sha: 67fe424feab689574865fd3e539ef8abbb7ca219
