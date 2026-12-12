@@ -1,0 +1,32 @@
+id: 01a267a8-324a-7272-bee7-af35fb352325
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-341
+title: 'Review PR-5827: [AI:claude] fix(landing): a stacked child PR and a mere mention no longer count as a spec''s second open change (BUG-2852)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2674f`) for branch `bug-2852-stacked-child`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5827>
+  - Branch: `bug-2852-stacked-child` → `main`
+
+  ## Covers
+
+  - BUG-2852
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5827` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T00:30:05.898862009Z
+modified_at: 2026-12-12T00:30:05.898862009Z
+req_type: Story
+filed_at:
+  code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2db7d8c7851
+  session: 01a2674fed36
