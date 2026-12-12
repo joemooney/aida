@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T10:43:29.305601474Z
+modified_at: 2026-12-12T10:52:49.328513616Z
 req_type: Story
 tags:
 - agents
@@ -610,6 +610,20 @@ comments:
   modified_at: 2026-12-12T10:33:06.944069067Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269e2-51ea-75b2-9b55-2e49cb4685c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `26019d0d11e5b16fc24e6e04fce0bf97181fc0ae` against `origin/main` and inspected the host-staged repair against both index parents. The pending main parent is `3a164e2112ffb0a19aa1e8cd0c0ca31e3882a5ea`.
+
+    AC3 [evidence: configuration-validation] The repair preserves the existing fallback parser, the independent `[agents] ask` parser and both policy entries. Their parent resolver bodies match exactly. The merged trust row counts all seven production `config.toml` references. The working-tree diff covers the two recorded conflict paths, with markers removed. Formatting and `git diff --check` passed. The requested behavioral checks are running through the host lane runner. AC1, AC2 and AC4 are outside the scope of this merge repair.
+
+    The resolver probes covered case and whitespace handling, TOML value types, precedence across missing and multiple files, and invalid vendor names. The same precedence and validation as each parent are retained. One item for the fresh review is the existing enabled-vendor boundary. S3 selects a fallback after primary-vendor enablement is checked. Trace final admission with an enabled primary and a disabled fallback. The S3 tests cover outage timing and reviewer independence, and do not include that configuration. The merge repair changes neither launch path.
+  created_at: 2026-12-12T10:52:49.328513616Z
+  modified_at: 2026-12-12T10:52:49.328513616Z
+  session_id: 01a269d98181
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
