@@ -66,6 +66,9 @@ const BUILD_RUNTIME_MAX_SECS: u64 = 60 * 60;
 const TAIL_LINES: usize = 40;
 /// Characters of that tail carried on the one routed line.
 const TAIL_CHARS: usize = 3000;
+/// How long the scheduled build leaves an unlanded provisional live binary
+/// alone before it reverts to green main. trace:STORY-3148 | ai:claude
+pub(crate) const PROVISIONAL_TTL_SECS: i64 = 24 * 60 * 60;
 
 /// Why a tick did not launch a build.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,6 +95,8 @@ pub(crate) enum Skip {
     /// The newest green commit is not newer than the live binary.
     // trace:BUG-2687 | ai:claude
     NotNewer(String),
+    /// Live runs an unlanded provisional head inside its TTL.
+    Provisional(String),
 }
 
 impl Skip {
@@ -113,6 +118,7 @@ impl Skip {
             Skip::WavePinned(_) => "wave-pinned",
             Skip::OutOfTime(_) => "out-of-time",
             Skip::NotNewer(_) => "not-newer",
+            Skip::Provisional(_) => "provisional",
         }
     }
 
@@ -132,7 +138,8 @@ impl Skip {
             | Skip::CiUnknown(d)
             | Skip::WavePinned(d)
             | Skip::OutOfTime(d)
-            | Skip::NotNewer(d) => d.clone(),
+            | Skip::NotNewer(d)
+            | Skip::Provisional(d) => d.clone(),
         }
     }
 
@@ -401,6 +408,14 @@ pub(crate) fn live_source_skip(layout: &DevLayout) -> Option<Skip> {
         ))),
         Some(meta) => match meta.repo {
             Some(repo) if repo == here => None,
+            // trace:STORY-3148 | ai:claude — a provisional build of this checkout.
+            Some(repo)
+                if meta.provisional.is_some()
+                    && Path::new(&repo)
+                        == crate::dev_provisional::provisional_tree(Path::new(&here)) =>
+            {
+                None
+            }
             Some(repo) => Some(Skip::NotLiveSource(format!(
                 "the live binary was built from {repo}, not {here}"
             ))),
@@ -607,6 +622,47 @@ fn settle_previous(
     }))
 }
 
+/// PURE: what the scheduled build does with a provisional live binary.
+/// `Err` holds it with the loud notice; `Ok` replaces it with green main,
+/// with the notice saying why. `landed`: its head is an ancestor of (or is)
+/// the green commit. An unreadable promote time counts as expired.
+// trace:STORY-3148 | ai:claude
+pub(crate) fn provisional_verdict(
+    m: &crate::dev_provisional::ProvisionalMarker,
+    landed: bool,
+    at: chrono::DateTime<chrono::Utc>,
+) -> std::result::Result<String, String> {
+    let what = match (m.pr, m.branch.as_deref()) {
+        (Some(pr), _) => format!("PR #{pr}"),
+        (None, Some(b)) => format!("branch {b}"),
+        (None, None) => "an unreviewed head".into(),
+    };
+    let short = &m.head[..m.head.len().min(12)];
+    if landed {
+        return Ok(format!(
+            "provisional {what} landed on main ({short}); replacing it"
+        ));
+    }
+    let age = chrono::DateTime::parse_from_rfc3339(&m.at)
+        .map(|t| (at - t.with_timezone(&chrono::Utc)).num_seconds().max(0));
+    match age {
+        Ok(age) if age < PROVISIONAL_TTL_SECS => Err(format!(
+            "PROVISIONAL live binary left alone: it runs {what} at {short}, promoted by {}: {}. \
+             Its head has not landed on green main; it reverts to green main when it lands or \
+             in about {}h (the 24h provisional limit).",
+            m.operator,
+            m.reason.trim(),
+            (PROVISIONAL_TTL_SECS - age + 1800) / 3600
+        )),
+        _ => Ok(format!(
+            "provisional expired after 24h: {what} at {short} ({}: {}) never landed; \
+             reverting to green main",
+            m.operator,
+            m.reason.trim()
+        )),
+    }
+}
+
 /// An out-of-time skip when less than `need` of the tick's budget is left
 /// to `what`.
 // trace:STORY-1689 | ai:claude
@@ -676,8 +732,14 @@ pub(crate) fn run_tick(
         Ok(sha) => sha,
         Err(e) => return skipped(Skip::FetchFailed(format!("no origin/main: {e:#}"))),
     };
-    let live_sha = read_promotion_meta(live).map(|m| m.sha).unwrap_or_default();
-    if !live_sha.is_empty() && live_sha == target {
+    let live_meta = read_promotion_meta(live);
+    let live_sha = live_meta
+        .as_ref()
+        .map(|m| m.sha.clone())
+        .unwrap_or_default();
+    // trace:STORY-3148 | ai:claude — a provisional head is not on main's line.
+    let marker = live_meta.and_then(|m| m.provisional);
+    if marker.is_none() && !live_sha.is_empty() && live_sha == target {
         return skipped(Skip::Unchanged);
     }
     if let Some(skip) = budget_skip(
@@ -706,7 +768,7 @@ pub(crate) fn run_tick(
         repo,
         steps,
         &target,
-        &live_sha,
+        if marker.is_some() { "" } else { &live_sha },
         &head,
         failed.as_ref(),
         deadline,
@@ -726,8 +788,18 @@ pub(crate) fn run_tick(
     let Some(chosen) = walk.chosen.clone() else {
         return skipped(walk.no_green_skip());
     };
+    // trace:STORY-3148 | ai:claude — hold, or replace through this same path.
+    let mut notice = None;
+    if let Some(m) = &marker {
+        // An unanswered ancestry check is not landed: the TTL still applies.
+        let landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false);
+        match provisional_verdict(m, landed, at) {
+            Ok(why) => notice = Some(why),
+            Err(hold) => return skipped(Skip::Provisional(hold)),
+        }
+    }
     // Never a downgrade: the chosen commit must contain the live one.
-    if !live_sha.is_empty() {
+    if !live_sha.is_empty() && marker.is_none() {
         match steps.is_ancestor(repo, &live_sha, &chosen) {
             Ok(true) => {}
             Ok(false) => {
@@ -787,6 +859,10 @@ pub(crate) fn run_tick(
     write_state(live, &state)?;
     match steps.spawn_child(repo, &target, &log) {
         Ok((pid, how)) => {
+            let how = match notice {
+                Some(n) => format!("{how}; {n}"),
+                None => how,
+            };
             if pid.is_some() {
                 // The child may already have claimed the record; only fill
                 // in a pid it has not written yet.
