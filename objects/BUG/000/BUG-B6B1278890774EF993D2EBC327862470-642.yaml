@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T02:17:48.403159030Z
+modified_at: 2026-12-12T03:00:43.594150982Z
 req_type: Bug
 tags:
 - track:integration
@@ -46,6 +46,22 @@ comments:
   modified_at: 2026-12-11T23:57:44.264909115Z
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26832-19ca-7310-842d-e5c21bfa58c0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fc43975f79b (branch bug-2913-single-review-claim, base integration).
+    AC1 [evidence: behavioral-test] deputy first: bug_2913_deputy_pickup_claim_blocks_review_watch_dispatch (claim via queue_cmd::work::reviewer_pickup_claim, review-watch selection in a separate process skips with 'live reviewer already holds'). Watch first: bug_2913_review_watch_reservation_refuses_deputy_pickup (refusal line names 'review-watch reservation PR-2913', no marker written).
+    AC2 [evidence: behavioral-test] bug_2913_watch_child_and_other_head_are_admitted: Running+spawning attempt's child with AIDA_REVIEW_WATCH_HEAD admitted; a case-variant head fails closed; head H2 not blocked by H.
+    AC3 [evidence: behavioral-test] pickup_refusal_line asserted directly; work.rs prints it and returns Ok(()) (exit 0).
+    AC4 [evidence: behavioral-test] bug_2913_claim_released_on_exit_and_dead_holder_does_not_block.
+    Must-fail: (a) claim call removed in work.rs -> all 4 fail incl. deputy-first ('a reviewer pickup claims'); (b) active-attempt check disabled -> watch-first fails (unwrap_err on Ok). Source restored exactly.
+    Probes: a forge-unreachable deputy claims with an unknown head, which blocks every head (fail closed). An origin review-watch cannot pin falls back to the marker alone, since no reservation can exist there. An unreadable marker refuses. Fixes during review: the doc comment had attached to the wrong function (moved); the AC2 case probe was vacuous on an all-digit SHA (now uses hex letters).
+    Residual: parks() now treats 'live reviewer already holds' as non-parking, because the watch's own child now holds the marker. One-line test-only re-export in queue_cmd/mod.rs (outside the brief's file list). A reviewer's own 'aida review claim' replaces the pid marker with a TTL claim, as before. Nothing under gate/ changed.
+  created_at: 2026-12-12T03:00:43.594150982Z
+  modified_at: 2026-12-12T03:00:43.594150982Z
+  session_id: 01a2680a25dd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
   author: joe
