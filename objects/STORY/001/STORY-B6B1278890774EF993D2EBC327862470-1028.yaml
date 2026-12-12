@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:17.605377335Z
-modified_at: 2026-12-12T11:25:42.662616820Z
+modified_at: 2026-12-12T11:25:45.609662250Z
 req_type: Story
 tags:
 - area:review-engine
@@ -35,6 +35,13 @@ comments:
   modified_at: 2026-12-11T11:47:28.525751122Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26a00-79c9-7f01-83fd-0dfff51a8d59
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 04:27 MST: execution_mode=drain (heft 0, off-machinery). It is the next easy candidate after STORY-3765.'
+  created_at: 2026-12-12T11:25:45.609662250Z
+  modified_at: 2026-12-12T11:25:45.609662250Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a262af-29ec-7be1-a95a-1cce378dc5d9
   author: joe
