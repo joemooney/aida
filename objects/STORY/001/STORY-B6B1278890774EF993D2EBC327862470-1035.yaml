@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-11T07:40:04.840208276Z
+modified_at: 2026-12-12T07:29:19.134822377Z
 req_type: Story
 tags:
 - architecture
@@ -28,6 +28,10 @@ relationships:
 - rel_type: Parent
   target_id: 01a2640b-8600-7830-a8e4-3c6a77bf6bf2
   created_at: 2026-12-11T07:41:29.784411185Z
+- rel_type: Supersedes
+  target_id: 01a24b2f-b078-74f1-bce7-def466eb0493
+  created_at: 2026-12-12T07:29:18.992078451Z
+  created_by: joe
 comments:
 - id: 01a263e8-04db-7db2-998f-6948bfee9135
   author: joe
@@ -176,6 +180,12 @@ history:
   timestamp: 2026-12-11T07:41:39.089059904Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a26928-0a23-7442-89e2-3b802b131e6c
+  author: joe
+  timestamp: 2026-12-12T07:29:21.443722863Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
