@@ -270,6 +270,12 @@ comments:
   created_at: 2026-12-12T03:41:12.450770517Z
   modified_at: 2026-12-12T03:41:12.450770517Z
   session_id: 01a26835e4e2
+- id: 01a26857-2e8b-7af3-9862-a51e8f7292df
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-12T03:41:13.739522084Z
+  modified_at: 2026-12-12T03:41:13.739522084Z
+  session_id: 01a268550ba3
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
@@ -368,6 +374,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26857-2e8b-7af3-9862-a501bffcef53
+  author: aida-orchestrator
+  timestamp: 2026-12-12T03:41:13.739519385Z
+  session_id: 01a268550ba3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332
   branch: main
