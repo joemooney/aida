@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T07:21:45.086514510Z
+modified_at: 2026-12-12T07:57:01.156302976Z
 req_type: Bug
 tags:
 - track:integration
@@ -33,6 +33,18 @@ comments:
   modified_at: 2026-12-12T07:17:51.368632654Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26941-5d64-77e1-9b0f-3724438f61fe
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3bedb2099c5. Cause: Probes::live checks the grant with current_user_id(None), which reads AIDA_USER first. A launched seat exports AIDA_USER=<agent name>, so a list run from another seat (the product seat) gets GrantRejection::PrincipalMismatch on the operator's grant, while the runner at the operator's terminal accepts it.
+    Fix (deputy_shell_cmd.rs only): ListForecast wraps the grant probe and remembers the rejection; grant_forecast prints 'claim unknown: this process cannot check the submitter's grant (<sentence>)' unless the rejection is Revoked/Expired (or a parent's), which keeps 'would be refused: grant (<sentence>)'. verdict, Probes::live, the runner and gate/ are untouched.
+    AC1/AC3: bug_2945_another_seat_listing_a_valid_grant_never_sees_a_grant_refusal (real gate check, hermetic AIDA_HOME, AIDA_USER=claude-product-20). AC2: bug_2945_an_unreadable_grant_record_is_a_claim_unknown_with_the_reason. Expired stays refused: bug_2945_an_expired_grant_this_process_reads_is_still_refused_with_the_sentence. Must-fail checked: with grant_forecast replaced by claim_forecast, test a fails with '[would be refused: grant]'.
+    Probes: one grant call per verdict, cell reset per job; mismatch after a Valid grant still refuses (record not viewer-dependent). Residual: AC1's 'same verdict as the runner' holds for grant refusals only by saying unknown; the forecast cannot say 'will run' for another seat without changing Probes::live (out of scope per the brief). The rejection sentence's recovery text ('Re-enter it at a terminal') comes from the gate and is not tailored to a forecast.
+  created_at: 2026-12-12T07:57:01.156302976Z
+  modified_at: 2026-12-12T07:57:01.156302976Z
+  session_id: 01a2692076a6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
