@@ -870,6 +870,8 @@ fn review_prepare(
     let mut challenger_model_name = None;
     let mut challenger_program_path = None;
     let mut effective_follow_up_used = false;
+    // trace:STORY-3765 | ai:claude
+    let mut challenger_chosen = false;
     // Producers of the findings that could read local files, by name: they
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
@@ -1041,6 +1043,7 @@ fn review_prepare(
             trusted,
         )?;
         let pass = challenge.as_ref().map(|(pass, _)| pass);
+        challenger_chosen = pass.is_some();
         let second_pass = second_finder_call.as_ref();
         second_finder_meta = second_pass.map(|sf| {
             (
@@ -1317,9 +1320,22 @@ fn review_prepare(
         Some(waiver_audit)
     };
 
-    let scrub =
-        |v: Option<String>| v.map(|s| RunnerCall::redact_credentials_in_env(&parent_env, &s));
-    let adv = adversarial.as_ref();
+    // A padded secret (trailing newline) is redacted by its trimmed value too;
+    // the exact list's 4-byte floor keeps an empty trim out. trace:STORY-3765 | ai:claude
+    let padded: Vec<String> = RunnerCall::env_secrets(&parent_env)
+        .into_iter()
+        .map(|v| v.trim().to_string())
+        .filter(|v| v.len() >= 4)
+        .collect();
+    let scrub = |v: Option<String>| {
+        v.map(|s| {
+            let s = RunnerCall::redact_credentials_in_env(&parent_env, &s);
+            padded.iter().fold(s, |s, t| s.replace(t, "[REDACTED]"))
+        })
+    };
+    // Folded duplicates alone make `adversarial` Some; enabled means a
+    // Challenger was chosen. trace:STORY-3765 | ai:claude
+    let adv = adversarial.as_ref().filter(|_| challenger_chosen);
     let run_provenance = RunProvenance {
         aida_version: env!("CARGO_PKG_VERSION").to_string(),
         aida_git_sha: crate::BUILD_GIT_SHA.to_string(),
@@ -1420,6 +1436,8 @@ fn review_prepare(
             .as_ref()
             .is_some_and(|c| !c.passed);
 
+    // The record takes provenance's scrubbed values. trace:STORY-3765 | ai:claude
+    let scrubbed = bundle.run_provenance.as_ref().map(|p| &p.finder);
     let mut telemetry_rec = build_review_telemetry_record(
         &ab_arm,
         &bundle.mode,
@@ -1432,8 +1450,8 @@ fn review_prepare(
         &bundle.linked_specs,
         finder_agent_name.as_deref(),
         finder_program_path.as_deref(),
-        finder_model_name.as_deref(),
-        finder_effort_name.as_deref(),
+        scrubbed.and_then(|f| f.model.as_deref()),
+        scrubbed.and_then(|f| f.effort.as_deref()),
         bundle.adversarial.as_ref(),
         &runner_metrics,
         prepare_elapsed_ms,
@@ -1459,6 +1477,7 @@ fn review_prepare(
             &dismissed_rows,
             &mut telemetry_rec,
             &bundle.inventory.excluded_files,
+            bundle.run_provenance.as_ref(),
         )?;
         bundle.telemetry = Some(telemetry_rec.clone());
     } else if args.record_telemetry || args.ab_arm.is_some() {
@@ -8354,11 +8373,11 @@ pub(crate) fn attach_standard_sarif_telemetry(
     }
 }
 
-/// Extract the bare program file name only (never a directory path or CLI arguments).
-// trace:STORY-3765 | ai:antigravity
+/// The bare file name of an executed program path (never a directory). Every
+/// caller passes the spawned executable's path, which holds no arguments, so
+/// a space belongs to the path. trace:STORY-3765 | ai:antigravity+claude
 fn program_basename(raw: Option<&str>) -> Option<String> {
-    let tok = raw?.trim().split_whitespace().next()?;
-    let name = Path::new(tok).file_name()?.to_str()?.trim();
+    let name = Path::new(raw?).file_name()?.to_str()?.trim();
     (!name.is_empty()).then(|| name.to_string())
 }
 
@@ -8576,6 +8595,7 @@ fn persist_review_telemetry_and_sarif(
     dismissed: &[DismissedReviewFinding],
     telemetry: &mut ReviewTelemetryRecord,
     excluded_files: &[ExcludedFile],
+    run_provenance: Option<&RunProvenance>,
 ) -> Result<String> {
     let sarif_rel = format!(
         ".aida/review-telemetry/sarif/{}.sarif.json",
@@ -8596,6 +8616,8 @@ fn persist_review_telemetry_and_sarif(
         sarif_doc["runs"][0]["invocations"][0]["toolExecutionNotifications"] =
             serde_json::json!(links);
     }
+    // The archive carries the explicit report's provenance. trace:STORY-3765 | ai:claude
+    attach_run_provenance_sarif_telemetry(&mut sarif_doc, run_provenance);
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
     write_output(project_root, Path::new(&sarif_rel), &sarif_str)?;
 
@@ -8632,7 +8654,7 @@ pub(crate) fn write_test_review_telemetry_archive(root: &Path, finder: &str) -> 
         None,
         false,
     );
-    let path = persist_review_telemetry_and_sarif(root, &[], &[], &mut record, &[]).unwrap();
+    let path = persist_review_telemetry_and_sarif(root, &[], &[], &mut record, &[], None).unwrap();
     root.join(path)
 }
 
@@ -14222,7 +14244,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        let bn = program_basename(Some("/home/alice/.local/bin/codex --api-key=TOK"));
+        let bn = program_basename(Some("/home/alice/.local/bin/codex"));
         assert_eq!(
             (bn, program_basename(Some("/"))),
             (Some("codex".into()), None)
@@ -14253,7 +14275,8 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let envs = [
             ("PATH", Some(path.as_str())),
             ("HOME", Some(hm.to_str().unwrap())),
-            ("OPENAI_API_KEY", Some("SECRET_CANARY_960")),
+            // A padded key still matches the trimmed model. trace:STORY-3765 | ai:claude
+            ("OPENAI_API_KEY", Some("SECRET_CANARY_960\n")),
         ];
         let _env = crate::test_env::AmbientGuard::hermetic_and(&pri, None, &envs);
         let cg = |p: &Path| resolve_trusted_codegraph_db_with_status(p).1;
@@ -14291,6 +14314,13 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             let sp = sarif.unwrap_or_else(|| j["saved_sarif_path"].as_str().unwrap());
             let sb = std::fs::read_to_string(root.join(sp)).unwrap();
             assert!(!jb.contains("SECRET_CANARY_960") && !sb.contains("SECRET_CANARY_960"));
+            // The --record-telemetry archive carries the same provenance. trace:STORY-3765 | ai:claude
+            if let Some(ap) = j["telemetry"]["sarif_archive_path"].as_str() {
+                let ab = std::fs::read_to_string(root.join(ap)).unwrap();
+                assert!(!ab.contains("SECRET_CANARY_960"), "{ab}");
+                let av: serde_json::Value = serde_json::from_str(&ab).unwrap();
+                assert_eq!(tel(&av)["run_provenance"], j["run_provenance"]);
+            }
             (j, serde_json::from_str::<serde_json::Value>(&sb).unwrap())
         };
         fn tel(s: &serde_json::Value) -> &serde_json::Value {
@@ -14301,10 +14331,12 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             no_codegraph: true,
             agent: Some("codex".into()),
             model: Some("SECRET_CANARY_960".into()),
+            record_telemetry: true,
             ..Default::default()
         };
         let (j1, s1) = run(&pri, a1.clone(), Some("b.sarif"), true);
         let p1 = &j1["run_provenance"];
+        assert!(j1["telemetry"]["sarif_archive_path"].is_string(), "{j1}");
         assert_eq!(p1["aida_version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(p1["aida_git_sha"], crate::BUILD_GIT_SHA);
         assert!(p1["confinement_mode"] == "bwrap-zero-tool");
@@ -14355,6 +14387,66 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             tel(&se)["run_provenance"]["codegraph"],
             je["run_provenance"]["codegraph"]
         );
+    }
+
+    /// A program path with spaces keeps its real file name, and folded
+    /// duplicates without a Challenger do not read as adversarial enabled.
+    // trace:STORY-3765 | ai:claude
+    #[test]
+    fn story3765_s2_spaced_program_name_and_adversarial_enabled_only_with_challenger() {
+        let spaced = program_basename(Some("/opt/Review Tools/bin/my reviewer"));
+        assert_eq!(spaced.as_deref(), Some("my reviewer"));
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let (root, dir) = (temp.path().join("repo"), temp.path().join("Review Tools"));
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let runner = dir.join("my reviewer");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        let rules = "max_files_per_batch = 1\n";
+        std::fs::write(root.join(".aida/review-rules.toml"), rules).unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        for file in ["a.rs", "guide.md"] {
+            std::fs::write(root.join(file), "changed\n").unwrap();
+        }
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let script = r#"#!/bin/sh
+case "$(cat)" in
+    *'File: `a.rs`'*) path=a.rs ;;
+    *) path=guide.md ;;
+esac
+printf '{"findings":[{"path":"%s","severity":"high","category":"bug","message":"`alpha_fn` and `beta_fn`"}],"files":[{"path":"%s","status":"reviewed"}]}\n' "$path" "$path"
+"#;
+        crate::test_exec::write_executable(&runner, script);
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        assert_eq!(
+            report["adversarial"]["refuted"].as_array().unwrap().len(),
+            1
+        );
+        let prov = &report["run_provenance"];
+        assert_eq!(prov["finder"]["program"], "my reviewer");
+        let adv = &prov["adversarial"];
+        assert_eq!(adv["enabled"], false, "{adv}");
+        for k in ["challenger_agent", "challenger_effort", "challenger_model"] {
+            assert!(adv[k].is_null(), "{k}: {adv}");
+        }
+        assert!(adv["challenger_program"].is_null(), "{adv}");
     }
 
     // trace:STORY-3120 | ai:antigravity

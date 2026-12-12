@@ -282,6 +282,7 @@
         "story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report",
         "bug2856_bounded_lookup_past_64k_prefix_never_panics",
         "story3765_run_provenance_json_sarif_codegraph_and_no_secret_leak",
+        "story3765_s2_spaced_program_name_and_adversarial_enabled_only_with_challenger",
         "bug2931_finder_retry_recovers_once_records_reason_and_fails_closed",
         "story3861_profiles_precedence_unknown_refusal_and_trusted_base",
         "story3936_repo_path_check_wiring_honors_trusted_base_and_default_on"
