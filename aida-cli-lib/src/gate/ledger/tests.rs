@@ -2639,6 +2639,30 @@ fn bug_2852_published_branch_is_reused_and_two_real_changes_still_refuse() {
     }
 }
 
+// trace:BUG-2852 | ai:claude
+#[test]
+fn bug_2852_two_changes_stacked_on_each_other_both_count() {
+    let _env = uncontained();
+    let (_tmp, root) = root();
+    // k. #1 is based on #2's branch and #2 on #1's: a base cycle, so neither
+    // is stacked and publishing a third change is refused as on main.
+    let cycle = vec![
+        bug_2852_change(1, "a", "b", Some("fix (BUG-2852)")),
+        bug_2852_change(2, "b", "a", Some("more (BUG-2852)")),
+    ];
+    let error = bug_2852_publish(&root, cycle.clone(), "c", &[]).unwrap_err();
+    assert!(error.contains("multiple open changes"), "{error}");
+    assert!(
+        error.contains("#1 on `a`") && error.contains("#2 on `b`"),
+        "{error}"
+    );
+    // l. A child hanging off the cycle is stacked on a counted change.
+    let mut child = cycle;
+    child.push(bug_2852_change(3, "d", "a", Some("tail (BUG-2852)")));
+    let error = bug_2852_publish(&root, child, "c", &[]).unwrap_err();
+    assert!(!error.contains("#3"), "{error}");
+}
+
 // trace:BUG-2517 | ai:codex
 #[test]
 fn bug_2517_foreign_copy_is_ignored_without_rewriting_history() {

@@ -604,7 +604,7 @@ pub(crate) fn open_change_bound(
 
 /// The open changes that count as `ids`' spec, each with the field that made
 /// it count. A change stacked on the branch of a rider or of another listed
-/// change that claims the spec is dropped;
+/// change that claims the spec is dropped, unless it sits in a base cycle;
 /// so is one whose title claims other specs only. Without a title claim group
 /// the branch name decides; a change with neither title nor branch counts as
 /// `unknown`. The change on `published` is never dropped. `ids: None` (the
@@ -648,11 +648,27 @@ fn counted_open_changes(
     let ours = |o: &crate::forge::ChangeRef| {
         riders.contains(&o.id) || matches!(claim(o), Some("title" | "branch"))
     };
+    let parent = |c: &crate::forge::ChangeRef| {
+        changes
+            .iter()
+            .find(|o| !c.base.is_empty() && o.id != c.id && o.branch == c.base && ours(o))
+    };
+    // A child is dropped only when its parent chain reaches a counted root: a
+    // change of this spec with no such parent, a rider or the published
+    // branch, or a cycle it is not part of. A change inside a base cycle
+    // counts. trace:BUG-2852 | ai:claude
     let stacked = |c: &crate::forge::ChangeRef| {
-        !c.base.is_empty()
-            && changes
-                .iter()
-                .any(|o| o.id != c.id && o.branch == c.base && ours(o))
+        let (mut seen, mut cur) = (std::collections::HashSet::from([c.id]), c);
+        while let Some(p) = parent(cur) {
+            if !seen.insert(p.id) {
+                return p.id != c.id; // a cycle: stacked only when `c` is outside it
+            }
+            if riders.contains(&p.id) || p.branch == published {
+                return true;
+            }
+            cur = p;
+        }
+        cur.id != c.id
     };
     changes
         .iter()
