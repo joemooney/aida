@@ -5,12 +5,12 @@ title: Grant renewal cannot extend session keys held in other terminals' keyring
 description: |
   `aida mandate renew` (TASK-3820, PR-4280) extends grant records in place, but a grant's session key (used by sandboxed presenters such as agent tool calls) lives in the holder's session keyring with a TTL set at issue time. The renew process can only move the key expiry for keys it possesses (grant_keyring::extend); keys held by other terminals keep the old expiry, and the table prints a note. Follow-up: let a holder adopt the extension (e.g. a hook/statusline tick that re-times its own key when its grant's expires_at moved), so sandboxed tool calls in other terminals survive the old deadline.
   Raised by the implementer while working TASK-3820. Commit d790cb075a.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T04:18:51.376424343Z
+modified_at: 2026-12-12T05:06:21.963656342Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -341,6 +341,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a268a5-208b-7d72-83c2-1e603d1bb1e0
+  author: aida-session-start
+  timestamp: 2026-12-12T05:06:21.963654792Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d790cb075a4eaedd9e914fb037265c1e7c0e409f
   branch: task-b6b1278890774ef993d2ebc327862470-1104
