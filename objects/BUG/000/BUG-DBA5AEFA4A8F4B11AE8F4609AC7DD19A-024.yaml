@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T02:00:11.756871193Z
-modified_at: 2026-12-09T11:06:29.149111990Z
+modified_at: 2026-12-12T10:16:15.087321091Z
 req_type: Bug
 tags:
 - coordination
@@ -695,6 +695,13 @@ comments:
   modified_at: 2026-12-09T11:06:29.149111990Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a269c0-d6e7-7353-924c-a8d0ae05675f
+  author: joe
+  content: 'EVIDENCE 2026-12-12 (advisor, from product seat reports): three lane starts tonight were refused by leftover claims from dead holders. TASK-4015, BUG-2811 (a 12-06 seat holding only a merge of main) and TASK-3875 (12-05 claim 45f83baf made from the primary checkout, heartbeat never advanced, PID dead). Each was healed by hand, one claim at a time (doctor heal stale-leases --id), after salvaging any work. This is a recurring cost of about one relaunch cycle per spec until the claim-drop fix is live.'
+  created_at: 2026-12-12T10:16:15.087321091Z
+  modified_at: 2026-12-12T10:16:15.087321091Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25391-7800-7741-8d3f-4328ab68e3de
   author: joe
