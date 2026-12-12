@@ -2984,6 +2984,23 @@ fn queue_args(key: &str, vendor: Option<&str>) -> Vec<String> {
     args
 }
 
+/// The track a reviewer launcher must run to take a PR on `base`: the
+/// integration track for an integration-base PR, otherwise none (the watch's own).
+/// Same rule as `land::track_of`, which takes a whole landing row.
+// trace:BUG-2946 | ai:claude
+fn track_for_base(base: &str) -> Option<&'static str> {
+    (base == crate::land::INTEGRATION_BRANCH).then_some(crate::land::INTEGRATION_BRANCH)
+}
+
+/// Run the reviewer child under its PR's own track, so `queue work` on an
+/// integration-track spec is not refused as a main-track launch.
+// trace:BUG-2946 | ai:claude
+fn set_reviewer_track(command: &mut Command, base: &str) {
+    if let Some(track) = track_for_base(base) {
+        command.env("AIDA_TRACK", track);
+    }
+}
+
 // Clear inherited orchestration/gate context so queue work must take its
 // ordinary standalone attested path in the same pinned repository.
 // trace:TASK-1993 | ai:codex
@@ -3022,6 +3039,7 @@ fn child_with_program(
     let id = parse_key(key)?;
     let store = Store::open(root, &repo.identity)?;
     let round = std::cell::Cell::new(0);
+    let base = std::cell::RefCell::new(String::new());
     execute_reservation(
         &store,
         key,
@@ -3047,6 +3065,9 @@ fn child_with_program(
                     "head changed before review dispatch"
                 );
                 round.set(store.round_for(key, attempt)?);
+                // The spawn sets the reviewer's track from this base.
+                // trace:BUG-2946 | ai:claude
+                base.replace(current.base.clone());
                 // A pause recorded after admission still stops this launch.
                 // trace:BUG-2650 | ai:claude
                 pause::check_launch(&store)
@@ -3087,6 +3108,8 @@ fn child_with_program(
             cmd.args(queue_args(key, attempt.vendor.as_deref()))
                 .env(WATCH_HEAD, &attempt.head)
                 .env("AIDA_REVIEW_ROUND", round.get().to_string());
+            // trace:BUG-2946 | ai:claude
+            set_reviewer_track(&mut cmd, &base.borrow());
             // Mark spawning first, then record the child: a crash between the
             // two leaves the attempt held as ambiguous, never freed.
             // trace:TASK-1993 | ai:claude
