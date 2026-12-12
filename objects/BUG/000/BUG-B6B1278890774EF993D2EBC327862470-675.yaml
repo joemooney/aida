@@ -12,7 +12,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T22:47:45.370457939Z
+modified_at: 2026-12-12T22:47:48.050177403Z
 req_type: Bug
 comments:
 - id: 01a26985-848e-7213-8675-23b1b1984e62
@@ -21,6 +21,13 @@ comments:
   created_at: 2026-12-12T09:11:27.445670005Z
   modified_at: 2026-12-12T09:11:27.445670005Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c70-e71b-7443-a8b4-be075cba66fa
+  author: joe
+  content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 15:48): drive, main slot, Claude lane, LIGHT, cap 60 code/80 tests. Ruling: a dry run writes NO mandate ship-attempt row (no new kind; the dry run''s own stdout is the record). Must-fail: ''aida pr train N --dry-run'' leaves the mandate log attempt count unchanged; a real train still writes its row. If the write sits under gate/, it is a gate/ PR for Joe''s deputy and the PR body says so.'
+  created_at: 2026-12-12T22:47:48.050177403Z
+  modified_at: 2026-12-12T22:47:48.050177403Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26985-79cc-7b53-bff4-f58037dcc677
