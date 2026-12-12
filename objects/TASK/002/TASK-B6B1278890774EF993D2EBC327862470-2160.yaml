@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T08:20:01.362719550Z
+modified_at: 2026-12-12T09:00:18.231595465Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e05fade7
@@ -145,6 +145,20 @@ comments:
   modified_at: 2026-12-12T08:11:33.139200184Z
   session_id: 01a26911-c5cf-72e2-91f7-1716fc2522ab
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2697b-4db7-76f0-b4de-5a76ba86cb87
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bf62d3655fa (PR 5842, fix round 1).
+    Acceptance evidence: review finding 1 (P1, --rotate). The guard is now installed only when !rotate (agent_launch.rs run_tracked_agent_after_spawn). Step 9 of task_4361_hangup shows that a --rotate launch ends by SIGHUP with nothing committed, as on main. Must-fail checked: with the guard installed unconditionally, the test fails at task_4361_hangup_tests.rs:327 ('a guard caught it: work (Refs STORY-433)').
+    Finding 2 (P3): hung_up() and a #[cfg(unix)] match arm keep crate::hangup out of non-unix builds.
+    Probes: under --rotate, hangup::wait still runs for the native child, but seen() stays false without a guard, so it behaves like child.wait(). exit_step::run gets None, which is the same path as a launch without a native spec. No test was weakened.
+    Residual risks: the test raises SIGHUP right after the spawn. It does not drive a real expired-grant wait. The guard is scoped to the whole launch, so that case is covered by construction. Two commits this round instead of one: the second only renames the fixture handle, which the rotation relay rejected, and the brief forbids force pushes.
+    Gates: task_4361 ok (2 passed); fmt clean; check-ratchets --only-set ok; aida-ci-guards ok (56); story_1888/story_1728 ok (80); make check-ci-fast rc=0 (48 gates).
+  created_at: 2026-12-12T09:00:18.231595465Z
+  modified_at: 2026-12-12T09:00:18.231595465Z
+  session_id: 01a269562c72
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
