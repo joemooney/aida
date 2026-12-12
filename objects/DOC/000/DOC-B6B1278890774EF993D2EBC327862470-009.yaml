@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T09:01:10.703859187Z
+modified_at: 2026-12-12T09:21:58.830523478Z
 req_type: Doc
 tags:
 - benchmarks
@@ -246,6 +246,30 @@ comments:
     2. **Complementary model strengths:** Claude Fable 5.2 leads on **H+M F1 (+3.9 to +5.8 pp)** and adds **2 unique High TPs** over GPT on Panel 1; GPT leads on **precision (100% High AugP, 96.3% Overall AugP, 3x fewer FPs)** and adds **2 unique High TPs** over Fable. Unlike Gemini (0 unique Highs), Claude + GPT Dual-Finder lifts Panel 1 High coverage from **21/29 -> 23/29**.
   created_at: 2026-12-12T09:01:10.703859187Z
   modified_at: 2026-12-12T09:01:10.703859187Z
+- id: 01a2698f-262e-7823-826c-68e10da9e401
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 02:22 MST — Unseen Multi-Batch Part 2 Validation (93.3% High F1!), Cross-Batch Linked-Diffs Decision (DROPPED), and 28/32 Union Audit
+
+    ### 1. Part 2 Unseen Multi-Batch Validation & Pooled 8/8 Decision (work3 #527–#528)
+    **Panel:** 5 fresh unseen multi-batch High-bearing PRs (>25 changed files, >=4 preflight batches each, active trusted-base CodeGraph, 100% disjoint from all 46 excluded fingerprints + v5 exploratory + Part 1; 8 High / 50 H+M annotations).
+    Both arms **5/5 exit 0, 100% coverage, 0 unaccounted/windowed/unchallenged**, `xhigh/xhigh`, `follow_up=false`.
+
+    | Cohort | Shipped-Stack Control (`7ed3b5417f5`) | Linked-Diffs Treatment (`dc8377d1e14`) | Verdict |
+    |---|---:|---:|---|
+    | **Part 2 (5 fresh unseen multi-batch PRs, 8 Highs)** | **High F1 93.3%** (R 7/8, P 5/5 = 100%), **High AugP 100.0%** (26/26), H+M F1 61.1%, Overall AugP 87.2% | High F1 85.7% (R 6/8, P 4/4), High AugP 100.0% (34/34), H+M F1 62.9%, Overall AugP 86.5% (6 kept / 0 gained / 1 lost) | Control wins +7.6 pp |
+    | **Pooled Part 1+2 (8 unseen large/huge PRs, 17 Highs)** | **High F1 74.1%** (10/17, 8/8 = 100%), High AugP 91.8%, H+M F1 60.1%, Overall AugP 86.9% | **High F1 74.1%** (10/17, 8/8 = 100%), High AugP 96.8%, H+M F1 63.0%, Overall AugP 88.4% (9 kept / 1 gained / 1 lost) | **TIE -> DROPPED** |
+
+    **Decision:** **DROP `cross-batch-linked-diffs`** (net 0 High F1 across 21 paired PRs: 0/0 on 13 showcase PRs, +1/-1 on 8 unseen large PRs; pruned experimental worktrees). Meanwhile, our **shipped stack hit 93.3% High Grounded F1 at 100.0% High AugP on 5 completely fresh unseen multi-batch PRs**!
+
+    ### 2. Combined 28/32 Showcase Union & Audit of 6 Double-Missed Panel-1 Highs (work2 #522)
+    - **28/32 Combined Overlap** (25 strict + 3 supplementary; 36/39 High TPs): `GPT/xhigh ∪ Claude Fable 5.2/xhigh` Golden High Union = **29/36 (80.6% High Recall; 24 shared, 3 Fable-only, 2 GPT-only)**.
+    - **Sealed zero-LLM audit of the 6 Panel-1 Highs missed by BOTH GPT and Claude Fable 5.2:**
+      - `0/6` same-span Challenger refutation; `0/6` lower-severity overlap.
+      - `2/6` are cross-file duplicate annotations of an issue already reported at High on another file; `1/6` is a `testing` annotation whose underlying production defect was already reported at High.
+      - Golden metadata across the 6: `category`: correctness 3, testing 3; `context_required`: diff-plus-related-files 5, broader-project-context 1; `difficulty`: hard 3, medium 3.
+  created_at: 2026-12-12T09:21:58.830523478Z
+  modified_at: 2026-12-12T09:21:58.830523478Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
