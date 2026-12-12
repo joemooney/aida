@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T20:39:10.603668763Z
+modified_at: 2026-12-12T21:29:01.788371156Z
 req_type: Task
 tags:
 - decomposed
@@ -304,6 +304,19 @@ comments:
   modified_at: 2026-12-12T20:34:38.752134370Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c28-c85c-72e1-8217-1c00404bb017
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d9bc5aca48e (slice b, sessions section of aida gc).
+    Acceptance: AC1 [evidence: behavioral-test] gc_cmd_sessions_section_counts_and_explains_and_changes_nothing (1 reapable, 1 releasable, live kept with reason, ended reviewer kept 'PR state unknown (no fetch in preview)'); AC2 [evidence: behavioral-test] same test compares every file under the fixture (main .git incl. refs/, packed-refs, FETCH_HEAD, worktrees/, leases, store) before/after; all trees still present. Unavailable path: gc_cmd_sessions_unavailable_keeps_worktree_section.
+    Read-only audit of scan_reapable: the only writer reachable from the scan was the PR-state lookup (review_pr_is_merged_or_closed -> forge_confirmation base_tip fetch + private ref) and the detected-work event (emit_detected_events, already false in scan_reapable). New session_reap::scan_reapable_preview calls the existing scan_reapable_with with a lookup that answers unknown and records the PR; scan_reapable / aida session reap code is unchanged (no refactor, so T2 is vacuous: no line of the reap path changed).
+    Must-fail: gc wired to scan_reapable + reap_one -> no-write test red (lease, worktree, branch ref, pool.json changed); kept row without reason -> report test red.
+    Residual: (1) first store read in a fresh checkout builds .aida/cache-db and the store dispenser file, as every read command does; the test primes them first. (2) git status may refresh a worktree's index stat cache (index files excluded from the compare). (3) the PR-unknown relabel keys on the PR number, so two reviewer leases for the same PR where only one was asked would both read 'PR state unknown'. (4) gh read-only lookups (merged PR by branch, open-PR snapshot) still run, as in aida session reap --dry-run.
+  created_at: 2026-12-12T21:29:01.788371156Z
+  modified_at: 2026-12-12T21:29:01.788371156Z
+  session_id: 01a26bfae246
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
