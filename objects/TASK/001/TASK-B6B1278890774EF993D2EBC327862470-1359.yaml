@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-12T10:20:39.110953523Z
+modified_at: 2026-12-12T11:02:45.904611985Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -335,6 +335,23 @@ comments:
   modified_at: 2026-12-12T09:27:35.257133681Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269eb-6b90-7370-8391-9d791a486969
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9c0c8cf3dbc4951cb049a708f3e67ac5e8182661 (PR 5861, Refs slice s1).
+
+    Acceptance evidence: AC1 first item only [evidence: behavioral-test]. task_3875_a_typed_page_timeout_keeps_page_one_as_a_partial: a typed timeout on page two, before the outer deadline, keeps page one (MRs 1..=100) as a cut listing and the partial line 'PARTIAL: covered PRs [1..100]; changes past the discovery deadline unknown'. task_3875_a_spawn_failure_bad_exit_or_changed_origin_still_fails: an untyped spawn failure, a real fake-glab exit 1, and an origin changed between pages still fail. Test-first: on main's classification the typed-timeout test FAILED and the refusal test passed. After the fix, 4/4 pass, including both existing bug_2730 tests.
+
+    Probe findings: (1) a typed timeout on page one now gives a cut listing with nothing covered instead of an error. That is the same as the existing outer-deadline rule; the promotion pass in review_watch.rs still refuses any cut listing, and route_partial only routes non-empty seat groups. (2) output() is shared with main_root and other git probes; they still get Err and only the message text changed (no caller matched the old text). (3) The phase-timings line is an eprintln in observe. It is kept because observe now returns Ok, but no test captures it.
+
+    Fixes: none needed after review.
+    Residual risks: the partial text still says 'past the discovery deadline' when the per-call 30s cap fired rather than the outer deadline. This is wording only.
+    Remainder (not in this slice): AC1's red-detail cache pruning and routing-memory reconciliation; all of AC2.
+  created_at: 2026-12-12T11:02:45.904611985Z
+  modified_at: 2026-12-12T11:02:45.904611985Z
+  session_id: 01a269c4a361
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
