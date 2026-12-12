@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T14:25:12.149465198Z
+modified_at: 2026-12-12T14:40:58.036324768Z
 req_type: Doc
 tags:
 - benchmarks
@@ -414,6 +414,28 @@ comments:
     - **Running confined-rejudge audit total (`work3` 8 + `work2` Balanced 16 + `work2` Thorough 15):** **54/54 (100.0%) identical High matches** between original unconfined and bubblewrap-confined judging.
   created_at: 2026-12-12T14:25:12.149465198Z
   modified_at: 2026-12-12T14:25:12.149465198Z
+- id: 01a26ab3-30b4-7202-b5ef-799551b87cdb
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 07:41 MST — Confined-Sandbox Verification Complete Across Official `test25` Thorough & Full Panel 1 3-Profile Ladder (91/91 = 100% Identical High Matches!) + Live `BUG-2904` Verification
+
+    ### 1. Official Public `test25` Thorough Confined Re-Score (work1 #611–#612, 25/25, 0 Review Calls)
+    - **Unconfined -> Confined High Golden Coverage:** **16/35 -> 16/35 (100% identical labels across all 25 cases!)**; High F1 **62.75% -> 62.75%** (`14/14 = 100%` P), High AugP `92.77%`, H+M F1 **66.39%** (`81/163`, `72/72 = 100%` P), Overall AugP `92.74%`.
+    - **Same-Sandbox Official `test25` Baseline (`b4ce338b54f`) vs Cohesive (`fe8da27e7cc`):** High F1 tied **62.75% vs 62.75%** (`11` shared, `5` baseline-only, `5` cohesive-only; Outside-46: `37.50%` vs `26.67%`), H+M F1 `66.39%` vs `69.08%`, High AugP `92.77%` vs `95.95%`.
+
+    ### 2. Complete Same-Sandbox Panel 1 Three-Profile Ladder (work2 #613, `b4ce338b54f`, 0 Review Calls)
+    - **Fast Confined Re-Score (`16/16`):** High F1 **82.35% -> 82.35%** (`21/21` identical Highs!), H+M F1 **62.63% -> 62.63%**, High AugP `94.44%`, Overall AugP `92.00%`.
+    - **Same-Sandbox Matched `15/15` Triplets (`Fast` / `Balanced` / `Thorough`):**
+      - High F1: **84.00% / 88.46% / 84.00%** (`21/29` / `23/29` / `21/29`; all `100%` grounded P)
+      - High AugP: `94.29%` / `93.48%` / **`100.00%`**
+      - H+M F1: `63.88%` / **`72.10%`** / **`72.10%`**
+      - Overall AugP: `92.50%` / `94.56%` / **`95.12%`**
+    - **Total Confined-Rejudge Audit Across `work1` (25) + `work2` (47) + `work3` (8) = 80 PR Reviews:** **91/91 (100.0%) identical High golden matches!**
+
+    ### 3. Live `BUG-2904` Challenger Probe-Abort Fix Proof (work3 #614, `a1e81b45c6d`)
+    - First giant `>60`-file PR rerun dropped **unchallenged findings from `126 -> 0`**! Second giant PR (previously `340` unchallenged) is running now.
+  created_at: 2026-12-12T14:40:58.036324768Z
+  modified_at: 2026-12-12T14:40:58.036324768Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
