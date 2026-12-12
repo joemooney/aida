@@ -157,6 +157,7 @@ fn a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold() {
             read_only: true,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         };
         c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
@@ -964,6 +965,7 @@ esac
         read_only: true,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     let head = "a".repeat(40);
@@ -1206,6 +1208,7 @@ exec /usr/bin/git "$@"
         read_only: true,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
 

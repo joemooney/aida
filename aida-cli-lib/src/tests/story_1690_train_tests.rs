@@ -5718,6 +5718,7 @@ fn pr_train_journal_nested_member_reads_refuse_when_checkpoint_fails() {
         read_only: false,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     let dir = r.join("intent");
@@ -6978,6 +6979,9 @@ fn mandate_include_gate_paths_audits_train_member() {
 // trace:STORY-2824 | ai:claude
 #[path = "story_2824_train_check_tests.rs"]
 mod story_2824_train_check_tests;
+
+#[path = "bug_2948_dry_run_ship_row_tests.rs"]
+mod bug_2948_dry_run_ship_row_tests;
 // ─────────────── full-tier CI on the approved head (STORY-2809) ───────────────
 
 // trace:STORY-2809 | ai:claude — AC2 (and AC1: the train asks for the missing run)

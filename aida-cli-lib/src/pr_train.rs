@@ -2790,6 +2790,9 @@ pub(crate) struct LiveChecks<'a> {
     /// full-tier run and log a `--skip-full-check` override.
     // trace:STORY-2809 | ai:claude
     pub request_full: bool,
+    /// `aida pr train --dry-run`: a refusing mandate cover is reported, not
+    /// logged as a ship attempt under the mandate.
+    pub dry_run: bool,
     pub released_member: Option<&'a Member>,
 }
 
@@ -2812,6 +2815,17 @@ fn refusal_note(root: &Path, pr: u64) -> String {
     let ask: String = ask.chars().take(300).collect();
     let by = arming.recorded_by.as_deref().unwrap_or("an unnamed seat");
     format!(", recorded by {by}: {ask}")
+}
+
+impl LiveChecks<'_> {
+    /// Log a refusing mandate cover as a `refused` ship row under the active
+    /// mandate. A dry run ships nothing, so its own output is the only record.
+    // trace:BUG-2948 | ai:claude
+    pub(crate) fn record_ship_refused(&self, pr: u64, message: &str) {
+        if !self.dry_run {
+            crate::mandate_drive::ship_refused(self.main_worktree, pr, message);
+        }
+    }
 }
 
 impl MemberChecks for LiveChecks<'_> {
@@ -3181,7 +3195,7 @@ impl MemberChecks for LiveChecks<'_> {
                     Some(pr),
                     &message,
                 );
-                crate::mandate_drive::ship_refused(self.main_worktree, pr, &message);
+                self.record_ship_refused(pr, &message);
                 Some(message.into())
             }
         })
@@ -3804,6 +3818,7 @@ pub(crate) fn gate_member(
             read_only: false,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         },
         base,
@@ -4536,6 +4551,7 @@ impl TrainForge for LiveTrainForge<'_> {
                 read_only: false,
                 actor_probe: None,
                 request_full: false,
+                dry_run: false,
                 released_member: None,
             },
             &self.base,
@@ -6320,6 +6336,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             read_only: false,
             actor_probe: None,
             request_full: !opts.dry_run,
+            dry_run: opts.dry_run,
             released_member: None,
         };
         // trace:TASK-3917 | ai:claude
@@ -6815,6 +6832,7 @@ impl AutomaticPrescan {
             read_only: true,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         };
         admit_member(
