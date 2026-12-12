@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T02:36:03.353624878Z
+modified_at: 2026-12-12T02:44:41.387317103Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8743c982
@@ -337,6 +337,15 @@ comments:
   created_at: 2026-12-12T02:36:03.353620753Z
   modified_at: 2026-12-12T02:36:03.353620753Z
   session_id: 01a2681952cc
+- id: 01a26823-6b2b-7b23-b6c3-8a376f93781e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3f471bc1044 (PR 5809, fix round 1). Test-only round: it adds test h, task_3973::a_member_that_only_touches_the_search_data_is_judged_strictly (+15 lines). (a) derived_excluded(floor(), [SEARCH]) is empty. (b) a member that changes only the search data and conflicts with an earlier car is ejected with 'it conflicts with main'. Mutation (early return removed, then restored): (a) fails. (b) alone also fails, ejecting with 'the PR's own diff is empty' (EmptyDiff), so (b) tells the strict path apart from the patch-id refusal. Gates: train_generated 34 passed; fmt OK; make check-ci-fast rc=0 (48 gates); aida-ci-guards 56 passed; story_1888/story_1728 80 passed; structural guards OK. Residual risks: review findings 2 to 4 (derived_car_tree eligibility for a delete or chmod, --check/dry-run reporting drift, the landing-proof coverage of regen) are deferred by the ruling.
+  created_at: 2026-12-12T02:44:41.387317103Z
+  modified_at: 2026-12-12T02:44:41.387317103Z
+  session_id: 01a267f9fa77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
