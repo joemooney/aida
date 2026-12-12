@@ -26,6 +26,13 @@ comments:
   modified_at: 2026-12-12T01:39:40.734575876Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2691d-8343-7f22-a403-c87874239747
+  author: joe
+  content: 'Advisor signed brief s1 b4afb46725a0 (2026-12-12 00:20 MST): list forecast only; gate/, verdict(), Probes::live untouched; punt if the cause is in gate/.'
+  created_at: 2026-12-12T07:17:51.368632654Z
+  modified_at: 2026-12-12T07:17:51.368632654Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
