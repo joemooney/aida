@@ -9,12 +9,12 @@ description: |-
   1. For a queued job, `aida deputy shell list` gives the same verdict as the runner's claim check, whichever seat runs the list. A job whose submitter grant the runner accepts is never shown as 'would be refused: grant'.
   2. When the viewing process cannot evaluate the submitter's grant, the list says the claim is unknown (as forecast_blind does for an unobservable runner) and does not forecast a refusal.
   3. A test lists a queued job as a seat other than its submitter while the submitter's grant is valid. It asserts 'will run' or 'claim unknown', never 'would be refused: grant'.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T07:57:01.156302976Z
+modified_at: 2026-12-12T08:05:33.862312290Z
 req_type: Bug
 tags:
 - track:integration
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-12T07:57:01.156302976Z
   session_id: 01a2692076a6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26949-3026-7e92-baa0-b30b32017766
+  author: aida-publication-done
+  content: Implementer push 3bedb2099c52 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T08:05:33.862311670Z
+  modified_at: 2026-12-12T08:05:33.862311670Z
+  session_id: 01a2692076a6
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
@@ -83,6 +89,14 @@ history:
   session_id: 01a2692076a6
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26949-3026-7e92-baa0-b2fbc4cf135f
+  author: aida-publication-done
+  timestamp: 2026-12-12T08:05:33.862310065Z
+  session_id: 01a2692076a6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: bc7a744a6a4840d06ab2c6d436bbe36bf63b46ba
