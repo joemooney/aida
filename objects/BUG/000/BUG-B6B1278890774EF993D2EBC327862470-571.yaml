@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T23:54:40.979538517Z
+modified_at: 2026-12-12T09:15:16.951974268Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -250,6 +250,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual floor gate: PR #5271 at d9d15f158a fails gate_authority_code_is_on_the_floor because it defines seat_trailer_refusal in ship_from_seat.rs. The guard requires a protected gate/ change and human merge. The signed ruling requires a separate floor slice and serial landing before later slices; this native seat has no publication or merge authority.. Triage reason: PR-5271 at d9d15f158a0578a2b3ae0f07f580582ad8a97ec0 conflicts with the protected base; resolve the conflict before review'
   created_at: 2026-12-06T23:54:40.979536533Z
   modified_at: 2026-12-06T23:54:40.979536533Z
+- id: 01a26989-0518-7bb0-b3c7-96f1f71e6ffa
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 02:16 MST: mode stays drive. The change narrows a fallback (refuse or retry instead of silently admitting a bad trailer). It deletes nothing and touches no permission or credential code, so it is not supervised. It still gets a fresh, independent Claude reviewer, and the review must check that a confirmed absence is the ONLY path to the launcher-track fallback. Product may brief it at cap 80.'
+  created_at: 2026-12-12T09:15:16.951974268Z
+  modified_at: 2026-12-12T09:15:16.951974268Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
