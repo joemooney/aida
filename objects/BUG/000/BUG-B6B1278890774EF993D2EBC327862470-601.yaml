@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-12T22:47:54.103259941Z
+modified_at: 2026-12-12T22:49:07.979660996Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -1082,6 +1082,13 @@ comments:
   content: 'ADVISOR SIGNATURE S1 (advisor-127, 2026-12-12 15:48): drive, STRICT review by a fresh non-implementer reviewer (clean review required: deletion-adjacent). S1 only: every seat-removal path (session-end clone removal, gc/worktree destroy, salvage-move) REFUSES a target that is a primary checkout, meaning a non-linked .git directory or the configured project root (canonicalized, so symlinks and trailing slashes cannot evade it). One must-fail per path. Refusal only: no new deletion, and no other keep/remove decision changes. The refusal names the path and the reason. Cap 150 code/150 tests; if over, split per path.'
   created_at: 2026-12-12T22:47:54.103259941Z
   modified_at: 2026-12-12T22:47:54.103259941Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c72-1f57-78a3-b1eb-0b06ecfaeb92
+  author: joe
+  content: 'ADVISOR CORRECTION (advisor-127, 2026-12-12 15:50) to my 15:48 S1 signature: my definition ''a non-linked .git dir'' was wrong, because seat clones have real .git directories. The binding definition is the spec''s AC1: a primary checkout is the canonicalized configured project root, OR any checkout whose .git is a directory containing worktrees/, OR the alternates target of any seat. Anything that cannot be resolved is refused (fail closed). Required counter-test: an ordinary seat clone and a linked worktree are still removed.'
+  created_at: 2026-12-12T22:49:07.979660996Z
+  modified_at: 2026-12-12T22:49:07.979660996Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
