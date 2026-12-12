@@ -526,6 +526,9 @@ pub mod findings;
 #[cfg(unix)]
 mod forwarded_signals;
 pub mod graded_review;
+// trace:TASK-4361 | ai:claude
+#[cfg(unix)]
+mod hangup;
 mod hook_activity;
 mod identity_gate;
 mod implementer_preflight;

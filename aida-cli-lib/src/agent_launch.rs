@@ -7501,6 +7501,13 @@ fn run_tracked_agent_after_spawn(
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
+    // Caught from before the first spawn on. trace:TASK-4361 | ai:claude
+    #[cfg(unix)]
+    let hangup = native_post_exit_spec(config, plan).and_then(|_| {
+        crate::hangup::Guard::install()
+            .map_err(|e| eprintln!("{} cannot catch a hangup: {e}", "warning:".yellow().bold()))
+            .ok()
+    });
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
     let status = if rotate {
         let mut no_probe = |_: u64| {};
@@ -7553,13 +7560,15 @@ fn run_tracked_agent_after_spawn(
                 &plan.launch_cwd,
                 spec,
                 &plan.name,
-                status.success(),
+                // Codex may exit 0 on a hangup. trace:TASK-4361 | ai:claude
+                status.success() && !crate::hangup::seen(),
             )
         };
         #[cfg(unix)]
         {
             use std::time::Duration;
-            crate::exit_step::run(Duration::from_secs(300), Duration::from_secs(10), step);
+            let (grace, after_kill) = (Duration::from_secs(300), Duration::from_secs(10));
+            crate::exit_step::run(grace, after_kill, hangup, step);
         }
         #[cfg(not(unix))]
         step();
@@ -8392,7 +8401,15 @@ pub(crate) fn run_agent_generation_with_io(
                     .and_then(|status| run.vendor_exit(status))
                     .map_err(std::io::Error::other)
             } else {
-                let status = native.as_mut().expect("native child").wait()?;
+                let child = native.as_mut().expect("native child");
+                // The child gets the hangup that ended the session.
+                // trace:TASK-4361 | ai:claude
+                let status = if native_post_exit_spec(config, plan).is_some() {
+                    let limit = std::time::Duration::from_secs(10);
+                    crate::hangup::wait(child, crate::hangup::seen, limit)?
+                } else {
+                    child.wait()?
+                };
                 if let Some(terminal) = terminal_restore {
                     terminal.after_exit(status);
                 }
@@ -8531,6 +8548,11 @@ mod bug_2002_launch_lease_tests;
 #[cfg(test)]
 #[path = "tests/bug_030_launch_registry_lock_tests.rs"]
 mod bug_030_launch_registry_lock_tests;
+
+// trace:TASK-4361 | ai:claude
+#[cfg(all(test, target_os = "linux"))]
+#[path = "tests/task_4361_hangup_tests.rs"]
+mod task_4361_hangup_tests;
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 #[cfg(test)]
