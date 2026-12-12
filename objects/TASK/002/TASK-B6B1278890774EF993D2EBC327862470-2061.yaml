@@ -13,8 +13,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-12T22:29:43.077615082Z
+modified_at: 2026-12-12T22:36:17.977139833Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:88d53b03
 relationships:
 - rel_type: Parent
   target_id: 01a23381-4408-7f23-adef-c141002b2e78
@@ -401,6 +403,18 @@ comments:
   modified_at: 2026-12-12T22:29:43.077615082Z
   session_id: 01a26c2ad633
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c66-5eb9-7ee1-879a-16631834f620
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88d53b03
+
+    from-review:PR-5896
+    Reviewed sha: 383822e29e126b4429791e56a2633fe7840486bc
+
+    Probe sites with no caller deadline (probe_run, commit_pending's probe_text, probe_until called with None, and the 5 s sites) can now take up to twice their per-try limit on a hung seat: 240 s per probe instead of 120 s at the 120 s sites, so a four-probe probe_until on a hung seat can take ~16 min instead of ~8 on main (6126a27). The outcome is still fail-closed (Unknown/Err); only latency grows. The implementer lists this as a residual risk. Follow-up: give no-deadline callers an overall budget, or document the 2x bound. File: aida-cli-lib/src/seat_clone.rs run_probe_retrying.
+  created_at: 2026-12-12T22:36:17.977135817Z
+  modified_at: 2026-12-12T22:36:17.977135817Z
+  session_id: 01a26c649fdb
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
