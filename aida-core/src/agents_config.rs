@@ -24,6 +24,7 @@
 //! Lives in aida-core so both `aida-cli` and `aida-tui` resolve identically.
 // trace:STORY-761 | ai:claude
 
+use crate::vendors::UnknownVendor;
 use std::path::Path;
 
 /// Vendor tokens the knob accepts. Surfaces that support fewer vendors (e.g.
@@ -321,6 +322,52 @@ pub fn resolve_default_vendor(project_root: &Path) -> Option<String> {
     let project_config = project_root.join(".aida").join("config.toml");
     let project_agents = project_root.join(".aida").join("agents.toml");
     resolve_default_vendor_from(
+        global.as_deref(),
+        Some(&project_config),
+        Some(&project_agents),
+    )
+}
+
+/// `[agents] fallback_vendor` in one file: `Ok(None)` when the file, table or
+/// key is absent or the value is blank; an unknown name is an error naming
+/// the vendors AIDA can launch.
+// trace:STORY-3134 | ai:claude
+fn fallback_from_file(path: &Path) -> Result<Option<&'static str>, UnknownVendor> {
+    let body = std::fs::read_to_string(path).ok();
+    let value = body.and_then(|b| toml::from_str::<toml::Value>(&b).ok());
+    let raw = value
+        .as_ref()
+        .and_then(|v| v.get("agents")?.get("fallback_vendor")?.as_str());
+    match raw.map(str::trim).filter(|r| !r.is_empty()) {
+        Some(raw) => crate::vendors::session_name(raw).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// The vendor lanes and reviews run on while the main one is recorded out,
+/// with the same precedence as [`resolve_default_vendor_from`].
+// trace:STORY-3134 | ai:claude
+pub fn resolve_fallback_vendor_from(
+    global_agents_toml: Option<&Path>,
+    project_config_toml: Option<&Path>,
+    project_agents_toml: Option<&Path>,
+) -> Result<Option<&'static str>, UnknownVendor> {
+    for path in [project_agents_toml, project_config_toml, global_agents_toml] {
+        if let Some(vendor) = path.map(fallback_from_file).transpose()?.flatten() {
+            return Ok(Some(vendor));
+        }
+    }
+    Ok(None)
+}
+
+/// [`resolve_fallback_vendor_from`] for a project.
+// trace:STORY-3134 | ai:claude
+#[cfg(feature = "native")]
+pub fn resolve_fallback_vendor(project_root: &Path) -> Result<Option<&'static str>, UnknownVendor> {
+    let global = crate::home::home_dir().map(|h| h.join(".aida").join("agents.toml"));
+    let project_config = project_root.join(".aida").join("config.toml");
+    let project_agents = project_root.join(".aida").join("agents.toml");
+    resolve_fallback_vendor_from(
         global.as_deref(),
         Some(&project_config),
         Some(&project_agents),

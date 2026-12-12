@@ -5426,7 +5426,23 @@ pub(crate) fn handle_queue_work(
                     resume_target = Some((recorded, resume_id));
                     Some(recorded)
                 }
-                _ => Some(session::resolve_enabled_headless_vendor(&root)?),
+                _ => {
+                    let resolved = session::resolve_enabled_headless_vendor(&root)?;
+                    // A lane that named no vendor runs on the fallback while
+                    // its vendor is out. trace:STORY-3134 | ai:claude
+                    Some(
+                        if crate::lane_host::needs_preflight(no_human, dry_run, no_launch, false) {
+                            crate::vendors::usage_limit::lane_vendor(
+                                &root,
+                                resolved,
+                                session::headless_vendor_named(),
+                                &|body| crate::vendor_outage::mail_operator(&root, body),
+                            )?
+                        } else {
+                            resolved
+                        },
+                    )
+                }
             }
         } else {
             None
@@ -10221,7 +10237,13 @@ pub(super) fn handle_queue_command(
             );
             let preflight_vendor = if launches_headless && resume.is_none() {
                 let root = main_worktree_root_from(&find_project_root()?);
-                let lane_vendor = session::resolve_enabled_headless_vendor(&root)?;
+                // trace:STORY-3134 | ai:claude
+                let lane_vendor = crate::vendors::usage_limit::lane_vendor(
+                    &root,
+                    session::resolve_enabled_headless_vendor(&root)?,
+                    session::headless_vendor_named(),
+                    &|body| crate::vendor_outage::mail_operator(&root, body),
+                )?;
                 crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
                 Some(lane_vendor)
             } else {

@@ -488,7 +488,7 @@ sites = 1
 # trace:TASK-3171 | ai:codex
 [readers."aida-core/src/agents_config.rs"]
 channels = ["worktree"]
-sites = 5
+sites = 6 # STORY-3134: [agents] fallback_vendor
 
 [readers."aida-core/src/git_ops.rs"]
 channels = ["home", "worktree"]
@@ -931,6 +931,7 @@ bg_wait_ceiling_ms = "policy"
 
 [keys.worktree.agents]
 vendor = "policy" # closed vendor list
+fallback_vendor = "policy" # closed vendor list, used only while the main one is out
 enabled = "policy"
 "*" = "policy" # [agents.<vendor>] model / tiers / seats.<seat>.{model,effort}
 

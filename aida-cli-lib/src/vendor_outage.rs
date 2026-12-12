@@ -129,12 +129,186 @@ pub(crate) fn refuse_launch_at(root: &Path, vendor: &str, now: DateTime<Utc>) ->
 /// Unreadable records are skipped, as [`refuse_launch`] skips them.
 // trace:STORY-3134 | ai:claude
 pub(crate) fn active(root: &Path) -> Vec<Outage> {
+    let mut out: Vec<Outage> = recorded(root)
+        .into_iter()
+        .filter(|o| o.until > Utc::now())
+        .collect();
+    out.sort_by(|a, b| a.vendor.cmp(&b.vendor));
+    out
+}
+
+/// Every readable outage record, expired or not.
+fn recorded(root: &Path) -> Vec<Outage> {
     let dir = crate::main_worktree_root_from(root).join(".aida/vendor-outages");
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let read = entries.filter_map(|e| serde_json::from_slice(&std::fs::read(e.path()).ok()?).ok());
-    let mut out: Vec<Outage> = read.filter(|o: &Outage| o.until > Utc::now()).collect();
-    out.sort_by(|a, b| a.vendor.cmp(&b.vendor));
-    out
+    read.collect()
+}
+
+/// The vendor a launch that named none runs on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Effective {
+    Use(String),
+    Fallback {
+        primary: String,
+        until: DateTime<Utc>,
+        vendor: String,
+    },
+    Refused(Outage),
+}
+
+/// The primary while it is not out; the fallback while the primary is out and
+/// the fallback is not; otherwise today's refusal. Outages expire at `until`.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn effective_vendor(
+    primary: &str,
+    fallback: Option<&str>,
+    outages: &[Outage],
+    now: DateTime<Utc>,
+) -> Effective {
+    let out = |v: &str| outages.iter().find(|o| o.vendor == v && o.until > now);
+    let Some(outage) = out(primary) else {
+        return Effective::Use(primary.into());
+    };
+    match fallback.filter(|f| *f != primary && out(f).is_none()) {
+        Some(f) => Effective::Fallback {
+            primary: primary.into(),
+            until: outage.until,
+            vendor: f.into(),
+        },
+        None => Effective::Refused(outage.clone()),
+    }
+}
+
+/// [`effective_vendor`] for `root`'s `[agents] fallback_vendor`. With none
+/// set, a refusal sends the operator one notice per outage.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn resolve(
+    root: &Path,
+    primary: &str,
+    now: DateTime<Utc>,
+    send: Notify,
+) -> Result<Effective> {
+    let fallback = aida_core::agents_config::resolve_fallback_vendor(root)?;
+    let effective = effective_vendor(primary, fallback, &recorded(root), now);
+    if let (Effective::Refused(outage), None) = (&effective, fallback) {
+        notice_once(root, outage, None, send);
+    }
+    Ok(effective)
+}
+
+/// Delivers an operator notice body.
+pub(crate) type Notify<'a> = &'a dyn Fn(String) -> Result<()>;
+
+/// review-watch's vendor for a PR at `head`: `Err(reason)` is a skip. A
+/// fallback that implemented the PR head would not be an independent
+/// reviewer, so the review waits for the primary.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn review_vendor(
+    root: &Path,
+    primary: &str,
+    head: &str,
+    now: DateTime<Utc>,
+    send: Notify,
+) -> Result<std::result::Result<String, String>> {
+    let (primary, until, vendor) = match resolve(root, primary, now, send)? {
+        Effective::Fallback {
+            primary,
+            until,
+            vendor,
+        } => (primary, until, vendor),
+        _ => return Ok(Ok(primary.into())),
+    };
+    let args = ["log", "-1", "--format=%s", "--end-of-options", head];
+    let subject = crate::orchestrator_leases::git_output_checked(root, &args).ok();
+    let implementer = subject
+        .as_deref()
+        .and_then(crate::field_study::parse_vendor);
+    let same = |tools: &str| tools.split('+').any(|t| profile_is(t, &vendor));
+    if implementer.as_deref().is_some_and(|t| !same(t)) {
+        return Ok(Ok(vendor));
+    }
+    let until_text = until.with_timezone(&Local).format("%Y-%m-%d %H:%M %Z");
+    let verb = if implementer.is_some() {
+        "implemented"
+    } else {
+        "may have implemented"
+    };
+    let reason = format!(
+        "fallback vendor {vendor} {verb} this PR; review waits for {primary} after {until_text}"
+    );
+    if let Some(outage) = recorded(root).into_iter().find(|o| o.vendor == primary) {
+        notice_once(root, &outage, Some(&reason), send);
+    }
+    Ok(Err(reason))
+}
+
+fn profile_is(tool: &str, vendor: &str) -> bool {
+    aida_core::vendors::session_name(tool).is_ok_and(|t| t == vendor)
+}
+
+/// Send the operator one notice for `outage` (per vendor and `until`); a
+/// marker beside the record stops repeats. A failed send is retried later.
+// trace:STORY-3134 | ai:claude
+fn notice_once(root: &Path, outage: &Outage, why: Option<&str>, send: Notify) {
+    let main = crate::main_worktree_root_from(root);
+    let marker = path(&main, &outage.vendor).with_extension("notified");
+    let stamp = outage.until.to_rfc3339();
+    if std::fs::read_to_string(&marker).is_ok_and(|s| s == stamp) {
+        return;
+    }
+    let body = match why {
+        Some(why) => format!("{}. {why}.", outage.describe()),
+        None => format!(
+            "{}. Lanes and reviews on it wait until then. To run them on another vendor \
+             meanwhile, add to .aida/config.toml:\n\n[agents]\nfallback_vendor = {}\n",
+            outage.describe(),
+            aida_core::toml_quote::toml_string(crate::vendors::usage_limit::other_vendor(
+                &outage.vendor
+            ))
+        ),
+    };
+    match send(body) {
+        Ok(()) => {
+            if let Err(e) = aida_core::write_atomic(&marker, stamp) {
+                eprintln!("could not mark the outage notice sent: {e:#}");
+            }
+        }
+        Err(e) => eprintln!("could not send the vendor outage notice: {e:#}"),
+    }
+}
+
+/// Mail `body` to the operator's inbox, as the lane no-work alert does.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn mail_operator(root: &Path, body: String) -> Result<()> {
+    use crate::mailbox_cmd::{MailboxCaller, MailboxTarget};
+    let main = crate::main_worktree_root_from(root);
+    let facts = crate::collect_mail_identity_facts_in(Some(&main));
+    let to = crate::lane_result::dispatch_inbox(&main, &facts).context("no operator inbox")?;
+    crate::mailbox_cmd::handle_mailbox_command(
+        &crate::cli::MailboxCommand::Send {
+            queue_for_role: to.starts_with("seat:"),
+            to: Some(to),
+            broadcast: false,
+            body: Some(body),
+            subject: Some("Agent vendor out until its reset".into()),
+            body_file: None,
+            stdin: false,
+            thread: None,
+            in_reply_to: None,
+            from: Some("[aida lane launcher]".into()),
+            urgent: false,
+            intent: "fyi".into(),
+            relayed_from: None,
+            allow_second_person: true,
+        },
+        MailboxTarget(
+            &main.join(".aida-store"),
+            MailboxCaller::Lane {
+                explicit_report_to: false,
+            },
+        ),
+    )
 }
 
 /// The `vendor-outage` findings `aida doctor` and `aida status --verbose` show: each

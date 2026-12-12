@@ -4977,9 +4977,22 @@ fn admit_change(
     // trace:STORY-3134 | ai:codex
     let vendor = match &args.vendor {
         Some(vendor) => vendor.clone(),
-        None => crate::session::resolve_enabled_headless_vendor(root)?
-            .as_str()
-            .to_owned(),
+        // While the resolved vendor is out, a configured fallback reviews,
+        // unless it implemented this PR. trace:STORY-3134 | ai:claude
+        None => match crate::vendor_outage::review_vendor(
+            root,
+            crate::session::resolve_enabled_headless_vendor(root)?.as_str(),
+            &change.head,
+            now,
+            &|body| crate::vendor_outage::mail_operator(root, body),
+        )? {
+            Ok(vendor) => vendor,
+            Err(reason) => {
+                eprintln!("{key}: {reason}");
+                record_skip(store, &change, Some(&reason))?;
+                return Ok(Admission::Skipped("vendor outage"));
+            }
+        },
     };
     if let Err(error) = crate::vendor_outage::refuse_launch_at(root, &vendor, now) {
         let reason = error.to_string();

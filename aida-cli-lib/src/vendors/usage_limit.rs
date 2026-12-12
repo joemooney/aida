@@ -111,3 +111,40 @@ pub(crate) fn note_failed_run(
     };
     Some(format!("{}{failed}", outage.exit_note()))
 }
+
+/// A lane's vendor: an explicitly named one is never replaced (the preflight
+/// refuses it as before), nor is a refused primary.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn lane_vendor(
+    root: &std::path::Path,
+    resolved: HeadlessVendor,
+    explicit: bool,
+    send: crate::vendor_outage::Notify,
+) -> anyhow::Result<HeadlessVendor> {
+    use anyhow::Context;
+    if explicit {
+        return Ok(resolved);
+    }
+    match crate::vendor_outage::resolve(root, resolved.as_str(), Utc::now(), send)? {
+        crate::vendor_outage::Effective::Fallback {
+            primary,
+            until,
+            vendor,
+        } => {
+            eprintln!("`{primary}` is out until {until}; this lane runs on `{vendor}`");
+            HeadlessVendor::parse(&vendor).context("unknown fallback vendor")
+        }
+        _ => Ok(resolved),
+    }
+}
+
+/// An installed vendor other than `vendor`, to name in the notice.
+pub(crate) fn other_vendor(vendor: &str) -> &'static str {
+    let installed = |name: &str| {
+        let v = HeadlessVendor::parse(name);
+        v.is_some_and(|v| crate::session::preflight_vendor_binary(v).is_ok())
+    };
+    let names = aida_core::vendors::PROFILES.iter().map(|p| p.session_name);
+    let mut others = names.filter(|n| *n != vendor && installed(n));
+    others.next().unwrap_or("<another installed vendor>")
+}
