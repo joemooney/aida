@@ -26,9 +26,11 @@ tags:
 - core-boundary
 - deferred-comment:finding-hash:03594ef9
 - deferred-comment:finding-hash:0439e010
+- deferred-comment:finding-hash:34890a6c
 - deferred-comment:finding-hash:46e138e7
 - deferred-comment:finding-hash:5e4f2c9e
 - deferred-comment:finding-hash:b3b9c4ed
+- deferred-comment:finding-hash:c0a348a5
 - deferred-comment:finding-hash:c376473f
 - deferred-comment:finding-hash:eae8f05b
 - docs:impacted
@@ -534,6 +536,30 @@ comments:
   modified_at: 2026-12-12T01:46:58.075236990Z
   session_id: 01a267ad6729
   harness_version: 2.1.337 (Claude Code)
+- id: 01a267f4-4a26-74f1-a306-4688ae75b176
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0a348a5
+
+    from-review:PR-5831
+    Reviewed sha: 8d947853848db8571c8bd4485cfeba157fe983f5
+
+    Test gap (deferred follow-up): `aida vendor check` has no test for the sign-in states no_answer and unclear. Nothing pins no_answer to ready=false with exit 14 (Outcome::VendorError), or unclear to ready=true with exit 0. See aida-cli-lib/src/launch/vendor_check.rs steps(), the SignIn::NoAnswer and SignIn::Unclear arms. A mutation that swaps those outcomes would pass every test. The implementer named this as a residual risk. Follow-up: a fake codex whose `login status` sleeps past a short limit (or exits with an unrecognised error) through the real binary.
+  created_at: 2026-12-12T01:53:12.742697778Z
+  modified_at: 2026-12-12T01:53:12.742697778Z
+  session_id: 01a267f227ce
+- id: 01a267f4-4aaa-7131-8866-afc4a434c573
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34890a6c
+
+    from-review:PR-5831
+    Reviewed sha: 8d947853848db8571c8bd4485cfeba157fe983f5
+
+    Brief item 6 (deferred follow-up): for a relative --checkout, program.detail reads 'checkout must be an absolute path'. That names the argument but not the bad value. The brief says the detail names the bad value; the unknown-vendor case does name it. Cosmetic; no safety effect.
+  created_at: 2026-12-12T01:53:12.874402972Z
+  modified_at: 2026-12-12T01:53:12.874402972Z
+  session_id: 01a267f227ce
 - id: 01a267f7-36db-7220-b729-83042855d490
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3966-v4b-list-check` at head `8d947853848db8571c8bd4485cfeba157fe983f5`.'
