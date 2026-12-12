@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:17.605377335Z
-modified_at: 2026-12-12T11:29:19.131707970Z
+modified_at: 2026-12-12T11:29:20.307516543Z
 req_type: Story
 tags:
 - area:review-engine
@@ -47,6 +47,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 04:33 MST: REVERTS the 04:27 drain ruling, which missed the 2026-12-11 04:50 HOLD. Mode back to supervised. Stays ON HOLD, no PR, no dell1 lane: a revision needs new prompt text (siblings only where the same confirmed pattern is quoted from each file) plus a fresh AC5 measurement (no Codex before 2026-12-15 12:27 MST), built by the Antigravity implementer behind the other review-engine specs per the 12-10 18:22 ruling.'
   created_at: 2026-12-12T11:29:07.131117477Z
   modified_at: 2026-12-12T11:29:07.131117477Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a03-c076-7a13-b6a4-c7cbcc1359ae
+  author: joe
+  content: 'Mode note 04:34: ''supervised'' is not a settable mode; set to guided so drain/drive dispatch and the train skip it. The hold above stands.'
+  created_at: 2026-12-12T11:29:20.307516543Z
+  modified_at: 2026-12-12T11:29:20.307516543Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
