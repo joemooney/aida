@@ -1,0 +1,21 @@
+id: 01a26c44-cde7-7672-8b4b-5d456518d038
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-680
+agreed_id: BUG-2953
+title: aida agent new with Antigravity picked from the vendor menu still refuses under containment instead of asking to start without it
+description: 'Operator, 2026-12-12 14:59 MST, live binary 043a841eba5 (includes BUG-2908''s fix, #5566): ran plain ''aida agent new'', chose Antigravity at the vendor prompt, then the role picker, and the launch ended with ''agy shared AIDA boundary is pending fresh all-tool conformance ... refusing to launch''. BUG-2908 made ''aida agent new agy'' ask ''Antigravity can''t run inside AIDA''s containment yet. You can start this one session without it.'' before the role picker (agent_launch.rs ~3118 may_ask). That question never appeared on the vendor-menu path: either the menu path does not reach that branch, or a picker default makes may_ask false. ACCEPTANCE: (1) choosing Antigravity from the vendor menu at an operator terminal with containment on asks the same question as ''aida agent new agy'', before the role picker; yes starts a posture-none session with TASK-4292''s audit event and warning; no/Enter/Ctrl-C ends without an error and starts nothing. (2) A test drives the vendor-menu path, not only the vendor argument. (3) Non-terminal and headless launches still refuse as today.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T21:59:38.215926859Z
+modified_at: 2026-12-12T21:59:38.215926859Z
+req_type: Bug
+filed_at:
+  code_sha: 6126a2700318af04ac8ca68bce4e236261b1b3c8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 043a841eba5
+  vendor: claude
+  session: 01a26baa-65ec-7ef1-be0d-6f295e438be5
+  harness_version: 2.1.346 (Claude Code)
