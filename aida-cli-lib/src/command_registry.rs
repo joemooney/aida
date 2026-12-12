@@ -76,6 +76,7 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::flow_cmd::FLOW,
     &crate::focus_cmd::FOCUS,
     &crate::gate_cmd::GATE,
+    &crate::gc_cmd::GC,
     &crate::tracker_cmd::GITHUB,
     &crate::tracker_cmd::GITLAB,
     &crate::goal_cmd::GOAL,
