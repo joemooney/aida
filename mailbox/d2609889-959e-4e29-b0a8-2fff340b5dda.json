@@ -1,0 +1,22 @@
+{
+  "id": "d2609889-959e-4e29-b0a8-2fff340b5dda",
+  "thread_id": "d2609889-959e-4e29-b0a8-2fff340b5dda",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797067530905,
+  "body": "TASK-3875 s1 brief for signature: sha f114b84faebd (at most 200 lines in total, test-first, Refs). BUG-2811 is queued again after the stale lease cleared.",
+  "subject": "TASK-3875 brief",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:0a2f9b4466ef04519a861ee2378b8d1ab9c2ae00d97b2136997ad54ba68c6739",
+  "from_vendor": "claude"
+}

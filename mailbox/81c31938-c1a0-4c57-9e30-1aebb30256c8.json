@@ -1,0 +1,22 @@
+{
+  "id": "81c31938-c1a0-4c57-9e30-1aebb30256c8",
+  "thread_id": "81c31938-c1a0-4c57-9e30-1aebb30256c8",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797066087157,
+  "body": "pushed: #5850 @e6a76c74888 (TASK-4015 s1, Refs, main). Matches the brief: code about 144/150, tests 153/200.",
+  "subject": "pushed: #5850",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:0a2f9b4466ef04519a861ee2378b8d1ab9c2ae00d97b2136997ad54ba68c6739",
+  "from_vendor": "claude"
+}
