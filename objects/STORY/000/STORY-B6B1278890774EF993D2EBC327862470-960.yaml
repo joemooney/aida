@@ -218,6 +218,13 @@ comments:
   modified_at: 2026-12-12T11:25:44.290366111Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a01-c4af-7a62-b7bc-7119d7c916cd
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-3765-s2.md sha256 7abc104a976a (2026-12-12 04:28 MST): drive, Claude opus lane on main, Refs only, cap 80 code/150 tests, test-first. Binding points (a)-(e) as written; scrub-only redaction in review_prepare.rs keeps launch/ shared redaction untouched (sandbox code). Product launches it in the free dell1 main slot.'
+  created_at: 2026-12-12T11:27:10.315176192Z
+  modified_at: 2026-12-12T11:27:10.315176192Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
