@@ -44,6 +44,9 @@ feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
 modified_at: 2026-12-12T13:46:05.894423487Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:44bd706b
+- deferred-comment:finding-hash:50329553
 relationships:
 - rel_type: Parent
   target_id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
@@ -245,6 +248,30 @@ comments:
   modified_at: 2026-12-12T13:37:00.917624893Z
   session_id: 01a26a4e03cf
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a7e-3128-73c0-b3be-1fe424aabab9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:44bd706b
+
+    from-review:PR-5873
+    Reviewed sha: 24e46c4b1a8539a14be5c4a1a0b2b92a418d4e94
+
+    Size over the signed cap: the brief (sha256 8e3edf0b1d53) and the 04:50 signoff cap slice 3c-1 at 200 changed lines; this PR changes about 297 (about 145 of them tests). The implementer disclosed this in the self-review. The advisor should accept the overrun on record or ask for 3c-2 to stay within its own ~60-line budget.
+  created_at: 2026-12-12T13:43:04.744256409Z
+  modified_at: 2026-12-12T13:43:04.744256409Z
+  session_id: 01a26a7bd052
+- id: 01a26a7e-31ad-7601-aae3-8acf69aa9735
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:50329553
+
+    from-review:PR-5873
+    Reviewed sha: 24e46c4b1a8539a14be5c4a1a0b2b92a418d4e94
+
+    The guard test train_ci_trial_recorder_returns_unit_and_no_train_branch_reads_the_trial (story_1888_gate_paths_tests.rs) shows that no train branch reads the trial only by searching for the text 'trial_report'. A train path that opened .aida/train/train-ci-trial.jsonl directly (by the file name, or by the TRIAL constant made pub) would pass the guard. Follow-up: also forbid the file name and the TRIAL constant outside pr_train_check.rs and pr_train_status.rs.
+  created_at: 2026-12-12T13:43:04.877021137Z
+  modified_at: 2026-12-12T13:43:04.877021137Z
+  session_id: 01a26a7bd052
 - id: 01a26a80-8161-7780-9430-85f29b53acfd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3607-3c1-train-ci-trial` at head `24e46c4b1a8539a14be5c4a1a0b2b92a418d4e94`.'
