@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2690",
+  "publishes": [
+    {
+      "at": "2026-12-12T18:15:27.611639247Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-10T20:50:59.445488701Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-10T21:15:56.268147996Z",
+      "spec": "STORY-2690",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "STORY-2690",
+        "branch": "origin/story-2690-s1",
+        "first_seen": "2026-11-10T21:15:56.268091987+00:00"
+      }
+    },
+    {
+      "ts": "2026-11-11T04:52:11.280693353Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 3809,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "618211a4ca5da290ae99413a9e08a652c6596e05"
+      }
+    },
+    {
+      "ts": "2026-11-11T04:52:33.869023759Z",
+      "spec": "STORY-2690",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor relay of the codex reviewer's verdict, lost to BUG-2522 (hold placement refused in the native sandbox). Full text at https://github.com/joemooney/aida/pull/3809#issuecomment-6786885667. Finding: [P2] queue_cmd/rework.rs:1449-1460 must honor ALL preserved human parking gates (every parking tag and any pending DecisionRequest, not only the exact needs-human tag) before claiming that rework routing succeeded; queue_drain_pickup_policy does not inspect the others.",
+        "recovery_hint": "address the review findings, move STORY-2690 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-11T04:58:21.619252259Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-11T08:09:36.540912792Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-11T08:51:22.657546124Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-19T01:43:28.046767551Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T11:20:23.269315131Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5864,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a0153f43e44582e94c1c1480f4a537239af03701"
+      }
+    },
+    {
+      "ts": "2026-12-12T13:27:05.984869060Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5864,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1f661d518ca0d27c50d474b81f03111903348ebb"
+      }
+    },
+    {
+      "ts": "2026-12-12T18:12:22.170563554Z",
+      "spec": "STORY-2690",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5864
+      }
+    },
+    {
+      "ts": "2026-12-12T18:15:26.892067189Z",
+      "spec": "STORY-2690",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4768d4fc001c075c83323a3724420a4d5d5e3df1",
+        "pr": 5864,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
