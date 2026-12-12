@@ -3136,6 +3136,20 @@ fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
     let Some(crate::pr_train::MemberGateError::Refused(why)) = refusal else {
         panic!("expected a supervised refusal: {refusal:?}");
     };
-    assert!(why.contains("BUG-2400 (title) is marked"), "{why}");
-    assert!(why.contains("STORY-2220 (body line 2) is marked"), "{why}");
+    // `<ID> is marked <mode>` stays one phrase; the origin follows the mode.
+    for (id, place) in [("BUG-2400", "title"), ("STORY-2220", "body line 2")] {
+        let at = why.find(&format!("{id} is marked ")).expect(&why);
+        let clause = why[at..]
+            .split(['.', ':'])
+            .next()
+            .unwrap()
+            .split(", ")
+            .next();
+        assert!(
+            clause
+                .unwrap()
+                .ends_with(&format!("(named in the {place})")),
+            "{why}"
+        );
+    }
 }

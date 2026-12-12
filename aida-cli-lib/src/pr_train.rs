@@ -2438,7 +2438,12 @@ pub(crate) fn member_spec_policy_refusal_at(
     let refusal = mandate_cover().err()?;
     let marked: Vec<String> = holds
         .iter()
-        .map(|(id, label)| format!("{} is marked {label}", named(id)))
+        // The origin follows the label, so `<ID> is marked` stays one phrase
+        // that readers and checks can find. trace:BUG-2798 | ai:claude
+        .map(|(id, label)| match origin(id) {
+            o if o.is_empty() => format!("{id} is marked {label}"),
+            o => format!("{id} is marked {label} (named in the {o})"),
+        })
         .collect();
     let reason = format!(
         "{}: its merge needs a human at a terminal or an active mandate; the train never \
