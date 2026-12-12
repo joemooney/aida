@@ -23,12 +23,12 @@ description: |
 
   ## Notes
   The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-12T08:21:16.021526670Z
+modified_at: 2026-12-12T10:14:31.159992469Z
 req_type: Story
 tags:
 - agent-new
@@ -754,6 +754,20 @@ history:
   timestamp: 2026-12-12T08:20:44.952029136Z
   session_id: 01a2692d7d70
   changes: []
+- id: 01a269bf-3fdc-7a00-b015-ad05e1002af7
+  author: aida-auto-bump
+  timestamp: 2026-12-12T10:14:31.132273832Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269bf-3ff7-7bd0-9163-fd9f4af45e33
+  timestamp: 2026-12-12T10:14:31.159988029Z
+  agent: aida
+  commit_sha: c8347367529e1b27876c52fd72c689e470cdd573
+  summary: 'Round 1, slice 4 of STORY-3801, completing. Title and commit subject carry (STORY-3801); the advisor-signed s4 brief says ''Completing'', and the spec is in-progress. AC walk: AC1 verified by story_3801_two_installed_tty_asks_with_configured_default_first and story_3801_blocked_vendor_shows_reason_and_is_not_default (slice 2, on main). AC2 verified by the effort decision and PTY tests from slice 3, narrowed by the advisor ruling of 2026-12-10 that --role, --model, --resume and --bg skip the question (recorded in deferred finding 75ca0a28). AC3 verified by the slice 1 tests in agent_launcher_tests and story_101_rotation_launch_tests. AC4 and AC5 verified by story_3801_given_vendor_or_no_tty_or_one_installed_never_asks, story_3801_effort_is_open_only_for_an_undecided_interactive_launch and story_3801_launch_without_a_terminal_does_not_ask_for_the_reasoning_level. AC6 verified by the PTY repeat-line test; the alias gap is open as deferred finding 14da5cea. AC7, in this PR, verified by story_3801_agents_ask_false_turns_both_questions_off. [agents] ask uses the same precedence as [agents] vendor (project agents.toml > project config.toml > ~/.aida/agents.toml). It gates the vendor question at agent_launch.rs:423, and the effort question through questions_on at agent_launch.rs:476. It is registered in config-trust.toml with sites 5->6. AC8, in this PR, verified by story_3801_rotation_relaunch_keeps_the_picked_effort. run_rotating_agent clones the config once, and reseed_session_args touches only --session-id. No regression against main 14dec315: when ask is unset it resolves true, so tty == terminal and the new (terminal && !ask) arm never fires. The base has moved 4 commits; no finding depends on those commits. CI pending at review time (fast compile and fast gates running). Three p3/test-gap follow-ups are deferred; none is in a blocking class, and none touches gate or authority code.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
@@ -764,3 +778,7 @@ filed_at:
   vendor: claude
   session: 01a25868-4629-7cc1-9be7-acfcdaf98c00
   harness_version: 2.1.340 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T10:14:31.132267286Z
+  completion_sha: c8347367529e1b27876c52fd72c689e470cdd573
