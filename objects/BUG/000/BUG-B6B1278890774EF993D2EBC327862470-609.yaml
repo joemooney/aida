@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T00:30:52.904210571Z
+modified_at: 2026-12-12T00:40:27.038902331Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:f032f2bd
@@ -154,6 +154,13 @@ comments:
   created_at: 2026-12-12T00:30:52.904206126Z
   modified_at: 2026-12-12T00:30:52.904206126Z
   session_id: 01a2674fed36
+- id: 01a267b1-ac04-7ec3-b2fd-74a97107f374
+  author: joe
+  content: 'ADVISOR RULING (fix round 1 of 1, PR #5827 @0e5132ba3f37): BLOCKING: (1) rule 1 must drop a stacked child only when its parent change CLAIMS the spec; a child stacked on a listed change that does not claim the spec must still count (regression vs main, AC1 + ruling (a)); add the case to bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts. (2) cover the ADR-76 untested gate path the reviewer named (finding 2) with a test. Finding 3 (p3) is DEFERRED. Push onto the existing PR branch; LIGHT gate (one targeted cargo test filter bug_2852 + make check-ci-fast).'
+  created_at: 2026-12-12T00:40:26.884265982Z
+  modified_at: 2026-12-12T00:40:26.884265982Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
