@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T09:16:36.519919119Z
+modified_at: 2026-12-12T09:23:43.582545049Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -264,6 +264,11 @@ comments:
   modified_at: 2026-12-12T09:16:36.519919119Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26990-bf5e-74d1-99de-452dbe96da20
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2811-s1-base-resolver-refs` at head `580b326706dfa8cd12593c38e21b83f5cf0972f0`.'
+  created_at: 2026-12-12T09:23:43.582539855Z
+  modified_at: 2026-12-12T09:23:43.582539855Z
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
