@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T00:19:46.936748012Z
+modified_at: 2026-12-12T00:26:18.778613585Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:f032f2bd
 - machinery
 - review-adoption
 - train
@@ -112,6 +113,18 @@ comments:
   modified_at: 2026-12-12T00:19:46.936748012Z
   session_id: 01a2674fed36
   harness_version: 2.1.337 (Claude Code)
+- id: 01a267a4-bb1a-7a72-aefc-d043ab91bb7b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f032f2bd
+
+    from-review:BUG-2852
+    Reviewed sha: 0e5132ba3f37d7d7f59104e03ee60a22eb056764
+
+    Spec bookkeeping: the PR completes BUG-2852 with a bare (BUG-2852) trailer. AC3 (orphan train branch cleanup or a listing by `aida land stalls`) was dropped by advisor ruling, but it still appears in the spec description. When this lands, the spec closes with AC3 untracked. Advisor: edit the BUG-2852 description to strike AC3, or file it as its own spec, before landing.
+  created_at: 2026-12-12T00:26:18.778604969Z
+  modified_at: 2026-12-12T00:26:18.778604969Z
+  session_id: 01a267a24dc9
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
