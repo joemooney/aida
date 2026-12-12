@@ -3054,6 +3054,8 @@ fn open_seat_pr(
         draft: false,
     };
     crate::review_prepare::pre_pr_review(main, &req.base, tip);
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(main, branch, &req.title);
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
         .map_err(crate::forge::open_change_error)?;
     if change.id == 0 {
