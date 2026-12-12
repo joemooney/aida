@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-613
 agreed_id: STORY-2690
 title: 'Spec status invariants and typed lane exits: a spec with an open PR is never unpickable for rework, and every lane exit has a typed result'
 description: 'Problem: on 2026-11-08 STORY-2571 stayed needs-attention so rework lanes died with not-pickable needs-triage, and PR-3640 received no fix across three attempts. The advisor inbox collected many exited-without-changes notices needing manual reading. BUG-2502 fixes one instance. Requirement: enforce that rework routing leaves the spec pickable, or refuses loudly at routing time; each lane exit records a closed-set result such as pushed, no-change-with-reason, refused-before-start or punted. Acceptance: a refused-before-start lane is never reported as a launched rework; repeated identical refusals surface once.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T11:05:54.809591511Z
+modified_at: 2026-12-12T11:21:41.646542780Z
 req_type: Story
 tags:
 - area:orchestration
@@ -463,6 +463,12 @@ comments:
   modified_at: 2026-12-12T11:05:54.809591511Z
   session_id: 01a269ccd1d8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269fc-c00e-7283-b09c-c0135768a6a5
+  author: aida-publication-done
+  content: Implementer push a0153f43e445 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T11:21:41.646542163Z
+  modified_at: 2026-12-12T11:21:41.646542163Z
+  session_id: 01a269ccd1d8
 history:
 - id: 01a1c5dd-0795-7ee0-b474-74b907f4c43a
   author: joe
@@ -781,6 +787,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a269fc-c00e-7283-b09c-c007d2ed657d
+  author: aida-publication-done
+  timestamp: 2026-12-12T11:21:41.646540079Z
+  session_id: 01a269ccd1d8
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: a7a14984cec5533987dfeccb70d1f91aaebbf22a
