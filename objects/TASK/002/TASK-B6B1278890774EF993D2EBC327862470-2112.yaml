@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-12T05:43:31.506939288Z
+modified_at: 2026-12-12T07:26:36.176432479Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -366,6 +366,13 @@ comments:
   modified_at: 2026-12-06T23:01:58.454186989Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26925-8552-7970-bf10-ec7ba5902308
+  author: joe
+  content: 'ADVISOR HOLD 2026-12-12 00:28 MST: do not brief yet. STORY-3963 (Joe''s 12-10/11 direction) moves the AI reviewer OUT of core into one repository with the Workbench. An in-workspace aida-review crate (this S1, from the 12-06 plan) might be the first step of that move or superseded by it. Product: sketch in one comment how S1 serves STORY-3963 (or recommend superseding it); the advisor rules on that sketch.'
+  created_at: 2026-12-12T07:26:36.176432479Z
+  modified_at: 2026-12-12T07:26:36.176432479Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
