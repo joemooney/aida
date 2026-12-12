@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T09:26:47.785790167Z
+modified_at: 2026-12-12T10:10:29.298765873Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -269,6 +269,19 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2811-s1-base-resolver-refs` at head `580b326706dfa8cd12593c38e21b83f5cf0972f0`.'
   created_at: 2026-12-12T09:23:43.582539855Z
   modified_at: 2026-12-12T09:23:43.582539855Z
+- id: 01a269bb-8f32-7730-ad1f-8114bb233283
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: de3d9885144077652b362c89d90e3611ae4a73d6 (PR 5857).
+    Acceptance evidence: AC1 [evidence: behavioral-test] bug_2811_transient_branch_lookup_is_retried_then_refused (3 transient lookups refused, no PR; 1 transient then NoChange opens the PR). AC2 [evidence: behavioral-test] bug_2811_trailer_walk_fetches_a_stale_base_first (stale host origin/main, inherited BUG-404 trailer, publish succeeds) and bug_2811_failed_base_fetch_refuses (fetch failure refuses, nothing pushed). All three failed on unchanged main 545f9cbf778 and pass at HEAD (targeted rc=0, 4 passed).
+    Probes: only Ok(NoChange) reaches open_seat_pr (launcher-track base); CliFailed/Unreachable/Err are retried 3x then refused; CliMissing refuses at once; post_exit lookup failures stay Refs. fetch_base runs only for origin/<name> bases (local base = no remote, skipped); refspec built from git's own ref name after the remote arg.
+    Fixes during review: none needed.
+    Residual risks: a dry run now refreshes the host tracking ref (no import); a concurrent fetch holding the ref lock makes publication refuse (fail-closed, rerun recovers). story_2710 negative-control test fails only inside the lane cargo wrapper sandbox.
+  created_at: 2026-12-12T10:10:29.298765873Z
+  modified_at: 2026-12-12T10:10:29.298765873Z
+  session_id: 01a2699353f2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
