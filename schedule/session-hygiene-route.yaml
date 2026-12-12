@@ -1,8 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-12T07:16:48.379080633Z
+last_run: 2026-12-12T07:40:57.692755079Z
 last_by:
   seat: advisor
   session: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   vendor: claude
 result: done
-note: TASK-2708 seat worktree now clean, HEAD e1c8b80 == origin/task-2708-ac1; nothing to salvage. Rebrief left to product.
+note: 'Both look like false positives; nothing deleted. (1) 658 (TASK-2708, lease 01a1abbf, 36d): git status is clean apart from ignored .aida state, and HEAD e1c8b80 == origin/task-2708-ac1, so the prescribed salvage would be a no-op commit. The hygiene probe sees dirt git doesn''t. The worktree is left in place for an operator decision. (2) 1955 (session 01a24698): the directory no longer exists and no session record matches, so this is a stale registry row.'
