@@ -47,6 +47,8 @@ req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
+- deferred-comment:finding-hash:9f261cc3
+- deferred-comment:finding-hash:ac2466a1
 relationships:
 - rel_type: Parent
   target_id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
@@ -342,6 +344,30 @@ comments:
   modified_at: 2026-12-12T20:15:43.697822101Z
   session_id: 01a26ba68b41
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26beb-b992-7862-99f8-9690b52186df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac2466a1
+
+    from-review:PR-5888
+    Reviewed sha: a31399297cddb2dff606911bba5c47e41888cd6c
+
+    untrained_ship builds CheckOptions with skip_full_check: true, but the flag is inert on this path: only pr_train_check_handler wraps the check in with_skip_full_check, and untrained_ship calls check_output directly on a fresh thread where the SKIP_FULL_CHECK thread-local is false (aida-cli-lib/src/pr_train_check.rs untrained_ship; check_output only builds the train_ci display when the row is eligible). A shipped PR whose head lacks a green full-tier run is refused by the read-only full-tier gate, so its untrained line records not-measured instead of being measured. The trial is information only and Ship is unaffected, but the untrained counts are skewed toward not-measured. Follow-up: wrap the call in with_skip_full_check, or drop the field and document that ineligible ships are not-measured.
+  created_at: 2026-12-12T20:22:20.306662Z
+  modified_at: 2026-12-12T20:22:20.306662Z
+  session_id: 01a26be953af
+- id: 01a26beb-ba18-7e41-ae55-8a6601df8cd3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f261cc3
+
+    from-review:PR-5888
+    Reviewed sha: a31399297cddb2dff606911bba5c47e41888cd6c
+
+    Over the slice budget: the advisor's 2026-12-12 10:32 ruling kept slice 3c-2 to about 60 changed lines. This PR changes code +97/-27 and tests +157/-14, as the implementer's self-review says. The advisor should accept the overrun on record, as was done for 3c-1.
+  created_at: 2026-12-12T20:22:20.440716768Z
+  modified_at: 2026-12-12T20:22:20.440716768Z
+  session_id: 01a26be953af
 - id: 01a26bed-256f-7221-bd02-27c0adacf9f3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3607-3c2-ship-untrained` at head `a31399297cddb2dff606911bba5c47e41888cd6c`.'
