@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T00:40:14.812118043Z
+modified_at: 2026-12-12T00:40:15.957985075Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8743c982
@@ -289,6 +289,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T00:40:14.604073571Z
   modified_at: 2026-12-12T00:40:14.604073571Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a267b1-8065-7d73-a221-c3ebba130d9b
+  author: joe
+  content: 'PR-5809 CR @cb1efe0b81a: one blocking finding'
+  created_at: 2026-12-12T00:40:15.717542632Z
+  modified_at: 2026-12-12T00:40:15.717542632Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
