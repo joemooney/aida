@@ -11,12 +11,12 @@ description: |-
   2. The condition is structured data on the spec (a gate field set at approval), not prose parsed from comments.
   3. Once sign-off is recorded, the same launch proceeds without flags.
   4. aida list --status approved can filter launch-ready specs, so fillers pick only those.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T11:43:26.835225939Z
+modified_at: 2026-12-12T11:52:51.689492196Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -309,6 +309,12 @@ comments:
   modified_at: 2026-12-12T11:43:26.835225939Z
   session_id: 01a269d1929e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26a19-48e9-70f2-9563-335a431c3a3f
+  author: aida-publication-done
+  content: Implementer push c2f60c5c7d03 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T11:52:51.689491720Z
+  modified_at: 2026-12-12T11:52:51.689491720Z
+  session_id: 01a269d1929e
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
@@ -372,6 +378,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26a19-48e9-70f2-9563-334fdd605fab
+  author: aida-publication-done
+  timestamp: 2026-12-12T11:52:51.689489778Z
+  session_id: 01a269d1929e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: f3b5ff108a9e30d411e7ba0ecb1003ecc1641d8c
