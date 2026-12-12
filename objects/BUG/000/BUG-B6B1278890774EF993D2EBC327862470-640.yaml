@@ -10,12 +10,12 @@ description: |-
   2. If it is real: contained settings deny Edit on <worktree>/.claude/** and <worktree>/.mcp.json (path_deny_rules for each write root), and the sandbox denyWrite covers the same paths for Bash.
   3. Test: the generated contained settings carry both denies for every write root; a must-fail removing them fails.
   Claude lane (codex cyber filter); clean independent review.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-12T23:11:38.351721542Z
+modified_at: 2026-12-12T23:11:41.526199292Z
 req_type: Bug
 tags:
 - containment
@@ -51,7 +51,6 @@ tags:
 - deferred-comment:finding-hash:f0d35536
 - deferred-comment:finding-hash:fc7b83ff
 - security
-- track:main
 relationships:
 - rel_type:
     custom: implemented-by
@@ -1574,6 +1573,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26c86-c4cf-76e3-8b10-840d23f29198
+  author: joe
+  timestamp: 2026-12-12T23:11:41.263250525Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+- id: 01a26c86-c5d6-7ce1-bfbf-5e3f92f1386f
+  author: joe
+  timestamp: 2026-12-12T23:11:41.526180028Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: containment, deferred-comment:finding-hash:00c499de, deferred-comment:finding-hash:114cae7c, deferred-comment:finding-hash:2a454255, deferred-comment:finding-hash:32977e01, deferred-comment:finding-hash:3beab985, deferred-comment:finding-hash:40b4b095, deferred-comment:finding-hash:424f1870, deferred-comment:finding-hash:43c4660d, deferred-comment:finding-hash:4ec91480, deferred-comment:finding-hash:5e48cf5a, deferred-comment:finding-hash:5e7fbc67, deferred-comment:finding-hash:71d512c3, deferred-comment:finding-hash:73c5d97a, deferred-comment:finding-hash:8b1c1043, deferred-comment:finding-hash:94a67d2f, deferred-comment:finding-hash:a0b7d416, deferred-comment:finding-hash:a3c440ba, deferred-comment:finding-hash:a4f2b542, deferred-comment:finding-hash:aaa7befb, deferred-comment:finding-hash:b44c6415, deferred-comment:finding-hash:bf46c292, deferred-comment:finding-hash:c671bfe2, deferred-comment:finding-hash:d038d031, deferred-comment:finding-hash:d24c9c69, deferred-comment:finding-hash:de9f7eb4, deferred-comment:finding-hash:e1a28024, deferred-comment:finding-hash:e1ee8afd, deferred-comment:finding-hash:e402715c, deferred-comment:finding-hash:e547ee33, deferred-comment:finding-hash:f0d35536, deferred-comment:finding-hash:fc7b83ff, security, track:main
+    new_value: containment, deferred-comment:finding-hash:00c499de, deferred-comment:finding-hash:114cae7c, deferred-comment:finding-hash:2a454255, deferred-comment:finding-hash:32977e01, deferred-comment:finding-hash:3beab985, deferred-comment:finding-hash:40b4b095, deferred-comment:finding-hash:424f1870, deferred-comment:finding-hash:43c4660d, deferred-comment:finding-hash:4ec91480, deferred-comment:finding-hash:5e48cf5a, deferred-comment:finding-hash:5e7fbc67, deferred-comment:finding-hash:71d512c3, deferred-comment:finding-hash:73c5d97a, deferred-comment:finding-hash:8b1c1043, deferred-comment:finding-hash:94a67d2f, deferred-comment:finding-hash:a0b7d416, deferred-comment:finding-hash:a3c440ba, deferred-comment:finding-hash:a4f2b542, deferred-comment:finding-hash:aaa7befb, deferred-comment:finding-hash:b44c6415, deferred-comment:finding-hash:bf46c292, deferred-comment:finding-hash:c671bfe2, deferred-comment:finding-hash:d038d031, deferred-comment:finding-hash:d24c9c69, deferred-comment:finding-hash:de9f7eb4, deferred-comment:finding-hash:e1a28024, deferred-comment:finding-hash:e1ee8afd, deferred-comment:finding-hash:e402715c, deferred-comment:finding-hash:e547ee33, deferred-comment:finding-hash:f0d35536, deferred-comment:finding-hash:fc7b83ff, security
 filed_at:
   code_sha: a7ab99c3381eb3ba8a7cd95f23ebfd8f3b09bde1
   branch: main
@@ -1585,4 +1602,5 @@ filed_at:
   harness_version: 2.1.340 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T23:11:41.124472739Z
   reopened_at_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
