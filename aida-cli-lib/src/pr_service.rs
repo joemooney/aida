@@ -456,6 +456,10 @@ pub(crate) fn pr_gate_subject(
              every recorded author is treated as one of its authors"
         ),
     }
+    // BUG-2888: a spec named by its node label is judged under its canonical
+    // ID, once. trace:BUG-2888 | ai:claude
+    let ids = canonical_spec_ids(ids);
+    refs_ids = canonical_spec_ids(refs_ids);
     // BUG-HOME-048: the commit-subject trailers pass the PR's coverage, so a
     // verdict is never looked up under a foreign bare id.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
@@ -472,6 +476,16 @@ pub(crate) fn pr_gate_subject(
         forge_resolved,
         normalized_spec_ids(&refs_ids),
     )
+}
+
+/// BUG-2888: each ID as the spec it names: a node label (`TASK-HOME-2139`)
+/// becomes the spec's canonical ID. Literal-first: an ID stored as written,
+/// or a label no node carries, stays exactly as written.
+// trace:BUG-2888 | ai:claude
+pub(crate) fn canonical_spec_ids(ids: Vec<String>) -> Vec<String> {
+    ids.iter()
+        .map(|id| aida_core::node_alias::expand_or_keep(id))
+        .collect()
 }
 
 /// The spec IDs the ship approval gate looks verdicts up under: the gate
@@ -1503,3 +1517,7 @@ pub(crate) fn pr_open_bump_targets(
     }
     out
 }
+
+#[cfg(test)]
+#[path = "tests/bug_2888_node_label_ids_tests.rs"]
+mod bug_2888_node_label_ids_tests;
