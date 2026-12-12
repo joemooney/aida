@@ -1,0 +1,34 @@
+id: 01a26b4c-d1dc-7e12-b808-41d215a6577e
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-368
+title: 'Review PR-5877: [AI:claude] fix(review): review run provenance records the follow-up pass, the Challenger and the effort only when they really ran (Refs STORY-3765)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26b13`) for branch `story-3765-s3-provenance-executed`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5877>
+  - Branch: `story-3765-s3-provenance-executed` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3765
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5877` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T17:28:46.300679038Z
+modified_at: 2026-12-12T17:28:46.300679038Z
+req_type: Story
+filed_at:
+  code_sha: c9318d02944b6269bfa508ae8e6dcaca35fb5e80
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c9318d02944
+  session: 01a26b131232
