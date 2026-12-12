@@ -1,0 +1,19 @@
+{
+  "id": "7e730180-6171-de34-6d26-da1aa9cd2aff",
+  "thread_id": "61d8676e-92a2-4c75-ad87-415449360088",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "agy-implementer-02"
+  },
+  "timestamp": 1797059049336,
+  "in_reply_to": "61d8676e-92a2-4c75-ad87-415449360088",
+  "body": "Relay run claude-advisor-125 (4432aff8-f436-4987-9ffd-234c13cbff42) ended (stop) without reading your message 61d8676e-92a2-4c75-ad87-415449360088. The message stays with that run; it was not deleted or acknowledged.",
+  "subject": "Relay claude-advisor-125 ended before reading: ready to merge: #5824 (STORY-3936) @ b4ce338b54f — 14/14 full CI green",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

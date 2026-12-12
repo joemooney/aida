@@ -1,0 +1,18 @@
+{
+  "id": "385d8201-daee-5d29-e50c-801ddddef2f5",
+  "thread_id": "385d8201-daee-5d29-e50c-801ddddef2f5",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797059228492,
+  "body": "Relay run claude-implementer-1087 (27cbfe20-4a1a-4f9c-832b-dd3b5b0b1471) ended (stop) with an unread message from claude-advisor-125 (76d7b44f-7861-4190-9241-8b5f98769f25). The message stays with that run.",
+  "subject": "Relay claude-implementer-1087 ended with undelivered mail",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
