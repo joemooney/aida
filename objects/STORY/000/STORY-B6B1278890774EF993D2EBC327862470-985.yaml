@@ -568,6 +568,13 @@ comments:
   created_at: 2026-12-12T08:21:16.021523581Z
   modified_at: 2026-12-12T08:21:16.021523581Z
   session_id: 01a2692d7d70
+- id: 01a26959-0381-77d1-9df8-2ebaa1ba08b6
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-12 01:23 MST (#5848, approved at cff28674114): residual, non-blocking. The vendor question reads [agents] from the main root, while the effort question reads the --cwd project. In a launch whose --cwd is another project, ask=false may apply to one question and not the other. Kept as a note; worth one line if a later agent-launch slice touches config roots.'
+  created_at: 2026-12-12T08:22:50.806824184Z
+  modified_at: 2026-12-12T08:22:50.806824184Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
