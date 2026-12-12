@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T02:36:06.560972376Z
+modified_at: 2026-12-12T02:54:10.240815332Z
 req_type: Story
 tags:
 - architecture
@@ -593,6 +593,15 @@ comments:
   modified_at: 2026-12-12T02:09:43.455628523Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2682c-1940-77c0-8dc0-f549455f50a7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a06715b5457. Fix round 1: the delta from 8d947853848 is the generated docs/internal/cli-format-json-audit.md only (+2 rows: aida vendor list, aida vendor check, both JSON not honoured because neither declares --json). The generator run with the live main binary reproduced the checked-in file exactly. I added the two rows this branch's catalog adds, in clap order. Evidence: bug_1502_format_json_audit 14 passed rc=0 (it runs the real branch binary); make check-ci-fast 48 gates passed rc=0. Probes: the test checks only the path set and outcomes, not row order; the order follows the help snapshot (list, check, run). Residual risk: I could not run the generator itself against this branch's binary, because the lane build output is sandboxed and cargo run is refused.
+  created_at: 2026-12-12T02:54:10.240815332Z
+  modified_at: 2026-12-12T02:54:10.240815332Z
+  session_id: 01a2681b4c91
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
