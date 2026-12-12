@@ -2514,7 +2514,9 @@ pub(crate) fn ensure_spec_worktree(
         // failed stamp costs a cosmetic misread, never the worktree the
         // operator asked for. trace:BUG-778 | ai:claude
         if let Some(id) = out.lease_id.as_deref() {
-            let _ = mark_lease_manual_enter(&main_root, id);
+            if let Err(e) = mark_lease_manual_enter(&main_root, id) {
+                eprintln!("warning: this entry was not recorded on the lease: {e:#}");
+            }
         }
         // BUG-1944: taking the worktree starts work on every outcome (fresh,
         // re-entered lease, or lease-less registered worktree), so an Approved
