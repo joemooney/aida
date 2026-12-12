@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2888",
+  "publishes": [
+    {
+      "at": "2026-12-12T09:41:55.989783627Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T13:03:16.275181316Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T02:10:53.719497035Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5833,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "edeba5eb3019ada14d9bfa21dd4a9f2d03fb28dc"
+      }
+    },
+    {
+      "ts": "2026-12-12T02:11:15.486166237Z",
+      "spec": "BUG-2888",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Review of PR 5833 @ edeba5eb3019 (one commit on integration; files: aida-cli-lib/src/pr_service.rs, a new tests/bug_2888_node_label_ids_tests.rs). Completing title (BUG-2888), as the signed brief intends. Protocol checklist: 'the PR touches at least one test file' = met (bug_2888_node_label_ids_tests.rs). AC walk: AC1 (label treated like full ID: same record/history/exclusions) = verified by a_label_and_its_full_form_are_one_gate_id and a_label_named_spec_reaches_the_exclusion_check_resolved for the current record; history and ledger hold by construction but are untested (deferred test-gap). AC2 (two forms judged once) = verified by a_label_and_its_full_form_are_one_gate_id (label branch + full title, and the reverse, give one ID). AC3 (unknown/ambiguous/no-spec still refuse; exclusion under any form applies) = verified by an_unknown_or_literally_stored_label_stays_as_written for unknown labels and literal-first; an ambiguous label is not-applicable because NodeAliasMap::set refuses binding one label to two nodes (aida-core/src/node_alias.rs:274-283); the no-spec refusal path is unchanged. AC4 (refusal names the ID) = verified by the earlier landed slice 3b38874 (gate/mandate.rs:1615,1998; task_2067 test). Brief AC4 (verdict found under the canonical spec, no cross-spec match) = verified by a_label_finds_its_own_spec_verdict_and_no_other. Adversarial pass, on the consequence the advisor asked a clean reviewer to check: the verdict-lookup change is fail-closed. PR-keyed ledger verdicts are looked up first, and a spec-keyed verdict written under the label would no longer be found, which refuses rather than allows. Coverage filtering keeps the canonical ID. However, the same canonicalization also replaces the AUTHORSHIP subject. An author lease or claim record scoped by the label as typed (session start --owns) is no longer matched when the branch differs. That weakens the author self-approval refusal relative to the parent 71723feaedb (a security-authority-bypass regression; blocking). Fix: keep the raw IDs in the authorship set, and add a test. Two non-blocking follow-ups are recorded: untested label history/ledger exclusion cases, and residual unmapped label paths (ship_gate_known_ids consumers, trace-derived IDs). CI pending at review time (fast compile/gates running). Round 1; previous head unknown.",
+        "recovery_hint": "address the review findings, move BUG-2888 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T02:15:42.200625459Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T04:22:13.982649266Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5833,
+        "verdict": "APPROVED",
+        "reviewed_sha": "902886441cbab70088ecb816d2bd33efe2c8b357"
+      }
+    },
+    {
+      "ts": "2026-12-12T07:39:35.269291730Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5844,
+        "verdict": "APPROVED",
+        "reviewed_sha": "df2d01b6556a36db4623fc75c8f841efa850a95e"
+      }
+    },
+    {
+      "ts": "2026-12-12T09:38:40.226757584Z",
+      "spec": "BUG-2888",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5844
+      }
+    },
+    {
+      "ts": "2026-12-12T09:41:55.546336288Z",
+      "spec": "BUG-2888",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5cbc75c187113fe0606caab7d649510e2b2486be",
+        "pr": 5844,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
