@@ -12,8 +12,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T09:11:24.876538935Z
+modified_at: 2026-12-12T09:11:27.445670005Z
 req_type: Bug
+comments:
+- id: 01a26985-848e-7213-8675-23b1b1984e62
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-12 02:13 MST: APPROVED, low. On the fork, a dry run or --check records NO ship attempt (not a marked entry) and takes no admission slot. Mode is left unset (supervised) on purpose, because the mandate log is gate/ code. Integration candidate.'
+  created_at: 2026-12-12T09:11:27.445670005Z
+  modified_at: 2026-12-12T09:11:27.445670005Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26985-79cc-7b53-bff4-f58037dcc677
   author: joe
