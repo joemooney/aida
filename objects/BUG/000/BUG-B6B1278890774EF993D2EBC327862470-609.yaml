@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T03:00:42.838880284Z
+modified_at: 2026-12-12T03:00:46.015344127Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -227,6 +227,13 @@ comments:
   content: 'ADVISOR RULING (CI-red fix, PR #5827 @7593751eea6; not a review round): full run 48919487647 fails gate::review_publication::entry_tests::two_node_ship_watch_rework_and_train_entry_points (aida-cli-lib/src/gate/tests/story_2492_entry_tests.rs:249). The test''s fake gh (bin/gh, ''unsupported list jq'') does not know the new 5-column pr-list jq ending in baseRefName. Teach that fake (and any other scripted gh fake that matches the 4-column jq: grep ''headRefName)"'' under tests) the new query. TEST FIXTURE ONLY, no production change. Gate: cargo test -p aida-cli-lib two_node_ship_watch_rework_and_train_entry_points + grep-located sibling fakes + make check-ci-fast. One commit on the existing branch.'
   created_at: 2026-12-12T03:00:35.429120925Z
   modified_at: 2026-12-12T03:00:35.429120925Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26832-2271-7c10-95f5-da114fec9880
+  author: joe
+  content: PR-5827 full CI red on own change
+  created_at: 2026-12-12T03:00:45.809458739Z
+  modified_at: 2026-12-12T03:00:45.809458739Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
