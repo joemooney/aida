@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T01:47:50.364438639Z
+modified_at: 2026-12-12T02:10:18.942857996Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:f032f2bd
@@ -184,6 +184,19 @@ comments:
   modified_at: 2026-12-12T00:40:38.481075232Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26803-f2be-77b1-a686-3ed80e351cc3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7593751eea6 (fix round 1).
+    Finding 1 [evidence: behavioral-test]: counted_open_changes (gate/ledger/mod.rs) drops a change as stacked only when its parent is a rider or a listed change whose title or branch claims the spec. A parent that only mentions the spec, claims another spec, or claims nothing (an 'unknown' match) no longer hides its child. That is fail-closed and matches main for that case.
+    Finding 2 [evidence: behavioral-test]: case j in bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts. Rider #1, #5 on story-9 ('helper for BUG-2852 (STORY-9)'), #11 on bug-2852-y with base story-9 ('more (BUG-2852)'). Publishing train/x with riders [1] refuses, naming '#11 on `bug-2852-y` (matched by title)'. Must-fail: with only '&& ours(o)' reverted, the test panics at tests.rs:2589 ('unwrap_err() on an Ok value: 99'). The fix was restored and is byte-identical to HEAD.
+    Probes: multiplicity (several parents): any() over claiming parents only. Published branch: still never dropped (case h). Riders are threaded in from open_change_bound_with_riders.
+    Residual: finding 3 (AC3 bookkeeping) is deferred by ruling and untouched.
+  created_at: 2026-12-12T02:10:18.942857996Z
+  modified_at: 2026-12-12T02:10:18.942857996Z
+  session_id: 01a267ef055d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
