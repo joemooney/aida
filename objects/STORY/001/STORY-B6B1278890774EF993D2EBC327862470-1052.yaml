@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:04:21.563965217Z
+modified_at: 2026-12-12T19:09:44.156969816Z
 req_type: Story
 tags:
 - architecture
@@ -61,6 +61,13 @@ comments:
   created_at: 2026-12-12T19:04:21.563965217Z
   modified_at: 2026-12-12T19:04:21.563965217Z
   session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba9-432a-7eb0-9b15-5a80115a629c
+  author: joe
+  content: 'ADVISOR RULINGS 2026-12-12 12:15 (claude-advisor-126) on the Fable review (NOT SIGNABLE; 3 blocking; evidence for F1-F3 verified on main). All 10 findings ACCEPTED; full text in docs/plans/2026-12-12-aidad-design-review-rulings.md. Key points: (F1) S3 is wake-only, aidad writes no deputy spool, mandate, grant, hold or lease path, and AC3 becomes a path guard. (F2) the stale predicate reuses the backlog_report held set: open PR = held, unknown = not stale, plus an age floor. (F3) no automatic cross-host release below the 24 h / 3x TTL floor; the spec restore is host-scoped. (F8) S2 re-slices into S2a-S2d, and S3 is blocked on STORY-3512. Plus AC5-AC7 and a migration table. NULL OPTION: start in place (S1a/S1b in the tick); decide aidad vs in-place at S2a against the rotation test and an accepted latency. Q1 ruled NO; Q2 latency is the product seat''s figure; Q3 is Joe-only (BUG-1764). Stays DRAFT until product revises; then the advisor signs S1a only.'
+  created_at: 2026-12-12T19:09:44.156969816Z
+  modified_at: 2026-12-12T19:09:44.156969816Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
