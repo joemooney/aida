@@ -13,9 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T03:45:33.183853314Z
+modified_at: 2026-12-12T03:58:22.613265799Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:20a536c4
+- deferred-comment:finding-hash:8366c9ab
+- deferred-comment:finding-hash:e5f2e6c4
 - track:integration
 relationships:
 - rel_type:
@@ -93,6 +96,45 @@ comments:
   created_at: 2026-12-12T03:45:33.183848055Z
   modified_at: 2026-12-12T03:45:33.183848055Z
   session_id: 01a2680a25dd
+- id: 01a26866-e089-7052-b02d-70c1e0583ede
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20a536c4
+
+    from-review:BUG-2913
+    Reviewed sha: 68c6f2c5085021f96657777077398b916b8a922d
+
+    AC2 says 'review-watch does not dispatch PR N at head H while a reviewer process for PR-N is running on either host'. The pickup claim (review_watch.rs claim_review_pickup / claim_marker) writes the review-in-progress marker only under the launching host's primary .aida/review-in-progress, and blocks_review_dispatch only reads the local root (a foreign-host marker would refuse, but a dell1 marker never reaches the iMac root). Scenario: a deputy runs 'aida queue work PR-N --role reviewer' on dell1 at head H while review-watch runs on the iMac. Expected: the iMac watch does not dispatch. Observed: it sees no marker and no reservation, so it dispatches a second reviewer. The advisor's signed brief (2026-12-11 17:01) scoped the fix to the shared primary checkout and declared it completing, so this is a follow-up: either narrow AC2's 'either host' wording or carry the claim through the cross-host admission hub.
+  created_at: 2026-12-12T03:58:22.345069052Z
+  modified_at: 2026-12-12T03:58:22.345069052Z
+  session_id: 01a26863a1ff
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26866-e10e-7e50-bae2-c4cd6de3035d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8366c9ab
+
+    from-review:BUG-2913
+    Reviewed sha: 68c6f2c5085021f96657777077398b916b8a922d
+
+    The production call site of the claim in queue_cmd/work.rs handle_queue_work (the `reviewer_pickup_claim(...)` match before the scope/lease sweep, printing the line and returning Ok(()) for exit 0) has no test. Every BUG-2913 test calls queue_cmd::reviewer_pickup_claim directly, and must-fail (a) mutated the helper's body, not the call. Deleting the call in handle_queue_work, or moving it after the lease/worktree setup, would leave all four tests green. AC3 (exit 0 with one line) is shown only through the pure pickup_refusal_line function. Follow-up: a CLI-level test of a second `queue work PR-N --role reviewer` against a held claim that asserts exit 0, the line, and that no lease or worktree was created.
+  created_at: 2026-12-12T03:58:22.478808739Z
+  modified_at: 2026-12-12T03:58:22.478808739Z
+  session_id: 01a26863a1ff
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26866-e195-7e32-bb3f-d37dddcd3ec2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5f2e6c4
+
+    from-review:BUG-2913
+    Reviewed sha: 68c6f2c5085021f96657777077398b916b8a922d
+
+    The new tests trace BUG-2913 by its display ID and name AC1-AC4 only in comments, so `aida criteria` still lists BUG-2913's criteria .ace54885 and .ac5babd3 as untraced, although tests now cover them (bug_2913_deputy_pickup_claim_blocks_review_watch_dispatch, bug_2913_review_watch_reservation_refuses_deputy_pickup, bug_2913_watch_child_and_other_head_are_admitted). Follow-up: add the criterion trace tags so the coverage report sees them.
+  created_at: 2026-12-12T03:58:22.613262491Z
+  modified_at: 2026-12-12T03:58:22.613262491Z
+  session_id: 01a26863a1ff
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
   author: joe
