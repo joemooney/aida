@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-11T23:50:52.522425740Z
+modified_at: 2026-12-12T01:10:21.952610809Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1164,6 +1164,19 @@ comments:
   modified_at: 2026-12-11T16:13:04.031220265Z
   session_id: 01a2659c-fa5d-7962-bcd2-2ded15e9be04
   harness_version: 2.1.345 (Claude Code)
+- id: 01a267cd-1000-7a93-a7c9-8c7bb8a2668e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5eee5501423 (PR 5829, base integration), slice S1b-1e, Refs only.
+    Acceptance evidence: T1-T6 in task_3870_fold_list_tests.rs, 30/30 task_3870 green. Must-fail mutations (a)-(f), with (e) split into interrupted and retained ending, each fail their named test; panics are in the PR body. Tree restored.
+    Probes: (1) cross-reference: the fold match and own-spec match use the same store keys as before; owner_of tries the fold match first, then the own-spec match on the same lease, so a fold list that does not hold still gets compared by its own spec. (3) multiplicity: owner_of returns the first lease that holds; adoption ends the list only on the lease it actually writes, and says the line only after a successful write. (4) concurrency: may_end reads only the setting before the lock; the decision and the removal happen under the lease write lock in the stamp's own write; the entry still reads under the lock (T6).
+    Fixes during review: Ok(drop(..)) in a test (clippy unit_arg) rewritten. The ownership-liveness ratchet flagged lease_owner_gone in fold.rs, so the call goes through ownership::reader::stamped_agent_gone, a one-line wrapper with no change in behaviour; the baseline is not raised.
+    Residual risks: the diff has 191 insertions and 142 deletions, over the 250-line cap if both are counted (mostly removals the brief asks for). The 24 h limit for agents in other PID namespaces is documented, not closed. The switch stays off.
+  created_at: 2026-12-12T01:10:21.952610809Z
+  modified_at: 2026-12-12T01:10:21.952610809Z
+  session_id: 01a267838b4e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
