@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T19:08:52.606452825Z
+modified_at: 2026-12-12T19:11:06.634388921Z
 req_type: Task
 tags:
 - decomposed
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-12-12T19:08:52.606449428Z
   modified_at: 2026-12-12T19:08:52.606449428Z
   session_id: 01a26b6958ac
+- id: 01a26baa-84ea-7122-bd6c-71916fbcd685
+  author: joe
+  content: 'ADVISOR 2026-12-12 12:12: slice a (#5882 @0ac00e09bd3) overran its 250-line cap (~311, about 150 of it test lines plus moved scan code), disclosed. Accepted on record: the removal conditions are claimed byte-identical, and the independent review approved at this head. ci:full added; it trains when green.'
+  created_at: 2026-12-12T19:11:06.634388921Z
+  modified_at: 2026-12-12T19:11:06.634388921Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
