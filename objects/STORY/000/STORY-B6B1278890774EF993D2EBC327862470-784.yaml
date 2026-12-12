@@ -16,12 +16,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T13:20:31.208873018Z
+modified_at: 2026-12-12T13:26:46.461617596Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
 - deferred-comment:finding-hash:3a14f9ed
+- deferred-comment:finding-hash:54b28555
+- deferred-comment:finding-hash:620db062
 - deferred-comment:finding-hash:a2d544e9
+- deferred-comment:finding-hash:ad79a930
 - deferred-comment:finding-hash:e7faa68a
 - deferred-comment:finding-hash:f48cd89a
 relationships:
@@ -390,6 +393,42 @@ comments:
   created_at: 2026-12-12T13:20:14.456663805Z
   modified_at: 2026-12-12T13:20:14.456663805Z
   session_id: 01a26a4438c4
+- id: 01a26a6f-42ae-7601-b54b-c78d45ea1ede
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad79a930
+
+    from-review:STORY-2862
+    Reviewed sha: d6c83c3f46080f9b3d0448f6f13020959a74322a
+
+    `aida list human --launch-ready` (positional `human` shortcut) returns the human-attention view and silently ignores --launch-ready: clap's conflicts_with_all covers only the --human flag, and the want_human early return at requirements_cli.rs:~4711 runs before launch_ready_status. The PR body claims the flag never gets silently ignored. Refuse --launch-ready alongside the positional `human` token, the same way --status is refused there.
+  created_at: 2026-12-12T13:26:46.190529923Z
+  modified_at: 2026-12-12T13:26:46.190529923Z
+  session_id: 01a26a6d84ab
+- id: 01a26a6f-4336-74f3-b96e-55e7d43d96b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54b28555
+
+    from-review:STORY-2862
+    Reviewed sha: d6c83c3f46080f9b3d0448f6f13020959a74322a
+
+    Test gap: no test drives run_list's StoreCtx::Git arm with --launch-ready end to end. The tests cover the helpers (launch_ready_status, retain_launch_ready) and the Distributed/Legacy dispatch, but not that the Git arm actually wires launch_ready_status and retain_launch_ready (requirements_cli.rs:4787, :5086). Round 0 missed a dispatch bug of exactly this shape. Add a Git-store run_list or CLI integration test.
+  created_at: 2026-12-12T13:26:46.326774931Z
+  modified_at: 2026-12-12T13:26:46.326774931Z
+  session_id: 01a26a6d84ab
+- id: 01a26a6f-43bd-7d73-a7fb-6848365c53fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:620db062
+
+    from-review:STORY-2862
+    Reviewed sha: d6c83c3f46080f9b3d0448f6f13020959a74322a
+
+    PR body is stale after fix round 1. It still says 'The distributed and legacy store paths refuse the flag', but at d6c83c3f460 only the legacy store refuses it, and the distributed pre-pass continues to the git dispatcher. Its Gates section also cites head c2f60c5c7d0. Update the PR description.
+  created_at: 2026-12-12T13:26:46.461613721Z
+  modified_at: 2026-12-12T13:26:46.461613721Z
+  session_id: 01a26a6d84ab
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
