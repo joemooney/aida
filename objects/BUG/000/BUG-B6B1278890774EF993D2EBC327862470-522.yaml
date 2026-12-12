@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:46:46.015667200Z
+modified_at: 2026-12-12T02:49:03.257538471Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
@@ -1075,6 +1075,13 @@ comments:
   created_at: 2026-12-12T02:46:46.015663085Z
   modified_at: 2026-12-12T02:46:46.015663085Z
   session_id: 01a267ceef67
+- id: 01a26827-697d-7730-87fa-ff70df00a239
+  author: joe
+  content: 'ADVISOR RULING (fix round 1 of 1, PR #5835 @4f784374cc1): BLOCKING only: the resume call site in work.rs that CLEARs the ended record (the repair-reservation authority path) has no test; add one that drives it through the resume path, not only the primitive (test d covers the primitive), ADR-76. DEFERRED: the p3 end-result label and the style comment placement. One commit on the existing PR branch; LIGHT gate (cargo test -p aida-cli-lib bug_2761 + make check-ci-fast).'
+  created_at: 2026-12-12T02:49:03.101446745Z
+  modified_at: 2026-12-12T02:49:03.101446745Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
