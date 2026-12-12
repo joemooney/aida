@@ -14,12 +14,12 @@ description: |-
   - Command-registry test: `aida gc` parses and is registered as a read/plan command; existing worktree gc parse tests stay green.
 
   Size estimate: ~260 lines. Depends on: none. Vendor: codex.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T21:50:14.779534079Z
+modified_at: 2026-12-12T21:50:53.769953022Z
 req_type: Task
 tags:
 - decomposed
@@ -386,6 +386,12 @@ comments:
   created_at: 2026-12-12T21:50:14.779529779Z
   modified_at: 2026-12-12T21:50:14.779529779Z
   session_id: 01a26c37689b
+- id: 01a26c3c-d031-7612-a22e-639a6e4e8b60
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-12T21:50:54.513890536Z
+  modified_at: 2026-12-12T21:50:54.513890536Z
+  session_id: 01a26c37689b
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
@@ -525,6 +531,14 @@ history:
   timestamp: 2026-12-12T21:38:35.229851780Z
   session_id: 01a26bfae246
   changes: []
+- id: 01a26c3c-d031-7612-a22e-6389801ba1e6
+  author: aida-orchestrator
+  timestamp: 2026-12-12T21:50:54.513884332Z
+  session_id: 01a26c37689b
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
@@ -535,3 +549,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'PR 5893 @d9bc5aca48e4 (slice b of TASK-4324, completing trailer; base main 043a841e, head 1 commit behind, no finding depends on the newer base commit). CI pending at review time. Reap-condition drift: none. scan_reapable, scan_reapable_with, lease_scanner, classify_session_reap, review_pr_terminal_gate and the aida session reap path are unchanged; the new scan_reapable_preview only swaps the PR-terminal lookup for one that answers unknown (so the fetching forge_confirmation base_tip path is never reached) and calls collect_unshipped_work_items with emit_detected_events=false. Other calls reachable from the scan are read-only (git for-each-ref/status/ancestry, gh merged-PR lookup, which the advisor accepted on 12-12). Binding H holds: the relabel uses the same parse_pr_scope as review_lease_pr, and the T-H fixture (ended reviewer lease, branch within the PR head) proves the lookup was asked and the row reads ''PR state unknown (no fetch in preview)''. AC1: partly met. Verified: sessions section with reapable/releasable counts, kept rows with reasons, unshipped work, unavailable fallback, and --json from the same Value (gc_cmd_sessions_section_counts_and_explains_and_changes_nothing, gc_cmd_sessions_unavailable_keeps_worktree_section). Not met: the session section reports no reclaimable bytes, not even ''unknown'', which the criterion requires for every collector section. AC2: verified for this slice. The same test compares every file under the fixture, including .git refs, packed-refs, FETCH_HEAD and worktrees, apart from git index files (the advisor accepted that exclusion). It checks that all three trees survive. The ''aida worktree gc unchanged'' clause belongs to slice a (#5882) and is not touched here. Verdict: request changes. The completing trailer closes TASK-4324 while AC1''s bytes clause is unmet for sessions. Fix either way: add a reclaimable-bytes field to the sessions section (''unknown'' in text, null in JSON, or the sum of the reapable worktree sizes) with a test assertion, or retitle and recommit as (Refs TASK-4324). Spec status is done, which is correct only if the bytes field is added. Deferred follow-ups: the PR-number relabel granularity and the missing render test for unshipped rows.'
+  recovery_hint: address the review findings, move TASK-4324 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-12T21:50:53.769953022Z
