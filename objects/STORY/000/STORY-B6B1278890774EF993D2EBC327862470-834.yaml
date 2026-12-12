@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-12T11:21:28.435119347Z
+modified_at: 2026-12-12T12:19:30.501550982Z
 req_type: Story
 tags:
 - dev
@@ -178,6 +178,18 @@ comments:
   modified_at: 2026-12-12T11:17:49.442125488Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a31-ae45-7fc1-ab51-1c8e718144d6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e3b8fb7c2e5f (S2, Refs). AC4: [evidence: behavioral-test] dev_autopromote::tests::story_3148_{a_young_unlanded_provisional_is_left_alone_with_a_loud_notice, a_provisional_whose_head_landed_is_replaced_by_green_main, an_expired_provisional_reverts_to_green_main_and_says_why}. The tests first failed on main (all NotLiveSource), and the must-fail run (ancestry forced false) turned (b) red. AC7 (autobuild part): these three tests.
+    Probe findings: (1) on main, a provisional live record names <primary>/target/provisional/src, so every scheduled tick skipped not-live-source and nothing ever replaced the provisional binary. live_source_skip now accepts this checkout's provisional tree when the marker is set. (2) Fixed in review: an ancestry-check error used to skip the tick as non-ff every time, which defeated the 24h TTL. It now counts as not landed. (3) A provisional build of the exact main tip used to hit the unchanged shortcut and keep its marker forever. The shortcut and the walk's live-commit stop are now bypassed while a marker is present.
+    Residual risks: squash merges never make the PR head an ancestor of main, so under ruling (1) a squash-landed provisional reverts at 24h, not when it lands. A symlinked target/ keeps the old not-live-source skip. In the lane, parallel runs sometimes fail existing lock tests (checkout_build_lock_cron_descriptor..., the_child_records_promoted..., a_checkout_moved...); each passes alone, and none touches this diff.
+    Remainder: AC2, AC3, AC6.
+  created_at: 2026-12-12T12:19:30.501550982Z
+  modified_at: 2026-12-12T12:19:30.501550982Z
+  session_id: 01a269fc5064
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
