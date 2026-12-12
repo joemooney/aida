@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T17:25:32.486913758Z
+modified_at: 2026-12-12T17:25:45.507361660Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1310,6 +1310,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2904-s3b-resume-challenger` at head `4cade0ab62fd935d8794124067caa6d047122de9`.'
   created_at: 2026-12-12T17:25:07.385279978Z
   modified_at: 2026-12-12T17:25:07.385279978Z
+  session_id: 01a26afb693c
+- id: 01a26b4a-0fa3-7aa0-b689-04abbf6b0a6c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s3b-resume-challenger` at head `unavailable`.'
+  created_at: 2026-12-12T17:25:45.507357670Z
+  modified_at: 2026-12-12T17:25:45.507357670Z
   session_id: 01a26afb693c
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
