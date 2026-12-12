@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T01:58:39.064485765Z
-modified_at: 2026-12-12T10:24:31.419991244Z
+modified_at: 2026-12-12T10:25:15.315012074Z
 req_type: Story
 tags:
 - area:orchestration
@@ -441,6 +441,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-12 03:25 MST: NOT complete. Product''s gap check on main 3a164e2112f shows a RefusedBeforeStart lane mails nothing, and alert_no_work (lane_result.rs:133) sends for every NoChangeWithReason with no dedupe. Remaining slice, approved for a brief: one notice per (spec, normalised refusal reason) through the existing alert_no_work path. Dedupe state lives in the existing receipt, with no new store object, knob or env var. Test-first, cap 80 code / 120 tests, drive.'
   created_at: 2026-12-12T10:24:31.419991244Z
   modified_at: 2026-12-12T10:24:31.419991244Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a269c9-1504-71e2-b807-9e58de981dde
+  author: joe
+  content: 'ADVISOR SIGNED (rotated advisor, 2026-12-12 03:26 MST): brief-STORY-2690-s1.md sha256 cff8f9457850. Claude lane, main, drive, completing (Refs if partial), cap 80/120, test-first, binding constraints (a)-(e) as ruled at 03:24. Review: a fresh Claude reviewer.'
+  created_at: 2026-12-12T10:25:15.315012074Z
+  modified_at: 2026-12-12T10:25:15.315012074Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
 history:
