@@ -909,6 +909,7 @@ fn review_prepare(
     let mut second_finder_meta: Option<(String, Option<String>, Option<String>)> = None;
     let mut challenger_model_name = None;
     let mut challenger_program_path = None;
+    let mut challenger_effort_name = None;
     let mut effective_follow_up_used = false;
     // trace:STORY-3765 | ai:claude
     let mut challenger_chosen = false;
@@ -967,7 +968,7 @@ fn review_prepare(
         )?;
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
-        finder_effort_name = call.tuning.effort().map(str::to_owned);
+        finder_effort_name = applied_effort(&call);
         confinement_mode = if call.runner_cmd_set() {
             "custom-runner"
         } else if call.vendor().is_some_and(|v| v.confinement_verified) {
@@ -1089,11 +1090,12 @@ fn review_prepare(
         second_finder_meta = second_pass.map(|sf| {
             (
                 sf.label().to_owned(),
-                sf.tuning.effort().map(str::to_owned),
+                applied_effort(sf),
                 sf.tuning.model().map(str::to_owned),
             )
         });
         challenger_model_name = pass.and_then(|p| p.tuning.model().map(str::to_owned));
+        challenger_effort_name = pass.and_then(applied_effort);
         let passes = [
             Some(call.vendor()),
             second_pass.map(|p| p.vendor()),
@@ -1150,9 +1152,9 @@ fn review_prepare(
             resume.as_ref(),
         )?;
         let effective_follow_up = resolved_profile.follow_up_pass && resume.is_none();
-        effective_follow_up_used = effective_follow_up;
+        // True only when a follow-up runner call was made. trace:STORY-3765 | ai:claude
         if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
-            run_sibling_followup_pass(
+            effective_follow_up_used = run_sibling_followup_pass(
                 &call,
                 challenge_pass,
                 lookup_env,
@@ -1385,6 +1387,8 @@ fn review_prepare(
     // Folded duplicates alone make `adversarial` Some; enabled means a
     // Challenger was chosen. trace:STORY-3765 | ai:claude
     let adv = adversarial.as_ref().filter(|_| challenger_chosen);
+    // Challenger fields only when a Challenger call was made. trace:STORY-3765 | ai:claude
+    let ran = adv.filter(|_| runner_metrics.challenger_called());
     let run_provenance = RunProvenance {
         aida_version: env!("CARGO_PKG_VERSION").to_string(),
         aida_git_sha: crate::BUILD_GIT_SHA.to_string(),
@@ -1404,9 +1408,9 @@ fn review_prepare(
         follow_up: effective_follow_up_used,
         adversarial: AdversarialProvenance {
             enabled: adv.is_some(),
-            challenger_agent: scrub(adv.and_then(|a| a.challenger_agent.clone())),
-            challenger_effort: scrub(adv.and_then(|a| a.challenger_effort.clone())),
-            challenger_model: scrub(challenger_model_name),
+            challenger_agent: scrub(ran.and_then(|a| a.challenger_agent.clone())),
+            challenger_effort: scrub(challenger_effort_name.filter(|_| ran.is_some())),
+            challenger_model: scrub(challenger_model_name.filter(|_| ran.is_some())),
             challenger_program: scrub(program_basename(challenger_program_path.as_deref())),
         },
         codegraph: CodegraphProvenance {
@@ -3928,6 +3932,22 @@ struct RunnerExecutionMetrics {
     finder_retries: Vec<FinderRetryRecord>,
 }
 
+impl RunnerExecutionMetrics {
+    /// Whether at least one Challenger runner call was made: the prompt bytes
+    /// are counted just before each call. trace:STORY-3765 | ai:claude
+    fn challenger_called(&self) -> bool {
+        self.challenger_prompt_bytes > 0
+    }
+}
+
+/// The effort the runner really receives: none when its vendor takes no
+/// effort argument. A custom runner command gets it in its environment.
+// trace:STORY-3765 | ai:claude
+fn applied_effort(call: &RunnerCall<'_>) -> Option<String> {
+    let takes = call.vendor().is_none_or(|v| v.applies_effort());
+    call.tuning.effort().filter(|_| takes).map(str::to_owned)
+}
+
 /// Returns true only for transient non-zero runner exits (e.g. brief upstream
 /// 5xx or CLI crash) that are safe to retry once. Branches on the typed
 /// [`RunnerExitFailure`] error; never retries deterministic auth, quota,
@@ -6409,11 +6429,11 @@ fn run_sibling_followup_pass(
     refuted: &mut Vec<RefutedFinding>,
     unchallenged: &mut Unchallenged,
     metrics: &mut RunnerExecutionMetrics,
-) {
+) -> bool {
     const MAX_CONCURRENT_FOLLOWUPS: usize = 4;
     let tasks = build_sibling_followup_tasks(inventory, patches, content_cache, found);
     if tasks.is_empty() {
-        return;
+        return false;
     }
 
     let finder_start = std::time::Instant::now();
@@ -6574,6 +6594,7 @@ fn run_sibling_followup_pass(
             }
         }
     }
+    true
 }
 
 /// Findings, the coverage ledger, refuted findings, unchallenged ones, and runner metrics.
@@ -14857,7 +14878,8 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let (j2, s2) = run(&lnk, dual.clone(), Some("b.sarif"), true);
         let (p2, a2) = (&j2["run_provenance"], &j2["run_provenance"]["adversarial"]);
         assert!(p2["finder"]["model"].is_null() && p2["second_finder"]["agent"] == "claude");
-        assert!(p2["second_finder"]["program"] == "claude" && p2["follow_up"] == true);
+        // One changed file leaves the follow-up pass nothing to run. trace:STORY-3765 | ai:claude
+        assert!(p2["second_finder"]["program"] == "claude" && p2["follow_up"] == false);
         assert!(a2["enabled"] == true && a2["challenger_program"] == "claude");
         assert!(a2["challenger_model"].is_null() && tel(&s2)["run_provenance"] == *p2);
         assert!(
@@ -14945,6 +14967,91 @@ printf '{"findings":[{"path":"%s","severity":"high","category":"bug","message":"
             assert!(adv[k].is_null(), "{k}: {adv}");
         }
         assert!(adv["challenger_program"].is_null(), "{adv}");
+    }
+
+    /// Provenance records a follow-up pass, a Challenger and an effort only
+    /// when they really ran or were applied.
+    // trace:STORY-3765 | ai:claude
+    #[test]
+    fn story3765_s3_provenance_records_only_executed_passes_and_applied_effort() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let td = tempfile::tempdir().unwrap();
+        let (root, bin, hm) = (
+            td.path().join("r"),
+            td.path().join("bin"),
+            td.path().join("h"),
+        );
+        for d in [&root, &bin, &hm] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        git_text(&root, &["init", "-q"]).unwrap();
+        for body in ["pub fn f() -> i32 { 1 }\n", "pub fn f() -> i32 { 2 }\n"] {
+            std::fs::write(root.join("lib.rs"), body).unwrap();
+            git_text(&root, &["add", "."]).unwrap();
+            crate::test_git::commit_fixture(&root);
+        }
+        let base = git_text(&root, &["rev-parse", "HEAD~1"]).unwrap();
+        let finding = r#"{"path":"lib.rs","severity":"high","category":"bug","message":"m","existing_code":"pub fn f() -> i32 { 2 }"}"#;
+        let script = |findings: &str| {
+            format!(
+                "#!/bin/sh\ninp=$(cat)\nif echo \"$inp\" | grep -q 'challenger'; then\n\
+                 echo '{{\"verdicts\":[{{\"index\":0,\"verdict\":\"reproduced\",\"reason\":\"ok\"}}]}}'\n\
+                 else\necho '{{\"files\":[{{\"path\":\"lib.rs\",\"status\":\"reviewed\"}}],\"findings\":[{findings}]}}'\nfi\n"
+            )
+        };
+        for n in ["codex", "claude", "opencode"] {
+            crate::test_exec::write_executable(&bin.join(n), &script(finding));
+        }
+        crate::launch::review_runner::passthrough_bwrap(&bin);
+        let path = format!("{}:/usr/bin:/bin", bin.display());
+        let envs = [
+            ("PATH", Some(path.as_str())),
+            ("HOME", Some(hm.to_str().unwrap())),
+            ("OPENAI_API_KEY", Some("sk-test-key-3765")),
+        ];
+        let _env = crate::test_env::AmbientGuard::hermetic_and(&root, None, &envs);
+        let run = |mut a: ReviewPrepareArgs| {
+            let st = Storage::new(root.join(".aida-store"));
+            (a.from, a.run_review, a.json) = (Some(base.trim().into()), true, true);
+            a.write = Some("b.json".into());
+            handle_review_prepare_in_root(&root, &a, &st).unwrap();
+            let jb = std::fs::read_to_string(root.join("b.json")).unwrap();
+            let j: serde_json::Value = serde_json::from_str(&jb).unwrap();
+            j["run_provenance"].clone()
+        };
+        let effort = Some("high".to_owned());
+        // T1: one changed file gives the follow-up pass no task to run.
+        let p = run(ReviewPrepareArgs {
+            agent: Some("codex".into()),
+            effort: effort.clone(),
+            follow_up: true,
+            ..Default::default()
+        });
+        assert_eq!(p["follow_up"], false, "{p}");
+        assert_eq!(p["finder"]["effort"], "high", "{p}");
+        // T3: a descriptor without an effort argument records none.
+        let p = run(ReviewPrepareArgs {
+            agent: Some("opencode".into()),
+            effort: effort.clone(),
+            ..Default::default()
+        });
+        assert!(p["finder"]["effort"].is_null(), "{p}");
+        // T2: no finding means no Challenger call.
+        crate::test_exec::write_executable(&bin.join("codex"), &script(""));
+        let p = run(ReviewPrepareArgs {
+            agent: Some("codex".into()),
+            adversarial: true,
+            challenger_agent: Some("claude".into()),
+            challenger_effort: effort,
+            ..Default::default()
+        });
+        let adv = &p["adversarial"];
+        assert_eq!(adv["enabled"], true, "{adv}");
+        for k in ["agent", "effort", "model", "program"] {
+            assert!(adv[format!("challenger_{k}")].is_null(), "{k}: {adv}");
+        }
     }
 
     // trace:STORY-3120 | ai:antigravity
