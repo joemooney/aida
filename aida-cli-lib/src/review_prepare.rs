@@ -7728,6 +7728,17 @@ fn resolve_linked_specs(
     if spec_ids.is_empty() && !explicit {
         return Ok(Vec::new());
     }
+    // Avoid `storage.load()` when no store path exists: YAML storage creates an
+    // empty store file and lock file as a side effect. trace:BUG-2949 | ai:antigravity
+    if !storage.path().exists() {
+        if explicit {
+            anyhow::bail!(
+                "--specs needs the AIDA store ({})",
+                storage.path().display()
+            );
+        }
+        return Ok(Vec::new());
+    }
     let store = match storage.load() {
         Ok(store) => store,
         Err(e) if explicit => return Err(e.context("--specs needs the AIDA store")),
@@ -12603,6 +12614,52 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let error = resolve(Some("TASK-1"), &broken).unwrap_err();
         assert!(format!("{error:#}").contains("--specs needs the AIDA store"));
         assert!(resolve(None, &broken).unwrap().is_empty());
+    }
+
+    // trace:BUG-2949 | ai:antigravity
+    #[test]
+    fn bug2949_no_store_creates_no_artifacts_and_explicit_specs_still_refuses() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        for args in [
+            &["init", "-q"][..],
+            &["config", "user.email", "t@example.com"],
+            &["config", "user.name", "Tester"],
+        ] {
+            git_text(root, args).unwrap();
+        }
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        git_text(root, &["commit", "-q", "-m", "base"]).unwrap();
+        let base = git_text(root, &["rev-parse", "HEAD"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() { let _ = 1; }\n").unwrap();
+        git_text(root, &["commit", "-q", "-am", "fix thing (Refs TASK-42)"]).unwrap();
+
+        let (store_path, lock_path) =
+            (root.join(".aida-store"), root.join(".aida-store.yaml.lock"));
+        let storage = Storage::new(store_path.clone());
+        let found = resolve_linked_specs(
+            root,
+            &storage,
+            &ReviewPrepareArgs::default(),
+            Some(base.trim()),
+            Some("HEAD"),
+        )
+        .unwrap();
+        assert!(found.is_empty());
+        assert!(!store_path.exists() && !lock_path.exists());
+
+        let explicit = ReviewPrepareArgs {
+            specs: Some("TASK-42".into()),
+            ..Default::default()
+        };
+        let err = resolve_linked_specs(root, &storage, &explicit, Some(base.trim()), Some("HEAD"))
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("--specs needs the AIDA store"),
+            "{err:#}"
+        );
+        assert!(!store_path.exists() && !lock_path.exists());
     }
 
     /// Pinned-root confinement: while another thread re-parents `d` onto a
