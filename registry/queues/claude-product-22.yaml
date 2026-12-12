@@ -1,0 +1,8 @@
+- user_id: claude-product-22
+  requirement_id: 01a26bf3-97fc-7a32-956c-1cf4011309d6
+  position: 1000
+  added_by: claude-product-22
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-12T22:04:51.262050398Z
+  for_role: reviewer
+  added_by_machine: imac
