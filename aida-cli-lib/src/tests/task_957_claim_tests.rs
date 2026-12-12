@@ -42,6 +42,7 @@ fn claim(id: &str, scope: &str, pid: Option<u32>) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     }
 }
 

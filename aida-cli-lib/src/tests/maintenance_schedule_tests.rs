@@ -1332,6 +1332,8 @@ fn watch_host_keeps_exact_row_behavior_when_aliases_are_malformed() {
 
 #[path = "maintenance_schedule_done_tests.rs"]
 mod done_tests;
+#[path = "maintenance_schedule_due_mail_tests.rs"]
+mod due_mail_tests;
 
 fn git(root: &Path, args: &[&str]) {
     assert!(crate::test_git::git_command()

@@ -1215,6 +1215,14 @@ pub enum QueueCommand {
         // trace:TASK-547 | ai:antigravity
         #[clap(long)]
         strict: bool,
+        /// Record these specs (comma-separated, at most 8) on this lane's
+        /// lease as folded into it. Needs an advisor or dispatch grant and a
+        /// fresh lease. Recorded only, unless the project sets
+        /// `[lanes] fold_ownership = true`, which reserves them in this clone.
+        // trace:TASK-3870 | ai:claude
+        #[clap(long, value_delimiter = ',', value_name = "IDS", requires = "id",
+            conflicts_with_all = ["auto_complete", "drain", "batch", "batches"])]
+        fold: Vec<String>,
     },
     /// Show what an active session has shipped so far alongside what
     /// remains. Bucketed view (Shipped / In flight / Working now /

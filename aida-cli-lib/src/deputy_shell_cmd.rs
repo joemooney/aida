@@ -17,6 +17,7 @@ use crate::deputy_cmd::HumanTerminal;
 use crate::deputy_shell::{
     self as ds, JobState, JobView, Queue, ShellJob, OPERATOR_TTY, RC_WAIT_TIMEOUT,
 };
+use crate::gate::seat_authority::{GrantCheck, GrantRejection};
 
 /// How long `wait` treats a job dir with no state as a claim in progress.
 // trace:TASK-2832 | ai:codex
@@ -834,19 +835,93 @@ pub(crate) fn list(q: &Queue, a: &ShellListArgs, out: &mut dyn Write) -> Result<
         .live_runner()
         .map(|r| r.submit_seats)
         .unwrap_or_else(ds::default_submit_seats);
-    let probes = ds::attribution::Probes::live();
+    // trace:BUG-2945 | ai:claude
+    let forecast = ListForecast::new(ds::attribution::Probes::live());
     // The verdict probes pids and reads the runner's seats as the runner
     // does, which only works where the runner can be observed.
     let blind = forecast_blind(&q.runner_status());
     list_with(q, a, out, &|job| match &blind {
         Some(unknown) => unknown.clone(),
-        None => claim_forecast(ds::attribution::verdict(
-            job,
-            &seats,
-            &probes,
-            chrono::Utc::now(),
-        )),
+        None => forecast.forecast(job, &seats, chrono::Utc::now()),
     })
+}
+
+/// The list's own claim forecast: the runner's verdict, run with a grant
+/// probe that remembers why the grant was rejected. The probe runs in the
+/// viewing process (its AIDA home, its `AIDA_USER`), so a rejection that
+/// depends on that process says the claim is unknown; only a grant this
+/// process reads as revoked or expired is forecast as refused.
+// trace:BUG-2945 | ai:claude
+pub(crate) struct ListForecast {
+    probes: ds::attribution::Probes,
+    rejected: std::sync::Arc<std::sync::Mutex<Option<GrantCheck>>>,
+}
+
+impl ListForecast {
+    pub(crate) fn new(mut probes: ds::attribution::Probes) -> Self {
+        let rejected = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let (inner, seen) = (probes.grant.clone(), rejected.clone());
+        probes.grant = std::sync::Arc::new(move |root: &Path, id: &str| {
+            let check = inner(root, id);
+            if matches!(check, GrantCheck::Rejected { .. }) {
+                *seen.lock().unwrap_or_else(|e| e.into_inner()) = Some(check.clone());
+            }
+            check
+        });
+        Self { probes, rejected }
+    }
+
+    pub(crate) fn forecast(
+        &self,
+        job: &ShellJob,
+        seats: &[String],
+        now: chrono::DateTime<Utc>,
+    ) -> String {
+        let slot = || self.rejected.lock().unwrap_or_else(|e| e.into_inner());
+        slot().take();
+        let verdict = ds::attribution::verdict(job, seats, &self.probes, now);
+        let rejected = slot().take();
+        grant_forecast(verdict, rejected.as_ref())
+    }
+}
+
+/// [`claim_forecast`] for the list: a `grant` refusal carries its sentence,
+/// and a rejection that depends on the viewing process is a `claim unknown`.
+// trace:BUG-2945 | ai:claude
+pub(crate) fn grant_forecast(
+    verdict: std::result::Result<Vec<String>, ds::attribution::Refusal>,
+    rejected: Option<&GrantCheck>,
+) -> String {
+    match verdict {
+        Err(refusal) if refusal.code == "grant" => {
+            let reason = rejected.and_then(|check| match check {
+                GrantCheck::Rejected { reason, .. } => Some(reason),
+                _ => None,
+            });
+            let sentence = rejected
+                .and_then(GrantCheck::rejection_sentence)
+                .unwrap_or(refusal.why);
+            if reason.is_none_or(refused_for_runner_too) {
+                format!("would be refused: grant ({sentence})")
+            } else {
+                format!(
+                    "claim unknown: this process cannot check the submitter's grant ({sentence})"
+                )
+            }
+        }
+        other => claim_forecast(other),
+    }
+}
+
+/// Whether a grant rejection holds whichever process reads the record: it
+/// was read and is revoked or expired (or its parent is).
+// trace:BUG-2945 | ai:claude
+fn refused_for_runner_too(reason: &GrantRejection) -> bool {
+    match reason {
+        GrantRejection::Revoked { .. } | GrantRejection::Expired { .. } => true,
+        GrantRejection::Parent(inner) => refused_for_runner_too(inner),
+        _ => false,
+    }
 }
 
 /// The forecast to print when this process cannot observe the runner (a

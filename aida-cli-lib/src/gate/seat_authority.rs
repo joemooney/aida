@@ -223,6 +223,48 @@ fn update_grant_until(
     bail!("session grant {id} kept changing under concurrent writers; the update was not applied")
 }
 
+/// TASK-3870: run `act` while holding grant `id`'s record lock (the lock
+/// revocation takes in [`update_grant`]), only if the re-read grant is
+/// unrevoked, unexpired and an advisor or dispatch grant for `expected_seat`.
+/// A revocation therefore lands wholly before (refused, `act` never runs) or
+/// wholly after `act`. The lock is released when this returns.
+// trace:TASK-3870 | ai:claude
+pub(crate) fn with_live_grant_locked<T>(
+    id: &str,
+    expected_seat: &str,
+    act: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    use fs2::FileExt;
+    if Uuid::parse_str(id).is_err() {
+        bail!("invalid session grant handle");
+    }
+    let locks = grant_lock_dir()?;
+    std::fs::create_dir_all(&locks)?;
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(locks.join(format!("{id}.lock")))
+        .context("cannot open the session grant lock")?;
+    lock.lock_exclusive()
+        .context("cannot lock the session grant record")?;
+    let grant = read_grant(id)?;
+    let seat = crate::gate::dispatch_deps::canonical_role_name(&grant.seat);
+    let expected = crate::gate::dispatch_deps::canonical_role_name(expected_seat);
+    if grant.revoked_at.is_some() {
+        bail!("session grant was revoked");
+    }
+    if grant.expires_at <= Utc::now() {
+        bail!("session grant has expired");
+    }
+    if seat != expected || !matches!(seat.as_str(), "advisor" | "dispatch") {
+        bail!("session grant is a {seat} grant, not an advisor or dispatch grant for {expected}");
+    }
+    let out = act();
+    drop(lock);
+    out
+}
+
 /// An unexpired, unrevoked grant for a seat, with the processes it is bound
 /// to and whether each is alive as this process sees it.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-151 | ai:claude

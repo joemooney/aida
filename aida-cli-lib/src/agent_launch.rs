@@ -4881,6 +4881,10 @@ pub(crate) fn preflight_agent_launch_lease(
         return Ok(None);
     }
     let Some(spec) = spec else { return Ok(None) };
+    // A spec another lane folded is refused here, early; `fold::publish`
+    // still decides at the lease write. trace:TASK-3870 | ai:claude
+    let fold_check = queue_cmd::fold::Check::plain(project_root, spec, None)?;
+    queue_cmd::fold::warn(fold_check.map_or(Ok(None), |check| check.run())?);
     let leases = list_leases_strict(project_root, &[spec]).map_err(anyhow::Error::msg)?;
     let mut matching = leases.into_iter().filter(|lease| {
         lease_blocks_agent_dispatch(lease) && lease.scope.eq_ignore_ascii_case(spec)

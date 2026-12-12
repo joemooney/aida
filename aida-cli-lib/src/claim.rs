@@ -141,6 +141,40 @@ pub(crate) fn claim_role(
     }
 }
 
+pub use crate::queue_cmd::fold::FoldedAway;
+
+/// Write a claim on `spec`, replacing the lease `own`. With fold ownership on
+/// it is refused in a worktree with its own lease folder, and (with
+/// [`FoldedAway`]) when another lane folded the spec; that check and `write`
+/// share the admission lock. A `lane` (role, scope) also refuses a scope a
+/// detached launch holds. Returns a warning when folds could not be fully
+/// checked.
+// trace:TASK-3870 | ai:claude
+pub fn claim_entry<T>(
+    project_root: &std::path::Path,
+    spec: &str,
+    own: Option<&str>,
+    lane: Option<(&str, &str)>,
+    write: impl FnOnce() -> Result<T>,
+) -> Result<(T, Option<String>)> {
+    use crate::queue_cmd::fold;
+    let check = fold::Check::plain(project_root, spec, own)?;
+    if let Some(check) = &check {
+        check.refuse_unseen(project_root, "claim")?;
+    }
+    let Some((role, scope)) = lane else {
+        return fold::locked(check.as_ref(), write);
+    };
+    #[cfg(test)]
+    fold::before_lock();
+    // STORY-2254: a scope a detached launch attempt holds is not claimed; the
+    // check and the lease write share the admission lock.
+    // trace:STORY-2254 | ai:claude
+    crate::agent_launch::codex_bg_receipt::with_scope_entry(project_root, role, scope, || {
+        fold::checked(check.as_ref(), write)
+    })
+}
+
 /// `aida claim <spec>` — record a spec-scoped advisory CLAIM so advisor-fanned
 /// work (a Claude Agent-tool subagent, which otherwise takes only a generic
 /// `harness-worktree` lease) is visible to the BUG-637 duplicate-dispatch gates.
@@ -230,23 +264,28 @@ pub(crate) fn handle_claim(spec: &str, worktree: Option<&str>) -> Result<()> {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     };
 
-    std::fs::create_dir_all(leases_dir(&project_root))?;
     // STORY-1429: atomic, so a reader never sees a half-written lease.
     // trace:STORY-1429 | ai:claude
     let path = lease_path(&project_root, &id);
     let bytes = toml::to_string_pretty(&lease)?;
-    // STORY-2254: a scope a detached launch attempt holds is not claimed; the
-    // check and the lease write share the admission lock.
-    // trace:STORY-2254 | ai:claude
-    crate::agent_launch::codex_bg_receipt::with_scope_entry(
+    let lane_role = role
+        .as_deref()
+        .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(&scope));
+    // trace:TASK-3870 | ai:claude
+    let ((), weak) = claim_entry(
         &project_root,
-        role.as_deref()
-            .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(&scope)),
-        &scope,
-        || aida_core::write_atomic(&path, &bytes).map_err(Into::into),
+        &req.id.to_string(),
+        existing.map(|l| l.id.as_str()),
+        Some((lane_role, &scope)),
+        || {
+            std::fs::create_dir_all(leases_dir(&project_root))?;
+            aida_core::write_atomic(&path, &bytes).map_err(Into::into)
+        },
     )?;
+    crate::queue_cmd::fold::warn(weak);
     // Dual-write: the lease stays authoritative. // trace:STORY-2325 | ai:claude
     crate::ownership::dual::lease_written(&project_root, &lease);
     // trace:BUG-2215 | ai:codex

@@ -7167,3 +7167,59 @@ fn admit_change_fixture(reprobe_rework: bool, outage: bool) {
         "{calls}"
     );
 }
+
+// A pickup that used all its retries is shown as exhausted. trace:TASK-3883 | ai:claude
+mod task3883_capped_pickup {
+    use super::*;
+    use crate::forge_observed::Observed::Known;
+    use crate::gate::review_verdict::VerdictKind;
+    use crate::pr_state::{classify, Ci, PrFacts, PrState, Verdict};
+    fn exited(head: u64, retries: u8) -> Attempt {
+        let (_temp, store) = fixture();
+        let mut a = dispatch(select(&store, &change(1, head, false), None, 1).unwrap());
+        (a.phase, a.pickup.pickup_retries) = (Phase::Exited, retries);
+        let mut gone = Command::new("true").spawn().unwrap();
+        a.identity = Some(Identity::child(&gone).unwrap());
+        gone.wait().unwrap();
+        a.diagnostic = Some("review-watch lock busy: admission.lock".into());
+        a
+    }
+    #[rustfmt::skip]
+    fn observe(attempts: Vec<Attempt>, verdict: Option<VerdictKind>) -> PrFacts {
+        let (_temp, store) = fixture();
+        let mut state = store.load().unwrap();
+        state.entries.entry("PR-1".into()).or_default().attempts = attempts;
+        let head = format!("{:040x}", 1);
+        let mut f = PrFacts { observed_at: String::new(), project: String::new(), number: 1,
+            head: head.clone(), observed_head: head.clone(), base: "b".repeat(40),
+            workflow: Known("w".into()), workflow_fresh: true, open: Known(true), mergeable: Known(true),
+            behind: false, ci: Known(Ci::Green), held: Known(false), operation_owner: None,
+            unsafe_evidence: None, policy_ruling: None, attempts: 0, retry_backoff: false,
+            verdict: verdict.map(|kind| Verdict { head, kind, identity: "r".into(), attested: true }),
+            retry_exhausted: false, owners: crate::pr_state::Owners { advisor: vec!["a".into()],
+                implementer: vec!["i".into()], reviewer: vec!["r".into()], train: vec!["t".into()] } };
+        apply_pr_state_snapshot(&PrStateSnapshot(Some(state), Vec::new()), &mut f);
+        f
+    }
+    #[test]
+    fn task3883_capped_pickup_exhausted_only_at_current_head_without_retries_left() {
+        let f = observe(vec![exited(1, PICKUP_RETRY_LIMIT)], None);
+        assert!(f.retry_exhausted && !f.retry_backoff, "{f:?}");
+        assert_eq!(classify(f).reason, "review retry policy exhausted");
+        let f = observe(vec![exited(1, PICKUP_RETRY_LIMIT - 1)], None);
+        assert!(!f.retry_exhausted && f.retry_backoff, "{f:?}");
+        let f = observe(vec![exited(0, PICKUP_RETRY_LIMIT)], None);
+        assert!(!f.retry_exhausted, "an older head never counts: {f:?}");
+    }
+    #[test]
+    fn task3883_later_conclusive_verdict_wins_over_capped_pickup() {
+        let capped = || exited(1, PICKUP_RETRY_LIMIT);
+        let approved = Some(VerdictKind::Approved);
+        let mut later = capped();
+        (later.phase, later.diagnostic) = (Phase::Completed, None);
+        let f = observe(vec![capped(), later], approved);
+        assert!(!f.retry_exhausted, "{f:?}");
+        let f = observe(vec![capped()], approved);
+        assert_eq!(classify(f).state, PrState::ReadyForTrain);
+    }
+}

@@ -73,6 +73,18 @@ pub(crate) fn clear_routing(command: &mut Command) {
     }
 }
 
+/// A listing page, or the origin revalidation before it, that its own
+/// bounded read killed: a typed timeout, unlike a spawn failure or bad exit.
+// trace:TASK-3875 | ai:claude
+#[derive(Debug)]
+pub(crate) struct ListingTimedOut;
+impl std::fmt::Display for ListingTimedOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("forge listing read timed out")
+    }
+}
+impl std::error::Error for ListingTimedOut {}
+
 fn output(root: &Path, program: &str, args: &[&str]) -> Result<Vec<u8>> {
     let mut command = Command::new(program);
     command.current_dir(root).args(args).stdin(Stdio::null());
@@ -94,8 +106,18 @@ fn output(root: &Path, program: &str, args: &[&str]) -> Result<Vec<u8>> {
         !timeout.is_zero(),
         "review-watch {program} deadline expired"
     );
-    let out = crate::command_output_with_timeout(command, timeout)
-        .with_context(|| format!("review-watch {program} probe failed or exceeded {timeout:?}"))?;
+    // The origin revalidation before each listing page runs here too.
+    // trace:TASK-3875 | ai:claude
+    let out = match crate::command_output_with_timeout_detail(command, timeout) {
+        crate::BoundedCommandOutput::Completed(out) => out,
+        crate::BoundedCommandOutput::TimedOut => {
+            return Err(anyhow::Error::new(ListingTimedOut)
+                .context(format!("review-watch {program} probe exceeded {timeout:?}")))
+        }
+        crate::BoundedCommandOutput::SpawnFailed => {
+            anyhow::bail!("review-watch {program} probe failed to spawn")
+        }
+    };
     anyhow::ensure!(
         out.status.success(),
         "review-watch {program} probe failed ({})",
@@ -281,9 +303,17 @@ impl Repository {
         self.pin_command(&mut command);
         let timeout =
             crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(30))?;
-        let out = crate::command_output_with_timeout(command, timeout).with_context(|| {
-            format!("{program} discovery timed out or failed to spawn; ensure {program} is on PATH")
-        })?;
+        // trace:TASK-3875 | ai:claude
+        let out = match crate::command_output_with_timeout_detail(command, timeout) {
+            crate::BoundedCommandOutput::Completed(out) => out,
+            crate::BoundedCommandOutput::TimedOut => {
+                return Err(anyhow::Error::new(ListingTimedOut)
+                    .context(format!("{program} discovery timed out after {timeout:?}")))
+            }
+            crate::BoundedCommandOutput::SpawnFailed => {
+                anyhow::bail!("{program} discovery failed to spawn; ensure {program} is on PATH")
+            }
+        };
         anyhow::ensure!(
             out.status.success(),
             "forge discovery failed ({})",
@@ -317,14 +347,28 @@ impl Repository {
         root: &Path,
         project: impl Fn(Change, &serde_json::Value) -> Result<T>,
     ) -> Result<(Vec<T>, bool)> {
+        self.discover_pages(|page| self.json(root, None, page), project)
+    }
+
+    // The page reader is a seam so a test can time out page two without a wait.
+    // trace:TASK-3875 | ai:claude
+    pub(crate) fn discover_pages<T>(
+        &self,
+        mut read: impl FnMut(u32) -> Result<serde_json::Value>,
+        project: impl Fn(Change, &serde_json::Value) -> Result<T>,
+    ) -> Result<(Vec<T>, bool)> {
         let mut changes = Vec::new();
         let mut ids = BTreeSet::new();
         for page in 1..=10 {
-            let value = match self.json(root, None, page) {
+            let value = match read(page) {
                 Ok(value) => value,
-                Err(_)
-                    if crate::forge_lookup::forge_lookup_deadline()
-                        .is_some_and(|end| std::time::Instant::now() >= end) =>
+                // A typed timeout keeps the pages read even before the outer
+                // deadline; a spawn failure, bad exit or changed origin fails.
+                // trace:TASK-3875 | ai:claude
+                Err(err)
+                    if err.chain().any(|e| e.is::<ListingTimedOut>())
+                        || crate::forge_lookup::forge_lookup_deadline()
+                            .is_some_and(|end| std::time::Instant::now() >= end) =>
                 {
                     return Ok((changes, true));
                 }

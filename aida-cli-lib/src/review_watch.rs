@@ -1759,6 +1759,19 @@ fn held_why(reason: &str) -> String {
 /// The pickup-retry refusal at the cap; a capped held tree is surfaced on the
 /// retained-checkout doctor finding at once. trace:TASK-3921 | ai:claude
 pub(crate) const PICKUP_RETRY_CAP: &str = "pickup retry cap reached";
+/// Pickup retries before a capped pickup needs a person. trace:TASK-3883 | ai:claude
+const PICKUP_RETRY_LIMIT: u8 = 3;
+fn pickup_capped(attempt: &Attempt) -> bool {
+    attempt.pickup.pickup_retries >= PICKUP_RETRY_LIMIT
+}
+/// An exited attempt still waiting on its refused pickup. trace:TASK-3883 | ai:claude
+fn waits_on_pickup(a: &Attempt, key: &str) -> bool {
+    let branch = key.to_ascii_lowercase();
+    a.phase == Phase::Exited
+        && !(a.reviewer_spawning || a.retryable_fetch || a.identity.is_none())
+        && (a.diagnostic.as_deref())
+            .is_some_and(|d| held_tree(d, &branch) || d.contains("lock busy"))
+}
 
 fn held_tree(diagnostic: &str, branch: &str) -> bool {
     diagnostic.contains(&format!("branch `{branch}` is held by worktree "))
@@ -1801,7 +1814,7 @@ fn pickup_retry(
     {
         return Some(Err(format!("process exit unconfirmed ({diagnostic}); inspect before `aida review watch --release {key}`")));
     }
-    if attempt.pickup.pickup_retries >= 3 {
+    if pickup_capped(attempt) {
         return Some(Err(format!(
             "{PICKUP_RETRY_CAP}; inspect before `aida review watch --release {key}`"
         )));
@@ -2004,7 +2017,7 @@ fn select_with_probes(
     // A paused or capped watcher never ends a checkout: both are read first.
     // trace:TASK-3921 | ai:claude
     let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
-    let capped = held.is_some_and(|a| a.pickup.pickup_retries >= 3);
+    let capped = held.is_some_and(pickup_capped);
     let reclaim = held
         .filter(|_| paused.is_none() && !capped)
         .map(|_| reclaim_tree());
@@ -2015,7 +2028,7 @@ fn select_with_probes(
     };
     let tree_probe = held
         .filter(|a| {
-            a.pickup.pickup_retries < 3
+            !pickup_capped(a)
                 && (reclaimed
                     || a.pickup
                         .pickup_retry_at
@@ -6059,6 +6072,11 @@ pub(crate) fn apply_pr_state_snapshot(
             {
                 facts.attempts = facts.attempts.max(1);
                 facts.retry_backoff = true; // watcher must establish the durable backoff first
+            }
+            // A later same-head attempt or verdict wins. trace:TASK-3883 | ai:claude
+            if pickup_capped(attempt) && waits_on_pickup(attempt, &format!("PR-{}", facts.number)) {
+                facts.retry_exhausted = true;
+                facts.retry_backoff = false;
             }
         }
     }

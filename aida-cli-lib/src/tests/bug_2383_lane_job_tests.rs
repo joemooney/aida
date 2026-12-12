@@ -1122,6 +1122,79 @@ fn implementer_prompt_names_the_sanctioned_path() {
     assert!(contract.contains("commit and push again after any fix"));
 }
 
+/// A project root that has the agent cargo profile and the fast gate target.
+// trace:BUG-2835 | ai:claude
+fn write_agent_project(root: &Path) {
+    std::fs::create_dir_all(root).unwrap();
+    std::fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\n\n[profile.agent]\ninherits = \"release\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("Makefile"), "check-ci-fast: ## gate\n\t@true\n").unwrap();
+}
+
+fn assert_project_neutral(contract: &str) {
+    assert!(!contract.contains("--profile agent"), "{contract}");
+    assert!(!contract.contains("make check-ci-fast"), "{contract}");
+    assert!(contract.contains("untested=true"), "{contract}");
+}
+
+// trace:BUG-2835 | ai:claude
+#[test]
+fn bug_2835_a_project_with_the_agent_profile_and_fast_gate_gets_the_full_contract() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_agent_project(tmp.path());
+    assert_eq!(
+        crate::standalone_implementer::lane_job_contract(tmp.path()),
+        crate::standalone_implementer::LANE_JOB_CONTRACT
+    );
+}
+
+// trace:BUG-2835 | ai:claude
+#[test]
+fn bug_2835_a_project_without_them_is_not_told_to_run_them() {
+    use crate::standalone_implementer::lane_job_contract;
+    let no_profile = tempfile::tempdir().unwrap();
+    write_agent_project(no_profile.path());
+    std::fs::write(
+        no_profile.path().join("Cargo.toml"),
+        "[package]\nname = \"x\"\n",
+    )
+    .unwrap();
+    assert_project_neutral(lane_job_contract(no_profile.path()));
+    let no_makefile = tempfile::tempdir().unwrap();
+    write_agent_project(no_makefile.path());
+    std::fs::remove_file(no_makefile.path().join("Makefile")).unwrap();
+    assert_project_neutral(lane_job_contract(no_makefile.path()));
+    assert_project_neutral(lane_job_contract(&no_makefile.path().join("absent")));
+}
+
+// trace:BUG-2835 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2835_an_offered_runner_in_another_project_does_not_name_the_fast_gate() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    let main = tmp.path().join("main");
+    let lease = "lease-other-project";
+    write_fixture_lease(&main, lease, &lane.seat);
+    std::fs::write(main.join("Cargo.toml"), "[package]\nname = \"other\"\n").unwrap();
+    let mut seen = String::new();
+    crate::session::with_implementer_jobs(
+        &main,
+        "implementer",
+        Some(lease),
+        Some((&lane.seat, "branch")),
+        "implement this",
+        None,
+        |_, _, _| Some(lane.clone()),
+        |prompt, _| seen = prompt.to_string(),
+    );
+    assert!(seen.starts_with("implement this"), "{seen}");
+    assert_project_neutral(&seen);
+}
+
 // Finding 8 / round-3 ruling: the drain's phase-1 launcher leaves the
 // untested marker for the orchestrator, and clears a stale one when the
 // lane did run a test. trace:BUG-2383 | ai:claude
@@ -1333,6 +1406,7 @@ fn drain_launcher_supplies_jobs_for_all_implementer_vendors_and_reports_evidence
             let request_file = tmp.path().join("request");
             std::fs::write(&request_file, serde_json::to_vec(&request).unwrap()).unwrap();
             write_fixture_lease(&main, lease, &lane.seat);
+            write_agent_project(&main); // trace:BUG-2835 | ai:claude
             let startup = crate::lane_admission::Startup::test_reservation();
             with_implementer_jobs(
                 &main,
