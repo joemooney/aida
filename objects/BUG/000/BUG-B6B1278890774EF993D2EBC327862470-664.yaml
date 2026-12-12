@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-12T04:23:00.634255417Z
+modified_at: 2026-12-12T05:17:51.430839410Z
 req_type: Bug
 tags:
 - coordination
@@ -61,6 +61,15 @@ comments:
   modified_at: 2026-12-11T19:04:09.446498925Z
   session_id: 01a26602-a3f9-7e31-9de1-6eb4ef976aa1
   harness_version: 2.1.345 (Claude Code)
+- id: 01a268af-a5c6-7030-a689-3e63529f9e28
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a8908afba8a (PR 5841). Acceptance: AC1 [evidence: behavioral-test] test a + c (ps_remote.rs gather/holds/prune_held_orphans); AC2 [behavioral-test] test a hidden=2 then 0, human hidden line; AC3 [behavioral-test] test b (no sign of life for 47m, age unknown, no 'stale'), order checked in test a; AC4 [behavioral-test] test c JSON live flags, keys unchanged; AC5 [documentation-inspection] docs/cli/06-roles-sessions.md 6-line paragraph. Must-fail: both mutants turn a and c red, source restored. Probes: case-insensitive match reused for both live and past-limit claims; 0/1/N past-limit claims on one spec all shown; a locally driven spec stays put (holds() requires not driven). Residual: an unreadable heartbeat on another host counts as within the limit in coordination, so 'age unknown' is reachable only through the formatter; the spec index is read whenever orphans exist, also with no other-host claims.
+  created_at: 2026-12-12T05:17:51.430839410Z
+  modified_at: 2026-12-12T05:17:51.430839410Z
+  session_id: 01a2687d1587
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263a8-f191-77b0-ae2f-c743699c1538
   author: joe
