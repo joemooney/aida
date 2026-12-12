@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-12T05:30:06.459013686Z
+modified_at: 2026-12-12T06:03:31.860163207Z
 req_type: Task
 relationships:
 - rel_type:
@@ -599,6 +599,18 @@ comments:
   modified_at: 2026-12-11T01:40:56.130053717Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a268d9-7694-7f60-82cc-a7118fe0d823
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f85a0e35433
+    Acceptance evidence: [behavioral-test] maintenance_schedule_due_mail_tests.rs covers brief tests a-g (3 tests, 3 passed). MUST-FAIL: local-only check turns f red (line 108); seats.first() turns a red (line 80, 1 vs 2); staged ledgers turn d red (refused case, line 199). Restored exactly.
+    Probes: (1) the ID uses the same RFC 3339 form of due_since at send time and in the tests; the sanitized file name equals the ID because it is only [a-z0-9-]. (3) Each distinct seat is mailed once (BTreeSet dedup), and an empty seat list sends nothing. (4) A plain file at the mailbox path, or a symlink loop at one message path, makes try_exists fail. Each case is reported as a failed send, never as absent, and the other jobs and seats still go out.
+    Residual: the body copies due_failure.error exactly as the ledger records it. That error is already in the public store ledger, so the mail exposes nothing new. The diff is 322 changed lines against the 180-line cap. The test bodies expanded under rustfmt; all of brief a-g is implemented.
+  created_at: 2026-12-12T06:03:31.860163207Z
+  modified_at: 2026-12-12T06:03:31.860163207Z
+  session_id: 01a268ba35f8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
