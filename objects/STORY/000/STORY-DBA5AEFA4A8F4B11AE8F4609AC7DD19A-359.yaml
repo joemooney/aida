@@ -1,0 +1,34 @@
+id: 01a269cf-69bc-7e82-b761-5d1512f9fba4
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-359
+title: 'Review PR-5860: [AI:claude] perf(show): read only the epic and batch rows show''s context needs, not every spec in the store (Refs BUG-2402)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a269a0`) for branch `bug-2402-show-tail-latency`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5860>
+  - Branch: `bug-2402-show-tail-latency` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2402
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5860` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T10:32:10.428668121Z
+modified_at: 2026-12-12T10:32:10.428668121Z
+req_type: Story
+filed_at:
+  code_sha: 7263b46f9172a3af8b73a91272aa60b774633495
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 545f9cbf778
+  session: 01a269a0c580
