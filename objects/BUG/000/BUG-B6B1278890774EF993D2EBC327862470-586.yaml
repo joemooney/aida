@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-12T09:02:19.663805339Z
+modified_at: 2026-12-12T09:02:30.438517473Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:531d841d
@@ -501,6 +501,13 @@ comments:
   modified_at: 2026-12-08T10:04:19.300806749Z
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
+- id: 01a2697d-531b-7140-9efa-8994d9939917
+  author: joe
+  content: 'ADVISOR 2026-12-12 02:08 MST: completed. #5180, #5422 and #5443 are on main, and no refusal has been reported since 12-08. Tonight several Refs-only PRs recorded verdicts without the refusal (#5814 and #5809 approved, then landed). A recurrence is a new bug.'
+  created_at: 2026-12-12T09:02:30.438517473Z
+  modified_at: 2026-12-12T09:02:30.438517473Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
