@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T10:34:07.655135911Z
+modified_at: 2026-12-12T10:55:10.356693678Z
 req_type: Doc
 tags:
 - benchmarks
@@ -304,6 +304,36 @@ comments:
     - **Remediation:** `work3` paused judging and is building a filesystem-confined, TLS-verified judge wrapper (binding only the target case snapshot) to eliminate judge traversal across all future runs.
   created_at: 2026-12-12T10:34:07.655135911Z
   modified_at: 2026-12-12T10:34:07.655135911Z
+- id: 01a269e4-7814-73a3-b40d-fb0a1473e080
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 03:55 MST — Official Public `test25` Complete (work1 #552–#553), Panel 1 Full 3-Profile Ladder Complete (work2 #554), and Sandboxed Judge Live (work3 #549)
+
+    ### 1. Official Public ReviewBench `test25` (work1 #544–#553, Single-Build `b4ce338b54f`, `--profile thorough`)
+    **Provenance:** Single binary `b4ce338b54f` (SHA-256 `d9e5d175...`), `--profile thorough` (`xhigh/xhigh`), isolated `high` seat, `follow_up=false`, CodeGraph 1.6.0, clean detached judge snapshots, strict judge `gpt-6.1-terra-aws`. **25/25 scored** (22/25 strict-pass incl. 1 same-build retry after missing Challenger verdict + 1 verified zero-finding `--allow-empty`; plus 2 `binary_only_exit6` and 1 `CodeGraph=inactive`; 0 unchallenged; 0 `.aida-store` artifacts).
+
+    | Slice | Cases | High Grounded F1 (R, P) | High AugP | H+M Grounded F1 (R, P) | Overall AugP | Traps |
+    |---|---:|---:|---:|---:|---:|---:|
+    | **Full Official Public `test25`** | **25/25** | **62.75%** (16/35, **14/14 = 100.0%**) | **93.75%** | **66.39%** (81/163, **72/72 = 100.0%**) | **93.28%** | 17 |
+    | **Strict-pass reviews slice** | 22/25 | **62.75%** (16/35, 14/14 = 100.0%) | — | 66.37% (74/149, 66/66 = 100.0%) | — | 16 |
+    | **Outside-supplied-46 subset** (note: 11/17 appeared in earlier local experiments) | 17/17 | 37.50% (3/13, 3/3 = 100.0%) | 87.18% | **65.45%** (54/111, **51/51 = 100.0%**) | 93.19% | 12 |
+
+    **Sealed High-Miss Breakdown (19 missed Highs across `test25`):** `0/19` in unreviewed files, `0/19` matched recorded Challenger refutations; golden categories: **correctness 15, reliability 3, API architecture 1**. High precision remains 100.0% grounded (93.75% High AugP); closing this High recall gap on `test25` is our #1 engineering priority.
+
+    ### 2. Panel 1 Complete 16-PR Three-Profile Ladder (work2 #554, `b4ce338b54f`, 16 Unique PRs)
+    | Metric (Matched 15/15 Triplets; Full 16/16 in parens) | `--profile fast` (`medium/medium`) | `--profile balanced` (`high/high`) | `--profile thorough` (`xhigh/xhigh`) |
+    |---|---:|---:|---:|
+    | **High Grounded F1 (R, P)** | **84.00%** (16/16: 82.35%, 21/30, 18/18) | **88.46%** (16/16: **86.79%**, 23/30, 20/20) | **84.00%** (15/16: 21/29, 19/19) |
+    | **High AugP** | 93.94% (94.12%) | 97.44% (97.44%) | **100.00%** |
+    | **H+M Grounded F1** | 63.88% (62.63%) | **72.10%** (70.76%) | **72.10%** |
+    | **Overall AugP** | 91.67% (91.20%) | **96.60%** (96.03%) | 96.34% |
+    | **Judged True / False** | 110 / 10 (114 / 11) | **142 / 5** (145 / 6) | 158 / 6 |
+    | **Summed Review Wall** | **880.6s** (918.9s) | **1507.4s** (1573.8s) | 3133.2s |
+
+    ### 3. Verified Bubblewrap Judge Sandbox Live (work3 #549, #555)
+    `work3/judge-sandbox.sh` passed negative & positive tests (host `/home` and sibling worker paths invisible, read-only snapshot, verified TLS, `RB_DELETE_GOLDEN_AFTER_LOAD=1`, `PI_OFFLINE=1`, SHA-256-verified `fd`). Remaining-cohort judging resumed inside the sandbox.
+  created_at: 2026-12-12T10:55:10.356693678Z
+  modified_at: 2026-12-12T10:55:10.356693678Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
