@@ -2,17 +2,20 @@ id: 01a24535-19f3-7bd3-b772-e627bd8223e2
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-583
 agreed_id: BUG-2826
 title: review record takes the claimed spec from the branch name over the title trailer
-description: |
-  `aida review record` resolves the claimed spec from the PR's branch name and ignores the commit/title trailer. A hand-published slice on a branch named for its parent (story-2901-s2a-cache, trailer STORY-HOME-889) could not have its independent approval recorded: recording under the parent would approve the wrong spec, and recording under the slice was refused. Workaround used: re-publish the identical commit on a slice-named branch (#5158 → #5161).
+description: '`aida review record` resolves the claimed spec from the PR''s branch name and ignores the commit/title trailer. A hand-published slice on a branch named for its parent (story-2901-s2a-cache, trailer STORY-HOME-889) could not have its independent approval recorded: recording under the parent would approve the wrong spec, and recording under the slice was refused. Workaround used: re-publish the identical commit on a slice-named branch (#5158 → #5161).
+
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
+
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
+
+  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-12T09:07:13.254637865Z
+created_at: 2026-12-05 07:57:17.683447+00:00
+modified_at: 2026-12-12 09:07:13.254637+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -24,549 +27,664 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2488a-021b-7763-bf2a-50b0f9ec87ce
-  created_at: 2026-12-05T23:29:05.742334922Z
+  created_at: 2026-12-05 23:29:05.742334+00:00
   created_by: dirtlab
 comments:
 - id: 01a24831-3300-7802-9d49-fa9c623098ce
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2826-s1` at head `2ce8f42c1b9103bb9162779588355fde89789514`.'
-  created_at: 2026-12-05T21:51:53.600195335Z
-  modified_at: 2026-12-05T21:51:53.600195335Z
+  created_at: 2026-12-05 21:51:53.600195+00:00
+  modified_at: 2026-12-05 21:51:53.600195+00:00
   session_id: 01a2482f2712
 - id: 01a24831-c232-7c01-be00-97725f79fda2
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2826-s1` at head `2ce8f42c1b9103bb9162779588355fde89789514`.'
-  created_at: 2026-12-05T21:52:30.258743927Z
-  modified_at: 2026-12-05T21:52:30.258743927Z
+  created_at: 2026-12-05 21:52:30.258743+00:00
+  modified_at: 2026-12-05 21:52:30.258743+00:00
   session_id: 01a2482f2712
 - id: 01a2483d-90bb-75d0-979d-b6a4f97ecc96
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05): FLOOR item. gate/trailer_coverage.rs is in scope, minimal (review_record_refusal / TrailerCoverage::for_pr), plus carrying the PR title from the forge transport into the recorder (review_commands.rs). The PR title''s completing trailer is authoritative over the branch-name spec; a mismatch is reported in the record output; the foreign-spec refusal is kept. ≤150 lines. Claude lane; codex floor review; operator train.'
-  created_at: 2026-12-05T22:05:24.027856296Z
-  modified_at: 2026-12-05T22:05:24.027856296Z
+  created_at: 2026-12-05 22:05:24.027856+00:00
+  modified_at: 2026-12-05 22:05:24.027856+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24840-35e7-73e3-89aa-b498c9d7b87f
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: AC1 and AC2 require changing the review-record coverage policy owned by aida-cli-lib/src/gate/trailer_coverage.rs (review_record_refusal and TrailerCoverage::for_pr). The existing gate accepts the branch claim and refuses a different, uncovered spec. The PR title is also dropped by review_pr_subject_from_forge_transport in review_commands.rs. Making the title trailer win requires carrying that evidence into the recorder and changing the coverage decision without bypassing the existing foreign-spec refusal. The pickup brief forbids gate and transport changes. Both constraints are present on origin/integration.. No triage reason was given.'
-  created_at: 2026-12-05T22:08:17.383281603Z
-  modified_at: 2026-12-05T22:08:17.383281603Z
+  created_at: 2026-12-05 22:08:17.383281+00:00
+  modified_at: 2026-12-05 22:08:17.383281+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2488a-b580-7332-9d65-befc21097da9
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 1d0151da93 (PR-5209). Acceptance evidence: AC1 and AC2 are covered by behavioral tests in aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs. bug_2826_the_title_trailer_wins_over_the_branch_name: the title spec is recorded with a mismatch note, the branch spec is refused, and the refusal names both. bug_2826_the_branch_decides_without_a_title_trailer: the no-trailer and (Refs ...) fallback. Targeted run: 41 passed. fmt --check rc=0. check-ci-fast rc=0.
-    Probe findings: (1) The first make check-ci-fast run failed the gate downward dependency ratchet: the gate had a new edge to pr_ship. Fixed by routing parsing through crate::trailer_coverage::title_completion_ids; the ratchet now reports zero additions. (3) Multiplicity: multi-id titles are claimed in full. The mismatch check compares lists by order, so a different order prints a spurious note (cosmetic). (5) Authority: the title is author-controlled and now decides which spec an approval may be recorded under. The foreign-spec refusal still applies relative to that claim. Ship completion and covered_gate_ids still use the branch claim, so a title-claimed approval can't complete a spec the branch doesn't cover. An unreadable store still returns no refusal, as before (no new fail-open).
-    Residual risks: ship-side acceptance of a slice spec on a parent-named branch is unchanged (possible follow-up). The incident-shape bare foreign title trailer can now be recorded under, but it isn't completable.
-  created_at: 2026-12-05T23:29:39.712116154Z
-  modified_at: 2026-12-05T23:29:39.712116154Z
+
+    Probe findings: (1) The first make check-ci-fast run failed the gate downward dependency ratchet: the gate had a new edge to pr_ship. Fixed by routing parsing through crate::trailer_coverage::title_completion_ids; the ratchet now reports zero additions. (3) Multiplicity: multi-id titles are claimed in full. The mismatch check compares lists by order, so a different order prints a spurious note (cosmetic). (5) Authority: the title is author-controlled and now decides which spec an approval may be recorded under. The foreign-spec refusal still applies relative to that claim. Ship completion and covered_gate_ids still use the branch claim, so a title-claimed approval can''t complete a spec the branch doesn''t cover. An unreadable store still returns no refusal, as before (no new fail-open).
+
+    Residual risks: ship-side acceptance of a slice spec on a parent-named branch is unchanged (possible follow-up). The incident-shape bare foreign title trailer can now be recorded under, but it isn''t completable.'
+  created_at: 2026-12-05 23:29:39.712116+00:00
+  modified_at: 2026-12-05 23:29:39.712116+00:00
   session_id: 01a2486ce870
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24892-70f2-79f2-af9e-a24d9bd16a54
   author: aida-publication-done
   content: Implementer push 1d0151da9325 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-05T23:38:06.450025775Z
-  modified_at: 2026-12-05T23:38:06.450025775Z
+  created_at: 2026-12-05 23:38:06.450025+00:00
+  modified_at: 2026-12-05 23:38:06.450025+00:00
   session_id: 01a2486ce870
 - id: 01a24893-af06-7840-ac03-66c99dcd4efc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `1d0151da93259358920052be2f6f618e6830a8ed`.'
-  created_at: 2026-12-05T23:39:27.878772513Z
-  modified_at: 2026-12-05T23:39:27.878772513Z
+  created_at: 2026-12-05 23:39:27.878772+00:00
+  modified_at: 2026-12-05 23:39:27.878772+00:00
   session_id: 01a2486ce870
 - id: 01a248e0-b411-77a2-8206-b5ef9267bcf0
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 20cd62860add5dd232c62faf73ceafd31ffcca93 and the native worktree diff. The combined merge-base diff is 150 changed lines.
 
+
     AC1: [evidence: behavioral-test] bug_2826_the_title_trailer_wins_over_the_branch_name (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:629) checks that the title spec is accepted, the branch spec is refused, and an unrelated resolved spec is refused. review_record_refuses_an_approval_under_a_foreign_bare_id (:291) checks that the recorder writes no verdict for an uncovered spec.
+
     AC2: [evidence: behavioral-test] The mismatch test checks that both IDs appear in the success note and the refusal. It also checks that reordered IDs and a separate lease scope do not produce a mismatch.
+
 
     Probe findings and fixes: (1) The forge adapters already read the title. The recorder uses the same trailer grammar and store resolution as the gate. I corrected the recorder comment to reflect its separate coverage decision. (2) Absent, plain and Refs-only titles exercise branch fallback (:650). (3) I changed the mismatch comparison to use membership and limited the diagnostic to branch-name claims. (4) The mixed-case branch and comma-separated reverse-order title now exercise normalization. (5) The title changes coverage only for approvals bound to a forge PR. The existing grant, implementer-seat, authorship and current-head checks still gate writes. The foreign-key refusal is covered with and without a completing title.
 
-    Validation: rustfmt and git diff --check passed. The gate dependency ratchet reported zero additions, and make check-ci-fast passed all 48 gates. The first targeted Rust run timed out during compilation after 900 seconds and reported a stale target overlay. Retry j20261206T005302705-3-0 is running. Title precedence assertions exercise the recorder's coverage decision in a store fixture. The live forge path and merge-time acceptance were outside this validation.
-  created_at: 2026-12-06T01:03:35.289357579Z
-  modified_at: 2026-12-06T01:03:35.289357579Z
+
+    Validation: rustfmt and git diff --check passed. The gate dependency ratchet reported zero additions, and make check-ci-fast passed all 48 gates. The first targeted Rust run timed out during compilation after 900 seconds and reported a stale target overlay. Retry j20261206T005302705-3-0 is running. Title precedence assertions exercise the recorder''s coverage decision in a store fixture. The live forge path and merge-time acceptance were outside this validation.
+
+    '
+  created_at: 2026-12-06 01:03:35.289357+00:00
+  modified_at: 2026-12-06 01:03:35.289357+00:00
   session_id: 01a248c41561
   harness_version: codex-cli 0.167.0
 - id: 01a248ec-bfa7-7672-8d6a-cb531a1f390a
   author: dirtlab
-  content: |
-    The corrected module filter, gate::trailer_coverage::tests, executed 20 tests and all 20 passed (job j20261206T011304533-2-0). This includes both BUG-2826 regressions and the recorder fixture that verifies an uncovered spec writes no verdict. The filename filter in the preceding retry matched zero tests.
-  created_at: 2026-12-06T01:16:44.748453975Z
-  modified_at: 2026-12-06T01:16:44.748453975Z
+  content: 'The corrected module filter, gate::trailer_coverage::tests, executed 20 tests and all 20 passed (job j20261206T011304533-2-0). This includes both BUG-2826 regressions and the recorder fixture that verifies an uncovered spec writes no verdict. The filename filter in the preceding retry matched zero tests.
+
+    '
+  created_at: 2026-12-06 01:16:44.748453+00:00
+  modified_at: 2026-12-06 01:16:44.748453+00:00
   session_id: 01a248c41561
   harness_version: codex-cli 0.167.0
 - id: 01a248ed-c629-7bf2-bb6b-e6d6ece3d0ff
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:cedce517
+  content: '## Deferred review finding — finding-hash:cedce517
+
 
     from-review:BUG-2826
+
     Reviewed sha: 1d0151da93259358920052be2f6f618e6830a8ed
 
-    The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in '(Refs B) (B)'. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder's branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.
-  created_at: 2026-12-06T01:17:52.041619817Z
-  modified_at: 2026-12-06T01:17:52.041619817Z
+
+    The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in ''(Refs B) (B)''. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder''s branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.'
+  created_at: 2026-12-06 01:17:52.041619+00:00
+  modified_at: 2026-12-06 01:17:52.041619+00:00
   session_id: 01a248e88f92
 - id: 01a248ee-3494-7d21-b1b7-4696b092ce71
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:3deaeab8
+  content: '## Deferred review finding — finding-hash:3deaeab8
+
 
     from-review:BUG-2826
+
     Reviewed sha: 1d0151da93259358920052be2f6f618e6830a8ed
 
-    The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title '(A)', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.
-  created_at: 2026-12-06T01:18:20.308684676Z
-  modified_at: 2026-12-06T01:18:20.308684676Z
+
+    The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title ''(A)'', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.'
+  created_at: 2026-12-06 01:18:20.308684+00:00
+  modified_at: 2026-12-06 01:18:20.308684+00:00
   session_id: 01a248e88f92
 - id: 01a248ee-758e-7ae0-84a7-a85875293317
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-06T01:18:36.942429243Z
-  modified_at: 2026-12-06T01:18:36.942429243Z
+  created_at: 2026-12-06 01:18:36.942429+00:00
+  modified_at: 2026-12-06 01:18:36.942429+00:00
   session_id: 01a248e88f92
 - id: 01a248f4-752c-7fa0-8415-4b9898140b53
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `a459f765ec9d6e54a394847937b52082dfaf9832`.'
-  created_at: 2026-12-06T01:25:10.060952990Z
-  modified_at: 2026-12-06T01:25:10.060952990Z
+  created_at: 2026-12-06 01:25:10.060952+00:00
+  modified_at: 2026-12-06 01:25:10.060952+00:00
   session_id: 01a248c41561
 - id: 01a248f7-05b9-78b0-a1aa-eeb80ef23bde
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `unavailable`.'
-  created_at: 2026-12-06T01:27:58.137459140Z
-  modified_at: 2026-12-06T01:27:58.137459140Z
+  created_at: 2026-12-06 01:27:58.137459+00:00
+  modified_at: 2026-12-06 01:27:58.137459+00:00
   session_id: 01a248c41561
 - id: 01a2496b-bbcc-76b2-8d3a-a63408150d31
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2826):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 1d0151da9325
+
     Recorded: 2026-12-06T01:17:17.723553229+00:00
+
     Findings:
-    1. Required CI fails at gate/trailer_coverage.rs:304. The new parse::title_completion_ids call is outside the frozen orchestrator inventory. GitHub Actions run 47582634943, job 145870480540, fails gate_orchestrators_reach_outside_only_through_their_frozen_inventory with 'gate/trailer_coverage.rs: new crate::trailer_coverage::title_completion_ids'. Job 145874426563 fails because its COMPILE lane failed. The pinned main has neither this call nor an inventory entry for it, and the same inventory is present in the landed tree. Keep title parsing outside the gate and pass the parsed data in, or obtain the required operator approval for an inventory change. Verify with cargo test --profile dev -p aida-cli-lib --lib gate_orchestrators_reach_outside_only_through_their_frozen_inventory.
-    2. The title override at gate/trailer_coverage.rs:304–310 reopens the BUG-2365 foreign bare-ID recording path. In the existing PR-3159 fixture, branch TASK-<node>-138 with title '(TASK-139)' resolves the bare ID to unrelated Draft TASK-1-114. Pinned main refuses the approval under that foreign ID before any write. The landed tree treats the resolution as a new claim and admits it, so an otherwise independent reviewer can record an exact-head approval with ledger credit under the wrong spec. Ship's separate branch completion filter does not prevent that recorder write. Preserve the foreign-ID refusal while supporting an explicitly identified legitimate slice, and extend the recorder fixture to actually supply the incident title.
-    3. BUG-2826 AC1 says 'review record --spec B is accepted and review record --spec A is refused (the trailer wins).' At gate/trailer_coverage.rs:309 the title claim is expanded through TrailerCoverage::for_pr. For a branch naming A, title '(B)', and a queued review story for this PR that still has an implements link to A, lines 90–105 reinsert A into the title coverage. record_refusal at line 323 then accepts A and prints the mismatch note. A direct supersede relationship between A and B can produce the same outcome through lines 72–89. Main accepted A via the branch, which AC1 expressly requires this change to reverse under a title override. Make precedence clear for the displaced branch spec and add a regression with an overlapping coverage source.
-    4. ADR-76: the changed approval path from forge title through review_commands.rs:3239–3259 into the gate has no recorder regression. Both new tests call review_record_check directly at gate/tests/trailer_coverage_tests.rs:631 and :651. The existing recorder fixture injects a subject whose title is forced to None at review_commands.rs:4019–4021. Dropping pr_title at the production gate call would therefore leave those tests green while the recorder retained main's behavior. Add a recorder-level case with title B and branch A that verifies the accepted B verdict is written with the expected credit and refusal of A writes nothing.
-    5. The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in '(Refs B) (B)'. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder's branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.
-    6. The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title '(A)', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-06T03:35:26.924981128Z
-  modified_at: 2026-12-06T03:35:26.924981128Z
+
+    1. Required CI fails at gate/trailer_coverage.rs:304. The new parse::title_completion_ids call is outside the frozen orchestrator inventory. GitHub Actions run 47582634943, job 145870480540, fails gate_orchestrators_reach_outside_only_through_their_frozen_inventory with ''gate/trailer_coverage.rs: new crate::trailer_coverage::title_completion_ids''. Job 145874426563 fails because its COMPILE lane failed. The pinned main has neither this call nor an inventory entry for it, and the same inventory is present in the landed tree. Keep title parsing outside the gate and pass the parsed data in, or obtain the required operator approval for an inventory change. Verify with cargo test --profile dev -p aida-cli-lib --lib gate_orchestrators_reach_outside_only_through_their_frozen_inventory.
+
+    2. The title override at gate/trailer_coverage.rs:304–310 reopens the BUG-2365 foreign bare-ID recording path. In the existing PR-3159 fixture, branch TASK-<node>-138 with title ''(TASK-139)'' resolves the bare ID to unrelated Draft TASK-1-114. Pinned main refuses the approval under that foreign ID before any write. The landed tree treats the resolution as a new claim and admits it, so an otherwise independent reviewer can record an exact-head approval with ledger credit under the wrong spec. Ship''s separate branch completion filter does not prevent that recorder write. Preserve the foreign-ID refusal while supporting an explicitly identified legitimate slice, and extend the recorder fixture to actually supply the incident title.
+
+    3. BUG-2826 AC1 says ''review record --spec B is accepted and review record --spec A is refused (the trailer wins).'' At gate/trailer_coverage.rs:309 the title claim is expanded through TrailerCoverage::for_pr. For a branch naming A, title ''(B)'', and a queued review story for this PR that still has an implements link to A, lines 90–105 reinsert A into the title coverage. record_refusal at line 323 then accepts A and prints the mismatch note. A direct supersede relationship between A and B can produce the same outcome through lines 72–89. Main accepted A via the branch, which AC1 expressly requires this change to reverse under a title override. Make precedence clear for the displaced branch spec and add a regression with an overlapping coverage source.
+
+    4. ADR-76: the changed approval path from forge title through review_commands.rs:3239–3259 into the gate has no recorder regression. Both new tests call review_record_check directly at gate/tests/trailer_coverage_tests.rs:631 and :651. The existing recorder fixture injects a subject whose title is forced to None at review_commands.rs:4019–4021. Dropping pr_title at the production gate call would therefore leave those tests green while the recorder retained main''s behavior. Add a recorder-level case with title B and branch A that verifies the accepted B verdict is written with the expected credit and refusal of A writes nothing.
+
+    5. The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in ''(Refs B) (B)''. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder''s branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.
+
+    6. The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title ''(A)'', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-06 03:35:26.924981+00:00
+  modified_at: 2026-12-06 03:35:26.924981+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2496f-df47-72f1-abed-53e89c38d187
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 5f7d25dacf5497f0357f4c99af4b3265c9605527. Reviewed the merge-base diff, the native working-tree edits, and the untracked file list. The combined diff is 150 changed lines.
 
+
     - AC1: [evidence: behavioral-test] PASS. `bug_2826_the_title_trailer_wins_over_the_branch_name` (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:629) accepts the title spec and refuses the branch spec and an unrelated resolved spec. `review_record_refuses_an_approval_under_a_foreign_bare_id` (same file:291) confirms the recorder writes no verdict on refusal.
+
     - AC2: [evidence: behavioral-test] PASS. The precedence test checks both IDs in the success note and refusal. Its reordered title list and separate lease scope also verify that a matching branch claim emits no diagnostic.
+
 
     Probe findings and fixes:
 
+
     1. The GitHub and GitLab adapters read the title from change metadata. The recorder takes the title and branch from that read. The title helper reuses the squash trailer parser, including its case and Refs handling.
+
     2. The fallback test at aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:652 covers absent, plain, Refs-only, and repeated Refs/completing titles. A repeated mixed-case Refs ID no longer overrides the branch.
+
     3. The comparison uses resolved branch-name and title memberships. Lease scopes still participate in fallback coverage.
+
     4. The regressions exercise mixed case, comma-separated IDs, reordered claims and a legacy bare foreign ID.
+
     5. The recording check runs on the PR-bound approval path after grant and seat checks. Authorship and current-head checks still gate persistence. Both foreign-spec refusal tests passed.
+
 
     Validation: the lane runner executed 20 targeted tests and all passed (j20261206T032341496-2-0). Rustfmt and git diff --check passed. The tests cover the recording decision and existing refusal through the recorder. Live forge execution and exact-head hosted CI remain unverified for the native edits.
 
+
     The fast gate passed all 48 checks, including the gate downward-dependency ratchet (j20261206T032359910-2-0).
-  created_at: 2026-12-06T03:39:56.758427495Z
-  modified_at: 2026-12-06T03:39:56.758427495Z
+
+    '
+  created_at: 2026-12-06 03:39:56.758427+00:00
+  modified_at: 2026-12-06 03:39:56.758427+00:00
   session_id: 01a2495efa53
   harness_version: codex-cli 0.167.0
 - id: 01a24979-04b1-71f0-b635-49debe799435
   author: aida-publication-done
   content: Implementer push 9d0b52c1b75e declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-06T03:49:57.553093470Z
-  modified_at: 2026-12-06T03:49:57.553093470Z
+  created_at: 2026-12-06 03:49:57.553093+00:00
+  modified_at: 2026-12-06 03:49:57.553093+00:00
   session_id: 01a2495efa53
 - id: 01a2497a-284f-7653-8250-007c239453c0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `9d0b52c1b75ebc49568a8932786302026b21135d`.'
-  created_at: 2026-12-06T03:51:12.207632939Z
-  modified_at: 2026-12-06T03:51:12.207632939Z
+  created_at: 2026-12-06 03:51:12.207632+00:00
+  modified_at: 2026-12-06 03:51:12.207632+00:00
   session_id: 01a2495efa53
 - id: 01a2499e-b2fc-75c0-90ef-31e1da79331d
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-06T04:31:07.004646626Z
-  modified_at: 2026-12-06T04:31:07.004646626Z
+  created_at: 2026-12-06 04:31:07.004646+00:00
+  modified_at: 2026-12-06 04:31:07.004646+00:00
   session_id: 01a2499ad6cc
 - id: 01a249b2-ca1f-7022-af3a-b6a5dee57ccc
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
 
-    Reviewed HEAD: 9d0b52c1b75ebc49568a8932786302026b21135d. Reviewed the origin/main merge-base diff, this native worktree's 132 changed lines for round 2, and the untracked file list.
+
+    Reviewed HEAD: 9d0b52c1b75ebc49568a8932786302026b21135d. Reviewed the origin/main merge-base diff, this native worktree''s 132 changed lines for round 2, and the untracked file list.
+
 
     - AC1: [evidence: behavioral-test] `bug_2826_the_title_trailer_wins_over_the_branch_name` (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:631) injects forge title and branch metadata at the recorder boundary. It verifies exact-head approval credit for the title spec and absence of any verdict when the displaced branch spec is requested, even with a supersede link.
+
     - AC2: [evidence: behavioral-test] The same case asserts that the refusal names both specs and checks the success note. The reversed claim order and lease-only scope cases emit no mismatch. The PR-3159 incident case at line 296 injects the original title and verifies the bare ID refusal with no verdict.
+
 
     Probe findings and fixes:
 
+
     1. The recorder uses the shared squash title parser, including the case, padding, and Refs rules. Parsing occurs before the gate call and the frozen inventory guard passed.
+
     2. The fallback regression at line 672 covers missing or plain titles, Refs-only titles, and a mixed-case repeated ID marked Refs.
+
     3. The gate compares resolved UUID sets from the title and branch name. Lease scopes contribute fallback coverage. Explicit multi-ID titles retain all eligible direct claims.
+
     4. A bare title ID can confirm existing coverage. A new title claim outside existing coverage requires a qualified ID that resolves unambiguously. Relationship expansion cannot add new credit outside the prior coverage or restore an explicitly displaced branch claim.
+
     5. The PR-bound approval path still requires reviewer authority, independent authorship and an exact head. The new checks run before the verdict write. The incident and displaced-claim recorder regressions both check the refusal path.
 
+
     Validation: frozen orchestrator inventory test passed (j20261206T043631960-2-0), all 20 trailer coverage tests passed (j20261206T043640137-3-0), and make check-ci-fast passed (j20261206T043719093-3-0). The native lane ran the Rust tests with the agent profile. Rustfmt and git diff --check passed. The recorder regressions use injected forge metadata. Live forge and hosted CI validation remain pending host publication.
-  created_at: 2026-12-06T04:53:03.571978915Z
-  modified_at: 2026-12-06T04:53:03.571978915Z
+
+    '
+  created_at: 2026-12-06 04:53:03.571978+00:00
+  modified_at: 2026-12-06 04:53:03.571978+00:00
   session_id: 01a249a14e56
   harness_version: codex-cli 0.167.0
 - id: 01a249ba-3d1e-7d02-8910-e3b2fd67d78a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `843a4cc88cafa05487fa993c6f87f08b404268cc`.'
-  created_at: 2026-12-06T05:01:11.838174359Z
-  modified_at: 2026-12-06T05:01:11.838174359Z
+  created_at: 2026-12-06 05:01:11.838174+00:00
+  modified_at: 2026-12-06 05:01:11.838174+00:00
   session_id: 01a249a14e56
 - id: 01a24a10-ff0b-7502-82be-28150a249774
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:07208898
+  content: '## Deferred review finding — finding-hash:07208898
+
 
     from-review:BUG-2826
+
     Reviewed sha: 843a4cc88cafa05487fa993c6f87f08b404268cc
 
-    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.
-  created_at: 2026-12-06T06:35:57.579304307Z
-  modified_at: 2026-12-06T06:35:57.579304307Z
+
+    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.'
+  created_at: 2026-12-06 06:35:57.579304+00:00
+  modified_at: 2026-12-06 06:35:57.579304+00:00
   session_id: 01a24a099458
 - id: 01a24ca4-7cb3-7952-8e84-db6a734ffe20
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5209 from head 843a4cc88ca. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Test only: kill the recorded mutation. FINAL round: if another blocking finding appears, the spec goes to a split or redesign ruling, not another round. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
-  created_at: 2026-12-06T18:36:17.971711097Z
-  modified_at: 2026-12-06T18:36:17.971711097Z
+  created_at: 2026-12-06 18:36:17.971711+00:00
+  modified_at: 2026-12-06 18:36:17.971711+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24ca5-9952-7362-87e9-0b6472dd689a
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 acceptance walk. AC1 PARTIAL: source and the recorder fixture show that the title spec gets exact-head approval and the displaced branch spec is refused even with a supersede link. The recorder fixture does not exercise the new qualified title outside branch coverage or refusal of a third spec related only to the title. That evidence gap is blocking under ADR-76. AC2 PASS: the recorder refusal asserts both IDs. Fallback PASS for absent, plain, Refs-only, and repeated same-ID titles; mixed agreed/stored ID spelling is a deferred follow-up. Round 3 comparison: the recorder-level evidence gap already existed at 9d0b52c1b75ebc49568a8932786302026b21135d. That head tested outside-coverage B only through the helper and would also admit C through the unbounded title relationship expansion. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refused out-of-coverage B and C. Reviewed landed tree b87fdfcc6b347d685b7e12ef0eb4a1da10a7a888. The head is two commits behind; neither finding depends on code changed by those base commits. Exact-head GitHub FAST compile and gates passed in run 47610875894. The merge-hold check awaits clearance. No local builds or tests were run.. No triage reason was given.'
-  created_at: 2026-12-06T18:37:30.834194730Z
-  modified_at: 2026-12-06T18:37:30.834194730Z
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 acceptance walk. AC1 PARTIAL: source and the recorder fixture show that the title spec gets exact-head approval and the displaced branch spec is refused even with a supersede link. The recorder fixture does not exercise the new qualified title outside branch coverage or refusal of a third spec related only to the title. That evidence gap is blocking under ADR-76. AC2 PASS: the recorder refusal asserts both IDs. Fallback PASS for absent, plain, Refs-only, and repeated same-ID titles; mixed agreed/stored ID spelling is a deferred follow-up. Round 3 comparison: the recorder-level evidence gap already existed at 9d0b52c1b75ebc49568a8932786302026b21135d. That head tested outside-coverage B only through the helper and would also admit C through the unbounded title relationship expansion. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refused out-of-coverage
+    B and C. Reviewed landed tree b87fdfcc6b347d685b7e12ef0eb4a1da10a7a888. The head is two commits behind; neither finding depends on code changed by those base commits. Exact-head GitHub FAST compile and gates passed in run 47610875894. The merge-hold check awaits clearance. No local builds or tests were run.. No triage reason was given.'
+  created_at: 2026-12-06 18:37:30.834194+00:00
+  modified_at: 2026-12-06 18:37:30.834194+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24ca6-4c40-7221-8360-3c0d0d4629c3
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2826):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 843a4cc88caf
+
     Recorded: 2026-12-06T06:33:57.632625754+00:00
+
     Findings:
-    1. ADR-76 mutation-kill gap in aida-cli-lib/src/gate/trailer_coverage.rs:310–335. The recorder test at aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:631 first makes title spec B supersede branch spec A. Fallback coverage already includes B in that fixture, so the test would still pass if the new exception for an explicit qualified title outside branch coverage were removed. It would also pass if the retain guard were removed: the only related ID is A, which the separate displacement check removes. Add a recorder regression with branch A, an independently qualified title B outside A's coverage, and C related only to B. Verify exact-head credit for B and refusal without verdict credit for C. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refuses both B and C; the merge-base diff adds the path that admits B and must continue refusing C. Previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d: yes, the recorder-level evidence was missing there too. Its helper test exercised B outside branch coverage, but it did not exercise the recorder, and its title expansion would admit C because it had no retain guard.
-    2. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-06T18:38:16.640195752Z
-  modified_at: 2026-12-06T18:38:16.640195752Z
+
+    1. ADR-76 mutation-kill gap in aida-cli-lib/src/gate/trailer_coverage.rs:310–335. The recorder test at aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:631 first makes title spec B supersede branch spec A. Fallback coverage already includes B in that fixture, so the test would still pass if the new exception for an explicit qualified title outside branch coverage were removed. It would also pass if the retain guard were removed: the only related ID is A, which the separate displacement check removes. Add a recorder regression with branch A, an independently qualified title B outside A''s coverage, and C related only to B. Verify exact-head credit for B and refusal without verdict credit for C. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refuses both B and C; the merge-base diff adds the path that admits B and must continue refusing C. Previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d: yes, the recorder-level evidence was missing there too. Its helper test
+    exercised B outside branch coverage, but it did not exercise the recorder, and its title expansion would admit C because it had no retain guard.
+
+    2. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-06 18:38:16.640195+00:00
+  modified_at: 2026-12-06 18:38:16.640195+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24cf0-bd9a-7af2-b2b5-8afa46464d1b
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: af5102b91f54b6c23306e215becf95581ee372f7. Read the `origin/main...HEAD` merge-base diff and the native worktree diff. The round adds a single 30-line recorder regression in `aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs`.
 
-    - AC1: [evidence: behavioral-test] `bug_2826_the_title_trailer_wins_over_the_branch_name` (line 631) verifies that the title claim gets exact-head approval and the displaced branch claim gets no verdict. `bug_2826_qualified_title_adds_only_its_own_outside_credit` (line 672) verifies that neither B nor C belongs to branch A's fallback coverage, B gets the exact-head approval, and C is refused with no spec-keyed or PR-keyed verdict.
+
+    - AC1: [evidence: behavioral-test] `bug_2826_the_title_trailer_wins_over_the_branch_name` (line 631) verifies that the title claim gets exact-head approval and the displaced branch claim gets no verdict. `bug_2826_qualified_title_adds_only_its_own_outside_credit` (line 672) verifies that neither B nor C belongs to branch A''s fallback coverage, B gets the exact-head approval, and C is refused with no spec-keyed or PR-keyed verdict.
+
     - AC2: [evidence: behavioral-test] The existing recorder regression at line 631 checks that the refusal names both the branch and title claims. The branch fallback regression at line 702 checks absent, plain, and Refs titles.
+
 
     Probe findings. (1) Both forge adapters supply the title through the same recorder path. The recorder uses the shared completion parser and the gate compares resolved claims. (2) The existing fallback cases cover absent, plain, Refs-only, and repeated same-ID title groups. Mixed agreed and stored IDs in Refs remain the deferred follow-up. (3) Reordered title claims compare by resolved membership, and lease scopes contribute to fallback coverage. (4) The new fixture exercises a qualified title outside fallback coverage and a separate spec linked only to that title. (5) This path runs for PR-bound approvals after seat and grant checks. Author independence and exact-head checks still govern persisted credit. The new refusal assertion and the existing foreign and displaced claim regressions exercise the write boundary. No existing tests were weakened.
 
+
     Mutation evidence. Removing the qualified-title exception refused B and failed at line 694 (job j20261206T194312709-5-0, rc=101). Removing the retain guard recorded an approval for C and failed at line 688 (job j20261206T194732396-5-0, rc=101). Restored the production source byte-for-byte after both checks.
+
 
     Residual risk. The fixture injects forge metadata and a current SHA. Hosted CI and independent review follow host publication.
 
+
     Validation of the unmutated source. The trailer coverage, gate-path, and command-registry suites passed 96 tests (j20261206T191959637-2-0, rc=0). CI guards passed 53 tests (j20261206T192030217-2-0, rc=0). `make check-ci-fast` passed all 48 gates (j20261206T192040568-3-0, rc=0). `cargo fmt --all -- --check` and `git diff --check` passed. The targeted suite was also resubmitted after restoring the production source (j20261206T195315975-13-0).
-  created_at: 2026-12-06T19:59:35.239786413Z
-  modified_at: 2026-12-06T19:59:35.239786413Z
+
+    '
+  created_at: 2026-12-06 19:59:35.239786+00:00
+  modified_at: 2026-12-06 19:59:35.239786+00:00
   session_id: 01a24ccb1943
   harness_version: codex-cli 0.167.0
 - id: 01a24cf8-8656-79a1-825a-54fba9d0e34b
   author: aida-publication-done
   content: Implementer push eafda9e99a54 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-06T20:08:05.462460937Z
-  modified_at: 2026-12-06T20:08:05.462460937Z
+  created_at: 2026-12-06 20:08:05.462460+00:00
+  modified_at: 2026-12-06 20:08:05.462460+00:00
   session_id: 01a24ccb1943
 - id: 01a24cfa-135c-7610-ad81-d809c448ef7d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-583` at head `eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0`.'
-  created_at: 2026-12-06T20:09:47.100750005Z
-  modified_at: 2026-12-06T20:09:47.100750005Z
+  created_at: 2026-12-06 20:09:47.100750+00:00
+  modified_at: 2026-12-06 20:09:47.100750+00:00
   session_id: 01a24ccb1943
 - id: 01a24d46-b32e-7ac2-b73f-653b0667257b
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:0a9a90c4
+  content: '## Deferred review finding — finding-hash:0a9a90c4
+
 
     from-review:BUG-2826
+
     Reviewed sha: eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0
 
-    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
-  created_at: 2026-12-06T21:33:28.750405661Z
-  modified_at: 2026-12-06T21:33:28.750405661Z
+
+    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.'
+  created_at: 2026-12-06 21:33:28.750405+00:00
+  modified_at: 2026-12-06 21:33:28.750405+00:00
   session_id: 01a24d40b412
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d47-2a75-73c0-83b7-f463992fe75f
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:285268cd
+  content: '## Deferred review finding — finding-hash:285268cd
+
 
     from-review:BUG-2826
+
     Reviewed sha: eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0
 
-    Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
-  created_at: 2026-12-06T21:33:59.285527493Z
-  modified_at: 2026-12-06T21:33:59.285527493Z
+
+    Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title ''(A)'', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.'
+  created_at: 2026-12-06 21:33:59.285527+00:00
+  modified_at: 2026-12-06 21:33:59.285527+00:00
   session_id: 01a24d40b412
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d47-913f-74c0-9486-706b433ac97c
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-06T21:34:25.599724421Z
-  modified_at: 2026-12-06T21:34:25.599724421Z
+  created_at: 2026-12-06 21:34:25.599724+00:00
+  modified_at: 2026-12-06 21:34:25.599724+00:00
   session_id: 01a24d40b412
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d56-c505-7231-9cac-83bf55a6ad38
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5209 from head eafda9e99a5. Fix the three blocking findings, nothing else. (1) The author check covers the same RESOLVED spec identity that title coverage admits: compare every known ID of that spec (native, agreed, short), so an author can''t approve their own spec under another spelling. (2) The refusal names both specs by native ID, with the friendly ID beside it, so two specs that share a display ID stay distinguishable. (3) One test drives the production title transport (pr_service through review_commands) without the injected tuple, and fails if the transport returns None. If the title can''t be read, the gate refuses or keeps main''s behaviour; it never silently gives credit to a different spec. Both deferred findings stay deferred. Cap 130 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
-  created_at: 2026-12-06T21:51:01.893263210Z
-  modified_at: 2026-12-06T21:51:01.893263210Z
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5209 from head eafda9e99a5. Fix the three blocking findings, nothing else. (1) The author check covers the same RESOLVED spec identity that title coverage admits: compare every known ID of that spec (native, agreed, short), so an author can''t approve their own spec under another spelling. (2) The refusal names both specs by native ID, with the friendly ID beside it, so two specs that share a display ID stay distinguishable. (3) One test drives the production title transport (pr_service through review_commands) without the injected tuple, and fails if the transport returns None. If the title can''t be read, the gate refuses or keeps main''s behaviour; it never silently gives credit to a different spec. Both deferred findings stay deferred. Cap 130 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails
+    on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06 21:51:01.893263+00:00
+  modified_at: 2026-12-06 21:51:01.893263+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d57-be3c-7a90-8afd-ece28b4fc1ae
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 completing-spec review of eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19; landed tree fd7d595822f0fd7926458e3cbf13e98097e0aa85. The original head is two commits behind main. None of the findings depends on the intervening base changes.. No triage reason was given.'
-  created_at: 2026-12-06T21:52:05.692578252Z
-  modified_at: 2026-12-06T21:52:05.692578252Z
+  created_at: 2026-12-06 21:52:05.692578+00:00
+  modified_at: 2026-12-06 21:52:05.692578+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24d58-3d68-7962-8c26-8f7036b34758
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2826):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: eafda9e99a54
+
     Recorded: 2026-12-06T21:32:44.031057986+00:00
+
     Findings:
-    1. aida-cli-lib/src/review_commands.rs:3240–3265 and :3939–3946 admit title coverage by resolved spec identity, then check authorship using the raw verdict key, branch and commit trailers. aida-cli-lib/src/gate/review_authority.rs:1248 compares scope strings. For branch A, a qualified title B outside A's coverage, and a previously recorded author of B whose scope uses B's native ID on a different branch, an approval targeting B's unambiguous agreed short ID omits the native ID from the author check when the commit subjects supply neither spelling. The approval can receive exact-head credit for B even though the recorder matches B's author. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 refuses the same request because B is outside branch coverage. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, the same UUID coverage and raw author-scope comparison are present. Compare author scopes by resolved identity for newly eligible title claims and assert that this case refuses before granting verdict credit.
-    2. BUG-2826 AC2 says 'the refusal message names both the branch-derived and the trailer-derived spec.' In a supported legacy display-ID collision, use branch TASK-<node>-138 and title '(TASK-<node>-140)' with both distinct specs carrying agreed ID TASK-500. The two qualified IDs resolve independently, and recording under TASK-<node>-138 is correctly refused. The new message at aida-cli-lib/src/gate/trailer_coverage.rs:336–339 says the title names TASK-500 and the branch names TASK-500 because :67 collects friendly IDs. The refusal includes the requested native ID A but never identifies native ID B. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retained its branch claim and had no title-mismatch message. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it uses the same friendly-ID projection and format. Use unambiguous handles in the mismatch diagnostic and test the legacy collision.
-    3. ADR-76 coverage gap in the approval gate's production title transport at aida-cli-lib/src/review_commands.rs:4020–4063 and aida-cli-lib/src/pr_service.rs:82–121. Every new title-sensitive recorder assertion injects a (subject, title) tuple at the early return at :4026. Returning None at :4063 would leave those tests unchanged while the production approval gate silently reverted to the branch claim and wrote credit for displaced A. Existing transport fixtures do not assert title precedence at the recorder boundary. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 had no title transport on this decision path. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it used the same early fixture return with the same untested transport handoff. Add a recorder regression using the existing PATH-isolated forge fixture seam with differing branch and title metadata. Assert that B gets credit and A is refused before a verdict write.
-    4. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
-    5. Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-06T21:52:38.248239457Z
-  modified_at: 2026-12-06T21:52:38.248239457Z
+
+    1. aida-cli-lib/src/review_commands.rs:3240–3265 and :3939–3946 admit title coverage by resolved spec identity, then check authorship using the raw verdict key, branch and commit trailers. aida-cli-lib/src/gate/review_authority.rs:1248 compares scope strings. For branch A, a qualified title B outside A''s coverage, and a previously recorded author of B whose scope uses B''s native ID on a different branch, an approval targeting B''s unambiguous agreed short ID omits the native ID from the author check when the commit subjects supply neither spelling. The approval can receive exact-head credit for B even though the recorder matches B''s author. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 refuses the same request because B is outside branch coverage. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, the same UUID coverage and raw author-scope comparison are present. Compare author scopes by resolved identity for newly eligible title claims and assert that this case refuses
+    before granting verdict credit.
+
+    2. BUG-2826 AC2 says ''the refusal message names both the branch-derived and the trailer-derived spec.'' In a supported legacy display-ID collision, use branch TASK-<node>-138 and title ''(TASK-<node>-140)'' with both distinct specs carrying agreed ID TASK-500. The two qualified IDs resolve independently, and recording under TASK-<node>-138 is correctly refused. The new message at aida-cli-lib/src/gate/trailer_coverage.rs:336–339 says the title names TASK-500 and the branch names TASK-500 because :67 collects friendly IDs. The refusal includes the requested native ID A but never identifies native ID B. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retained its branch claim and had no title-mismatch message. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it uses the same friendly-ID projection and format. Use unambiguous handles in the mismatch diagnostic and test the legacy collision.
+
+    3. ADR-76 coverage gap in the approval gate''s production title transport at aida-cli-lib/src/review_commands.rs:4020–4063 and aida-cli-lib/src/pr_service.rs:82–121. Every new title-sensitive recorder assertion injects a (subject, title) tuple at the early return at :4026. Returning None at :4063 would leave those tests unchanged while the production approval gate silently reverted to the branch claim and wrote credit for displaced A. Existing transport fixtures do not assert title precedence at the recorder boundary. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 had no title transport on this decision path. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it used the same early fixture return with the same untested transport handoff. Add a recorder regression using the existing PATH-isolated forge fixture seam with differing branch and title metadata. Assert that B gets credit and A is refused before a verdict write.
+
+    4. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
+
+    5. Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title ''(A)'', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-06 21:52:38.248239+00:00
+  modified_at: 2026-12-06 21:52:38.248239+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24de4-56f9-7463-9ac6-417994fded24
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 667c8e7dc7 plus the pending native-seat patch for PR #5209 (previous published head eafda9e99a54).
+
 
     AC1: [evidence: behavioral-test] bug_2826_the_title_trailer_wins_over_the_branch_name drives the recorder through pinned PR metadata and pr_service title transport. It checks exact-head credit for the title spec, refusal for the displaced branch spec, and no branch verdict write. bug_2826_qualified_title_adds_only_its_own_outside_credit checks that a prior author on a different branch cannot use the agreed short ID to approve their own title-claimed spec. bug_2826_the_branch_decides_without_a_title_trailer covers fallback.
 
+
     AC2: [evidence: behavioral-test] The transport fixture gives both specs the agreed ID TASK-500 and checks that the refusal names each native ID beside TASK-500.
+
 
     Probes: Checked UUID comparison across requested and title IDs, case-insensitive native/agreed authorship scope matching, IDs and diagnostic formatting, empty and multiple title claims, and the refusal path before verdict and handshake writes. The existing implementer-seat stop, identity anchor, and head revalidation still apply. Both deferred findings remain open (mixed-spelling Refs exclusion and lease-only coverage on confirming titles).
 
+
     Fixed the gate inventory failure by reusing the existing requirement ID accessor. The corrected lane run executed 98 focused tests, including the mandate-path and command-registry guards, with rc=0. The aida-ci-guards library run executed 55 tests with rc=0. Mutation job j20261207T000539031-2-0 replaced the production title return with None: rc=101, one test failed at the displaced-spec refusal with "called `Result::unwrap_err()` on an `Ok` value: ()". The restored transport passed in job j20261207T001303381-2-0.
-  created_at: 2026-12-07T00:25:39.371360524Z
-  modified_at: 2026-12-07T00:25:39.371360524Z
+
+    '
+  created_at: 2026-12-07 00:25:39.371360+00:00
+  modified_at: 2026-12-07 00:25:39.371360+00:00
   session_id: 01a24dc346b7
   harness_version: codex-cli 0.167.0
 - id: 01a24df8-a37f-7b81-afdc-80679d1baec0
   author: aida-publication-done
   content: Implementer push d1840ff982e1 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-07T00:47:50.143642027Z
-  modified_at: 2026-12-07T00:47:50.143642027Z
+  created_at: 2026-12-07 00:47:50.143642+00:00
+  modified_at: 2026-12-07 00:47:50.143642+00:00
   session_id: 01a24dc346b7
 - id: 01a24e0a-ec02-70d1-9c82-1412da8793cc
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-07T01:07:48.354736740Z
-  modified_at: 2026-12-07T01:07:48.354736740Z
+  created_at: 2026-12-07 01:07:48.354736+00:00
+  modified_at: 2026-12-07 01:07:48.354736+00:00
   session_id: 01a24e066fe5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24e0e-5303-72a1-976b-cc71533f20a2
   author: joe
-  content: |-
-    PR #5209: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at d1840ff982e and BUG-2826 stays open.
+  content: 'PR #5209: Advisor: closed under the operator''s decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at d1840ff982e and BUG-2826 stays open.
 
-    This is the fifth reviewed version, and it decides which spec an approval counts for, so it would need a clean review. Three cases still let an approval through that main refuses: the title can come from another repository than the reviewed commit, only the requested spec's author is checked when the title names several, and an author's older scope can be missed when its ID is written with extra zeros.
 
-    BUG-2826 goes back to draft. It needs a short design first: which evidence, read once from origin at the reviewed commit, decides the claimed spec. No lane before that is signed off. Until then main's rule stays: the branch name decides.
-  created_at: 2026-12-07T01:11:02.242691703Z
-  modified_at: 2026-12-07T01:11:02.242691703Z
+    This is the fifth reviewed version, and it decides which spec an approval counts for, so it would need a clean review. Three cases still let an approval through that main refuses: the title can come from another repository than the reviewed commit, only the requested spec''s author is checked when the title names several, and an author''s older scope can be missed when its ID is written with extra zeros.
+
+
+    BUG-2826 goes back to draft. It needs a short design first: which evidence, read once from origin at the reviewed commit, decides the claimed spec. No lane before that is signed off. Until then main''s rule stays: the branch name decides.'
+  created_at: 2026-12-07 01:11:02.242691+00:00
+  modified_at: 2026-12-07 01:11:02.242691+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2617d-3bae-7f01-9565-ddf61bca2d7d
   author: joe
   content: 'TRIAGE 2026-12-10 (product, Joe 12:41 ''real issues get fixed''): still present on main. BLOCKER: signed sketch naming the evidence, read once from origin at the reviewed commit, that decides the claimed spec (trailer_coverage.rs:56 still uses the branch name); must answer the 3 open findings from #5209 r5. Unblocks: sketch + advisor signoff.'
-  created_at: 2026-12-10T19:45:26.747938012Z
-  modified_at: 2026-12-10T19:45:26.747938012Z
+  created_at: 2026-12-10 19:45:26.747938+00:00
+  modified_at: 2026-12-10 19:45:26.747938+00:00
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
 - id: 01a26182-1e2e-7891-b0b0-9382c8fffb62
   author: joe
   content: 'ADVISOR RULING 2026-12-10 12:55 MST (claude-advisor-125, triage batch 1): Sketch first (no implementation lane until I sign it). Sketch order: BUG-2828, BUG-2849, BUG-2724, BUG-2541, BUG-2826, BUG-2803, BUG-2840 (after BUG-2861 lands), then BUG-2892/BUG-2896 (gate/, Joe merges). Sketch lanes are Claude-only until 12-15; <=300 changed lines per slice.'
-  created_at: 2026-12-10T19:50:46.870698553Z
-  modified_at: 2026-12-10T19:50:46.870698553Z
+  created_at: 2026-12-10 19:50:46.870698+00:00
+  modified_at: 2026-12-10 19:50:46.870698+00:00
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
 - id: 01a261e8-5192-7082-82e8-56e3c3dc45e4
   author: joe
-  content: |-
-    SKETCH BUG-2826 (product, 2026-12-10 14:45 MST; awaits advisor signoff, not a lane instruction). Checked on main cb3da0fa79e by reading code.
+  content: 'SKETCH BUG-2826 (product, 2026-12-10 14:45 MST; awaits advisor signoff, not a lane instruction). Checked on main cb3da0fa79e by reading code.
+
 
     WHY A NEW DIRECTION: #5209 made the PR title decide which spec an approval counts for. Five reviewed versions each still accepted an approval that main refuses (title from another repository, several specs in a title, author scopes under another spelling). The title is text anyone who opens the PR writes, so every such rule needs a full identity and author check. The harm behind this bug is smaller: an approval could not be recorded, and it was found only after the review was done.
 
-    PROPOSAL: the branch name, its lease, recorded supersedes and the review story's Covers list keep deciding, exactly as on main. The mismatch is found when the PR is opened, when it is cheap to put right.
-    1. Before a PR is opened (pr_cmd/shipping.rs, ship_from_seat.rs; pr_service.rs:776 if it is a separate path), take the spec IDs of the title trailer, completing or Refs. If `pr_trailer_coverage` is known and `uncovered` returns a spec for one of them, print one warning that names the title's spec, the spec the branch claims, and the way out: publish the same commit on a branch whose name contains the title's spec ID. It warns and never blocks, so no lane is stranded. Unknown coverage or an unreadable store: no warning, as today.
+
+    PROPOSAL: the branch name, its lease, recorded supersedes and the review story''s Covers list keep deciding, exactly as on main. The mismatch is found when the PR is opened, when it is cheap to put right.
+
+    1. Before a PR is opened (pr_cmd/shipping.rs, ship_from_seat.rs; pr_service.rs:776 if it is a separate path), take the spec IDs of the title trailer, completing or Refs. If `pr_trailer_coverage` is known and `uncovered` returns a spec for one of them, print one warning that names the title''s spec, the spec the branch claims, and the way out: publish the same commit on a branch whose name contains the title''s spec ID. It warns and never blocks, so no lane is stranded. Unknown coverage or an unreadable store: no warning, as today.
+
     2. `record_refusal` gets the same way out as its last sentence. This is text only; who is refused does not change.
 
+
     ACCEPTANCE CHANGE: AC1 (the trailer wins) is dropped. New AC1: opening a PR whose title names a spec its branch does not cover prints the warning before the PR exists. AC2 becomes: the refusal names the requested spec, the claimed spec and the way out.
+
     TESTS: mismatch warns; match, hand-named branch and superseded spec stay silent; Refs and completing trailers alike; the PR still opens; `review record` refuses and accepts exactly as before.
+
     SIZE: at most 100 lines. Point 2 touches gate/trailer_coverage.rs (message only).
-    QUESTION FOR THE ADVISOR: agree to drop AC1? If not, the spec stays parked, because I see no small safe form of it.
-  created_at: 2026-12-10T21:42:24.708600718Z
-  modified_at: 2026-12-10T21:42:24.708600718Z
+
+    QUESTION FOR THE ADVISOR: agree to drop AC1? If not, the spec stays parked, because I see no small safe form of it.'
+  created_at: 2026-12-10 21:42:24.708600+00:00
+  modified_at: 2026-12-10 21:42:24.708600+00:00
   session_id: 01a261e4-25e8-7730-bf9e-8d7f10102a7c
   harness_version: 2.1.341 (Claude Code)
 - id: 01a261ee-f8b2-7fc3-9a16-34d46b3b27ed
   author: joe
   content: 'ADVISOR RULING (advisor-125, 2026-12-10 14:49 MST): AGREED. AC1 (the title decides) is dropped; the title is text that the PR author writes, so it must not decide what an approval covers. New AC1: opening a PR whose title names a spec that its branch does not cover prints the warning before the PR exists. New AC2: the refusal names the requested spec, the claimed spec and the way out. Sketch signed, at most 100 lines, two PRs: (a) the warning, no gate/ code; (b) the message in gate/trailer_coverage.rs, text only, which Joe merges. (a) does not wait for (b).'
-  created_at: 2026-12-10T21:49:40.720438481Z
-  modified_at: 2026-12-10T21:49:40.720438481Z
+  created_at: 2026-12-10 21:49:40.720438+00:00
+  modified_at: 2026-12-10 21:49:40.720438+00:00
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 - id: 01a261f5-98b0-7f90-ad08-74c177ce90db
   author: joe
   content: 'ADVISOR SIGNED (advisor-125, 2026-12-10 14:56 MST): brief-BUG-2826-a.md sha256 629ca8deb781, part (a) only. No gate/ change. Part (b), the message in gate/trailer_coverage.rs, stays a separate PR that Joe merges.'
-  created_at: 2026-12-10T21:56:54.867249725Z
-  modified_at: 2026-12-10T21:56:54.867249725Z
+  created_at: 2026-12-10 21:56:54.867249+00:00
+  modified_at: 2026-12-10 21:56:54.867249+00:00
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 - id: 01a261f5-a56f-7c21-8ae6-4127708b49e3
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 completing-spec review of d1840ff982e1aa6a438fd6d8e9fab7fd869ae86d. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850, merge base 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree 50427cc30b518d6d731440eed056f93fc485d991. The original head is four commits behind. The generated worksheet had no formal Acceptance section. Both inline criteria from the full spec follow.. No triage reason was given.'
-  created_at: 2026-12-10T21:56:58.351367131Z
-  modified_at: 2026-12-10T21:56:58.351367131Z
+  created_at: 2026-12-10 21:56:58.351367+00:00
+  modified_at: 2026-12-10 21:56:58.351367+00:00
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
 - id: 01a262c1-d85c-79d2-a51b-d95e1ff9292f
   author: joe
   content: 'BRIEF NOTE (product, 2026-12-10): with the advisor''s leave of 18:34 MST the paragraph TEMP FILES (work in your own mktemp -d folder, see BUG-2932) was appended to the signed brief brief-BUG-2826-a.md. Nothing else changed. Signed sha256 629ca8deb781, now 61472656d46f.'
-  created_at: 2026-12-11T01:40:00.281887486Z
-  modified_at: 2026-12-11T01:40:00.281887486Z
+  created_at: 2026-12-11 01:40:00.281887+00:00
+  modified_at: 2026-12-11 01:40:00.281887+00:00
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
 - id: 01a2669d-8910-7b12-b636-9bbbc0af07ef
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2826):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: d1840ff982e1
+
     Recorded: 2026-12-07T01:07:30.056443783+00:00
+
     Findings:
-    1. Approval coverage reads the title from a different trust boundary than the reviewed head. aida-cli-lib/src/pr_service.rs:82–121 uses the generic forge, and aida-cli-lib/src/review_commands.rs:4037–4064 forwards its title without checking the repo or comparing its head to the reviewed SHA. The two head reads at review_commands.rs:3165–3168 and :3288–3293 use the origin-pinned fetch at :2849–2866. With same-number changes on two repositories and branch A on both, a title that names qualified B only on the other repository can grant B credit against the origin change. The generic GitHub reader can use ambient GH_REPO. The generic GitLab reader uses projects/:id instead of the encoded origin. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 also reads the subject through the generic forge, but ignores the other title and refuses out-of-coverage B in the same-branch comparison. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, its pr_service and review_commands already used that split. The intervening base added GitLabForge::for_review, which this path bypasses. Bind title, branch, and commit evidence to the origin-pinned change and reviewed SHA. Add a recorder regression whose pinned and unpinned fixtures return different titles.
-    2. The recorder checks authorship for only the requested title spec. aida-cli-lib/src/gate/trailer_coverage.rs:299–317 adds the one resolved object that matches the verdict argument, while review_commands.rs:3917–3952 gets everything else from the branch and locally available commit trailers. For a title claiming two independently qualified specs outside branch fallback, the author attached to the first title spec on another branch is absent from the independence check when the second is the requested key and the commit subjects supply neither title ID. The handler can then write an approval for the shared PR record. The independence check should cover all eligible title claims that the PR approval is about. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 refuses the requested second spec on coverage. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it used the same multi-title admission and added no title-derived author subjects. Add a recorder regression showing refusal and no approval record when a recorder authored another eligible title claim.
-    3. The target-only authorship fix still compares a finite list of strings to persisted scope strings. aida-cli-lib/src/gate/trailer_coverage.rs:299–317 adds native, agreed, friendly, title and UUID spellings, but aida-cli-lib/src/gate/review_authority.rs:1248–1253 compares scopes only by case. A prior author lease for B on another branch can retain a zero-padded spelling of B's agreed TASK-500 scope. Session start stores the supplied scope at session_start.rs:3638, while the requirement resolver accepts equivalent sequence padding. For an otherwise eligible qualified B outside branch coverage with no commit trailer for that scope, the same resolved author is missed before the approval write. The current fixture exercises native versus agreed IDs but no equivalent normalization of the persisted scope. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 refuses B on coverage. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it uses raw scope matching and no title-derived expansion. Resolve persisted scope identity when comparing against eligible title objects and test a supported alternate spelling.
-    4. AC1 says ‘review record --spec B is accepted and review record --spec A is refused (the trailer wins)’ and AC2 requires the refusal to name both derived specs. For a hand-published branch claiming A and a title claiming a legitimate slice B by its unique agreed short ID, with no review-story or lease coverage for B, aida-cli-lib/src/gate/trailer_coverage.rs:331–347 drops the resolved title ID because it has two segments. The recorder still accepts A and refuses B with only A listed as the claimed spec. The incident regression for an unrelated bare ID should stay protected, but the canonical spec states no qualification precondition for the legitimate slice. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 also chooses A, which is the behavior AC1 asks this change to reverse. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it has the same filter and fallback. Establish what trusted evidence distinguishes this legitimate short-ID case or get an explicit acceptance-scope decision, then add coverage for that decision.
-    5. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
-    6. Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+
+    1. Approval coverage reads the title from a different trust boundary than the reviewed head. aida-cli-lib/src/pr_service.rs:82–121 uses the generic forge, and aida-cli-lib/src/review_commands.rs:4037–4064 forwards its title without checking the repo or comparing its head to the reviewed SHA. The two head reads at review_commands.rs:3165–3168 and :3288–3293 use the origin-pinned fetch at :2849–2866. With same-number changes on two repositories and branch A on both, a title that names qualified B only on the other repository can grant B credit against the origin change. The generic GitHub reader can use ambient GH_REPO. The generic GitLab reader uses projects/:id instead of the encoded origin. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 also reads the subject through the generic forge, but ignores the other title and refuses out-of-coverage B in the same-branch comparison. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, its pr_service and review_commands
+    already used that split. The intervening base added GitLabForge::for_review, which this path bypasses. Bind title, branch, and commit evidence to the origin-pinned change and reviewed SHA. Add a recorder regression whose pinned and unpinned fixtures return different titles.
+
+    2. The recorder checks authorship for only the requested title spec. aida-cli-lib/src/gate/trailer_coverage.rs:299–317 adds the one resolved object that matches the verdict argument, while review_commands.rs:3917–3952 gets everything else from the branch and locally available commit trailers. For a title claiming two independently qualified specs outside branch fallback, the author attached to the first title spec on another branch is absent from the independence check when the second is the requested key and the commit subjects supply neither title ID. The handler can then write an approval for the shared PR record. The independence check should cover all eligible title claims that the PR approval is about. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 refuses the requested second spec on coverage. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it used the same multi-title admission and added no title-derived author subjects. Add a recorder regression showing
+    refusal and no approval record when a recorder authored another eligible title claim.
+
+    3. The target-only authorship fix still compares a finite list of strings to persisted scope strings. aida-cli-lib/src/gate/trailer_coverage.rs:299–317 adds native, agreed, friendly, title and UUID spellings, but aida-cli-lib/src/gate/review_authority.rs:1248–1253 compares scopes only by case. A prior author lease for B on another branch can retain a zero-padded spelling of B''s agreed TASK-500 scope. Session start stores the supplied scope at session_start.rs:3638, while the requirement resolver accepts equivalent sequence padding. For an otherwise eligible qualified B outside branch coverage with no commit trailer for that scope, the same resolved author is missed before the approval write. The current fixture exercises native versus agreed IDs but no equivalent normalization of the persisted scope. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 refuses B on coverage. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it uses raw scope matching and no title-derived
+    expansion. Resolve persisted scope identity when comparing against eligible title objects and test a supported alternate spelling.
+
+    4. AC1 says ‘review record --spec B is accepted and review record --spec A is refused (the trailer wins)’ and AC2 requires the refusal to name both derived specs. For a hand-published branch claiming A and a title claiming a legitimate slice B by its unique agreed short ID, with no review-story or lease coverage for B, aida-cli-lib/src/gate/trailer_coverage.rs:331–347 drops the resolved title ID because it has two segments. The recorder still accepts A and refuses B with only A listed as the claimed spec. The incident regression for an unrelated bare ID should stay protected, but the canonical spec states no qualification precondition for the legitimate slice. Pinned main ae2b31117d90c6a8c8dd055603d0dca5f8dae850 also chooses A, which is the behavior AC1 asks this change to reverse. Previous reviewed head eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0: yes, it has the same filter and fallback. Establish what trusted evidence distinguishes this legitimate short-ID case or get an explicit acceptance-scope
+    decision, then add coverage for that decision.
+
+    5. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
+
+    6. Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title ''(A)'', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+
     Survived the previous round:
-    - Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
-    - Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+
+    - Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, ''(Refs TASK-139) (TASK-1-114)'' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
+
+    - Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title ''(A)'', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+
     These were raised before and are unchanged. Restating them more firmly will not help: establish whether each can be done AS WRITTEN. Supply the missing mechanism (a constant, a helper, a terminating definition), split the finding into parts that can be done, or say explicitly that it is blocked and why.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-11T19:38:50.000204764Z
-  modified_at: 2026-12-11T19:38:50.000204764Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-11 19:38:50.000204+00:00
+  modified_at: 2026-12-11 19:38:50.000204+00:00
   session_id: 01a2661e-1fe2-7630-9990-2d125ad258c1
   harness_version: 2.1.345 (Claude Code)
 - id: 01a266d8-cf47-7773-be00-c9f399158174
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: c8eb8e17f3b (PR 5806, part (a) only; spec stays open for part (b)).
+
     Acceptance evidence: [evidence: behavioral-test] a/b/c/d helper tests in aida-cli-lib/src/tests/bug_2826_title_warning_tests.rs; e through ship_from_seat::run_from -> open_seat_pr with RecordingForge, order proven by a cfg(test) thread-local hook (trailer_coverage::WARNED) that records forge.opened.len() == 0 at warning time. MUST-FAIL both shown red and restored exactly.
+
     Probe findings: (1) Option::map used only for its side effect in the test hook would trip clippy option_map_unit_fn; replaced with iter_mut().for_each before publishing. (2) Dedupe by friendly_id so mixed-case/duplicate title IDs give one name. (3) Multiplicity: several uncovered IDs give one warning; the hint lists all of them in one branch-name suggestion (accurate but long).
+
     No gate/ or authority code touched; the warning never blocks, errors or changes the request.
-    Residual risks: clippy runs first in CI (not in check-ci-fast); multi-ID hint wording.
-  created_at: 2026-12-11T20:43:34.599579420Z
-  modified_at: 2026-12-11T20:43:34.599579420Z
+
+    Residual risks: clippy runs first in CI (not in check-ci-fast); multi-ID hint wording.'
+  created_at: 2026-12-11 20:43:34.599579+00:00
+  modified_at: 2026-12-11 20:43:34.599579+00:00
   session_id: 01a266a96886
   harness_version: 2.1.337 (Claude Code)
 - id: 01a266e0-a11c-7be0-9ae3-8dc58af4bdc3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2826-title-warning` at head `c8eb8e17f3b3fd794f6351731cc78f635bdf6d03`.'
-  created_at: 2026-12-11T20:52:07.068449680Z
-  modified_at: 2026-12-11T20:52:07.068449680Z
+  created_at: 2026-12-11 20:52:07.068449+00:00
+  modified_at: 2026-12-11 20:52:07.068449+00:00
   session_id: 01a266a96886
 - id: 01a266e1-54bf-7350-8495-fe718a0a8c8e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2826-title-warning` at head `unavailable`.'
-  created_at: 2026-12-11T20:52:53.055014002Z
-  modified_at: 2026-12-11T20:52:53.055014002Z
+  created_at: 2026-12-11 20:52:53.055014+00:00
+  modified_at: 2026-12-11 20:52:53.055014+00:00
   session_id: 01a266a96886
 - id: 01a2672c-f8bd-71e3-bc7e-501aa24c6e62
   author: lane-recovery
   content: Reference merge `c3947e353c7ffcb40bb4fdcb973c78d8608aea53` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-11T22:15:30.237453931Z
-  modified_at: 2026-12-11T22:15:30.237453931Z
+  created_at: 2026-12-11 22:15:30.237453+00:00
+  modified_at: 2026-12-11 22:15:30.237453+00:00
 - id: 01a2672d-05f4-7e63-952d-9daca90f1d7b
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] c3947e353c7f
-    A reference merge (commit c3947e353c7f, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-11T22:15:33.620057210Z
-  modified_at: 2026-12-11T22:15:33.620057210Z
+  content: '[aida:refs-landing] c3947e353c7f
+
+    A reference merge (commit c3947e353c7f, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-11 22:15:33.620057+00:00
+  modified_at: 2026-12-11 22:15:33.620057+00:00
 - id: 01a26755-89fd-7f01-ad32-abc7efa55bac
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 34ec9bcb9d77
-    A reference merge (commit 34ec9bcb9d77, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-11T22:59:48.861029501Z
-  modified_at: 2026-12-11T22:59:48.861029501Z
+  content: '[aida:refs-landing] 34ec9bcb9d77
+
+    A reference merge (commit 34ec9bcb9d77, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-11 22:59:48.861029+00:00
+  modified_at: 2026-12-11 22:59:48.861029+00:00
 - id: 01a26756-4002-7990-887f-83fb79c53edd
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 34ec9bcb9d77
-    A reference merge (commit 34ec9bcb9d77, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-11T23:00:35.458714840Z
-  modified_at: 2026-12-11T23:00:35.458714840Z
+  content: '[aida:refs-landing] 34ec9bcb9d77
+
+    A reference merge (commit 34ec9bcb9d77, `(Refs BUG-2826)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-11 23:00:35.458714+00:00
+  modified_at: 2026-12-11 23:00:35.458714+00:00
 - id: 01a2697d-6745-79e0-9912-2380dd1c42c8
   author: joe
   content: 'ADVISOR RULING 2026-12-12 02:08 MST: s2 GO (main, drain, completing). The record takes the spec from the PR title trailer first and the branch name only as a fallback. STEP 1 binding: first write the test (branch names spec A, title trailer names spec B, and record must claim B) and run it on main. If it already passes (because #5806 or #5833/BUG-2888 covered it), do not change code: publish the test alone as completing with that evidence. Cap 60 code lines.'
-  created_at: 2026-12-12T09:02:35.646285396Z
-  modified_at: 2026-12-12T09:02:35.646285396Z
+  created_at: 2026-12-12 09:02:35.646285+00:00
+  modified_at: 2026-12-12 09:02:35.646285+00:00
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26981-a3bc-7b12-bb24-e042732506ac
   author: joe
   content: 'Advisor signed s2 brief a858440c7bd2 (2026-12-12 02:12 MST): test first on main; publish the test alone if it passes; gate/ is a punt.'
-  created_at: 2026-12-12T09:07:13.254637865Z
-  modified_at: 2026-12-12T09:07:13.254637865Z
+  created_at: 2026-12-12 09:07:13.254637+00:00
+  modified_at: 2026-12-12 09:07:13.254637+00:00
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
-  timestamp: 2026-12-05T21:44:55.935735509Z
+  timestamp: 2026-12-05 21:44:55.935735+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -575,20 +693,20 @@ history:
     new_value: Approved
 - id: 01a2482f-7484-7c80-be82-5e334ee08f80
   author: aida-session-start
-  timestamp: 2026-12-05T21:49:59.300686138Z
+  timestamp: 2026-12-05 21:49:59.300686+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2482f-f333-7663-af3a-6a7ba9b3e327
   author: dirtlab
-  timestamp: 2026-12-05T21:50:31.731529501Z
+  timestamp: 2026-12-05 21:50:31.731529+00:00
   session_id: 01a2482f2712
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a24830-67be-7dd1-9d22-1a64477ac9d6
   author: dirtlab
-  timestamp: 2026-12-05T21:51:01.566970098Z
+  timestamp: 2026-12-05 21:51:01.566970+00:00
   session_id: 01a2482f2712
   harness_version: codex-cli 0.167.0
   changes:
@@ -597,13 +715,13 @@ history:
     new_value: NeedsAttention
 - id: 01a24836-f28a-7811-b5b2-de88154e1a48
   author: joe
-  timestamp: 2026-12-05T21:58:10.314049245Z
+  timestamp: 2026-12-05 21:58:10.314049+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a24840-35e7-73e3-89aa-b481996431e3
   author: joe
-  timestamp: 2026-12-05T22:08:17.383263289Z
+  timestamp: 2026-12-05 22:08:17.383263+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -612,20 +730,20 @@ history:
     new_value: Approved
 - id: 01a2486d-2a0b-7761-8cd0-eb29e8a8768e
   author: aida-session-start
-  timestamp: 2026-12-05T22:57:23.467104268Z
+  timestamp: 2026-12-05 22:57:23.467104+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2488a-3a77-7f00-8510-56c097e6a022
   author: dirtlab
-  timestamp: 2026-12-05T23:29:08.215623178Z
+  timestamp: 2026-12-05 23:29:08.215623+00:00
   session_id: 01a2486ce870
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a24892-70f2-79f2-af9e-a2368c6716cf
   author: aida-publication-done
-  timestamp: 2026-12-05T23:38:06.450021159Z
+  timestamp: 2026-12-05 23:38:06.450021+00:00
   session_id: 01a2486ce870
   changes:
   - field_name: status
@@ -633,7 +751,7 @@ history:
     new_value: Done
 - id: 01a248ee-758e-7ae0-84a7-a847a90aa7a6
   author: aida-orchestrator
-  timestamp: 2026-12-06T01:18:36.942422822Z
+  timestamp: 2026-12-06 01:18:36.942422+00:00
   session_id: 01a248e88f92
   changes:
   - field_name: status
@@ -641,7 +759,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2496a-5fdf-7a02-abcd-461a25684399
   author: joe
-  timestamp: 2026-12-06T03:33:57.855266774Z
+  timestamp: 2026-12-06 03:33:57.855266+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -650,7 +768,7 @@ history:
     new_value: Approved
 - id: 01a24979-04b1-71f0-b635-49ce88584d32
   author: aida-publication-done
-  timestamp: 2026-12-06T03:49:57.553091489Z
+  timestamp: 2026-12-06 03:49:57.553091+00:00
   session_id: 01a2495efa53
   changes:
   - field_name: status
@@ -658,7 +776,7 @@ history:
     new_value: Done
 - id: 01a2499e-b2fc-75c0-90ef-31d83c7e91be
   author: aida-orchestrator
-  timestamp: 2026-12-06T04:31:07.004644920Z
+  timestamp: 2026-12-06 04:31:07.004644+00:00
   session_id: 01a2499ad6cc
   changes:
   - field_name: status
@@ -666,12 +784,12 @@ history:
     new_value: NeedsAttention
 - id: 01a24a13-9d62-7f50-9e1c-41ed14c44a5c
   author: joe
-  timestamp: 2026-12-06T06:38:49.186639729Z
+  timestamp: 2026-12-06 06:38:49.186639+00:00
   session_id: 01a24a099458
   changes: []
 - id: 01a24ca5-9952-7362-87e9-0b5dcf5806ff
   author: joe
-  timestamp: 2026-12-06T18:37:30.834179117Z
+  timestamp: 2026-12-06 18:37:30.834179+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -680,14 +798,14 @@ history:
     new_value: Approved
 - id: 01a24ccb-7e0f-7f31-b89a-f991c01f934a
   author: aida-session-start
-  timestamp: 2026-12-06T19:18:54.223995641Z
+  timestamp: 2026-12-06 19:18:54.223995+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24cf8-8656-79a1-825a-54ed3166afbb
   author: aida-publication-done
-  timestamp: 2026-12-06T20:08:05.462451167Z
+  timestamp: 2026-12-06 20:08:05.462451+00:00
   session_id: 01a24ccb1943
   changes:
   - field_name: status
@@ -695,7 +813,7 @@ history:
     new_value: Done
 - id: 01a24d47-913f-74c0-9486-705fffb6e983
   author: aida-orchestrator
-  timestamp: 2026-12-06T21:34:25.599717831Z
+  timestamp: 2026-12-06 21:34:25.599717+00:00
   session_id: 01a24d40b412
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -704,7 +822,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24d57-be3c-7a90-8afd-ecd3adecac0d
   author: joe
-  timestamp: 2026-12-06T21:52:05.692561284Z
+  timestamp: 2026-12-06 21:52:05.692561+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -713,14 +831,14 @@ history:
     new_value: Approved
 - id: 01a24dc3-82a4-7213-8125-49fe8330815e
   author: aida-session-start
-  timestamp: 2026-12-06T23:49:48.324922522Z
+  timestamp: 2026-12-06 23:49:48.324922+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24df8-a37f-7b81-afdc-805a4c9366b3
   author: aida-publication-done
-  timestamp: 2026-12-07T00:47:50.143638757Z
+  timestamp: 2026-12-07 00:47:50.143638+00:00
   session_id: 01a24dc346b7
   changes:
   - field_name: status
@@ -728,7 +846,7 @@ history:
     new_value: Done
 - id: 01a24e0a-ec02-70d1-9c82-140395f22a89
   author: aida-orchestrator
-  timestamp: 2026-12-07T01:07:48.354732202Z
+  timestamp: 2026-12-07 01:07:48.354732+00:00
   session_id: 01a24e066fe5
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -737,7 +855,7 @@ history:
     new_value: NeedsAttention
 - id: 01a261f5-a56f-7c21-8ae6-411671fe513c
   author: joe
-  timestamp: 2026-12-10T21:56:58.351339911Z
+  timestamp: 2026-12-10 21:56:58.351339+00:00
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
   changes:
@@ -746,18 +864,25 @@ history:
     new_value: Approved
 - id: 01a266a9-dcdf-72f2-bb25-feb8c7cc5295
   author: aida-session-start
-  timestamp: 2026-12-11T19:52:17.887526257Z
+  timestamp: 2026-12-11 19:52:17.887526+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2672c-f8bd-71e3-bc7e-502a72a6b297
   author: lane-recovery
-  timestamp: 2026-12-11T22:15:30.237467305Z
+  timestamp: 2026-12-11 22:15:30.237467+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26984-d562-71d0-93d9-7c99e2ca1edc
+  author: aida-session-start
+  timestamp: 2026-12-12 09:10:42.786639+00:00
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
