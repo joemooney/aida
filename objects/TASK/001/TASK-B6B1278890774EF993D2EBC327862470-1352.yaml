@@ -9,12 +9,12 @@ description: |
   - AC1: The launcher / lane ship declaration accepts a multi-ID completing trailer `(ID-A ID-B ...)` when every listed spec is approved and assigned to that lane's PR, and refuses unknown or unassigned IDs with a clear message.
   - AC2: Test: a folded lane publishes a PR whose title carries all listed IDs, and landing completes all of them.
   Until this lands: ONE spec per lane (related specs as Refs only).
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-12T07:20:32.138227908Z
+modified_at: 2026-12-12T11:51:59.958499914Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1217,6 +1217,11 @@ comments:
   modified_at: 2026-12-12T07:20:32.138227908Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a18-7ed6-7fd3-82f3-d9d084ee6b9b
+  author: lane-recovery
+  content: Reference merge `f806dc7033c94554832f4a87a0edc32cb9f39e02` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T11:51:59.958485433Z
+  modified_at: 2026-12-12T11:51:59.958485433Z
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
@@ -1394,6 +1399,13 @@ history:
   session_id: 01a267838b4e
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26a18-7ed6-7fd3-82f3-d9eec0b97460
+  author: lane-recovery
+  timestamp: 2026-12-12T11:51:59.958499842Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
