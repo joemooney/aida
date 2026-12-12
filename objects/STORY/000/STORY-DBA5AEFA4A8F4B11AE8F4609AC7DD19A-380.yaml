@@ -1,0 +1,34 @@
+id: 01a26c9c-1029-75e2-b20d-9dfd57027331
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-380
+title: 'Review PR-5899: [AI:claude] fix(seat): seat cleanup refuses to delete a primary checkout and says why (Refs BUG-2844)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26c78`) for branch `bug-2844-s1-refuse-primary-checkout`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5899>
+  - Branch: `bug-2844-s1-refuse-primary-checkout` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2844
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5899` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T23:34:56.809380170Z
+modified_at: 2026-12-12T23:34:56.809380170Z
+req_type: Story
+filed_at:
+  code_sha: 6e012041561c8397513d7a954a781e296ad6431f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6e012041561
+  session: 01a26c7833e4
