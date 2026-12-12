@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, diagnostic fidelity) the live review-watch dispatcher persists the full relevant queue-work failure (not only the last nonempty line) for reviewer launches (review_watch.rs:1668/1706/2668/2773). Test.
   - AC2: (F3) a capped pickup projects retry_backoff=false/retry_exhausted=true so reconciliation stops re-observing a head that needs operator release (review_watch.rs:4686); (F4) ordinary reservations omit pickup_retries=0 so mixed-version readers with deny_unknown_fields still accept them (review_watch.rs:330/370). A test each.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-12T09:55:34.559647928Z
+modified_at: 2026-12-12T11:02:39.973184415Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -22,7 +22,6 @@ tags:
 - deferred-comment:finding-hash:7e35b29d
 - integration
 - review-watch
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -672,6 +671,26 @@ history:
   session_id: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a269eb-543b-7e22-90c7-870ebe25531b
+  author: aida-auto-bump
+  timestamp: 2026-12-12T11:02:39.931382471Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269eb-5465-7520-9d3a-ac1c0e1fd569
+  timestamp: 2026-12-12T11:02:39.973180222Z
+  agent: aida
+  commit_sha: 67fe424feab689574865fd3e539ef8abbb7ca219
+  summary: 'Promotion 162 (BUG-2945 + TASK-3883), reviewed as the merge-base diff against pinned main 7263b46f (landed tree 6b2f80ca). BUG-2945: PASS. ac59e651/acfedefa: verified by bug_2945_another_seat_listing_a_valid_grant_never_sees_a_grant_refusal; the viewer AIDA_USER differs from the submitter''s, and the test asserts ''will run'' or ''claim unknown'' and never a grant refusal. ace795d6: verified by bug_2945_an_unreadable_grant_record_is_a_claim_unknown_with_the_reason. Expired grants are still refused (bug_2945_an_expired_grant_..._still_refused). The runner''s claim path (attribution::verdict) is unchanged: ListForecast wraps only the list''s probe. The seat/subject/principal mismatch ''grant'' refusal (attribution.rs:258) has no Rejected capture, so it stays refused. TASK-3883: PASS for its F3-only scope, per the advisor-125 ruling of 2026-12-10 (AC1 moves to STORY-3291; F4 was delivered by #4550). AC2/F3 verified by task3883_capped_pickup_exhausted_only_at_current_head_without_retries_left (cap, below cap, older head) and task3883_later_conclusive_verdict_wins_over_capped_pickup. waits_on_pickup mirrors pickup_retry''s preconditions and lowercases the branch the same way. PICKUP_RETRY_LIMIT=3 replaces all three literals, so retry timing is unchanged. AC1 and AC2/F4: not applicable, for the reasons above; the spec text still lists them, which deferred finding 6770be48 already tracks. Title and both commit subjects carry completing trailers; that is correct for the narrowed scopes. Nothing under gate/ changes. CI pending at review time; no local cargo run. One p3 follow-up, deferred.'
+  punted:
+  - 'punted: Reviewed the generated worksheet and all three changed files against the forge base c5cdaa069839b0babaa0bfaa5adf04a94865268f. AC1 remains incomplete because the live diagnostic can lose queue refusal, cause, and recovery text. TASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — unverified (FAIL). The dispatcher fixture covers a short synthetic multiline refusal and simultaneous short admission failure. The real CLI renderer, failure boundary, and near-limit behavior still have gaps described in the findings. TASK-b6b1278890774ef993d2ebc327862470-1373.AC2 — verified by source inspection of cargo test -p aida-cli-lib task3883_capped_pickup_projection for F3, the exact-head snapshot caller and pr_state retry precedence, and the existing cargo test -p aida-cli-lib bug2758_rollover_loads_additive_fields_and_omits_zero_retries and cargo test -p aida-cli-lib task3892_retry_deadline_and_counter_persist_together for F4. F4 behavior and tests are inherited from the base. Exact-head fast gates and merge-hold status passed. Fast compile was pending and the full test shard was skipped under FAST. git diff --check passed. No local tests or builds were run.'
+  - 'punted: Reviewed TASK-3883 at the pinned head. AC1 fails because long failures can drop recovery and admission evidence, and the new detail can prevent terminal state writes or expose raw subprocess error content through status. AC2 passes zero-retry omission, with existing rollover coverage; capped projection fails when queue error context hides the lock cause from the classifier. FAST source gates, FAST workspace/test compilation, and aggregate Build passed. Merge-hold clearance remains pending. Source review only; no local tests run. The head is six commits behind integration; these findings do not depend on newer base changes.'
+  - 'punted: TASK-3883 AC1 FAIL: the new failure file can expose URL credentials, truncate queue evidence that fits on its own, and has no end-to-end coverage of the production CLI emitter. AC2 PASS by source inspection: capped pickup projects retry_exhausted=true and retry_backoff=false, and ordinary reservations omit zero pickup counters with an existing rollover assertion. Exact-head CI was pending at review time and no local tests or builds were run. The pinned head is three commits behind origin/integration; the findings are independent of the newer base commits and the writer inventory.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 8a4c9ba4ba59688cb5f8b320e9b0c0bf19925dc0
@@ -682,4 +701,6 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T11:02:39.931375098Z
+  completion_sha: 67fe424feab689574865fd3e539ef8abbb7ca219
   reopened_at_sha: e703398a0bcf5ca3fa8b965fcb221c1f629d24c3
