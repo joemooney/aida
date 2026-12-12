@@ -249,6 +249,13 @@ comments:
   created_at: 2026-12-12T12:45:53.558771109Z
   modified_at: 2026-12-12T12:45:53.558771109Z
   session_id: 01a26a0507d2
+- id: 01a26a4c-d795-7f93-8784-19920d4f7ac5
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 05:52 MST: s3 (configured vs executed for follow_up and challenger, applied vs requested effort) takes the main slot after BUG-2904 s3b. Drive, Claude lane, review-output accuracy only.'
+  created_at: 2026-12-12T12:49:10.356219630Z
+  modified_at: 2026-12-12T12:49:10.356219630Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a256b5-a7b9-7bc0-bdf0-1d86e911cd6a
   author: joe
