@@ -1,0 +1,25 @@
+id: 01a26985-29cf-79d3-bb1e-cc8ac4d7472a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-675
+agreed_id: BUG-2948
+title: A train dry run (aida pr train N --dry-run) is logged as a ship attempt in the mandate log
+description: |-
+  Observed 2026-12-12: a seat ran `aida pr train <N> --dry-run` for each approved PR as a read-only eligibility check. The mandate log recorded each run as a ship attempt by that seat, so the advisor read it as a second caller competing for train admission and asked the seat to stop. A dry run changes nothing and should not look like a ship.
+
+  AC1: `aida pr train N --dry-run` (and `--check`) records no ship attempt in the mandate log and takes no admission slot; if it logs anything, the entry is marked as a dry run.
+  AC2: a real `aida pr train N` is still logged as a ship attempt, as today (a test covers both cases).
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T09:11:04.399230849Z
+modified_at: 2026-12-12T09:11:04.399230849Z
+req_type: Bug
+filed_at:
+  code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 545f9cbf778
+  vendor: claude
+  session: 01a2695b-1716-7b33-87e3-e6deea15f0f8
+  harness_version: 2.1.346 (Claude Code)
