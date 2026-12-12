@@ -342,6 +342,16 @@ comments:
   created_at: 2026-12-12T11:52:51.689491720Z
   modified_at: 2026-12-12T11:52:51.689491720Z
   session_id: 01a269d1929e
+- id: 01a26a1a-2d0f-7893-89a1-8bab927f6839
+  author: joe
+  content: |-
+    [despite-approval] PR-5865@c2f60c5c7d0342aa9ffe50350efb37267981feb9 advisor 05:12 ruling: --launch-ready bails on the Distributed pre-pass so the flag never works; approval at c2f60c5c7d0 missed it; one fix round
+
+    Rework requested although PR-5865 is approved at its current head (reviewer reviewer:314aa8da-bd61-490c-851b-3feaaeb9b613, recorded 2026-12-12T11:48:11.705820494+00:00).
+  created_at: 2026-12-12T11:53:50.095457496Z
+  modified_at: 2026-12-12T11:53:50.095457496Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
