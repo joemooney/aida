@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-09T12:15:23.987202211Z
+modified_at: 2026-12-12T23:10:21.714689459Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:21f3015d
@@ -1143,6 +1143,13 @@ comments:
   modified_at: 2026-12-09T12:15:23.987202211Z
   session_id: 01a25a43-25f1-7aa3-a57a-f8806bf937a9
   harness_version: 2.1.340 (Claude Code)
+- id: 01a26c85-8ede-7563-8015-dfa07c62c2de
+  author: joe
+  content: 'ADVISOR COMPLETION (advisor-127, 2026-12-12 16:10): delivered on main through Refs PRs; per-AC evidence in the product audit mail 61edde3a (group A). Any caveat noted there stays as a deferred note.'
+  created_at: 2026-12-12T23:10:21.714689459Z
+  modified_at: 2026-12-12T23:10:21.714689459Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
