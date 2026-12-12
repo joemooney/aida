@@ -1,0 +1,32 @@
+id: 01a26c31-406f-7190-837d-463e2c32ba92
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-376
+title: 'Review PR-5893: [AI:claude] feat(cli): aida gc also reports which finished sessions could be reaped and why the others stay, without changing anything (TASK-4324)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26bfa`) for branch `task-4324-b-gc-sessions`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5893>
+  - Branch: `task-4324-b-gc-sessions` → `main`
+
+  ## Covers
+
+  - TASK-4324
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5893` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T21:38:16.815815125Z
+modified_at: 2026-12-12T21:38:16.815815125Z
+req_type: Story
+filed_at:
+  code_sha: 043a841eba538a648c11c246a0d66f5f2dc17f51
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 043a841eba5
+  session: 01a26bfae246
