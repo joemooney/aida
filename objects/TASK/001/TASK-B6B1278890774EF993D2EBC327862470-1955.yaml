@@ -18,6 +18,8 @@ modified_at: 2026-12-12T08:57:14.715443340Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
+- deferred-comment:finding-hash:429959b8
+- deferred-comment:finding-hash:7446da7c
 relationships:
 - rel_type: References
   target_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
@@ -418,6 +420,30 @@ comments:
   modified_at: 2026-12-12T08:46:49.491299203Z
   session_id: 01a2693613f3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26975-f52f-73a1-a524-489d7a38e81a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7446da7c
+
+    from-review:PR-5850
+    Reviewed sha: e6a76c74888af4927f7c94be75db99915a9db91f
+
+    Legacy non-canonical person: envelopes are classified differently from how they are read. mail_key (aida-cli-lib/src/mailbox_root.rs mail_key/known_mail_keys) folds case and padding for stranded and shift checks, but Message::addressed_to (aida-core/src/mailbox.rs:555) still matches direct recipients verbatim. A stored envelope spelled e.g. 'person:Joe' was listed by `mailbox list --stranded` on main 545f9cbf; after this PR it counts as known and gets escalated by shift, but awaiting, whoami and the inbox still don't show it. No sender on main or at this head writes such a spelling today: lane_result already sent the lowercase form, and the resolver stores the catalog spelling. So this is a residual the implementer already flagged, not a reachable regression. Follow-up: make inbox matching use the same mail_key, or keep non-canonical spellings in the stranded list.
+  created_at: 2026-12-12T08:54:27.887366135Z
+  modified_at: 2026-12-12T08:54:27.887366135Z
+  session_id: 01a26973b1e1
+- id: 01a26975-f5b6-72d3-a16d-9ecc6de04d48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:429959b8
+
+    from-review:PR-5850
+    Reviewed sha: e6a76c74888af4927f7c94be75db99915a9db91f
+
+    person_address (aida-core/src/mailbox.rs) now refuses names that recipient_id_rejection refuses: a bare number, a leading '-', an upper-case spec-ID shape, or an L<digits> shape. On main 545f9cbf, an enrolled operator whose user name had one of these shapes still got person:<name> from dispatch_inbox (lane_result.rs) and from the mailbox_logical personal audience. At this head the lane alert and the personal person: inbox are both dropped for that user. Sender and reader drop together, so no mail is stranded. The tightening is the consistency AC1 asks for, and select_operator already treats such names as unusable. A numeric or spec-shaped operator name is not a working configuration elsewhere. Follow-up: refuse these names at enrollment (`aida team add`) so the drop is never silent.
+  created_at: 2026-12-12T08:54:28.022577462Z
+  modified_at: 2026-12-12T08:54:28.022577462Z
+  session_id: 01a26973b1e1
 - id: 01a26977-b42d-72f1-9368-78f879fe41e3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4015-person-normaliser` at head `e6a76c74888af4927f7c94be75db99915a9db91f`.'
