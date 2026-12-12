@@ -1042,6 +1042,9 @@ Options:
           first. Requires the FAQ type: `aida faq topics` (== `aida list --type faq --topics`).
           Browse one topic with `aida faq list --tags <topic>`
 
+      --launch-ready
+          Only approved specs a lane may start: excludes guided, operator and decide
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida show
@@ -34727,6 +34730,11 @@ Working on aida itself
         "name": "json",
         "takes_value": false,
         "help": "Emit `[{spec_id,title,req_type,status,tags}]` as JSON instead of the human table. Internal-use surface for the TUI launcher to populate its Backlog / History panes; the schema may change without notice"
+      },
+      {
+        "name": "launch-ready",
+        "takes_value": false,
+        "help": "Only approved specs a lane may start: excludes guided, operator and decide"
       },
       {
         "name": "limit",

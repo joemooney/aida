@@ -4524,7 +4524,51 @@ pub(crate) struct ListArgs {
     // trace:STORY-1645 | ai:claude — plain `//` keeps the marker out of `--help`.
     #[clap(long)]
     pub topics: bool,
+
+    /// Only approved specs a lane may start: excludes guided, operator and decide.
+    // trace:STORY-2862 | ai:claude — plain `//` keeps the marker out of `--help`.
+    #[clap(long, conflicts_with_all = ["human", "topics"])]
+    pub launch_ready: bool,
 }
+
+/// `--launch-ready` lists approved specs only: no status means approved, and
+/// any other explicit status is refused rather than silently narrowed.
+// trace:STORY-2862 | ai:claude
+pub(crate) fn launch_ready_status(
+    launch_ready: bool,
+    raw_status: Option<String>,
+) -> anyhow::Result<Option<String>> {
+    match raw_status {
+        _ if !launch_ready => Ok(raw_status),
+        Some(s) if !s.trim().eq_ignore_ascii_case("approved") => anyhow::bail!(
+            "`--launch-ready` lists approved specs only: drop `--status {s}` or use \
+             `--status approved`."
+        ),
+        _ => Ok(Some("approved".to_string())),
+    }
+}
+
+/// Keep the approved rows the launch preflight would let a fresh lane start.
+/// Calls the preflight's own `queued_supervised_mode`; an unreadable row is dropped.
+// trace:STORY-2862 | ai:claude
+pub(crate) fn retain_launch_ready(
+    backend: &aida_core::CachedGitBackend,
+    rows: &mut Vec<aida_core::RequirementSummary>,
+) {
+    rows.retain(|row| {
+        aida_core::DatabaseBackend::get_requirement(backend, &row.id)
+            .ok()
+            .flatten()
+            .is_some_and(|req| {
+                req.status == RequirementStatus::Approved
+                    && crate::queue_cmd::queued_supervised_mode(&req).is_none()
+            })
+    });
+}
+
+#[cfg(test)]
+#[path = "tests/story_2862_launch_ready_tests.rs"]
+mod story_2862_launch_ready_tests;
 
 fn run_list(
     matches: &clap::ArgMatches,
@@ -4549,6 +4593,12 @@ fn run_list(
                 }
             }
             Ok(crate::cmdkit::Flow::Continue)
+        }
+        // trace:STORY-2862 | ai:claude — never silently ignore the filter.
+        Some(
+            crate::cmdkit::StoreCtx::Distributed { .. } | crate::cmdkit::StoreCtx::Legacy { .. },
+        ) if args.launch_ready => {
+            anyhow::bail!("`--launch-ready` needs this project's git requirements store.")
         }
         Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
         Some(crate::cmdkit::StoreCtx::Git {
@@ -4598,6 +4648,8 @@ fn run_list(
                     fields,
                     // trace:STORY-1645 | ai:claude
                     topics,
+                    // trace:STORY-2862 | ai:claude
+                    launch_ready,
                     ..
                 } => {
                     // STORY-764: the global `--format json` pin reaches list the same way
@@ -4733,6 +4785,8 @@ fn run_list(
                         (Some(s), None) | (None, Some(s)) => Some(s.to_string()),
                         (None, None) => None,
                     };
+                    // trace:STORY-2862 | ai:claude
+                    let raw_status = launch_ready_status(*launch_ready, raw_status)?;
                     if *machine_drafts
                         && !raw_status
                             .as_deref()
@@ -5030,6 +5084,9 @@ fn run_list(
                         ..Default::default()
                     };
                     let mut reqs = backend.list_summaries(&filter)?;
+                    if *launch_ready {
+                        retain_launch_ready(backend, &mut reqs); // trace:STORY-2862 | ai:claude
+                    }
                     let mut lazy_store = None;
 
                     // BUG-1771: narrow the widened query back down to the requested
