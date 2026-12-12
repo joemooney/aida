@@ -1189,6 +1189,13 @@ comments:
   created_at: 2026-12-12T01:19:29.605742725Z
   modified_at: 2026-12-12T01:19:29.605742725Z
   session_id: 01a267838b4e
+- id: 01a267d6-2740-7483-8d37-f651fe3371a4
+  author: joe
+  content: 'ADVISOR RULING 2026-12-11 18:22 MST (#5829 @5eee5501423, S1b-1e): SIZE ACCEPTED. 333 changed lines vs the 250 cap; 161 are the test file and most of the rest are deletions (lease_retained_before/retained_among removal, worktree-entry list removal). Added logic is ~85 lines, so it stays within the small-PR intent. The lane''s untested=true flag is treated as spurious: the PR body documents a targeted test rc=0 and four must-fail source mutations (a-d), each failing a named test. The reviewer still checks the test at the exact head. Review launched (Claude, integration track).'
+  created_at: 2026-12-12T01:20:17.529055565Z
+  modified_at: 2026-12-12T01:20:17.529055565Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
