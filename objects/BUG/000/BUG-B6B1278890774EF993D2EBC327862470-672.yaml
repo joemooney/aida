@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T08:05:33.862312290Z
+modified_at: 2026-12-12T08:06:23.137654065Z
 req_type: Bug
 tags:
 - track:integration
@@ -50,6 +50,12 @@ comments:
   content: Implementer push 3bedb2099c52 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-12T08:05:33.862311670Z
   modified_at: 2026-12-12T08:05:33.862311670Z
+  session_id: 01a2692076a6
+- id: 01a26949-f0a1-7712-b15d-a31643531c06
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2945-forecast-grant` at head `3bedb2099c52d0b78ea5805ae1b3c3b8e708d7b4`.'
+  created_at: 2026-12-12T08:06:23.137649633Z
+  modified_at: 2026-12-12T08:06:23.137649633Z
   session_id: 01a2692076a6
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
