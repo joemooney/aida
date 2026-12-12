@@ -855,8 +855,10 @@ fn bug_2881_rerun_after_busy_store_replays_the_same_operation_once() {
         .env("AIDA_STORE_LOCK_TIMEOUT_SECS", "1")
         .output()
         .unwrap();
-    bad(&first, "journal retained");
-    bad(&first, "--reconcile");
+    bad(&first, "nothing was written");
+    bad(&first, "again is safe");
+    let text = String::from_utf8_lossy(&first.stderr);
+    assert!(!text.contains("may have written"), "{text}");
     let operation = journal_operation(&f, &checksum);
     // T3: the store cannot be scanned on the re-run: refused, journal kept.
     let refused = f.run(&args);

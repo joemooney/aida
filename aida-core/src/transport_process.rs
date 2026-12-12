@@ -181,23 +181,20 @@ fn bounded_capture(
                 .unwrap_or_default();
             bail!("Transport graph read limit or deadline exceeded: {detail}");
         }
-        if group.exited() {
+        // A leader that exited may leave its output in flight (a slow reader
+        // thread, or a helper still holding the pipe): keep polling until the
+        // readers finish or the deadline above kills the group.
+        // trace:BUG-2881 | ai:claude
+        if output.is_some() && (err_rx.is_none() || errors.is_some()) && group.exited() {
             let bytes = output
-                .or_else(|| rx.recv_timeout(Duration::from_millis(100)).ok())
-                .context("Transport graph output incomplete")?
+                .unwrap()
                 .map_err(|_| anyhow::anyhow!("Transport graph output unreadable"))?;
             group.signal(libc::SIGKILL);
             let status = group.reap()?;
             if bytes.len() > cap {
                 bail!("Transport graph output limit exceeded");
             }
-            let errors = if let Some(rx) = &err_rx {
-                errors
-                    .or_else(|| rx.recv_timeout(Duration::from_millis(100)).ok())
-                    .context("Transport diagnostics incomplete")??
-            } else {
-                Vec::new()
-            };
+            let errors = errors.transpose()?.unwrap_or_default();
             if errors.len() > cap {
                 bail!("Transport diagnostics limit exceeded");
             }
