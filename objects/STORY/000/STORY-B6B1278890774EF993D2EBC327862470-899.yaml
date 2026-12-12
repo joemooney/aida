@@ -11,6 +11,11 @@ created_at: 2026-12-05T18:35:07.148253374Z
 modified_at: 2026-12-12T18:40:32.619256746Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:066a8701
+- deferred-comment:finding-hash:4afe484c
+- deferred-comment:finding-hash:c76f1a1f
+- deferred-comment:finding-hash:c97ae2b2
+- deferred-comment:finding-hash:dff309ef
 - docs:impacted
 - memory-to-substrate
 comments:
@@ -96,6 +101,66 @@ comments:
   modified_at: 2026-12-12T18:32:17.406521530Z
   session_id: 01a26b3168a0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26b8c-b5d0-77c1-b44e-7ae01eef8b32
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dff309ef
+
+    from-review:PR-5881
+    Reviewed sha: 828bb5ca2560409d9eb68dbae60a1422e940a483
+
+    pr_train_request.rs:167 hardcodes the deputy job timeout to 30m (test asserts 1800). The deputy worker kills the job's process group at its timeout (deputy/worker.rs:890 kill_group). `aida pr train N` routinely runs longer: train CI alone took 33 min today (train/3fb5465f CI 17:30-18:03 UTC), plus time waiting for admission. So a train-request job can be killed mid-CI, leaving the train PR orphaned and needing a manual resume. Not a regression, because a hand-run `aida deputy submit -- aida pr train N` uses the same default, but the new verb makes this the normal path. Follow-up: give train-request a timeout that covers admission plus CI (or none), and rely on the train's own bounds.
+  created_at: 2026-12-12T18:38:33.424177186Z
+  modified_at: 2026-12-12T18:38:33.424177186Z
+  session_id: 01a26b8a274c
+- id: 01a26b8c-b658-7eb1-b721-6b3c8601eb32
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c97ae2b2
+
+    from-review:PR-5881
+    Reviewed sha: 828bb5ca2560409d9eb68dbae60a1422e940a483
+
+    The signed sketch's AC1 test list includes 'no deputy -> refusal names the fix' ("no command deputy is running; ask Joe to start `aida deputy`"). request() never checks whether a deputy runner is alive. Without --wait it queues and exits 0, and the job sits in incoming. With --wait it blocks for timeout+600s and then fails. Follow-up: refuse, or at least warn, when no runner for --name is live.
+  created_at: 2026-12-12T18:38:33.560755473Z
+  modified_at: 2026-12-12T18:38:33.560755473Z
+  session_id: 01a26b8a274c
+- id: 01a26b8c-b6e1-7350-b3c0-17cc99098b3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4afe484c
+
+    from-review:PR-5881
+    Reviewed sha: 828bb5ca2560409d9eb68dbae60a1422e940a483
+
+    Advisor binding (C) says the duplicate check reads 'the spool and live train state'. blocking_job() (pr_train_request.rs:118) reads only the deputy spool. A train already running for N that was started another way (autoland timer, auto-train, a hand-run `aida pr train`) is not seen, so a request is queued anyway. Impact is limited because train admission refuses a duplicate member, but the refusal then lands in the deputy spool rather than at the requester. Follow-up: also consult the train status/journal.
+  created_at: 2026-12-12T18:38:33.697093420Z
+  modified_at: 2026-12-12T18:38:33.697093420Z
+  session_id: 01a26b8a274c
+- id: 01a26b8c-b768-79a1-bddf-0039400ffe52
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c76f1a1f
+
+    from-review:PR-5881
+    Reviewed sha: 828bb5ca2560409d9eb68dbae60a1422e940a483
+
+    blocking_job() measures 'dead' from created_at (pr_train_request.rs:132-134), not from when the job was claimed. A request still in incoming because the deputy is stopped or busy is treated as dead after timeout+600s (40 min), so a second request for the same PR queues. When the deputy comes back, both run back to back. Follow-up: apply the dead rule only to running jobs, or measure from the claim time.
+  created_at: 2026-12-12T18:38:33.832703617Z
+  modified_at: 2026-12-12T18:38:33.832703617Z
+  session_id: 01a26b8a274c
+- id: 01a26b8c-b7f0-7122-9153-cb688e9fb2b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:066a8701
+
+    from-review:PR-5881
+    Reviewed sha: 828bb5ca2560409d9eb68dbae60a1422e940a483
+
+    The duplicate check runs before the submit with no lock, so two concurrent train-request calls for the same PR can both pass and queue twice. The implementer noted this, and binding (C) forbids a lock. The second train run is refused by admission. Follow-up only: slice 2's claim-time re-check could also drop a same-argv duplicate.
+  created_at: 2026-12-12T18:38:33.968982852Z
+  modified_at: 2026-12-12T18:38:33.968982852Z
+  session_id: 01a26b8a274c
 - id: 01a26b8e-1397-7ff3-9a78-c958162b7798
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3512-s1-train-request` at head `828bb5ca2560409d9eb68dbae60a1422e940a483`.'
