@@ -15,6 +15,7 @@
 //! trace:FR-1-043 | ai:claude
 
 use crate::process_retry::RetryEtxtbsy;
+use crate::queue_cmd::fold;
 use anyhow::{Context, Result};
 use colored::Colorize;
 use std::path::{Path, PathBuf};

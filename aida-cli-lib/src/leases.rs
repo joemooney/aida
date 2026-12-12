@@ -608,19 +608,23 @@ pub(crate) fn adopt_spec_lease_for_subagent(
     cwd: &std::path::Path,
     harness_pid: Option<u32>,
 ) -> Option<String> {
+    // Only the fold setting is read before the lock. trace:TASK-3870 | ai:claude
+    let may_end = crate::queue_cmd::fold::may_end(project_root);
+    let adopt = || adopt_spec_lease_unlocked(project_root, cwd, harness_pid, may_end);
     // trace:STORY-2537 trace:BUG-2458 | ai:codex
-    crate::session::with_lease_write_lock(project_root, || {
-        Ok(adopt_spec_lease_unlocked(project_root, cwd, harness_pid))
-    })
-    .ok()
-    .flatten()
+    let (id, ended) = crate::session::with_lease_write_lock(project_root, || Ok(adopt()))
+        .ok()
+        .flatten()?;
+    crate::queue_cmd::fold::say_ended(project_root, ended);
+    Some(id)
 }
 
 fn adopt_spec_lease_unlocked(
     project_root: &std::path::Path,
     cwd: &std::path::Path,
     harness_pid: Option<u32>,
-) -> Option<String> {
+    may_end: bool,
+) -> Option<(String, Option<SessionLease>)> {
     let pid = harness_pid?;
     let entries = std::fs::read_dir(leases_dir(project_root)).ok()?;
     for entry in entries.flatten() {
@@ -674,6 +678,12 @@ fn adopt_spec_lease_unlocked(
             .is_some_and(|p| process_probe::process_identity_is_alive(p, recorded_active_start));
         if already_live {
             continue;
+        }
+        // In the same write as the stamp. trace:TASK-3870 | ai:claude
+        let mut doc = body.parse().unwrap_or_default();
+        let ended = crate::queue_cmd::fold::end_if_late(may_end, &mut doc);
+        if ended.is_some() {
+            table.remove("folded");
         }
         // trace:STORY-2537 trace:BUG-2458 | ai:codex
         let holder = aida_core::proc_identity::HolderRecord::capture(pid);
@@ -731,7 +741,7 @@ fn adopt_spec_lease_unlocked(
             if let Ok(lease) = toml::from_str::<SessionLease>(&content) {
                 crate::ownership::dual::lease_written(project_root, &lease);
             }
-            return Some(id);
+            return Some((id, ended));
         }
     }
     None
