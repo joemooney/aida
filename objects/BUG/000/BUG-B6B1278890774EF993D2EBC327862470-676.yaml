@@ -3,16 +3,27 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-676
 agreed_id: BUG-2949
 title: aida review prepare creates an AIDA store in a reviewed checkout that has none
 description: 'When aida review prepare runs in a repository with no AIDA store, and the PR text names spec IDs but --specs was not passed, resolve_linked_specs (aida-cli-lib/src/review_prepare.rs, ~7635) calls storage.load(). That call creates an untracked .aida-store directory and a lock file inside the reviewed checkout, which leaves the tree dirty and can be mistaken for part of the change under review. AC1: with no --specs and no existing store path, review prepare returns an empty linked-spec list and writes nothing into the checkout (test: tempdir repo with no store, PR body naming a spec ID; after prepare, no .aida-store and no lock file exist). AC2: with explicit --specs and no store, it still refuses with the existing ''needs the AIDA store'' error. Size: at most 60 lines. Found by an Antigravity review.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T16:53:11.760950466Z
-modified_at: 2026-12-12T16:53:11.760950466Z
+modified_at: 2026-12-12T16:53:55.416712599Z
 req_type: Bug
 tags:
 - implementer:agy
 - review
+history:
+- id: 01a26b2c-ea58-73b2-8ef0-7c9b65f8607c
+  author: joe
+  timestamp: 2026-12-12T16:53:55.416706684Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 1624426ba4174f6751082e84dada875989b984c7
   branch: main
