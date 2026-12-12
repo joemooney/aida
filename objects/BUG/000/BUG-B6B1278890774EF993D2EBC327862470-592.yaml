@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-12T08:11:39.777651544Z
+modified_at: 2026-12-12T08:11:51.911102507Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:93167205
@@ -188,6 +188,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2835-s2-project-commands` at head `bbfd1589d291d2303d14bbbe7392a691b42c052d`.'
   created_at: 2026-12-12T08:10:57.104445271Z
   modified_at: 2026-12-12T08:10:57.104445271Z
+  session_id: 01a26923d18d
+- id: 01a2694e-f4e7-7e90-8bd0-ab384706e01f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2835-s2-project-commands` at head `unavailable`.'
+  created_at: 2026-12-12T08:11:51.911098785Z
+  modified_at: 2026-12-12T08:11:51.911098785Z
   session_id: 01a26923d18d
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
