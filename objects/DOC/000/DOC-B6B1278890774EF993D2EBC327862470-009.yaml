@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T21:07:59.969495928Z
+modified_at: 2026-12-12T21:19:04.932529357Z
 req_type: Doc
 tags:
 - benchmarks
@@ -595,6 +595,16 @@ comments:
     - **`work3` `#681`:** `bench/diverse-second-lens` Part 2 Case 1 hit `exit 4` (`16` unchallenged after Challenger omitted a verdict — `a2d55dcb293` predated `BUG-2951`). Remaining Part 2 + Part 1 cases continue; `work1` `test25` Thorough (`25/25`) continues sequentially.
   created_at: 2026-12-12T21:07:59.969495928Z
   modified_at: 2026-12-12T21:07:59.969495928Z
+- id: 01a26c1f-ace4-7610-b563-2d3fa617dc31
+  author: joe
+  content: |-
+    ## Update 2026-12-12 14:20 MST — `bench/diverse-second-lens` Cracked 2 Previously All-6-Arm Persistent Misses (`work2` #683)
+
+    - Zero-LLM audit (`work2` `#683`): Of the `+3` candidate-only High golden annotations gained by `bench/diverse-second-lens` over `b4ce` Balanced (`23 -> 26/30`, `86.79% -> 92.86%`), **`1`** came from the previously flaky GPT bucket and **`2`** came from the prior **all-5-GPT-plus-Claude-Fable persistent-miss bucket (`0/6` previously!)**.
+    - `work2` `#684` started the same-binary `AIDA_NO_SECOND_LENS=1` control on binary `5b3ed4a5...` (`a2d55dcb293`) at `14:14 MST`.
+    - Operator authorized a bounded 60–90 min local Claude Fable 5.2 run (`<= 80 min` hard cap, zero local judge calls); building release binary of `bench/diverse-second-lens` (`a2d55dcb293`) to test cross-vendor generality on `showcase21` (`high/high`).
+  created_at: 2026-12-12T21:19:04.932529357Z
+  modified_at: 2026-12-12T21:19:04.932529357Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
