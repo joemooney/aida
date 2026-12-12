@@ -23,12 +23,12 @@ description: |
   - Branch in label form with a title in full form, and the reverse: accepted. Fails on main.
   - An excluded spec named by its label: refused, also if only its history carries the exclusion.
   - Unknown and ambiguous labels: refused, with the ID in the message.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T02:10:50.708743918Z
+modified_at: 2026-12-12T02:11:06.808469026Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -203,6 +203,12 @@ comments:
   created_at: 2026-12-12T02:10:50.708740308Z
   modified_at: 2026-12-12T02:10:50.708740308Z
   session_id: 01a268014e4c
+- id: 01a26804-cbfb-7b63-80be-de0ae6094d93
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-12T02:11:14.555062465Z
+  modified_at: 2026-12-12T02:11:14.555062465Z
+  session_id: 01a268014e4c
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
@@ -280,6 +286,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26804-cbfb-7b63-80be-ddf38c891920
+  author: aida-orchestrator
+  timestamp: 2026-12-12T02:11:14.555055780Z
+  session_id: 01a268014e4c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
@@ -287,3 +301,11 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 29535c0506
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Review of PR 5833 @ edeba5eb3019 (one commit on integration; files: aida-cli-lib/src/pr_service.rs, a new tests/bug_2888_node_label_ids_tests.rs). Completing title (BUG-2888), as the signed brief intends. Protocol checklist: ''the PR touches at least one test file'' = met (bug_2888_node_label_ids_tests.rs). AC walk: AC1 (label treated like full ID: same record/history/exclusions) = verified by a_label_and_its_full_form_are_one_gate_id and a_label_named_spec_reaches_the_exclusion_check_resolved for the current record; history and ledger hold by construction but are untested (deferred test-gap). AC2 (two forms judged once) = verified by a_label_and_its_full_form_are_one_gate_id (label branch + full title, and the reverse, give one ID). AC3 (unknown/ambiguous/no-spec still refuse; exclusion under any form applies) = verified by an_unknown_or_literally_stored_label_stays_as_written for unknown labels and literal-first; an ambiguous label is not-applicable because NodeAliasMap::set refuses binding one label to two nodes (aida-core/src/node_alias.rs:274-283); the no-spec refusal path is unchanged. AC4 (refusal names the ID) = verified by the earlier landed slice 3b38874 (gate/mandate.rs:1615,1998; task_2067 test). Brief AC4 (verdict found under the canonical spec, no cross-spec match) = verified by a_label_finds_its_own_spec_verdict_and_no_other. Adversarial pass, on the consequence the advisor asked a clean reviewer to check: the verdict-lookup change is fail-closed. PR-keyed ledger verdicts are looked up first, and a spec-keyed verdict written under the label would no longer be found, which refuses rather than allows. Coverage filtering keeps the canonical ID. However, the same canonicalization also replaces the AUTHORSHIP subject. An author lease or claim record scoped by the label as typed (session start --owns) is no longer matched when the branch differs. That weakens the author self-approval refusal relative to the parent 71723feaedb (a security-authority-bypass regression; blocking). Fix: keep the raw IDs in the authorship set, and add a test. Two non-blocking follow-ups are recorded: untested label history/ledger exclusion cases, and residual unmapped label paths (ship_gate_known_ids consumers, trace-derived IDs). CI pending at review time (fast compile/gates running). Round 1; previous head unknown.'
+  recovery_hint: address the review findings, move BUG-2888 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-12T02:11:06.808469026Z
