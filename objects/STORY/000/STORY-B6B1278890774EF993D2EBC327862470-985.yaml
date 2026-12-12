@@ -23,12 +23,12 @@ description: |
 
   ## Notes
   The levels per vendor already exist for reviews (`vendors/review_runner.rs`), and STORY-1033 has model and effort settings per seat: use both, add no second list. Suggested slices: (1) `--effort`, (2) the vendor question, (3) the reasoning question and the setting.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-12T08:06:12.477120843Z
+modified_at: 2026-12-12T08:19:19.991187113Z
 req_type: Story
 tags:
 - agent-new
@@ -505,6 +505,12 @@ comments:
   modified_at: 2026-12-12T08:06:12.477120843Z
   session_id: 01a2692d7d70
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26955-cb37-71a1-aa2d-800420b12f2a
+  author: aida-publication-done
+  content: Implementer push cff286741146 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T08:19:19.991186497Z
+  modified_at: 2026-12-12T08:19:19.991186497Z
+  session_id: 01a2692d7d70
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
@@ -671,6 +677,14 @@ history:
   session_id: 01a2692d7d70
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26955-cb37-71a1-aa2d-7fff27d23f85
+  author: aida-publication-done
+  timestamp: 2026-12-12T08:19:19.991184879Z
+  session_id: 01a2692d7d70
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c802f5c64aae9f329bfc0e093c28fb129d10b421
