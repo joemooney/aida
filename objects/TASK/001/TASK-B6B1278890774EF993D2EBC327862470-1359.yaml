@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: land_stalls.rs: coverage/phase timings survive a listing deadline exhaustion (1552); the red-detail cache prunes only entries invalidated by confirmed inventory/observations (1289); a partial pass still reconciles routing memory for covered PRs (1887).
   - AC2: Scheduled passes resume skipped work or prioritise least-recently-covered changes (1516); a brief overlap with another landing fetch retries within the remaining budget instead of counting unknown rows as covered (land.rs:851); restore the GitHub metadata fallback for the default branch when no local origin/HEAD exists (1574). A test for each.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-12T09:27:35.257133681Z
+modified_at: 2026-12-12T10:20:39.110953523Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -427,6 +427,13 @@ history:
   author: joe
   timestamp: 2026-12-12T05:43:29.907509805Z
   changes: []
+- id: 01a269c4-dd46-7521-8083-c9847051a309
+  author: aida-session-start
+  timestamp: 2026-12-12T10:20:39.110951754Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
