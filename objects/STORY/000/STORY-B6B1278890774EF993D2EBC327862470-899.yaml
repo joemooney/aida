@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-12T17:46:23.699898262Z
+modified_at: 2026-12-12T18:17:19.118404793Z
 req_type: Story
 tags:
 - docs:impacted
@@ -64,6 +64,31 @@ comments:
   modified_at: 2026-12-12T16:55:36.979302226Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26b79-440e-7b02-83cf-192cf1b18d94
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cb54bc7785a5d0ad9690d2dfed76638f3df5f05b (slice 1, Refs STORY-3512; does not complete the spec)
+
+    Acceptance evidence (brief bindings):
+    - (A) No new authority: `pr_train_request::request` builds a `DeputySubmitArgs` and calls the existing `deputy_cmd::submit` with `deputy::current_requester(spec)`. Nothing in deputy claim/policy/hooks, tty_consents, train admission, gate/, grants, leases or mandates changed.
+    - (B) argv == ["aida","pr","train","N"] (what `aida deputy submit -- aida pr train N` records), timeout 30m as deputy submit's default. N: ASCII digits, 1..=9_999_999. Test story_3512_exact_deputy_argv_and_bad_numbers_refused_before_any_read covers "0","-5","12a","5 6","--all-ready","","+5","10000000" with zero forge reads.
+    - (C) Duplicate check reads only (list_ids + read_job_file + read_result): a same-argv job in incoming/running blocks unless it has a result or is older than timeout_secs+600 (warned by id). Refusal names the job id and `aida deputy status <id>`. Test story_3512_live_duplicate_blocks_but_finished_or_dead_jobs_do_not.
+    - (E) One pr_state_batch read; N absent -> "PR N is not open", read error -> refusal carrying the error; nothing written in either case. Test story_3512_closed_pr_or_forge_error_refuses_and_queues_nothing.
+    - (G) Each of B, C, E reverted once on the final tests: each turned its test red; restored.
+
+    Probe findings:
+    - P1 cross-reference: duplicate match is exact argv equality, so a hand submit of `aida pr train 04242` is not seen as a duplicate (harmless: train itself refuses a duplicate member).
+    - P3 multiplicity: every dead job gets its own warning; the first live one blocks.
+    - P4/P5: two concurrent requests can both pass the read-only check and queue twice (binding C forbids locks; the train refuses the second run). Forge rows without a number are skipped, which can only turn into a "not open" refusal (fails closed). Unreadable/foreign job files are skipped; the deputy refuses those at claim anyway.
+
+    Fixes during review: dropped `allow_hyphen_values` on N (clap refuses `-5`/`--all-ready` itself, before any read); made the incoming-order assertion independent of UUIDv7 tie order.
+
+    Residual risks: the check-then-submit race above; slice 2 items (retries, drop at claim when the PR closed, --status rows, /tmp/train retirement docs).
+  created_at: 2026-12-12T18:17:19.118404793Z
+  modified_at: 2026-12-12T18:17:19.118404793Z
+  session_id: 01a26b3168a0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
