@@ -2021,6 +2021,14 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             floor: floor_authority,
         };
         let ids = mandate_ids();
+        // Information only: returns (); Ship waits at most 30 s and never reads
+        // the answer. trace:STORY-3607 | ai:claude
+        crate::pr_train::record_untrained_ship(
+            &project_root,
+            &main_worktree,
+            pr_number,
+            head_sha.clone(),
+        );
         let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Ship,
             &entry,
@@ -2681,6 +2689,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
         // trace:STORY-2732 | ai:codex
         PrCommand::EmergencyLand(args) => crate::pr_emergency_land::run(args),
         PrCommand::State(args) => crate::pr_state::run(args),
+        PrCommand::TrainRequest(args) => crate::pr_train_request::run(args), // trace:STORY-3512 | ai:claude
         // Internal worker preserves the existing cleanup gates after ship exits.
         // trace:BUG-2384 | ai:codex
         // trace:BUG-2535 | ai:codex

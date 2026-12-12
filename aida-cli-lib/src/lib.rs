@@ -311,6 +311,8 @@ mod pr_emergency_land;
 mod pr_head_guard;
 pub(crate) mod pr_list;
 mod pr_state;
+// trace:STORY-3512 | ai:claude
+mod pr_train_request;
 mod protocol_cmd;
 mod ps_integrate;
 mod ps_remote;
@@ -374,6 +376,7 @@ mod stakeholder_role;
 mod lane_disk_deferral; // trace:BUG-2684 | ai:claude
 mod lane_recovery; // trace:BUG-2549 | ai:codex
 mod lane_result; // trace:STORY-2690 | ai:codex
+mod reconcile_report; // trace:STORY-4063 | ai:claude
 mod standalone_implementer;
 mod status_awaiting;
 mod status_cmd;
@@ -550,6 +553,7 @@ mod main_ci_state;
 
 mod forge_profiles;
 mod gate_cmd;
+mod gc_cmd;
 // trace:STORY-1656 | ai:claude — GitLab create-if-missing + multi-hub agreement.
 mod gitlab_project_create;
 mod global_queue;
