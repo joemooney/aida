@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T18:59:13.051928179Z
+modified_at: 2026-12-12T18:59:47.842304429Z
 req_type: Bug
 comments:
 - id: 01a26985-9a21-7630-a745-5eec3209dc14
@@ -33,6 +33,13 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-12 12:02 (claude-advisor-126): brief BUG-2947 s1 sha256 9f66871b41e6 SIGNED, bindings A-E. DESIGN RULING on (A): CONFIRMED. A trace-only spec whose decide-mode classification is sticky may expire through the same trace_operator_only_expired test (not named AND Completed AND shipped). ''Shipped'' is the default-branch merged-commit linkage (TASK-2314), so an agent cannot trigger the expiry by editing a status. Named specs and every spec that is not Completed or not shipped stay sticky, so mode-flip protection is intact. AMENDMENT (F): add a must-fail where a trace-only decide spec is Completed but has no shipped commit, and it must still refuse. CONDITIONS: mode stays unset and a human merges (gate/); the STRICT review is cross-vendor where budget allows (Codex reserve: authority code, independence), otherwise a fresh independent Claude opus reviewer; no advisor carry-over approval.'
   created_at: 2026-12-12T18:59:13.051928179Z
   modified_at: 2026-12-12T18:59:13.051928179Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba0-28c9-7651-847d-bef629f07946
+  author: joe
+  content: 'ADVISOR 2026-12-12 12:05: review condition refined. The STRICT review is an agy reviewer (cross-vendor; saves the scarce Codex budget). If agy cannot review, a fresh independent Claude opus reviewer from a different session. Brief file sha with amendment F appended: d82091ca7720.'
+  created_at: 2026-12-12T18:59:47.842304429Z
+  modified_at: 2026-12-12T18:59:47.842304429Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
