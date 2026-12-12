@@ -9,12 +9,12 @@ description: |
   1. When review-watch finds an integration-track PR that needs review, it dispatches the reviewer under the integration track (as AIDA_TRACK=integration does by hand), or, if one watch must stay on one track, it names the PR and the reason in its pass output and routes a notice to the integration seat once per PR head.
   2. A main-track PR is dispatched exactly as today.
   3. A test: one main-track and one integration-track PR needing review in the same pass; both get a reviewer (or the integration one gets exactly one notice), and neither is dispatched twice.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T09:44:09.104617474Z
+modified_at: 2026-12-12T10:06:29.367653230Z
 req_type: Bug
 tags:
 - track:integration
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-12T09:44:09.104617474Z
   session_id: 01a269959d7e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269b7-e5f7-7070-a8c8-001d9a594aa3
+  author: aida-publication-done
+  content: Implementer push 0d6386f212c4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T10:06:29.367652652Z
+  modified_at: 2026-12-12T10:06:29.367652652Z
+  session_id: 01a269959d7e
 history:
 - id: 01a26951-e358-71b3-b939-1814675a1f41
   author: joe
@@ -68,6 +74,14 @@ history:
   session_id: 01a269959d7e
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a269b7-e5f7-7070-a8c8-000c8966bb88
+  author: aida-publication-done
+  timestamp: 2026-12-12T10:06:29.367650894Z
+  session_id: 01a269959d7e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: da96431f6acfcd7bb91ded68f92278c8b327f85e
