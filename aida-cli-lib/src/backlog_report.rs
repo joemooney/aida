@@ -489,26 +489,28 @@ fn id_keys(r: &Requirement) -> Vec<String> {
 }
 
 /// InProgress specs no lease or open PR holds whose last driver activity
-/// (status change or lane-log write, whichever is later) is `days` old.
+/// (status change or lane-log write, whichever is later) is at least `age`
+/// old, with that last activity.
+// trace:STORY-4063 | ai:claude
 pub(crate) fn stale_claims(
     open: &[&Requirement],
     held: &HashSet<String>,
     activity: &HashMap<String, DateTime<Utc>>,
     now: DateTime<Utc>,
-    days: i64,
-) -> Vec<String> {
-    let cutoff = now - chrono::Duration::days(days);
+    age: chrono::Duration,
+) -> Vec<(String, DateTime<Utc>)> {
+    let cutoff = now - age;
     open.iter()
         .filter(|r| r.status == RequirementStatus::InProgress)
-        .filter(|r| {
+        .filter_map(|r| {
             let ids = id_keys(r);
             let last = ids
                 .iter()
                 .filter_map(|id| activity.get(id))
                 .fold(r.modified_at, |a, b| a.max(*b));
-            last <= cutoff && !ids.iter().any(|id| held.contains(id))
+            (last <= cutoff && !ids.iter().any(|id| held.contains(id)))
+                .then(|| (spec_label(r), last))
         })
-        .map(|r| spec_label(r))
         .collect()
 }
 
@@ -703,6 +705,25 @@ fn read_signals(root: &Path, cfg: &BacklogConfig, now: DateTime<Utc>) -> RawSign
     }
 }
 
+/// Only the holder reads (open PRs, leases, lane logs), for the tick's
+/// reconcile report; `held` is `None` unless both PRs and leases were read.
+// trace:STORY-4063 | ai:claude
+pub(crate) fn read_holders(root: &Path, now: DateTime<Utc>) -> Signals {
+    let raw = RawSignals {
+        events: Vec::new(),
+        open_changes: (crate::forge::forge_for(root).landing_open_changes())
+            .map_err(|e| e.to_string()),
+        lease_scopes: crate::leases::list_leases_strict_all(root)
+            .map(|ls| ls.into_iter().map(|l| l.scope).collect()),
+        churn_log: Ok(String::new()),
+        landed_log: (String::new(), Vec::new()),
+        opened: Ok(Vec::new()),
+        activity: driver_activity(&root.join(".aida").join("headless-logs")),
+    };
+    let cfg = BacklogConfig::from_project_config(None).expect("default config parses");
+    assemble_signals(raw, &cfg, &HashMap::new(), now)
+}
+
 /// Signals from raw reads: the 7-day CR count per area (ledger spec -> area),
 /// open PRs per area (spec IDs in title/branch), churn per area path, landings,
 /// and the holder set, which is `None` unless both PRs and leases were read.
@@ -838,10 +859,11 @@ pub(crate) fn handle_backlog(
     let areas = hotness(&rows, &open, &signals, &cfg.weights);
     let noise = rows.iter().filter(|r| r.noise).count();
     let mut flow = flow(&signals, now, cfg.flow_days);
-    flow.stale_claims = signals
-        .held
-        .as_ref()
-        .map(|h| stale_claims(&open, h, &signals.activity, now, cfg.stale_days));
+    flow.stale_claims = signals.held.as_ref().map(|h| {
+        let age = chrono::Duration::days(cfg.stale_days);
+        let stale = stale_claims(&open, h, &signals.activity, now, age);
+        stale.into_iter().map(|(id, _)| id).collect()
+    });
     let recs = recommendations(&open, &flow);
     if format != "table" {
         let report = Report {
@@ -1368,8 +1390,12 @@ mod tests {
             &stale_by_status,
         ];
         let activity = HashMap::from([("TASK-6".to_string(), now - chrono::Duration::days(1))]);
-        f.stale_claims = Some(stale_claims(&open, &held, &activity, now, 3));
-        assert_eq!(f.stale_claims, Some(vec!["TASK-1".to_string()]));
+        let found = stale_claims(&open, &held, &activity, now, chrono::Duration::days(3));
+        assert_eq!(
+            found,
+            [("TASK-1".to_string(), now - chrono::Duration::days(5))]
+        );
+        f.stale_claims = Some(found.into_iter().map(|(id, _)| id).collect());
         let recs = recommendations(&open, &f);
         assert_eq!(recs.len(), 4);
         assert!(recs[0].starts_with("aida edit BUG-4 --superseded-by STORY-8"));
