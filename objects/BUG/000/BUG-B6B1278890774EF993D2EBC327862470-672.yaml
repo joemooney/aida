@@ -14,8 +14,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T01:39:37.963155570Z
+modified_at: 2026-12-12T01:39:40.734575876Z
 req_type: Bug
+comments:
+- id: 01a267e7-e704-75d3-9bf3-152d5e3b1ac6
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-11 18:40 MST: APPROVED, mode drive, track:integration (AIDA mechanics, display-only forecast; no authority change). Evidence: jobs 01a267ad-1a89 and -1bc1 under grant edf2885f were shown ''[would be refused: grant]'' by `aida deputy shell list` while the runner accepted and ran both. Small slice; integration slot 4 eligible after the current queue.'
+  created_at: 2026-12-12T01:39:40.734575876Z
+  modified_at: 2026-12-12T01:39:40.734575876Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
