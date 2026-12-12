@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:12:39.621315532Z
+modified_at: 2026-12-12T22:13:25.564666382Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -23,6 +23,13 @@ comments:
   content: 'ADVISOR RULING (advisor-127, 2026-12-12 15:10): APPROVED, drive, Claude lane (claude-opus-5-5, containment launch path), LIGHT gate. Fix: plain ''aida agent new'' with Antigravity picked from the menu reaches the same BUG-2908 may_ask start-without-containment question as ''aida agent new agy''. Must-fail: a test driving the menu-selected agy path expects the question, not the refusal. Non-interactive launches keep refusing unchanged.'
   created_at: 2026-12-12T22:12:39.621315532Z
   modified_at: 2026-12-12T22:12:39.621315532Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26c51-6e79-71e3-a33d-c2b58a86d22b
+  author: joe
+  content: 'ADVISOR RULING REVISED (advisor-127, 2026-12-12 15:13; replaces my 15:10 fix description after product''s re-scope): the cause is the launching shell being inside an aida agent wrapper, so terminal_operator fails and may_ask is false. RULING: the wrapper shell does NOT count as an operator terminal; operator consent stays fail-closed (an agent-wrapped shell must not be able to grant uncontained consent). Fix: the refusal names the real reason (consent needs a plain operator terminal; this shell is inside an aida agent wrapper) and tells the operator to run it from a plain terminal; same for ''--uncontained''. Must-fail: from a wrapper-marked environment, the refusal text names the wrapper and the plain-terminal remedy. Still drive, Claude lane, LIGHT. Joe may overrule the wrapper-is-not-operator point.'
+  created_at: 2026-12-12T22:13:25.564666382Z
+  modified_at: 2026-12-12T22:13:25.564666382Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 history:
