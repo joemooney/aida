@@ -793,7 +793,9 @@ pub(super) fn preflight(live: &LiveTrainForge<'_>, train: &Built, branch: &str) 
             &car.member.subject,
             &car.member.body,
         )?;
-        let ids = aliases(&live.project_root, &ids)?;
+        let (title, subject, body) = (&source.title, &car.member.subject, &car.member.body);
+        let origin = |id: &str| member_spec_id_origin(&source.head_ref, title, subject, body, id);
+        let ids = aliases(&live.project_root, &ids, origin)?;
         let bodies = read_bodies(&live.project_root, car.member.pr, &ids, &car.member.head)?;
         // Budget both possible summaries using the full key set and include
         // the source envelope (not just metadata nested inside it).
@@ -1031,7 +1033,9 @@ pub(crate) fn merge_step_spec_ids(
         ids.is_empty() || !covered.is_empty(),
         "train source specs are uncovered by the branch/lease coverage filter"
     );
-    aliases(root, &covered)
+    aliases(root, &covered, |id| {
+        member_spec_id_origin(head_ref, title, subject, body, id)
+    })
 }
 
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {
@@ -1085,6 +1089,8 @@ fn resolved_member_spec_ids(
 ) -> Result<Vec<String>> {
     let ids = member_spec_ids(head_ref, title, subject, body);
     let explicit = member_spec_ids("", title, subject, body);
+    let mut strict = member_spec_ids("", "", subject, body);
+    strict.extend(member_line_spec_ids(title));
     let store = spec_store(root)?;
     let mut explicit_resolves = false;
     for id in &explicit {
@@ -1092,6 +1098,12 @@ fn resolved_member_spec_ids(
     }
     let mut out = Vec::new();
     for id in ids {
+        // An unknown ID only in the title's prose (no trailing or Refs group)
+        // is a word such as `non-UTF-8`, not a claim. trace:BUG-2798 | ai:claude
+        let named = |list: &[String]| list.iter().any(|s| aida_core::id_identity::same_id(s, &id));
+        if named(&explicit) && !named(&strict) && source_spec(&store, &id)?.is_none() {
+            continue;
+        }
         if !explicit.contains(&id) && source_spec(&store, &id)?.is_none() {
             // Queue-work appends a numeric rework suffix. Preserve the owning
             // spec's policy gates when that exact stripped hint resolves.
@@ -1118,14 +1130,16 @@ fn resolved_member_spec_ids(
     Ok(out)
 }
 
-fn aliases(root: &Path, ids: &[String]) -> Result<Vec<String>> {
+/// The alias set of `ids`; an unresolved ID refuses, naming its `origin`.
+// trace:BUG-2798 | ai:claude
+fn aliases(root: &Path, ids: &[String], origin: impl Fn(&str) -> String) -> Result<Vec<String>> {
     // trace:BUG-2441 | ai:codex
     anyhow::ensure!(!ids.is_empty(), "train source has no resolvable spec");
     let store = spec_store(root)?;
     let mut out = ids.to_vec();
     for id in ids {
         let req = source_spec(&store, id)?
-            .with_context(|| format!("unresolved train source spec {id}"))?;
+            .with_context(|| format!("unresolved train source spec {}", placed(id, origin(id))))?;
         out.extend(
             [
                 req.spec_id.clone(),
