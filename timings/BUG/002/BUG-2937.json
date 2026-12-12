@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2937",
+  "publishes": [
+    {
+      "at": "2026-12-12T11:03:50.859589162Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-12T07:12:08.634127807Z",
+      "spec": "BUG-2937",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5841,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a8908afba8a59784af6574091f2a5bedd8d2f43f"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:59:20.212247375Z",
+      "spec": "BUG-2937",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5841
+      }
+    },
+    {
+      "ts": "2026-12-12T11:03:50.370283607Z",
+      "spec": "BUG-2937",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e8b06e2117bcfe0f2910ff7f2741892d21339ff5",
+        "pr": 5841,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
