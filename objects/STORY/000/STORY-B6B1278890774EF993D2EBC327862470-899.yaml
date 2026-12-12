@@ -8,10 +8,45 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-05T18:40:09.747115328Z
+modified_at: 2026-12-12T16:52:58.997501137Z
 req_type: Story
 tags:
 - memory-to-substrate
+comments:
+- id: 01a26b2c-0eba-7722-88fb-17eb1c407a39
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-12 09:55 MST) for advisor signoff. STORY-3512: retire the /tmp/train loop.
+
+    ## What main already covers
+    - The command deputy (`aida deputy run`, Joe's terminal, seat grant) already counts as "the human who named the PR" for `aida pr train` (BUG-2427, `pr_train::tty_consents`, deputy/tests.rs ~583). It runs from the repo, keeps a job spool (incoming/running/done/failed) with output, and returns exit codes to `--wait`. Since 12-05 the advisor has landed supervised trains this way. Failure modes 1 and 2 (rm in a missing dir, cwd outside the repo) cannot happen on that path.
+    - What is still missing: (a) one typed verb, so seats stop hand-writing deputy scripts, retry loops and /tmp/train files; (b) a request for a PR that is no longer open still runs, and a second request for the same PR collides with the first on admission; (c) a refusal reaches the requester only if it is still blocked in `--wait`. Otherwise the refusal sits in the spool.
+
+    ## Proposal: reuse the deputy and add no new authority
+    Slice 1 (~120 code + ~90 tests): `aida pr train-request N [--spec ID]`
+    - Checks that PR N is open; refuses closed or merged PRs with the reason.
+    - Refuses while a queued or running deputy job, or a live train, already holds N. Says which job.
+    - Submits `aida pr train N` to the command deputy (argv, not a script) with the requester's session as submitter. Prints the job id. `--wait` passes through.
+    - No change to train admission, tty_consents, mandates, grants or gate/. The deputy is still the only path to the human-consent floor; a seat without a live deputy gets "no command deputy is running; ask Joe to start `aida deputy`".
+    - AC1 tests: closed PR refused; duplicate refused; submitted argv is exactly [pr, train, N]; no deputy -> refusal names the fix.
+
+    Slice 2 (~100 code + ~80 tests): result back to the requester
+    - When a train-request job ends, the deputy mails the submitter's seat: landed / refused (first refusal line) / transient. It also writes `aida pr train --status` 'last request' rows.
+    - Transient forge errors (lookup timed out, rate limit) are retried up to 3 times, 120 s apart, inside the job. Permanent refusals (hold, not approved, red CI) are not retried.
+    - At claim time the deputy checks again that PR N is open and drops the job with mail if it is not (failure mode 3).
+    - AC2 tests: refusal -> one mail to the submitter with the reason; transient -> retried then mailed; closed at claim -> dropped + mailed.
+
+    Then: docs say /tmp/train is retired; operator-train-trigger memory points at the verb.
+
+    ## Questions
+    Q1: Reuse the command deputy rather than a new substrate queue + watch mode (AC1 as literally written)? Rec: yes. The deputy already holds the consent path. A second watcher would be a second authority surface.
+    Q2: Mail through the existing mailbox to the submitter's seat? Rec: yes.
+    Q3: Mode: supervised (it touches the train consent path, even though it only calls it) or drive? Rec: drive with STRICT review, because no authority code changes. Your call.
+    Q4: Retries in slice 2, or a separate follow-up? Rec: in slice 2 (small).
+  created_at: 2026-12-12T16:52:58.997501137Z
+  modified_at: 2026-12-12T16:52:58.997501137Z
+  session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
