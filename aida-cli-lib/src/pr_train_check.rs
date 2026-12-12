@@ -488,33 +488,88 @@ pub(super) fn record_train_start(
     let _ = std::thread::Builder::new().spawn(move || {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
             let deadline = Instant::now() + Duration::from_secs(20);
-            let core = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-                let out = api(&root, "rate_limit").ok()?.stdout;
-                serde_json::from_slice::<serde_json::Value>(&out).ok()?["resources"]["core"]
-                    ["remaining"]
-                    .as_u64()
-            });
-            line["answer"] = match core {
+            line["answer"] = match core_left(&root, &mut api, deadline) {
                 _ if several => "run: several PRs".into(),
                 Some(left) if left >= 500 => {
                     let pr = (car.member.pr, Some(car.member.head));
-                    let check = train_ci_display::read(root, tips, pr, Some(deadline), api).json();
-                    let [same, disjoint] =
-                        ["skip_identical", "skip_disjoint"].map(|k| check[k]["answer"].as_str());
-                    line["check"] = check.clone();
-                    match (same, disjoint) {
-                        (Some("skip"), _) => "skip-identical",
-                        (_, Some("skip")) => "skip-disjoint",
-                        (Some("run"), Some("run")) => "run",
-                        _ => "not-measured",
-                    }
-                    .into()
+                    line["check"] =
+                        train_ci_display::read(root, tips, pr, Some(deadline), api).json();
+                    trial_answer(&line["check"]).into()
                 }
                 _ => "not-measured".into(),
             };
             append_trial(&dir, line);
         }));
     });
+}
+
+/// GitHub's remaining core rate limit: the trial's one read before any other.
+fn core_left(root: &Path, api: &mut TrialApi, deadline: Instant) -> Option<u64> {
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        let out = api(root, "rate_limit").ok()?.stdout;
+        serde_json::from_slice::<serde_json::Value>(&out).ok()?["resources"]["core"]["remaining"]
+            .as_u64()
+    })
+}
+
+fn trial_answer(check: &serde_json::Value) -> &'static str {
+    let [same, disjoint] = ["skip_identical", "skip_disjoint"].map(|k| check[k]["answer"].as_str());
+    match (same, disjoint) {
+        (Some("skip"), _) => "skip-identical",
+        (_, Some("skip")) => "skip-disjoint",
+        (Some("run"), Some("run")) => "run",
+        _ => "not-measured",
+    }
+}
+
+/// Records an `aida pr ship` landing without a train. Ship waits at most 30 s
+/// and never sees the answer. trace:STORY-3607 | ai:claude
+pub(crate) fn record_untrained_ship(root: &Path, main: &Path, pr: u64, head: Option<String>) {
+    let api = Box::new(train_policy_read);
+    untrained_ship((root, main), (pr, head), Duration::from_secs(30), api);
+}
+
+pub(super) fn untrained_ship(
+    (root, main): (&Path, &Path),
+    (pr, head): (u64, Option<String>),
+    wait: Duration,
+    mut api: TrialApi,
+) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (root, main) = (root.to_owned(), main.to_owned());
+    let work = move || {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut line = serde_json::json!({"kind": "untrained", "pr": pr, "head": head,
+            "main_tip": null, "answer": "not-measured"});
+        if core_left(&root, &mut api, deadline).is_some_and(|left| left >= 500) {
+            let opts = CheckOptions {
+                prs: &[pr],
+                all_open: false,
+                json: true,
+                skip_full_check: true,
+                timeout: Duration::from_secs(20),
+            };
+            let roots = || Ok((root.clone(), main.clone()));
+            let report: Option<serde_json::Value> = check_output(&opts, roots, Some(deadline), api)
+                .ok()
+                .and_then(|(out, _)| serde_json::from_str(&out).ok());
+            let check = report.map(|r| r["train_ci"].clone()).unwrap_or_default();
+            if check.is_object() {
+                line["main_tip"] = check["tip"].clone();
+                line["answer"] = trial_answer(&check).into();
+                line["check"] = check;
+            }
+        }
+        let dir = main.join(".aida/train");
+        let _ = std::fs::create_dir_all(&dir);
+        append_trial(&dir, line);
+    };
+    // A failed spawn drops `tx`, so the wait ends at once.
+    let _ = std::thread::Builder::new().spawn(move || {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
+        let _ = tx.send(());
+    });
+    let _ = rx.recv_timeout(wait);
 }
 
 /// Records a one-PR train's final train CI result.
@@ -534,29 +589,34 @@ pub(super) fn trial_report(dir: &Path) -> (serde_json::Value, String) {
     let body = std::fs::read_to_string(dir.join(TRIAL)).unwrap_or_default();
     let lines: Vec<serde_json::Value> = body.lines().flat_map(serde_json::from_str).collect();
     let key = |l: &serde_json::Value| format!("{} {} {}", l["pr"], l["head"], l["train_tip"]);
-    let (mut seen, mut counts) = (std::collections::HashSet::new(), [0usize; 5]);
-    let one_pr =
-        |l: &&serde_json::Value| l["kind"] == "decision" && l["answer"] != "run: several PRs";
+    let (mut seen, mut counts) = (std::collections::HashSet::new(), [[0usize; 5]; 2]);
+    // Untrained Ship landings share the window, counted apart. trace:STORY-3607 | ai:claude
+    let counted = |l: &&serde_json::Value| {
+        l["kind"] == "untrained" || (l["kind"] == "decision" && l["answer"] != "run: several PRs")
+    };
     let decisions: Vec<_> = lines
         .iter()
-        .filter(one_pr)
-        .filter(|l| seen.insert(key(l)))
+        .filter(counted)
+        .filter(|l| seen.insert(format!("{} {}", l["kind"], key(l))))
         .collect();
     let window = &decisions[decisions.len().saturating_sub(50)..];
     for d in window {
         let slot = ["skip-identical", "skip-disjoint", "run"]
             .iter()
             .position(|a| d["answer"] == *a);
+        let counts = &mut counts[usize::from(d["kind"] == "untrained")];
         counts[slot.unwrap_or(3)] += 1;
         let red = |r: &serde_json::Value| {
             r["kind"] == "result" && r["result"] == "red" && key(r) == key(d)
         };
         counts[4] += usize::from(matches!(slot, Some(0 | 1)) && lines.iter().any(red));
     }
-    let ([a, b, c, d, e], n) = (counts, window.len());
+    let [[a, b, c, d, e], [f, g, h, i, _]] = counts;
+    let (n, u) = (a + b + c + d, f + g + h + i);
     let json = serde_json::json!({"trains": n, "would_skip_identical": a, "would_skip_disjoint_only": b,
-        "run": c, "not_measured": d, "would_skip_with_red_train_ci": e});
-    (json, format!("Train CI trial (last {n} of 50 one-PR trains, information only): would-skip-identical {a}, would-skip-disjoint only {b}, run {c}, not-measured {d}; WOULD-SKIP WITH A RED TRAIN CI: {e}"))
+        "run": c, "not_measured": d, "would_skip_with_red_train_ci": e, "untrained": {"landings": u,
+        "would_skip_identical": f, "would_skip_disjoint_only": g, "run": h, "not_measured": i}});
+    (json, format!("Train CI trial (last {} of 50 one-PR trains and untrained ships, information only): would-skip-identical {a}, would-skip-disjoint only {b}, run {c}, not-measured {d}; untrained {u}: would-skip-identical {f}, would-skip-disjoint only {g}, run {h}, not-measured {i}; WOULD-SKIP WITH A RED TRAIN CI: {e}", n + u))
 }
 
 #[cfg(test)]

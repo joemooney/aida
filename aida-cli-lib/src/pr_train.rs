@@ -27,7 +27,9 @@
 mod check;
 #[path = "pr_train_timing.rs"]
 pub(crate) mod timing;
-pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextActor};
+pub(crate) use check::{
+    next_actors, pr_train_check_handler, record_untrained_ship, CheckOptions, NextActor,
+};
 // trace:BUG-2767 | ai:claude
 #[path = "pr_train_culprit.rs"]
 pub(crate) mod culprit;
