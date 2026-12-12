@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T21:59:38.215926859Z
-modified_at: 2026-12-12T22:20:27.155043170Z
+modified_at: 2026-12-12T22:51:07.856189186Z
 req_type: Bug
 comments:
 - id: 01a26c4f-6006-7c23-90bd-31e411b7e5ba
@@ -53,6 +53,18 @@ comments:
   modified_at: 2026-12-12T22:16:49.311233787Z
   session_id: 01a26c4f-d8af-7b73-9342-344f730de98b
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26c73-f2d0-7972-af90-7d60088cb39f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7ab17211d33 (PR 5897, part 1, Refs).
+    Acceptance evidence: bug_2953_aida_ancestor_named covers the agy question-skipped path and --uncontained. With an aida-herdr ancestry, both refusals end with 'An AIDA program (aida-herdr) is in this terminal's process ancestry; run it from a terminal that program did not start.' It was red with the line disabled and green once restored. bug_2953_aida_ancestor_still_refused shows the same ancestry still refuses on both paths with nothing started, and terminal_operator keeps its error text. The plain ancestry still grants.
+    Probes: the decision is unchanged. plain_terminal_ancestry_why keeps every condition in the same order and only labels the rejection. The ensure split keeps the same short-circuit order (foreground, then leader>1, then ancestry). AidaAncestor shows the same text, so completion.rs and existing text matches are unaffected. The program name is sanitized before printing.
+    Residual: the agent-session-env case and the other failing conditions keep the generic text. This is a gate/ PR, so Joe's deputy ships it. Part 2 (wrapper allowance) stays open.
+  created_at: 2026-12-12T22:51:07.856189186Z
+  modified_at: 2026-12-12T22:51:07.856189186Z
+  session_id: 01a26c573672
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
   author: joe
