@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T04:19:27.774992953Z
+modified_at: 2026-12-12T04:53:56.254386324Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:ae0e56ac
@@ -305,6 +305,16 @@ comments:
   modified_at: 2026-12-12T03:50:45.182973156Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26899-bf9e-7762-a39e-e46366093d89
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a1c186e7d33 (PR 5827, FINAL fix round)
+    Finding 1 (base cycle): gate/ledger/mod.rs counted_open_changes walks each change's stacked-parent chain. A change drops only when the chain reaches a counted root: a non-stacked change of this spec, a rider, the published branch, or a cycle it is not part of. A change inside a base cycle counts, which fails closed. Test bug_2852_two_changes_stacked_on_each_other_both_count: (k) a crossed pair refuses a third change, as on main; (l) a child hanging off the cycle is still dropped. Must-fail: with the cycle branch set to drop, as at b0ea7a94f4c, the test fails (unwrap_err on Ok(99)). Gates: targeted cargo test 130 ok; fmt ok; check-ci-fast 48 gates ok; ci-guards 56 ok; story_1888/1728 80 ok. Probes: the walk terminates (seen set); no fail-open, since the change only adds refusals; no test weakened. Residual risk: the parent lookup uses find rather than any, so two listed changes on one branch where only one forms a cycle can count the child. That fails closed and matches main. Finding 2 (AC3) left to the advisor.
+  created_at: 2026-12-12T04:53:56.254386324Z
+  modified_at: 2026-12-12T04:53:56.254386324Z
+  session_id: 01a26879b0e9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
