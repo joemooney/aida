@@ -1851,3 +1851,89 @@ fn head_fast_forwarded_during_the_build_refuses_a_matching_staged_tip() {
     );
     assert!(!f.layout.live_dir.join(".incoming").exists());
 }
+
+// --- STORY-3148 AC4/AC7: a provisional live binary ------------------------
+// trace:STORY-3148 | ai:claude
+
+const PROV: &str = "3333333333333333333333333333333333333333";
+
+/// Live runs `aida dev provisional`'s build of PR 4615 at [`PROV`], promoted
+/// `hours_ago`, recorded from the provisional tree under this checkout.
+fn set_provisional(f: &Fixture, hours_ago: i64) {
+    let marker = crate::dev_provisional::ProvisionalMarker {
+        pr: Some(4615),
+        branch: Some("fix-outage".into()),
+        head: PROV.into(),
+        operator: "joe".into(),
+        reason: "mail is down".into(),
+        at: (chrono::Utc::now() - chrono::Duration::hours(hours_ago)).to_rfc3339(),
+    };
+    let tree = Path::new(&canonical(&f.layout.repo)).join("target/provisional/src");
+    let meta = PromotionMeta {
+        sha: PROV.into(),
+        allow_dirty: false,
+        promoted_at: marker.at.clone(),
+        repo: Some(tree.display().to_string()),
+        ci_comparison: None,
+        provisional: Some(marker),
+    };
+    let raw = serde_json::to_string(&meta).unwrap();
+    fs::write(f.layout.live_dir.join(PROMOTED_FILE), raw).unwrap();
+}
+
+/// The tick launched green main, and the child's ordinary promote took the
+/// marker off live.
+fn assert_replaced_and_cleared(f: &Fixture, outcome: &TickOutcome) {
+    assert!(
+        matches!(outcome, TickOutcome::Launched { sha, .. } if sha == TARGET),
+        "{outcome:?}"
+    );
+    run_child(
+        &f.layout,
+        TARGET,
+        99,
+        &mut FakeBuild::at(TARGET, false),
+        &mut Vec::new(),
+    )
+    .unwrap();
+    let meta = read_promotion_meta(&f.layout.live_dir).unwrap();
+    assert_eq!((meta.sha.as_str(), meta.provisional), (TARGET, None));
+}
+
+#[test]
+fn story_3148_a_young_unlanded_provisional_is_left_alone_with_a_loud_notice() {
+    let f = fixture();
+    set_provisional(&f, 2);
+    let mut fake = Fake::green();
+    fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+    let outcome = tick(&f, &mut fake);
+    assert_eq!(skip_reason(&outcome), "provisional", "{outcome:?}");
+    assert_untouched(&fake);
+    let notice = format!("{outcome:?}");
+    for want in ["joe", "mail is down", "PR #4615", "22h", "24h"] {
+        assert!(notice.contains(want), "{want:?} missing: {notice}");
+    }
+}
+
+#[test]
+fn story_3148_a_provisional_whose_head_landed_is_replaced_by_green_main() {
+    let f = fixture();
+    set_provisional(&f, 2);
+    let mut fake = Fake::green();
+    let outcome = tick(&f, &mut fake);
+    assert_replaced_and_cleared(&f, &outcome);
+}
+
+#[test]
+fn story_3148_an_expired_provisional_reverts_to_green_main_and_says_why() {
+    let f = fixture();
+    set_provisional(&f, 25);
+    let mut fake = Fake::green();
+    fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+    let outcome = tick(&f, &mut fake);
+    assert!(
+        format!("{outcome:?}").contains("provisional expired after 24h"),
+        "{outcome:?}"
+    );
+    assert_replaced_and_cleared(&f, &outcome);
+}
