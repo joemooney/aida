@@ -718,6 +718,13 @@ comments:
   created_at: 2026-12-12T12:40:07.027413930Z
   modified_at: 2026-12-12T12:40:07.027413930Z
   session_id: 01a26a42c1d0
+- id: 01a26a47-1771-7f72-a601-ad7cd6a366a6
+  author: joe
+  content: 'ADVISOR 2026-12-12 05:46 MST: PR 5859 APPROVED at bc671d1fe1c (round 2, fresh Claude review): round 1''s blocking finding (disabled fallback) is fixed in vendor_outage::resolve with a test and a positive control. The extra refactor commit (enabled-vendor check moved under vendors/) is accepted; the review covered it. ci:full added; it lands on a mandate train after the queued trains once full CI is green; the CR merge hold is released by the train under the ship-held mandate.'
+  created_at: 2026-12-12T12:42:53.493730061Z
+  modified_at: 2026-12-12T12:42:53.493730061Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a26a49-2f4e-7730-b001-e5b044a162a3
   author: dirtlab
   content: |-
