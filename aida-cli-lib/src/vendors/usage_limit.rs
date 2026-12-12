@@ -138,6 +138,16 @@ pub(crate) fn lane_vendor(
     }
 }
 
+/// Whether `[agents] enabled` (when set) allows `vendor`.
+// trace:STORY-3134 | ai:claude
+pub(crate) fn enabled(root: &std::path::Path, vendor: &str) -> bool {
+    let Some(selection) = crate::init_cmd::read_enabled_agent_selection(root) else {
+        return true;
+    };
+    let allowed = crate::session::enabled_headless_vendors(selection);
+    HeadlessVendor::parse(vendor).is_some_and(|v| allowed.contains(&v))
+}
+
 /// An installed vendor other than `vendor`, to name in the notice.
 pub(crate) fn other_vendor(vendor: &str) -> &'static str {
     let installed = |name: &str| {
