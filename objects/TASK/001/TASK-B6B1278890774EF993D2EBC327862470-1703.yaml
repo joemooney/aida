@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T02:44:41.387317103Z
+modified_at: 2026-12-12T02:52:58.856049992Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8743c982
@@ -346,6 +346,12 @@ comments:
   modified_at: 2026-12-12T02:44:41.387317103Z
   session_id: 01a267f9fa77
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2682b-0268-7ad1-91d9-d962aa0099c0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3973-s3a-derived-exclusion` at head `3f471bc10444a38d9d04ce3d17612a57b6268fa0`.'
+  created_at: 2026-12-12T02:52:58.856043342Z
+  modified_at: 2026-12-12T02:52:58.856043342Z
+  session_id: 01a267f9fa77
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
