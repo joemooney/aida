@@ -1,5 +1,6 @@
 id: 01a269c4-0ad7-7680-85b5-e35f6d9f08aa
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-357
+agreed_id: STORY-4048
 title: 'Review PR-5857: [AI:claude] fix(ship): a seat publish retries a failed branch lookup and then refuses, and checks trailers against a freshly fetched base (BUG-2811)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26993`) for branch `bug-2811-lookup-refuse-and-base-fetch`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T10:20:04.782326500Z
   session_id: 01a2699353f2
+  changes: []
+- id: 01a269ed-fafa-7b81-b046-a7e7343fa9aa
+  author: joe
+  timestamp: 2026-12-12T11:05:33.690763450Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb

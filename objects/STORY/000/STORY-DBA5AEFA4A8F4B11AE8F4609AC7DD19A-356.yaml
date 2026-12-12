@@ -1,5 +1,6 @@
 id: 01a269b8-e666-70f0-90e5-cbf5e40a1948
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-356
+agreed_id: STORY-4049
 title: 'Review PR-5856: [AI:claude] fix(review): review-watch starts the reviewer of an integration PR on the integration track instead of failing its setup (BUG-2946)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26995`) for branch `bug-2946-review-track`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a269ed-fba6-7e41-a1c4-940981eaa100
+  author: joe
+  timestamp: 2026-12-12T11:05:33.862712505Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
   branch: main
