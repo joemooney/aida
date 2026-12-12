@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T13:44:05.003410772Z
+modified_at: 2026-12-12T14:04:42.256043173Z
 req_type: Doc
 tags:
 - benchmarks
@@ -388,6 +388,19 @@ comments:
     - **Decision:** **DROP `bench/cohesive-batch-packing` (`fe8da27e7cc`)** — do NOT raise default batch size from 8 -> 16 (overloads per-batch attention on normal PRs and drops -2.18 pp High F1 / -20% true findings on Panel 1). Pruned `/home/joe/ai/aida-cohesive-batch`.
   created_at: 2026-12-12T13:44:05.003410772Z
   modified_at: 2026-12-12T13:44:05.003410772Z
+- id: 01a26a91-fd90-7cc2-9751-d82c1e46a16a
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 07:05 MST — Panel 1 Balanced Confined-Sandbox Re-Score Verified 100% Identical Grounded F1 (work2 #604, 0 Review Calls)
+
+    Re-judged all 16 saved `b4ce338b54f` Panel 1 Balanced reviews inside the verified case-only bubblewrap sandbox (`RB_DELETE_GOLDEN_AFTER_LOAD=1`, 788.0s wall, 0 review calls):
+    - **High Grounded F1:** **86.79% -> 86.79%** (exact `23/30` R, `20/20 = 100.0%` P — all 23 covered High annotations identical!)
+    - **H+M Grounded F1:** **70.76% -> 70.76%** (exact `57/103` R, `51/52` P — identical!)
+    - **High AugP / Overall AugP:** `93.48%` / `94.04%` (`142` true / `9` false, `8` traps, `0` unchallenged).
+    - **Same-sandbox confirmation vs `fe8da27e7cc`:** `b4ce338b54f` wins **86.79% vs 84.62% (+2.18 pp High F1)** and **70.76% vs 68.64% (+2.12 pp H+M F1)**, `142` vs `116` judged true findings.
+    - **Combined confined-rejudge integrity check across work2 + work3 (24 PRs, 33 covered High annotations):** **33/33 (100.0%) identical High matches** between original unconfined and bubblewrap-confined judging.
+  created_at: 2026-12-12T14:04:42.256043173Z
+  modified_at: 2026-12-12T14:04:42.256043173Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
