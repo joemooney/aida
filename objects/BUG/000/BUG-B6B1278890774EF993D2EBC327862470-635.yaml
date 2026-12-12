@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T12:41:47.288241351Z
+modified_at: 2026-12-12T12:42:14.614269276Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1143,6 +1143,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2904-s4-verdict-label-repair` at head `dc3dddb242453a293616e375292b60eb7dd6ee60`.'
   created_at: 2026-12-12T12:41:47.288238028Z
   modified_at: 2026-12-12T12:41:47.288238028Z
+  session_id: 01a26a090a52
+- id: 01a26a46-7ed6-72a2-90b8-d0576ea34e39
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2904-s4-verdict-label-repair` at head `unavailable`.'
+  created_at: 2026-12-12T12:42:14.614264043Z
+  modified_at: 2026-12-12T12:42:14.614264043Z
   session_id: 01a26a090a52
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
