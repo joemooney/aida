@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T18:21:56.419727625Z
+modified_at: 2026-12-12T18:35:12.981355794Z
 req_type: Doc
 tags:
 - benchmarks
@@ -525,6 +525,18 @@ comments:
     2. **Diverse Dual-View Finder -> Shared Challenger Lever (`bench/diverse-second-lens`):** Untouched `8/12k` Primary Finder + parallel complementary `16/24k` cohesive cross-file / correctness-contract specialist lens (reversed file order) merged via existing `merge_dual_finder_findings` into ONE shared Challenger pass.
   created_at: 2026-12-12T18:21:56.419727625Z
   modified_at: 2026-12-12T18:21:56.419727625Z
+- id: 01a26b89-a6d5-7281-a340-c5cf1c07f8ad
+  author: joe
+  content: |-
+    ## Update 2026-12-12 11:36 MST — `bench/richer-pass0-context` (`477f9cc64a13`) DROPPED After Part 1 (`work3` #655) & Next Two Clean Experiments Dispatched
+
+    - **Final `bench/richer-pass0-context` (`477f9cc64a13`) Part 1 (`work3` #655, diagnostic, 1 PR hit `BUG-2904` exit-4 with `38` unchallenged):** High F1 tied `50.0%` (`3/9`, `3 kept / 0 gained / 0 lost`), High AugP dropped `91.7% -> 78.6%`, H+M F1 `55.6% -> 52.6%`, Overall AugP `87.5% -> 84.8%`, prompt bytes `9.55M -> 11.01M`.
+    - **Verdict:** **DROPPED** (`0` High F1 gain on Panel 1 Balanced/Thorough & Part 1, `-4.01 pp` regression on `test25` Thorough, `+15–35%` prompt bytes). Stopped `work3` Part 2 to save tokens.
+    - **Dispatched Two Clean, Independent Experiments (branched off `main` `64b9dc6e4aa`, verified bubblewrap confined judges):**
+      1. **`bench/codegraph-coupled-batches` (`bc0c3ef4b40`, zero extra LLM calls):** Dispatched to `work2` (Panel 1 Balanced `16/16`, Run 1) and `work3` (Part 2 `5` PRs + Part 1 `3` huge PRs, Thorough).
+      2. **`bench/diverse-second-lens` (`a2d55dcb293`, untouched `8/12k` Pass 1 + parallel reversed-order `16/24k` specialist Pass 2 into single shared Challenger):** Dispatched to `work1` (official public `test25` Thorough `25/25`) and `work2` (Panel 1 Balanced `16/16`, Run 2).
+  created_at: 2026-12-12T18:35:12.981355794Z
+  modified_at: 2026-12-12T18:35:12.981355794Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
