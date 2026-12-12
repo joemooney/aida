@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T01:57:04.651324706Z
+modified_at: 2026-12-12T01:59:30.414801290Z
 req_type: Story
 tags:
 - architecture
@@ -572,6 +572,13 @@ comments:
   created_at: 2026-12-12T01:57:04.651319781Z
   modified_at: 2026-12-12T01:57:04.651319781Z
   session_id: 01a267ad6729
+- id: 01a267fa-0e35-7431-b39b-a5cbf0baea7c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-11 19:00 MST (#5831 @8d947853848, V4b): SIZE ACCEPTED. About 431 code lines (vendor_check.rs is a new 292-line self-contained module) against the 300-line cap. Splitting list from check now would cost a whole extra round for no risk reduction. The 7-line fixture tests/story_3966_vendor_list.json is accepted as the T1/T2 golden. Optional finding 0439e010 is correctly NOT folded in: it would break the V4a test the brief requires unchanged. Because the slice touches sign-in code it needs a clean independent review: a cross-vendor Codex reviewer was launched under Joe''s 16:13 budget rule (independence).'
+  created_at: 2026-12-12T01:59:30.414801290Z
+  modified_at: 2026-12-12T01:59:30.414801290Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
