@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T04:18:50.222745861Z
+modified_at: 2026-12-12T04:18:51.376424343Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -227,6 +227,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T04:18:50.014764871Z
   modified_at: 2026-12-12T04:18:50.014764871Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26879-a07e-7f73-808f-fba3b472e383
+  author: joe
+  content: 'PR-5840 CR @541c2b7e9ef: keyring tests broken and never run'
+  created_at: 2026-12-12T04:18:51.134834724Z
+  modified_at: 2026-12-12T04:18:51.134834724Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
