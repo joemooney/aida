@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T09:21:58.830523478Z
+modified_at: 2026-12-12T09:53:02.718654066Z
 req_type: Doc
 tags:
 - benchmarks
@@ -270,6 +270,22 @@ comments:
       - Golden metadata across the 6: `category`: correctness 3, testing 3; `context_required`: diff-plus-related-files 5, broader-project-context 1; `difficulty`: hard 3, medium 3.
   created_at: 2026-12-12T09:21:58.830523478Z
   modified_at: 2026-12-12T09:21:58.830523478Z
+- id: 01a269ab-96fe-7392-a6ae-8636f70e0c0e
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 02:53 MST — Panel 1 `--profile balanced` (16/16 Complete, 86.79% High F1, Beats Thorough by +4.46 pp in Half the Time!) (work2 #532)
+
+    **Binary:** `b4ce338b54f`, literal `--profile balanced` (isolated `high` reviewer seat -> effective `high/high`), `follow_up=false`, CodeGraph 1.6.0, clean detached judge snapshots, strict judge `gpt-6.1-terra-aws`. **16/16 scored, 0 incomplete, 16/16 100% coverage (1 BUG-2943 retry), 0 unchallenged.**
+
+    | Slice | High Grounded F1 (R, P) | High AugP | H+M Grounded F1 (R, P) | Overall AugP | True / False | Traps | Review Wall |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | **Full Panel 1 Balanced (16/16, 30 Highs)** | **86.79%** (23/30, **20/20 = 100.0%**) | **97.44%** | 70.76% (57/103, 51/52) | **96.03%** | **145 / 6** | 7 | **1573.8s** (~98s/PR) |
+    | **Matched 15/16 Balanced vs Thorough** | **88.46%** (23/29) vs 84.00% (21/29) (**+4.46 pp**) | 97.44% vs 100.0% | **72.10% vs 72.10%** (tie) | **96.60%** vs 96.34% | 142/5 vs 158/6 | 6 vs 5 | **1507.4s vs 3133.2s (-51.9%)** |
+    | **Pooled 24-PR Balanced (Panel 1 16 + Panel 2 8; 46 Highs, 0 incomplete)** | **86.42%** (35/46, **30/30 = 100.0%**) | **~98.3%** | **70.2%** (78/143, 68/69) | **96.3%** | **183 / 7** | 9 | **2113.8s** (~88s/PR) |
+
+    **Key Takeaway:** `--profile balanced` (`high/high`) beat `--profile thorough` (`xhigh/xhigh`) by **+4.46 pp High F1** (21 shared + 2 Balanced-only + 0 Thorough-only) on Panel 1 while cutting review wall time **-51.89%**! Across all 24 High-bearing Showcase PRs (`0` incomplete, `0` unchallenged), our default `--profile balanced` achieves **86.42% High Grounded F1 at 100.0% High Grounded Precision and 96.3% Overall AugP (only 7 FPs across 24 PRs)** in ~88s/PR.
+  created_at: 2026-12-12T09:53:02.718654066Z
+  modified_at: 2026-12-12T09:53:02.718654066Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
