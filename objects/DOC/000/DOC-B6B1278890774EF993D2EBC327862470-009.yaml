@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T13:32:07.805819540Z
+modified_at: 2026-12-12T13:44:05.003410772Z
 req_type: Doc
 tags:
 - benchmarks
@@ -378,6 +378,16 @@ comments:
     - **Key diagnostic hypothesis:** Cohesive packing gained **5 brand-new Highs** and **+2.69 pp H+M F1** with **-66% batches**, while losing **5 baseline Highs** — likely because jumping to 16 files / 24k tokens overloaded per-batch attention on some PRs. Auditing batch sizes of those 5 baseline-only vs 5 candidate-only Highs next to test the 8-10 file / 16k token sweet spot.
   created_at: 2026-12-12T13:32:07.805819540Z
   modified_at: 2026-12-12T13:32:07.805819540Z
+- id: 01a26a7f-1c8b-77d1-b88c-99800e04ba16
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 06:44 MST — Cohesive Batch Packing Panel 1 Result & Decision: DROPPED (work2 #598, work1 #599)
+
+    - **Panel 1 (work2 #598, 16/16, `--profile balanced`, confined judge):** `fe8da27e7cc` (16 files / 24k tokens cohesive packing) cut batches **73 -> 29 (-60.3%)** and wall time **-20.2%**, but **regressed Panel 1**: High F1 **86.79% -> 84.62% (-2.18 pp)** (23/30 -> 22/30), H+M F1 **70.76% -> 68.64% (-2.11 pp)**, judged true findings **145 -> 116 (-20.0%)**!
+    - **test25 5-vs-5 Audit (work1 #599):** All 5 candidate-only Highs came from 13–16 file batches (4/5 > 12k tokens), while baseline kept 5 different Highs in <=8 file batches.
+    - **Decision:** **DROP `bench/cohesive-batch-packing` (`fe8da27e7cc`)** — do NOT raise default batch size from 8 -> 16 (overloads per-batch attention on normal PRs and drops -2.18 pp High F1 / -20% true findings on Panel 1). Pruned `/home/joe/ai/aida-cohesive-batch`.
+  created_at: 2026-12-12T13:44:05.003410772Z
+  modified_at: 2026-12-12T13:44:05.003410772Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
