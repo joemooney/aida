@@ -1,0 +1,18 @@
+{
+  "id": "28ad38ad-38d3-4986-b21b-6ed079001013",
+  "thread_id": "28ad38ad-38d3-4986-b21b-6ed079001013",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797113269366,
+  "body": "BUG-2952 was refused before its lane started: rework preparation for seat /home/joe/ai/aida-worktrees/aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-679 on branch bug-2952-s1-train-expect-head; inspect its scope with `aida session leases --all` before recovery. If a probe failed without reporting conflicts, diagnose that failure before retrying; retained conflicts require their host journal evidence before a resume: conflict repair for PR #5889 refused on route `self-published contained claude lane`: the merged tree has not passed the host compile check, so nothing was published. Run the repair as a contained Codex lane, where the host checks, commits and publishes the merged tree. Later refusals of BUG-2952 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
