@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-12T23:44:54.157338923Z
+modified_at: 2026-12-12T23:50:10.884354544Z
 req_type: Story
 comments:
 - id: 01a26ca5-2e57-7b72-9eaf-7c0a4f759df7
@@ -28,6 +28,45 @@ comments:
   created_at: 2026-12-12T23:44:54.157338923Z
   modified_at: 2026-12-12T23:44:54.157338923Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26caa-038f-7313-85a7-e6f75564da6f
+  author: joe
+  content: |
+    SKETCH (draft for advisor signoff; drafted by a read-only Claude agent for the product seat, against origin/main 6e01204)
+
+    1. Changes
+    - agent_config.rs:641-671 contained_vendor_in_trusted_body (antigravity maps to key "agy" at :659): accept "none" ONLY for the agy key (codex="none" still errors). New trusted_agy_uncontained_consent(root) -> Result<Option<ConfigConsent{path, commit}>>: resolves trusted_config::trusted_default_branch_sha once, reads read_config_at_sha_for_merge(root,&sha) (pattern of session/containment.rs:357-368), so the recorded commit is the one read.
+    - agent_launch.rs:3072-3195 agent_new_antigravity: config branch inside the BUG-2908 block (:3115-3167). operator: Option<String> -> Option<UncontainedConsent> {Terminal(String) | TrustedConfig{path,commit}} in agent_new_with_config_wake (:3285) and the audit closure (:3650-3673); other callers pass None.
+    - launch_defaults.rs:51-64: extract interactive_operator_context(): require_direct_human, no grant selector / GRANT_FILE_ENV, AIDA_HEADLESS empty, both deputy JOB_ENVs absent, aida_contained_env false. Skips plain_terminal_ancestry + pid-namespace checks (the herdr refusals).
+    - events.rs:69-76 UncontainedLaunch: #[serde(default)] consent_source: Option<{path,commit}>; watch.rs:324 shows it; monitor_contract.rs:22 additive minor bump.
+    - gate/ NOT touched under option B (Q1).
+
+    2. Decision order in agent_new_antigravity
+     1 explicit --uncontained -> terminal_operator as today (:3092); config never applies.
+     2 TASK-1781 refuse_uncontained_child_of_contained_parent (:3101) stays first.
+     3 --bg refused by vendor validation earlier; headless/lane go through vendor_containment_posture whose agy early return (containment.rs ~395) ignores the setting.
+     4 may_ask as today (:3118) + configured_containment(...)?; trusted-config parse error = hard refusal (fail closed).
+     5 NEW: consent Some AND interactive_operator_context() -> operator=TrustedConfig, same "Left out of this start" line, no question.
+     6 else today: terminal_operator decides question vs refusal (BUG-2953 reason line).
+
+    3. Data (D1, D2): only the body at trusted_default_branch_sha; exactly Some("none") on agy grants; other string = existing bail; absent key/file/unresolvable sha = None = today. config-trust.toml:42-44 sites count may need raising (brief CI-guard line).
+
+    4. Audit (D4): consent_source={path:".aida/config.toml", commit:<40-char trusted sha>}, operator_shell_name="trusted-config"; warning text unchanged (:3671).
+
+    5. Tests, each with a must-fail
+     T1 parser agy="none" Some; codex="none", agy="bogus" Err (drop agy-only guard). T2 origin/main fixture + non-plain ancestry seam: no question, one audit row with the origin/main sha, warning (remove step 5). T3 setting only in worktree / local branch -> refusal (read worktree instead). T4 no setting -> unchanged (absent key as consent). T5 AIDA_HEADLESS, deputy JOB_ENV, grant selector each refuse (drop that term). T6 AIDA_CONTAINED=1 -> TASK-1781 message (move step 5 above 2). T7 headless preflight containment_posture_in(root,"agy",true) still Err (map none to Ok). T8 --bg refused (drop the agy --bg check).
+
+    6. Size ~110-130 code / ~250 tests -> two slices: S1 parser + consent reader + audit field (T1, T7); S2 launch wiring + context predicate (T2-T6, T8).
+
+    7. Questions for the advisor
+     Q1 predicate home: A = extract terminal_operator's first ensure! into a shared gate/ fn (single source; gate/ -> deputy ship) vs B = launch_defaults copy (no gate/, duplicated). Drafter leans A.
+     Q2 key: AC1 says antigravity="none" but the reader maps to "agy" (existing tests use agy=). agy only, or accept both and error when both set?
+     Q3 refuse a role-grant shell (grant selector set) even in an operator herdr pane? Drafted: refuse.
+     Q4 keep terminal_operator's initial-pid-namespace requirement on the config path? Drafted: no (AIDA_CONTAINED + ledger cover it).
+     Q5 trusted_default_branch_sha falls back to refs/heads/<branch> without origin/<branch>: require the origin ref here?
+  created_at: 2026-12-12T23:50:10.884354544Z
+  modified_at: 2026-12-12T23:50:10.884354544Z
+  session_id: 01a26ca5-f5f0-7931-a406-b90ec3662125
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
