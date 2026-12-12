@@ -33,7 +33,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:04:16.674345860Z
+modified_at: 2026-12-12T19:04:21.563965217Z
 req_type: Story
 tags:
 - architecture
@@ -53,6 +53,13 @@ comments:
   created_at: 2026-12-12T19:04:16.674345860Z
   modified_at: 2026-12-12T19:04:16.674345860Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba4-56ea-74c3-b2c8-66dc5538313b
+  author: joe
+  content: 'OPERATOR FRAMING (Joe, 2026-12-12 12:04 MST): the goal is a better architecture, not a daemon. aidad is adopted only if product and advisor both agree it improves the architecture. The review must therefore weigh the null option: keep the existing per-project units and fix the same problems in place (reconciler inside the tick service, mailbox-delivered waiters/watchers, one shared poller), and say which is better and why. Product''s current view: the measurable wins (stuck-state repair, rotation-proof waiters, one GitHub budget) can start in the existing tick service as S1a; a new long-running process is justified only if S2 shows the tick model cannot deliver rotation-proof watching. Decision point after S1a.'
+  created_at: 2026-12-12T19:04:21.563965217Z
+  modified_at: 2026-12-12T19:04:21.563965217Z
+  session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
   harness_version: 2.1.346 (Claude Code)
 filed_at:
   code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
