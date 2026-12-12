@@ -422,3 +422,100 @@ fn bug_2761_late_push_after_the_other_round_is_refused_by_the_remote() {
     assert_eq!(git_ok(&fx.origin, &["rev-parse", "refs/heads/feat"]), other);
     assert_ne!(other, merge);
 }
+
+/// Runs the real queue-resume path in `tree` under lease `lane` with a stub
+/// vendor that copies the repair journal to `seen` when it starts.
+fn queue_resume(fx: &Fixture, tree: &Path, lane: &str, seen: &Path) -> anyhow::Result<()> {
+    let vendor = fx.root.join("vendor");
+    let journal = fx.main.join(".aida/repair-journal.json");
+    crate::test_exec::write_executable(
+        &vendor,
+        &format!(
+            "#!/bin/sh\nPATH=/usr/bin:/bin\ncp '{}' '{}'\nexit 0\n",
+            journal.display(),
+            seen.display()
+        ),
+    );
+    let _env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        &fx.main,
+        "advisor",
+        &["implementer"],
+        &[
+            ("AIDA_OS_WRAP", Some("0")),
+            ("AIDA_CONTAINED", None),
+            ("AIDA_AGENT_CMD", Some(vendor.to_str().unwrap())),
+        ],
+    );
+    let _cwd = crate::session::contained_cwd_seam::pin(&fx.main);
+    crate::queue_cmd::run_queue_resume_to_exit(
+        Some(&fx.main),
+        &crate::session::HeadlessResume {
+            vendor: crate::session::HeadlessVendor::Claude,
+            session_id: "test",
+            resume_id: "test",
+        },
+        "go",
+        &fx.root.join("log"),
+        tree,
+        &crate::headless_tee::TeeOptions {
+            enabled: false,
+            label: None,
+        },
+        false,
+        "implementer",
+        (&fx.main, "BUG-1", lane),
+        false,
+    )
+    .map(|_| ())
+}
+
+// d2. The queue-resume call site clears the recorded end before the worker
+// starts, so no other round can take the head over while it runs; a lane
+// whose entry was already taken over is refused before any spawn.
+// trace:BUG-2761 | ai:claude
+#[test]
+fn bug_2761_queue_resume_clears_the_end_before_the_worker_starts() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let lane = "c0ffee276104";
+    // The lease supplies the branch; the round runs in main, where the
+    // hermetic seat grant is minted (as in the STORY-2640 resume tests).
+    let (_, tip) = seat_with_commit(&fx, "resumed", lane, "feat", "fix: seat change (BUG-1)");
+    let tree = fx.main.clone();
+    RepairGuard::lock(&fx.main)
+        .unwrap()
+        .reserve(entry(&fx.main, 7, lane, &tree, &tip, BASE))
+        .unwrap();
+    RepairGuard::mark_lane(&fx.main, &tree, "feat", lane, Some(EndResult::Refused)).unwrap();
+    assert_eq!(
+        lanes_and_ends(&fx.main),
+        [(lane.into(), Some("refused".into()))]
+    );
+
+    let seen = fx.root.join("journal-at-spawn.json");
+    // The publication after the stub exits is not under test here.
+    let resumed = queue_resume(&fx, &tree, lane, &seen);
+    let at_spawn = std::fs::read(&seen)
+        .unwrap_or_else(|e| panic!("the worker was not spawned ({e}): {resumed:?}"));
+    let at_spawn: serde_json::Value = serde_json::from_slice(&at_spawn).unwrap();
+    assert!(
+        at_spawn["entries"][0]["ended"].is_null(),
+        "the end was still recorded when the worker started: {at_spawn}"
+    );
+    assert_eq!(at_spawn["entries"][0]["lane_id"], lane);
+
+    // Taken over: end the round, let the next one reserve, then resume.
+    let next = fx.root.join("next-seat");
+    RepairGuard::mark_lane(&fx.main, &tree, "feat", lane, Some(EndResult::Refused)).unwrap();
+    RepairGuard::lock(&fx.main)
+        .unwrap()
+        .reserve(entry(&fx.main, 7, "next-lane", &next, &tip, BASE))
+        .unwrap();
+    std::fs::remove_file(&seen).unwrap();
+    let err = format!("{:#}", queue_resume(&fx, &tree, lane, &seen).unwrap_err());
+    assert!(err.contains("taken over"), "{err}");
+    assert!(!seen.exists(), "a taken-over lane spawned its worker");
+    assert_eq!(lanes_and_ends(&fx.main), [("next-lane".into(), None)]);
+}
