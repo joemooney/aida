@@ -1,0 +1,82 @@
+id: 01a26b74-df05-7b41-86f7-a192934da974
+spec_id: DOC-b6b1278890774ef993d2ebc327862470-010
+title: AIDA Positioning, Opening Copy, and Verified Self-Hosting Metrics (2026-12-12)
+description: |
+  # AIDA Positioning, Opening Copy, and Verified Self-Hosting Metrics (2026-12-12)
+
+  Captures the converged top-of-README positioning for AIDA, the editorial rationale behind it, and a verified snapshot of self-hosting metrics pulled directly from `/home/joe/ai/aida`, `.aida-store`, and `.aida` on 2026-12-12.
+
+  ## 1. Agreed Opening Copy (README / OVERVIEW)
+
+  > **Your source code belongs in git. So does your intent. AIDA keeps them bound together.**
+  >
+  > Putting a spec file in a repo is simple. Keeping code and intent genuinely aligned across many concurrent AI agents—without collisions, drift, or agents rubber-stamping their own work—is complex. AIDA is the result of over a year solving this at scale—now running nearly 24×7, improving its own codebase as it refines that process.
+
+  ### Suggested "Battle-tested on itself" Proof Block
+
+  > **Battle-tested on itself** (over 12 months building AIDA with AIDA):
+  > - **10,600+** specs tracked in git (**6,900+** completed, **2,000+** rejected)
+  > - **5,400+** commits on `main` across 3 AI agent families (Claude, Codex, Antigravity) — **82%+** traced to a spec
+  > - **2,700+** independent commit reviews — **31%** sent back for changes before landing
+  > - **20,200+** automated Rust tests guarding the codebase, landing **~28 commits/day** over the last 90 days
+
+  ## 2. Positioning Rationale & Guardrails
+
+  - **Why the 3-sentence tagline works:** No analogies to decode (drops Cargo / Ethernet), no passing trend words (keeps "vibe coding" for talks/posts rather than the durable core headline), and *"keeps them bound together"* implies ongoing enforcement rather than a one-time link.
+  - **Why the second paragraph matters:** The tagline sounds deceptively simple, which invites *"can't I just drop a `SPEC.md` in git?"* The `simple` ↔ `complex` contrast immediately explains why naive approaches break under concurrent AI agents and anchors credibility in over a year of self-hosting.
+  - **Keep core's 3-pillar scope razor:** What was asked (specs in git linked to code), who is doing it (claims and isolated sessions so agents don't collide), and whether it is safe to merge (independent review and gates an agent can't talk its way past).
+  - **Avoid leading with raw LOC:** Large total LOC counts on AI-built tools read as bloat rather than rigor and run counter to keeping `aida-core` small and focused. Cite verifiable throughput, traceability, rejection/review rigor, and test coverage instead.
+  - **Day-one honesty check:** Any hard README claim about merge enforcement (*"nothing lands unless..."*) should be verified against a fresh `aida init`, not just AIDA's own repository.
+
+  ## 3. Verified Metrics Snapshot (2026-12-12)
+
+  ### Git History (`main`)
+  | Metric | Verified Value | Notes |
+  |---|---|---|
+  | History span | **385 days** (2025-11-22 → 2026-12-12) | 221 distinct active commit days |
+  | Commits on `main` | **5,420** | **2,541** in last 90 days (~28/day); **843** in last 30 days (~28/day) |
+  | AI-tagged commits (`[AI:...]`) | **4,495 / 5,420 (82.9%)** | Claude, Codex, Antigravity, plus multi-agent commits |
+  | Spec-traced commits | **4,471 / 5,420 (82.5%)** | **4,065** unique spec IDs referenced on `main` |
+  | Merged PRs referenced on `main` | **3,602** unique PRs | PR sequence up to **#5,870** |
+  | Automated Rust tests | **20,209** | `#[test]` + `#[tokio::test]` across 2,089 tracked `.rs` files |
+
+  ### Intent, Coordination & Review Gates (`.aida-store` & `.aida`)
+  | Metric | Verified Value | Notes |
+  |---|---|---|
+  | Tracked intent objects | **10,631** | 4,160 TASK, 3,389 STORY, 2,359 BUG, 279 FR, 107 SPIKE, 86 EPIC, 80 ADR, 77 FAQ, 47 SPEC, 10 DOC, etc. |
+  | Intent lifecycle | **6,939** completed/done, **2,071** rejected, **1,090** superseded | ~30% triaged out rather than blindly built |
+  | `.aida-store` git commits | **149,870** | Since 2026-03-16 |
+  | Agent mailbox messages | **13,841** | `.aida-store/mailbox` |
+  | Independent review verdicts | **2,705** deduplicated `(spec, commit)` verdicts | Across 1,621 specs: **1,856 approved (68.6%)**, **848 changes requested / rejected (31.3%)**, 1 other |
+  | Gate ledger events | **21,866** events | Across **2,637** PRs/items (`gate-ledger` + `gate-ledger-archive`) |
+
+  ### Codebase Size Baseline (`tokei`, internal reference)
+  Measured excluding `target/`, `node_modules/`, `.aida/`, `.aida-store/`, `_ignore/`, `.git/`, `backups/`, `.codegraph/`:
+  - **Full workspace:** 1,905,972 total lines (1,476,146 code / 299,047 comments / 130,779 blanks across 3,560 files; **1,302,080** lines of Rust code across 2,089 files).
+  - **`aida-core/` alone:** 203,039 total lines (152,706 code / 33,607 comments / 16,726 blanks across 444 files; **148,905** lines of Rust code across 215 files).
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T18:12:31.109951857Z
+modified_at: 2026-12-12T18:12:31.109951857Z
+req_type: Doc
+tags:
+- messaging
+- metrics
+- positioning
+- readme
+relationships:
+- rel_type: References
+  target_id: 01a0c4d5-5cc9-7171-bd5a-d9720d8eff29
+  created_at: 2026-12-12T18:12:31.109968564Z
+filed_at:
+  code_sha: 1624426ba4174f6751082e84dada875989b984c7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c9318d02944
+  vendor: antigravity
+custom_fields:
+  audience: user,developer,agent
+  scenario: positioning and messaging
