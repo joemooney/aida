@@ -935,7 +935,7 @@ fn review_prepare(
         };
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
-        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(false) {
+        let repo_path_index = if rules_cfg.repo_path_check.unwrap_or(true) {
             target_rev.and_then(|rev| {
                 crate::review_path_check::build_repo_path_index(&project_root, rev, &excludes)
             })
@@ -16735,5 +16735,78 @@ pub fn label() -> &'static str {
             serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
         assert_eq!(out2["run_provenance"]["profile"]["name"], "thorough");
         assert_eq!(out2["run_provenance"]["profile"]["default_effort"], "xhigh");
+    }
+
+    // trace:STORY-3936 | ai:antigravity
+    #[test]
+    fn story3936_repo_path_check_wiring_honors_trusted_base_and_default_on() {
+        let _lock = crate::test_env::run_path_isolated_test();
+        let td = tempfile::tempdir().unwrap();
+        let (root, run, plog) = (
+            td.path().join("r"),
+            td.path().join("run"),
+            td.path().join("p"),
+        );
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(
+            &run,
+            format!(
+                "#!/bin/sh\ncat >\"{p}\"\necho '{{\"findings\":[],\"files\":[{{\"path\":\"scripts/run.sh\",\"status\":\"reviewed\"}}]}}'\n",
+                p = plog.display()
+            ),
+        )
+        .unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(&run, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        let _g = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_REVIEW_RUNNER_CMD", run.to_str())],
+        );
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("scripts/run.sh"), "#!/bin/sh\necho ok\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base1 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        // Uncommitted worktree repo_path_check=false is ignored; unset base defaults ON.
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "repo_path_check = false\n",
+        )
+        .unwrap();
+        let mut args = ReviewPrepareArgs {
+            from: Some(base1),
+            run_review: true,
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let p1 = std::fs::read_to_string(&plog).unwrap();
+        assert!(
+            p1.contains("<<<BEGIN_REPO_PATH_CHECK>>>") && p1.contains("`scripts/run.sh`:2"),
+            "{p1}"
+        );
+        // Committed trusted-base repo_path_check=false suppresses the section.
+        git_text(&root, &["add", ".aida/review-rules.toml"]).unwrap();
+        let base2 = crate::test_git::commit_fixture(&root);
+        std::fs::write(
+            root.join("scripts/run.sh"),
+            "#!/bin/sh\n./scripts/gone2.sh\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "scripts/run.sh"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        args.from = Some(base2);
+        handle_review_prepare(&args, &store).unwrap();
+        let p2 = std::fs::read_to_string(&plog).unwrap();
+        assert!(!p2.contains("<<<BEGIN_REPO_PATH_CHECK>>>"), "{p2}");
     }
 }
