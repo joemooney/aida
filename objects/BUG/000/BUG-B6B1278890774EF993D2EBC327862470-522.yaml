@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T02:22:42.813328224Z
+modified_at: 2026-12-12T02:38:03.143654548Z
 req_type: Bug
 tags:
 - lanes
@@ -1034,6 +1034,13 @@ comments:
     Residual risks: marking matches tree_path exactly, so a non-canonical spelling leaves the round 'unknown' (fails closed, attestation as today). Test a skips in this lane (no user namespaces); CI's AIDA_REQUIRE_BWRAP_LIVE gate runs it. Slice 2 (launcher identity, old lease and folder) is not touched.
   created_at: 2026-12-12T02:22:42.813328224Z
   modified_at: 2026-12-12T02:22:42.813328224Z
+  session_id: 01a267ceef67
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2681d-5787-7092-b00f-f7080f12f024
+  author: dirtlab
+  content: Slice 1 (ended record) published as PR 5835 at 4f784374cc19 against main, Refs only; the spec stays open for slice 2. Per-change notes, must-fail output and gate output are in the PR body.
+  created_at: 2026-12-12T02:38:03.143654548Z
+  modified_at: 2026-12-12T02:38:03.143654548Z
   session_id: 01a267ceef67
   harness_version: 2.1.337 (Claude Code)
 history:
