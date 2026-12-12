@@ -11,12 +11,12 @@ description: |
   2. If currentartifact stillbreaches, fix diagnosedpath preserving canonicalcorrectness, authoritychecks, useful truthfulbounded/incomplete linkage and BUG1801 zero-refresh-wait semantics. Budgets2000ms/10%/5000ms stayunchanged. For an architectural fork postsketch and seek independent signoff beforeimplementation; routineboundedfix mayproceed.
   3. Add decisive mechanism regression iffixneeded (fixtures/fakeHOME only); remeasure sameartifact/shapes/load and report before/after plus new-buildsamplecounts separately from old24hwindow. Never claimthreewarmcalls provefullSLO. Ifhistoricalonly, documentverifiedsupersedingmergedfix and representativefreshtelemetry instead ofcreatingunnecessarycode.
   4. Independentreview andnormalPRgates forcode. LIGHT one targetedregressionplusfast; >10files/sharedinfrastructure addsmandatorygates; no fullsuite/slotbypass/repeatedcappedcompiles. Longcargo background. Diagnosisfirst, nopollingloop, nouserconfigedits orbenchmarkbudgetrelaxation.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-12T10:38:44.612424207Z
+modified_at: 2026-12-12T12:31:09.755954771Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -183,6 +183,11 @@ comments:
   modified_at: 2026-12-12T10:38:44.612424207Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a3c-59bb-7ae2-8a69-3767a0d8e710
+  author: lane-recovery
+  content: Reference merge `3e069823e8442b31153fff2b3d2d6b9161d5fb2d` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T12:31:09.755938405Z
+  modified_at: 2026-12-12T12:31:09.755938405Z
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
@@ -291,6 +296,13 @@ history:
   session_id: 01a269a0c580
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26a3c-59bb-7ae2-8a69-3770991c6deb
+  author: lane-recovery
+  timestamp: 2026-12-12T12:31:09.755952515Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6fefb63280c352be0194c2cfadf54a085eb55471

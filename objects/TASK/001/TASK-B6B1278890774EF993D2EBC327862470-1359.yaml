@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: land_stalls.rs: coverage/phase timings survive a listing deadline exhaustion (1552); the red-detail cache prunes only entries invalidated by confirmed inventory/observations (1289); a partial pass still reconciles routing memory for covered PRs (1887).
   - AC2: Scheduled passes resume skipped work or prioritise least-recently-covered changes (1516); a brief overlap with another landing fetch retries within the remaining budget instead of counting unknown rows as covered (land.rs:851); restore the GitHub metadata fallback for the default branch when no local origin/HEAD exists (1574). A test for each.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-12T11:13:03.156217315Z
+modified_at: 2026-12-12T12:31:27.676484342Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -377,6 +377,11 @@ comments:
   created_at: 2026-12-12T11:13:03.156209716Z
   modified_at: 2026-12-12T11:13:03.156209716Z
   session_id: 01a269c4a361
+- id: 01a26a3c-9fbc-7301-b73f-0fa13593de5e
+  author: lane-recovery
+  content: Reference merge `363387cba255130a0348d5c76c303851cc0ccc2e` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T12:31:27.676474444Z
+  modified_at: 2026-12-12T12:31:27.676474444Z
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
@@ -476,6 +481,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26a3c-9fbc-7301-b73f-0fb72c33194b
+  author: lane-recovery
+  timestamp: 2026-12-12T12:31:27.676482185Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
