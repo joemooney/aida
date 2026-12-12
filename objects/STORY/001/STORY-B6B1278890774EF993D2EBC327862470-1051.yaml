@@ -1,0 +1,36 @@
+id: 01a26a20-f73b-7ce3-9ca2-7111007a6e62
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1051
+title: 'Review PR-5867: [AI:claude] chore(integration): folded specs stay reserved until the lane''s agent starts, and a fold list holds only for its stamped agent [promotion 164] (Refs TASK-3870)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-164`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5867>
+  - Branch: `promote/integration-164` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3870
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5867` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T12:01:15.067860978Z
+modified_at: 2026-12-12T12:01:15.067860978Z
+req_type: Story
+filed_at:
+  code_sha: c06b1b97a9b874e688501acb35ca2740e9e20481
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3a164e2112f
+  vendor: claude
+  session: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
+  harness_version: 2.1.346 (Claude Code)
