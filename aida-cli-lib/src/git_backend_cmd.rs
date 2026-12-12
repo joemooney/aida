@@ -286,17 +286,26 @@ pub(crate) fn show_cached_context(
         .collect();
     batches.sort_unstable();
 
-    let all = backend.list_summaries(&aida_core::ListFilter {
-        archive: aida_core::ArchiveFilter::Both,
-        defer: aida_core::DeferFilter::Both,
-        ..Default::default()
-    });
-    let Ok(summaries) = all else {
-        return (effective_status, serialize_command);
+    // Each read is narrowed in SQL to the rows it can match (the epic rows, or
+    // one batch tag) instead of every summary in the store, and a plain spec
+    // reads nothing. The Rust checks below stay exact, so a wider SQL match
+    // cannot change the result. Any failed read keeps the old (None, None).
+    // trace:BUG-2402 | ai:claude
+    let narrowed = |req_type: Option<&str>, tags: Vec<String>| {
+        backend.list_summaries(&aida_core::ListFilter {
+            archive: aida_core::ArchiveFilter::Both,
+            defer: aida_core::DeferFilter::Both,
+            req_type: req_type.map(str::to_string),
+            tags,
+            ..Default::default()
+        })
     };
 
     if req.req_type == RequirementType::Epic {
-        effective_status = summaries
+        let Ok(epics) = narrowed(Some("Epic"), Vec::new()) else {
+            return (None, None);
+        };
+        effective_status = epics
             .iter()
             .find(|summary| summary.id == req.id)
             .map(|summary| summary.status.clone());
@@ -304,6 +313,9 @@ pub(crate) fn show_cached_context(
 
     for batch in batches {
         let tag = format!("batch:{batch}");
+        let Ok(summaries) = narrowed(None, vec![tag.clone()]) else {
+            return (None, None);
+        };
         let has_durable_serialize_verdict = summaries.iter().any(|summary| {
             summary.tags.iter().any(|t| t.eq_ignore_ascii_case(&tag))
                 && summary
@@ -1224,6 +1236,110 @@ mod show_latency_regression_tests {
     fn show_cached_context_stays_generic_over_cache_only_reads() {
         let req = Requirement::new("BUG-1559 witness".to_string(), String::new());
         let _ = show_cached_context(&AnotherCacheOnlyView, &req);
+    }
+
+    /// Records every filter `show_cached_context` reads with and returns its
+    /// canned rows unfiltered (the widest answer a narrowed query could give).
+    // trace:BUG-2402 | ai:claude
+    struct RecordingView {
+        rows: Vec<aida_core::RequirementSummary>,
+        reads: std::cell::RefCell<Vec<(Option<String>, Vec<String>)>>,
+    }
+
+    impl CacheOnlyReads for RecordingView {
+        fn list_summaries(
+            &self,
+            filter: &aida_core::ListFilter,
+        ) -> anyhow::Result<Vec<aida_core::RequirementSummary>> {
+            self.reads
+                .borrow_mut()
+                .push((filter.req_type.clone(), filter.tags.clone()));
+            Ok(self.rows.clone())
+        }
+    }
+
+    fn row(id: Uuid, status: &str, tags: &[&str]) -> aida_core::RequirementSummary {
+        aida_core::RequirementSummary {
+            id,
+            spec_id: None,
+            agreed_id: None,
+            title: String::new(),
+            description: String::new(),
+            status: status.into(),
+            priority: String::new(),
+            owner: String::new(),
+            assignee: None,
+            feature: String::new(),
+            req_type: String::new(),
+            tags: tags.iter().map(|t| t.to_string()).collect(),
+            created_at: String::new(),
+            modified_at: String::new(),
+            archived: false,
+            archived_at: None,
+            deferred: false,
+            deferred_at: None,
+            deferred_until: None,
+            deferred_reason: None,
+            in_degree: 0,
+            out_degree: 0,
+            heft: 0,
+            blocked: false,
+            has_pending_decision: false,
+            execution_mode: None,
+            weight: None,
+            origin: None,
+            completed_at: None,
+            yaml_path: String::new(),
+        }
+    }
+
+    fn view(rows: Vec<aida_core::RequirementSummary>) -> RecordingView {
+        RecordingView {
+            rows,
+            reads: Default::default(),
+        }
+    }
+
+    /// BUG-2402: the slow `show` calls spent their time in this context step,
+    /// which read every summary in the store. A plain spec (not an epic, no
+    /// batch tag) needs none of them, so it must make no read at all.
+    // trace:BUG-2402 | ai:claude
+    #[test]
+    fn bug_2402_plain_spec_context_reads_no_summaries() {
+        let mut req = Requirement::new("plain".to_string(), String::new());
+        req.tags = ["latency".to_string()].into();
+        let backend = view(vec![row(Uuid::new_v4(), "Draft", &["serialize:yes"])]);
+        assert_eq!(show_cached_context(&backend, &req), (None, None));
+        assert!(backend.reads.borrow().is_empty(), "{:?}", backend.reads);
+    }
+
+    /// Epic and batch reads are narrowed in SQL (never a whole-store read) and
+    /// still give the same answers as before.
+    // trace:BUG-2402 | ai:claude
+    #[test]
+    fn bug_2402_epic_and_batch_context_reads_are_narrowed() {
+        let mut req = Requirement::new("epic".to_string(), String::new());
+        req.req_type = RequirementType::Epic;
+        req.tags = ["batch:b2".to_string(), "batch:b1".to_string()].into();
+        let backend = view(vec![
+            row(req.id, "Completed", &["batch:b2"]),
+            row(Uuid::new_v4(), "Draft", &["BATCH:B2", "Serialize:yes"]),
+        ]);
+        let (status, serialize) = show_cached_context(&backend, &req);
+        assert_eq!(status.as_deref(), Some("Completed"));
+        assert_eq!(
+            serialize.as_deref(),
+            Some("aida queue work --batch b2 --auto-complete --single-branch")
+        );
+        let reads = backend.reads.borrow();
+        assert_eq!(
+            *reads,
+            vec![
+                (Some("Epic".to_string()), vec![]),
+                (None, vec!["batch:b1".to_string()]),
+                (None, vec!["batch:b2".to_string()]),
+            ]
+        );
     }
 
     /// BUG-1767 (acceptance 1): the `show` status value for a rollup-complete
