@@ -10,7 +10,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:57:59.597261329Z
-modified_at: 2026-12-12T02:51:48.197917962Z
+modified_at: 2026-12-12T04:06:17.087866650Z
 req_type: Task
 tags:
 - from-implementer:TASK-3820
@@ -150,6 +150,32 @@ comments:
   modified_at: 2026-12-11T01:41:10.693294463Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2686e-1eff-7ba3-8823-e074d8677a4a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 541c2b7e9ef71f0b4ed59636b02c34597a5759f3 (PR 5840).
+    Acceptance evidence: [evidence: behavioral-test] gate/tests/task_3143_key_retime_tests.rs a-f. They compile and pass, but in the lane every keyring test SKIPPED: the lane job sandbox has no kernel session keyring, and the lane refuses --config, so the binary could not be run in the seat shell. The behaviour and the four MUST-FAIL mutations are therefore NOT demonstrated. They need a host run with --nocapture and no SKIP lines.
+    Probes:
+    - Fail-open: every error returns silently after the notice is printed. catch_unwind guards a panic. Stdout writes ignore errors.
+    - Ordering: the full verdict and possession are checked before extend, and the cache and audit are written only after extend returns true.
+    - Seconds are rounded down; <=0 returns and the value is never raised.
+    - The cache is per grant and per keyring, a corrupt value is treated as not handled, and nothing else reads it.
+    - Multiplicity: two keyrings each extend; the same deadline is skipped.
+    - Concurrent writers: write_atomic for the cache, O_APPEND for the audit.
+    Fixes made during self-review:
+    - A test b deadlock: the seat thread took the env lock the main thread holds.
+    - The story_1888 gate-path guard: the keyring id, leaf and writer are now injected from grant_expiry_notice.
+    - The ExecContext ratchet: current_grant_id() replaces a raw env read.
+    - The store-writer inventory: 3 rows added via --regenerate.
+    Residual risks:
+    - Untested against a real keyring.
+    - Size is over the cap (code about 97, tests about 219).
+    - A seat that makes no tool call before the old deadline still loses the key, as designed.
+  created_at: 2026-12-12T04:06:17.087866650Z
+  modified_at: 2026-12-12T04:06:17.087866650Z
+  session_id: 01a26829227a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1f24b-6f01-7693-bfe7-88e1b02674e6
   author: joe
