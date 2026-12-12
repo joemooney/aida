@@ -1,5 +1,6 @@
 id: 01a26ca4-784b-76d1-a4c4-80c2503cdc98
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1053
+agreed_id: STORY-4076
 title: An operator's committed config choice lets Antigravity start without AIDA containment from any terminal, herdr panes included
 description: |
   Operator decision (Joe, 2026-12-12 16:43 MST, in the product seat): instead of asking at every agy start for consent from a plain operator terminal, the operator makes the choice ONCE in the trusted default-branch config, the same way `[contained.vendors] codex = "native"` works today (TASK-2631: read only from committed origin/main; branch-local edits are ignored).
@@ -92,6 +93,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a26cae-1f62-79f0-8b96-264e8e16b708
+  author: joe
+  timestamp: 2026-12-12T23:54:40.354880204Z
+  changes: []
 execution_mode: guided
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
