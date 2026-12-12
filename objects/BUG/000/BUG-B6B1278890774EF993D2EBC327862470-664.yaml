@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T05:48:40.135339831Z
-modified_at: 2026-12-12T05:25:07.491483281Z
+modified_at: 2026-12-12T05:26:14.247886306Z
 req_type: Bug
 tags:
 - coordination
@@ -75,6 +75,12 @@ comments:
   content: Implementer push a8908afba8a5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-12T05:25:07.491482649Z
   modified_at: 2026-12-12T05:25:07.491482649Z
+  session_id: 01a2687d1587
+- id: 01a268b7-51e7-7223-b319-da11fa0a0b51
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2937-no-sign-of-life` at head `a8908afba8a59784af6574091f2a5bedd8d2f43f`.'
+  created_at: 2026-12-12T05:26:14.247882471Z
+  modified_at: 2026-12-12T05:26:14.247882471Z
   session_id: 01a2687d1587
 history:
 - id: 01a263a8-f191-77b0-ae2f-c743699c1538
