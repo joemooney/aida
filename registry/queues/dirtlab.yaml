@@ -250,3 +250,11 @@
   added_by: dirtlab
   added_at: 2026-12-12T09:28:30.000998457Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a269b8-e666-70f0-90e5-cbf5e40a1948
+  position: 3264000
+  added_by: dirtlab
+  note: auto-queued by `session end` (01a26995); covers 1 spec
+  added_at: 2026-12-12T10:07:53.432778191Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
