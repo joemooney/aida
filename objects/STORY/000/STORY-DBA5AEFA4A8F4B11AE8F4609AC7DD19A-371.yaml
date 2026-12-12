@@ -1,5 +1,6 @@
 id: 01a26bdd-2cf5-7a10-9b4a-86f6dd467b2e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-371
+agreed_id: STORY-4068
 title: 'Review PR-5886: [AI:claude] fix(mandate): a completed, shipped spec reached only through a trace comment no longer forces a human merge as decide-mode (Refs BUG-2947)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26ba3`) for branch `bug-2947-s1-trace-decide-expiry`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-12T20:06:37.649574058Z
   session_id: 01a26ba3a07f
+  changes: []
+- id: 01a26be9-b63c-7d52-bc31-281bee80c181
+  author: joe
+  timestamp: 2026-12-12T20:20:08.380093823Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 441da11e89343fdbc64a75ecc619a91b313a5c26
