@@ -780,6 +780,8 @@ pub(crate) fn recover_open_change(probe_repo: &std::path::Path, branch: &str) ->
         body: derive_pr_body_from_commit(&commit_msg),
         draft: false,
     };
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(probe_repo, branch, &req.title);
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
     match crate::gate::ledger::open_change_bound(
         &*crate::forge::forge_for_open_change(probe_repo),

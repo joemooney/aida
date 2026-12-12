@@ -9,7 +9,7 @@ use super::*;
 use crate::pr_lookup::parse_spec_id_from_add_output as parse;
 use aida_core::RequirementsStore;
 
-const LOCAL: &str = "STORY-B6B1278890774EF993D2EBC327862470-288";
+pub(super) const LOCAL: &str = "STORY-B6B1278890774EF993D2EBC327862470-288";
 
 #[test]
 fn agreed_plus_local_display_yields_the_stored_local_id() {
@@ -81,7 +81,7 @@ enum Forge {
     GitLab,
 }
 
-struct Opts<'a> {
+pub(super) struct Opts<'a> {
     forge: Forge,
     add_out: &'a str,
     queue_rc: u8,
@@ -92,7 +92,7 @@ struct Opts<'a> {
 }
 
 impl<'a> Opts<'a> {
-    fn add(add_out: &'a str) -> Self {
+    pub(super) fn add(add_out: &'a str) -> Self {
         Opts {
             forge: Forge::GitHub,
             add_out,
@@ -103,9 +103,9 @@ impl<'a> Opts<'a> {
     }
 }
 
-struct Fixture {
-    _dir: tempfile::TempDir,
-    repo: std::path::PathBuf,
+pub(super) struct Fixture {
+    pub(super) _dir: tempfile::TempDir,
+    pub(super) repo: std::path::PathBuf,
     log: std::path::PathBuf,
     _forge: crate::test_env::EnvVarsGuard,
     _aida: crate::kernel::test_aida_exe::Guard,
@@ -118,7 +118,7 @@ impl Fixture {
     /// `rel add` / `queue add`. The log keeps every argument intact: args end
     /// in US (0x1f), invocations in RS (0x1e), so a multi-line `--description`
     /// cannot split one call into several records.
-    fn new(opts: Opts<'_>) -> Self {
+    pub(super) fn new(opts: Opts<'_>) -> Self {
         let Opts {
             forge,
             add_out,
@@ -236,7 +236,7 @@ impl Fixture {
 
     /// Run session-end auto-queue; return the outcome and every recorded
     /// `aida` invocation as its exact argv.
-    fn run(&self) -> (AutoQueueOutcome, Calls) {
+    pub(super) fn run(&self) -> (AutoQueueOutcome, Calls) {
         let outcome = try_auto_queue_pr_review_unbumped(
             &self.repo,
             "feat",
@@ -260,7 +260,7 @@ impl Fixture {
 }
 
 #[derive(Debug)]
-struct Calls(Vec<Vec<String>>);
+pub(super) struct Calls(Vec<Vec<String>>);
 
 impl Calls {
     fn with_prefix(&self, prefix: &[&str]) -> Vec<&Vec<String>> {
@@ -271,7 +271,7 @@ impl Calls {
             })
             .collect()
     }
-    fn adds(&self) -> Vec<&Vec<String>> {
+    pub(super) fn adds(&self) -> Vec<&Vec<String>> {
         self.with_prefix(&["add"])
     }
     fn has(&self, prefix: &[&str]) -> bool {
@@ -285,7 +285,12 @@ impl Calls {
 /// The full successful handoff for `id`: one child add printing canonical
 /// IDs, the `implements` link to TASK-77 (both directions), and the reviewer
 /// queue insertion of exactly `id`.
-fn assert_filed_linked_queued(outcome: &AutoQueueOutcome, calls: &Calls, id: &str, title: &str) {
+pub(super) fn assert_filed_linked_queued(
+    outcome: &AutoQueueOutcome,
+    calls: &Calls,
+    id: &str,
+    title: &str,
+) {
     assert!(
         matches!(outcome.status, AutoQueueStatus::Filed),
         "{}\n{calls:?}",

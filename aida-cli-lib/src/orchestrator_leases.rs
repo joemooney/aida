@@ -1498,6 +1498,8 @@ pub(crate) fn open_orchestrator_pr_for_implementer_worktree(
         ));
     }
     let (title, body) = orchestrator_pr_title_and_body(&commit_msg)?;
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(project_root, branch, &title);
     // STORY-080 AC2: the spec's pre-PR verdicts bind to the opened change.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
     let change = crate::gate::ledger::open_change_bound(
@@ -1839,6 +1841,8 @@ pub(crate) fn open_orchestrator_pr_for_pushed_branch(
         ));
     }
     let (title, body) = orchestrator_pr_title_and_body(&commit_msg)?;
+    // trace:BUG-2826 | ai:claude
+    crate::trailer_coverage::warn_title_coverage(project_root, branch, &title);
     // STORY-080 AC2: the spec's pre-PR verdicts bind to the opened change.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
     let change = crate::gate::ledger::open_change_bound(
