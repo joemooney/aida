@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-12T23:25:30.881144228Z
+modified_at: 2026-12-12T23:32:29.794409697Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03ac5d99
@@ -18,7 +18,9 @@ tags:
 - deferred-comment:finding-hash:75176434
 - deferred-comment:finding-hash:a861f5d0
 - deferred-comment:finding-hash:b020128b
+- deferred-comment:finding-hash:b7226cf3
 - deferred-comment:finding-hash:d2f69e88
+- deferred-comment:finding-hash:e40e5c42
 - deferred-comment:finding-hash:faf99e34
 - deferred-comment:finding-hash:fd639caa
 - lanes
@@ -1103,6 +1105,30 @@ comments:
   modified_at: 2026-12-12T23:25:30.881144228Z
   session_id: 01a26c7833e4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c99-d154-7d22-b59c-860316ce4026
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7226cf3
+
+    from-review:PR-5899
+    Reviewed sha: 61b4c5325d3f27e3b94adb0938400ae72997bb13
+
+    Robustness follow-up (aida-core/src/primary_checkout.rs seat_borrows_objects_of). Any leased seat's alternates file that cannot be read now makes the guard refuse removal of every ordinary seat clone in the project. That covers oversized, non-UTF-8, FIFO, symlinked, or a line whose canonicalize fails with something other than NotFound, such as ENOTDIR or ELOOP. A worktree_pool_destroy or gc sweep then stalls. The refusal text still says 'this is the primary checkout' even though the cause is unreadable evidence about another seat. On main 6e012041561c this removal succeeded. The change fails closed and needs abnormal or seat-controlled state. Suggested fix: separate 'evidence unreadable (seat X)' from 'primary checkout' in the error, and consider skipping or quarantining one bad seat's evidence with a warning instead of wedging all cleanup.
+  created_at: 2026-12-12T23:32:29.652967809Z
+  modified_at: 2026-12-12T23:32:29.652967809Z
+  session_id: 01a26c97f227
+- id: 01a26c99-d1e2-7982-aca8-a43ede75aad6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e40e5c42
+
+    from-review:PR-5899
+    Reviewed sha: 61b4c5325d3f27e3b94adb0938400ae72997bb13
+
+    Behavior change (aida-core/src/primary_checkout.rs is_primary_checkout). A dangling symlink at a cleanup path is now refused. main 6e012041561c returned Ok(false), and remove_dir_all removed just the link. bug_2844_dangling_spelling_is_refused_and_absent_path_is_not deliberately pins the new behavior, and it is safe-direction. But a stale dangling seat link can no longer be cleaned through remove_checkout, and the error again reads as 'primary checkout'. Follow-up: give the refusal a distinct reason or allow unlinking a dangling link that resolves nowhere near the project.
+  created_at: 2026-12-12T23:32:29.794405633Z
+  modified_at: 2026-12-12T23:32:29.794405633Z
+  session_id: 01a26c97f227
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
