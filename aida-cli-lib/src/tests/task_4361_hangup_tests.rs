@@ -15,6 +15,7 @@ fn until(what: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn gone(pid: i32) -> bool {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     stat.rsplit(") ")
@@ -243,6 +244,7 @@ fn assert_hangup_commit(run: &mut Run) {
     until("the child's end", || gone(child));
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn task_4361_hangup() {
     if let Ok(mode) = aida_core::exec_context::Environment::capture().var("HANGUP_FIXTURE") {
@@ -329,6 +331,7 @@ impl Drop for Reap {
     }
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn task_4361_wait_escalates_to_the_own_child() {
     for (ignored, ends_by) in [("HUP TERM", libc::SIGKILL), ("HUP", libc::SIGTERM)] {
