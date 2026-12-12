@@ -13,12 +13,12 @@ description: |-
   AC5. The section is an input for the Finder, not a finding of its own.
   AC6. A switch repo_path_check in review-rules.toml, read from the trusted base only, turns it off.
   AC7. Measurement: the PR text gives the result of the same benchmark cases with and without this change alone, same models and effort: true findings kept or gained, false findings, duration and tokens. No names of hosts, customers or employers.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-12T00:07:36.277381511Z
+modified_at: 2026-12-12T02:48:01.359742069Z
 req_type: Story
 tags:
 - area:review-engine
@@ -178,6 +178,20 @@ history:
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26826-7833-7ba2-8722-dd6adde9ca9a
+  author: aida-auto-bump
+  timestamp: 2026-12-12T02:48:01.331361978Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a26826-784f-7d93-a045-394a8307e184
+  timestamp: 2026-12-12T02:48:01.359737835Z
+  agent: aida
+  commit_sha: 12a4279f945c44b9863323b1e6cbc1daf9ab1903
+  summary: 'APPROVED at b4ce338b54f3 (completing STORY-3936; status approved, not done; 1 commit, 296 changed lines <= 300; merge-base diff on 8fe76076a23). CI pending at review time (fast compile/gates running; merge-hold-gate pass). AC walk: AC1 verified by is_path_check_eligible (shell, Makefile, Dockerfile, package.json, Cargo.toml, workflows) plus asserts of file:line output in both story3936 tests. AC2 verified: build_repo_path_index reads only the pinned rev through git_bytes_bounded, and truncation, error or timeout returns None; the worktree_only.sh assert covers it. AC3 verified by clean_candidate_path filters and the URL/glob/$VAR/../target asserts. AC4 verified: sanitize_untrusted plus code_span, and a cap of 20 with an omitted-count line, asserted. AC5 verified: the section is fenced read-only input in the Finder prompt. AC6 verified by the wiring test: committed trusted-base false suppresses the section, an uncommitted false is ignored, unset defaults ON. AC7 verified from the PR text: two paired panels, same models on both arms, with true and false findings, wall time and bytes, and no host names. Default-ON is consistent with the advisor ruling of 2026-12-11 04:50 (default ON only if a broken-path case is found with the section and missed without it). The PR shows 0/2 -> 2/2 in the firing case, 0 golden cases lost and High precision 100%, which meets the advisor''s 16:37 condition for opening v3. It supersedes the 06:25 default-off ruling, which rested on the earlier evidence. All four deferred findings from #5776 are addressed: relative-to-file-dir resolution, parent dirs recorded before filtering plus a gitlink skip, joined forms with key=path and the COPY destination, and the end-to-end wiring test. Adversarial pass: the colon, pipe, array, flag and gitlink parsing reviewed clean. Three non-blocking follow-ups (p3/test-gap): Dockerfile COPY exec-form and continuation destinations, the larger ls-tree output against the 2 MiB cap, and no test for a false set only on a committed head.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
@@ -188,3 +202,7 @@ filed_at:
   vendor: claude
   session: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T02:48:01.331355242Z
+  completion_sha: 12a4279f945c44b9863323b1e6cbc1daf9ab1903
