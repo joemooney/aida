@@ -159,6 +159,14 @@ Heartbeat age is informational and does not determine process liveness.
 `aida ps` scans the last MiB of the worktree's current and rotated logs.
 <!-- trace:STORY-2748 | ai:codex -->
 
+Sessions on other hosts come from the shared claims in the local store copy and
+are as fresh as its last sync. A claim is written when the session starts and is
+not refreshed, so after 30 minutes its row reads `no sign of life for <age>` and
+the age only says how long ago the session started there. Such a claim still
+holds its spec, which is not listed as orphaned. A long age on a spec without
+news is the sign of an abandoned claim; look further with `aida session leases`.
+<!-- trace:BUG-2937 | ai:claude -->
+
 Until then those commands keep the record. Review-watch never signals a PID or
 process group recorded in another namespace. The TUI shows `?` for an unknown
 spec liveness reading. <!-- trace:BUG-2425 | ai:codex -->
@@ -474,6 +482,7 @@ than reconstruct its workflow. Ordinary prose and Claude prompts are preserved.
 **Key options (rationale only).**
 - `new <claude|codex|antigravity>` — use `aida agent new agy` as an alias for `aida agent new antigravity`. All vendor subcommands accept the same named launch flags. Codex also accepts a positional spec with `--bg`. `list-roles` enumerates the supported role taxonomy.
 - Pass `--effort <LEVEL>` to select a reasoning level supported by Claude, Codex, or Antigravity.
+- At a terminal, `aida agent new` without a vendor or level asks for them. Set `ask = false` in the `[agents]` table of `.aida/config.toml` or `.aida/agents.toml` to always take the defaults instead. <!-- trace:STORY-3801 | ai:claude -->
 - Unsupported options produce a diagnostic naming the vendor and flag. Codex warns and ignores `--permission-mode`. Antigravity warns and ignores `--permission-mode`, `--model`, and `--rotate`. Antigravity refuses `--bg` and `--seat`. The launcher also refuses `--sandbox` outside Claude, `--bypass-sandbox` on Claude, and `--no-mail-wake`, `--branch`, and `--base` outside Codex. <!-- trace:BUG-2838 | ai:codex -->
 - `new claude --spec <ID>` — creates a scoped worktree + lease *before* launch, so the agent starts already isolated on its spec. An ownership conflict is checked before bypass/resume prompts. To re-enter an inactive same-role lease, pass `--cwd` with its exact owning worktree; the existing session identity is retained. Live or unknown owners, branch/role mismatches, reasoned holds, and an unverified tree-holder scan refuse independent re-entry. Only dispatch immediately following successful fresh setup may warn and proceed when a scan is unverified and finds no holder; visible holders always refuse. Inspect with `aida session leases --all`; do not end the session just to redispatch it. <!-- trace:BUG-2002 | ai:codex -->
 - `new <tool> --grant-inline no` — never offer the one-time grant at a terminal that has no seat grant; refuse with the recovery command instead (the default, `auto`, offers it to a person at an interactive terminal). <!-- trace:STORY-2215 | ai:claude -->

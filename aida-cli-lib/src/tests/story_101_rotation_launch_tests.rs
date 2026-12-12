@@ -1014,3 +1014,44 @@ exit 0
     }
     assert!(second.contains("You were relaunched"), "{log}");
 }
+
+/// AC8: the level picked at `aida agent new` (inserted into the launch args)
+/// is in the relaunched generation's command too, once, beside a new session.
+// trace:STORY-3801 | ai:claude
+#[test]
+fn story_3801_rotation_relaunch_keeps_the_picked_effort() {
+    let fx = fixture("exit 0");
+    let mut plan = plan(&fx.project, None, None);
+    plan.native_session_id = agent_native_session_id_for_new("claude");
+    let mut config = claude_config(plan.native_session_id.as_deref());
+    config.default_args.push("--".into());
+    let claude = crate::vendors::review_runner::review_vendor("claude").unwrap();
+    claude.insert_effort_args(&mut config.default_args, "high");
+    let prompt = ["go".to_string()];
+    let command = |config: &AgentLaunchConfig, plan: &AgentLaunchPlan| {
+        resolved_agent_program_and_args(&fx.binary, config, plan, &prompt, false)
+            .unwrap()
+            .1
+    };
+    let first = command(&config, &plan);
+    let effort = |args: &[String]| {
+        args.windows(2)
+            .filter(|w| w == &["--effort", "high"])
+            .count()
+    };
+    assert_eq!(effort(&first), 1, "{first:?}");
+    // What `run_rotating_agent` does between generations.
+    plan.native_session_id = agent_native_session_id_for_new("claude");
+    reseed_session_args(
+        "claude",
+        &mut config.default_args,
+        plan.native_session_id.as_deref(),
+    );
+    let next = command(&config, &plan);
+    assert_eq!(effort(&next), 1, "{next:?}");
+    assert_ne!(first, next, "the relaunch takes a new session id");
+    let before_delimiter = |args: &[String]| {
+        args.iter().position(|a| a == "--") > args.iter().position(|a| a == "--effort")
+    };
+    assert!(before_delimiter(&next), "{next:?}");
+}

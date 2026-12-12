@@ -419,7 +419,10 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 let root = find_main_worktree_root().unwrap_or(std::env::current_dir()?);
                 let configured = aida_core::agents_config::resolve_default_vendor(&root);
                 // trace:STORY-3801 | ai:codex
-                let tty = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+                // `[agents] ask = false` asks neither question. trace:STORY-3801 | ai:claude
+                let ask = vq::questions_on(&root, true);
+                let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+                let tty = ask && terminal;
                 let rows = tty
                     .then(|| vq::installed_vendor_rows(&root))
                     .unwrap_or_default();
@@ -439,7 +442,11 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                     Some(vendor) => agent_new_command_for_type(&vendor).ok_or_else(|| {
                         anyhow::anyhow!("unsupported interactive vendor `{vendor}`")
                     })?,
-                    None if role.is_some() || spec.is_some() || !delegate_seats.is_empty() => {
+                    None if (terminal && !ask)
+                        || role.is_some()
+                        || spec.is_some()
+                        || !delegate_seats.is_empty() =>
+                    {
                         agent_new_command_for_type("claude").unwrap()
                     }
                     None => match pick_agent_type_interactively()? {
@@ -466,7 +473,7 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
                 vendor_typed,
                 vendor_asked,
                 role_typed: options.role.is_some(),
-                effort: vq::effort_open(options, interactive_agent_new()),
+                effort: vq::effort_open(options, vq::questions_on(&root, interactive_agent_new())),
             });
             dispatch_agent_new(command, *git_read_only)
         }

@@ -193,6 +193,26 @@ pub fn resolve_default_vendor_from(
         .or_else(|| global_agents_toml.and_then(vendor_from_file))
 }
 
+fn ask_from_file(path: &Path) -> Option<bool> {
+    let value: toml::Value = toml::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    value.get("agents")?.get("ask")?.as_bool()
+}
+
+/// Whether `aida agent new` asks for the vendor and reasoning level:
+/// `[agents] ask`, same file precedence as `[agents] vendor`; unset is `true`.
+// trace:STORY-3801 | ai:claude
+pub fn resolve_agent_new_ask_from(
+    global_agents_toml: Option<&Path>,
+    project_config_toml: Option<&Path>,
+    project_agents_toml: Option<&Path>,
+) -> bool {
+    [project_agents_toml, project_config_toml, global_agents_toml]
+        .into_iter()
+        .flatten()
+        .find_map(ask_from_file)
+        .unwrap_or(true)
+}
+
 /// Resolve `[agents.<vendor>] model` as an opaque passthrough string.
 ///
 /// Precedence mirrors the default-vendor chain:
@@ -321,6 +341,20 @@ pub fn resolve_default_vendor(project_root: &Path) -> Option<String> {
     let project_config = project_root.join(".aida").join("config.toml");
     let project_agents = project_root.join(".aida").join("agents.toml");
     resolve_default_vendor_from(
+        global.as_deref(),
+        Some(&project_config),
+        Some(&project_agents),
+    )
+}
+
+/// Whether `aida agent new` asks its vendor and reasoning questions here.
+// trace:STORY-3801 | ai:claude
+#[cfg(feature = "native")]
+pub fn resolve_agent_new_ask(project_root: &Path) -> bool {
+    let global = crate::home::home_dir().map(|h| h.join(".aida").join("agents.toml"));
+    let project_config = project_root.join(".aida").join("config.toml");
+    let project_agents = project_root.join(".aida").join("agents.toml");
+    resolve_agent_new_ask_from(
         global.as_deref(),
         Some(&project_config),
         Some(&project_agents),
