@@ -1,0 +1,35 @@
+id: 01a269a7-9452-7b43-81b5-57981af6a39e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1049
+title: 'Review PR-5855: [AI:claude] chore(integration): deputy job list says claim unknown instead of a false grant refusal, capped review pickup shown as exhausted [promotion 162] (BUG-2945 TASK-3883)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-162`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5855>
+  - Branch: `promote/integration-162` → `main`
+
+  ## Covers
+
+  - BUG-2945
+  - TASK-3883
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5855` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T09:48:39.890292714Z
+modified_at: 2026-12-12T09:48:39.890292714Z
+req_type: Story
+filed_at:
+  code_sha: c8adefd254cb4f53b33b8192d92beca331fd037f
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 545f9cbf778
+  vendor: claude
+  session: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
+  harness_version: 2.1.346 (Claude Code)
