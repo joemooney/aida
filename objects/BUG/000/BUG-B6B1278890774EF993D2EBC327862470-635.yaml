@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T16:36:23.363121373Z
+modified_at: 2026-12-12T16:52:35.863461154Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1214,6 +1214,13 @@ comments:
     - Together: `466 -> 0` unchallenged findings, rescuing ~16 High defects at 100% High Grounded Precision.
   created_at: 2026-12-12T16:36:23.363121373Z
   modified_at: 2026-12-12T16:36:23.363121373Z
+- id: 01a26b2b-b46a-7d42-937e-d4c5c4600aed
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 10:00 MST on agy-implementer-02''s proposal (mail 06:11): (b) label restatement is already on main via PR 5869 (s4). (a) Wave-1 probe that gets runner output but an unparseable/unknown label sets challenger_verified=false and aborts ALL later waves (466 findings unchallenged on two large PRs); genuine spawn/auth/timeout errors must still abort. Accepted as s5, Refs BUG-2904, <=150 lines, Antigravity implementer, test-first with must-fail; starts only after s3b (running on dell1, same file review_prepare.rs) has landed, since a spec may have one open change.'
+  created_at: 2026-12-12T16:52:35.863461154Z
+  modified_at: 2026-12-12T16:52:35.863461154Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
