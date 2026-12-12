@@ -10,12 +10,12 @@ description: |
   - AC2: AIDA records the vendor as unavailable until <time> (in the substrate, visible in `aida status` / `aida doctor`), and launches/reviews for that vendor are REFUSED up front, with a clear message, instead of starting and failing.
   - AC3: a knob `[agents] fallback_vendor` (default unset = alert only, the old behaviour) names a vendor to use while the primary is unavailable, for lanes AND review-watch. When it is unset, the operator gets ONE notification with the reset time and the exact command to switch.
   - AC4: when the reset time passes, the vendor becomes available again automatically, with no manual revert (this replaces TASK-3908/TASK-3909-style config flips).
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T23:09:26.951488362Z
+modified_at: 2026-12-12T23:09:28.878696312Z
 req_type: Story
 tags:
 - agents
@@ -1072,6 +1072,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26c84-bfae-76f0-bbca-b0b544d7c614
+  author: joe
+  timestamp: 2026-12-12T23:09:28.878690094Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 664f260222408056dbef136fe156d48f843f1329
@@ -1080,3 +1089,6 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 664f2602224
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T23:09:28.742774421Z
