@@ -25,9 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-12T20:51:49.273798958Z
+modified_at: 2026-12-12T21:05:25.452145019Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:8e22d66a
+- deferred-comment:finding-hash:9000d4e6
 - intent
 comments:
 - id: 01a24ef0-0885-7240-9fa4-d7c20e2bfeb3
@@ -239,6 +241,30 @@ comments:
   modified_at: 2026-12-12T20:51:49.273798958Z
   session_id: 01a26beedee3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c13-2b43-7fa2-bc06-5781a1bb2344
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9000d4e6
+
+    from-review:PR-5891
+    Reviewed sha: 7ad4ea10348bb2cfee0c4fcfed333bb055035a7b
+
+    Legacy (version 1) journals now replay on a plain re-run. intent_intake.rs:1578-1590 replays whenever evidence() returns None, whatever journal.version is. Before this PR (main 043a841eba5), any existing journal refused with 'Refusing automatic replay', and slice 1's advisor condition 3 kept legacy journals behind --reconcile, where the caller confirms the earlier writer has stopped. A v1 journal was written by a pre-#5364 binary whose child did not hold or inherit the message lock, so the message lock no longer proves that writer is gone. If such a child were still waiting on the store lock, the replay could write a second spec under the same marker; it would be detected afterwards as ambiguous, but not prevented. Reaching it needs a writer from a binary older than 2026-12-07 that is still alive, which the bounded writer waits make practically impossible. Suggested fix: replay only when journal.version == 2, and keep the v1 refusal with the --reconcile hint.
+  created_at: 2026-12-12T21:05:25.315366869Z
+  modified_at: 2026-12-12T21:05:25.315366869Z
+  session_id: 01a26c115b65
+- id: 01a26c13-2bcc-7441-b71a-3605942914b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e22d66a
+
+    from-review:PR-5891
+    Reviewed sha: 7ad4ea10348bb2cfee0c4fcfed333bb055035a7b
+
+    AC3 wording (not claimed by this slice): when the store is busy, the first run still says 'Spec writer may have written; journal retained ...' and points to --reconcile. BUG-2881 AC3 asks the message to say that nothing was written and that running the same command again is safe, and since this PR a plain re-run does finish the message. A later slice should say that the plain re-run is safe once the store is free.
+  created_at: 2026-12-12T21:05:25.452141073Z
+  modified_at: 2026-12-12T21:05:25.452141073Z
+  session_id: 01a26c115b65
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
