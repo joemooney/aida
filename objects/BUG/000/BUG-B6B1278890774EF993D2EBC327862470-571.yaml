@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T10:18:17.142571190Z
+modified_at: 2026-12-12T10:19:26.752714694Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -287,6 +287,12 @@ comments:
   content: Implementer push de3d98851440 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-12T10:18:17.142570580Z
   modified_at: 2026-12-12T10:18:17.142570580Z
+  session_id: 01a2699353f2
+- id: 01a269c3-c2a0-7e91-83d7-7f6998079298
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2811-lookup-refuse-and-base-fetch` at head `de3d9885144077652b362c89d90e3611ae4a73d6`.'
+  created_at: 2026-12-12T10:19:26.752710343Z
+  modified_at: 2026-12-12T10:19:26.752710343Z
   session_id: 01a2699353f2
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
