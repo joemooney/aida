@@ -1,0 +1,34 @@
+id: 01a26a49-846a-73d2-b780-c16982b56259
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-365
+title: 'Review PR-5870: [AI:claude] fix(review): review run provenance records only what really ran and never a padded credential (Refs STORY-3765)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26a05`) for branch `story-3765-s2-provenance-accuracy`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5870>
+  - Branch: `story-3765-s2-provenance-accuracy` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3765
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5870` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T12:45:32.650814120Z
+modified_at: 2026-12-12T12:45:32.650814120Z
+req_type: Story
+filed_at:
+  code_sha: ad9105e1b217883c2063a475b4a7f67c316e0856
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ad9105e1b21
+  session: 01a26a0507d2
