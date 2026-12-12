@@ -13,13 +13,23 @@ description: |
   1. The mandate classifies a trace-only spec by its CURRENT execution mode (or ignores trace-only specs that are completed), never by a past version.
   2. The refusal names where the spec came from (title, body, commit, or trace at file:line), so a false hit can be read without source diving.
   3. A test: a PR whose diff sits next to `trace:<completed drain spec that was once decide>` is not refused for that spec; must-fail without the fix.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T09:10:12.920866416Z
+modified_at: 2026-12-12T09:11:30.341881519Z
 req_type: Bug
+history:
+- id: 01a26985-8f25-7050-b881-9a582b7fa1ad
+  author: joe
+  timestamp: 2026-12-12T09:11:30.341873968Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
   branch: main
