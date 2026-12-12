@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2852",
+  "publishes": [
+    {
+      "at": "2026-12-12T08:15:04.348822748Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-12T00:26:21.716898297Z",
+      "spec": "BUG-2852",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5827,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0e5132ba3f37d7d7f59104e03ee60a22eb056764"
+      }
+    },
+    {
+      "ts": "2026-12-12T00:26:35.258520031Z",
+      "spec": "BUG-2852",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2852 round 1 at 0e5132ba3f37, pinned base main 1f8941f07c6. The head is 4 commits behind; the only overlapping file, review_gates.rs, gets a one-line `base_branch: None`, and the base adds no new OpenPrInfo literal. Type protocol, BUG-2852 bug protocol, 'the PR touches at least one test file': met (gate/ledger/tests.rs, bug_2400_exact_pr_association_tests.rs). Acceptance walk. AC1 (title claim only, with the branch fallback the advisor ruled; a stacked child of another open PR is never a duplicate of the base's spec): PARTIAL. The claim rule is verified by bug_2852_only_a_title_claim_or_an_unclaimed_titles_branch_counts (cases e, f, i, unknown). Rule 1 is verified for a parent that claims the spec (case a). But rule 1 also drops a child stacked on a listed change that does NOT claim the spec. That violates the AC text and advisor ruling (a). It is also a regression against main (finding 1). AC2 (refusal names the PRs and the matching field): verified by case b and cases f, i, g, j ('#N on `branch` (matched by title|branch|unknown)'); the second-change refusal names the publishing branch. AC3 (orphan train branches): not-applicable-because the advisor ruling of 2026-12-10 15:19 MST dropped it (see the p3 note). AC4 (a stacked child carrying the parent's Refs does not block the parent's train): verified by case a. The commit and body matching sits upstream in open_changes_for_spec; the scripted forge lists the child and the guard drops it. Other checks. The GitHub list base column is verified by case k. The 5th-column parse is backward compatible: get(4) yields None for 4-column rows. Fail-closed handling (unreadable or empty IDs count every change as unknown) is verified by case j. The parser move from pr_ship to pr_lookup is verbatim with a re-export. Trace comments are present. The commit subject carries the completing (BUG-2852) trailer. CI was pending at review time (fast compile and fast gates). Blocking: finding 1 (p1 regression in gate code) and finding 2 (ADR-76 untested path). Finding 3 is p3.",
+        "recovery_hint": "address the review findings, move BUG-2852 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T02:23:32.472123934Z",
+      "spec": "BUG-2852",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5827,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7593751eea68c944102ac26e6e9f9a1e1347da81"
+      }
+    },
+    {
+      "ts": "2026-12-12T03:41:01.696794932Z",
+      "spec": "BUG-2852",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5827,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b0ea7a94f4c872d6b0837c7a87ba0a84fb52e51e"
+      }
+    },
+    {
+      "ts": "2026-12-12T03:41:14.700909845Z",
+      "spec": "BUG-2852",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2852 round 2 at b0ea7a94f4c (merge-base diff vs main 0b480d3111d; base is 1 commit behind, the new base commit touches only seat_clone.rs and does not affect any finding). The round-1 blockers are fixed: a child now counts as stacked only on a rider or a listed change whose title or branch claims the spec (case j covers a listed non-claiming parent), and the story_2492 fake gh knows the five-column query. AC1 (title trailer/Refs claim, branch fallback only when the title has no group, per the signed ruling) PASS: gate/ledger/mod.rs counted_open_changes and tests e/f/i/unknown. AC2 (refusal names PR, branch and matching field) PASS: tests b, f, i, g. AC4 (stacked child carrying the spec in title/branch does not block the parent's train) PASS: test a. AC3 dropped by advisor ruling (deferred p3 bookkeeping finding). Moving refs_spec_ids_in_text/extract_spec_ids_from_text into pr_lookup is a byte-identical move with pr_ship re-exports. GitHub base_branch parsing (field 4) is fail-closed: a missing base is empty and counts. CI: fast compile and fast gates green; merge-hold-gate pending clearance. One blocking finding: a base cycle between two claiming changes of the same spec drops both, so the guard opens a third change where main refuses (p1 regression, untested gate path, and against the signed sketch's 'a cycle counts'). Previous reviewed head comparison: round 2, previous head unknown in the launch prompt; the cycle scenario also fails at 7593751eea6 and 0e5132ba3f3 by code reading (same stacked rule).",
+        "recovery_hint": "address the review findings, move BUG-2852 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T04:54:36.098430769Z",
+      "spec": "BUG-2852",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5827,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a1c186e7d3355e7f741fd3327f070a95b85e1aa1"
+      }
+    },
+    {
+      "ts": "2026-12-12T08:11:28.358587756Z",
+      "spec": "BUG-2852",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5827
+      }
+    },
+    {
+      "ts": "2026-12-12T08:15:03.680388779Z",
+      "spec": "BUG-2852",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "58665ef54d12e10f7ff696d99124f165703e9000",
+        "pr": 5827,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
