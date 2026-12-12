@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T20:02:03.938235923Z
+modified_at: 2026-12-12T21:07:59.969495928Z
 req_type: Doc
 tags:
 - benchmarks
@@ -567,6 +567,34 @@ comments:
     - **PR `#5884` (`BUG-2951` @ `c46010a26b6`):** `ci:full` applied and all 7 Full CI lanes running (`5` passed, `0` failed).
   created_at: 2026-12-12T20:02:03.938235923Z
   modified_at: 2026-12-12T20:02:03.938235923Z
+- id: 01a26c15-8761-71c2-a850-03dab87e31b5
+  author: joe
+  content: |-
+    ## Update 2026-12-12 14:08 MST — BREAKTHROUGH: `bench/diverse-second-lens` (`a2d55dcb293`) Hits **92.86% High F1 (+6.06 pp)** on Panel 1 Balanced (`work2` #680, Confined Judge)
+
+    ### 1. Panel 1 Balanced (`16/16`, Confined Judge, `work2` #680)
+    Binary `a2d55dcb293` (SHA-256 `5b3ed4a5...`), `16/16` primary coverage, `0` primary incompletes, `0` unchallenged, `0` logged specialist failures, `--profile balanced` (`high/high`), `follow_up=false`, CodeGraph 1.6.0, identical verified bubblewrap case-only judge sandbox:
+
+    | Metric | Confined `b4ce` Balanced | `bench/diverse-second-lens` Balanced | Delta |
+    |---|---:|---:|---:|
+    | **High Grounded F1** | 86.79% (R 23/30, P 20/20 = 100%) | **92.86% (R 26/30, P 22/22 = 100%)** | **+6.06 pp** |
+    | **High AugP** | 93.48% | **93.48%** | 0.00 pp |
+    | **H+M Grounded F1** | 70.76% (R 57/103, P 51/52) | **74.14% (R 62/103, P 55/57)** | **+3.38 pp** |
+    | **Overall AugP** | 94.04% | **94.80%** | **+0.76 pp** |
+    | **Judged True / False** | 142 / 9 | **164 / 9** (+22 true, 0 extra FP!) | +15.5% true, 0 FP |
+    | **Matched FP Traps** | 8 | **7** | -1 trap |
+    | **High Shared / Base-only / Cand-only** | — | **23 / 0 / +3** (zero regressions!) | +3 Highs |
+    | **All-Sev Shared / Base-only / Cand-only** | — | **73 / 1 / +11** | +10 net |
+    | **Review wall / Combined bytes** | 1573.8s / 10.33M | 2786.5s (+77.1%) / 14.51M (+40.5%) | Faster than Thorough (3133s) and +8.86 pp higher High F1! |
+
+    - **Same-binary causal control dispatched to `work2`:** Running `AIDA_NO_SECOND_LENS=1` on the exact same binary (`5b3ed4a5...`) on Panel 1 Balanced (`16/16`) to eliminate the cross-revision (`64b9dc6` vs `b4ce`) caveat completely.
+    - **Provenance note for `main` spec:** Any `main` implementation MUST add explicit specialist-pass provenance receipts (`specialist_batches_planned`, `specialist_batches_completed`, `specialist_findings_added`, `specialist_failures`) and fail-closed inventory handling.
+
+    ### 2. `main` PR Milestone & `work3` Status
+    - **PR `#5884` (`BUG-2951`, train `#5890`) LANDED on `main` at `043a841eba5` (13th PR landed!).**
+    - **`work3` `#681`:** `bench/diverse-second-lens` Part 2 Case 1 hit `exit 4` (`16` unchallenged after Challenger omitted a verdict — `a2d55dcb293` predated `BUG-2951`). Remaining Part 2 + Part 1 cases continue; `work1` `test25` Thorough (`25/25`) continues sequentially.
+  created_at: 2026-12-12T21:07:59.969495928Z
+  modified_at: 2026-12-12T21:07:59.969495928Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
