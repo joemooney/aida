@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T21:19:04.932529357Z
+modified_at: 2026-12-12T22:01:07.486066778Z
 req_type: Doc
 tags:
 - benchmarks
@@ -605,6 +605,33 @@ comments:
     - Operator authorized a bounded 60–90 min local Claude Fable 5.2 run (`<= 80 min` hard cap, zero local judge calls); building release binary of `bench/diverse-second-lens` (`a2d55dcb293`) to test cross-vendor generality on `showcase21` (`high/high`).
   created_at: 2026-12-12T21:19:04.932529357Z
   modified_at: 2026-12-12T21:19:04.932529357Z
+- id: 01a26c46-2a9e-7270-afbc-df26896725eb
+  author: joe
+  content: |-
+    ## Update 2026-12-12 15:03 MST — Same-Binary Causal Control CONFIRMS `+3.97 pp` High F1 (`88.89% -> 92.86%`) & `+4.68 pp` H+M F1 on Panel 1 (`work2` #689), Plus `work3` Part 2 & `work1` Midpoint
+
+    ### 1. Same-Binary Causal A/B on Panel 1 Balanced (`16/16`, Confined Judge, `work2` #689)
+    Identical binary `a2d55dcb293` (SHA-256 `5b3ed4a5...`), identical `balanced` (`high/high`), identical 16 cases & bubblewrap case-only judge sandbox — ONLY toggling `AIDA_NO_SECOND_LENS=1` (OFF) vs unset (ON):
+
+    | Metric | Same-Binary OFF (`AIDA_NO_SECOND_LENS=1`) | Same-Binary ON (`diverse-second-lens`) | Delta |
+    |---|---:|---:|---:|
+    | **High Grounded F1** | 88.89% (R 24/30, P 21/21 = 100%) | **92.86% (R 26/30, P 22/22 = 100%)** | **+3.97 pp** |
+    | **High AugP** | 97.56% | 93.48% | -4.08 pp |
+    | **H+M Grounded F1** | 69.46% (R 56/103, P 50/52) | **74.14% (R 62/103, P 55/57)** | **+4.68 pp** |
+    | **Overall AugP** | 94.16% | **94.80%** | **+0.64 pp** |
+    | **Judged True / False** | 145 / 9 | **164 / 9** (+19 true, 0 extra FP!) | +13.1% true, 0 FP |
+    | **Matched FP Traps** | 9 | **7** | -2 traps |
+    | **High Shared / OFF-only / ON-only** | — | **24 / 0 / +2** (both ON-only from prior 0/6 persistent-miss bucket!) | +2 Highs, 0 lost |
+    | **All-Sev Shared / OFF-only / ON-only** | — | **73 / 2 / +11** | +9 net |
+    | **Review wall / Combined bytes** | 1804.1s / 10.36M | 2786.5s (+54.5%) / 14.51M (+40.0%) | Faster than Thorough (3133s) |
+
+    ### 2. Unseen Large PRs Part 2 (`work3` #688, Diagnostic: 4/5 clean + 1 pre-`BUG-2951` exit-4 with 16 unchallenged)
+    - High F1 held **`93.3% -> 93.3%`** (`7/8` R, `5/5` P; `7 kept / 0 gained / 0 lost`), **H+M F1 jumped `61.1% -> 68.1%` (`+7.0 pp`)**, Overall true `105 -> 118` (`95.2%` Overall AugP), traps tied `3 -> 3`. Part 1 underway.
+
+    ### 3. Official Public `test25` Midpoint (`work1` #686, `12/25` scored, Thorough, Preliminary)
+    - On first 12/25 cases (`30/35` Highs): `50.00%` (`10/30` R, `10/10` P) vs `b4ce` `63.64%` (`14/30` R, `12/12` P), H+M F1 `66.18%` vs `67.15%`, traps `8` vs `9`, `0` unchallenged. Waiting for full `25/25` completion + forensic diagnosis before any `test25` conclusion.
+  created_at: 2026-12-12T22:01:07.486066778Z
+  modified_at: 2026-12-12T22:01:07.486066778Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
