@@ -1,14 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-12T07:16:38.943956851Z
+last_run: 2026-12-12T11:43:20.732299683Z
 last_by:
   seat: advisor
-  session: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  session: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   vendor: claude
 result: done
-note: origin aida-store 4 ahead of gitlab, fast-forward; hourly store-reconcile healthy (last run pushed both hubs). Normal lag, no action.
-due_since: 2026-12-12T11:43:16.527910355Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-12T11:36:41.681958928Z
-  job: hub-drift-guard
-  error: 'exit 1: '
