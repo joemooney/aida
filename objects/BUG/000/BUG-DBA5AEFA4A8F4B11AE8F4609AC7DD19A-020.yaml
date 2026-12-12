@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-12T03:47:04.525507560Z
+modified_at: 2026-12-12T04:22:54.053724357Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:75f84278
@@ -257,6 +257,15 @@ comments:
   modified_at: 2026-12-12T02:15:44.227504576Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2687d-5565-79f0-a5d3-d9436be6379e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 902886441cb (PR 5833, fix round 1). Acceptance evidence: review finding 1 (authorship regression) is fixed in pr_service.rs pr_gate_subject. The authorship set is now the union of the ID as written, the canonical ID and the node label (authorship_forms); raw title/branch IDs are kept when their canonical form passes trailer coverage. Gate/verdict IDs are unchanged (canonical). Two new tests cover label-scoped author vs full-named PR and the reverse, on a non-matching branch. Must-fail with the fix reverted: both tests FAILED (4 passed, 2 failed). Gates: bug_2888 6/6 ok, fmt ok, check-ci-fast rc=0, ci-guards 56 ok, story_1888/1728 80 ok, ratchets --only-set ok. Probes: case — scope_in is case-insensitive, the lower-case label scope is tested. Multiplicity — normalized_spec_ids dedups the union. Authority — the set only grows, so author detection is stricter, never weaker; there is no fail-open path. Residual risk: a padded label (BUG-HOME-036) and an unpadded label typed in a lease (BUG-HOME-36) match only if the PR names that same written form. Deferred per ruling: label history/ledger exclusion tests; ship_gate_known_ids and trace-derived label paths.
+  created_at: 2026-12-12T04:22:54.053724357Z
+  modified_at: 2026-12-12T04:22:54.053724357Z
+  session_id: 01a2685c43d9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
