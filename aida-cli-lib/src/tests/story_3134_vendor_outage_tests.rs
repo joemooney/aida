@@ -449,3 +449,51 @@ fn s3_a_fallback_that_implemented_the_pr_does_not_review_it() {
     assert_eq!(notices.borrow().len(), 1, "{:?}", notices.borrow());
     assert!(notices.borrow()[0].contains(&reason));
 }
+
+/// A fallback `[agents] enabled` disables is never chosen: the lane is
+/// refused, review-watch skips, and one notice names the disabled fallback.
+/// No env override for `[agents] enabled` exists to cover here.
+#[test]
+fn s3_a_fallback_the_operator_disabled_refuses_as_if_unset() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, _env) = project(None);
+    let root = tmp.path();
+    let config = "[agents]\nenabled = [\"claude\"]\nvendor = \"claude\"\n";
+    std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    // The fallback comes from the global agents.toml, as the finding names.
+    let global = root.join("home/.aida/agents.toml");
+    std::fs::write(&global, "[agents]\nfallback_vendor = \"codex\"\n").unwrap();
+    record_until(root, "claude", Utc::now() + Duration::hours(2));
+    let notices = sent();
+    let send = push(&notices);
+    let today = vendor_outage::refuse_launch(root, "claude")
+        .unwrap_err()
+        .to_string();
+    for _pass in 0..2 {
+        let lane = crate::vendors::usage_limit::lane_vendor(root, Claude, false, &send).unwrap();
+        assert_eq!(lane, Claude, "the disabled codex fallback is not chosen");
+        let err = crate::lane_host::preflight_at(root, "claude", false, Utc::now()).unwrap_err();
+        assert_eq!(err.to_string(), today, "the lane is refused");
+        let review = vendor_outage::review_vendor(root, "claude", "HEAD", Utc::now(), &send);
+        let vendor = review.unwrap().expect("no skip reason before the refusal");
+        assert_eq!(vendor, "claude", "review-watch pins no fallback");
+        assert!(
+            vendor_outage::refuse_launch_at(root, &vendor, Utc::now()).is_err(),
+            "review-watch skips: it reserves and dispatches nothing"
+        );
+    }
+    assert_eq!(notices.borrow().len(), 1, "{:?}", notices.borrow());
+    let body = notices.borrow()[0].clone();
+    assert!(
+        body.contains("`claude`") && body.contains("codex"),
+        "{body}"
+    );
+    assert!(body.contains("[agents] enabled"), "{body}");
+    // With codex enabled, the same fallback runs the lane.
+    let enabled = config.replace("[\"claude\"]", "[\"claude\", \"codex\"]");
+    std::fs::write(root.join(".aida/config.toml"), enabled).unwrap();
+    let lane = crate::vendors::usage_limit::lane_vendor(root, Claude, false, &send).unwrap();
+    assert_eq!(lane, Codex);
+}

@@ -189,12 +189,30 @@ pub(crate) fn resolve(
     now: DateTime<Utc>,
     send: Notify,
 ) -> Result<Effective> {
-    let fallback = aida_core::agents_config::resolve_fallback_vendor(root)?;
+    let configured = aida_core::agents_config::resolve_fallback_vendor(root)?;
+    // A fallback `[agents] enabled` disables counts as unset; the notice
+    // names it. trace:STORY-3134 | ai:claude
+    let disabled = configured.filter(|f| !enabled(root, f));
+    let fallback = configured.filter(|_| disabled.is_none());
     let effective = effective_vendor(primary, fallback, &recorded(root), now);
     if let (Effective::Refused(outage), None) = (&effective, fallback) {
-        notice_once(root, outage, None, send);
+        let why = disabled.map(|f| {
+            format!(
+                "Fallback vendor {f} is disabled by `[agents] enabled`, so lanes and reviews wait"
+            )
+        });
+        notice_once(root, outage, why.as_deref(), send);
     }
     Ok(effective)
+}
+
+/// Whether `[agents] enabled` (when set) allows `vendor`.
+fn enabled(root: &Path, vendor: &str) -> bool {
+    let Some(selection) = crate::init_cmd::read_enabled_agent_selection(root) else {
+        return true;
+    };
+    let allowed = crate::session::enabled_headless_vendors(selection);
+    crate::session::HeadlessVendor::parse(vendor).is_some_and(|v| allowed.contains(&v))
 }
 
 /// Delivers an operator notice body.
