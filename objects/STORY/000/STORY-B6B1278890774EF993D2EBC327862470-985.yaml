@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T01:47:04.246744044Z
-modified_at: 2026-12-12T07:36:00.367786729Z
+modified_at: 2026-12-12T08:06:12.477120843Z
 req_type: Story
 tags:
 - agent-new
@@ -492,6 +492,19 @@ comments:
   modified_at: 2026-12-12T07:29:27.050604642Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26949-c6fd-7120-931d-5dcf18f9bf54
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cff28674114 (slice 4, completing).
+    - AC7 [evidence: behavioral-test]: [agents] ask = false (read like [agents] vendor: project agents.toml > project config.toml > ~/.aida/agents.toml; unset or non-boolean = true) gates both questions via vendor_question::questions_on; test story_3801_agents_ask_false_turns_both_questions_off. MUST-FAIL checked: with questions_on ignoring the setting, the test went red at the Use(codex) assertion.
+    - AC8 [evidence: behavioral-test]: run_rotating_agent clones the launch config once; between generations only reseed_session_args changes --session-id. Test story_3801_rotation_relaunch_keeps_the_picked_effort shows the picked level (insert_effort_args) appears exactly once, before --, in the relaunch command. No code fix was needed.
+    - Probe finding, fixed: with ask=false, no configured vendor and no role, the older vendor picker would still have asked. At a terminal it now takes the claude default. The no-terminal path (prints the help) is unchanged.
+    - Residual: the vendor question reads the main worktree root and the effort question reads the launch project root (--cwd). These are the same unless --cwd names another project.
+  created_at: 2026-12-12T08:06:12.477120843Z
+  modified_at: 2026-12-12T08:06:12.477120843Z
+  session_id: 01a2692d7d70
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25882-ed7b-7792-8608-1d792d51506f
   author: joe
