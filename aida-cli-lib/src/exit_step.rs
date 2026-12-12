@@ -2,17 +2,31 @@
 //! trace:TASK-HOME-2155 | ai:codex
 
 use crate::forwarded_signals::{take_since, Forwarding, SIGNALS};
+use crate::hangup::Guard;
 #[cfg(target_os = "linux")]
 use aida_core::proc_identity::{observe, ProcIdentity, Verdict};
 use std::io::{self, Write};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() -> T) -> T {
+pub(crate) fn run<T>(
+    grace: Duration,
+    after_kill: Duration,
+    guard: Option<Guard>,
+    step: impl FnOnce() -> T,
+) -> T {
+    #[cfg(test)]
+    crate::forwarded_signals::tests::raise_in_gap(2);
     let Ok(mut forwarding) = Forwarding::install() else {
         warn("could not install exit-step signal handling");
-        return step();
+        return unprotected(guard, step);
     };
+    // Read after the install, so no hangup goes unnoticed. trace:TASK-4361 | ai:claude
+    let hung = guard
+        .as_ref()
+        .is_some_and(Guard::seen)
+        .then_some(libc::SIGHUP);
+    let since = hung.map(|_| Instant::now());
     let seen = forwarding.seen;
     let tty = [1, 2].map(|fd| unsafe { libc::isatty(fd) == 1 });
     #[cfg(target_os = "linux")]
@@ -28,8 +42,8 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         // This thread keeps the caller's mask from before the block below: a
         // signal the caller held back stays pending. trace:TASK-HOME-2155 | ai:claude
         let _ = ready.send(());
-        let mut first = None;
-        let mut selected = None;
+        let mut first = since;
+        let mut selected = hung;
         loop {
             drain(&mut forwarding.seen, &mut selected, tty);
             if let Some(sig) = selected {
@@ -67,8 +81,8 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         Ok(watcher) if startup.recv().is_ok() => watcher,
         _ => {
             warn("could not start exit-step signal watcher");
-            finish(forwarding, None, tty);
-            return step();
+            finish(forwarding, None, tty, None);
+            return unprotected(guard, step);
         }
     };
     let previous = signal_mask(libc::SIG_BLOCK, &signal_set());
@@ -80,27 +94,54 @@ pub(crate) fn run<T>(grace: Duration, after_kill: Duration, step: impl FnOnce() 
         let _ = signal_mask(libc::SIG_SETMASK, &previous);
     }
     drop(stop);
-    let mut selected = None;
+    let mut selected = hung;
     if let Ok(Ok((signal, seen))) = watcher.join() {
         selected = signal;
         forwarding.seen = seen;
     }
-    finish(forwarding, selected, tty);
+    finish(forwarding, selected, tty, guard);
     result.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
 }
 
 /// Restores the previous signal handling, then raises the signal that counts.
 // trace:TASK-HOME-2155 | ai:claude
-fn finish(mut forwarding: Forwarding, mut selected: Option<i32>, tty: [bool; 2]) {
+fn finish(
+    mut forwarding: Forwarding,
+    mut selected: Option<i32>,
+    tty: [bool; 2],
+    guard: Option<Guard>,
+) {
     drain(&mut forwarding.seen, &mut selected, tty);
     #[cfg(test)]
     crate::forwarded_signals::tests::raise_in_gap(1);
     let mut seen = forwarding.seen;
     drop(forwarding);
+    release(guard, &mut selected);
     // A signal since the last look was counted but had no effect yet.
     drain(&mut seen, &mut selected, tty);
     if let Some(sig) = selected {
         unsafe { libc::raise(sig) };
+    }
+}
+
+/// `step` as without the exit step, then a hangup the guard caught.
+// trace:TASK-4361 | ai:claude
+fn unprotected<T>(guard: Option<Guard>, step: impl FnOnce() -> T) -> T {
+    let result = step();
+    let mut selected = None;
+    release(guard, &mut selected);
+    if let Some(sig) = selected {
+        unsafe { libc::raise(sig) };
+    }
+    result
+}
+
+/// Drops the hangup guard; a hangup it caught then ends the launcher.
+// trace:TASK-4361 | ai:claude
+fn release(guard: Option<Guard>, selected: &mut Option<i32>) {
+    drop(guard);
+    if crate::hangup::seen() {
+        *selected = Some(libc::SIGHUP);
     }
 }
 
@@ -319,7 +360,7 @@ fn task_2155_exit_step() {
             std::fs::write("returned", "").unwrap();
             status
         };
-        let result = std::panic::catch_unwind(|| run(grace, after_kill, step));
+        let result = std::panic::catch_unwind(|| run(grace, after_kill, None, step));
         assert_eq!(snapshot(), before);
         if let Some(helper) = &mut helper {
             assert!(helper.try_wait().unwrap().is_none(), "helper was killed");
