@@ -20,9 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T05:27:54.456949313Z
+modified_at: 2026-12-12T07:12:40.044591426Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:e05fade7
 - machinery
 relationships:
 - rel_type: Child
@@ -103,6 +104,18 @@ comments:
   created_at: 2026-12-12T05:27:54.456944926Z
   modified_at: 2026-12-12T05:27:54.456944926Z
   session_id: 01a26859a9e5
+- id: 01a26918-c26c-74b3-8c56-1afc9cbe3445
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e05fade7
+
+    from-review:PR-5842
+    Reviewed sha: fd99a4c356a807f210b657d4e5b07a0277619165
+
+    P3 follow-up (portability): crate::hangup is declared #[cfg(unix)] in lib.rs:529-531, but it is referenced without a cfg gate at agent_launch.rs:7564 (status.success() && !crate::hangup::seen(), inside the step closure that the #[cfg(not(unix))] branch also calls) and agent_launch.rs:8405-8409 (crate::hangup::wait). A non-unix build no longer compiles at these sites. AIDA is Linux-only and the cross-platform workflow is manual-only, so this does not block. Gate these references, or give non-unix a seen() that returns false.
+  created_at: 2026-12-12T07:12:40.044586734Z
+  modified_at: 2026-12-12T07:12:40.044586734Z
+  session_id: 01a26916a5d5
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
