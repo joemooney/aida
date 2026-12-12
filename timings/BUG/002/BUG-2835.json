@@ -5,6 +5,10 @@
     {
       "at": "2026-12-12T11:02:27.904912837Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-12T11:03:49.233080615Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -29,12 +33,42 @@
       }
     },
     {
+      "ts": "2026-12-12T08:09:28.702255934Z",
+      "spec": "BUG-2835",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5847,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bbfd1589d291d2303d14bbbe7392a691b42c052d"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:59:24.509427690Z",
+      "spec": "BUG-2835",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5847
+      }
+    },
+    {
       "ts": "2026-12-12T11:02:27.601586651Z",
       "spec": "BUG-2835",
       "kind": {
         "event": "SpecCompleted",
         "commit": "0b480d3111d9d79007cc11ba09aff6bead01fa15",
         "pr": 5825,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-12T11:03:48.733483036Z",
+      "spec": "BUG-2835",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "38bab77f187e0e7c95e2dc63e192d05cd1abe0eb",
+        "pr": 5847,
         "closed_by": "auto-bump"
       }
     }
