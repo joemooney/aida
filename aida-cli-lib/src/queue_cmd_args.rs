@@ -917,7 +917,9 @@ pub enum QueueCommand {
         // `group = "autonomous"` lets `--drain` satisfy the `requires` on the
         // auto-complete-only flags (`--max-failures`, `--json`, …) the same way
         // an explicit `--auto-complete` does. trace:TASK-578 | ai:claude
-        #[clap(long, group = "autonomous")]
+        // BUG-2867: the drain route honours neither preview flag, so refuse
+        // them here instead of starting real work. trace:BUG-2867 | ai:claude
+        #[clap(long, group = "autonomous", conflicts_with_all = ["no_launch", "list_sessions"])]
         drain: bool,
         /// With `--auto-complete`: emit one JSON line per phase transition
         /// on stdout (machine-readable progress for TUI / scripting) instead
