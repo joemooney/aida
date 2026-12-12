@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-12-12T00:19:10.203775288Z
+modified_at: 2026-12-12T00:21:44.639756436Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -220,6 +220,13 @@ comments:
   created_at: 2026-12-12T00:19:10.203771790Z
   modified_at: 2026-12-12T00:19:10.203771790Z
   session_id: 01a26771ac95
+- id: 01a267a0-8d54-7710-88c7-4a27a9c39223
+  author: joe
+  content: 'Advisor review focus for #5809 @cb1efe0b81a (Codex merge of main 2db7d8c7851; clean review required, train and gate code): (1) at the pr_train_check.rs conflict the merge passes the train''s ''base'' to load_human_gates_for_base where main passes the literal "main". Confirm that this is equivalent for main-base trains and correct (not weaker) for integration-base trains. (2) load_human_gates_at moved into the task3964 test module''s imports: test-only. (3) the size (613 lines) and the pr_train_verified.rs touch were accepted 14:50, so review the content, not the size. Joe merges (supervised).'
+  created_at: 2026-12-12T00:21:44.639756436Z
+  modified_at: 2026-12-12T00:21:44.639756436Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
