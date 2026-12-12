@@ -1,0 +1,18 @@
+{
+  "id": "1f62eb56-f671-4b01-ad77-7e4e6afa731e",
+  "thread_id": "1f62eb56-f671-4b01-ad77-7e4e6afa731e",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797085942158,
+  "body": "- [STUCK-MERGE] #5864 is approved at 1f661d51 but held, and has not landed for 65 min: supervision hold: full CI red on its own change: story_1662_queue_work_wiring no-mutation tests see the new refusal notice (hold has no arming verdict reference)\n  -> rule on the hold on #5864, then land it\n- [STUCK-MERGE] #5865 is approved at d6c83c3f but held, and has not landed for 65 min: supervision hold: --launch-ready bails on StoreCtx::Distributed pre-pass, so the flag never works in a git-canonical project; tests bypass CLI dispatch (hold has no arming verdict reference)\n  -> rule on the hold on #5865, then land it\n- [STUCK-MERGE] #5873 is approved at 24e46c4b and has not landed for 49 min (approved at 24e46c4b1a85)\n  -> land #5873 (the reconciler shows STALE-CI-BASE: update branch from base)\n\n9 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 3 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

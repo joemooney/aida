@@ -1,0 +1,18 @@
+{
+  "id": "main-red-bf5eb774595243669911212faee67fc3f7ab72db-advisor",
+  "thread_id": "main-red-bf5eb774595243669911212faee67fc3f7ab72db",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797085746510,
+  "body": "Main is red at bf5eb774595243669911212faee67fc3f7ab72db ([AI:claude] chore(integration): folded specs stay reserved until the lane's agent starts, and a fold list holds only for its stamped agent [promotion 164] (Refs TASK-3870) (#5867)).\nPR: #5867\nSpecs: TASK-3870\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48978545044/job/150652872189)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150652872189/logs` failed (exit status: 1))\n- CI (lib-1) (https://github.com/joemooney/aida/actions/runs/48978545044/job/150645636842)\n  failed steps: Test time budget\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150645636842/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 51217d2fb025.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at bf5eb7745952: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
