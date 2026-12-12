@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-12T01:12:39.991498583Z
+modified_at: 2026-12-12T02:22:42.813328224Z
 req_type: Bug
 tags:
 - lanes
@@ -1023,6 +1023,19 @@ comments:
   modified_at: 2026-12-11T01:41:08.408491047Z
   session_id: 01a2627a-a3eb-7d40-b8b4-01c249bc3019
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2680f-4c7d-7233-8234-6c23fdcb1b28
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f5acee305b3e (branch bug-2761-ended-record, slice 1 per the signed brief, Refs only).
+    Acceptance evidence: tests a-i in aida-cli-lib/src/tests/bug_2761_ended_repair_tests.rs (b-i) and bug_2169_contained_clone_bwrap_tests.rs (a); 12/12 bug_2761 tests ok at f5acee3. Must-fail, each restored from the commit: no clear -> d red (rs:179); no release record -> e red (rs:201); no second read -> f red (rs:357); marking by branch alone -> g red (rs:229).
+    Step 0: a live write from this contained seat to the primary .aida/repair-journal.{json,lock} gives EROFS. The only pushes behind publish_queue_exit_recorded (ship_from_seat run_from_with_reconciliation, seat_clone publish_rework_merge) are plain <tip>:refs/heads/<branch>, with no force.
+    Probe findings fixed: (1) a round whose push happened but whose later step failed now records published, not refused; (2) mark_lane treated any stat error on the journal as 'no journal', which skipped the taken-over refusal on resume; now only NotFound does (fail closed); (3) test git calls carry the maintenance -c pair (ratchet).
+    Residual risks: marking matches tree_path exactly, so a non-canonical spelling leaves the round 'unknown' (fails closed, attestation as today). Test a skips in this lane (no user namespaces); CI's AIDA_REQUIRE_BWRAP_LIVE gate runs it. Slice 2 (launcher identity, old lease and folder) is not touched.
+  created_at: 2026-12-12T02:22:42.813328224Z
+  modified_at: 2026-12-12T02:22:42.813328224Z
+  session_id: 01a267ceef67
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
