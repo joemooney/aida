@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-12-12T09:23:05.189091033Z
+modified_at: 2026-12-12T09:24:30.748280906Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -375,6 +375,12 @@ comments:
   content: Implementer push fddf31316f8b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-12T09:23:05.189090501Z
   modified_at: 2026-12-12T09:23:05.189090501Z
+  session_id: 01a26953bf19
+- id: 01a26991-779c-7583-9b1e-0d60bf696973
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3883-capped-pickup` at head `fddf31316f8ba4cf5b660d922df382a4aa464c9b`.'
+  created_at: 2026-12-12T09:24:30.748277066Z
+  modified_at: 2026-12-12T09:24:30.748277066Z
   session_id: 01a26953bf19
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
