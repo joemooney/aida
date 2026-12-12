@@ -150,6 +150,7 @@ fn tag_draft_only(root: &std::path::Path, spec: &str) {
 
 fn open_pr(id: u64, branch: &str) -> OpenPrInfo {
     OpenPrInfo {
+        base_branch: None,
         number: id,
         title: "reused publication".into(),
         url: format!("https://example.invalid/pull/{id}"),

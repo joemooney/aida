@@ -1284,6 +1284,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     // downstream pr.number/url/title uses stay unchanged. trace:STORY-516 | ai:claude
     let pr = match change_lookup_for_branch(project_root, branch) {
         crate::forge::ChangeLookup::Found(c) => OpenPrInfo {
+            base_branch: None,
             number: c.id,
             title: c.title.unwrap_or_default(),
             url: c.url,

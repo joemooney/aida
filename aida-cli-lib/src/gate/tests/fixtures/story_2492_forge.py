@@ -77,6 +77,8 @@ if a[:2] == ['pr', 'list']:
             columns = ['number', 'url', 'headRefName', 'baseRefName']
         elif jq == r'.[] | "\(.number)\t\(.title)\t\(.url)\t\(.headRefName)"':
             columns = ['number', 'title', 'url', 'headRefName']
+        elif jq == r'.[] | "\(.number)\t\(.title)\t\(.url)\t\(.headRefName)\t\(.baseRefName)"':
+            columns = ['number', 'title', 'url', 'headRefName', 'baseRefName']
         else:
             raise RuntimeError(f'unsupported list jq {jq}')
         for r in rows: print('\t'.join(str(r[k]) for k in columns))

@@ -42,6 +42,7 @@ fn bug_2215_unclaim_without_pr_returns_approved() {
 fn bug_2215_open_pr_or_unknown_preserves_progress() {
     for lookup in [
         PrLookup::Found(OpenPrInfo {
+            base_branch: None,
             number: 42,
             title: "work".into(),
             url: "url".into(),

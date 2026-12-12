@@ -413,6 +413,7 @@ fn change_lookup_maps_every_pr_lookup_state() {
     use crate::{OpenPrInfo, PrLookup};
     let found = change_lookup_from_pr_lookup(
         PrLookup::Found(OpenPrInfo {
+            base_branch: None,
             number: 42,
             title: "Fix it".to_string(),
             url: "https://example/pr/42".to_string(),

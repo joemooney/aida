@@ -459,6 +459,7 @@ pub(crate) fn render_in_flight_grouped(
         match change_lookup_for_branch(project_root, branch) {
             crate::forge::ChangeLookup::Found(c) => {
                 let pr = OpenPrInfo {
+                    base_branch: None,
                     number: c.id,
                     title: c.title.unwrap_or_default(),
                     url: c.url,

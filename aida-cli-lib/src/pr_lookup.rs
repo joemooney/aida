@@ -24,6 +24,9 @@ pub(crate) struct OpenPrInfo {
     pub(crate) title: String,
     pub(crate) url: String,
     pub(crate) head_branch: Option<String>,
+    /// The PR's base branch, when the list query carried it.
+    // trace:BUG-2852 | ai:claude
+    pub(crate) base_branch: Option<String>,
 }
 
 /// Why `detect_open_pr_for_branch` returned no PR — so the caller (and the
@@ -144,9 +147,10 @@ fn gh_pr_list_candidates_with_binary(
         limit,
         "--json",
         // trace:BUG-1812 | ai:antigravity
-        "number,title,url,headRefName,isDraft",
+        "number,title,url,headRefName,baseRefName,isDraft",
         "-q",
-        r#".[] | "\(.number)\t\(.title)\t\(.url)\t\(.headRefName)""#,
+        // trace:BUG-2852 | ai:claude
+        r#".[] | "\(.number)\t\(.title)\t\(.url)\t\(.headRefName)\t\(.baseRefName)""#,
     ]);
     // Honor caller-scoped lookup deadlines, including interactive show.
     // trace:BUG-1594 | ai:claude
@@ -227,6 +231,7 @@ fn unique_head_lookup(prs: std::result::Result<Vec<OpenPrInfo>, PrLookup>) -> Pr
 #[test]
 fn bug2618_second_open_pr_refuses_head_publication() {
     let candidate = |number| OpenPrInfo {
+        base_branch: None,
         number,
         title: format!("PR {number}"),
         url: format!("https://example.invalid/pull/{number}"),
@@ -372,6 +377,7 @@ pub(crate) fn gh_stderr_is_network_error(stderr: &str) -> bool {
 pub(crate) fn pr_lookup_from_change_lookup(c: crate::forge::ChangeLookup) -> PrLookup {
     match c {
         crate::forge::ChangeLookup::Found(r) => PrLookup::Found(OpenPrInfo {
+            base_branch: None,
             number: r.id,
             title: r.title.unwrap_or_default(),
             url: r.url,
@@ -1693,6 +1699,10 @@ pub(crate) fn parse_gh_pr_line(stdout: &str) -> PrLookup {
             .get(3)
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty()),
+        base_branch: parts
+            .get(4)
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
     })
 }
 
@@ -2334,6 +2344,91 @@ pub(crate) fn claim_group_tokens(inner: &str) -> impl Iterator<Item = &str> {
     inner
         .split(|c: char| c == ',' || c == '/' || c == ':' || c.is_whitespace())
         .filter(|token| !token.is_empty())
+}
+
+// trace:BUG-2852 | ai:claude — moved from pr_ship so the gate can read Refs
+// claims without a command-layer dependency.
+/// Extract AIDA requirement IDs from PR metadata text. This is intentionally
+/// broader than commit-subject extraction because PR titles/bodies and branch
+/// names are recovery surfaces for malformed local commit subjects.
+// trace:SPEC-410 | ai:codex
+pub fn extract_spec_ids_from_text(text: &str) -> Vec<String> {
+    let re = regex::Regex::new(r"(?i)\b([a-z][a-z0-9]*(?:-[a-z0-9]+)*-\d+(?:-\d+)*)\b")
+        .expect("valid spec id regex");
+    let mut out: Vec<String> = Vec::new();
+    for cap in re.captures_iter(text) {
+        let id = cap[1].to_ascii_uppercase();
+        let prefix = id.split('-').next().unwrap_or("");
+        // PR/MR/GH/GL refs are forge IDs, not AIDA requirements.
+        if matches!(prefix, "PR" | "MR" | "GH" | "GL") {
+            continue;
+        }
+        // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — TASK-0042
+        // and TASK-42 are one spec: dedup by numeric identity.
+        if !out
+            .iter()
+            .any(|seen| aida_core::id_identity::same_id(seen, &id))
+        {
+            out.push(id);
+        }
+    }
+    out
+}
+
+/// BUG-2203: every id named in any `(Refs …)` group of `text` (a subject or a
+/// whole commit message). Merge-time completion skips these: a commit that
+/// says `Refs X` anywhere is never evidence that X is finished, even when a
+/// bare `(X)` trailer was appended after it. Upper-cased, deduplicated.
+// trace:BUG-2203 | ai:claude
+pub fn refs_spec_ids_in_text(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (open_at, _) in text.match_indices('(') {
+        let rest = &text[open_at + 1..];
+        let Some(close_at) = rest.find(')') else {
+            break;
+        };
+        // Mixed claim/reference groups are used by narrowed promotions:
+        // `(TASK-3797 Refs BUG-2531)`. Only an ID prefix permits inline Refs.
+        // trace:BUG-2635 | ai:codex
+        let tokens: Vec<_> = claim_group_tokens(&rest[..close_at]).collect();
+        let refs_at = tokens.iter().position(|token| {
+            token.eq_ignore_ascii_case("refs") || token.eq_ignore_ascii_case("ref")
+        });
+        let Some(refs_at) = refs_at else { continue };
+        if !tokens[..refs_at]
+            .iter()
+            .all(|token| looks_like_spec_id(token))
+        {
+            continue;
+        }
+        let inner = tokens[refs_at..].join(" ");
+        for id in refs_group_spec_ids(&inner) {
+            // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
+            if !out
+                .iter()
+                .any(|seen| aida_core::id_identity::same_id(seen, &id))
+            {
+                out.push(id);
+            }
+        }
+    }
+    out
+}
+
+/// The ids of one paren group's inner text when it reads `Refs X[, Y]` (also
+/// `Ref`, `Refs:`, any case); empty otherwise.
+pub(crate) fn refs_group_spec_ids(inner: &str) -> Vec<String> {
+    let mut tokens = claim_group_tokens(inner);
+    let Some(word) = tokens.next() else {
+        return Vec::new();
+    };
+    if !(word.eq_ignore_ascii_case("refs") || word.eq_ignore_ascii_case("ref")) {
+        return Vec::new();
+    }
+    extract_spec_ids_from_text(&tokens.collect::<Vec<_>>().join(" "))
+        .iter()
+        .map(|id| aida_core::node_alias::expand_or_keep(id))
+        .collect()
 }
 
 /// Walk one commit-message line for trailing `(REQ-ID[, REQ-ID...])`
