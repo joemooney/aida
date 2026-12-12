@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T17:57:21.959167772Z
+modified_at: 2026-12-12T19:07:24.619061390Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -296,6 +296,15 @@ comments:
   content: 'ADVISOR SIGNOFF 2026-12-12 11:00 (claude-advisor-126): brief STORY-3607 3c-2 sha256 d786bc78ec2b SIGNED, bindings A-G as written, plus ONE amendment, (H): the 30 s wait bound in (A) is a parameter the T2 fixture can set short (for example 2 s, asserting total delay < bound + 5 s). No test may sleep or block for 30 s. Production keeps 30 s. Note for the PR body, not a blocker: the untrained line is written before Attempt::new, so a ship that then fails to merge still leaves a line. ''First decision per key wins'' de-duplicates a retried ship. Name this in the PR body. Launch on base main after #5873 lands, Claude opus, STRICT review after publish.'
   created_at: 2026-12-12T17:57:21.959167772Z
   modified_at: 2026-12-12T17:57:21.959167772Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba7-204b-7c42-846a-71c34b2fc1ce
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 1fd703f674d8
+    A reference merge (commit 1fd703f674d8, `(Refs STORY-3607)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-12T19:07:24.619056430Z
+  modified_at: 2026-12-12T19:07:24.619056430Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
