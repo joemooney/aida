@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T10:25:32.768922336Z
+modified_at: 2026-12-12T10:26:09.888442309Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -291,6 +291,13 @@ comments:
   content: 'ADVISOR SIGN-OFF on the sketch (2026-12-12 03:27 MST): no new field. Verified on main: queue_cmd/work.rs:401 returns NeedsGuidedOrOperatorSession for supervised modes at fresh pickup, and the refusal text (:305, :9656, :9764) names the mode and the queue work --guided / aida do / aida derisk commands. AC1-AC3 are MET through execution_mode; a pending condition''s detail goes in a spec comment. Completing slice approved: aida list --launch-ready (approved and effective mode drain/drive), reusing queued_supervised_mode so the list and the preflight cannot disagree. Heft 1, cap 60/80. Test: a guided spec is excluded, then listed after --mode drive. Must-fail on the shared predicate. The brief must include the COMMANDS AND FLAGS step (regenerate cli-format-json-audit, run bug_1502).'
   created_at: 2026-12-12T10:25:32.768922336Z
   modified_at: 2026-12-12T10:25:32.768922336Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a269c9-ea22-7411-a563-7fccb1bb6197
+  author: joe
+  content: 'ADVISOR SIGNED (rotated advisor, 2026-12-12 03:28 MST): brief-STORY-2862-s1.md sha256 ba74ba7714d3. Claude lane, main, completing, cap 60/80. The filter CALLS queued_supervised_mode (no copied match), with a must-fail on the shared predicate, plus the format-json audit and bug_1502. The lane may choose to refuse --status other than approved or to imply approved, provided the PR says which. Either is acceptable. Next main slot after STORY-2690.'
+  created_at: 2026-12-12T10:26:09.888442309Z
+  modified_at: 2026-12-12T10:26:09.888442309Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
 history:
