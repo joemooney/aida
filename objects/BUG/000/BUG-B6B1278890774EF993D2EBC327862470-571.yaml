@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T10:20:07.231024510Z
+modified_at: 2026-12-12T10:20:19.328479754Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -298,6 +298,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2811-lookup-refuse-and-base-fetch` at head `de3d9885144077652b362c89d90e3611ae4a73d6`.'
   created_at: 2026-12-12T10:19:26.752710343Z
   modified_at: 2026-12-12T10:19:26.752710343Z
+  session_id: 01a2699353f2
+- id: 01a269c4-9000-7cb3-96f8-e26616fcff62
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2811-lookup-refuse-and-base-fetch` at head `unavailable`.'
+  created_at: 2026-12-12T10:20:19.328476421Z
+  modified_at: 2026-12-12T10:20:19.328476421Z
   session_id: 01a2699353f2
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
