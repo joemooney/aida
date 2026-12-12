@@ -14,9 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T08:06:46.647325669Z
+modified_at: 2026-12-12T08:12:58.753337251Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:694e294c
+- deferred-comment:finding-hash:7dc9d6b9
 - track:integration
 comments:
 - id: 01a267e7-e704-75d3-9bf3-152d5e3b1ac6
@@ -63,6 +65,32 @@ comments:
   created_at: 2026-12-12T08:06:46.647321599Z
   modified_at: 2026-12-12T08:06:46.647321599Z
   session_id: 01a2692076a6
+- id: 01a2694f-f97c-77e3-ba47-e3852910ebc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:694e294c
+
+    from-review:BUG-2945
+    Reviewed sha: 3bedb2099c52d0b78ea5805ae1b3c3b8e708d7b4
+
+    Deferred follow-up (BUG-2945): grant_forecast (deputy_shell_cmd.rs:897-913, refused_for_runner_too at :919) treats Unreadable, Malformed and RosterDenied as viewer-dependent even when the viewer is the runner's own principal and home. Example: from the operator's terminal, a job naming a grant whose record is missing or roster-denied (the roster lives at the job's project_root, which the runner also reads) used to forecast 'would be refused: grant' and now shows 'claim unknown'. That is still allowed by AC2, but it loses an accurate refusal forecast. Consider classifying by whether the viewer's principal and home match the runner's.
+  created_at: 2026-12-12T08:12:58.620435317Z
+  modified_at: 2026-12-12T08:12:58.620435317Z
+  session_id: 01a2694e0cb1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2694f-fa01-75d2-8ef4-f764660d3fd7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7dc9d6b9
+
+    from-review:BUG-2945
+    Reviewed sha: 3bedb2099c52d0b78ea5805ae1b3c3b8e708d7b4
+
+    Deferred follow-up (BUG-2945 AC1 strong form): the list still evaluates the grant with the viewer's current_user_id (AIDA_USER), so a seat sees 'claim unknown' where the runner would say 'will run'. AC1's first sentence asks for 'the same verdict as the runner's claim check, whichever seat runs the list'. A fuller fix would evaluate the grant with the live runner's principal (for example, published in the runner status) instead of the viewer's AIDA_USER.
+  created_at: 2026-12-12T08:12:58.753333841Z
+  modified_at: 2026-12-12T08:12:58.753333841Z
+  session_id: 01a2694e0cb1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
