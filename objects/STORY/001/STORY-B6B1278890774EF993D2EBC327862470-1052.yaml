@@ -1,0 +1,50 @@
+id: 01a26ba2-804d-7e21-8e5d-9cdde79c3690
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1052
+title: 'aidad: one restartable reconciler per user per project replaces scattered AIDA background units, with no authority of its own'
+description: |
+  AIDA's background work is spread over about 19 per-project systemd units (tick, autoland, mail-wake, msg-notify, cargo-reap, tmp-sweep, ...), cron entries on each lane host, launcher shell loops, session-armed watchers and hold waiters that die with a seat rotation, and many independent GitHub pollers. On 2026-12-12 this showed up as: specs left in-progress with no lease and expired shared claims after refused or finished lanes (BUG-2904, STORY-3765, STORY-3607 each blocked a lane until fixed by hand); landing stalled ~3 h because the train waiters lived inside a stalled advisor session; every rotation had to re-arm watchers by hand. Goal: one restartable reconciler per user per project (`aidad`) that owns this background work, with no authority of its own.
+
+  GUARDRAILS
+  G1 Zero authority: aidad never merges, ships, trains, clears holds or acts under a grant or mandate. Human-named and grant-bound acts stay with the CLI caller and the terminal-bound deputy; aidad may only queue a request (e.g. `aida pr train-request`, STORY-3512) or wake a seat by mail.
+  G2 Git stays canonical: aidad keeps only rebuildable caches and its own queue files.
+  G3 The CLI works without it: every write stays in the calling CLI process under the existing store locks (no write path through the daemon; no peer-credential attestation over a socket). If aidad is down, `aida doctor` says so and repairs wait.
+  G4 Every repair names the exact record and reason, is logged to the event history, is idempotent (safe to re-run after a crash mid-repair), and can be paused.
+
+  TOPOLOGY
+  T1 One `systemctl --user` template instance per Unix user per project (`aidad@<project-hash>.service`, linger on headless hosts), matching the existing per-project unit naming. Never a system-wide unit: it would hold every user's repos, tokens and keyrings.
+  T2 Instances of one user share a per-token GitHub rate budget (small lock file) and one forge cache keyed by repository.
+  T3 Binary promotion restarts instances with a graceful drain (finish or abandon the current repair, start none). Each project records the minimum store schema it accepts; an instance outside it stops writing and reports through `aida doctor`. Later: a project may pin a released binary so only the AIDA repository runs dev builds.
+  T4 IPC: the mailbox and file spools (as the deputy uses). A socket only if a later slice proves it is needed; no gRPC/protobuf for local IPC.
+
+  SLICES (each <= 300 changed lines; each needs advisor signoff)
+  S1a Reconciler in the existing tick service, REPORT ONLY: count and list in-progress specs with no lease or live holder, and expired shared claims with a dead holder on this host (the BUG-2897 leftover-claim count). No writes.
+  S1b Apply: restore such a spec to approved and release such a claim by exact id, host-scoped (a host repairs only its own claims unless a global hard TTL expired), logged, pausable.
+  S2 Move hold waiters, lane watchers and the shared GitHub poller into aidad; events are delivered as mailbox notices so a seat rotation drops nothing.
+  S3 Drive a request a human or mandate already made (a train-request) to completion by waking or queuing for the deputy; the deputy executes and re-checks consent at landing time. aidad never holds a mandate.
+  Separate spec, not part of this story: splitting the monolithic binary into add-on binaries.
+
+  ACCEPTANCE (story level)
+  AC1 After S2, no seat needs to re-arm a watcher or waiter after rotation (a rotation test).
+  AC2 A spec left in-progress with no lease by a refused start is reported (S1a) and, after S1b, restored without a person, with a history entry naming it.
+  AC3 No aidad code path can merge, ship, train, clear a hold or present a grant (a guard test, like the gate-path guards).
+  AC4 Two projects of one user run as separate instances; stopping or crash-looping one does not stop the other.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T19:02:21.517080085Z
+modified_at: 2026-12-12T19:02:21.517080085Z
+req_type: Story
+tags:
+- architecture
+- daemon
+- reconciler
+filed_at:
+  code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c9318d02944
+  vendor: claude
+  session: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
+  harness_version: 2.1.346 (Claude Code)
