@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-12T21:28:07.474496059Z
+modified_at: 2026-12-12T22:00:49.999329109Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1045,6 +1045,19 @@ comments:
   content: Reference merge `f313a2d76717e7a6e50793e23ed81bae61d52959` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-06T23:31:23.521310567Z
   modified_at: 2026-12-06T23:31:23.521310567Z
+- id: 01a26c45-e64f-7e41-8f52-c1ce5dadbd8b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: adf7f870d63 (AC2 slice, Refs only; AC1 stays open).
+    AC2 [evidence: behavioral-test]: review_risk_pr_base now takes one deadline (now + 15 s) for finding gh (resolve_gh_binary_for_probe_before -> resolve_forge_binary_before with Some(deadline), same test-variable rule as before) and for the gh pr view read (remaining time; past the deadline -> None, and the caller's existing strict fallback applies). Test task_3874_stalled_gh_version_probe_stays_within_risk_lookup_limit: a gh on PATH whose --version sleeps 10 s, limit 1 s -> None in 1.02 s. Must-fail with the old resolver: 'risk lookup took 10.001077143s with a stalled gh --version' (red), restored.
+    Probes: deadline already reached -> resolver returns None before any probe; a zero remaining time for the PR read returns None; a probe that stalls is killed with its process group (exec sleep covered). The caller under gate/ is unchanged. No new env var or config.
+    Gates: task_3874 ok (1 passed); cargo fmt --check ok; aida-ci-guards --lib 56 passed; story_1888_gate_paths_tests + story_1728_command_registry_tests 81 passed; tests/test_ci_structural_guards.py OK; make check-ci-fast exit 0.
+    Residual: AC1 (advanced-base fetch / merge-base) remains open, as the brief says.
+  created_at: 2026-12-12T22:00:49.999329109Z
+  modified_at: 2026-12-12T22:00:49.999329109Z
+  session_id: 01a26c27bac8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
