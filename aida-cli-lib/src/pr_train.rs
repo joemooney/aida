@@ -4041,6 +4041,11 @@ pub(crate) trait TrainForge {
     fn member_head(&mut self, _pr: u64) -> Option<String> {
         None
     }
+    /// The reads of the train-CI trial record; the train never sees their answer.
+    // trace:STORY-3607 | ai:claude
+    fn trial_api(&self) -> check::TrialApi {
+        Box::new(|_, _| anyhow::bail!("no forge reads for the train-CI trial"))
+    }
     /// Push `train`'s tip to `branch` and open its train PR.
     fn open(&mut self, train: &Built, branch: &str) -> Result<crate::forge::ChangeRef>;
     /// BUG-2214: `train` lets the live wait tolerate a merge-hold-gate blocker
@@ -4442,6 +4447,10 @@ impl LiveTrainForge<'_> {
 }
 
 impl TrainForge for LiveTrainForge<'_> {
+    // trace:STORY-3607 | ai:claude
+    fn trial_api(&self) -> check::TrialApi {
+        Box::new(train_policy_read)
+    }
     fn member_state(&self, pr: u64) -> Result<ChangeState> {
         self.forge
             .change_metadata(pr, &mut crate::network_retry::NoopSink)
@@ -5477,6 +5486,10 @@ impl Rails for ForgeRails<'_> {
                 },
             };
             self.intent(&change, t, Some(journal::Step::Ci))?;
+            if let Some(dir) = &self.journal_dir {
+                // Information only: returns (), never joined. trace:STORY-3607 | ai:claude
+                check::record_train_start(dir, t, &change, self.ports.trial_api());
+            }
             self.live.push(change.clone());
             self.built.insert(change.id, t.clone());
             self.opened.push((t.tip.clone(), change.clone()));
@@ -5557,6 +5570,15 @@ impl Rails for ForgeRails<'_> {
                         .into())
                     }
                 };
+            }
+            if let Some(dir) = &self.journal_dir {
+                let result = match &v {
+                    CiVerdict::Red(_) => "red",
+                    CiVerdict::InfraRed(_) => "infra-red",
+                    CiVerdict::Green if !self.reconciled.contains(&change.id) => "green",
+                    _ => "unknown",
+                }; // trace:STORY-3607 | ai:claude
+                check::record_train_result(dir, train, result);
             }
             if let CiVerdict::Red(why) = &v {
                 println!(

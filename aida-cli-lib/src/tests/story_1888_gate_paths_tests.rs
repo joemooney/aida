@@ -3778,6 +3778,29 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
     );
 }
 
+// The train-CI trial recorder returns (), its one call is a plain statement,
+// and only `--status` reads the trial. trace:STORY-3607 | ai:claude
+#[test]
+fn train_ci_trial_recorder_returns_unit_and_no_train_branch_reads_the_trial() {
+    let unit = regex::Regex::new(r"fn record_train_start\([^)]*\)\s*\{").unwrap();
+    let call = regex::Regex::new(r"(?s)\brecord_train_start\([^;]*\);").unwrap();
+    for (path, source) in sources()
+        .iter()
+        .filter(|(path, _)| !path.contains("/tests/"))
+    {
+        let code = non_test_lines(source).join("\n");
+        match path.as_str() {
+            "aida-cli-lib/src/pr_train_check.rs" => assert!(unit.is_match(&code)),
+            "aida-cli-lib/src/pr_train.rs" => assert_eq!(call.find_iter(&code).count(), 1),
+            "aida-cli-lib/src/pr_train_status.rs" => {}
+            _ => assert!(
+                !code.contains(concat!("trial", "_report")),
+                "{path} reads the trial"
+            ),
+        }
+    }
+}
+
 // trace:TASK-HOME-2148 | ai:codex
 fn uses_train_ci(text: &str) -> bool {
     let gap = r"(?:\s|(?s:/\*.*?\*/)|//[^\n]*)*";
