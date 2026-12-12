@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2858",
+  "publishes": [
+    {
+      "at": "2026-12-12T09:41:54.714437834Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T19:55:11.746172271Z",
+      "spec": "BUG-2858",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5266,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e80eefd80e0534bc9cd53737f60566e2671f5326"
+      }
+    },
+    {
+      "ts": "2026-12-06T19:55:21.040112594Z",
+      "spec": "BUG-2858",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes for BUG-2858 (completing). Reviewed original head e80eefd80e0534bc9cd53737f60566e2671f5326 as landed in tree db3e0ef657edc5088558a4569848b0f0e2551d63 on pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4. Reviewed all eight files and checked attribution against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. The head is four commits behind the pinned base. No finding depends on code changed by those four commits.\n\nBUG-2858 AC1, “one shared probe detects ENOSYS from the session keyring; dependent tests skip with an explicit reason, never pass silently” — unverified (fails the nightly coverage and reporting requirements). grant_keyring::test_probe and the two probe unit tests cover errno selection, but unchanged CLI integration tests still fail on the documented partial-denial runner and the GitLab nextest console hides successful tests' skip output.\nBUG-2858 AC2, “production paths still fail closed when the keyring is unavailable (no behaviour change outside tests)” — verified by inspection of the full pinned landed diff. The probe, macro and callers are test-only. Grant install, presentation, issuance and refusal code is identical to main. Existing process-bound fallback and the checks on whether such a grant can be presented are unchanged.\nBUG-2858 (bug protocol): the PR touches at least one test file — met. Examples include aida-cli-lib/src/containment/tests/launch_tests.rs and aida-cli-lib/src/gate/ledger/tests.rs.\n\nEvidence: GitHub FULL run 47673553593 succeeded at the exact head, and gates job 146158068968 logged all four TASK-3219 live tests as successful, including the grant and supervisor tests. GitLab nightly pipeline 434, test job 964, ran b86ccafa and reproduced add_key errno 38. The named integration fixtures below are byte-identical from that nightly through this head. Source inspection establishes the changed skip paths. No local build or test commands were run. See the five structured findings for rework.",
+        "recovery_hint": "address the review findings, move BUG-2858 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T07:38:33.457141052Z",
+      "spec": "BUG-2858",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5844,
+        "verdict": "APPROVED",
+        "reviewed_sha": "df2d01b6556a36db4623fc75c8f841efa850a95e"
+      }
+    },
+    {
+      "ts": "2026-12-12T09:38:40.226705977Z",
+      "spec": "BUG-2858",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5844
+      }
+    },
+    {
+      "ts": "2026-12-12T09:41:54.382644363Z",
+      "spec": "BUG-2858",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5cbc75c187113fe0606caab7d649510e2b2486be",
+        "pr": 5844,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
