@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-12T19:54:17.038933615Z
+modified_at: 2026-12-12T20:22:12.231413003Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -46,6 +46,18 @@ comments:
   modified_at: 2026-12-12T19:54:17.038933615Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26beb-9a07-7931-8d72-df3f5a958e79
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ca07de9c01a (PR #5889, slice s1, Refs only).
+    Acceptance evidence: (A) clap value parser and conflicts, plus a dispatch-first one-PR check (clap cannot count a positional Vec; this deviation is noted in the PR body), T1. (B) full-SHA compare in typed_gate_member_with before every later gate step and before the full-tier request; a refused named PR bails non-zero (pr_train.rs, the 'N PR(s) were not landed' bail), T2. (C) drop_superseded reports the pin refusal for a pinned member, and every re-gate (including the final gate observe_gate at pr_train.rs:5707, which ejects at :5753) refuses the new head, T3. (F) both mutations turn red as required, outputs in the PR body.
+    Probes: the head is trimmed at the gate; forge SHAs are lower-case and the pin is validated lower-case. 'hold 41' with the flag is refused. The pin is a thread-local reset on unwind; the train runs single-threaded.
+    Residual risks: the several-PRs refusal is in the dispatch, not in clap. A member pinned with --dry-run --local-ci never calls member_head (the LocalRails default returns None), so no pin check is needed there. Gates: targeted 3/3 ok, registry and golden 81 ok, ci-guards 56 ok, format-json audit 14 ok, check-ci-fast rc=0.
+  created_at: 2026-12-12T20:22:12.231413003Z
+  modified_at: 2026-12-12T20:22:12.231413003Z
+  session_id: 01a26bb324f8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
