@@ -11,12 +11,12 @@ description: |-
   2. The condition is structured data on the spec (a gate field set at approval), not prose parsed from comments.
   3. Once sign-off is recorded, the same launch proceeds without flags.
   4. aida list --status approved can filter launch-ready specs, so fillers pick only those.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T11:52:51.689492196Z
+modified_at: 2026-12-12T11:56:18.518992047Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -444,6 +444,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a26a1c-722e-7c21-8226-44a2a3b9045d
+  author: joe
+  timestamp: 2026-12-12T11:56:18.862558140Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: f3b5ff108a9e30d411e7ba0ecb1003ecc1641d8c
@@ -454,3 +463,6 @@ filed_at:
   vendor: claude
   session: 01a1e30d-99f2-77d1-b9f3-5fe9c78e5d3f
   harness_version: 2.1.325 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: ad9105e1b217883c2063a475b4a7f67c316e0856
