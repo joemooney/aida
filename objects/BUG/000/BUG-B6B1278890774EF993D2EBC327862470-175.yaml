@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-12T10:17:24.365383007Z
+modified_at: 2026-12-12T10:31:49.581828984Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -164,6 +164,12 @@ comments:
   modified_at: 2026-12-12T10:17:24.365383007Z
   session_id: 01a269a0c580
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269cf-184d-7f31-89cc-90434636ffb6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2402-show-tail-latency` at head `59cca0667e9b51081b7ef20bacdeb06a3af4ed44`.'
+  created_at: 2026-12-12T10:31:49.581822220Z
+  modified_at: 2026-12-12T10:31:49.581822220Z
+  session_id: 01a269a0c580
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
