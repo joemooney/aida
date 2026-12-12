@@ -277,6 +277,13 @@ comments:
   created_at: 2026-12-12T21:09:59.284184070Z
   modified_at: 2026-12-12T21:09:59.284184070Z
   session_id: 01a26beedee3
+- id: 01a26c17-e892-7291-9fa4-5d0141739bd1
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 14:10) on s2 #5891 @7ad4ea10: (1) CONFIRMED: the two refusals ''Ambiguous intake operation evidence'' and ''Orphaned duplicate spec write'' must NOT name --reconcile, because it cannot finish them, and a refusal must never point at a command that cannot work; binding C is narrowed to the refusals --reconcile can resolve. (2) ACCEPTED: dropping the ''Refusing automatic replay'' assertion in explicit_create_comment_and_recovery_do_not_repeat_spec_writes is correct, since that path now replays; T2 covers no-second-spec on replay. Neither blocks; #5891 is approved and trains once full CI is green.'
+  created_at: 2026-12-12T21:10:35.701067036Z
+  modified_at: 2026-12-12T21:10:35.701067036Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
