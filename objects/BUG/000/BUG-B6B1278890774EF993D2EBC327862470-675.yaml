@@ -7,12 +7,12 @@ description: |-
 
   AC1: `aida pr train N --dry-run` (and `--check`) records no ship attempt in the mandate log and takes no admission slot; if it logs anything, the entry is marked as a dry run.
   AC2: a real `aida pr train N` is still logged as a ship attempt, as today (a test covers both cases).
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T22:47:48.050177403Z
+modified_at: 2026-12-12T22:53:07.462295451Z
 req_type: Bug
 comments:
 - id: 01a26985-848e-7213-8675-23b1b1984e62
@@ -45,6 +45,13 @@ history:
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26c75-c606-7b62-bbfa-5dfd0f7a09e4
+  author: aida-session-start
+  timestamp: 2026-12-12T22:53:07.462288040Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
