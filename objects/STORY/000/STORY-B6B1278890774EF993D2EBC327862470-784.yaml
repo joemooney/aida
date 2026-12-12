@@ -358,6 +358,12 @@ comments:
   created_at: 2026-12-12T11:54:04.527699810Z
   modified_at: 2026-12-12T11:54:04.527699810Z
   session_id: 01a269d1929e
+- id: 01a26a1b-0cb6-7773-a0f6-5a8c927ffb41
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2862-list-launch-ready` at head `unavailable`.'
+  created_at: 2026-12-12T11:54:47.350456154Z
+  modified_at: 2026-12-12T11:54:47.350456154Z
+  session_id: 01a269d1929e
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
