@@ -9,12 +9,12 @@ description: |-
   1. For a queued job, `aida deputy shell list` gives the same verdict as the runner's claim check, whichever seat runs the list. A job whose submitter grant the runner accepts is never shown as 'would be refused: grant'.
   2. When the viewing process cannot evaluate the submitter's grant, the list says the claim is unknown (as forecast_blind does for an unobservable runner) and does not forecast a refusal.
   3. A test lists a queued job as a seat other than its submitter while the submitter's grant is valid. It asserts 'will run' or 'claim unknown', never 'would be refused: grant'.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T01:39:48.546664185Z
+modified_at: 2026-12-12T07:21:19.503759195Z
 req_type: Bug
 tags:
 - track:integration
@@ -51,6 +51,13 @@ history:
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26920-af8f-7681-b668-e90ba2164377
+  author: aida-session-start
+  timestamp: 2026-12-12T07:21:19.503757492Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: bc7a744a6a4840d06ab2c6d436bbe36bf63b46ba
