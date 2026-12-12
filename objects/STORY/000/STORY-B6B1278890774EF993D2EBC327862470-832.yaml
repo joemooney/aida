@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T08:34:21.839404491Z
+modified_at: 2026-12-12T09:22:27.637533649Z
 req_type: Story
 tags:
 - agents
@@ -566,6 +566,19 @@ comments:
   modified_at: 2026-12-12T08:24:36.215556847Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2698f-96b5-7930-8b3d-68808ced2843
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8f41ce4c1d7 (slice 3, fallback_vendor; Refs only).
+    Acceptance evidence: [evidence: behavioral-test] s3 tests a–d in story_3134_vendor_outage_tests.rs, 19/19 story_3134 pass at 8f41ce4; the three must-fails (marker, until, independence) each went red at :320, :355 and :441.
+    Probe findings: (1) Cross-ref: vendors are compared by session spelling on both sides (fallback read via vendors::session_name; [AI:tool] parsed and normalized the same way, aliases agy/antigravity match). (2) Format: a TOML inline comment after fallback_vendor is covered by the test fixture; a blank value is unset; an unknown name is an error. (3) Multiplicity: a multi-tool tag [AI:a+b] is split on '+'; one notice per (vendor, until); a failed send is not marked. (4) Adversarial: a head commit that is not local or has no tag → fail closed (no dispatch, reason says 'may have implemented').
+    Fixes during review: moved the typed HeadlessVendor/LaunchVendor uses under vendors/ after the STORY-2539 ratchet flagged them.
+    Residual risks: the independence pre-check reads only the head commit's tag; fallback == primary gives no notice; a host-wide AIDA_HEADLESS_VENDOR counts as explicit, so no fallback; code size ~308 lines against the 150 cap.
+  created_at: 2026-12-12T09:22:27.637533649Z
+  modified_at: 2026-12-12T09:22:27.637533649Z
+  session_id: 01a269634df9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
