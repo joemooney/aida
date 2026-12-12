@@ -113,7 +113,7 @@ This is the pair the chapter intro warned about. Read both entries together once
 
 ### `aida vendor`
 
-**One line** — run one prompt through a model vendor under fixed limits, for programs.
+**One line** — for programs: list the model vendors, check one, run one prompt through it under fixed limits.
 
 **Mental model.** `aida vendor run` is the same guarded start that AIDA's own code review uses, offered to other programs: the time and size limits, the vendor's sign-in and the check of the vendor program all come with it. How the vendor is kept from your files depends on the vendor, see below. One JSON request goes in on stdin, one versioned JSON answer comes out on stdout, and a caller can tighten a limit but never loosen one.
 
@@ -141,6 +141,27 @@ and its answer (one line in reality); what does not apply is `null`:
 {"schema": 1, "outcome": "completed", "text": "Hello!\n", "redacted": 0,
  "vendor": "claude", "program": "/home/you/.local/bin/claude", "detail": null,
  "stream": null, "sign_in": null, "elapsed_ms": 2140}
+```
+
+**Before a run: `list` and `check`.** `aida vendor list` prints the vendors and the limits of `run` from the same table and constants that `run` uses; it reads no environment and starts nothing, so it says nothing about what is installed here. Each entry, shortened here to one of five:
+
+```json
+{"schema": 1, "vendors": [{"vendor": "codex", "name": "the Codex CLI",
+ "efforts": ["low", "medium", "high", "xhigh"], "sandboxed": true,
+ "confinement_verified": true, "may_post": false, "sign_in_checked": true,
+ "sign_in": "run `codex login`", "install": "`npm install -g @openai/codex`"}],
+ "limits": {"deadline_ms": 900000, "stdout_max": 4194304, "stderr_max": 1048576,
+ "request_max": 16777216}}
+```
+
+`aida vendor check VENDOR [--checkout DIR]` asks, in this order, whether the vendor program may run, whether its sandbox starts and whether it is signed in, with the same rules as `run` and without starting a run. After a `failed` step the later ones are `not_checked`. Only codex can be asked about its sign-in; for the others, and for a codex on an API key, the sign-in is `not_checked`, never `signed_in`. `ready` is true, with exit code 0, when nothing that was checked stands against a run; a run can still fail. Otherwise the exit code is 10 (program or sandbox failed, or a bad argument), 11 (signed out) or 14 (no answer to the sign-in check within 20 seconds). A cancel works as for `run`.
+
+```json
+{"schema": 1, "ready": false, "vendor": "codex",
+ "program": {"state": "ok", "path": "/usr/local/bin/codex", "detail": null},
+ "sandbox": {"state": "ok", "detail": null},
+ "sign_in": {"state": "signed_out", "detail": "Not logged in", "how": "run `codex login`"},
+ "elapsed_ms": 310}
 ```
 
 **What the vendor can read.** Every vendor starts in an empty folder. Beyond that:

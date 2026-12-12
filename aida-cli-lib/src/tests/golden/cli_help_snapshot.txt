@@ -323,7 +323,7 @@ Commands:
                 controlled-vocabulary tokens (status/type/priority/relationship)
   regen         Freeze requirements into a deterministic regeneration corpus
   review        Review changes with an AI agent. Start with `aida review prepare`
-  vendor        Run a model vendor under fixed limits, for programs
+  vendor        Model vendors for programs: list them, check one, run one under limits
   init          Initialize AIDA in the current project
   memories      Starter-memory-pack drift discovery (`aida memories check`)
   tui           Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions
@@ -23828,15 +23828,85 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida vendor
-Run a model vendor under fixed limits, for programs
+Model vendors for programs: list them, check one, run one under limits
 
 Usage: aida vendor [OPTIONS] <COMMAND>
 
 Commands:
-  run   Run one prompt: a JSON request on stdin, a JSON answer on stdout
-  help  Print this message or the help of the given subcommand(s)
+  list   The vendors and the limits of `run`, as JSON; checks nothing here
+  check  Whether VENDOR can run here: its program, its sandbox, its sign-in
+  run    Run one prompt: a JSON request on stdin, a JSON answer on stdout
+  help   Print this message or the help of the given subcommand(s)
 
 Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida vendor list
+The vendors and the limits of `run`, as JSON; checks nothing here
+
+Answer: schema, vendors, limits. Each vendor: vendor (the value for a
+request), name, efforts, sandboxed, confinement_verified, may_post,
+sign_in_checked, sign_in (how to sign in), install. Whether a vendor is
+installed or signed in is a question for `check`.
+
+Usage: aida vendor list [OPTIONS]
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida vendor check
+Whether VENDOR can run here: its program, its sandbox, its sign-in
+
+Answer, exactly one object unless the check was cancelled (as `run`):
+  schema, ready, vendor, program, sandbox, sign_in, elapsed_ms
+  program: state (ok, failed, not_checked), path, detail
+  sandbox: state (ok, failed, not_needed, not_checked), detail
+  sign_in: state (signed_in, signed_out, no_answer, unclear,
+           not_checked), detail, how (only when signed_out)
+The steps run in that order; after a failed one the rest are not_checked.
+`ready` means that nothing that was checked stands against a run; only
+codex has a sign-in check, and a run can still fail.
+Exit code: 0 ready; 10 a failed program or sandbox, or a bad VENDOR or
+checkout; 11 signed out; 14 no answer to the sign-in check (20 s at most).
+
+Usage: aida vendor check [OPTIONS] <VENDOR>
+
+Arguments:
+  <VENDOR>
+          A vendor as `list` names it, or as a request of `run` would
+
+Options:
+      --checkout <CHECKOUT>
+          The checkout a run would be given, an absolute folder: it may not hold the program either
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -34266,7 +34336,7 @@ Integrations & servers
   github         GitHub Issues integration
   gitlab         GitLab Issues integration
   jira           Jira integration
-  vendor         Run a model vendor under fixed limits, for programs
+  vendor         Model vendors for programs: list them, check one, run one under limits
 Storage & data
   db             Database management (migrate, sync, merge-gate)
   cache          SQLite cache view (rebuild, status)
@@ -58131,12 +58201,69 @@ Working on aida itself
       "aida",
       "vendor"
     ],
-    "about": "Run a model vendor under fixed limits, for programs",
+    "about": "Model vendors for programs: list them, check one, run one under limits",
     "flags": [
       {
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "vendor",
+      "list"
+    ],
+    "about": "The vendors and the limits of `run`, as JSON; checks nothing here",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "vendor",
+      "check"
+    ],
+    "about": "Whether VENDOR can run here: its program, its sandbox, its sign-in",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "checkout",
+        "takes_value": true,
+        "help": "The checkout a run would be given, an absolute folder: it may not hold the program either"
       },
       {
         "name": "format",
