@@ -56,26 +56,65 @@ fn task_4323_lists_other_hosts_only_and_stale_claims_under_all() {
         "age_secs": age, "live": true, "stale_reason": null});
     assert_eq!(serde_json::json!(remote.shown[0]), want);
     let human = remote.human();
-    assert!(human.contains("last store sync") && human.contains("(1 stale on other hosts"));
+    assert!(human.contains("last store sync") && human.contains("(1 on other hosts without"));
     assert!(!human.contains("/srv") && !human.contains(&ours), "{human}");
 
     let (remote, _) = view(root, true);
     assert_eq!((remote.shown.len(), remote.hidden), (3, 0));
     assert!(remote.shown[2].scope == "TASK-2" && !remote.shown[2].live);
     let why = remote.shown[2].stale_reason.as_deref().unwrap();
-    assert!(why.contains("past its 1800s TTL"), "{why}");
+    assert!(why.starts_with("no sign of life for 1h 6m"), "{why}");
     assert!(remote.human().contains(why) && remote.toon().contains(why));
 }
 
+/// A claim past its limit holds its spec and is shown without --all; another one
+/// is only counted. Rows past the limit come after the live ones, oldest last.
+// trace:BUG-2937 | ai:claude
 #[test]
-fn task_4323_only_a_live_claim_elsewhere_keeps_a_spec_from_the_orphans() {
+fn bug_2937_a_claim_past_its_limit_holds_its_spec_and_is_shown() {
     for scope in ["TASK-43230", &LONG.to_lowercase()] {
         let tmp = project();
         claim(tmp.path(), ["dell1", "/srv", scope, "claude"], 4000);
-        assert!(view(tmp.path(), true).1, "stale claim on {scope}");
-        claim(tmp.path(), ["dell1", "/srv", scope, "claude"], 60);
-        assert!(!view(tmp.path(), true).1, "live claim on {scope}");
+        claim(tmp.path(), ["dell2", "/srv", "TASK-1", "codex"], 5000);
+        claim(tmp.path(), ["dell2", "/srv", "TASK-2", "codex"], 2000);
+        claim(tmp.path(), ["dell3", "/srv", "TASK-3", "codex"], 60);
+        let (remote, orphaned) = view(tmp.path(), false);
+        let rows: Vec<_> = remote
+            .shown
+            .iter()
+            .map(|r| (r.scope.as_str(), r.live))
+            .collect();
+        assert_eq!(rows, [("TASK-3", true), (scope, false)]);
+        assert!(!orphaned && remote.hidden == 2, "{scope}");
+        let (remote, orphaned) = view(tmp.path(), true);
+        let rows: Vec<_> = remote.shown.iter().map(|r| r.scope.as_str()).collect();
+        assert_eq!(rows, ["TASK-3", "TASK-2", scope, "TASK-1"]);
+        assert!(!orphaned && remote.hidden == 0, "{scope}");
     }
+}
+
+/// Every output names the age; an unreadable one says so; no row says stale.
+// trace:BUG-2937 | ai:claude
+#[test]
+fn bug_2937_rows_past_the_limit_read_no_sign_of_life_with_the_age() {
+    let tmp = project();
+    claim(tmp.path(), ["dell1", "/srv", "TASK-43230", "claude"], 2830);
+    let (mut remote, _) = view(tmp.path(), false);
+    let (human, toon) = (remote.human(), remote.toon());
+    for out in [&human, &toon] {
+        assert!(out.contains("no sign of life for 47m"), "{out}");
+    }
+    assert!(
+        !human.contains("stale") && !human.contains("orphan"),
+        "{human}"
+    );
+    let mut c = coordination::list_claims(&tmp.path().join(".aida-store")).remove(0);
+    c.heartbeat_at = "not a time".into();
+    remote.shown[0].age_secs = None;
+    remote.shown[0].stale_reason = no_sign_of_life(&c, Utc::now());
+    assert!(remote
+        .human()
+        .contains("?          no sign of life, age unknown"));
 }
 
 #[test]
