@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T05:43:33.033047333Z
+modified_at: 2026-12-12T07:29:25.620183829Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -402,6 +402,13 @@ comments:
   modified_at: 2026-12-06T19:15:08.238665254Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26928-1b30-7b91-8092-b7180a2cc5a8
+  author: joe
+  content: 'Advisor signed brief s1 f35ade2d2a49 (2026-12-12 00:30 MST): one person-address helper, send side plus only the readers test a shows missing; Refs (receipt/log-scan line is the remainder).'
+  created_at: 2026-12-12T07:29:25.620183829Z
+  modified_at: 2026-12-12T07:29:25.620183829Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
