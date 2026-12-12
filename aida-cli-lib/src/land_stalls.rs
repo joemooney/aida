@@ -1544,6 +1544,19 @@ fn guard_rows(
     (rows, (facts, partial, skipped))
 }
 
+/// The partial line of a pass whose listing was cut: the changes it covered,
+/// and that the rest of the listing is unknown.
+// trace:BUG-2730 | ai:claude trace:TASK-3875 | ai:claude
+fn discovery_partial(partial: Option<String>, cut: bool, covered: &[u64]) -> Option<String> {
+    if !cut {
+        return partial;
+    }
+    Some(format!(
+        "{}; changes past the discovery deadline unknown",
+        partial.unwrap_or_else(|| format!("PARTIAL: covered PRs {covered:?}"))
+    ))
+}
+
 type Reruns = BTreeMap<String, Vec<u64>>;
 
 /// One live observation: the reconciler's pass, the same evidence read fact
@@ -1576,16 +1589,8 @@ fn observe(
     )?;
     // Discovery cut by the deadline keeps the pages read; the rest is unknown.
     // trace:BUG-2730 | ai:claude
-    let partial = match (partial, pass.discovery_cut) {
-        (partial, false) => partial,
-        (partial, true) => Some(format!(
-            "{}; changes past the discovery deadline unknown",
-            partial.unwrap_or_else(|| format!(
-                "PARTIAL: covered PRs {:?}",
-                prs.iter().map(|fact| fact.number).collect::<Vec<_>>()
-            ))
-        )),
-    };
+    let covered: Vec<u64> = prs.iter().map(|fact| fact.number).collect();
+    let partial = discovery_partial(partial, pass.discovery_cut, &covered);
     let observed = Instant::now();
     let elapsed = || observed.elapsed();
     let budget = Budget {
