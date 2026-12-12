@@ -108,6 +108,16 @@ pub(crate) fn regen_commit_with(
         .flat_map(|c| c.row_merged.clone())
         .collect();
     let selected = tg::select(&trusted, &car_paths, &row_merged);
+    // A derived output a car left to the regeneration must be regenerated.
+    // trace:TASK-3973 | ai:claude
+    let untrusted = row_merged.iter().filter(|p| *p != tg::LEDGER).find(|p| {
+        !trusted
+            .iter()
+            .any(|e| selected.contains(&e.name) && e.outputs.contains(&p.as_str()))
+    });
+    if let Some(path) = untrusted {
+        return Err(format!("{path} was left to a regeneration that cannot run"));
+    }
     if selected.is_empty() || parent != train.tip {
         return Ok(None);
     }
@@ -141,11 +151,90 @@ pub(crate) fn ledger_check(
     tg::ledger_violation(&show(from)?, &show(to)?).map_or(Ok(()), Err)
 }
 
-/// The keyed-ledger entry when the train may row-merge it. An unreadable
-/// protected-path config disables it (fail closed). trace:TASK-3966 | ai:claude
-pub(crate) fn ledger_gate(project_root: &Path) -> Option<&'static tg::TrainEntry> {
-    let gates = crate::gate::mandate_gates::load_human_gates(project_root).ok()?;
-    tg::ledger_entry(&gates.protected)
+/// The keyed-ledger entry and derived outputs the train may leave to its
+/// regeneration. An unreadable protected-path config disables both (fail
+/// closed). trace:TASK-3966 TASK-3973 | ai:claude
+pub(crate) fn ledger_gate(project_root: &Path) -> tg::Tolerance {
+    crate::gate::mandate_gates::load_human_gates(project_root)
+        .map_or_else(|_| Default::default(), |g| tg::Tolerance::of(&g.protected))
+}
+
+/// Regenerate `train`. When a car left a derived output to a regeneration
+/// that refused, the train would land the tip's stale file: its cars are
+/// rebuilt once, strictly, so that member is ejected as before.
+// trace:TASK-3973 | ai:claude
+pub(crate) fn regenerate_or_rebuild(
+    repo: &Path,
+    mut train: Built,
+    tolerance: tg::Tolerance,
+    mut regenerate: impl FnMut(&mut Built),
+) -> anyhow::Result<Built> {
+    regenerate(&mut train);
+    let left = |c: &super::Car| c.row_merged.iter().any(|p| p != tg::LEDGER);
+    if train.regen_refused.is_none() || !train.cars.iter().any(left) {
+        return Ok(train);
+    }
+    eprintln!("warning: the regeneration refused, so the train is rebuilt strictly");
+    let mut strict = super::build_with(repo, &train.base, &train.members(), tolerance.strict())?;
+    strict.dropped.splice(0..0, train.dropped);
+    regenerate(&mut strict);
+    Ok(strict)
+}
+
+/// E1's car tree: git's merge of `head` onto `tip` with the member's edit to
+/// each `excluded` path taken out, so the car keeps the tip's file there.
+/// `Err(None)`: a path is not a regular 100644 file at `fork`, `tip` and
+/// `head`, so the strict check stands. Any conflict refuses with today's
+/// reason. Deterministic, so `verify_structure` rebuilds it.
+// trace:TASK-3973 | ai:claude
+pub(crate) fn derived_car_tree(
+    repo: &Path,
+    fork: &str,
+    tip: &str,
+    head: &str,
+    excluded: &[&str],
+) -> Result<String, Option<anyhow::Error>> {
+    let dir = tempfile::tempdir().context("no scratch directory")?;
+    let index = dir.path().join("index");
+    let run = |args: &[&str]| -> anyhow::Result<String> {
+        let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+        host_git(repo, Some(&index), &args)
+            .map(|out| String::from_utf8_lossy(&out).trim().to_string())
+    };
+    let mut fork_blobs = Vec::new();
+    for path in excluded {
+        let blob = |rev: &str| -> anyhow::Result<Option<String>> {
+            let entry = run(&["--literal-pathspecs", "ls-tree", rev, "--", path])?;
+            let blob = entry.strip_prefix("100644 blob ").map(|r| r.split('\t'));
+            Ok(blob.and_then(|mut r| r.next().map(str::to_string)))
+        };
+        let (Some(at_fork), Some(_), Some(_)) = (blob(fork)?, blob(tip)?, blob(head)?) else {
+            return Err(None);
+        };
+        fork_blobs.push(format!("100644,{at_fork},{path}"));
+    }
+    run(&["read-tree", head])?;
+    for info in &fork_blobs {
+        run(&["update-index", "--cacheinfo", info])?;
+    }
+    let message = "aida-train: member without its derived outputs";
+    let theirs = commit_tree(repo, &run(&["write-tree"])?, head, message)?;
+    let args = [
+        "merge-tree",
+        "--write-tree",
+        "--no-messages",
+        "--merge-base",
+    ];
+    let out = git_raw(repo, &[&args[..], &[fork, tip, &theirs]].concat())?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    match (
+        out.status.code(),
+        stdout.lines().next().unwrap_or("").trim(),
+    ) {
+        (Some(0), tree) if !tree.is_empty() => Ok(tree.to_string()),
+        (Some(1), _) => Err(Some(anyhow!(super::CONFLICT))),
+        _ => Err(Some(anyhow!("`git merge-tree` printed no tree"))),
+    }
 }
 
 #[cfg(test)]
