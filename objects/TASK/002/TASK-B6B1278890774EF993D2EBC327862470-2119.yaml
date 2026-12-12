@@ -19,14 +19,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T22:23:33.473521379Z
+modified_at: 2026-12-12T22:28:51.993755783Z
 req_type: Task
 tags:
 - decomposed
 - deferred-comment:finding-hash:044dd8ea
+- deferred-comment:finding-hash:2b3d1837
 - deferred-comment:finding-hash:3dc9f334
 - deferred-comment:finding-hash:58100179
 - deferred-comment:finding-hash:76996a13
+- deferred-comment:finding-hash:7c3e8b6e
 - deferred-comment:finding-hash:a1e92145
 - deferred-comment:finding-hash:af15358a
 - deferred-comment:finding-hash:b43b2c90
@@ -443,6 +445,30 @@ comments:
   modified_at: 2026-12-12T22:23:33.473521379Z
   session_id: 01a26c40be10
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c5f-9012-7b71-9c7a-ae6a1a37b629
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7c3e8b6e
+
+    from-review:TASK-4324
+    Reviewed sha: f81124bde0c8bd164010569c610993753c645ca6
+
+    sessions_section in aida-cli-lib/src/gc_cmd.rs relabels every kept or unknown-owner row whose scope parses to an asked PR number as 'PR state unknown (no fetch in preview)'; a second lease on the same PR kept for a different reason (still running, branch beyond PR head) loses its real reason. Disclosed by the implementer; the round-1 ruling allowed leaving it out when over ~20 lines because scan_reapable_with's lookup callback receives only the PR number. Follow-up: key the relabel on session id.
+  created_at: 2026-12-12T22:28:51.858444656Z
+  modified_at: 2026-12-12T22:28:51.858444656Z
+  session_id: 01a26c5e73ad
+- id: 01a26c5f-9099-7613-9d73-fb042b6423d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b3d1837
+
+    from-review:TASK-4324
+    Reviewed sha: f81124bde0c8bd164010569c610993753c645ca6
+
+    gc_cmd_sessions_lists_unshipped_work_by_spec_and_branch feeds a synthetic ReapReport through sessions(); no fixture produces an unshipped_work row via scan_reapable_preview / collect_unshipped_work_items from a real branch ahead of main. Reporting code only (not gate/authority). Follow-up: add a git-branch fixture.
+  created_at: 2026-12-12T22:28:51.993751839Z
+  modified_at: 2026-12-12T22:28:51.993751839Z
+  session_id: 01a26c5e73ad
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
