@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1703",
+  "publishes": [
+    {
+      "at": "2026-12-12T23:23:45.335766693Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-10T22:00:42.090218323Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1703",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T22:00:42.144663873Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1703",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T22:00:20.712596907Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1703",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-12T23:23:45.050129595Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1703",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-12T23:23:45.077453959Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1703",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
