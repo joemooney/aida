@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T12:40:33.107143210Z
+modified_at: 2026-12-12T13:32:07.805819540Z
 req_type: Doc
 tags:
 - benchmarks
@@ -353,6 +353,31 @@ comments:
     - **Root cause found in `review_prepare.rs:5960–5965`:** When Wave 1 (`probe`) rejects Challenger's verdict string (`Ok((Err(_), prog))`), `challenger_verified` remains `false` and lines 5960–5965 abort ALL remaining Challenger waves in the entire PR, dumping 126–340 findings into `unchallenged` even though the Challenger runner is authenticated and healthy! Documented on `BUG-2904`.
   created_at: 2026-12-12T12:40:33.107143210Z
   modified_at: 2026-12-12T12:40:33.107143210Z
+- id: 01a26a74-2afd-7f42-aeb6-e4eedc156f82
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 06:32 MST — Confined-Sandbox Re-Scoring Verified Zero Contamination (work3 #592) & Cohesive Batch Packing `test25` Results (work1 #594–#596)
+
+    ### 1. Confined-Sandbox Judge-Only Re-Scoring of Part 1+2 Control (work3 #592, `7ed3b5417f5`, 0 Review Calls)
+    Every saved review was re-judged from scratch inside the verified bubblewrap `judge-sandbox.sh` (`RB_DELETE_GOLDEN_AFTER_LOAD=1`). **Zero High annotations changed (!)**:
+
+    | Cohort (`7ed3b5417f5`, `--profile thorough`) | Original Unconfined Judge | Verified Bubblewrap Confined Judge |
+    |---|---:|---:|
+    | **Part 1 (3 huge >60-file unseen PRs)** | High F1 50.0% (3/9, 3/3), High AugP 82.6%, H+M 55.6%, Overall AugP 86.7% | **High F1 50.0%** (3/9, 3/3), **High AugP 91.7%** (22/24), **H+M 55.6%**, Overall AugP 87.5% |
+    | **Part 2 (5 fresh unseen multi-batch PRs)** | High F1 93.3% (7/8, 5/5), High AugP 100.0%, H+M 61.1%, Overall AugP 87.2% | **High F1 93.3%** (7/8, 5/5), **High AugP 100.0%** (26/26), **H+M 61.1%**, **Overall AugP 96.3%** (105/109) |
+    | **Pooled Part 1+2 (8 unseen large PRs)** | High F1 74.1% (10/17, 8/8), High AugP 91.8%, H+M 60.1%, Overall AugP 86.9% | **High F1 74.1%** (10/17, 8/8; **10/0/0**), **High AugP 96.0%** (48/50), **H+M 60.1%**, **Overall AugP 91.6%** |
+    | **Confined Clean-11 Unseen Large PRs** (+3 clean remaining-cohort; 2 Challenger-failed exit-6 excluded) | — | **High F1 68.4%** (13/25, **11/11 = 100.0% P**), **High AugP 97.1%** (66/68), H+M 58.1%, **Overall AugP 93.2%** (290/311), 0 unchallenged |
+
+    ### 2. Experimental `bench/cohesive-batch-packing` (`fe8da27e7cc`) on Official Public `test25` (work1 #594–#596, 25/25, Confined Judge)
+    - **Operational win:** Batches slashed **181 -> 61 (-66.3%)**, summed review wall **73.9 min** (~2.9 min/PR at `xhigh/xhigh`), **0 Finder retries**, **0 Challenger failures**, **0 unchallenged**!
+    - **Metrics (25/25 vs prior unconfined `b4ce338b54f`):**
+      - High F1: **62.75% vs 62.75%** (16/35, 14/14 = 100% P — **11 shared, 5 baseline-only, 5 candidate-only!**)
+      - High AugP: **95.95% vs 93.75% (+2.20 pp)**
+      - H+M F1: **69.08% vs 66.39% (+2.69 pp; 86/163, 76/76 = 100% P!)**
+      - Overall AugP: **93.42% vs 93.28% (+0.14 pp)**; **FP traps cut 17 -> 12 (-29.4%)**
+    - **Key diagnostic hypothesis:** Cohesive packing gained **5 brand-new Highs** and **+2.69 pp H+M F1** with **-66% batches**, while losing **5 baseline Highs** — likely because jumping to 16 files / 24k tokens overloaded per-batch attention on some PRs. Auditing batch sizes of those 5 baseline-only vs 5 candidate-only Highs next to test the 8-10 file / 16k token sweet spot.
+  created_at: 2026-12-12T13:32:07.805819540Z
+  modified_at: 2026-12-12T13:32:07.805819540Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
