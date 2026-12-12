@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-12T10:35:04.853828662Z
+modified_at: 2026-12-12T11:43:26.835225939Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -300,6 +300,15 @@ comments:
   modified_at: 2026-12-12T10:26:09.888442309Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26a10-aa73-7523-b5ba-4802ca5dc500
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c2f60c5c7d0. AC4 [evidence: behavioral-test]: aida list --launch-ready keeps approved rows where queued_supervised_mode(req) is None (requirements_cli.rs retain_launch_ready), the preflight's own predicate (no copied match). Test story_2862_launch_ready_lists_drain_and_drive_until_guided_turns_drive: approved drain/drive/guided + draft -> drain+drive; guided->drive is then listed. Must-fail: queued_supervised_mode also returning Some(Drive) turned it red (left [TASK-1], right [TASK-1, TASK-2]); restored. AC1-AC3 met by execution_mode per the advisor's sign-off. Choice: --launch-ready implies approved; any other explicit status is refused naming both flags. It also conflicts with --human/--topics, and the distributed/legacy stores refuse it rather than ignoring it. Probes: case/whitespace on 'approved' handled; the open-lens Done fold-in cannot add rows (explicit status disables it); per-row get_requirement is N reads over the approved set only. Residual: no MCP list_requirements parity (out of this brief's scope); fill-slots scripts are not migrated to the flag.
+  created_at: 2026-12-12T11:43:26.835225939Z
+  modified_at: 2026-12-12T11:43:26.835225939Z
+  session_id: 01a269d1929e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
