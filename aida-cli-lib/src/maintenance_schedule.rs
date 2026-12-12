@@ -1513,9 +1513,8 @@ where
             JobKind::FiresTask => {}
         }
     }
-    if let Err(err) =
-        schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)
-    {
+    let written = schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook);
+    if let Err(err) = &written {
         eprintln!(
             "warning: schedule ledgers were not written: {err}; local run state was retained"
         );
@@ -1524,7 +1523,115 @@ where
         state.last_tick_at = Some(now);
         save_state(project_root, state)?;
     }
+    if written.is_ok() && !hook {
+        mail_due_failures(project_root, &config);
+    }
     Ok(lines)
+}
+
+/// Mail every seat a due routed failure names, once per due episode: the
+/// message ID derives from job, `due_since` and seat, so a later tick finds
+/// it in the local mailbox or the canonical store copy and sends nothing.
+/// Reads the ledgers from disk, never the tick's staged copies: a refused
+/// write returns Ok(0), and a seat may have run `schedule done` meanwhile.
+// trace:TASK-4017 | ai:claude
+fn mail_due_failures(project_root: &Path, config: &LoadedScheduleConfig) {
+    let store = store_root(project_root);
+    let ledgers = schedule_ledger::load_all(&store);
+    for task in &config.tasks {
+        if !task.enabled || task.kind != JobKind::Seat || quiet_now(task) {
+            continue;
+        }
+        let Some(ledger) = ledgers.get(&task.name) else {
+            continue;
+        };
+        let (Some(since), Some(failure)) = (ledger.due_since, ledger.due_failure.as_ref()) else {
+            continue;
+        };
+        let since = since.to_rfc3339();
+        let mut seats = BTreeSet::new();
+        for seat in task.seats.iter().filter(|s| seats.insert(s.as_str())) {
+            if let Err(err) = send_due_mail(project_root, &store, task, &since, failure, seat) {
+                eprintln!(
+                    "warning: schedule tick: {} mail to seat {seat} not sent: {err:#}",
+                    task.name
+                );
+            }
+        }
+    }
+}
+
+/// The first 24 hex characters of SHA-256 over `parts` joined by NUL bytes.
+// trace:TASK-4017 | ai:claude
+fn due_mail_hash(parts: &[&str]) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(parts.join("\0").as_bytes());
+    digest
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>()[..24]
+        .to_string()
+}
+
+// trace:TASK-4017 | ai:claude
+fn send_due_mail(
+    project_root: &Path,
+    store: &Path,
+    task: &Task,
+    since: &str,
+    failure: &schedule_ledger::RoutedFailure,
+    seat: &str,
+) -> Result<()> {
+    use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
+    let id = format!("schedule-due-{}", due_mail_hash(&[&task.name, since, seat]));
+    let file = format!("{}.json", crate::mailbox_store::sanitize_id(&id));
+    for dir in [
+        crate::mailbox_store::mailbox_dir(project_root),
+        crate::mailbox_store::canonical_dir(store),
+    ] {
+        if dir.join(&file).try_exists()? {
+            return Ok(());
+        }
+    }
+    let failed = failure.job.as_deref().unwrap_or("unknown");
+    let mut body = format!(
+        "Route job: {}\nFailed job: {failed}\nTrip: {}\n",
+        task.name, failure.trip_id
+    );
+    if let Some(error) = &failure.error {
+        body.push_str(&format!("Error: {error}\n"));
+    }
+    body.push_str(&format!(
+        "\n{}\n\nWhen handled: aida schedule done {}\n",
+        task.prompt.as_deref().unwrap_or("").trim(),
+        task.name
+    ));
+    let message = Message {
+        id,
+        thread_id: format!("schedule-due-{}", due_mail_hash(&[&task.name, since])),
+        from: "schedule".into(),
+        to: if seat == "*" {
+            Recipient::Broadcast
+        } else {
+            Recipient::Agent(seat.to_string())
+        },
+        timestamp: Utc::now().timestamp_millis(),
+        in_reply_to: None,
+        subject: Some(format!("Scheduled check failed: {failed}")),
+        body,
+        urgent: true,
+        intent: Intent::Request,
+        retracted: false,
+        deleted: false,
+        archived: false,
+        from_source: SenderSource::Explicit,
+        from_role: None,
+        from_seat: None,
+        from_session: None,
+        from_vendor: None,
+        relayed_from: None,
+    };
+    crate::mailbox_store::write_message(project_root, &message)
 }
 
 /// Exit status recorded for a substrate job whose command this binary does
