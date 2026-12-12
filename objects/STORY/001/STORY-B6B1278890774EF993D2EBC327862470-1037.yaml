@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T01:59:30.414801290Z
+modified_at: 2026-12-12T02:09:33.149407941Z
 req_type: Story
 tags:
 - architecture
@@ -577,6 +577,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-11 19:00 MST (#5831 @8d947853848, V4b): SIZE ACCEPTED. About 431 code lines (vendor_check.rs is a new 292-line self-contained module) against the 300-line cap. Splitting list from check now would cost a whole extra round for no risk reduction. The 7-line fixture tests/story_3966_vendor_list.json is accepted as the T1/T2 golden. Optional finding 0439e010 is correctly NOT folded in: it would break the V4a test the brief requires unchanged. Because the slice touches sign-in code it needs a clean independent review: a cross-vendor Codex reviewer was launched under Joe''s 16:13 budget rule (independence).'
   created_at: 2026-12-12T01:59:30.414801290Z
   modified_at: 2026-12-12T01:59:30.414801290Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26803-3f52-7f22-b0ed-f4e8dc10b97b
+  author: joe
+  content: 'ADVISOR RULING (fix round 1, PR #5831 @8d947853848, CI red on its own change): CI (fast compile) ratchet fails aida-cli --test bug_1502_format_json_audit (checked_in_audit_catalog_matches_without_store_setup, checked_in_audit_is_exhaustive_and_every_honoured_probe_parses: ''regenerate the BUG-1502 audit''). The new ''aida vendor list'' / ''aida vendor check'' commands are missing from the checked-in format-json audit. Regenerate the audit (generated file only, no production change), run ''cargo test -p aida-cli --test bug_1502_format_json_audit'' and the lane pre-push gate (make check-ci-fast), and push ONE commit onto the existing PR branch. The approval at 8d947853848 carries to the new head only through a delta review that confirms the diff is the generated audit alone.'
+  created_at: 2026-12-12T02:09:33.010504574Z
+  modified_at: 2026-12-12T02:09:33.010504574Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
