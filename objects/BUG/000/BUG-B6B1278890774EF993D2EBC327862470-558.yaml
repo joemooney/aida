@@ -10,12 +10,12 @@ description: |-
   ## Acceptance
   - AC1: a car whose body mentions other spec IDs (for example a squash log of merged commits) attributes only the subject group or trailer specs. Test with a body listing a supervised spec.
   - AC2: --check and the refusal message name where each attributed spec came from (subject or trailer).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:26:50.127535291Z
-modified_at: 2026-12-12T01:44:24.435231666Z
+modified_at: 2026-12-12T03:51:06.833057392Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07c2ddbc
@@ -205,6 +205,20 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26860-3b34-7fb0-afe7-98e35d77cc99
+  author: aida-auto-bump
+  timestamp: 2026-12-12T03:51:06.804241455Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26860-3b51-7730-b2d4-e24d286e002e
+  timestamp: 2026-12-12T03:51:06.833052742Z
+  agent: aida
+  commit_sha: 2b8302a857403e3e7da9605fefc0a0d6aa1a581f
+  summary: 'BUG-2798 at 6a8de629c4e (base main c9d35c728d9, head 1 commit behind; no finding depends on the newer base commit). Scope is the advisor ruling of 2026-12-10, which dropped AC1 and kept the supervised check reading every constituent line (BUG-2635). AC1 not-applicable-because the ruling dropped it; bug2798_resolving_supervised_id_is_kept_from_prose_and_named checks the opposite on purpose: a supervised spec in a squash body still refuses. AC2 verified: member_spec_id_origin (pr_train.rs) names branch/title/subject/body line N, capped at three plus ''and K more''. It is wired into the member gate refusal (typed_gate_member_with -> member_spec_policy_refusal_at), into preflight and merge_step_spec_ids through aliases(), and into the unresolved-spec error that plan/--check prints. Tests: bug_2798_origin_names_each_place_of_an_id, bug2798_unknown_id_in_a_group_still_refuses_and_names_its_place, bug2798_resolving_supervised_id_is_kept_from_prose_and_named. Title-prose rule verified: resolved_member_spec_ids skips an ID only when it is named only in title prose (in explicit, not in strict) AND does not resolve. A resolving prose ID is kept, so supervised gating cannot weaken. An unknown ID in a trailing group or Refs group still refuses (tested), and a title with nothing else still refuses with ''no resolvable spec''. The skip can only drop an ID that has no store record, so no policy record is lost. Fix round: the story_1690 regression (''TASK-9 (subject) is marked'') is fixed by putting the origin after the label (''<ID> is marked <label> (named in the <place>)''). The contains-assertions at story_1690_train_tests.rs:1747/1843/2635/5386 now match. Existing ''unresolved train source spec X'' assertions are prefix contains, so they still match. No production code parses these messages. CI: fast compile and fast gates green at this head; the full shards did not run at review time, so the story_1690 fix is confirmed only by reading the source. Full CI is pending for landing. Commit subjects and title carry (BUG-2798) as completing, which is correct under the ruling. The earlier deferred p3 (finding-hash 07c2ddbc) still stands, and the advisor should act on it: edit BUG-2798''s acceptance text to drop AC1 so the completed record and aida criteria agree. No new findings.'
+  review_verdict: approved
 filed_at:
   code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
   branch: main
@@ -216,4 +230,6 @@ filed_at:
   harness_version: 2.1.330 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-12T03:51:06.804234408Z
+  completion_sha: 2b8302a857403e3e7da9605fefc0a0d6aa1a581f
   reopened_at_sha: 8fe76076a239b841a9524f7277844fc55d337d7d
