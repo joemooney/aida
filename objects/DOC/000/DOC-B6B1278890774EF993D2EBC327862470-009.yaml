@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T18:05:33.836143084Z
+modified_at: 2026-12-12T18:21:56.419727625Z
 req_type: Doc
 tags:
 - benchmarks
@@ -501,6 +501,30 @@ comments:
     While richer Pass-0 lifts novel true findings (`+27` on Balanced, `+39` on Thorough), it fails to improve High Grounded F1 on Panel 1 (`86.79% -> 86.79%` and `84.00% -> 84.00%`) and **regresses `test25` High Grounded F1 by `-4.01 pp`** (`62.75% -> 58.74%`) at `+30–35%` prompt-byte cost. Waiting on `work3` Part 1+2 (`8` unseen large PRs) before final drop & worktree prune.
   created_at: 2026-12-12T18:05:33.836143084Z
   modified_at: 2026-12-12T18:05:33.836143084Z
+- id: 01a26b7d-7f43-7532-b2f9-862d67de7b79
+  author: joe
+  content: |-
+    ## Update 2026-12-12 11:25 MST — Zero-LLM Sealed Forensic Audits Across Saved Confined Runs (`work1` #649–#652 & `work2` #653)
+
+    ### 1. Official Public `test25` (`35` Highs across 3 GPT Thorough arms: `b4ce`, `cohesive`, `richer-pass0`, `work1` #649–#652)
+    - **3-way High Coverage:** `3/3` caught = `10`, `2/3` = `4`, **`1/3` flaky = `9`**, `0/3` persistent misses = `12`.
+    - **Oracle Unions (not deployable end-to-end scores):**
+      - `b4ce ∪ cohesive` (2-way): **`21/35` (`60.00%` High Recall**, `+5` Highs over single-pass `16/35`!). Offline pooled-finding heuristic (`691` raw -> `469` same-file line clusters): unanimous clusters High TP `104` / High FP `8` (`92.9%`), Overall TP `433` / FP `30` (`93.5%`), `6` conflicting/unknown clusters excluded.
+      - `b4ce ∪ cohesive ∪ richer-pass0` (3-way): **`23/35` (`65.71%` High Recall)**.
+    - **Metadata breakdown:**
+      - `9/9` flaky Highs are `correctness`, `8/9` `diff+related` + `1/9` `broader-project`.
+      - `12` persistent misses: `8` `diff+related`, `3` `broader-project`, `1` `diff-only`; `8` `correctness`, `3` `reliability`, `1` `API architecture`; `0` unreviewed files, `0` refuted High same-location overlaps, `2/12` retained Medium/Low same-file/line overlaps.
+
+    ### 2. Panel 1 (`30` Highs across 5 GPT arms + Fable, `work2` #653)
+    - **Multi-arm High Coverage:** `19` caught by all 5 GPT arms, `5` flaky (`b4ce ∪ cohesive` = `24/30` = `80.0%` R; `b4ce ∪ richer-pass0` = `24/30`), **`6` missed by all 5 GPT arms + Fable**.
+    - **Breakdown of the `6` shared persistent misses:** `2/6` are duplicate annotations of 1 issue already reported at High on another file; `1/6` is a missing-test annotation whose underlying production bug was already reported at High; only **`3/30` distinct non-duplicate production defects** (cross-file rendering/hit-test contract, failure-path/build rewrite, config-variant/build contract; `5/6` `diff+related`, `1/6` `broader-project`) were missed across all 6 arms.
+
+    ### Architectural Implication
+    Two complementary, 100% general-purpose levers target the exact dominant gap (`diff+related` cross-file context + single-pass attention ceiling):
+    1. **Zero-extra-LLM-call Lever (`bench/codegraph-coupled-batches`):** CodeGraph coupling-aware batch packing (preserving `8/12k` batch caps!) + cross-batch modified caller/callee body snippets (fixing `build_codegraph_review_context` skipping `body_snippet` whenever a caller/callee is modified in another batch!).
+    2. **Diverse Dual-View Finder -> Shared Challenger Lever (`bench/diverse-second-lens`):** Untouched `8/12k` Primary Finder + parallel complementary `16/24k` cohesive cross-file / correctness-contract specialist lens (reversed file order) merged via existing `merge_dual_finder_findings` into ONE shared Challenger pass.
+  created_at: 2026-12-12T18:21:56.419727625Z
+  modified_at: 2026-12-12T18:21:56.419727625Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
