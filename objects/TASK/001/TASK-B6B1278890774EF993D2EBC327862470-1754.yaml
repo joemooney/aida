@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-12T07:26:22.765758875Z
+modified_at: 2026-12-12T07:26:31.950878532Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -1038,6 +1038,13 @@ comments:
   modified_at: 2026-12-08T23:05:19.804393204Z
   session_id: 01a257e3-12d8-7183-92fb-5e04917d8ecb
   harness_version: 2.1.340 (Claude Code)
+- id: 01a26925-74ed-7191-9e25-fbf00ba3b751
+  author: joe
+  content: 'ADVISOR 2026-12-12 00:28 MST: completed. #4954, #5479 and #5499 plus promotion 87 are on main. #5499 landed after the 12-08 12:40 fix round, which covered the vacant-seat check (an incomplete directory read is not proof of vacancy). The non-blocking notes in that ruling stay as notes.'
+  created_at: 2026-12-12T07:26:31.950878532Z
+  modified_at: 2026-12-12T07:26:31.950878532Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
