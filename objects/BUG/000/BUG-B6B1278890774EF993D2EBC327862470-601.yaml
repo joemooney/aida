@@ -1141,6 +1141,13 @@ comments:
   created_at: 2026-12-12T23:35:16.522702723Z
   modified_at: 2026-12-12T23:35:16.522702723Z
   session_id: 01a26c7833e4
+- id: 01a26c9e-10d1-7643-8a20-9bf4e2625cd2
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 16:37) on S1 #5899 @61b4c5325d3: APPROVED clean by a fresh STRICT reviewer (2 p3 deferred, 0 blocking), which meets the clean-review requirement. The new fail-closed branches (an unreadable sessions dir or unsafe alternates refuses removal) are ACCEPTED as the right direction for deletion safety. If they cause spurious refusals on a real host, file a follow-up with the evidence. Do not relax them pre-emptively. Trains on green full CI.'
+  created_at: 2026-12-12T23:37:07.851542370Z
+  modified_at: 2026-12-12T23:37:07.851542370Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
