@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared person-address normaliser is used by every mailbox reader and classifier: mailbox_logical.rs (address length bounds consistent with lane_result.rs and mailbox_resolver.rs), status_awaiting.rs (awaiting and whoami counts include the person:<user> key), mailbox_cmd.rs (stranded or unknown recipient classification), shift.rs (unread-mail escalation), and mailbox archive --read-only --older-than (inbox_identities includes the authorised person key).
   - AC2: a regression sends a person-addressed alert to an unseated operator and checks every surface above sees it consistently.
   - Deferred from the #4954 rounds, included here: lane-result receipt robustness (non-UTF-8 brief paths, aborting the doctor scan on a malformed/oversized receipt, the cutoff applied after enumeration, labelling legacy no-work receipts) and the unbounded terminal-quote log scan (16 MiB per event, full-log capture).
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T08:57:14.715443340Z
+modified_at: 2026-12-12T10:14:09.358581190Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -456,6 +456,11 @@ comments:
   created_at: 2026-12-12T08:57:14.715438270Z
   modified_at: 2026-12-12T08:57:14.715438270Z
   session_id: 01a2693613f3
+- id: 01a269be-eace-7832-b941-0a254284431b
+  author: lane-recovery
+  content: Reference merge `edb7f6e49f6707b96be23d07d89fd3f3ec92cbb7` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T10:14:09.358567364Z
+  modified_at: 2026-12-12T10:14:09.358567364Z
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
@@ -628,6 +633,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a269be-eace-7832-b941-0a332ffbaaf2
+  author: lane-recovery
+  timestamp: 2026-12-12T10:14:09.358581073Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
