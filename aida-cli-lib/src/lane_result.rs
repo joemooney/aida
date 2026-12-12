@@ -48,6 +48,9 @@ struct Receipt {
     // trace:TASK-3815 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
     self_review: Option<String>,
+    // Normalised refusal reason this receipt mailed. trace:STORY-2690 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    refusal_notice: Option<String>,
 }
 
 pub(crate) struct Attempt {
@@ -117,6 +120,7 @@ impl Attempt {
                 cleanup_warning: None,
                 retained_tree: None,
                 self_review: None,
+                refusal_notice: None,
             }),
             start_error: RefCell::new(None),
             seat_tree: RefCell::new(None),
@@ -147,14 +151,62 @@ impl Attempt {
             "{} produced no work. Brief: {brief}. Last agent message: {quote}",
             receipt.spec
         );
-        let recipient = receipt.dispatcher.clone();
         receipt.detail = Some(body.clone());
         drop(receipt);
         let recovery = format!("no-work alert receipt: {}", self.path.display());
         if let Err(error) = self.persist() {
             eprintln!("could not update {recovery}: {error:#}");
         }
+        self.notify_dispatcher(main, "Lane produced no work", body, recovery)
+    }
 
+    // One notice per (spec, normalised refusal reason): the earlier receipt
+    // that sent it is the dedupe record. trace:STORY-2690 | ai:claude
+    fn alert_refused(&self) -> Result<()> {
+        let main = self
+            .path
+            .ancestors()
+            .nth(3)
+            .context("lane result has no root")?;
+        let (spec, key, detail) = {
+            let r = self.receipt.borrow();
+            let detail = r.detail.clone().unwrap_or_default();
+            let code = r.reason_code.clone().unwrap_or_default();
+            (
+                r.spec.clone(),
+                format!("{code}: {}", refusal_key(&detail)),
+                detail,
+            )
+        };
+        let dir = self.path.parent().context("lane result has no directory")?;
+        for entry in std::fs::read_dir(dir)?.flatten() {
+            let Ok(data) = std::fs::read(entry.path()) else {
+                continue;
+            };
+            if serde_json::from_slice::<Receipt>(&data)
+                .is_ok_and(|r| r.spec == spec && r.refusal_notice.as_deref() == Some(key.as_str()))
+            {
+                return Ok(());
+            }
+        }
+        let body = format!(
+            "{spec} was refused before its lane started: {detail}. \
+             Later refusals of {spec} for the same reason will not be mailed."
+        );
+        let recovery = format!("refusal receipt: {}", self.path.display());
+        self.notify_dispatcher(main, "Lane refused before start", body, recovery)?;
+        self.receipt.borrow_mut().refusal_notice = Some(key);
+        self.persist()
+    }
+
+    fn notify_dispatcher(
+        &self,
+        main: &Path,
+        subject: &str,
+        body: String,
+        recovery: String,
+    ) -> Result<()> {
+        let recipient = self.receipt.borrow().dispatcher.clone();
         // The attempt receipt is the host recovery record if no personal inbox
         // could be verified or the mailbox storage itself cannot be written.
         let to = recipient
@@ -171,7 +223,7 @@ impl Attempt {
                 to: Some(to),
                 broadcast: false,
                 body: Some(body),
-                subject: Some("Lane produced no work".into()),
+                subject: Some(subject.into()),
                 body_file: None,
                 stdin: false,
                 thread: None,
@@ -507,6 +559,11 @@ impl Attempt {
             true,
         )?;
         emit_line(&self.with_retained_seats(self.line()?));
+        if !started {
+            if let Err(error) = self.alert_refused() {
+                eprintln!("could not deliver refusal notice: {error:#}");
+            }
+        }
         Ok(())
     }
 
@@ -1294,6 +1351,45 @@ mod tests {
         }
     }
 
+    // trace:STORY-2690 | ai:claude
+    #[test]
+    fn story_2690_identical_refusals_send_the_dispatcher_one_notice() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let store = root.join(".aida-store");
+        std::fs::create_dir_all(store.join("registry")).unwrap();
+        std::fs::write(
+            store.join("registry/team.toml"),
+            "[members]\nAdvisor = []\n",
+        )
+        .unwrap();
+        let refuse = |reason: &str| {
+            let attempt = Attempt::begin(root, "STORY-2690", None).unwrap();
+            attempt.receipt.borrow_mut().dispatcher = Some("person:advisor".into());
+            attempt
+                .finish_result(&Err(anyhow::anyhow!("{reason}")))
+                .unwrap();
+            assert_eq!(attempt.kind(), Some(Kind::RefusedBeforeStart));
+            crate::mailbox_store::read_local_messages(root).unwrap()
+        };
+        let held = "spec is claimed by lease 0193a7c2-5d1e-7f00-9b3a-2c4d5e6f7a8b \
+                    (pid 41872, claim c0ffee12) since 2026-12-12T03:01:09Z";
+        assert_eq!(refuse(held).len(), 1, "the first refusal is announced");
+        let again = "spec is claimed by lease 0193a7d9-0a2b-7c11-8e4f-9a8b7c6d5e4f \
+                     (pid 52013, claim beefcafe) since 2026-12-12T03:17:44Z";
+        assert_eq!(refuse(again).len(), 1, "an identical refusal stays quiet");
+        let messages = refuse("operator hold: inspect the branch first");
+        assert_eq!(messages.len(), 2, "a different reason is announced");
+        for message in &messages {
+            assert_eq!(
+                message.subject.as_deref(),
+                Some("Lane refused before start")
+            );
+            assert!(message.body.contains("STORY-2690"), "{}", message.body);
+        }
+        assert!(messages.iter().any(|m| m.body.contains("operator hold")));
+    }
+
     #[test]
     fn story_2690_reviewer_route_discards_provisional_capture() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1521,6 +1617,25 @@ pub(crate) fn recent_no_work(
         }
     }
     Ok(findings)
+}
+
+// Volatile tokens (lease/claim/hex IDs, PIDs, timestamps) all carry a digit
+// or are long hex runs; drop them so a refusal matches itself.
+// trace:STORY-2690 | ai:claude
+fn refusal_key(detail: &str) -> String {
+    detail
+        .split(|c: char| !(c.is_alphanumeric() || "-_.:".contains(c)))
+        .filter(|token| !token.is_empty())
+        .map(|token| {
+            let hex = token.len() >= 7 && token.chars().all(|c| c.is_ascii_hexdigit());
+            if hex || token.chars().any(|c| c.is_ascii_digit()) {
+                "#"
+            } else {
+                token
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 // Legacy receipts may have been written before the launcher escaped the quote.

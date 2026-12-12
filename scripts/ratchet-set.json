@@ -820,7 +820,8 @@
         "story_2690_stage_results_require_new_head_and_preserve_vetoes",
         "story_2690_reviewer_route_discards_provisional_capture",
         "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
-        "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
+        "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization",
+        "story_2690_identical_refusals_send_the_dispatcher_one_notice"
       ]
     },
     {
