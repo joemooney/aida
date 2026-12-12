@@ -77,6 +77,13 @@ comments:
   created_at: 2026-12-12T22:59:44.771538588Z
   modified_at: 2026-12-12T22:59:44.771538588Z
   session_id: 01a26c573672
+- id: 01a26c7c-efb6-7b31-bd52-f20ea6a70026
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 16:01) on p1 #5897 @7ab17211: code ~65/60 (5 over) ACCEPTED. The deviation, the agent-session-env case keeping the generic text, is ACCEPTED: naming it would split the first ensure in gate/, and P2 said keep the gate/ diff minimal; it becomes a deferred note. The review is clean (fresh reviewer, 0 findings), which satisfies the consent-code clean-review rule. Lands as a gate/ PR through Joe''s deputy after green full CI. Part 2 (herdr pane as operator terminal) remains Joe''s decision.'
+  created_at: 2026-12-12T23:00:56.680358365Z
+  modified_at: 2026-12-12T23:00:56.680358365Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26c50-ad45-7da1-be45-034c238b753c
   author: joe
