@@ -19,12 +19,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T19:00:02.045427917Z
+modified_at: 2026-12-12T19:06:44.286973350Z
 req_type: Task
 tags:
 - decomposed
+- deferred-comment:finding-hash:044dd8ea
 - deferred-comment:finding-hash:3dc9f334
+- deferred-comment:finding-hash:58100179
 - deferred-comment:finding-hash:af15358a
+- deferred-comment:finding-hash:ef68391e
 relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
@@ -214,6 +217,42 @@ comments:
   modified_at: 2026-12-12T19:00:02.045427917Z
   session_id: 01a26b6958ac
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26ba6-8170-7102-80d6-7e7ad44a5b50
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58100179
+
+    from-review:PR-5882
+    Reviewed sha: 0ac00e09bd3b5b6dbfd4cef91607ec3ae86636bc
+
+    Test (d) of the brief asks that `aida worktree gc` give the same JSON on the fixture as before the refactor. task_4324_shared_scan_matches_pre_refactor_rows (worktree_lifecycle_gc.rs, tests) instead compares scan() with a rebuilt reference sequence. That reference always takes the unbudgeted inspect path, even with scheduled=true, where scan() uses scan_budgeted. It does not run `run`'s rendered JSON or its cursor write. The removal code is unchanged and the row data is equivalent on the fixture, so this is weaker evidence, not a defect. Follow-up: add a run-level JSON before/after check.
+  created_at: 2026-12-12T19:06:43.952770381Z
+  modified_at: 2026-12-12T19:06:43.952770381Z
+  session_id: 01a26ba48297
+- id: 01a26ba6-821d-71d3-b038-62f7a47b7cdb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:044dd8ea
+
+    from-review:PR-5882
+    Reviewed sha: 0ac00e09bd3b5b6dbfd4cef91607ec3ae86636bc
+
+    gc_cmd.rs run honours only an explicit --json or a pinned Json format. A pinned `--format toon` (or another non-JSON global format) quietly prints the human text instead of refusing. The implementer noted this in the self-review. This is a new command, so nothing regresses. Follow-up: reject or honour the other pinned formats.
+  created_at: 2026-12-12T19:06:44.125891184Z
+  modified_at: 2026-12-12T19:06:44.125891184Z
+  session_id: 01a26ba48297
+- id: 01a26ba6-82be-7d70-b271-d540bec678b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef68391e
+
+    from-review:PR-5882
+    Reviewed sha: 0ac00e09bd3b5b6dbfd4cef91607ec3ae86636bc
+
+    gc_cmd.rs render writes paths and reasons into the human text without escaping, so a worktree path that contains a newline or control character prints raw and can split a report line. The JSON output escapes correctly. Cosmetic follow-up.
+  created_at: 2026-12-12T19:06:44.286969339Z
+  modified_at: 2026-12-12T19:06:44.286969339Z
+  session_id: 01a26ba48297
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
