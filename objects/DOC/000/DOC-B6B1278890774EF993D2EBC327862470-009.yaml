@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T08:04:25.354071099Z
+modified_at: 2026-12-12T09:01:10.703859187Z
 req_type: Doc
 tags:
 - benchmarks
@@ -222,6 +222,30 @@ comments:
     **Bonus Bug Discovery (#503):** On standalone non-AIDA repos whose commit messages happen to match a spec-ID pattern, `resolve_linked_specs` (`review_prepare.rs:7607`) calls `storage.load()` even when no store exists, leaving untracked `.aida-store` and `.aida-store.yaml.lock` in the reviewed checkout.
   created_at: 2026-12-12T08:04:25.354071099Z
   modified_at: 2026-12-12T08:04:25.354071099Z
+- id: 01a2697c-1aaf-7951-9f67-946c95eb59c4
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 02:02 MST — FINAL Claude Fable 5.2 (xhigh/xhigh) Strict Score & GPT/xhigh Head-to-Head + Oracle Union (work2 #519, 31/31 Scored)
+
+    **Provenance:** Local Claude Fable 5.2 (`b4ce338b54f`, `claude 2.1.346`, `fable/fable`, `xhigh/xhigh`, `follow_up=false`, CodeGraph 1.6.0 active=26 / inactive=5), **31/31 provided inputs strictly judged** on work with `gpt-6.1-terra-aws` (28 first pass + 3 separate judge-only timeout retries; 0 reviews rerun; 1 review timeout `case-29` excluded = 31/32 Showcase).
+
+    ### 1. Standalone Claude Fable 5.2 (`xhigh/xhigh`)
+    | Slice | High Grounded F1 (R, P) | High AugP | H+M Grounded F1 (R, P) | Overall AugP | True / False | Traps |
+    |---|---:|---:|---:|---:|---:|---:|
+    | **All 31/32 Showcase (29 exit-0 + 2 binary-only exit-6; 38/39 High TPs)** | **86.57%** (29/38, **27/27 = 100.0%**) | 90.38% | **75.55%** (106/170, 92/96) | 87.64% | 319 / 45 | 23 |
+    | **29/32 exit-0-only (35 High TPs; includes all 5 CG-inactive)** | **87.10%** (27/35, **25/25 = 100.0%**) | 89.80% | **73.43%** (88/147, 75/79) | 87.07% | 229 / 34 | 20 |
+
+    ### 2. Exact Head-to-Head: Claude Fable 5.2 (`xhigh/xhigh`) vs GPT (`xhigh/xhigh`) on `b4ce338b54f`
+    | Exact Matched Panel | Claude Fable 5.2 (`xhigh/xhigh`) | GPT (`xhigh/xhigh`) | `GPT ∪ Fable` Golden High Union |
+    |---|---:|---:|---:|
+    | **Panel 1 (15/16, 29 Highs)** | **High F1 84.00%** (21/29, 19/19 P), High AugP 89.74%, **H+M F1 76.00%**, Overall AugP 89.16% (148/18) | **High F1 84.00%** (21/29, 19/19 P), **High AugP 100.00%**, H+M F1 72.10%, **Overall AugP 96.34%** (158/6) | **23/29** (19 shared, **2 Fable-only**, **2 GPT-only**; 79.3% High R) |
+    | **Panel 2 (8/8, 16 Highs)** | **High F1 89.66%** (13/16, 11/11 P), High AugP 93.33%, **H+M F1 80.84%**, Overall AugP 84.48% (49/9) | **High F1 89.66%** (13/16, 11/11 P), **High AugP 100.00%**, H+M F1 75.00%, **Overall AugP 92.00%** (46/4) | **13/16** (13 shared, 0 unique either way) |
+
+    **Key Conclusions:**
+    1. **Engine generality confirmed:** Our shipped `b4ce338b54f` stack hits **identical 84.00% (Panel 1) and 89.66% (Panel 2) High Grounded F1 at 100.0% High Grounded Precision** on BOTH GPT and Claude Fable 5.2 — and **86.57% / 87.10% High F1** on 31/32 Showcase for Fable 5.2!
+    2. **Complementary model strengths:** Claude Fable 5.2 leads on **H+M F1 (+3.9 to +5.8 pp)** and adds **2 unique High TPs** over GPT on Panel 1; GPT leads on **precision (100% High AugP, 96.3% Overall AugP, 3x fewer FPs)** and adds **2 unique High TPs** over Fable. Unlike Gemini (0 unique Highs), Claude + GPT Dual-Finder lifts Panel 1 High coverage from **21/29 -> 23/29**.
+  created_at: 2026-12-12T09:01:10.703859187Z
+  modified_at: 2026-12-12T09:01:10.703859187Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
