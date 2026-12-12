@@ -1,0 +1,18 @@
+{
+  "id": "main-red-30068c6de64e1b2bc78cc619aef1a4c60b4233ba-advisor",
+  "thread_id": "main-red-30068c6de64e1b2bc78cc619aef1a4c60b4233ba",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797080389138,
+  "body": "Main is red at 30068c6de64e1b2bc78cc619aef1a4c60b4233ba ([AI:claude] chore(integration): deputy job list says claim unknown instead of a false grant refusal, capped review pickup shown as exhausted [promotion 162] (BUG-2945 TASK-3883) (#5855)).\nPR: #5855\nSpecs: BUG-2945, TASK-3883\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/48966075646/job/150611525186)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150611525186/logs` failed (exit status: 1))\n- CI (gates) (https://github.com/joemooney/aida/actions/runs/48966075646/job/150606093074)\n  failed steps: Run merge-hold gate fixtures\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150606093074/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 3a164e2112ff.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 30068c6de64e: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
