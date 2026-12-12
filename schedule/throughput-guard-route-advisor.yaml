@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-12T20:52:21.768236830Z
+last_run: 2026-12-12T21:32:31.586056543Z
 last_by:
   seat: advisor
   session: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2499 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5877 is approved at b678a3fc and has not landed for 28 min (approved at b678a3fc8875) -> land #5877 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5886 is approved at 96dabb4f and has not landed for 88 min (approved at 96dabb4f6c46) -> land #5886 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5887 is approved at 86dbad99 and has not landed for 76 min (approved at 86dbad9943b0) -> land #5887 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5888 is approved at a3139929 and has not landed for 65 min (approved at a31399297cdd) -> land #5888 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5891 is approved at 7ad4ea10 and has not landed for 23 min (approved at 7ad4ea10348b) -> land #5891 (the reconciler shows BLOCKED: wait)'
-due_since: 2026-12-12T21:28:40.144589789Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-12T21:28:40Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2499 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5877 is approved at b678a3fc and has not landed for 28 min (approved at b678a3fc8875) -> land #5877 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5886 is approved at 96dabb4f and has not landed for 88 min (approved at 96dabb4f6c46) -> land #5886 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5887 is approved at 86dbad99 and has not landed for 76 min (approved at 86dbad9943b0) -> land #5887 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5888 is approved at a3139929 and has not landed for 65 min (approved at a31399297cdd) -> land #5888 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5891 is approved at 7ad4ea10 and has not landed for 23 min (approved at 7ad4ea10348b) -> land #5891 (the reconciler shows BLOCKED: wait)'
