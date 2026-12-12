@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-09T05:01:42.366815154Z
+modified_at: 2026-12-12T23:23:27.033256316Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0bf2087f
@@ -1143,6 +1143,13 @@ comments:
     A reference merge (commit 3c2eb462582c, `(Refs TASK-4346)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T05:03:20.471713788Z
   modified_at: 2026-12-09T05:03:20.471713788Z
+- id: 01a26c91-8a84-77a3-ac1d-8336d17feddb
+  author: joe
+  content: 'ADVISOR RULING (advisor-127, 2026-12-12 16:25), superseding my 12-08 20:46 ''stays open'' hold under the later ''findings are not requirements'' rule: AC1-3 are met on main (AC4 cited at mailbox_wake_run_tests.rs:914, story_2254 :745). COMPLETED. F1-F6 stay here as deferred notes; whoever next changes mailbox_wake_run.rs''s nlink check treats F1-F4 together.'
+  created_at: 2026-12-12T23:23:27.033256316Z
+  modified_at: 2026-12-12T23:23:27.033256316Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
