@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T22:38:18.874401109Z
+modified_at: 2026-12-12T22:51:25.001973040Z
 req_type: Doc
 tags:
 - benchmarks
@@ -653,6 +653,19 @@ comments:
     **Critical Mystery Under Investigation:** The exact same binary (`a2d55dcb293`) jumped Panel 1 Balanced `+3.97 pp` same-binary (`88.89% -> 92.86%`, `0` lost, `+2` from prior `0/6` persistent-miss bucket) and held Part 2 (`93.3%`, `+7.0 pp` H+M F1), yet dropped `-11.69 pp` (`11/5/1`) on `test25` Thorough! Dispatched a zero-LLM forensic audit to `work1` on the `5` baseline-only Highs (checking `CodeGraph inactive`, `4-Finder-retries`, Challenger refutations, severity downgrades, and triad flakiness) before choosing the next step.
   created_at: 2026-12-12T22:38:18.874401109Z
   modified_at: 2026-12-12T22:38:18.874401109Z
+- id: 01a26c74-35ca-7952-b50e-e573c6fb535d
+  author: joe
+  content: |-
+    ## Update 2026-12-12 15:55 MST — Zero-LLM Forensic Audit of `bench/diverse-second-lens` `test25` Losses (`work1` #696–#697)
+
+    - Of the `5` baseline-only Highs on `test25` (`#693` vs `b4ce`):
+      - **Infra/operational:** `0/5` in the CodeGraph-inactive case, `1/5` in the 4-Finder-retry case, `0/5` in binary-only exit-6 cases.
+      - **Prior triad stability (`#649`):** **`0/5`** in the `3/3` solid bucket (`2` in `2/3`, **`3` in `1/3` flaky**); the `1` candidate-only High was in `2/3`.
+      - **Candidate pipeline fate:** **`0/5` refuted by Challenger**, **`0/5` downgraded to Medium/Low**, **`3/5` had a retained High finding at the exact same file and line** (not matched to those goldens by the judge), and `2/5` had neither retained nor refuted same-location overlap.
+      - **Challenger refutation volumes (`25` cases):** All severities `31 -> 41`, model-labeled High `15 -> 19`.
+    - **Diagnosis:** Running a second zero-tool pass over the same static diff context unlocked `+2` `0/6` persistent misses on Panel 1 (`88.89% -> 92.86%`), but on `test25` (`20/21` missed/flaky Highs need untouched `diff+related` / `broader-project` files) a second zero-tool pass cannot fetch missing untouched files. Next experiment for `work1`: **`bench/finder-driven-lookup`** — zero-tool `bwrap` preserved, Pass 1 untouched, optional Finder-requested `"need_context"` (`files`/`grep`) fulfilled by AIDA's screened host broker for 1 targeted follow-up Finder turn before Challenger.
+  created_at: 2026-12-12T22:51:25.001973040Z
+  modified_at: 2026-12-12T22:51:25.001973040Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
