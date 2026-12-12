@@ -13,10 +13,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-12T11:02:45.904611985Z
+modified_at: 2026-12-12T11:10:11.168477535Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
+- deferred-comment:finding-hash:f9297ceb
 - small
 - throughput
 comments:
@@ -352,6 +353,18 @@ comments:
   modified_at: 2026-12-12T11:02:45.904611985Z
   session_id: 01a269c4a361
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269f2-36e0-7b41-a9ba-3424f6e93fe1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9297ceb
+
+    from-review:PR-5861
+    Reviewed sha: 9c0c8cf3dbc4951cb049a708f3e67ac5e8182661
+
+    test-gap (follow-up): the production mapping from a bounded-read timeout to the typed ListingTimedOut error in Repository::json (review_watch_forge.rs discovery branch) and output() (origin revalidation) is not exercised before the outer deadline. task_3875_a_typed_page_timeout_keeps_page_one_as_a_partial injects ListingTimedOut through the discover_pages seam, and the existing BUG-2730 test only covers the outer-deadline cut. A regression that dropped the typed wrapper (e.g. back to with_context) would pass every test while a pre-deadline per-call timeout fails the pass again. Suggest one script-driven test where page two sleeps past a short per-call budget while the outer deadline is still far away. Not gate/sandbox/authority code, so the test-gap is non-blocking.
+  created_at: 2026-12-12T11:10:11.168473643Z
+  modified_at: 2026-12-12T11:10:11.168473643Z
+  session_id: 01a269f0beb5
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
