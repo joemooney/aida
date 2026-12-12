@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-12T07:26:36.176432479Z
+modified_at: 2026-12-12T07:27:57.227690711Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -372,6 +372,25 @@ comments:
   created_at: 2026-12-12T07:26:36.176432479Z
   modified_at: 2026-12-12T07:26:36.176432479Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26926-c1fb-7691-9d80-a524ed5329b6
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-12 00:45 MST; for the advisor's ruling, not a lane instruction): does S1 serve STORY-3963's move, or is it superseded by it?
+
+    RECOMMENDATION: SUPERSEDED by STORY-3963. Close TASK-4299 (and the later slices of STORY-HOME-903) without a lane.
+
+    WHY
+    1. Different end state. S1 builds an in-workspace crate `aida-review` that links aida-core as a LIBRARY (AC1 re-exports review_engine, Storage, git_ops, agents_config, vendors ...). Joe's direction for STORY-3963 (12-10/11) is a separate repository whose reviewer runs `aida` as a PROCESS, so nothing exists twice. A crate that keeps core types in its API pulls the other way.
+    2. Code would move twice. 903's plan moves the reviewer files core -> aida-review crate; 3963 moves them core -> Workbench repository with history (your 12-11 condition a: core's history first, the Workbench changes on top). An extra move inside the workspace in between adds churn to the history and to the 15-file / ~52k-line table, and nothing in 3963 needs it.
+    3. The guard S1 adds (core and gate/ never import aida_review) protects nothing today: no `aida_review` exists to import. After the 3963 move, core cannot import the reviewer at all, because it is no longer in the workspace.
+
+    WHAT IS WORTH KEEPING (not filed; only if you want it): until the move happens (it waits on ADR-602, the six open reviewer specs and the 1-in-5 count), core could grow NEW callers into the review_* modules beyond the three the table names (ship, the named exit codes, completion.rs's text cleaner). A small ratchet that counts those call sites would keep the move from getting bigger. About 60 lines of guard script. I would file it only if you think the wait will be long.
+
+    UNSURE: whether STORY-HOME-903's D1-D4 signoffs (Joe 12-06 04:42) contain anything 3963 lacks. I read the S1 text and 3963's ACs and rulings, not the full 903 sketch. If 903 had a reason to stage inside the workspace first (for example, to find the compile-time dependency set that the AC1 table only got by reading), say so and I'll revise this.
+  created_at: 2026-12-12T07:27:57.227690711Z
+  modified_at: 2026-12-12T07:27:57.227690711Z
+  session_id: 01a26911-c5cf-72e2-91f7-1716fc2522ab
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
