@@ -19,15 +19,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-12T03:02:58.593615750Z
+modified_at: 2026-12-12T03:12:03.187822818Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - deferred-comment:finding-hash:03594ef9
 - deferred-comment:finding-hash:0439e010
+- deferred-comment:finding-hash:23df5179
 - deferred-comment:finding-hash:34890a6c
 - deferred-comment:finding-hash:46e138e7
+- deferred-comment:finding-hash:4c2d9fbf
 - deferred-comment:finding-hash:5e4f2c9e
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:c0a348a5
@@ -608,6 +610,30 @@ comments:
   created_at: 2026-12-12T03:02:58.593612286Z
   modified_at: 2026-12-12T03:02:58.593612286Z
   session_id: 01a2681b4c91
+- id: 01a2683c-77ef-7ac0-a9dc-18445de4e7d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:23df5179
+
+    from-review:PR-5831
+    Reviewed sha: a06715b545796d8d154b39621dd0ada388715e6f
+
+    Deferred test gap (already recorded as finding-hash:c0a348a5 at 8d947853848; unchanged at a06715b5457): `aida vendor check` has no test for the sign-in states no_answer and unclear. Nothing pins SignIn::NoAnswer to ready=false/exit 14 (Outcome::VendorError) or SignIn::Unclear to ready=true/exit 0 in aida-cli-lib/src/launch/vendor_check.rs steps(). Follow-up: a fake codex whose `login status` sleeps past a short limit, and one that exits with an unrecognised error, through the real binary. Read-only readiness report, not a gate/sandbox/authority refusal path; no behaviour on main is made worse.
+  created_at: 2026-12-12T03:12:03.055399105Z
+  modified_at: 2026-12-12T03:12:03.055399105Z
+  session_id: 01a2683ac0cc
+- id: 01a2683c-7873-7b80-b0a7-e5f200f22474
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c2d9fbf
+
+    from-review:PR-5831
+    Reviewed sha: a06715b545796d8d154b39621dd0ada388715e6f
+
+    Help text and manual for `aida vendor check` say exit 14 means no answer to the sign-in check within 20 s ("20 s at most"), but review_runner's JOIN_GRACE settle (5 s, up to twice) can stretch the probe beyond 20 s, as the V4a self-review already noted; the new test even allows 30 s. Follow-up: say "about 20 s" or state the bound including the grace (aida-cli-lib/src/launch/vendor_run_args.rs Check doc, docs/cli/09-integrations.md).
+  created_at: 2026-12-12T03:12:03.187819257Z
+  modified_at: 2026-12-12T03:12:03.187819257Z
+  session_id: 01a2683ac0cc
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
