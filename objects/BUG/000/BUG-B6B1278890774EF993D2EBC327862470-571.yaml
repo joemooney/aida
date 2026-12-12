@@ -9,12 +9,12 @@ description: |
   - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
   - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
   - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T09:23:43.582545049Z
+modified_at: 2026-12-12T09:26:47.785790167Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -364,6 +364,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a26993-8ee9-7323-8afd-f3eea6fbe53e
+  author: aida-session-start
+  timestamp: 2026-12-12T09:26:47.785789293Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
