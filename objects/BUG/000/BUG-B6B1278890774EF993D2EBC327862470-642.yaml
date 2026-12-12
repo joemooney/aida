@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T03:45:20.644021692Z
+modified_at: 2026-12-12T03:45:33.183853314Z
 req_type: Bug
 tags:
 - track:integration
@@ -86,6 +86,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2913-single-review-claim` at head `68c6f2c5085021f96657777077398b916b8a922d`.'
   created_at: 2026-12-12T03:44:55.242080215Z
   modified_at: 2026-12-12T03:44:55.242080215Z
+  session_id: 01a2680a25dd
+- id: 01a2685b-23ff-75d3-95e3-5dafebd02f73
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2913-single-review-claim` at head `unavailable`.'
+  created_at: 2026-12-12T03:45:33.183848055Z
+  modified_at: 2026-12-12T03:45:33.183848055Z
   session_id: 01a2680a25dd
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
