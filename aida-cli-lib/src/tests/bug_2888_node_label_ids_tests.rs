@@ -112,3 +112,89 @@ fn a_label_finds_its_own_spec_verdict_and_no_other() {
     assert_eq!(own[0].reviewed_sha.as_deref(), Some("abc123"));
     assert!(candidates("task-other-2139-fix").is_empty());
 }
+
+/// The author sessions found for a PR on `branch` titled by `known`, with an
+/// author whose claim record is scoped `scope` on another branch.
+fn author_found(root: &std::path::Path, branch: &str, known: &[String], scope: &str) -> bool {
+    let subject = crate::ReviewPrSubject {
+        head_ref: branch.into(),
+        commit_subjects: Vec::new(),
+    };
+    let (_, head, _, authorship) =
+        crate::with_review_pr_subject(subject, || pr_gate_subject(root, 42, known, Some(branch)));
+    let record = crate::gate::review_authority::AuthorshipRecord {
+        scope: scope.into(),
+        lease_id: "lease-author".into(),
+        branch: "an-unrelated-branch".into(),
+        tokens: vec!["session:author".into()],
+        recorded_at: "2026-12-11T00:00:00Z".into(),
+        launch: None,
+    };
+    let sessions = crate::gate::review_authority::author_sessions(
+        &[],
+        &[record],
+        &authorship,
+        head.as_deref(),
+        |_| None,
+    );
+    // The self-approval refusal: an approval whose recorder matches an author
+    // session (gate/ship.rs approval_authority_refusal).
+    sessions
+        .iter()
+        .any(|s| s.matches(&["session:author".to_string()]))
+}
+
+/// Review finding 1: an author whose lease names the spec by its label is
+/// still the author of a PR named by the full form, so their own approval is
+/// refused; an author of another node's spec is not.
+#[test]
+fn a_label_scoped_author_is_refused_self_approval_of_a_full_named_pr() {
+    let root = tempfile::tempdir().unwrap();
+    let _map = install_for_thread(aliases());
+    let full_branch = format!("task-{}-2139-fix", HOME);
+    assert!(author_found(
+        root.path(),
+        &full_branch,
+        &[full()],
+        "TASK-HOME-2139"
+    ));
+    assert!(author_found(
+        root.path(),
+        &full_branch,
+        &[],
+        "task-home-2139"
+    ));
+    assert!(!author_found(
+        root.path(),
+        &full_branch,
+        &[],
+        "TASK-OTHER-2139"
+    ));
+}
+
+/// The reverse: an author whose lease names the full form is the author of a
+/// PR named by the label, and so is one who typed the label.
+#[test]
+fn a_full_scoped_author_is_refused_self_approval_of_a_label_named_pr() {
+    let root = tempfile::tempdir().unwrap();
+    let _map = install_for_thread(aliases());
+    assert!(author_found(
+        root.path(),
+        "task-home-2139-fix",
+        &[],
+        &full()
+    ));
+    let title = ["TASK-HOME-2139".to_string()];
+    assert!(author_found(
+        root.path(),
+        "unrelated-head",
+        &title,
+        "TASK-HOME-2139"
+    ));
+    assert!(!author_found(
+        root.path(),
+        "task-other-2139-fix",
+        &[],
+        &full()
+    ));
+}

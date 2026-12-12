@@ -458,8 +458,14 @@ pub(crate) fn pr_gate_subject(
     }
     // BUG-2888: a spec named by its node label is judged under its canonical
     // ID, once. trace:BUG-2888 | ai:claude
+    // The authorship set keeps each ID as written, its canonical ID and its
+    // label, since a lease scope is matched as typed. trace:BUG-2888 | ai:claude
+    let raw_ids = ids.clone();
     let ids = canonical_spec_ids(ids);
-    refs_ids = canonical_spec_ids(refs_ids);
+    refs_ids = refs_ids
+        .iter()
+        .flat_map(|id| authorship_forms(id))
+        .collect();
     // BUG-HOME-048: the commit-subject trailers pass the PR's coverage, so a
     // verdict is never looked up under a foreign bare id.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
@@ -469,7 +475,11 @@ pub(crate) fn pr_gate_subject(
         Some(pr),
         ids,
     );
-    refs_ids.extend(ids.iter().cloned());
+    refs_ids.extend(ids.iter().flat_map(|id| authorship_forms(id)));
+    refs_ids.extend(raw_ids.into_iter().filter(|raw| {
+        let canonical = aida_core::node_alias::expand_or_keep(raw);
+        ids.iter().any(|id| id.eq_ignore_ascii_case(&canonical))
+    }));
     (
         normalized_spec_ids(&ids),
         branch,
@@ -486,6 +496,15 @@ pub(crate) fn canonical_spec_ids(ids: Vec<String>) -> Vec<String> {
     ids.iter()
         .map(|id| aida_core::node_alias::expand_or_keep(id))
         .collect()
+}
+
+/// BUG-2888: the forms an author's lease scope may name `id` by: as written,
+/// its canonical ID and its node label.
+// trace:BUG-2888 | ai:claude
+fn authorship_forms(id: &str) -> [String; 3] {
+    let canonical = aida_core::node_alias::expand_or_keep(id);
+    let label = aida_core::node_alias::installed().display(&canonical, false);
+    [id.to_string(), canonical, label]
 }
 
 /// The spec IDs the ship approval gate looks verdicts up under: the gate
