@@ -14,9 +14,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T01:39:05.758487259Z
-modified_at: 2026-12-12T09:49:00.096116626Z
+modified_at: 2026-12-12T09:55:14.524557929Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3954ed4f
 - deferred-comment:finding-hash:694e294c
 - deferred-comment:finding-hash:7dc9d6b9
 - track:integration
@@ -104,6 +105,18 @@ comments:
   modified_at: 2026-12-12T08:13:33.034353878Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269ad-99dc-7c83-9f98-2ac5c9fb3c9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3954ed4f
+
+    from-review:BUG-2945
+    Reviewed sha: f7d40a7c8f93728ad2fb7120b48b53e66dd3624c
+
+    BUG-2945 (aida-cli-lib/src/deputy_shell_cmd.rs refused_for_runner_too): only Revoked/Expired (directly or via Parent) are forecast as refused; every other GrantRejection becomes 'claim unknown'. That includes rejections that hold whichever process reads the record: Malformed, BadHandle, RosterDenied, ParentNotDelegating, ParentPrincipalMismatch and MandateRefused. On main 7263b46f these printed 'would be refused: grant', which was correct for them. The forecast is now more cautious but not wrong, and it meets AC ace795d6. Follow-up: classify only the viewer-dependent reasons (Unreadable, SubjectMismatch, PrincipalMismatch, Unbound, PresenterNotBound, ForeignNamespace, KeyringUnavailable) as unknown, and add a test for a malformed record.
+  created_at: 2026-12-12T09:55:14.524554607Z
+  modified_at: 2026-12-12T09:55:14.524554607Z
+  session_id: 01a269abdf53
 history:
 - id: 01a267e7-db6b-7c11-8a36-c920928ff5c7
   author: joe
