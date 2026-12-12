@@ -21,7 +21,30 @@ fn leaf(id: &str) -> PathBuf {
 fn audit_lines(id: &str) -> usize {
     std::fs::read_to_string(leaf(id).join("key-extensions.jsonl")).map_or(0, |s| s.lines().count())
 }
+/// Run `seat` in keyring A. Each `renew()` it calls is done by
+/// `renew_elsewhere` on THIS thread: a thread starts in its creator's keyring
+/// (and `install` links that one in), so B must never descend from A.
+// trace:TASK-3143 | ai:claude
+fn seat_with_renewer<R: Send>(id: &str, seat: impl FnOnce(&dyn Fn()) -> R + Send) -> Option<R> {
+    std::thread::scope(|s| {
+        let (ask, asked) = std::sync::mpsc::channel::<()>();
+        let (done, renewed) = std::sync::mpsc::channel::<()>();
+        let a = s.spawn(move || {
+            let renew = || {
+                ask.send(()).unwrap();
+                renewed.recv().unwrap();
+            };
+            fresh_keyring().then(|| seat(&renew))
+        });
+        while asked.recv().is_ok() {
+            renew_elsewhere(id);
+            done.send(()).unwrap();
+        }
+        a.join().unwrap()
+    })
+}
 /// From keyring B (which cannot reach A's key), as `aida mandate renew` does.
+/// Call it only from a thread that never possessed A's key.
 fn renew_elsewhere(id: &str) {
     let id = id.to_string();
     in_ring(move || {
@@ -51,9 +74,9 @@ fn a_renewal_in_another_keyring_is_adopted_at_the_next_tool_call() {
         let secret = new_key_secret();
         let id = key_bound_grant(tmp.path(), &secret);
         env.set_key(GRANT_ENV, &id);
-        let valid = in_ring(|| {
+        let valid = seat_with_renewer(&id, |renew| {
             install(&id, secret.as_bytes(), 2).unwrap();
-            renew_elsewhere(&id);
+            renew();
             if adopt {
                 retime(tmp.path());
             }
@@ -140,14 +163,14 @@ fn one_audit_line_per_deadline_and_a_failed_attempt_stores_nothing() {
     let secret = new_key_secret();
     let id = key_bound_grant(tmp.path(), &secret);
     env.set_key(GRANT_ENV, &id);
-    in_ring(|| {
+    seat_with_renewer(&id, |renew| {
         retime(tmp.path()); // d: the key is not held yet
         assert_eq!(std::fs::read_dir(leaf(&id)).map_or(0, |d| d.count()), 0);
         install(&id, secret.as_bytes(), 2).unwrap();
         retime(tmp.path());
         retime(tmp.path()); // c: same deadline
         assert_eq!(audit_lines(&id), 1);
-        renew_elsewhere(&id);
+        renew();
         retime(tmp.path());
         assert_eq!(audit_lines(&id), 2);
         std::thread::sleep(Wait::from_secs(3));
