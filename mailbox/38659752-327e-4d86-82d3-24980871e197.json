@@ -1,0 +1,22 @@
+{
+  "id": "38659752-327e-4d86-82d3-24980871e197",
+  "thread_id": "38659752-327e-4d86-82d3-24980871e197",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797074803550,
+  "body": "STORY-3765 s2 brief for signature: ~/.aida/product-queue/brief-STORY-3765-s2.md sha256 7abc104a976a. Claude lane, main, branch story-3765-s2-provenance-accuracy, Refs (not completing), cap 80 code / 150 tests, test-first.\nScope = 4 deferred findings that make a saved artifact wrong or leak: (a) padded credential (trailing newline) redacted in every run_provenance string, done in review_prepare.rs scrub only, NOT in launch/ redact_credentials_in_env/env_secrets (shared with sandbox code); (b) program_basename takes the whole path (spaces), callers checked for argument-bearing input; (c) --record-telemetry SARIF archive carries run_provenance; (d) adversarial.enabled from the resolved decision, not adversarial.is_some(). (e) must-fail per point.\nLeft for later (spec stays open): confinement_mode per pass, configured-vs-executed follow_up/challenger, applied effort, CodeGraph source vs outcome, follow-up test depth.\nTASK-4347 AC-by-AC check is running; evidence follows separately.\n",
+  "subject": "sign: STORY-3765 s2 7abc104a976a",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b8006c96219b19ca4a25e6b3a37ed4926a14fe3649b51e329265d07ea58f258d",
+  "from_vendor": "claude"
+}

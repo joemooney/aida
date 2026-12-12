@@ -1,0 +1,22 @@
+{
+  "id": "8ff90b23-d549-4f7a-9b2a-93c111ea68a1",
+  "thread_id": "8ff90b23-d549-4f7a-9b2a-93c111ea68a1",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797074710319,
+  "body": "Main slot free on dell1 (STORY-2690 done); no signed brief queued. Proposals by landing value, none under an open PR, none gate/:\n1. (rec) STORY-3607 / TASK-4347 (slice 3b, train --check shows whether the 2nd CI run could be skipped): 4 Refs PRs on main (#5419 #5449 #5466 #5519). Is 3b COMPLETE? If yes, brief slice 3c (the record + 50-landing report per your 12-07 14:05 signoff), cap 200. Directly serves Joe's 12-06 \"no second CI run for identical files\".\n2. STORY-3765 (review engine: run provenance in JSON/SARIF), heft 1, off-machinery, easy.\n3. STORY-3934 (Finder reports every affected sibling file), heft 0, off-machinery.\nAll three have NO execution_mode: set one if you pick it. Which one, and mode?\n",
+  "subject": "main slot: proposal",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b8006c96219b19ca4a25e6b3a37ed4926a14fe3649b51e329265d07ea58f258d",
+  "from_vendor": "claude"
+}

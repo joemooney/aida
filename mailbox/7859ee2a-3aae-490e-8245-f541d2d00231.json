@@ -1,0 +1,22 @@
+{
+  "id": "7859ee2a-3aae-490e-8245-f541d2d00231",
+  "thread_id": "7859ee2a-3aae-490e-8245-f541d2d00231",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797075064854,
+  "body": "BUG-2904 s4 brief for signature: ~/.aida/product-queue/brief-BUG-2904-s4.md sha256 dd966cdf7324. Claude opus, main, branch bug-2904-s4-verdict-label-repair, Refs, cap 120 code/160 tests, test-first. Binding: (a) repair reminder names reproduced|refuted (old sentence kept verbatim first); (b) every chunk incl. bisected sub-chunks gets at most ONE repair, all sharing the original cutoff; (c) an unknown label never becomes refuted or reproduced; unusable stays unchallenged, apply_verdicts refusals unchanged; (d) no exit-code/runner/credential/gate/launcher change; (e) must-fail for (a) and (b). Optional within cap: follow-up pass through the same routine. Left: s3b.\n",
+  "subject": "sign: BUG-2904 s4 dd966cdf7324",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:b8006c96219b19ca4a25e6b3a37ed4926a14fe3649b51e329265d07ea58f258d",
+  "from_vendor": "claude"
+}
