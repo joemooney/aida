@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-12T00:40:37.540166175Z
+modified_at: 2026-12-12T00:40:38.718412352Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:f032f2bd
@@ -175,6 +175,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-12T00:40:37.335706529Z
   modified_at: 2026-12-12T00:40:37.335706529Z
+  session_id: 01a267ac-546c-7430-8f26-e85380aff33f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a267b1-d951-75e0-90bd-eef7dab38114
+  author: joe
+  content: 'PR-5827 CR @0e5132ba3f37: two blocking findings'
+  created_at: 2026-12-12T00:40:38.481075232Z
+  modified_at: 2026-12-12T00:40:38.481075232Z
   session_id: 01a267ac-546c-7430-8f26-e85380aff33f
   harness_version: 2.1.346 (Claude Code)
 history:
