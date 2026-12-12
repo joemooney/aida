@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:21:57.522480677Z
-modified_at: 2026-12-12T03:44:47.067395730Z
+modified_at: 2026-12-12T05:19:11.388807412Z
 req_type: Task
 tags:
 - machinery
@@ -79,6 +79,18 @@ comments:
   modified_at: 2026-12-11T05:01:18.613416276Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a268b0-de1c-7770-ab88-a257cca3d771
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fd99a4c3. Refs slice: Change 1-5 with tests 1-6 and 8. The 240-line cap did not hold (559+/18-), so --rotate (Change 6, test 7, mutation d) remains.
+    Acceptance evidence: the reproduction failed on unchanged main ('nothing committed: fixture'). task_4361_hangup covers the pty close, exit 0 on SIGHUP, SIGHUP in on_spawn, the GAPS[2] gap, nohup and SIGINT-as-on-main. task_4361_wait_escalates_to_the_own_child covers SIGTERM and SIGKILL. Mutations a, b, c and e each fail a test.
+    Probe findings: the hangup flag is process-global, read by hangup::seen(). It is set only while a guard is installed, and only native implementer launches install one. Under --rotate, a hangup before a relaunch still starts one more generation, and hangup::wait hangs it up at once (listed as remaining).
+    Residual risks: forwarded_signals sigint_to_the_parent test fails in the lane only, because SIGINT is ignored there; the file's only change is the GAPS array size. Ctrl+C in the rotate countdown exits 130 without a commit (named, not changed).
+  created_at: 2026-12-12T05:19:11.388807412Z
+  modified_at: 2026-12-12T05:19:11.388807412Z
+  session_id: 01a26859a9e5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25564-8a01-7e82-a6f6-2c080b27a870
   author: joe
