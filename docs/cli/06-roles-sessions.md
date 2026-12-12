@@ -218,8 +218,10 @@ per-seat build output under the main checkout's `target/lane-overlay/<session>`
 and `target/worktrees/<name>` whose session or worktree no longer exists.
 `aida worktree gc --apply` and the scheduled disk-headroom guard can remove
 an overlay of any age when its session lease is absent and host checks find
-no mount, bind mount of its contents or process holder. A process whose open
-files cannot all be read keeps the overlay. Cleanup repeats these checks and
+no mount, bind mount of its contents or process holder. A process of yours that
+cannot be inspected, or whose open files cannot be listed, keeps the overlay
+unless AIDA can show that no mounted overlay layer overlaps it; a process whose
+open files can be read only in part always keeps it. Cleanup repeats these checks and
 verifies the directory identity before removal. A directory whose name is not
 a session ID has no owner to check, so it is kept until it has been unchanged
 for six hours. The former `overlay_grace_minutes` setting has no effect.

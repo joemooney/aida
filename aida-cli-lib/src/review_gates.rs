@@ -1570,11 +1570,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     // check, `pr_base_head`) treat the MR as a GitHub PR and shell out to
     // `gh`, which then fabricated a GitHub-shaped `pr-N` fallback head for a
     // branch `gh` had never heard of. trace:BUG-1609 | ai:claude
-    let title = format!(
-        "Review {}: {}",
-        format_review_label(review_forge, pr.number),
-        title
-    );
+    let title = review_story_title(&format_review_label(review_forge, pr.number), &title);
     let new_id = match aida_subcmd_add_review_story(project_root, &title, &desc) {
         Ok(id) => id,
         // trace:BUG-2404 | ai:claude
@@ -1652,6 +1648,30 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     .with_specs(spec_ids)
     .with_review_spec(new_id)
 }
+
+/// The longest title `aida add` stores whole (its own cap cuts longer ones).
+pub(crate) const REVIEW_STORY_TITLE_MAX: usize = 200;
+
+/// `Review <LABEL>: <PR title>`, cut to [`REVIEW_STORY_TITLE_MAX`] characters
+/// with a trailing `…` when the PR title is too long. The `Review <LABEL>: `
+/// prefix always stays whole: `review_title_matches` finds the story again
+/// by it. // trace:BUG-2942 | ai:claude
+pub(crate) fn review_story_title(label: &str, pr_title: &str) -> String {
+    let mut title = format!("Review {label}: ");
+    if title.chars().count() + pr_title.chars().count() <= REVIEW_STORY_TITLE_MAX {
+        title.push_str(pr_title);
+        return title;
+    }
+    let room = REVIEW_STORY_TITLE_MAX.saturating_sub(title.chars().count() + 1);
+    let cut: String = pr_title.chars().take(room).collect();
+    title.push_str(cut.trim_end());
+    title.push('…');
+    title
+}
+
+#[cfg(test)]
+#[path = "tests/bug_2942_long_review_title_tests.rs"]
+mod bug_2942_long_review_title_tests;
 
 // trace:BUG-1807 | ai:codex
 pub(crate) fn require_review_handoff(

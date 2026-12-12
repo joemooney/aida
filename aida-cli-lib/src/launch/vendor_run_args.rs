@@ -35,14 +35,20 @@ pub(crate) enum VendorCommand {
     ///   usage_limit  12   the vendor's usage or rate limit is reached
     ///   timed_out    13   the deadline passed
     ///   vendor_error 14   bad exit, too much output, prompt not read whole,
-    ///                     or processes left behind
-    /// A signed-out codex can run until its deadline and is then timed_out.
+    ///                     processes left behind, or no answer to the
+    ///                     sign-in check
+    /// Unless codex runs on an API key alone, it is first asked if it is signed in.
+    /// That takes up to 20 seconds at worst and counts against the deadline. The
+    /// other vendors have no such check: their sign-in failure shows when they
+    /// run.
     ///
-    /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it;
-    /// a file or a terminal is not watched. The vendor ends with its descendants,
-    /// there is no answer, and this command ends
+    /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it.
+    /// A file, a terminal or a socket is not watched; some runtimes (Node.js)
+    /// give a child a socket when asked for a pipe, so send TERM there. The
+    /// vendor ends with its descendants, there is no answer, and this command ends
     ///   by that same signal, or
-    ///   with exit code 15 when the reader of stdout is gone.
+    ///   with exit code 15 when the reader of stdout is gone, or
+    ///   by SIGPIPE when it goes away while the answer is being written.
     /// A cancel during the sandbox check before the start (codex, agy) can take
     /// up to 20 seconds. If this command itself is killed hard, the vendor ends
     /// too, but short-lived helpers it started can live on for a moment.
