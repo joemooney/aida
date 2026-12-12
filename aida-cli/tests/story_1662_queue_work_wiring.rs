@@ -216,6 +216,32 @@ fn assert_unchanged(before: &BTreeMap<String, Vec<u8>>, after: &BTreeMap<String,
     assert!(changed.is_empty(), "refusal mutated state: {changed:?}");
 }
 
+/// A refused start may mail its one dispatcher notice: one new mailbox message
+/// with that subject, the mailbox source id and one appended event line.
+/// Everything else stays byte-identical. trace:STORY-2690 | ai:claude
+fn assert_only_refusal_notice(old: &BTreeMap<String, Vec<u8>>, mut new: BTreeMap<String, Vec<u8>>) {
+    let mut old = old.clone();
+    let mail = new
+        .keys()
+        .filter(|k| k.starts_with("repo/.aida/mailbox/") && k.ends_with(".json"));
+    let mail: Vec<_> = mail.filter(|k| !old.contains_key(*k)).cloned().collect();
+    assert_eq!(mail.len(), 1, "one refusal notice: {mail:?}");
+    let msg: serde_json::Value = serde_json::from_slice(&new.remove(&mail[0]).unwrap()).unwrap();
+    assert_eq!(msg["subject"], "Lane refused before start", "{msg}");
+    let [id, ev] = ["repo/.aida/mailbox/.source-id", "repo/.aida/events.jsonl"].map(String::from);
+    let _ = (old.remove(&id), new.remove(&id));
+    let (was, now) = (
+        old.remove(&ev).unwrap_or_default(),
+        new.remove(&ev).unwrap_or_default(),
+    );
+    let added = now
+        .strip_prefix(was.as_slice())
+        .expect("events.jsonl only appends");
+    let lines = added.iter().filter(|b| **b == b'\n').count();
+    assert_eq!(lines, 1, "one event line: {added:?}");
+    assert_unchanged(&old, &new);
+}
+
 fn launch(fx: &Fixture, grant: &str) -> (Option<i32>, String, String) {
     let out = aida(&fx.repo, &fx.home, &fx.bin)
         .env("AIDA_SESSION_ROLE", "advisor")
@@ -287,7 +313,7 @@ fn cap_refusal_exits_34_and_leaves_no_lease_worktree_or_queue_row() {
         assert_eq!(receipt["result"], "refused-before-start");
         assert_eq!(receipt["started"], false);
     }
-    assert_unchanged(&before, &after);
+    assert_only_refusal_notice(&before, after);
 }
 
 /// The full wiring: dispatch to the standalone launcher, the outcome line
@@ -400,7 +426,7 @@ fn live_legacy_slot_refuses_before_setup() {
         assert_eq!(receipt["result"], "refused-before-start");
         assert_eq!(receipt["started"], false);
     }
-    assert_unchanged(&before, &after);
+    assert_only_refusal_notice(&before, after);
 }
 
 // trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC1 | ai:codex
