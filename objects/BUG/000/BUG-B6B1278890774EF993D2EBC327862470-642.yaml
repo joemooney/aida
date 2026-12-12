@@ -8,12 +8,12 @@ description: |-
   Acceptance:
   1. While a reviewer holds a claim or review-watch reservation for PR N at head H, a second 'aida queue work PR-N --role reviewer' for the same head refuses with a message naming the holder (watch reservation or PID). Covered by a test that runs both launch paths against one head.
   2. review-watch does not dispatch PR N at head H while a reviewer process for PR-N is running on either host, or while a claim for that head is held. Covered by a test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T10:00:39.164636426Z
-modified_at: 2026-12-12T03:36:34.620291520Z
+modified_at: 2026-12-12T03:43:57.294546962Z
 req_type: Bug
 tags:
 - track:integration
@@ -69,6 +69,12 @@ comments:
   modified_at: 2026-12-12T03:36:34.620291520Z
   session_id: 01a2680a25dd
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26859-ad6e-74b3-a857-4161ef008c2d
+  author: aida-publication-done
+  content: Implementer push 68c6f2c50850 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T03:43:57.294546466Z
+  modified_at: 2026-12-12T03:43:57.294546466Z
+  session_id: 01a2680a25dd
 history:
 - id: 01a25f66-3913-7201-8cfb-5fbc9caf37af
   author: joe
@@ -107,6 +113,14 @@ history:
   session_id: 01a2680a25dd
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26859-ad6e-74b3-a857-415443497085
+  author: aida-publication-done
+  timestamp: 2026-12-12T03:43:57.294544616Z
+  session_id: 01a2680a25dd
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 8013c3cb10fc8e7eb9428c10d11d90ea987cbf1e
