@@ -42,7 +42,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T11:33:22.657346008Z
+modified_at: 2026-12-12T11:35:50.459540531Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -223,6 +223,13 @@ comments:
     Execution: drive, Claude opus lane, landing machinery so a STRICT independent review after publish; Refs STORY-HOME-919 slice 3c-1. Product briefs 3c-1; advisor signs.
   created_at: 2026-12-12T11:33:22.657346008Z
   modified_at: 2026-12-12T11:33:22.657346008Z
+  session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26a09-b49b-70a2-a26e-82714de962e9
+  author: joe
+  content: 'ADVISOR SIGNED brief-STORY-3607-3c1.md sha256 8e3edf0b1d53 (2026-12-12 04:56 MST): drive, Claude opus lane on main, Refs STORY-3607, cap 200, STRICT independent review after publish. Binding 1-8 match the 04:50 signoff (Q1-Q4, A-C); untrained Ship landings join the window when 3c-2 lands. Queues behind BUG-2904 s4 for the dell1 main slot.'
+  created_at: 2026-12-12T11:35:50.459540531Z
+  modified_at: 2026-12-12T11:35:50.459540531Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
   harness_version: 2.1.346 (Claude Code)
 history:
