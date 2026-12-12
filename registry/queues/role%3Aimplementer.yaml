@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24a48-dde6-7450-962c-110966fe204e
+  position: -2276000
+  added_by: role:implementer
+  note: 'PR-5827 CR @0e5132ba3f37: two blocking findings'
+  added_at: 2026-12-12T00:40:40.524919196Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2262f-4805-7222-a125-106920342d44
   position: -2275000
   added_by: role:implementer
