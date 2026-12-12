@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-12T23:23:51.978260421Z
+modified_at: 2026-12-12T23:23:54.588556046Z
 req_type: Bug
 tags:
 - coordination
@@ -1940,6 +1940,13 @@ comments:
     A reference merge (commit bfaab2084fae, `(Refs BUG-2902)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T13:32:25.926797373Z
   modified_at: 2026-12-09T13:32:25.926797373Z
+- id: 01a26c91-f629-77c2-bf32-918a761cbcaa
+  author: joe
+  content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 16:25) follow-up brief 1c83fc89e4e6: drive, LIGHT, Claude lane, fresh reviewer, Refs, <=120 lines. Messages and inventory only: (1) leases.rs names the hub that accepted the removal, with a redirected-hub must-fail; (2) coordination.rs says the claim remains and nothing was pushed when no push started, testing both branches; (3) inventory the commit-tree sink at remove_path.rs:47-49. No release/keep/push decision changes.'
+  created_at: 2026-12-12T23:23:54.588556046Z
+  modified_at: 2026-12-12T23:23:54.588556046Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
