@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-12T01:28:52.522426572Z
+modified_at: 2026-12-12T07:20:32.138227908Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1209,6 +1209,13 @@ comments:
   created_at: 2026-12-12T01:28:52.522422739Z
   modified_at: 2026-12-12T01:28:52.522422739Z
   session_id: 01a267db9158
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2691f-f751-7583-b09e-86b74838d346
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 00:21 MST: #5829 (fold list per stamped agent) is held out of promotion 161 because it builds on #5772 (promotion 157, gate/, Joe merges). It promotes in the first promotion after #5772 lands.'
+  created_at: 2026-12-12T07:20:32.138227908Z
+  modified_at: 2026-12-12T07:20:32.138227908Z
+  session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
