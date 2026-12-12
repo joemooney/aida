@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-12T09:22:27.637533649Z
+modified_at: 2026-12-12T10:23:01.836233129Z
 req_type: Story
 tags:
 - agents
@@ -577,6 +577,13 @@ comments:
     Residual risks: the independence pre-check reads only the head commit's tag; fallback == primary gives no notice; a host-wide AIDA_HEADLESS_VENDOR counts as explicit, so no fallback; code size ~308 lines against the 150 cap.
   created_at: 2026-12-12T09:22:27.637533649Z
   modified_at: 2026-12-12T09:22:27.637533649Z
+  session_id: 01a269634df9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a269c7-0acc-7f13-9fd8-f8a309770576
+  author: dirtlab
+  content: 'Slice 3 (fallback_vendor) is in PR 5859 at 26019d0 (Refs). It adds [agents] fallback_vendor, the pure effective_vendor decision, the lane and review-watch wiring with an independence pre-check, and a one-time operator mail per outage when no fallback is set, with a .notified marker beside the outage record. Self-review follow-up after the earlier note: check-ci-fast found four more things, all fixed (TOML quoting via toml_string; the test git uses crate::test_git; the AIDA_HEADLESS_VENDOR read moved into headless_vendor_named, with the exec-context ledger key renamed and the count unchanged; six store-writer rows regenerated). Remainder: the two follow-ups from PR 5168 (the watcher pausing no-review work during an outage; intended cancellations counted as failures).'
+  created_at: 2026-12-12T10:23:01.836233129Z
+  modified_at: 2026-12-12T10:23:01.836233129Z
   session_id: 01a269634df9
   harness_version: 2.1.337 (Claude Code)
 history:
