@@ -1470,6 +1470,144 @@ fn bug_home_038_from_seat_failed_pr_lookup_opens_no_pr() {
     assert!(forge.opened.lock().unwrap().is_empty(), "a PR was opened");
 }
 
+/// BUG-2811 AC1: a transient branch lookup is retried a bounded number of
+/// times, then refused; it is never taken as a confirmed absence. One
+/// transient failure followed by a confirmed absence still opens the PR.
+// trace:BUG-2811 | ai:claude
+#[test]
+fn bug_2811_transient_branch_lookup_is_retried_then_refused() {
+    use crate::forge::ChangeLookup::{CliFailed, Unreachable};
+    for (script, opens) in [
+        (
+            vec![
+                Unreachable("connection reset".into()),
+                CliFailed("HTTP 502".into()),
+                Unreachable("timeout".into()),
+            ],
+            false,
+        ),
+        (vec![Unreachable("connection reset".into())], true),
+    ] {
+        let fx = fixture();
+        let (clone, _) = seat_with_commit(
+            &fx,
+            "retry",
+            "c0ffee281101",
+            "seat-retry",
+            "fix: seat change (BUG-1)",
+        );
+        let forge = crate::forge::fake::RecordingForge {
+            opens_as: Some(79),
+            ..crate::forge::fake::RecordingForge::new()
+        };
+        forge.branch_lookups.lock().unwrap().extend(script);
+        let deps = crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
+            after_open: &|_, _| {},
+        };
+        let result = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps);
+        assert!(
+            forge.branch_lookups.lock().unwrap().is_empty(),
+            "the lookup was not retried"
+        );
+        let opened = forge.opened.lock().unwrap().len();
+        if opens {
+            result.unwrap();
+            assert_eq!(opened, 1, "a confirmed absence after a retry opens the PR");
+        } else {
+            let err = format!("{:#}", result.unwrap_err());
+            assert!(err.contains("the forge is unreachable: timeout"), "{err}");
+            assert!(err.contains("no PR was opened"), "{err}");
+            assert_eq!(opened, 0, "a transient lookup was taken as absence");
+        }
+    }
+}
+
+/// BUG-2811 AC2: the seat merged a base commit the host's `origin/main`
+/// tracking ref has not fetched yet. That inherited commit names a spec the
+/// host store lacks; the host fetches the base before the trailer walk, so
+/// only the seat's own commit is checked and the publish succeeds.
+// trace:BUG-2811 | ai:claude
+#[test]
+fn bug_2811_trailer_walk_fetches_a_stale_base_first() {
+    let fx = fixture();
+    let mut store = aida_core::RequirementsStore::new();
+    let mut r = aida_core::Requirement::new("BUG-1 title".into(), String::new());
+    r.spec_id = Some("BUG-1".into());
+    store.requirements.push(r);
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let clone =
+        super::s4_host_git_tests::leased_clone_on(&fx, "stale", "c0ffee281102", "seat-stale");
+    for (key, value) in [("user.name", "Seat"), ("user.email", "seat@example.com")] {
+        git_ok(&clone, &["config", key, value]);
+    }
+    let commit = |file: &str, subject: &str| {
+        std::fs::write(clone.join(file), "seat\n").unwrap();
+        git_ok(&clone, &["add", "."]);
+        let args = ["-c", "core.hooksPath=/dev/null", "commit", "-qm", subject];
+        git_ok(&clone, &args);
+    };
+    // A commit another lane landed on origin's main; the host has not fetched it.
+    commit("landed.txt", "feat: landed elsewhere (BUG-404)");
+    let origin = fx.origin.to_str().unwrap();
+    git_ok(&clone, &["push", "-q", origin, "HEAD:refs/heads/main"]);
+    let stale = git_ok(&fx.main, &["rev-parse", "origin/main"]);
+    commit("own.txt", "fix: seat change (BUG-1)");
+    let forge = crate::forge::fake::RecordingForge {
+        opens_as: Some(80),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
+        after_open: &|_, _| {},
+    };
+    crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+    assert_eq!(forge.opened.lock().unwrap().len(), 1);
+    assert_ne!(git_ok(&fx.main, &["rev-parse", "origin/main"]), stale);
+}
+
+/// BUG-2811 AC2: a base fetch that fails refuses before the trailer walk;
+/// the publish never continues on the stale tracking tip.
+// trace:BUG-2811 | ai:claude
+#[test]
+fn bug_2811_failed_base_fetch_refuses() {
+    let fx = fixture();
+    let (clone, _) = seat_with_commit(
+        &fx,
+        "nofetch",
+        "c0ffee281103",
+        "seat-nofetch",
+        "fix: seat change (BUG-1)",
+    );
+    let gone = fx.root.join("gone.git");
+    git_ok(
+        &fx.main,
+        &["remote", "set-url", "origin", gone.to_str().unwrap()],
+    );
+    let forge = crate::forge::fake::RecordingForge::new();
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
+        after_open: &|_, _| panic!("a PR opened after a failed base fetch"),
+    };
+    let err = format!(
+        "{:#}",
+        crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap_err()
+    );
+    assert!(
+        err.contains("could not fetch the base origin/main"),
+        "{err}"
+    );
+    assert!(!gone.exists(), "nothing was pushed");
+}
+
 /// Review finding 3: an explicit spec the seat's commits do not name is
 /// refused before anything is pushed; the named one is accepted.
 #[test]
