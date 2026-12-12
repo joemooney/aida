@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2862",
+  "publishes": [
+    {
+      "at": "2026-12-12T18:15:30.369502378Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T20:47:55.359554613Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5263,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "de8edb306d552ff2d0fb830a8b305055c1f041fb"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:53:56.462521660Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5263,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "de8edb306d552ff2d0fb830a8b305055c1f041fb"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:55:32.704587783Z",
+      "spec": "STORY-2862",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for STORY-2862 (completion claim) on original head de8edb306d552ff2d0fb830a8b305055c1f041fb. Reviewed all 34,923 bytes against protected main b0403408691dcd5515cb391d76f39333efc9891f and landed tree d23df9c8b5f4c728f6273e265072f0285a9ea9fb using merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d for attribution. The head is two commits behind. The base changes concern disk diagnostics, review finding handling and CI evidence, and no finding depends on those intervening changes. Exact-head GitHub FAST compile and gates passed, with full test shards skipped. Implementer notes report earlier focused runs. The review used source and existing evidence without running local tests. The acceptance walk uses the supplied untraced list, including direct tests added by the diff. Request changes for the post-pull checks, sync preservation, phase-1 admission, missing filler integration and direct-entry coverage. All findings are below.\n\nSTORY-2862 .acaafe3c — unverified. The supplied untraced row has direct test coverage for a local queue refusal, its diagnostic and no lease, plus a typed dispatch refusal for triage. Findings 1, 3 and 4 identify paths where the gate fails to prevent a claim or preserve the prerequisite.\nSTORY-2862 .ac8e60ff — verified by the approval-time --precode edit and the typed PrecodeApproval model in aida-core/src/models.rs:4476, exercised across CLI processes by cargo test -p aida-cli --test queue_work_dry_run story_2862_precode_refuses_before_a_lease_and_clearance_allows_pickup. The test supplies no comment directive and verifies the persisted field controls pickup. Finding 3 covers loss during store reconciliation.\nSTORY-2862 .ac079f85 — unverified. The supplied untraced row has a same-command success case after local advisor clearance in the queue integration test. That test uses --no-pull and --no-launch. Findings 2 and 3 show that the ordinary synchronized retry can still refuse after recorded sign-off.\nSTORY-2862 .acf22ef9 — unverified. The supplied untraced row has CLI coverage for pending, ready and cleared rows, including filtering before --limit. The actual host filler paths do not use the filter, as shown in finding 5.",
+        "recovery_hint": "address the review findings, move STORY-2862 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:00:00.413157104Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T11:48:21.593753162Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5865,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c2f60c5c7d0342aa9ffe50350efb37267981feb9"
+      }
+    },
+    {
+      "ts": "2026-12-12T13:26:49.592322356Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5865,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d6c83c3f46080f9b3d0448f6f13020959a74322a"
+      }
+    },
+    {
+      "ts": "2026-12-12T18:12:24.598010839Z",
+      "spec": "STORY-2862",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5865
+      }
+    },
+    {
+      "ts": "2026-12-12T18:15:29.160351236Z",
+      "spec": "STORY-2862",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7872a39cd8e42625b61a66193fcdea4704d59e21",
+        "pr": 5865,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
