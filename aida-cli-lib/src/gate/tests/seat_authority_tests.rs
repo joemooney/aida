@@ -935,3 +935,86 @@ fn confirmation_child() {
     let answer = read_terminal_confirmation("uncontained", 1_000);
     std::process::exit(i32::from(answer.as_deref() == Some("uncontained")));
 }
+
+/// TASK-3870: the act runs only under a live advisor/dispatch grant of the
+/// expected seat; a grant revoked (or expired, or of another seat) under the
+/// record lock never runs it.
+// trace:TASK-3870 | ai:claude
+#[test]
+fn task_3870_with_live_grant_locked_refuses_a_revoked_grant_without_acting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = pinned_env();
+    env.set_key("AIDA_HOME", tmp.path().join("home"));
+    let advisor = test_support::mint_grant_for(tmp.path(), SUBJECT, "advisor", &["reviewer"]);
+    let ran = std::cell::Cell::new(0);
+    let act = || -> Result<u8> {
+        ran.set(ran.get() + 1);
+        Ok(7)
+    };
+    assert_eq!(with_live_grant_locked(&advisor, "advisor", act).unwrap(), 7);
+    // Wrong expected seat, or a seat that may not fold: refused, no act.
+    let other = with_live_grant_locked(&advisor, "dispatch", act).unwrap_err();
+    assert!(other
+        .to_string()
+        .contains("not an advisor or dispatch grant"));
+    let implementer = test_support::mint_grant_for(tmp.path(), SUBJECT, "implementer", &[]);
+    assert!(with_live_grant_locked(&implementer, "implementer", act).is_err());
+    // Expired: refused.
+    test_support::rewrite_grant(&advisor, |g| {
+        g.expires_at = Utc::now() - Duration::seconds(1)
+    });
+    let expired = with_live_grant_locked(&advisor, "advisor", act).unwrap_err();
+    assert!(expired.to_string().contains("expired"), "{expired}");
+    test_support::rewrite_grant(&advisor, |g| g.expires_at = Utc::now() + Duration::hours(1));
+    // Revoked: refused, the act never runs.
+    assert!(revoke_by_id(&advisor).unwrap());
+    let revoked = with_live_grant_locked(&advisor, "advisor", act).unwrap_err();
+    assert!(revoked.to_string().contains("revoked"), "{revoked}");
+    assert_eq!(ran.get(), 1);
+    // A handle that is not a grant id: refused.
+    assert!(with_live_grant_locked("not-a-uuid", "advisor", act).is_err());
+}
+
+/// TASK-3870: the record lock revocation takes is held, exclusively, for the
+/// whole act and released on return, so no revocation lands during the act.
+// trace:TASK-3870 | ai:claude
+#[test]
+fn task_3870_with_live_grant_locked_holds_the_revocation_lock_across_the_act() {
+    use fs2::FileExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = pinned_env();
+    env.set_key("AIDA_HOME", tmp.path().join("home"));
+    let id = test_support::mint_grant_for(tmp.path(), SUBJECT, "advisor", &[]);
+    // An independent handle on the file `update_grant` locks.
+    let probe = || {
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(grant_lock_dir().unwrap().join(format!("{id}.lock")))
+            .unwrap()
+    };
+    let held = fs2::lock_contended_error().raw_os_error();
+    let ran = std::cell::Cell::new(false);
+    with_live_grant_locked(&id, "advisor", || {
+        let exclusive = probe().try_lock_exclusive().expect_err("lock not held");
+        assert_eq!(exclusive.raw_os_error(), held, "{exclusive}");
+        // Only an exclusive holder refuses a shared lock.
+        let shared = FileExt::try_lock_shared(&probe()).expect_err("lock only shared");
+        assert_eq!(shared.raw_os_error(), held, "{shared}");
+        ran.set(true);
+        Ok(())
+    })
+    .unwrap();
+    assert!(ran.get(), "the act, and so its lock probes, ran");
+    // Released on return. A child another test is spawning can keep the
+    // closed descriptor's lock until it execs, so allow that a moment.
+    let after = probe();
+    let released = (0..200).any(|_| {
+        after.try_lock_exclusive().is_ok() || {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            false
+        }
+    });
+    assert!(released, "the lock outlived the call");
+}

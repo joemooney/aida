@@ -301,6 +301,14 @@ pub(crate) struct SessionLease {
     // trace:BUG-2383 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) lane_jobs: Option<crate::lane_job::RunnerRecord>,
+    /// Store keys of the specs an advisor folded into this lane (`queue work
+    /// --fold`). It reserves them in this clone while the project sets
+    /// `[lanes] fold_ownership`, and is a record otherwise. Absent on older
+    /// leases, so an older binary's rewrite drops it (fold authority is lost,
+    /// never gained).
+    // trace:TASK-3870 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) folded: Vec<String>,
 }
 
 pub(crate) fn leases_dir(project_root: &std::path::Path) -> std::path::PathBuf {
@@ -515,6 +523,7 @@ pub(crate) fn session_harness_worktree_register(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        folded: Vec::new(),
     };
 
     std::fs::create_dir_all(leases_dir(&project_root))?;

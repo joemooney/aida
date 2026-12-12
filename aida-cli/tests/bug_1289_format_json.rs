@@ -286,3 +286,31 @@ fn queue_progress_and_findings_list_format_json_parse() {
     assert_eq!(a, b);
     assert!(a["findings"].is_array(), "{a}");
 }
+
+/// BUG-2937: a claim of another host past its limit still holds its spec.
+// trace:BUG-2937 | ai:claude
+#[test]
+fn ps_json_a_claim_elsewhere_past_its_limit_holds_its_spec() {
+    let (_tmp, repo, home) = init_repo();
+    let spec = add_spec(&repo, &home, "in-progress");
+    let leases = repo.join(".aida-store/coordination/leases");
+    std::fs::create_dir_all(&leases).unwrap();
+    for (scope, age) in [("TASK-99999", 60), (spec.as_str(), 4000)] {
+        let beat = (chrono::Utc::now() - chrono::Duration::seconds(age)).to_rfc3339();
+        let record = format!(
+            "scope = \"{scope}\"\nnode_id = \"n\"\nclone_path = \"/srv\"\nhost = \"bug2937-elsewhere\"\n\
+             pid = 1\nagent = \"claude\"\nstarted_at = \"{beat}\"\nheartbeat_at = \"{beat}\"\nttl_secs = 1800\n"
+        );
+        std::fs::write(leases.join(format!("{age}.toml")), record).unwrap();
+    }
+    let ps = parse_json(&aida(&repo, &home, &["ps", "--json"]), "ps --json");
+    let rows = ps["remote_sessions"].as_array().unwrap().iter();
+    let rows: Vec<_> = rows
+        .map(|r| (r["scope"].as_str().unwrap(), r["live"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(rows, [("TASK-99999", true), (spec.as_str(), false)], "{ps}");
+    assert!(
+        !ps["orphaned"].to_string().contains(&format!("\"{spec}\"")),
+        "{ps}"
+    );
+}

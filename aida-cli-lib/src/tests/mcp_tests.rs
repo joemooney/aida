@@ -210,7 +210,7 @@ fn origin_prompt_mcp_parent_link_is_persisted() {
         .is_some());
 }
 
-fn mk_server(dir: &Path) -> McpServer<'static> {
+pub(super) fn mk_server(dir: &Path) -> McpServer<'static> {
     // Cache-backed Storage isn't required for the coordination-only tools;
     // we still need *a* Storage to instantiate the server. Point it at a
     // throwaway YAML file under the temp dir.

@@ -1048,6 +1048,14 @@ pub(crate) fn retire_unknown(
     })
 }
 
+/// The directory whose lock [`with_scope_entry`] takes; `None` when it takes
+/// none. A read-only home cannot create one, so an existing one serves.
+// trace:TASK-3870 | ai:claude
+pub(crate) fn admission_dir(project_root: &Path) -> Option<PathBuf> {
+    let created = runtime_dir(project_root).ok();
+    created.or_else(|| existing_runtime_dir(project_root))
+}
+
 /// STORY-2254 cross-route admission: run `enter` (a route's own lease
 /// write for `role` + `spec`) inside the admission lock, after checking that
 /// no detached attempt (active, pending or unknown) holds that scope. The
@@ -1061,14 +1069,9 @@ pub(crate) fn with_scope_entry<T>(
     spec: &str,
     enter: impl FnOnce() -> Result<T>,
 ) -> Result<T> {
-    // No runtime directory can be created (a read-only home): fall back to
-    // an existing one, and with none, no detached attempt exists to honour.
-    let dir = match runtime_dir(project_root) {
-        Ok(dir) => dir,
-        Err(_) => match existing_runtime_dir(project_root) {
-            Some(dir) => dir,
-            None => return enter(),
-        },
+    // With no directory, no detached attempt exists to honour.
+    let Some(dir) = admission_dir(project_root) else {
+        return enter();
     };
     let scope = ScopeKey::new(role, spec);
     with_admission_lock(&dir, || {

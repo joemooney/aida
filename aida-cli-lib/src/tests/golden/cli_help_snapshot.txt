@@ -27524,6 +27524,11 @@ Options:
           Refuse auto-queuing Approved-but-not-queued specs. Under --strict, aida queue work refuses
           with the status-aware recovery hint
 
+      --fold <IDS>
+          Record these specs (comma-separated, at most 8) on this lane's lease as folded into it.
+          Needs an advisor or dispatch grant and a fresh lease. Recorded only, unless the project
+          sets `[lanes] fold_ownership = true`, which reserves them in this clone
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida queue progress
@@ -61601,6 +61606,11 @@ Working on aida itself
         "name": "escalate-defaults",
         "takes_value": false,
         "help": "Under `--no-human=both`: when the headless advisor escalates a design-fork, resume the implementer to ship the defensible default rather than parking the spec, and file a needs-human finding for post-hoc review. For mechanical batches where throughput beats per-spec correctness. Only meaningful with `--no-human=both`"
+      },
+      {
+        "name": "fold",
+        "takes_value": true,
+        "help": "Record these specs (comma-separated, at most 8) on this lane's lease as folded into it. Needs an advisor or dispatch grant and a fresh lease. Recorded only, unless the project sets `[lanes] fold_ownership = true`, which reserves them in this clone"
       },
       {
         "name": "force",

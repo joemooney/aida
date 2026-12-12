@@ -1920,6 +1920,108 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
     assert!(refused.is_err());
 }
 
+/// A GitLab repository at `root` and one full listing page (MRs 1..=100).
+// trace:TASK-3875 | ai:claude
+fn gitlab_repo_with_full_page(root: &Path) -> serde_json::Value {
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://gitlab.example.test/g/repo.git",
+        ],
+    ] {
+        let git = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .status();
+        assert!(git.unwrap().success());
+    }
+    serde_json::Value::Array(
+        (1..=100)
+            .map(|iid| {
+                serde_json::json!({"iid":iid,"state":"opened","draft":false,"sha":"a".repeat(40),
+                "source_branch":"topic","target_branch":"main","author":{"username":"w"}})
+            })
+            .collect(),
+    )
+}
+
+// Page one is read, page two's own bounded read times out before the outer
+// deadline: the pass keeps page one and reports it covered, as a partial.
+// trace:TASK-3875 | ai:claude
+#[test]
+fn task_3875_a_typed_page_timeout_keeps_page_one_as_a_partial() {
+    use crate::review_watch::forge::{ListingTimedOut, Repository};
+    let tmp = tempfile::tempdir().unwrap();
+    let page1 = gitlab_repo_with_full_page(tmp.path());
+    let repo = Repository::load(tmp.path()).unwrap();
+    let (ids, cut) = repo
+        .discover_pages(
+            |page| match page {
+                1 => Ok(page1.clone()),
+                _ => Err(anyhow::Error::new(ListingTimedOut).context("glab discovery timed out")),
+            },
+            |change, _| Ok(change.id),
+        )
+        .expect("a typed timeout on page two is a partial listing, not a failure");
+    assert!(cut, "the cut listing must be reported");
+    assert_eq!(ids, (1..=100).collect::<Vec<u64>>());
+    let partial = discovery_partial(None, cut, &ids).unwrap();
+    assert!(
+        partial.starts_with("PARTIAL: covered PRs [1, 2, 3"),
+        "{partial}"
+    );
+    assert!(partial.contains("100]"), "{partial}");
+    assert!(partial.ends_with("changes past the discovery deadline unknown"));
+    // A pass that read every change says nothing partial.
+    assert_eq!(discovery_partial(None, false, &ids), None);
+}
+
+// A page two that cannot be spawned, exits non-zero, or reads a changed
+// origin still fails the pass; only a typed timeout is partial.
+// trace:TASK-3875 | ai:claude
+#[test]
+fn task_3875_a_spawn_failure_bad_exit_or_changed_origin_still_fails() {
+    use std::time::Duration as StdDuration;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let page1 = gitlab_repo_with_full_page(root);
+    std::fs::write(root.join("page1"), serde_json::to_vec(&page1).unwrap()).unwrap();
+    let repo = crate::review_watch::forge::Repository::load(root).unwrap();
+    let spawn = repo.discover_pages(
+        |page| match page {
+            1 => Ok(page1.clone()),
+            _ => anyhow::bail!("glab discovery timed out or failed to spawn"),
+        },
+        |change, _| Ok(change.id),
+    );
+    assert!(
+        spawn.is_err(),
+        "an untyped spawn failure must not be partial"
+    );
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    // Page two exits non-zero; then the origin changes after page one, so
+    // page two's revalidation refuses it.
+    let other = "git remote set-url origin https://gitlab.example.test/g/other.git";
+    for (page_one, page_two) in [("", "exit 1"), (other, "cat page1")] {
+        crate::test_exec::write_executable(
+            &root.join("glab"),
+            &format!("#!/bin/sh\ncase \"$*\" in *page=1) {page_one}\ncat page1 ;; *) {page_two} ;; esac\n"),
+        );
+        let read =
+            crate::forge_lookup::with_forge_lookup_deadline(StdDuration::from_secs(60), || {
+                repo.discover_with(root, |change, _| Ok(change.id))
+            });
+        assert!(read.is_err(), "{page_two}: {read:?}");
+    }
+}
+
 // A verdict that could not be read is no decision: the reconciler waits (no
 // reviewer, no rework lane, no train) and the guard says it is unreadable.
 // trace:BUG-2846 | ai:claude

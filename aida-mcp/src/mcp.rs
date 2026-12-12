@@ -3942,7 +3942,6 @@ impl<'a> McpServer<'a> {
         };
 
         let dir = leases_dir(&self.project_root);
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         // trace:TASK-b6b1278890774ef993d2ebc327862470-271 | ai:claude
         // Key the MCP claim file by spec_id (lower-cased) instead of lease_id,
         // so two concurrent claim_task calls on the same spec target the same
@@ -3952,29 +3951,51 @@ impl<'a> McpServer<'a> {
         // window between the pre-scan above and the lease write.
         let path = mcp_claim_path(&dir, spec_id_arg);
         let body = toml::to_string(&lease).map_err(|e| e.to_string())?;
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(mut f) => {
-                f.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
-                f.sync_all().map_err(|e| e.to_string())?;
+        // trace:TASK-3870 | ai:claude
+        let write = || {
+            std::fs::create_dir_all(&dir)?;
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(mut f) => {
+                    f.write_all(body.as_bytes())?;
+                    f.sync_all()?;
+                    Ok(None)
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    // Another claim_task call won the race. Read the existing
+                    // lease so the response matches the pre-scan format.
+                    let body = std::fs::read_to_string(&path)?;
+                    let existing: LightLease = toml::from_str(&body)?;
+                    Ok(Some(format!(
+                        "already_claimed by {} (lease {} since {})",
+                        existing.owner, existing.id, existing.started_at
+                    )))
+                }
+                Err(e) => Err(e.into()),
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                // Another claim_task call won the race. Read the existing
-                // lease so the response matches the pre-scan format.
-                let body = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-                let existing: LightLease = toml::from_str(&body).map_err(|e| e.to_string())?;
-                return Ok(format!(
-                    "already_claimed by {} (lease {} since {})",
-                    existing.owner, existing.id, existing.started_at
-                ));
-            }
-            Err(e) => return Err(e.to_string()),
+        };
+        // The fold ownership check `aida claim` runs, under the same lock.
+        use aida_cli_lib::claim::{claim_entry, FoldedAway};
+        let (raced, weak) = claim_entry(&self.project_root, spec_id_arg, None, None, write)
+            .or_else(|e| match e.downcast::<FoldedAway>() {
+                Ok(f) => {
+                    let held = format!(
+                        "already_claimed by {} (lease {} since {})",
+                        f.owner, f.lease, f.since
+                    );
+                    Ok((Some(format!("{held}; folded into {}'s lane", f.lane)), None))
+                }
+                Err(e) => Err(format!("{e:#}")),
+            })?;
+        if let Some(raced) = raced {
+            return Ok(raced);
         }
+        let weak = weak.map_or(String::new(), |weak| format!("\nwarning: {weak}"));
 
-        Ok(format!("claimed: lease_id={}", id))
+        Ok(format!("claimed: lease_id={id}{weak}"))
     }
 
     fn tool_release_task(&self, args: &Value) -> Result<String, String> {

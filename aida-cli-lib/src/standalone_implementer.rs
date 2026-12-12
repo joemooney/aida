@@ -146,6 +146,36 @@ and push again after any fix. The gate runs its own Cargo metadata queries and r
 zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
 job runner, or refuses the run, say `untested=true` in your final result.";
 
+/// What a lane in a project without the agent cargo profile or a
+/// `check-ci-fast` target is told instead of `LANE_JOB_CONTRACT`.
+// trace:BUG-2835 | ai:claude
+pub(crate) const PROJECT_NEUTRAL_JOB_CONTRACT: &str = "\n\nLocal tests in this lane: this \
+project has no `agent` cargo profile and no `check-ci-fast` make target, so do not run either. \
+Run the project validation commands named in this prompt (or the project's own targeted \
+tests) instead. If none could run to completion, say `untested=true` in your final result.";
+
+/// The lane job text for the project at `project_root`: the full contract
+/// only when its Cargo.toml has a `[profile.agent]` table and its Makefile
+/// defines `check-ci-fast:`. An absent or unreadable file has neither.
+// trace:BUG-2835 | ai:claude
+pub(crate) fn lane_job_contract(project_root: &Path) -> &'static str {
+    let has_line = |names: &[&str], pred: &dyn Fn(&str) -> bool| {
+        names.iter().any(|name| {
+            std::fs::read_to_string(project_root.join(name))
+                .is_ok_and(|text| text.lines().any(pred))
+        })
+    };
+    let agent_profile = has_line(&["Cargo.toml"], &|l| l.trim() == "[profile.agent]");
+    let fast_gate = has_line(&["GNUmakefile", "makefile", "Makefile"], &|l| {
+        l.starts_with("check-ci-fast:")
+    });
+    if agent_profile && fast_gate {
+        LANE_JOB_CONTRACT
+    } else {
+        PROJECT_NEUTRAL_JOB_CONTRACT
+    }
+}
+
 /// Append `untested=true` to a result line when the lane ran no local test
 /// to completion (BUG-2383 AC3), so whoever launched it knows the push
 /// reached CI untested. A punt's line is left alone: nothing was shipped.
@@ -1807,7 +1837,7 @@ fn run(
             STOP_CONTRACT
         },
         if lane_jobs.is_some() {
-            LANE_JOB_CONTRACT
+            lane_job_contract(&main_root) // trace:BUG-2835 | ai:claude
         } else {
             ""
         }

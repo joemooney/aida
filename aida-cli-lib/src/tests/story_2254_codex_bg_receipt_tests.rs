@@ -581,12 +581,18 @@ fn story_2254_bg_every_lease_route_consults_admission() {
         .split("crate::seat_clone::failpoint::check_before_lease()?;")
         .nth(1)
         .unwrap();
-    let write = at_write
-        .find("aida_core::write_atomic(&lease_file")
-        .unwrap();
+    // `fold::publish` writes the lease. No `;` may stand between the admission
+    // call and it: the write is in the call's closure, not after it.
+    // trace:TASK-3870 | ai:claude
+    let write = at_write.find("queue_cmd::fold::publish(").unwrap();
+    let entry = at_write[..write].rfind("codex_bg_receipt::with_scope_entry(");
     assert!(
-        at_write[..write].contains("codex_bg_receipt::with_scope_entry("),
+        entry.is_some_and(|entry| !at_write[entry..write].contains(';')),
         "session start's lease write runs inside the admission check"
+    );
+    assert!(
+        !session_start.contains("write_atomic(&lease_file"),
+        "session start writes its lease only through fold::publish"
     );
     assert!(include_str!("../claim.rs").contains("codex_bg_receipt::with_scope_entry("));
     assert!(include_str!("../role_cmd.rs").contains("codex_bg_receipt::scope_entry_blocker("));

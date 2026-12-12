@@ -751,6 +751,11 @@ max_lanes = "policy" # Bounds rework lane count; selects no executable.
 review_timeout_secs = "policy" # How long a reviewer may run; bounded in code.
 housekeeping_auto_release = "policy" # Boolean: may housekeeping release dead leases and reset orphans; selects no executable.
 
+# Boolean: whether a lease write checks other lanes' fold lists. It selects
+# nothing and launches nothing. TASK-3870.
+[keys.worktree.lanes]
+fold_ownership = "policy"
+
 [keys.worktree.drain]
 gh_verify_retries = "policy"
 no_progress_minutes = "policy"
