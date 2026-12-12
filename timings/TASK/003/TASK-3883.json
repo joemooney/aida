@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3883",
+  "publishes": [
+    {
+      "at": "2026-12-12T11:03:54.149715724Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T14:21:18.993758795Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4959,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ad802f959d57a2e6d1ba6b349e99ae6c6bde6468"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:21:32.638308632Z",
+      "spec": "TASK-3883",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the generated worksheet and all three changed files against the forge base c5cdaa069839b0babaa0bfaa5adf04a94865268f. AC1 remains incomplete because the live diagnostic can lose queue refusal, cause, and recovery text.\nTASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — unverified (FAIL). The dispatcher fixture covers a short synthetic multiline refusal and simultaneous short admission failure. The real CLI renderer, failure boundary, and near-limit behavior still have gaps described in the findings.\nTASK-b6b1278890774ef993d2ebc327862470-1373.AC2 — verified by source inspection of cargo test -p aida-cli-lib task3883_capped_pickup_projection for F3, the exact-head snapshot caller and pr_state retry precedence, and the existing cargo test -p aida-cli-lib bug2758_rollover_loads_additive_fields_and_omits_zero_retries and cargo test -p aida-cli-lib task3892_retry_deadline_and_counter_persist_together for F4. F4 behavior and tests are inherited from the base.\nExact-head fast gates and merge-hold status passed. Fast compile was pending and the full test shard was skipped under FAST. git diff --check passed. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move TASK-3883 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:23:08.027523044Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T15:25:57.251122745Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4959,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "797e44b0add85eec80dcdc0b9b10b8a80f51c942"
+      }
+    },
+    {
+      "ts": "2026-11-30T15:26:32.036904661Z",
+      "spec": "TASK-3883",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed TASK-3883 at the pinned head. AC1 fails because long failures can drop recovery and admission evidence, and the new detail can prevent terminal state writes or expose raw subprocess error content through status. AC2 passes zero-retry omission, with existing rollover coverage; capped projection fails when queue error context hides the lock cause from the classifier. FAST source gates, FAST workspace/test compilation, and aggregate Build passed. Merge-hold clearance remains pending. Source review only; no local tests run. The head is six commits behind integration; these findings do not depend on newer base changes.",
+        "recovery_hint": "address the review findings, move TASK-3883 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T16:40:51.749966762Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4959,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "73d8adb74ee42b58f78715d28fa7d6f66c06aee2"
+      }
+    },
+    {
+      "ts": "2026-11-30T16:41:12.843878425Z",
+      "spec": "TASK-3883",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3883 AC1 FAIL: the new failure file can expose URL credentials, truncate queue evidence that fits on its own, and has no end-to-end coverage of the production CLI emitter. AC2 PASS by source inspection: capped pickup projects retry_exhausted=true and retry_backoff=false, and ordinary reservations omit zero pickup counters with an existing rollover assertion. Exact-head CI was pending at review time and no local tests or builds were run. The pinned head is three commits behind origin/integration; the findings are independent of the newer base commits and the writer inventory.",
+        "recovery_hint": "address the review findings, move TASK-3883 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:08:36.481266518Z",
+      "spec": "TASK-3883",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3883",
+        "branch": "origin/task-3883-p65",
+        "first_seen": "2026-12-06T18:08:36.481215718+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-12T09:31:54.901180630Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5853,
+        "verdict": "APPROVED",
+        "reviewed_sha": "fddf31316f8ba4cf5b660d922df382a4aa464c9b"
+      }
+    },
+    {
+      "ts": "2026-12-12T09:55:37.694374535Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5855,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f7d40a7c8f93728ad2fb7120b48b53e66dd3624c"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:59:26.774636545Z",
+      "spec": "TASK-3883",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5855
+      }
+    },
+    {
+      "ts": "2026-12-12T11:03:53.700689446Z",
+      "spec": "TASK-3883",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "67fe424feab689574865fd3e539ef8abbb7ca219",
+        "pr": 5855,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
