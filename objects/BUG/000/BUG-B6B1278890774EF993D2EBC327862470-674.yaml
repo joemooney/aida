@@ -1,0 +1,31 @@
+id: 01a26984-60b8-7b43-8ad2-2e914f00ca3c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-674
+agreed_id: BUG-2947
+title: Mandate ship refuses a PR as decide-mode because of a nearby trace of a completed drain spec (BUG-2707 on promotion 161)
+description: |
+  Seen 2026-12-12 02:10 MST on PR 5844 (integration promotion 161, members BUG-2858 s3, TASK-4375, BUG-2913 and BUG-2888, all drive mode, each independently approved; the promotion was approved at its head with full CI green and no gate/ paths). `aida pr train 5844` and `--check` refuse it under the active ship-held mandate: "the fire-fighting mandate does not cover this ship: BUG-2707 is decide-mode; it always needs a human merge".
+
+  BUG-2707 is completed and its store object says `execution_mode: drain`. It is named nowhere in the PR's title, body or commits. It is reached only through a `// trace:BUG-2707 | ai:claude` comment at aida-cli-lib/src/queue_cmd/work.rs ~8360, inside a region the promotion changes (BUG-2913 edits work.rs). The mandate's spec collection (gate/mandate_ship.rs, `mandate_traces::collect_pr`) classifies it as decide-mode anyway: the mode comes from somewhere other than the spec's current object, perhaps an old version in history, an alias, or another lookup.
+
+  Impact: every PR that touches code beside an old trace of any spec that was once decide-mode needs a human merge, even when every covered spec is drive. The advisor had to route 5844 through the operator's deputy.
+
+  Acceptance:
+  1. The mandate classifies a trace-only spec by its CURRENT execution mode (or ignores trace-only specs that are completed), never by a past version.
+  2. The refusal names where the spec came from (title, body, commit, or trace at file:line), so a false hit can be read without source diving.
+  3. A test: a PR whose diff sits next to `trace:<completed drain spec that was once decide>` is not refused for that spec; must-fail without the fix.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T09:10:12.920866416Z
+modified_at: 2026-12-12T09:10:12.920866416Z
+req_type: Bug
+filed_at:
+  code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 545f9cbf778
+  vendor: claude
+  session: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
+  harness_version: 2.1.346 (Claude Code)
