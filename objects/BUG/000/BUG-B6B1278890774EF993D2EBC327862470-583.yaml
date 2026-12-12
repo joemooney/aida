@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-12T09:26:08.672912381Z
+modified_at: 2026-12-12T09:26:24.560481650Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -589,6 +589,13 @@ comments:
   modified_at: 2026-12-12T09:26:08.672912381Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26993-3430-7e72-b802-b36d1d0eaf46
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Brief step 4 (gate-only change). STEP 1 done: test bug_2826_review_record_takes_the_title_spec_over_the_branch_spec (branch names A=TASK-…-138, the PR''s one commit subject / title trailer names B=TASK-…-140) FAILS on unchanged main 545f9cbf778: ''refused: review record for PR-3159: TASK-…-140 … which this PR does not cover (it claims TASK-…-138) — nothing was recorded''. test result: FAILED. 0 passed; 1 failed. WHY GATE-ONLY: (1) the spec check review record uses is aida-cli-lib/src/gate/trailer_coverage.rs review_record_refusal -> TrailerCoverage::for_pr (mandate-gate module), called from review_commands.rs:3249. It builds the claim from the branch name + branch lease scopes only. Making the title win means changing what for_pr / record_refusal treat as claimed (title-first, branch fallback) and adding AC2''s both-ids text to record_refusal. That is the coverage decision itself. Doing it from review_commands.rs (e.g. feeding trailer ids in place of the branch) would put an authority decision outside gate/ and drop lease scopes. (2) The record path never reads the PR title: ReviewPrSubject carries only head_ref + best-effort local commit_subjects, and pr_service.rs fetch_change_info_via_resolved_forge / PrInfo has no title. Reading it means touching forge transport, which the brief forbids, and the 2026-12-07 review finding 1 requires the title bound to the origin-pinned read at the reviewed SHA. Findings 2-3 (independence check over every eligible title claim, persisted-scope normalization) are also in gate/ (review_author / review_authority). The pr_lookup.rs pr_references_spec_ids path (title OR branch) is open-PR discovery, not the record check. No commit was published; the failing test is kept locally as evidence only.. No triage reason was given.'
+  created_at: 2026-12-12T09:26:24.560474516Z
+  modified_at: 2026-12-12T09:26:24.560474516Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -815,6 +822,15 @@ history:
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26993-3430-7e72-b802-b35e2bd5496b
+  author: joe
+  timestamp: 2026-12-12T09:26:24.560449807Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: guided
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -828,9 +844,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4f34af082874f156e57f26630887466dfc04c819
-attention_reason:
-  category: design-fork
-  detail: 'Brief step 4 (gate-only change). STEP 1 done: test bug_2826_review_record_takes_the_title_spec_over_the_branch_spec (branch names A=TASK-…-138, the PR''s one commit subject / title trailer names B=TASK-…-140) FAILS on unchanged main 545f9cbf778: ''refused: review record for PR-3159: TASK-…-140 … which this PR does not cover (it claims TASK-…-138) — nothing was recorded''. test result: FAILED. 0 passed; 1 failed. WHY GATE-ONLY: (1) the spec check review record uses is aida-cli-lib/src/gate/trailer_coverage.rs review_record_refusal -> TrailerCoverage::for_pr (mandate-gate module), called from review_commands.rs:3249. It builds the claim from the branch name + branch lease scopes only. Making the title win means changing what for_pr / record_refusal treat as claimed (title-first, branch fallback) and adding AC2''s both-ids text to record_refusal. That is the coverage decision itself. Doing it from review_commands.rs (e.g. feeding trailer ids in place of the branch) would put an authority decision outside gate/ and drop lease scopes. (2) The record path never reads the PR title: ReviewPrSubject carries only head_ref + best-effort local commit_subjects, and pr_service.rs fetch_change_info_via_resolved_forge / PrInfo has no title. Reading it means touching forge transport, which the brief forbids, and the 2026-12-07 review finding 1 requires the title bound to the origin-pinned read at the reviewed SHA. Findings 2-3 (independence check over every eligible title claim, persisted-scope normalization) are also in gate/ (review_author / review_authority). The pr_lookup.rs pr_references_spec_ids path (title OR branch) is open-PR discovery, not the record check. No commit was published; the failing test is kept locally as evidence only.'
-  lean: 'Route to a gate-authorised lane: in gate/trailer_coverage.rs add a title-first claim variant used only by review_record_refusal (title ids resolved -> claim; branch only when the title names none), with a refusal naming both; source the title from the origin-pinned head read (review_commands.rs current_head path), not the generic forge.'
-  raised_by: implementer
-  raised_at: 2026-12-12T09:21:55.844127153Z
