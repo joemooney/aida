@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-12T07:44:58.874400916Z
+modified_at: 2026-12-12T08:46:49.491299203Z
 req_type: Task
 tags:
 - batch:shift-20261212-0543
@@ -409,6 +409,15 @@ comments:
   modified_at: 2026-12-12T07:29:25.620183829Z
   session_id: 01a26911-bcf2-72b3-b5f7-a0bb79e646c7
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2696e-f693-70b3-b304-37cee5f17256
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e6a76c74888 (PR 5850, Refs slice). AC2 [evidence: behavioral-test]: task_4015_mailbox_tests::a_person_alert_to_an_unseated_operator_is_seen_by_every_reader covers inbox/archive identities, awaiting/whoami channel, stranded, shift escalation. It was red on main for all four; with the readers reverted (send side kept) it was red again (must-fail checked); it is green at head. AC1 helper: aida_core::mailbox::person_address (unit test b). Probes: case and padding agree on both sides (mail_key and person_address), slicing is UTF-8 boundary-safe, the awaiting own-count only spans audience-filtered mail. Residual: legacy raw-spelled person mail (stored before this change) is classified by the stranded and shift checks but not counted by awaiting; a user whose name is a bare number gets no person key. Remainder: AC3 (receipt robustness, terminal-quote log scan).
+  created_at: 2026-12-12T08:46:49.491299203Z
+  modified_at: 2026-12-12T08:46:49.491299203Z
+  session_id: 01a2693613f3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
