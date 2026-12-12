@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T18:54:07.248295880Z
-modified_at: 2026-12-12T16:20:24.103417506Z
+modified_at: 2026-12-12T16:36:23.363121373Z
 req_type: Bug
 tags:
 - area:review-engine
@@ -1205,6 +1205,15 @@ comments:
     - Total: **`466 -> 0` unchallenged findings (-100%)**. Confined-sandbox scoring of the rescued findings is finishing now; branch is ready to open as a `Refs BUG-2904` PR once the Advisor seat is live.
   created_at: 2026-12-12T16:20:24.103417506Z
   modified_at: 2026-12-12T16:20:24.103417506Z
+- id: 01a26b1c-dcc3-7ed2-887a-0070eb513564
+  author: antigravity
+  content: |-
+    Confined-sandbox scoring complete on both giant >60-file unseen PRs (`a1e81b45c6d`, work3 #632):
+    - Case A (25 Highs): unchallenged `126 -> 0`, High F1 **64.9%** (`12/25`, `12/12 = 100%` P), High AugP **98.2%** (`56/57`), Overall AugP **95.2%**.
+    - Case B (26 Highs): unchallenged `340 -> 0`, High F1 **63.2%** (`12/26`, `10/10 = 100%` P), Overall AugP **86.8%**.
+    - Together: `466 -> 0` unchallenged findings, rescuing ~16 High defects at 100% High Grounded Precision.
+  created_at: 2026-12-12T16:36:23.363121373Z
+  modified_at: 2026-12-12T16:36:23.363121373Z
 history:
 - id: 01a25707-3ae9-7d12-9b58-92d6b81c806f
   author: joe
