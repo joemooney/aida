@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T10:55:10.356693678Z
+modified_at: 2026-12-12T12:40:33.107143210Z
 req_type: Doc
 tags:
 - benchmarks
@@ -334,6 +334,25 @@ comments:
     `work3/judge-sandbox.sh` passed negative & positive tests (host `/home` and sibling worker paths invisible, read-only snapshot, verified TLS, `RB_DELETE_GOLDEN_AFTER_LOAD=1`, `PI_OFFLINE=1`, SHA-256-verified `fd`). Remaining-cohort judging resumed inside the sandbox.
   created_at: 2026-12-12T10:55:10.356693678Z
   modified_at: 2026-12-12T10:55:10.356693678Z
+- id: 01a26a44-f253-7ee2-b49f-004ee539cc63
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 05:40 MST — Official `test25` Balanced Complete (work2 #583, Sandboxed Judge) & Remaining-5 Unseen Large PRs Complete (work3 #581, Sandboxed Judge)
+
+    ### 1. Official Public `test25` `--profile balanced` (work2 #583, `b4ce338b54f`, 100% Bubblewrap-Confined Judge)
+    **Provenance:** Single binary `b4ce338b54f`, literal `--profile balanced` (`high/high`), `follow_up=false`, CodeGraph 1.6.0 (24/25 active, 1 inactive), **100% bubblewrap case-only judge sandbox** (`RB_DELETE_GOLDEN_AFTER_LOAD=1`). **25/25 scored** (21 strict first-pass + 1 verified zero-finding `--allow-empty` + 3 diagnostic = 1 CG-inactive + 2 binary-only exit-6; 0 reviews rerun; 0 unchallenged; 3408s review wall).
+
+    | Slice (Matched `test25` Identities) | Balanced (`high/high`, confined judge) | Thorough (`xhigh/xhigh`, prior unconfined judge) | Delta |
+    |---|---:|---:|---:|
+    | **All 25/25 (incl. 3 diagnostic/arm)** | High F1 **57.14%** (14/35, **14/14 = 100% P**), **High AugP 94.20%**, H+M F1 60.68% (71/163, 64/64), Overall AugP 91.85% (293/26) | High F1 **62.75%** (16/35, **14/14 = 100% P**), High AugP 93.75%, H+M F1 **66.39%** (81/163, 72/72), Overall AugP 93.28% (347/25) | Thorough +5.60 pp High F1, +5.71 pp H+M F1 (12 shared, 2 Balanced-only, 4 Thorough-only) |
+    | **Strict-review-only 22/22** | High F1 57.14% (14/35), H+M F1 60.75% | High F1 62.75% (16/35), H+M F1 66.37% | +5.60 pp |
+
+    ### 2. Remaining-5 Unseen >25-File Cohort (work3 #581, `7ed3b5417f5`, Sandboxed Judge) & Critical Challenger Probe-Abort Bug
+    - Exits: `6/0/6/0/0`; 3 clean `exit=0` cases at 100% coverage / 0 unchallenged; 2 giant `>60`-file cases hit Challenger output-contract failures leaving **126 + 340 = 466 unchallenged findings**!
+    - Diagnostic score on retained anchored findings ONLY (excluding 466 unchallenged): High F1 31.4% (11/59, **11/11 = 100% P**), **High AugP 100.0% (29/29)**, Overall AugP **96.5% (137/142)**.
+    - **Root cause found in `review_prepare.rs:5960–5965`:** When Wave 1 (`probe`) rejects Challenger's verdict string (`Ok((Err(_), prog))`), `challenger_verified` remains `false` and lines 5960–5965 abort ALL remaining Challenger waves in the entire PR, dumping 126–340 findings into `unchallenged` even though the Challenger runner is authenticated and healthy! Documented on `BUG-2904`.
+  created_at: 2026-12-12T12:40:33.107143210Z
+  modified_at: 2026-12-12T12:40:33.107143210Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
