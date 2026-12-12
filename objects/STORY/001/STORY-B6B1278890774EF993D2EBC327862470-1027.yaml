@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:16:44.514117057Z
-modified_at: 2026-12-12T00:07:34.827503017Z
+modified_at: 2026-12-12T00:07:36.277381511Z
 req_type: Story
 tags:
 - area:review-engine
@@ -149,6 +149,13 @@ comments:
   created_at: 2026-12-12T00:02:54.563216896Z
   modified_at: 2026-12-12T00:02:54.563216896Z
   session_id: 01a2678cfe29
+- id: 01a26793-9b45-7d70-b37d-057fb929fef9
+  author: joe
+  content: 'Advisor 17:08: drive. #5824 (v3 @b4ce338b54f, +274/-22, approved) carries its paired A/B evidence in the body: High grounded F1 80.9% to 88.0% with 0 golden findings lost and High precision 20/20, wall time -10.8%. Matched FP candidates rose 6 to 8 and traps 8 to 10, which is acceptable for a default-on check, and the reviewer approved. It lands by deputy train after full CI is green. Watch item: if Challenger FPs rise in real reviews over the next week, revisit the default.'
+  created_at: 2026-12-12T00:07:36.277381511Z
+  modified_at: 2026-12-12T00:07:36.277381511Z
+  session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a262af-2cbf-7132-ab8d-000ba3e78e8c
   author: joe
