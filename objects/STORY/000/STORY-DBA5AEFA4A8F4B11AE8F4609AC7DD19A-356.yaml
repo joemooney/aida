@@ -1,0 +1,32 @@
+id: 01a269b8-e666-70f0-90e5-cbf5e40a1948
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-356
+title: 'Review PR-5856: [AI:claude] fix(review): review-watch starts the reviewer of an integration PR on the integration track instead of failing its setup (BUG-2946)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26995`) for branch `bug-2946-review-track`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5856>
+  - Branch: `bug-2946-review-track` → `integration`
+
+  ## Covers
+
+  - BUG-2946
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5856` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-12T10:07:35.014524984Z
+modified_at: 2026-12-12T10:07:35.014524984Z
+req_type: Story
+filed_at:
+  code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 545f9cbf778
+  session: 01a269959d7e
