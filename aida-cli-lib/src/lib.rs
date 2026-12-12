@@ -547,6 +547,7 @@ mod main_ci_state;
 
 mod forge_profiles;
 mod gate_cmd;
+mod gc_cmd;
 // trace:STORY-1656 | ai:claude — GitLab create-if-missing + multi-hub agreement.
 mod gitlab_project_create;
 mod global_queue;

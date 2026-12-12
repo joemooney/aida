@@ -5,16 +5,17 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+// trace:TASK-4324 | ai:claude — `aida gc` reads the scan's rows.
 #[derive(Debug, Clone, Serialize)]
-struct Candidate {
-    path: PathBuf,
+pub(crate) struct Candidate {
+    pub(crate) path: PathBuf,
     clone: bool,
     branch: Option<String>,
     head: Option<String>,
-    bytes: u64,
-    bytes_complete: bool,
-    eligible: bool,
-    reason: String,
+    pub(crate) bytes: u64,
+    pub(crate) bytes_complete: bool,
+    pub(crate) eligible: bool,
+    pub(crate) reason: String,
     removed: bool,
     /// `worktree`, `seat-clone`, `lane-overlay` or `seat-target`.
     // trace:BUG-2587 | ai:claude
@@ -1590,6 +1591,62 @@ fn save_scan_cursor(cursor: &Path, scheduled: bool, last: Option<&Path>) -> Resu
     Ok(())
 }
 
+/// One lifecycle scan: the inspected rows, the uninspected count and the last
+/// inspected checkout (the scheduled cursor's next start, saved by `run` only).
+// trace:TASK-4324 | ai:claude
+pub(crate) struct Scan {
+    pub(crate) rows: Vec<Candidate>,
+    pub(crate) remaining: usize,
+    last_checkout: Option<PathBuf>,
+}
+
+/// Inventory, budget, inspect and build-folder scan. It renders nothing,
+/// removes nothing and writes no cursor; with `scheduled` false it ignores the
+/// scheduled cursor entirely.
+// trace:TASK-4324 | ai:claude
+pub(crate) fn scan(main: &Path, invoking: &Path, default: &str, scheduled: bool) -> Result<Scan> {
+    let mut inventory = inventory(main)?;
+    let autonomous = crate::doctor_cmd::doctor_running_autonomously(main);
+    if scheduled {
+        let cursor = main.join(".aida/worktree-gc-cursor.json");
+        let after: Option<PathBuf> = aida_core::seat_clone_detect::read_regular_file(&cursor)
+            .and_then(|body| serde_json::from_str(&body).ok());
+        rotate_inventory(&mut inventory, after.as_deref());
+    }
+    let total = inventory.len();
+    let budgeted = scan_requires_budget(autonomous, scheduled);
+    let mut heads = memoized_heads();
+    let mut rows: Vec<Candidate> = if budgeted {
+        scan_budgeted(inventory, Duration::from_secs(60), |(p, c)| {
+            inspect(main, invoking, &p, c, default, &mut heads)
+        })
+    } else {
+        inventory
+            .into_iter()
+            .map(|(p, c)| inspect(main, invoking, &p, c, default, &mut heads))
+            .collect()
+    };
+    let last_checkout = rows.last().map(|r| r.path.clone());
+    let mut remaining = total - rows.len();
+    // Build output whose session or worktree is gone, after the checkouts.
+    // trace:BUG-2587 | ai:claude
+    let (targets, deferred) = scan_targets(
+        main,
+        budgeted.then(|| Instant::now() + Duration::from_secs(30)),
+        &[
+            (LANE_OVERLAY, LANE_OVERLAY, UNKNOWN_OWNER_GRACE),
+            (SEAT_TARGET, "worktrees", TARGET_GRACE),
+        ],
+    );
+    rows.extend(targets);
+    remaining += deferred;
+    Ok(Scan {
+        rows,
+        remaining,
+        last_checkout,
+    })
+}
+
 pub(crate) fn run(apply: bool, json: bool, fail_on_findings: bool) -> Result<()> {
     let invoking = crate::find_project_root()?;
     let main = crate::worktree_gc::main_worktree_root_from(&invoking);
@@ -1600,46 +1657,17 @@ pub(crate) fn run(apply: bool, json: bool, fail_on_findings: bool) -> Result<()>
     )?;
     let default =
         crate::resolve_default_branch_ref(&main).context("cannot resolve default branch")?;
-    let mut inventory = inventory(&main)?;
-    let autonomous = crate::doctor_cmd::doctor_running_autonomously(&main);
     let scheduled = scheduled_scan(&aida_core::exec_context::Environment::capture());
     let cursor = main.join(".aida/worktree-gc-cursor.json");
-    let after: Option<PathBuf> = aida_core::seat_clone_detect::read_regular_file(&cursor)
-        .and_then(|body| serde_json::from_str(&body).ok());
-    if scheduled {
-        rotate_inventory(&mut inventory, after.as_deref());
-    }
-    let total = inventory.len();
-    let budgeted = scan_requires_budget(autonomous, scheduled);
-    let mut heads = memoized_heads();
-    let mut rows = if budgeted {
-        scan_budgeted(inventory, Duration::from_secs(60), |(p, c)| {
-            inspect(&main, &invoking, &p, c, &default, &mut heads)
-        })
-    } else {
-        inventory
-            .into_iter()
-            .map(|(p, c)| inspect(&main, &invoking, &p, c, &default, &mut heads))
-            .collect()
-    };
+    let Scan {
+        mut rows,
+        remaining,
+        last_checkout,
+    } = scan(&main, &invoking, &default, scheduled)?;
     // A failed hint write is visible but cannot discard scan results.
-    if let Err(error) = save_scan_cursor(&cursor, scheduled, rows.last().map(|r| r.path.as_path()))
-    {
+    if let Err(error) = save_scan_cursor(&cursor, scheduled, last_checkout.as_deref()) {
         eprintln!("warning: GC scan cursor not saved: {error:#}");
     }
-    let mut remaining = total - rows.len();
-    // Build output whose session or worktree is gone, after the checkouts.
-    // trace:BUG-2587 | ai:claude
-    let (targets, deferred) = scan_targets(
-        &main,
-        budgeted.then(|| Instant::now() + Duration::from_secs(30)),
-        &[
-            (LANE_OVERLAY, LANE_OVERLAY, UNKNOWN_OWNER_GRACE),
-            (SEAT_TARGET, "worktrees", TARGET_GRACE),
-        ],
-    );
-    rows.extend(targets);
-    remaining += deferred;
     let eligible = rows.iter().filter(|r| r.eligible).count();
     let reclaimable_bytes: u64 = rows.iter().filter(|r| r.eligible).map(|r| r.bytes).sum();
     let mut failures = 0usize;
@@ -1754,7 +1782,7 @@ fn findings_summary(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::forge_observed::Observed;
 
@@ -2182,7 +2210,7 @@ mod tests {
         assert!(tree.exists());
     }
 
-    fn git_ok(root: &Path, args: &[&str]) -> String {
+    pub(crate) fn git_ok(root: &Path, args: &[&str]) -> String {
         let out = crate::test_git::git_command()
             .arg("-C")
             .arg(root)
@@ -2196,7 +2224,7 @@ mod tests {
         );
         String::from_utf8(out.stdout).unwrap().trim().into()
     }
-    fn fixture() -> (tempfile::TempDir, PathBuf) {
+    pub(crate) fn fixture() -> (tempfile::TempDir, PathBuf) {
         let temp = tempfile::tempdir().unwrap();
         let main = temp.path().join("project");
         std::fs::create_dir(&main).unwrap();
@@ -2225,7 +2253,7 @@ mod tests {
         git_ok(&main, &["fetch", "-q", "origin"]);
         (temp, main)
     }
-    fn linked(main: &Path, name: &str) -> PathBuf {
+    pub(crate) fn linked(main: &Path, name: &str) -> PathBuf {
         let path = main.parent().unwrap().join(name);
         git_ok(
             main,
@@ -2254,7 +2282,7 @@ mod tests {
         git_ok(tree, &["commit", "-qm", file]);
         git_ok(tree, &["rev-parse", "HEAD"])
     }
-    fn lease(main: &Path, id: &str, worktree: &Path) -> PathBuf {
+    pub(crate) fn lease(main: &Path, id: &str, worktree: &Path) -> PathBuf {
         let dir = aida_core::liveness::leases_dir(main);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("{id}.toml"));
@@ -3660,6 +3688,63 @@ mod tests {
             );
         }
         assert!(flipped.is_empty(), "{flipped:#?}");
+    }
+    // The pre-refactor scan sequence of `run`, kept verbatim as the reference.
+    fn scan_before_refactor(main: &Path, scheduled: bool) -> (Vec<Candidate>, usize) {
+        let mut inventory = inventory(main).unwrap();
+        let autonomous = crate::doctor_cmd::doctor_running_autonomously(main);
+        let cursor = main.join(".aida/worktree-gc-cursor.json");
+        let after: Option<PathBuf> = aida_core::seat_clone_detect::read_regular_file(&cursor)
+            .and_then(|body| serde_json::from_str(&body).ok());
+        if scheduled {
+            rotate_inventory(&mut inventory, after.as_deref());
+        }
+        let total = inventory.len();
+        let budgeted = scan_requires_budget(autonomous, scheduled);
+        let mut heads = memoized_heads();
+        let mut rows: Vec<Candidate> = inventory
+            .into_iter()
+            .map(|(p, c)| inspect(main, main, &p, c, "origin/main", &mut heads))
+            .collect();
+        let mut remaining = total - rows.len();
+        let (targets, deferred) = scan_targets(
+            main,
+            budgeted.then(|| Instant::now() + Duration::from_secs(30)),
+            &[
+                (LANE_OVERLAY, LANE_OVERLAY, UNKNOWN_OWNER_GRACE),
+                (SEAT_TARGET, "worktrees", TARGET_GRACE),
+            ],
+        );
+        rows.extend(targets);
+        remaining += deferred;
+        (rows, remaining)
+    }
+
+    // trace:TASK-4324 | ai:claude
+    #[test]
+    fn task_4324_shared_scan_matches_pre_refactor_rows() {
+        let (_tmp, main) = fixture();
+        let clean = linked(&main, "clean");
+        let dirty = linked(&main, "dirty");
+        std::fs::write(dirty.join("untracked"), "keep me").unwrap();
+        std::fs::create_dir_all(main.join(".aida")).unwrap();
+        let cursor = main.join(".aida/worktree-gc-cursor.json");
+        std::fs::write(&cursor, serde_json::to_vec(&clean).unwrap()).unwrap();
+        for scheduled in [false, true] {
+            let (rows, remaining) = scan_before_refactor(&main, scheduled);
+            let scan = scan(&main, &main, "origin/main", scheduled).unwrap();
+            assert_eq!(
+                serde_json::to_value(&scan.rows).unwrap(),
+                serde_json::to_value(&rows).unwrap()
+            );
+            assert_eq!(scan.remaining, remaining);
+            assert_eq!(
+                scan.last_checkout.as_deref(),
+                rows.last().map(|r| r.path.as_path())
+            );
+            assert_eq!(rows.len(), 2);
+            assert!(rows.iter().any(|r| r.eligible) && rows.iter().any(|r| !r.eligible));
+        }
     }
 }
 
