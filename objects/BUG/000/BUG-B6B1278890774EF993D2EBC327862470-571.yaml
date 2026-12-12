@@ -9,12 +9,12 @@ description: |
   - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
   - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
   - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-12T10:10:29.298765873Z
+modified_at: 2026-12-12T10:18:17.142571190Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -282,6 +282,12 @@ comments:
   modified_at: 2026-12-12T10:10:29.298765873Z
   session_id: 01a2699353f2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a269c2-b2b6-7231-b475-adc77a189e59
+  author: aida-publication-done
+  content: Implementer push de3d98851440 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T10:18:17.142570580Z
+  modified_at: 2026-12-12T10:18:17.142570580Z
+  session_id: 01a2699353f2
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
@@ -384,6 +390,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a269c2-b2b6-7231-b475-adbcebc815d5
+  author: aida-publication-done
+  timestamp: 2026-12-12T10:18:17.142568712Z
+  session_id: 01a2699353f2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
