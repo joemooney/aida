@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-12T19:09:35.218262735Z
+modified_at: 2026-12-12T20:15:43.697822101Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:44bd706b
@@ -316,6 +316,32 @@ comments:
   modified_at: 2026-12-12T19:09:35.218257583Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26be5-ac51-7232-81e2-aed974f07169
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a31399297cd (PR 5888, slice 3c-2, Refs only; the spec stays open).
+    Acceptance evidence (brief A-H):
+    - A: record_untrained_ship returns (); one plain call before Attempt::new (pr_cmd/mod.rs). Its reads run on a spawned thread inside catch_unwind; Ship waits at most 30 s on recv_timeout. Proven by T2 lib (2 s bound, blocked read) and the task_1287 Ship fixture (merges once, exit 0). The G-A mutation turned the Ship fixture red.
+    - B/C: one untrained line through append_trial. The rate_limit read is shared with 3c-1 (core_left), and so is the answer map (trial_answer). Below 500, not-measured with only the rate_limit read (T3 lib and the Ship fixture).
+    - D: no gate/ or landing_merge changes.
+    - E: untrained lines share the 50-window, are counted apart and never count as red (T1).
+    - F: the guard is widened; the G-F mutation turned it red.
+    - H: the bound is a parameter.
+    Probes:
+    - Dedupe is keyed by (kind, pr, head, train_tip). The result join excludes kind; untrained reds are discarded.
+    - head None and main_tip are null when not measured.
+    - Nothing grants or refuses authority, so there is no fail-open path.
+    Fixes during review: store-writers row for untrained_ship create_dir_all (check-ci-fast asked for it).
+    Residual risks:
+    - A transient gh failure can print a network-retry note on Ship's stderr, as 3c-1's recorder can.
+    - The measured path fetches origin objects (no ref) during a ship.
+    - A ship over 30 s may leave its line later or none.
+    - Over the size caps: code +97/-27, tests +157/-14.
+  created_at: 2026-12-12T20:15:43.697822101Z
+  modified_at: 2026-12-12T20:15:43.697822101Z
+  session_id: 01a26ba68b41
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
