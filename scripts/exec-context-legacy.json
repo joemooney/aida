@@ -516,7 +516,7 @@
     "aida-cli-lib/src/session/headless.rs:apply_headless_harness_version:var:a4b7970ac65a93de83c4": 1,
     "aida-cli-lib/src/session/headless.rs:drain_lane_with_resume:var_os:da00f634c7f62a6ef48b": 1,
     "aida-cli-lib/src/session/headless.rs:drive_path_env:var_os:dd727c4b59933866a12a": 1,
-    "aida-cli-lib/src/session/headless.rs:explicit_headless_vendor_selected:var:f97bac83dc762f470a37": 1,
+    "aida-cli-lib/src/session/headless.rs:headless_vendor_named:var:f97bac83dc762f470a37": 1,
     "aida-cli-lib/src/session/headless.rs:install_headless_vendor_override:set_var:5533e536bba093f3c6af": 1,
     "aida-cli-lib/src/session/headless.rs:resolve_headless_vendor:var:f97bac83dc762f470a37": 1,
     "aida-cli-lib/src/session/headless.rs:resolve_vendor_model:var:53394bdfed1190e426dd": 1,

@@ -535,7 +535,7 @@ aida-cli-lib/src/session/interactive.rs|exec_codex_session|typed:LaunchVendor	1
 aida-cli-lib/src/session/interactive.rs|exec_resume_command|literal:claude	1
 aida-cli-lib/src/session/interactive.rs|exec_resume_command|literal:codex	1
 aida-cli-lib/src/session/headless.rs|exec_vendor_headless|typed:HeadlessVendor	1
-aida-cli-lib/src/session/headless.rs|explicit_headless_vendor_selected|typed:HeadlessVendor	3
+aida-cli-lib/src/session/headless.rs|explicit_headless_vendor_selected|typed:HeadlessVendor	2
 aida-cli-lib/src/session/interactive.rs|finalize_codex_resume|literal:codex	1
 aida-cli-lib/src/session/headless.rs|finalize_coordinator_launch|typed:Codex	1
 aida-cli-lib/src/session/headless.rs|finalize_coordinator_launch|typed:HeadlessVendor	2
