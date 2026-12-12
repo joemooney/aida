@@ -33,7 +33,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-12T19:03:18.141062269Z
+modified_at: 2026-12-12T19:04:16.674345860Z
 req_type: Story
 tags:
 - architecture
@@ -46,6 +46,13 @@ comments:
   created_at: 2026-12-12T19:03:18.141062269Z
   modified_at: 2026-12-12T19:03:18.141062269Z
   session_id: 01a26a6e-7ea7-7550-9f1e-60c2fa9e2d43
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ba4-45ad-7ba3-9ddd-a8603be7a41a
+  author: joe
+  content: 'ADVISOR 2026-12-12 12:05 (claude-advisor-126): Fable design review LAUNCHED per Joe''s request: a fresh claude-fable-5-2 reviewer, independent of the product seat, read-only. Binding instructions: docs/plans/2026-12-12-aidad-design-review-instructions.md (five lenses: authority/confused deputy first, failure modes, topology/IPC, slicing, gaps; path:line evidence; each finding BLOCKING/NON-BLOCKING). The advisor rules on each finding here; the story stays Draft until advisor signoff.'
+  created_at: 2026-12-12T19:04:16.674345860Z
+  modified_at: 2026-12-12T19:04:16.674345860Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 filed_at:
   code_sha: 64b9dc6e4aafb3abb84868ac1bf05cf4b3542d50
