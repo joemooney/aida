@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
+  position: -2277000
+  added_by: role:implementer
+  note: 'PR-5831 fast compile red: BUG-1502 audit not regenerated'
+  added_at: 2026-12-12T02:09:44.470860596Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24a48-dde6-7450-962c-110966fe204e
   position: -2276000
   added_by: role:implementer
@@ -23,12 +30,6 @@
   position: -2273000
   added_by: role:implementer
   added_at: 2026-12-11T23:14:16.535819315Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
-  position: -2272000
-  added_by: role:implementer
-  added_at: 2026-12-11T23:01:40.806448987Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24535-19f3-7bd3-b772-e627bd8223e2
