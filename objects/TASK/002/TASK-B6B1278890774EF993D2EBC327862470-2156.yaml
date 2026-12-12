@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:10:40.452360780Z
-modified_at: 2026-12-09T06:31:42.057225917Z
+modified_at: 2026-12-12T23:10:44.611374472Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:47ea713b
@@ -211,6 +211,13 @@ comments:
     A reference merge (commit 8d88d0186a46, `(Refs TASK-4360)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-09T06:31:42.057216362Z
   modified_at: 2026-12-09T06:31:42.057216362Z
+- id: 01a26c85-e843-7211-8972-b50a960b5520
+  author: joe
+  content: 'ADVISOR COMPLETION (advisor-127, 2026-12-12 16:10): delivered on main through Refs PRs; per-AC evidence in the product audit mail 61edde3a (group A). Any caveat noted there stays as a deferred note.'
+  created_at: 2026-12-12T23:10:44.611374472Z
+  modified_at: 2026-12-12T23:10:44.611374472Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2555a-259c-74c2-894f-ab0b19254c07
   author: joe
