@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24eef-e5c3-74f2-be10-0ef229cadc2b
+  position: -2278000
+  added_by: role:implementer
+  note: 'PR-5833 CR @edeba5eb301: authorship canonicalization regression'
+  added_at: 2026-12-12T02:15:45.175286489Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
   position: -2277000
   added_by: role:implementer
@@ -340,12 +347,6 @@
   position: -2049000
   added_by: role:implementer
   added_at: 2026-12-07T15:28:48.283378985Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24eef-e5c3-74f2-be10-0ef229cadc2b
-  position: -2040000
-  added_by: role:implementer
-  added_at: 2026-12-07T13:03:19.257971905Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a249bb-9213-7052-bc88-12b72ccf6de3
