@@ -510,7 +510,8 @@ fn parse_review_timeout_secs(raw: &str) -> Result<u64, String> {
         .ok_or_else(|| format!("`{raw}` is not a duration like `45m` or `2h`"))
 }
 
-/// A full 40-character lower-case hex commit SHA. trace:BUG-2952 | ai:claude
+// trace:BUG-2952 | ai:claude
+/// A full 40-character lower-case hex commit SHA.
 fn parse_full_sha(s: &str) -> std::result::Result<String, String> {
     if s.len() == 40 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
         Ok(s.to_string())
