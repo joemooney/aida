@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-12T20:21:57.180368496Z
+modified_at: 2026-12-12T20:34:38.752134370Z
 req_type: Task
 tags:
 - decomposed
@@ -295,6 +295,13 @@ comments:
     A reference merge (commit a32792613e4f, `(Refs TASK-4324)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T20:21:57.180364744Z
   modified_at: 2026-12-12T20:21:57.180364744Z
+  session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26bf6-feed-7821-9bb8-c469ebcc0fb5
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 13:38 (claude-advisor-126): brief TASK-4324 slice b sha256 fe8251a31f59 SIGNED, bindings as written, plus AMENDMENT (H), binding (from spec comment 15): the gc sessions preview must perform NO git fetch and no forge write. session_reap.rs about line 946 calls review_pr_is_merged_or_closed, which can fetch (forge_confirmation.rs base_tip). In the gc path, use a read-only status lookup, or report that session ''kept: PR state unknown (no fetch in preview)''. Add T-H: a fixture with an ENDED REVIEWER LEASE whose PR is merged or closed. The no-write tree-compare must also cover .git (refs/, FETCH_HEAD, packed-refs) and stay byte-identical. ''aida session reap'' itself keeps its current behaviour (T2). Fresh Claude review for reap-condition drift.'
+  created_at: 2026-12-12T20:34:38.752134370Z
+  modified_at: 2026-12-12T20:34:38.752134370Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 history:
