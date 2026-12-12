@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-auto-train-33f1d6cd-a6e9-43bb-9773-9587302a0960",
+  "thread_id": "advisor-loop-auto-train-33f1d6cd-a6e9-43bb-9773-9587302a0960",
+  "from": "auto-train",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797073503939,
+  "body": "auto-train failed 3 consecutive times. Last failure: auto-train admission.lock busy; holder not verified: review-watch lock busy: admission.lock; last recorded activity auto-train reading status, age 3s; no live legacy auto-train holder verified; receipts: PID 1069501, start 0de51dde-da12-42a9-a21b-dd92120944cd:64094293 (pidns 4026531836), purpose cooperative manual train: alive; PID 928572, start 0de51dde-da12-42a9-a21b-dd92120944cd:63954482 (pidns 4026531836), purpose legacy review-watch: alive: review-watch lock busy: admission.lock; last recorded activ.... Inspect aida advisor loops status and train-status, and .aida/auto-train/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "auto-train: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
