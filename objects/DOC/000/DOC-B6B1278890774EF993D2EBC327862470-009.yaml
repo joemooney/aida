@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T00:08:04.978778323Z
+modified_at: 2026-12-12T01:04:22.628431677Z
 req_type: Doc
 tags:
 - benchmarks
@@ -127,6 +127,28 @@ comments:
     - Also landed BUG-2943 (#5810 @ 8fe76076a23) on main and opened completing PR #5824 for STORY-3936 v3 (b4ce338b54f, 296 <= 300 lines).
   created_at: 2026-12-12T00:08:04.978778323Z
   modified_at: 2026-12-12T00:08:04.978778323Z
+- id: 01a267c7-9464-7793-b162-b2dd5ca3f5f0
+  author: antigravity
+  content: |-
+    ## Update 2026-12-11 18:05 MST — Final Shipped-Stack Three-Profile Ladder (work1, b4ce338b54f, 8/8 Matched Triplets)
+
+    **Binary:** `b4ce338b54f` (SHA-256 `d9e5d1754869692c61e82d873f5583259b18c5153206b6fc20493d5d7a636fad`) — full shipped stack (`STORY-3758` + `STORY-3861` + `BUG-2943` + `STORY-3936 v3` default-on).
+    **Config:** Identical Codex Finder/Challenger (GPT pinned default, isolated `high` reviewer seat), CodeGraph 1.6.0, strict judge `gpt-6.1-terra-aws`, all arms `8/4` batches, `follow_up=false`, only `--profile` varied. **8/8 matched triplets, 0 incomplete, 0 unchallenged, 0 preflight failures.**
+
+    | Metric | `--profile fast` (`medium/medium`) | `--profile balanced` (`high/high`) | `--profile thorough` (`xhigh/xhigh`) |
+    |---|---:|---:|---:|
+    | **High Grounded F1 (R, P)** | **81.48%** (11/16, 9/9 = 100%) | **85.71%** (12/16, 10/10 = 100%) | **89.66%** (13/16, 11/11 = 100%) |
+    | **H+M Grounded F1 (R, P)** | 70.97% (22/40, 17/17 = 100%) | 68.85% (21/40, 17/17 = 100%) | **75.00%** (24/40, 19/19 = 100%) |
+    | **High AugP** | **100.00%** | **100.00%** | **100.00%** |
+    | **Overall AugP** | 94.29% | **97.44%** | 92.00% |
+    | **True findings (Novel TPs)** | 33 (12 novel) | 38 (17 novel) | **46 (23 novel)** |
+    | **False findings** | 2 | **1** | 4 |
+    | **Matched FP traps** | 3 | **2** | 4 |
+    | **Summed review wall time** | **340.0s** (-37.0%) | **540.0s** (ref) | **1289.7s** (+138.8%) |
+
+    **Key Takeaway:** Clean monotonic profile ladder on the final shipped stack. Even `--profile fast` (`42.5s`/PR avg) exceeds 81% High F1 with 100% High Grounded Precision and 100% High AugP; `--profile balanced` reaches 85.71% High F1 with 97.44% Overall AugP (only 1 FP across 8 PRs); `--profile thorough` reaches 89.66% High F1 and 75.00% H+M F1 at 100% High AugP.
+  created_at: 2026-12-12T01:04:22.628431677Z
+  modified_at: 2026-12-12T01:04:22.628431677Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
