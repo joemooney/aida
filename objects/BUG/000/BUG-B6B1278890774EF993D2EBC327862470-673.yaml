@@ -14,9 +14,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T08:13:40.716533385Z
-modified_at: 2026-12-12T10:08:01.138075815Z
+modified_at: 2026-12-12T10:17:33.911044131Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:a8c57afe
 - track:integration
 relationships:
 - rel_type:
@@ -76,6 +77,18 @@ comments:
   modified_at: 2026-12-12T10:09:38.601764629Z
   session_id: 01a26986-15bb-7343-af98-632f12df307f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a269c2-09d7-7ad2-ad28-07a8c463b2d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8c57afe
+
+    from-review:BUG-2946
+    Reviewed sha: 86d7f802877b3f1769bf6936e38da5c29261ce0b
+
+    BUG-2946 AC3 ('A test: one main-track and one integration-track PR needing review in the same pass; both get a reviewer ... and neither is dispatched twice') has no test. The two new tests call track_for_base and set_reviewer_track directly. Deleting the set_reviewer_track call in child_with_program (review_watch.rs, spawn closure), or capturing the wrong base in the preflight, would not fail any test. Follow-up: add a dispatch-seam test that captures the spawned queue-work child's command for a main PR and an integration PR in one pass and asserts AIDA_TRACK plus a single dispatch each. The advisor deferred this on the spec (ruling 2026-12-12 03:10).
+  created_at: 2026-12-12T10:17:33.911040201Z
+  modified_at: 2026-12-12T10:17:33.911040201Z
+  session_id: 01a269c071d5
 history:
 - id: 01a26951-e358-71b3-b939-1814675a1f41
   author: joe
