@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T15:24:38.458195308Z
+modified_at: 2026-12-12T16:36:20.772885484Z
 req_type: Doc
 tags:
 - benchmarks
@@ -452,6 +452,27 @@ comments:
     - **Grand Total Confined-Rejudge Integrity Audit (111 PR Reviews across `work1` 25 + `work2` 78 + `work3` 8):** **120 / 120 (100.00%) identical High golden matches** between original unconfined and bubblewrap-confined judging.
   created_at: 2026-12-12T15:24:38.458195308Z
   modified_at: 2026-12-12T15:24:38.458195308Z
+- id: 01a26b1c-d2a4-7da3-88d6-bbb6a353e38a
+  author: antigravity
+  content: |-
+    ## Update 2026-12-12 09:36 MST — `BUG-2904` Giant-PR Recovery Scores (work3 #632) & `bench/richer-pass0-context` Panel 1 Win (work2 #634)
+
+    ### 1. Live `BUG-2904` Challenger Probe-Abort Fix Scores on 2 Giant `>60`-File Unseen PRs (work3 #632, `a1e81b45c6d`, Confined Judge)
+    - **Giant PR A (25 Highs):** unchallenged **`126 -> 0`**, High F1 **64.9%** (`12/25`, `12/12 = 100%` P), **High AugP 98.2%** (`56/57`), Overall AugP **95.2%** (`158/166`).
+    - **Giant PR B (26 Highs):** unchallenged **`340 -> 0`**, High F1 **63.2%** (`12/26`, `10/10 = 100%` P), High AugP `77.0%`, Overall AugP `86.8%` (`309/356`).
+    - **Impact:** Rescued **466 unchallenged findings** (`466 -> 0`) and lifted High recall across those 2 giant PRs from `~8/51` (15.7% before) to **`24/51` (47.1% R, `22/22 = 100%` P -> ~64.0% High F1)**!
+    - **Mixed-version 13-PR Confined Unseen Large-PR Diagnostic Pool (76 Highs across 13 `>25`-file PRs):** High F1 **65.5%** (`37/76`, `33/33 = 100.0%` P), **High AugP 90.9%** (`169/186`), H+M F1 `58.7%`, **Overall AugP 90.9%** (`757/833`), **0 unchallenged**!
+
+    ### 2. Same-Sandbox Panel 1 (`16/16` Balanced) — `bench/richer-pass0-context` (`477f9cc64a13`, work2 #634, Confined Judge)
+    Keeping proven `8`-file / `12k`-token batching unchanged while upgrading Pass-0 (`12` batches, `384 KiB` / `36 KiB`, `6` files/greps, `medium` effort):
+    - **High Grounded F1:** **86.79% -> 86.79%** (`23/30`, `20/20 = 100%` P — zero regression! `22` shared, `1` candidate-only, `1` baseline-only)
+    - **High AugP:** `93.48%` -> **98.08% (+4.60 pp!)**
+    - **H+M Grounded F1:** `70.76%` -> **71.85% (+1.10 pp!)** (`57/103 -> 59/103`)
+    - **Overall AugP:** `94.04%` -> **95.48% (+1.44 pp!)**
+    - **Judged True / False:** `142 / 9` -> **169 / 8 (+27 true findings [+19%], -1 FP!)**
+    - **Wall time / bytes:** `1573.8s -> 1937.3s (+23.1%)`, combined bytes `+33.9%`, planned batches `73 -> 73` unchanged.
+  created_at: 2026-12-12T16:36:20.772885484Z
+  modified_at: 2026-12-12T16:36:20.772885484Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
