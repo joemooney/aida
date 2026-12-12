@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T06:40:37.477048219Z
+modified_at: 2026-12-12T06:45:20.498891220Z
 req_type: Doc
 tags:
 - benchmarks
@@ -173,6 +173,17 @@ comments:
     **Key Takeaway:** Shipped stack `b4ce338b54f` holds **84.00%–86.96% High F1** (82.35% even under worst-case zero-credit penalty for the 1 Challenger exit-4 case), **100.00% High AugP**, **72.10% H+M F1 (+3.3 pp)**, and **96.34% Overall AugP (+3.0 pp, only 6 FPs out of 164 findings)**.
   created_at: 2026-12-12T06:40:37.477048219Z
   modified_at: 2026-12-12T06:40:37.477048219Z
+- id: 01a268ff-bdf2-7120-bc57-c7b12ef20faa
+  author: antigravity
+  content: |-
+    ## Update 2026-12-11 23:46 MST — Local Claude Fable 5.2 (xhigh/xhigh) Showcase32 Review Run Complete (Awaiting Strict Remote Judge)
+
+    - **Binary:** `b4ce338b54f` (pinned local build); **CLI:** `claude 2.1.346`; **Models:** strictly `fable` / `fable` (verified in provenance on all 31 completed cases); **Efforts:** `xhigh` / `xhigh`; **CodeGraph:** `1.6.0` (`trusted_primary_worktree`); **Follow-up:** `false`.
+    - **Completion:** **31/32** ready for judging (**29** clean `exit=0` at 100% coverage + **2** `binary_only_exit6` where 100% of text files were reviewed and only binary fixtures `.crl`/`.png` were excluded; **1** timeout `case-29` at 2403s).
+    - **Totals (31 completed):** **364** confirmed findings, **132** refuted by Challenger, **0** unchallenged, **0** retries needed, summed review wall **20,315.5s** (~655s/PR avg).
+    - **Remote Judging Handoff:** Bundled to `fable-b4ce338b54f-xhigh-showcase32-bundle.json` (316,753 bytes) and shipped to `work2` via `aida msg --channel work2 send --file` (#98–#101) for strict `gpt-6.1-terra-aws` judging and `GPT/xhigh ∪ Claude Fable 5.2/xhigh` Oracle Union computation. No further Fable sweeps started per operator directive.
+  created_at: 2026-12-12T06:45:20.498891220Z
+  modified_at: 2026-12-12T06:45:20.498891220Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
