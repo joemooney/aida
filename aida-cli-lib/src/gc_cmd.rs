@@ -50,7 +50,8 @@ fn section(scan: &Scan) -> Value {
 
 /// The reap scan's verdicts as the report shows them. A row whose PR state
 /// would have decided it is kept: the preview never asks the forge (that can
-/// fetch). Bytes are not in the reap report, so none are shown.
+/// fetch). The reap report has no sizes, so reclaimable bytes are unknown
+/// (`null`), never estimated.
 // trace:TASK-4324 | ai:claude
 fn sessions_section(report: &ReapReport, asked: &BTreeSet<u32>) -> Value {
     let unknown_pr = |scope: &str| {
@@ -68,6 +69,8 @@ fn sessions_section(report: &ReapReport, asked: &BTreeSet<u32>) -> Value {
     json!({
         "reapable": report.reapable.len(),
         "releasable": report.releasable.len(),
+        // trace:TASK-4324 | ai:claude
+        "reclaimable_bytes": Value::Null,
         "kept": kept.collect::<Vec<_>>(),
         "unshipped_work": report.unshipped_work.iter()
             .map(|w| json!({ "spec": w.spec_id, "branch": w.branch })).collect::<Vec<_>>(),
@@ -109,8 +112,11 @@ fn render_sessions(s: &Value) -> String {
     if let Some(reason) = s["unavailable"].as_str() {
         return format!("{head}\n  unavailable: {reason}\n");
     }
+    let bytes = s["reclaimable_bytes"]
+        .as_u64()
+        .map_or_else(|| "unknown".into(), |n| n.to_string());
     let mut out = format!(
-        "{head}\n  {} reapable; {} releasable\n",
+        "{head}\n  {} reapable; {} releasable; {bytes} bytes reclaimable\n",
         s["reapable"], s["releasable"]
     );
     let text = |row: &Value, key: &str| row[key].as_str().unwrap_or_default().to_owned();
@@ -373,7 +379,11 @@ mod tests {
         );
         assert!(report["worktrees_and_build_folders"].is_object());
         let text = render(&report);
-        assert!(text.contains("  1 reapable; 1 releasable\n"), "{text}");
+        assert_eq!(s.get("reclaimable_bytes"), Some(&Value::Null), "{report}");
+        assert!(
+            text.contains("  1 reapable; 1 releasable; unknown bytes reclaimable\n"),
+            "{text}"
+        );
         assert!(
             text.contains("  kept a00000000007: PR state unknown (no fetch in preview)\n"),
             "{text}"
@@ -404,6 +414,35 @@ mod tests {
         assert_eq!(
             panicked["unavailable"],
             "the session scan stopped unexpectedly"
+        );
+    }
+
+    /// Spec-linked work ahead of main is listed by spec and branch.
+    // trace:TASK-4324 | ai:claude
+    #[test]
+    fn gc_cmd_sessions_lists_unshipped_work_by_spec_and_branch() {
+        let (_tmp, main) = fixture();
+        let item = crate::awaiting_you::UnshippedWorkItem {
+            spec_id: "TASK-9".into(),
+            branch: "task-9-wip".into(),
+            commits_ahead: 2,
+            age: "1d".into(),
+            recovery: String::new(),
+            pr_state: "none".into(),
+            pushed: false,
+        };
+        let report = ReapReport {
+            unshipped_work: vec![item],
+            ..Default::default()
+        };
+        let s = sessions(&main, |_| (report, BTreeSet::new()));
+        assert_eq!(
+            s["unshipped_work"],
+            json!([{ "spec": "TASK-9", "branch": "task-9-wip" }])
+        );
+        assert!(
+            render_sessions(&s).contains("  unshipped TASK-9 on task-9-wip\n"),
+            "{s}"
         );
     }
 }
