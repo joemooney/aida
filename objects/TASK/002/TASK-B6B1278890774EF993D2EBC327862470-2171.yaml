@@ -22,12 +22,12 @@ description: |
   One test per AC1 to AC4 with fixtures in a temporary folder; AC1 also asserts that the next run after the recovery has two samples.
 
   Nothing here changes what the guard deletes. Estimated size: 100 to 140 changed lines.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-10T21:31:37.667296971Z
-modified_at: 2026-12-12T07:38:51.372823436Z
+modified_at: 2026-12-12T09:41:22.386991038Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bcd7910
@@ -191,6 +191,20 @@ history:
   session_id: 01a2691d-ea2a-7de0-8dab-466a1fc7d3ef
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a269a0-e736-7313-9a75-1ab1def499f4
+  author: aida-auto-bump
+  timestamp: 2026-12-12T09:41:22.358705840Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a269a0-e752-71e2-a765-fa13f960d0ad
+  timestamp: 2026-12-12T09:41:22.386988487Z
+  agent: aida
+  commit_sha: 5cbc75c187113fe0606caab7d649510e2b2486be
+  summary: 'Approved. Promotion 161 (BUG-2858, TASK-4375, BUG-2913, BUG-2888) at df2d01b6556a, reviewed as landed tree 37bde0473 on main da96431f6ac; merge-base diff read in full (17 files). CI pending at review time; merge-hold-gate green. Title completes all four specs; every member commit''s ACs are met. BUG-2888: AC acfaf278 verified by a_label_and_its_full_form_are_one_gate_id, a_label_named_spec_reaches_the_exclusion_check_resolved, a_label_finds_its_own_spec_verdict_and_no_other; ac5a5717 by a_label_and_its_full_form_are_one_gate_id (one canonical ID); aca74c2f by an_unknown_or_literally_stored_label_stays_as_written (unknown label and literal-first ambiguity stay as written) plus the authorship tests that keep all three forms; ace34656: the unresolved ID passes through as written, so existing refusals name it. BUG-2913: ace54885 verified by bug_2913_review_watch_reservation_refuses_deputy_pickup (exact refusal line, exit 0 path in handle_queue_work) and pickup_refusal_line pid wording; ac5babd3 by bug_2913_deputy_pickup_claim_blocks_review_watch_dispatch; own watch child and other heads admitted (bug_2913_watch_child_and_other_head_are_admitted); guard release and dead holder (bug_2913_claim_released_on_exit_and_dead_holder_does_not_block). Drain reviewers set AIDA_REVIEW_VERDICT_FILE, so is_standalone_reviewer keeps them out of the claim (no conflict with the phase-3 marker). TASK-4375: AC1 by task_4375_only_a_damaged_growth_history_is_moved_aside (file moved, symlink/folder kept and erroring); AC2 by task_4375_a_lost_growth_sample_changes_only_the_warning; AC3 by task_4375_overlapping_reclaiming_runs_make_the_rate_unknown; AC4 by task_4375_fail_reason_carries_stuck_and_growth; AC5 by docs/cli/06-roles-sessions.md. BUG-2858: isolated_child_sees_the_codex_live_flag and probe_tests cover the last slice; advisor ruling of 2026-12-11 accepts bug_045''s whole skip and closes the spec on landing. No regression against da96431f6ac found. One deferred test-gap follow-up.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
@@ -201,3 +215,7 @@ filed_at:
   vendor: claude
   session: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-12T09:41:22.358699399Z
+  completion_sha: 5cbc75c187113fe0606caab7d649510e2b2486be
