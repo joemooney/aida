@@ -7,12 +7,12 @@ description: |-
 
   AC1: `aida pr train N --dry-run` (and `--check`) records no ship attempt in the mandate log and takes no admission slot; if it logs anything, the entry is marked as a dry run.
   AC2: a real `aida pr train N` is still logged as a ship attempt, as today (a test covers both cases).
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T23:29:54.646906174Z
+modified_at: 2026-12-12T23:38:58.358594572Z
 req_type: Bug
 comments:
 - id: 01a26985-848e-7213-8675-23b1b1984e62
@@ -42,6 +42,12 @@ comments:
   modified_at: 2026-12-12T23:29:54.646906174Z
   session_id: 01a26c756aca
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26c9f-bfb6-72d3-913d-8e4e28da3d32
+  author: aida-publication-done
+  content: Implementer push 0a59f04125ec declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-12T23:38:58.358593999Z
+  modified_at: 2026-12-12T23:38:58.358593999Z
+  session_id: 01a26c756aca
 history:
 - id: 01a26985-79cc-7b53-bff4-f58037dcc677
   author: joe
@@ -65,6 +71,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26c9f-bfb6-72d3-913d-8e39516f773e
+  author: aida-publication-done
+  timestamp: 2026-12-12T23:38:58.358592465Z
+  session_id: 01a26c756aca
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
