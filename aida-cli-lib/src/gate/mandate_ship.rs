@@ -840,6 +840,7 @@ fn collect_mandate_cover(
                             return Err(MandateRefusal::AlwaysHuman {
                                 spec: spec.id.clone(),
                                 class: class.into(),
+                                source: crate::gate::mandate::spec_source(spec.named),
                             });
                         }
                         let mut effective = unset_mode.resolve(mode, req);

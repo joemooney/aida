@@ -148,6 +148,7 @@ fn bug_2704_conflicted_store_version_is_judged_on_both_sides() {
         Err(&MandateRefusal::AlwaysHuman {
             spec: "STORY-1".into(),
             class: "operator-only".into(),
+            source: "named by the PR".into(),
         }),
     );
 
