@@ -19,8 +19,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-12T23:44:51.299558337Z
+modified_at: 2026-12-12T23:44:54.157338923Z
 req_type: Story
+comments:
+- id: 01a26ca5-2e57-7b72-9eaf-7c0a4f759df7
+  author: joe
+  content: 'ADVISOR DISPOSITION (advisor-127, 2026-12-12 16:45): APPROVED on Joe''s 16:43 decision. guided, SKETCH FIRST: containment authority. Implementation waits for a sketch on this spec and my signoff. Design bindings for the sketch: (D1) the value is read ONLY from the trusted default-branch tree (origin/main blob, same reader as codex=''native'' TASK-2631), never from the working tree, an env var or a PR branch; a worktree edit must not change the decision (must-fail). (D2) Only the exact value antigravity=''none'' grants it; any other value or a parse error falls back to today''s behaviour (fail closed). (D3) It applies to INTERACTIVE ''aida agent new agy'' only; headless, --bg, lane, deputy and contained-parent launches keep refusing, and the TASK-1781 refusal stays first, with one must-fail each. (D4) The same warning is shown, and the TASK-4292 audit row names the config source (path + origin/main commit). (D5) STRICT review by a fresh Claude reviewer; if gate/ is touched, it ships through Joe''s deputy. Claude lane.'
+  created_at: 2026-12-12T23:44:54.157338923Z
+  modified_at: 2026-12-12T23:44:54.157338923Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
