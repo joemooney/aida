@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1373",
+  "publishes": [
+    {
+      "at": "2026-12-12T11:04:04.693300886Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-24T19:52:58.991357008Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-11-25T03:32:57.959625089Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-25T03:32:57.985352962Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T16:44:01.594895223Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "implementer",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Needs Attention"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:31:15.391958759Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:31:15.450778070Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T23:56:46.256681921Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "before": "drain",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-12T11:04:04.210647100Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1373",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "67fe424feab689574865fd3e539ef8abbb7ca219",
+        "pr": 5855,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
