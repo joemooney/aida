@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:12:46.582006412Z
-modified_at: 2026-11-29T20:50:28.464851527Z
+modified_at: 2026-12-12T23:09:37.642855281Z
 req_type: Task
 tags:
 - launch
@@ -297,6 +297,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Dispute that round 3 F2 remains open. PR #4538 landed the fix in c63a453751. At HEAD 7d375ce2d7 seat_authority.rs:207-211 checks the same absolute deadline between read and change and returns typed TimedOut. task_3884_contended_grant_times_out injects a read that advances the clock to expiry, panics on callback entry, and verifies unchanged grant bytes. No outstanding F2 edit to publish.. No triage reason was given.'
   created_at: 2026-11-29T20:50:28.464847821Z
   modified_at: 2026-11-29T20:50:28.464847821Z
+- id: 01a26c84-e2aa-7da0-b6e1-ae4090f26962
+  author: joe
+  content: 'ADVISOR COMPLETION (advisor-127, 2026-12-12 16:10): delivered on main through Refs PRs; per-AC evidence in the product audit mail 61edde3a (group A). Any caveat noted there stays as a deferred note.'
+  created_at: 2026-12-12T23:09:37.642855281Z
+  modified_at: 2026-12-12T23:09:37.642855281Z
+  session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20f30-f39c-7c50-a947-1c8e1e94fca2
   author: joe
