@@ -1,0 +1,22 @@
+{
+  "id": "bb07c08e-78f6-40db-a793-3683b5c057db",
+  "thread_id": "bb07c08e-78f6-40db-a793-3683b5c057db",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-21"
+  },
+  "timestamp": 1797037147578,
+  "body": "Please relabel ci:full on #5821 (remove + add): BUG-2798 fix head 6a8de629c4e is APPROVED (delta review 00:57Z) but has no full-tier run at that head. Joe's 17:03 yes carries; I have a green-then-train watcher armed.\n",
+  "subject": "ci:full relabel #5821 @6a8de629c4e",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:b6da54b648232693c6153d3510581c07590559b197c82a6e5dd3be282e593b14",
+  "from_vendor": "claude"
+}
