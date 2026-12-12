@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-12-12T10:33:04.429825873Z
+modified_at: 2026-12-12T10:38:44.612424207Z
 req_type: Bug
 tags:
 - batch:shift-20261212-0902
@@ -176,6 +176,13 @@ comments:
   created_at: 2026-12-12T10:33:04.429820321Z
   modified_at: 2026-12-12T10:33:04.429820321Z
   session_id: 01a269a0c580
+- id: 01a269d5-6e40-7453-a263-56b959b8141e
+  author: joe
+  content: 'ADVISOR NOTE 2026-12-12 03:39 MST (#5860, s1, approved at 59cca0667e9; full CI running; auto-train lands it as drain): show''s context phase now reads only the epic and batch rows it needs. Context went from 54 ms to 1-14 ms over 7 alternating pairs per shape. Remaining for this spec: (1) the stale-cache case was not re-measured, because the lane could not force a stale cache without writing to the shared store; (2) the linkage phase (27 of 91 slow calls) and the notice phase (18) are untouched. The spec closes only after a week of guard runs within budget, so the next slice targets linkage if the guard still trips.'
+  created_at: 2026-12-12T10:38:44.612424207Z
+  modified_at: 2026-12-12T10:38:44.612424207Z
+  session_id: 01a26986-15bb-7343-af98-632f12df307f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
