@@ -11,12 +11,12 @@ description: |-
   - A seat clone of a repo that tracks .claude/ contains it (or the ship commit excludes paths the seat deliberately masks)
   - aida ship refuses to publish a commit that deletes tracked scaffold paths the lane never touched
   - Without [validation], lanes do not assume AIDA-repo-only commands (agent profile, check-ci-fast)
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-12T00:17:30.930389422Z
+modified_at: 2026-12-12T03:23:00.289352095Z
 req_type: Bug
 comments:
 - id: 01a249b2-abdb-7330-892b-5dfdf0688986
@@ -106,6 +106,11 @@ comments:
   created_at: 2026-12-12T00:17:30.930386271Z
   modified_at: 2026-12-12T00:17:30.930386271Z
   session_id: 01a26756a040
+- id: 01a26846-7f41-7e13-98fb-d7d198b6eda8
+  author: lane-recovery
+  content: Reference merge `6b4216695e500b9ce57131d27ff45316f5025e2d` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-12T03:23:00.289341355Z
+  modified_at: 2026-12-12T03:23:00.289341355Z
 history:
 - id: 01a2620a-4218-7023-96e7-a6cdffcf5a64
   author: joe
@@ -129,6 +134,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26846-7f41-7e13-98fb-d7ecd2286220
+  author: lane-recovery
+  timestamp: 2026-12-12T03:23:00.289351959Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
