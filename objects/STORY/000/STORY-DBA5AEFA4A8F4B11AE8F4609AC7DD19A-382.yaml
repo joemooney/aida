@@ -1,0 +1,34 @@
+id: 01a26cbb-0295-7950-834b-0a7f892c993f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-382
+title: 'Review PR-5901: [AI:claude] fix(leases): prune-stale names the hub that accepted a removal and says when a claim was not touched (Refs BUG-2902)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26c95`) for branch `bug-2902-prune-hub-wording`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5901>
+  - Branch: `bug-2902-prune-hub-wording` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2902
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5901` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T00:08:44.949110084Z
+modified_at: 2026-12-13T00:08:44.949110084Z
+req_type: Story
+filed_at:
+  code_sha: 6e012041561c8397513d7a954a781e296ad6431f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 6e012041561
+  session: 01a26c9531f6
