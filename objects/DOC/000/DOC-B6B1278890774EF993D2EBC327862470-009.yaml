@@ -88,12 +88,12 @@ description: |
 
   ## 5. Active Experiments In Progress
   - **Targeted Cross-Batch Linked-Neighbor Diff Injection (`0fb71a1c6ff` / `dc8377d1e14`):** Injects bounded (`<= 3` neighbors, `<= 4 KiB`) actual diff hunks of other modified files linked across batches by direct CodeGraph AST edges or non-generic filename references. Currently running across all three panels (`work1` 3/8 firing cases vs `89.66%`; `work2` 10/15 firing cases vs `88.0%`/`89.8%`; `work3` clean `--profile thorough` [no `--follow-up`] 3/3 paired A/B on huge unseen PRs).
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T19:07:48.199907014Z
+modified_at: 2026-12-13T19:07:50.952564940Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1148,6 +1148,15 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a270cd-e328-74b1-bf7f-71495946d9c8
+  author: joe
+  timestamp: 2026-12-13T19:07:50.952557476Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
@@ -1159,3 +1168,6 @@ filed_at:
 custom_fields:
   audience: user,developer,agent
   scenario: reviewbench experiment ledger
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-13T19:07:50.812793044Z
