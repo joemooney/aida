@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T15:10:23.223182522Z
+modified_at: 2026-12-13T15:11:39.285630290Z
 req_type: Story
 tags:
 - architecture
@@ -681,6 +681,13 @@ comments:
   created_at: 2026-12-13T15:10:23.223179190Z
   modified_at: 2026-12-13T15:10:23.223179190Z
   session_id: 01a26fc47b6f
+- id: 01a26ff5-a634-72f0-89cb-33a12889b992
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 08:14 MST (#5956 V3a @35de24be, final head; lane ended 08:11): ONE fix round (r1), Claude claude-opus-5-5, same branch, one commit, cap 60 code / 100 tests, LIGHT; codex review. Both findings block (AC5 ''same results as before''). F1: success redaction may not rewrite ordinary output. Redact ONLY the secret values actually staged for that vendor call (not every secret-named env var), and only values of at least 8 characters. Must-fail: FOO_KEY=warning in the parent env plus a Finder finding with severity ''warning'' parses and ranks exactly as on main 58c20e0549d; a staged secret in success text is still redacted. This narrows my 07:16 addition 6; the advisor''s brief was too broad. F2: the post-run credential collection and scan count against the reviewer cutoff. A run that crosses the cutoff during the scan returns the same timeout outcome main would give; it is never accepted late. Must-fail with a scan that pushes past the cutoff. Not clean after r1: close with the branch kept, and V3a is re-scoped.'
+  created_at: 2026-12-13T15:11:39.285630290Z
+  modified_at: 2026-12-13T15:11:39.285630290Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
