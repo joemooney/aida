@@ -2441,7 +2441,8 @@ fn bug_2839_ac2a_r1_session_owner_across_replicas() {
 
 // Sessions A, B and C; B and C share a role. B sends to A and A answers with
 // --in-reply-to: the reply reaches B's verified session, and C cannot read,
-// thread, archive or MCP-read it. trace:BUG-2839 | ai:claude
+// thread, archive or MCP-read it. A, verified and seatless, takes the parent
+// from its own inbox and, as author, reads its reply. trace:BUG-2839 | ai:claude
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
@@ -2449,8 +2450,14 @@ fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
     use aida_core::mailbox::Recipient;
     use std::os::unix::process::CommandExt;
     const REPLY: &str = "ac2b private reply";
+    const SEAT_CONTEXT: &str =
+        "AIDA_ROTATION_SEAT AIDA_HOOK_PAYLOAD AIDA_SESSION_ID CODEX_THREAD_ID CODEX_SESSION_ID CLAUDE_PID";
     let run = |root: &Path, sid: &str| {
-        let out = std::process::Command::new("bash")
+        let mut cmd = std::process::Command::new("bash");
+        for key in SEAT_CONTEXT.split(' ') {
+            cmd.env_remove(key);
+        }
+        let out = cmd
             .arg0("claude")
             .args(["-c", r#""$@"; exit $?"#, "claude"])
             .arg(crate::aida_bin::current_executable_path().unwrap())
@@ -2471,7 +2478,12 @@ fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
     let sid = env.var("CLAUDE_CODE_SESSION_ID").unwrap_or_default();
     if !matches!(sid, "ac2b-a" | "ac2b-b" | "ac2b-c") {
         let repo = crate::mailbox_view::tests::mail_repo();
+        std::fs::create_dir_all(repo.main.join(".aida")).unwrap();
+        std::fs::write(repo.main.join(".aida/config.toml"), "").unwrap();
         return assert!(run(&repo.main, "ac2b-b").contains(REPLY));
+    }
+    for key in SEAT_CONTEXT.split(' ') {
+        assert!(env.var(key).is_err(), "{key} leaked into {sid}");
     }
     let root = std::env::current_dir().unwrap();
     let store = root.join(".aida-store");
@@ -2482,15 +2494,35 @@ fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
         handle_mailbox_command(&inner, MailboxTarget(&store, MailboxCaller::Cli))
     };
     let messages = || crate::mailbox_store::read_local_messages(&root).unwrap();
-    if sid == "ac2b-a" {
-        let parent = messages().remove(0);
-        return exec(&["send", "--in-reply-to", &parent.id, REPLY]).unwrap();
-    }
     let binary = crate::agent_registry::AgentBinaryIdentity::new("f".into(), "f".into());
     crate::agent_registry::touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
     let own = crate::agent_handle::mail_sender_session(&root).unwrap();
     let own = own.into_address();
     let reply = || messages().into_iter().find(|m| m.body == REPLY).unwrap();
+    if sid == "ac2b-a" {
+        let audience = crate::mailbox_view::own_audience_in(&root);
+        let limits = crate::mailbox_view::explicit_limits();
+        let inbox = crate::mailbox_view::read_own_mail(&root, &store, &audience, &limits);
+        let parent = inbox.unread().into_iter().find(|m| m.body == "ac2b parent");
+        // The first pass registers A and names its inbox for B.
+        let Some(parent) = parent.cloned() else {
+            return println!("ac2b-handle={}", audience.private_keys()[0]);
+        };
+        exec(&["send", "--in-reply-to", &parent.id, REPLY]).unwrap();
+        let reply = reply();
+        assert_eq!(reply.from_session.as_deref(), Some(own.as_str()));
+        let Recipient::Agent(b) = &reply.to else {
+            panic!("expected direct mail")
+        };
+        let book = crate::mailbox_view::addressable(&root, &store);
+        assert!(book.messages().iter().any(|m| m.id == reply.id));
+        exec(&["thread", &reply.thread_id]).unwrap();
+        exec(&["read", &reply.id, "--json"]).unwrap();
+        let evidence = crate::mailbox_store::ReadEvidence::load(&root).unwrap();
+        assert!(!evidence.read_by(&own, &reply) && !evidence.read_by(b, &reply));
+        assert!(exec(&["inbox", b]).is_err());
+        return;
+    }
     if sid == "ac2b-c" {
         let reply = reply();
         let Recipient::Agent(key) = &reply.to else {
@@ -2506,12 +2538,20 @@ fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
         assert!(!mcp.contains(REPLY), "{mcp}");
         return assert!(named.contains("is not this session's inbox"), "{named}");
     }
+    let a = run(&root, "ac2b-a");
+    let handle = a.lines().find_map(|l| l.strip_prefix("ac2b-handle="));
+    let handle = handle.unwrap();
     std::fs::create_dir_all(store.join("registry")).unwrap();
-    std::fs::write(store.join("registry/team.toml"), "[members]\nbob = []\n").unwrap();
-    exec(&["send", "--to", "bob", "ac2b parent"]).unwrap();
-    assert_eq!(messages()[0].from_session.as_deref(), Some(own.as_str()));
+    let team = format!("[members]\n{handle} = []\n");
+    std::fs::write(store.join("registry/team.toml"), team).unwrap();
+    exec(&["send", "--to", handle, "ac2b parent"]).unwrap();
+    let parent = messages().into_iter().find(|m| m.body == "ac2b parent");
+    let parent = parent.unwrap();
+    assert_eq!(parent.from_session.as_deref(), Some(own.as_str()));
     run(&root, "ac2b-a");
     assert_eq!(reply().to, Recipient::Agent(own.clone()));
+    assert_eq!(reply().in_reply_to.as_deref(), Some(parent.id.as_str()));
+    assert_eq!(reply().thread_id, parent.thread_id);
     let c = run(&root, "ac2b-c");
     assert!(!c.contains(REPLY), "{c}");
     assert!(!crate::mailbox_store::ReadEvidence::load(&root)

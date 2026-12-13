@@ -1158,3 +1158,23 @@ fn bug_2839_ac2b_watched_row_sees_its_own_session_mail() {
     let other = format!("session:{}", "b".repeat(64));
     assert!(audience.matching_keys(&to(&other)).is_empty());
 }
+
+// A verified author keeps its session-addressed reply as sent mail with no
+// key of it; another session of the recipient's role does not. trace:BUG-2839 | ai:claude
+#[test]
+fn bug_2839_ac2b_r1_author_keeps_its_sent_reply() {
+    let key = |c: &str| format!("session:{}", c.repeat(64));
+    let (author, recipient, other) = (key("a"), key("b"), key("c"));
+    let to = serde_json::json!({"kind": "agent", "agent": recipient});
+    let m = serde_json::json!({"id": "r", "thread_id": "p", "from": "a", "from_session": author,
+        "to": to, "timestamp": 1, "body": ""});
+    let reply: crate::mailbox::Message = serde_json::from_value(m).unwrap();
+    let session = |s: &str| VerifiedSenderSession(s.into());
+    let reader = |s| ResolvedAudience::from_facts(&unbound("bob").with_verified_session(Some(s)));
+    for (who, kept) in [(&author, 1), (&recipient, 1), (&other, 0)] {
+        let merged = reader(session(who)).addressable_merge(&[reply.clone()], &[]);
+        assert_eq!(merged.len(), kept, "{who}");
+    }
+    let own = reader(session(&author));
+    assert!(own.matching_keys(&reply).is_empty() && !own.holds_key(&recipient));
+}

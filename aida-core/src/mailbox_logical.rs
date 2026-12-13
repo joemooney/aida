@@ -343,10 +343,30 @@ impl ResolvedAudience {
     /// replica binds the message, whichever replica would win the merge.
     // trace:BUG-2839 | ai:claude
     pub fn owned_merge(&self, local: &[Message], canonical: &[Message]) -> Vec<Message> {
+        self.merge_permitted(local, canonical, |m| self.permits_session_mail(m))
+    }
+
+    /// [`Self::owned_merge`] that also keeps this session's own sent mail:
+    /// every replica's verified sender stamp names this session. It grants
+    /// the author no inbox key and no receipt key.
+    // trace:BUG-2839 | ai:claude
+    pub fn addressable_merge(&self, local: &[Message], canonical: &[Message]) -> Vec<Message> {
+        let own = self.own_session.as_deref();
+        self.merge_permitted(local, canonical, |m| {
+            permits_session_mail(m, own) || authored_by(m, own)
+        })
+    }
+
+    fn merge_permitted(
+        &self,
+        local: &[Message],
+        canonical: &[Message],
+        permit: impl Fn(&Message) -> bool,
+    ) -> Vec<Message> {
         let denied: std::collections::HashSet<&str> = local
             .iter()
             .chain(canonical)
-            .filter(|m| !self.permits_session_mail(m))
+            .filter(|m| !permit(m))
             .map(|m| m.id.as_str())
             .collect();
         let mut merged = crate::mailbox::merge_dedup(local, canonical);
@@ -442,6 +462,12 @@ impl ResolvedAudience {
 // trace:BUG-2839 | ai:codex
 fn permits_session_key(key: &str, own_session: Option<&str>) -> bool {
     !crate::mailbox::is_session_key(key) || own_session == Some(key)
+}
+
+/// Whether `own_session` is the verified sender stamp of `message`.
+// trace:BUG-2839 | ai:claude
+fn authored_by(message: &Message, own_session: Option<&str>) -> bool {
+    own_session.is_some() && message.from_session.as_deref() == own_session
 }
 
 fn permits_session_mail(message: &Message, own_session: Option<&str>) -> bool {
@@ -3247,10 +3273,13 @@ fn reconcile(
             .get(&m.id)
             .is_none_or(|gate| matches!(gate, DeliveryGate::Owned(..)))
     };
+    // The verified author of a session-addressed reply still reaches it as
+    // sent mail. trace:BUG-2839 | ai:claude
     let reaches = |m: &Message| {
-        permits_session_mail(m, audience.own_session)
-            && ((!audience.matching_keys(m).is_empty() && owned(m))
-                || (include_own_sent && audience.sent_by_own(m)))
+        (include_own_sent && authored_by(m, audience.own_session))
+            || (permits_session_mail(m, audience.own_session)
+                && ((!audience.matching_keys(m).is_empty() && owned(m))
+                    || (include_own_sent && audience.sent_by_own(m))))
     };
     let mut by_id: BTreeMap<&str, Vec<(usize, &ObservedMessage)>> = BTreeMap::new();
     for (index, source) in observed.iter().enumerate() {

@@ -762,7 +762,7 @@ pub fn addressable_for(
     let canonical = crate::mailbox_store::read_canonical_messages(store_root).unwrap_or_default();
     let mut messages: Vec<Message> = view.records.iter().map(|r| r.message.clone()).collect();
     // trace:BUG-2839 | ai:claude
-    for m in audience.owned_merge(&local, &canonical) {
+    for m in audience.addressable_merge(&local, &canonical) {
         if !holders.contains_key(&m.id) {
             messages.push(m);
         }
