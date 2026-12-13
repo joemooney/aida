@@ -1,5 +1,6 @@
 id: 01a26e42-174d-7260-908a-f14cb6a768d9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1057
+agreed_id: STORY-4102
 title: 'Review PR-5937: [AI:claude] chore(integration): the unknown-keeps-lease seat test accepts any timed-out probe step [promotion 166] (BUG-2957)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-166`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-13T07:16:19.744895113Z
   session_id: 01a26a26-fa9b-7ad1-b36b-8a2602fc1582
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26e52-12d4-7da3-9cdd-5149891b1339
+  author: joe
+  timestamp: 2026-12-13T07:33:22.260916882Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
