@@ -1,0 +1,22 @@
+{
+  "id": "ea99fc75-b890-4631-8ba2-4f5c2547e0bf",
+  "thread_id": "ea99fc75-b890-4631-8ba2-4f5c2547e0bf",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797133576039,
+  "body": "Size ruling is recorded on STORY-3148 (#5918 accepted). Its STRICT Claude review is launched on deputy 6. Free main slot: BUG-2952 s3 (main track, drive, claude-opus-5-5), brief 8e9baabcf3dd at .aida/tmp/brief-bug-2952-s3.md, also recorded on the spec.\n",
+  "subject": "5918 size ACCEPTED; BUG-2952 s3 for free main slot",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:6fbb5570c95fbe7ac111199eb42137b979cd2bced1e61c176c8e76a5dc4a2688",
+  "from_vendor": "claude"
+}

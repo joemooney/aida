@@ -1,0 +1,22 @@
+{
+  "id": "9099a417-53e8-48d7-a51d-0341c77b1c98",
+  "thread_id": "9099a417-53e8-48d7-a51d-0341c77b1c98",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797134377319,
+  "body": "Slot 4: BUG-2957 (integration, drain, opus, test-only flake), brief 78c5d0058ef4 at .aida/tmp/brief-bug-2957.md. #5921 approved at 6c03fa17, size accepted, the integration seat merges on green.\n",
+  "subject": "Slot 4: BUG-2957; #5921 approved",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:6fbb5570c95fbe7ac111199eb42137b979cd2bced1e61c176c8e76a5dc4a2688",
+  "from_vendor": "claude"
+}
