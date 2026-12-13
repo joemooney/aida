@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T20:30:26.672105573Z
+modified_at: 2026-12-13T20:32:38.180678041Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -149,6 +149,12 @@ comments:
   content: Implementer push db9bde5bd122 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T20:30:26.672104961Z
   modified_at: 2026-12-13T20:30:26.672104961Z
+  session_id: 01a270fc5e6b
+- id: 01a2711b-8324-7840-8ff9-cb9affb74717
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2964-boundary-error-names-commit` at head `db9bde5bd1222525e9bfc2d21e570ed42384c2f6`.'
+  created_at: 2026-12-13T20:32:38.180671770Z
+  modified_at: 2026-12-13T20:32:38.180671770Z
   session_id: 01a270fc5e6b
 history:
 - id: 01a270ad-6da0-7b23-9420-9674be8b8fb7
