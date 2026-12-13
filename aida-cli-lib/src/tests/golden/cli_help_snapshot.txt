@@ -219,7 +219,7 @@ Commands:
                 focus`; `aida worktree enter <epic>` creates-if-missing then cd's you in (run it
                 BARE — the `aida()` shell wrapper auto-evals the emitted `cd`, NOT wrapped in
                 `eval`); `aida worktree list` shows AIDA-managed worktrees + each one's focus
-  gc            Report what worktree cleanup could free. Removes nothing
+  gc            Report what cleanup could free. Removes nothing
   intent        Capture a portable observation, or show the AI-generated comprehension of WHY a spec
                 exists — its intent, distilled from the spec + its graph neighborhood. Distinct from
                 `aida why` (a deterministic state classifier): this is a cached, drift-stamped LLM
@@ -12100,10 +12100,11 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida gc
-Report what worktree cleanup could free. Removes nothing.
+Report what cleanup could free. Removes nothing.
 
-Lists the worktrees and build folders that `aida worktree gc --apply` could remove, with the reason
-each other item is kept. Sessions are not in this report yet.
+Lists the worktrees and build folders that `aida worktree gc --apply` could remove and counts the
+finished sessions `aida session reap` could reap, with the reason each other item is kept. Nothing
+is removed, released, mailed or fetched.
 
 Usage: aida gc [OPTIONS]
 
@@ -46065,7 +46066,7 @@ Working on aida itself
       "aida",
       "gc"
     ],
-    "about": "Report what worktree cleanup could free. Removes nothing",
+    "about": "Report what cleanup could free. Removes nothing",
     "flags": [
       {
         "name": "canonical-ids",

@@ -1,9 +1,10 @@
 // trace:TASK-4324 | ai:claude
-/// Report what worktree cleanup could free. Removes nothing.
+/// Report what cleanup could free. Removes nothing.
 ///
 /// Lists the worktrees and build folders that `aida worktree gc --apply` could
-/// remove, with the reason each other item is kept. Sessions are not in this
-/// report yet.
+/// remove and counts the finished sessions `aida session reap` could reap,
+/// with the reason each other item is kept. Nothing is removed, released,
+/// mailed or fetched.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "gc")]
 pub(crate) struct GcArgs {
