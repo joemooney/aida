@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-10T07:58:32.224518778Z
+modified_at: 2026-12-13T18:27:57.052099918Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -586,6 +586,13 @@ comments:
   modified_at: 2026-12-10T07:58:32.224518778Z
   session_id: 01a25ee5-3660-76b1-92d8-3b77bb972f23
   harness_version: 2.1.341 (Claude Code)
+- id: 01a270a9-5ccd-7c60-921f-f879f3508fd1
+  author: joe
+  content: 'Product 2026-12-13 11:40: carved feeder specs from this log: BUG-2963 (IO-pressure wait text, item 67), BUG-2964 (promotion-boundary error names the subject with no PR number, item 68), BUG-2965 (runaway-seats repeated-prompt and peer messages, item 73a). Item 52 (queue rework refusal exits 0) is already fixed on main: require_rework_pickable bails.'
+  created_at: 2026-12-13T18:27:57.052099918Z
+  modified_at: 2026-12-13T18:27:57.052099918Z
+  session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
