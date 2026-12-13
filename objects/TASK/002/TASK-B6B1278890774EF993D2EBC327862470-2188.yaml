@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T20:18:52.516284792Z
+modified_at: 2026-12-13T20:19:36.312907561Z
 req_type: Task
 tags:
 - adopter
@@ -129,6 +129,13 @@ comments:
   created_at: 2026-12-13T20:18:52.807442061Z
   modified_at: 2026-12-13T20:18:52.807442061Z
   session_id: 01a2710be590
+- id: 01a2710f-9467-7160-a302-6abad870a54b
+  author: joe
+  content: 'ADVISOR RULING on #5972 r1 CR (2026-12-13 13:24). One fix round, then land. BLOCKING, fix both: (F0) a launch regression. The new pickup branch inlines the full spec description, so a description over ~128 KiB breaks the codex positional prompt (E2BIG), where main sends only the ruling. Bound the inlined description (e.g. 8000 chars, then a ''[description truncated; run aida show <ID>]'' line), with a test at the bound. (F2) The ruling selector must take only advisor-authored ADVISOR RULING / ADVISOR DISPOSITION / ADVISOR ADDENDUM comments, newest wins; an implementer comment headed ADVISOR RULING must never be called binding. Add tests for the disposition-only case and the newer-impostor case. NON-BLOCKING, deferred as notes on TASK-4399: (F1) spec-text-then-ruling order on the rework/brief path, and (F3) an end-to-end queue-work fixture. So change the PR title and commit subject to (Refs TASK-4399). Gate: LIGHT, cargo test -p aida-cli-lib task_home_2188 rework_direction plus check-ci-fast.'
+  created_at: 2026-12-13T20:19:36.167311364Z
+  modified_at: 2026-12-13T20:19:36.167311364Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
