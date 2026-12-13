@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-13T23:05:26.648614985Z
+modified_at: 2026-12-13T23:26:05.701118227Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -137,6 +137,24 @@ comments:
   modified_at: 2026-12-13T21:48:03.595817169Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ba-51e0-7f80-a61e-90286be361eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `e8d3d0b3408de2812801137be4d752e6c06eb558` with the pending native-seat diff. Reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked-file inventory. The launcher merge is included in the base and the worktree has no untracked additions.
+
+    AC1: [evidence: behavioral-test] `task_home_2183_dangling_origin_head` verifies local fallback when origin's symbolic HEAD names a pruned ref. `task_home_2183_remote_first_row` exercises the collected linked-worktree row with a local main that contains the commit and an origin/master that lacks it. `task_home_2183_status_divergence_in_own_contained_clone` exercises both verified own-clone divergence and host refusal. `task_home_2183_ahead_label` asserts one ahead of origin/trunk when origin/main already contains the commit. The status, idle-age, dispatch, and stack tests retain their trunk fixtures.
+
+    The symbolic HEAD check verifies the fully qualified ref as a commit before using the short display ref. Candidate traversal still handles missing and configured refs, preserving the shared fallback order for its other callers. The linked-worktree count and its base travel in the same entry. Clone probe counts display as unpushed. The branch resolver and divergence calls use the existing Git builder, which independently applies the host refusal or the verified own-clone path. No authority conditions or review-verdict code changed.
+
+    The lane runner captured executable code and all eight TASK-HOME-2183 tests. Subsequent source edits relative to that snapshot removed three comments and formatted the clone fixture. A separate Git scratch probe confirmed the pre-existing ambiguity when a local branch is itself named `origin/master`. This round exercises the reported collision between remote master and local main.
+
+    The targeted suite passed 28 tests, including all eight TASK-HOME-2183 fixtures. Rustfmt, the 419-test ratchet manifest check, and all 11 structural guard tests passed. The fast gate and two compiled guard jobs are tracked separately in the native lane.
+  created_at: 2026-12-13T23:26:05.701118227Z
+  modified_at: 2026-12-13T23:26:05.701118227Z
+  session_id: 01a271a715f2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
