@@ -33,11 +33,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-09T16:33:51.967266Z
-modified_at: 2026-12-13T10:39:02.933276972Z
+modified_at: 2026-12-13T13:23:48.074652810Z
 req_type: Story
 tags:
 - area:ci
-- batch:shift-20261213-1038
+- batch:shift-20261213-1323
 - needs-sketch-signoff
 relationships:
 - rel_type: Supersedes
@@ -881,6 +881,10 @@ history:
 - id: 01a26efc-11d2-7301-95f8-372d01a4e384
   author: joe
   timestamp: 2026-12-13T10:39:03.122392755Z
+  changes: []
+- id: 01a26f92-e7a4-7453-bd35-dcf24269d93a
+  author: joe
+  timestamp: 2026-12-13T13:23:48.260140126Z
   changes: []
 execution_mode: drain
 filed_at:
