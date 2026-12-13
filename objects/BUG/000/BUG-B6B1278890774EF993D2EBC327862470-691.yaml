@@ -16,11 +16,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T20:32:38.180678041Z
+modified_at: 2026-12-13T20:39:46.202072214Z
 req_type: Bug
 tags:
 - agent-ergonomics
 - deferred-comment:finding-hash:7682280d
+- deferred-comment:finding-hash:77ea7b3f
 - integration-feeder
 - track:integration
 relationships:
@@ -156,6 +157,18 @@ comments:
   created_at: 2026-12-13T20:32:38.180671770Z
   modified_at: 2026-12-13T20:32:38.180671770Z
   session_id: 01a270fc5e6b
+- id: 01a27122-0b1a-7243-a557-a07a6f179557
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77ea7b3f
+
+    from-review:BUG-2964
+    Reviewed sha: db9bde5bd1222525e9bfc2d21e570ed42384c2f6
+
+    aida-cli-lib/src/review_git_evidence.rs:716–750 uses spec-level trace:BUG-2964 tags on all three behavioral fixtures. Despite the PR's claim of AC1 traces, aida criteria BUG-2964 reports AC1 as untraced. Tag the fixtures with trace:BUG-b6b1278890774ef993d2ebc327862470-691.AC1 so the criterion links to the existing tests.
+  created_at: 2026-12-13T20:39:46.202067065Z
+  modified_at: 2026-12-13T20:39:46.202067065Z
+  session_id: 01a2711ffa3d
 history:
 - id: 01a270ad-6da0-7b23-9420-9674be8b8fb7
   author: joe
