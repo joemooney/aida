@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-13T22:38:58.700806499Z
+modified_at: 2026-12-13T22:40:23.604233901Z
 req_type: Task
 tags:
 - ci
@@ -59,6 +59,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-2190-review-import-ratchet` at head `c8ffa6591417e5061de2ffa4b01c8de2349da727`.'
   created_at: 2026-12-13T22:38:58.700801771Z
   modified_at: 2026-12-13T22:38:58.700801771Z
+  session_id: 01a2717b5d0f
+- id: 01a27190-7a34-7231-bd60-f81ec7543fe0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2190-review-import-ratchet` at head `unavailable`.'
+  created_at: 2026-12-13T22:40:23.604228799Z
+  modified_at: 2026-12-13T22:40:23.604228799Z
   session_id: 01a2717b5d0f
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
