@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T01:07:22.289388328Z
+modified_at: 2026-12-13T01:07:57.369142267Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -298,6 +298,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3148-s3-squash-landed-playbook` at head `5604d97599c100d7c70d8f71294aade60e1b3ec4`.'
   created_at: 2026-12-13T01:07:22.289385209Z
   modified_at: 2026-12-13T01:07:22.289385209Z
+  session_id: 01a26cad7e15
+- id: 01a26cf1-3739-7403-beff-bdc98150ec23
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3148-s3-squash-landed-playbook` at head `unavailable`.'
+  created_at: 2026-12-13T01:07:57.369138526Z
+  modified_at: 2026-12-13T01:07:57.369138526Z
   session_id: 01a26cad7e15
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
