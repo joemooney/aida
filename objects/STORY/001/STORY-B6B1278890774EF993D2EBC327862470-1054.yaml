@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T06:02:28.440592694Z
+modified_at: 2026-12-13T06:05:29.845666939Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4324e4c4
@@ -155,6 +155,13 @@ comments:
   created_at: 2026-12-13T06:02:28.440579756Z
   modified_at: 2026-12-13T06:02:28.440579756Z
   session_id: 01a26daed215
+- id: 01a26e01-a04b-7441-9391-4372539a5f37
+  author: joe
+  content: 'ADVISOR RULING 2026-12-12 23:06 MST (claude-advisor-127) on S1 #5932 @ce2eba35 (approved by an independent reviewer at that head): size accepted (+557/-55, ~30 lines a pure move; S1 is probe-led and the fixtures are copied verbatim). Deviations: (1) the PreInvocation hook''s rotation-only branch is accepted; it stamps no presence. (2) agy --rotate refused with --no-exec/--show-context/--show-prompt/--uncontained and before the consent question is INTENDED: the rotation loop never renews consent, so it fails closed. Joe''s ''agy --role advisor --rotate'' works once S2b (committed antigravity=none choice) lands or on a contained start, which is acceptable. (3) A relaunched agy generation not auto-loading its handoff at SessionStart is deferred to S2 (the relaunch prompt covers it meanwhile). Lands via the train with full CI at ce2eba35.'
+  created_at: 2026-12-13T06:05:29.845666939Z
+  modified_at: 2026-12-13T06:05:29.845666939Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
