@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:50:22.847596567Z
+modified_at: 2026-12-13T19:50:55.541017105Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -61,6 +61,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2965-peer-message-payload-hash` at head `69d81a272f2c4a6334f92edc2791e169d9f0c69e`.'
   created_at: 2026-12-13T19:50:22.847592944Z
   modified_at: 2026-12-13T19:50:22.847592944Z
+  session_id: 01a270c7e05b
+- id: 01a270f5-5335-75c2-93b2-282a36ed51d0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2965-peer-message-payload-hash` at head `unavailable`.'
+  created_at: 2026-12-13T19:50:55.541011056Z
+  modified_at: 2026-12-13T19:50:55.541011056Z
   session_id: 01a270c7e05b
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
