@@ -142,15 +142,15 @@ the primary. Any other tool that must write there takes the same lock first:
 
 ## Verify live binaries from the operator machine
 
-Fetch `origin/main` in the reporting checkout, then supply each lane host's
+Fetch the remote default branch in the reporting checkout, then supply each lane host's
 SSH alias with a trusted host key and non-interactive authentication. The
 report runs the same PATH-selected `aida --version` used by the launcher. It
-compares every response with the reporting checkout's pinned `origin/main` and
+compares every response with the pinned remote default branch (`origin_main_sha` in JSON) and
 shows the binary SHA, build age, and distance in first-parent changes. Unreachable hosts and unresolved SHAs produce individual `unknown`
 rows. Add `--json` for machine-readable output.
 
 ```bash
-git fetch origin main
+git fetch origin
 aida doctor --lane-binaries dell1 --lane-binaries second-lane-host
 ```
 <!-- trace:TASK-3812 | ai:codex -->
