@@ -834,6 +834,13 @@ comments:
   modified_at: 2026-12-13T17:11:50.484255436Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270f5-c92d-7263-8240-5afdc5f3e4e5
+  author: joe
+  content: 'ADVISOR 2026-12-13 13:16 MST: COMPLETED. Joe merged #5953 (61d6dc50ca8) pinned to 0a359fc4. Acceptance on main: AC1, the trusted-config antigravity="none" value and audit naming (#5903, 0c01ddcd9ba; doctor support #5913, 2b8c286d167); AC2, an interactive start from any terminal with no question and the config-sourced audit row, AC3, unchanged without the setting, and AC4, headless/--bg/lane/deputy/contained-parent still refused, all in #5953; AC5, tests with must-fail evidence, in the PRs. Earlier deferred review notes stay on this spec as follow-ups. BUG-2953 part 2 (herdr pane as an operator terminal) stays open separately, as the spec says.'
+  created_at: 2026-12-13T19:51:25.532613678Z
+  modified_at: 2026-12-13T19:51:25.532613678Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a270f6-16e0-7652-91f3-6360341cc804
   author: lane-recovery
   content: Reference merge `2b8c286d167a5734dfa822cce61986b1740fd9c0` left unfinished work with no lease or open PR; returned to Approved.
