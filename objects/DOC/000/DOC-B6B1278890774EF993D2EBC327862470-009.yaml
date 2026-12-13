@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T11:59:42.510801077Z
+modified_at: 2026-12-13T12:53:04.619783267Z
 req_type: Doc
 tags:
 - benchmarks
@@ -962,6 +962,21 @@ comments:
     - **Dispatched `work2`:** Panel 1 Balanced (`16/16`, `~28m`) on exact same already-built `8bb7865d116` binary with `AIDA_NO_SECOND_LENS=1` (`XCTX ON / DSL OFF`) for independent-panel zero-regression verification before pitching `main` spec to `claude-advisor-126`.
   created_at: 2026-12-13T11:59:42.510801077Z
   modified_at: 2026-12-13T11:59:42.510801077Z
+- id: 01a26f76-c5eb-7f20-ae86-4ed8be7e6c79
+  author: joe
+  content: |-
+    ## Update 2026-12-13 05:54 MST — Panel 1 `XCTX ON / DSL OFF` (`work2`), Part 2 `v2` (`work3`), `v2` `10/25` (`work4`), & `8bb7865d` Thorough `10/25` (`work1`)
+
+    - **`work2` — Panel 1 Balanced (`8bb7865d116`, `XCTX ON / DSL OFF`, `16/16` strict `#982`/`#983`):**
+      - **High F1:** `84.62%` (`22/30`, `19/19 = 100%` P, `96.08%` High AugP) vs `a2d5` OFF `88.89%` (`24/30`, `22/0/2`) and `b4ce` `86.79%` (`23/30`, `22/0/1`). Single-batch `3/16` stayed `100%` (`5/5`); multi-batch `13/16` `86.36% → 80.95%` (`17/0/2`).
+      - **H+M F1:** **`71.83%`** (`+2.37 pp` vs `a2d5` OFF `69.46%`, `+1.07 pp` vs `b4ce` `70.76%`), **Overall AugP `94.25%`**, judged true/false **`164/10`** (`+19` true vs `145/9`, `+22` vs confined `b4ce` `142/9`!), wall **`1,466s` (`-18.7%` faster than `a2d5` OFF `1,804s`)**.
+      - Dispatched `work2` onto **`DSL ON + XCTX ON`** (`8bb7865d116` both ON, Panel 1 Balanced `16/16`) to complete the `2×2` factorial on Panel 1 too!
+    - **`work3` — Unseen Large PRs Part 2 (`addda91ee52` `v2`, `5/5` ALL `exit=0`, `#980`):**
+      - vs `bac5` (`DSL ON` alone): High F1 tied `85.71%` (`6/8`), **H+M F1 `64.71% → 68.05%` (`+3.34 pp`, `+6.96 pp` vs `b4ce`!)**, **Overall AugP `84.89% → 91.67%` (`+6.78 pp`!)**, judged true/false **`118/21 → 143/13` (`+25` true & `-8` fewer FPs!!)**, `44/44` specialist batches (`171/171 = 100%` covered), `92` cross-context events (`188` mod / `115` unmod / `221` rev). Now running Part 1.
+    - **`work4` — `v2` (`addda91ee52`, `test25` Balanced `10/25` interim `#979`):** `10/25` scored, `0` incomplete; High F1 `64.71%` (`11/23`, `10/10` P), **High AugP `95.00%`** (`+4.09 pp` vs v1 `90.91%`), **H+M F1 `71.67%`**, **Overall AugP `91.09%`**, `225/22` true/false (`+8` true, `-1` FP vs v1 `217/23`), `170` cross-context events (`323` mod / `217` unmod / `264` rev).
+    - **`work1` — `8bb7865d` `v1` (`test25` Thorough `10/25` interim `#981`):** `9/9` matched strict: **High F1 `70.97%`** vs `b4ce` `66.67%` (`+4.30 pp`), **H+M F1 `74.58%`** vs `70.18%` (`+4.40 pp`; `+2.17 pp` above `fccd` Thorough `72.41%`!), `88` import-context events.
+  created_at: 2026-12-13T12:53:04.619783267Z
+  modified_at: 2026-12-13T12:53:04.619783267Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
