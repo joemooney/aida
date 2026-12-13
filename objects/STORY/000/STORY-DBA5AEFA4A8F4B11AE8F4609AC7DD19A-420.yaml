@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T17:52:52.316110406Z
-modified_at: 2026-12-13T19:49:58.035943258Z
+modified_at: 2026-12-13T19:52:10.145994913Z
 req_type: Story
 relationships:
 - rel_type:
@@ -33,11 +33,11 @@ relationships:
   created_at: 2026-12-13T17:53:12.473388296Z
   created_by: dirtlab
 comments:
-- id: 01a270f4-7294-7e23-a1e9-df9d76f6de13
+- id: 01a270f6-76a2-7000-aeb0-0c15f9c7394d
   author: aida-auto-bump
   content: 'Auto-rejected: PR #5960 closed on the forge without merging.'
-  created_at: 2026-12-13T19:49:58.036092923Z
-  modified_at: 2026-12-13T19:49:58.036092923Z
+  created_at: 2026-12-13T19:52:10.146149537Z
+  modified_at: 2026-12-13T19:52:10.146149537Z
 history:
 - id: 01a27089-aaf5-7c43-a933-191d4daf96b3
   author: dirtlab
@@ -50,9 +50,9 @@ history:
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
   changes: []
-- id: 01a270f4-7294-7e23-a1e9-dfaa36c67765
+- id: 01a270f6-76a2-7000-aeb0-0c28d89cc69e
   author: aida-auto-bump
-  timestamp: 2026-12-13T19:49:58.036097319Z
+  timestamp: 2026-12-13T19:52:10.146155341Z
   changes:
   - field_name: status
     old_value: Draft
