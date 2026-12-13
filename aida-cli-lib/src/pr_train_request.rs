@@ -9,6 +9,7 @@ use chrono::Utc;
 use std::io::Write;
 
 use crate::deputy::{self, JobBody, Spool};
+use crate::pr_train::{train_listing, TrainListing};
 
 /// Ask the operator's command deputy to run `aida pr train N`.
 ///
@@ -163,10 +164,13 @@ pub(crate) fn request(
         bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}`");
     }
     // A journal that cannot be read refuses: the PR may be riding it.
-    // trace:STORY-3512 | ai:claude
-    match crate::pr_train::live_train_listing(train_dir, pr) {
+    // trace:STORY-3512 | ai:codex
+    match train_listing(train_dir, pr) {
         Ok(None) => {}
-        Ok(Some(train)) => bail!("PR {pr} is already riding the live train {train}; nothing was queued (see `aida pr train --status`)"),
+        Ok(Some(TrainListing::Running(train))) => bail!("PR {pr} is already riding the live train {train}; nothing was queued (see `aida pr train --status`)"),
+        Ok(Some(TrainListing::Resumable(train))) => {
+            let _ = writeln!(err, "PR {pr}: this request will attempt to resume {train} when the deputy runs it");
+        }
         Err(e) => bail!("PR {pr} may be riding a live train ({e:#}); nothing was queued (see `aida pr train --status`)"),
     }
     let sub = crate::deputy_cmd::DeputySubmitArgs {
@@ -367,15 +371,35 @@ mod tests {
         assert_eq!(sp.list_ids("incoming"), [id]);
     }
 
-    /// A PR listed by an unfinished train journal is refused, naming the
-    /// train; a finished journal or another PR's train allows the request;
-    /// an unparseable journal refuses as unknown.
+    // trace:STORY-3512 | ai:codex
+    #[test]
+    fn story_3512_orphaned_single_pr_train_request_is_queued_for_resume() {
+        let (_dir, sp) = spool();
+        let dir = train_dir(&sp);
+        crate::pr_train::write_test_journal(&dir, "train/orphan-1", &[4242], false);
+        crate::pr_train::write_test_journal(&dir, "train/multi-1", &[7, 4242], false);
+        std::fs::File::create(dir.join("run.lock")).unwrap();
+        let (result, id, err, _) = go(&sp, "4242", Ok(vec![4242]));
+        assert_eq!(result.unwrap(), 0);
+        assert!(
+            err.contains("resume train/orphan-1 (train PR 901)"),
+            "{err}"
+        );
+        let job = deputy::read_job_file(&sp.job_path("incoming", &id), &id).unwrap();
+        assert_eq!(job.body, JobBody::Argv(train_argv(4242)));
+    }
+
+    /// A held run lock and matching unfinished journal refuse the PR.
+    /// Finished or unrelated journals still allow it; a broken journal
+    /// refuses as unknown even after the lock is released.
     // trace:STORY-3512 | ai:claude
     #[test]
     fn story_3512_live_train_member_refused_finished_allowed_unparseable_unknown() {
         let (_dir, sp) = spool();
         let dir = train_dir(&sp);
         crate::pr_train::write_test_journal(&dir, "train/live-1", &[7, 4242], false);
+        let lock = std::fs::File::create(dir.join("run.lock")).unwrap();
+        fs2::FileExt::try_lock_exclusive(&lock).unwrap();
         let e = go(&sp, "4242", Ok(vec![4242])).0.unwrap_err().to_string();
         assert!(
             e.contains("riding the live train train/live-1 (train PR 901)"),
@@ -387,6 +411,7 @@ mod tests {
         crate::pr_train::write_test_journal(&dir, "train/other-1", &[7], false);
         let (r, _, err, _) = go(&sp, "4242", Ok(vec![4242]));
         assert_eq!(r.unwrap(), 0, "{err}");
+        fs2::FileExt::unlock(&lock).unwrap();
         // An unreadable journal: unknown, refused.
         std::fs::write(dir.join("broken-1.json"), "{not json").unwrap();
         let e = go(&sp, "5", Ok(vec![5])).0.unwrap_err().to_string();

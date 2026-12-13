@@ -212,22 +212,43 @@ pub(crate) fn lock_driver(
     )
 }
 
-/// The live train that lists PR `pr`, named by branch and train PR, from the
-/// unfinished journals under `dir`. A missing or unlistable directory is no
-/// live train; a journal that cannot be read or parsed is an error, so a
-/// caller refusing on it fails closed.
-// trace:STORY-3512 | ai:claude
-pub(crate) fn live_train_listing(dir: &Path, pr: u64) -> Result<Option<String>> {
+pub(crate) enum TrainListing {
+    Running(String),
+    Resumable(String),
+}
+
+/// Find a running train that lists the PR or an orphaned train that the
+/// single-PR request can resume. An unlistable directory counts as absent.
+/// An unreadable or invalid journal leaves the train's membership unknown.
+// trace:STORY-3512 | ai:codex
+pub(crate) fn train_listing(dir: &Path, pr: u64) -> Result<Option<TrainListing>> {
     if std::fs::read_dir(dir).is_err() {
         return Ok(None);
     }
     let journals = journal::peek(dir).context("a train journal could not be read")?;
-    Ok(journals
-        .iter()
-        .find(|(_, e)| e.train.cars.iter().any(|c| c.member.pr == pr))
-        .map(|(_, e)| match e.change_id {
-            Some(n) => format!("{} (train PR {n})", e.branch),
-            None => e.branch.clone(),
+    let mut entries = journals
+        .into_iter()
+        .map(|(_, entry)| entry)
+        .filter(|entry| entry.train.cars.iter().any(|car| car.member.pr == pr))
+        .peekable();
+    if entries.peek().is_none() {
+        return Ok(None);
+    }
+    // As in train status, occupancy determines liveness. A lingering driver
+    // record in an unlocked run.lock does not keep an orphaned train live.
+    let running = journal::lock_held(dir)?;
+    Ok(entries
+        .find(|entry| running || entry.matches(&[pr]))
+        .map(|entry| {
+            let train = match entry.change_id {
+                Some(n) => format!("{} (train PR {n})", entry.branch),
+                None => entry.branch,
+            };
+            if running {
+                TrainListing::Running(train)
+            } else {
+                TrainListing::Resumable(train)
+            }
         }))
 }
 
