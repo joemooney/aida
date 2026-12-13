@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T11:22:26.089288814Z
+modified_at: 2026-12-13T11:31:47.603597157Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -461,6 +461,13 @@ comments:
   created_at: 2026-12-13T11:22:26.089286128Z
   modified_at: 2026-12-13T11:22:26.089286128Z
   session_id: 01a26eea9da2
+- id: 01a26f2c-5bec-7970-b3cb-4c2496c86b5b
+  author: joe
+  content: 'Advisor ruling 04:33, #5943 (S1a-1) after its fix round (CR at ea230091). The single remaining finding is a test gap (ADR-76 mutation-kill, p2): the real-CLI Stop tests run with no armed turn or handoff, so a mutation that ignores rotation.is_ok() in the Stop branch survives. The reviewer does not claim the code is wrong. Under Joe''s 12-06/12-07 rules (only lost work, security or breaking main blocks; the advisor may clear a hold when every finding at the head is minor), and because this code relays rotation events and does not control permissions or credentials, #5943 LANDS ON THIS RULING at ea230091, NOT on an approval. Named finding: the Stop-refusal mutation gap. Follow-up for S1a-2: arm a turn and handoff before the mixed and malformed Stop cases so ignoring rotation.is_ok() fails the test. B1-B3 of the r1 ruling are accepted as fixed per the reviewer.'
+  created_at: 2026-12-13T11:31:47.603597157Z
+  modified_at: 2026-12-13T11:31:47.603597157Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
