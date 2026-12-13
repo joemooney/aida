@@ -8,10 +8,6 @@ fn check(
     modes: Option<&[Option<ExecutionMode>]>,
     hit: Option<&GateMatch>,
 ) -> std::result::Result<(), MemberGateError> {
-    let policy = crate::landing_policy::LandingPolicy {
-        auto_train_supervised_under_mandate: true,
-        ..Default::default()
-    };
     let store = modes.map(|modes| {
         let mut store = RequirementsStore::new();
         for (index, mode) in modes.iter().enumerate() {
@@ -23,7 +19,7 @@ fn check(
         store
     });
     let ids = (1..=count).map(|n| format!("TASK-{n}")).collect::<Vec<_>>();
-    drive_lane_refusal(&policy, &ids, store.as_ref(), hit)
+    drive_lane_refusal(&ids, store.as_ref(), hit)
 }
 
 fn refused(result: std::result::Result<(), MemberGateError>, cause: &str) {

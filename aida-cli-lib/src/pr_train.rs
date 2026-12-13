@@ -2809,7 +2809,6 @@ fn typed_gate_member_with(
 /// Limit the automatic mandate lane to named drive specs and unprotected paths.
 // trace:STORY-3181 | ai:codex
 fn drive_lane_refusal(
-    policy: &crate::landing_policy::LandingPolicy,
     ids: &[String],
     store: Option<&aida_core::RequirementsStore>,
     gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
@@ -2821,9 +2820,6 @@ fn drive_lane_refusal(
             "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
         ))
     };
-    if let Some(why) = policy.auto_train_supervised_refusal() {
-        return Err(MemberGateError::Refused(why));
-    }
     if ids.is_empty() {
         return Err(refuse("the PR ships no specs".to_string()));
     }
@@ -3175,7 +3171,9 @@ impl MemberChecks for LiveChecks<'_> {
         });
     }
     fn interactive_tty(&self) -> bool {
-        self.actor_probe.is_none()
+        // trace:STORY-3181 | ai:codex
+        !ADVISOR_LOOP.with(std::cell::Cell::get)
+            && self.actor_probe.is_none()
             && tty_consents(crate::pr_cmd::ship_interactive_tty(), self.named)
     }
     fn mandate_cover(
@@ -3185,24 +3183,58 @@ impl MemberChecks for LiveChecks<'_> {
         head_ref: &str,
         head: &str,
     ) -> std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>> {
-        // Both automatic judgments use one policy and mode snapshot per cover.
+        use crate::gate::mandate_traces::{self as traces, EvidenceScope};
+
+        // Pin the collector's canonical store across collection and the mode read.
         // trace:STORY-3181 | ai:codex
-        let automatic = ADVISOR_LOOP.with(std::cell::Cell::get);
-        let policy = automatic.then(|| crate::landing_policy::load(self.main_worktree));
-        let store = policy
-            .as_ref()
-            .filter(|policy| policy.auto_train_supervised_under_mandate)
-            .and_then(|_| crate::load_store_for_lookup(self.project_root));
-        if let Some(policy) = &policy {
-            drive_lane_refusal(policy, ids, store.as_ref(), None).map_err(|error| {
+        let unavailable = || {
+            Some(MemberGateError::Unavailable(
+                "spec store unreadable or changed during mandate collection".into(),
+            ))
+        };
+        let pin = if ADVISOR_LOOP.with(std::cell::Cell::get) {
+            let policy = crate::landing_policy::load(self.main_worktree);
+            if let Some(why) = policy.auto_train_supervised_refusal() {
                 at_gate(Gate::Mandate);
-                Some(error)
-            })?;
-        }
+                return Err(Some(why.into()));
+            }
+            if !self.mandate_active() {
+                return Err(None);
+            }
+            let root = crate::store_sync::detect_distributed_store_from(self.project_root)
+                .and_then(|path| path.canonicalize().ok())
+                .ok_or_else(unavailable)?;
+            let snapshot =
+                traces::store_snapshot_for_collection(&root).map_err(|_| unavailable())?;
+            Some((root, snapshot))
+        } else {
+            None
+        };
+        let project_root = self.project_root;
         let check_paths = |cover: crate::gate::mandate_ship::MandateCover| {
-            if let Some(policy) = &policy {
-                drive_lane_refusal(policy, ids, store.as_ref(), cover.gate_match.as_ref())
-                    .map_err(Some)?;
+            if let Some((root, before)) = &pin {
+                if !cover.issued_supervised
+                    || !crate::gate::mandate_ship::mandate_cover_still_active(&cover)
+                {
+                    return Err(None);
+                }
+                let (store, source) =
+                    crate::gate::dispatch_deps::load_store_for_lookup_with_path(project_root)
+                        .ok_or_else(unavailable)?;
+                let after =
+                    traces::store_snapshot_for_collection(root).map_err(|_| unavailable())?;
+                if !source.distributed
+                    || source.real_path.ok().as_ref() != Some(root)
+                    || !traces::store_snapshot_stable(
+                        root,
+                        before,
+                        &after,
+                        &EvidenceScope::strict(),
+                    )
+                {
+                    return Err(unavailable());
+                }
+                drive_lane_refusal(ids, Some(&store), cover.gate_match.as_ref()).map_err(Some)?;
             }
             Ok(cover)
         };
