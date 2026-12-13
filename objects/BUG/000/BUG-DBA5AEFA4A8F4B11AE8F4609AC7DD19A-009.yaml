@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T12:29:35.347079072Z
+modified_at: 2026-12-13T12:29:45.565355935Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3014,6 +3014,18 @@ comments:
     Everything else stays deferred as already ruled. (Refs BUG-2868). Cap 60 code / 150 tests. Fourth attempt on this deletion surface: if this round is not clean, BUG-2868 is PARKED for Joe with a sketch-first redesign (one lock-owned, mount-guarded teardown used by every path), not sliced again.
   created_at: 2026-12-13T12:29:35.347079072Z
   modified_at: 2026-12-13T12:29:35.347079072Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26f61-6c45-7eb1-8c09-4b495d169284
+  author: joe
+  content: |-
+    Advisor ruling 05:33, #5952 (BUG-2868 rem3) r1 CR at 080f9ad9 (lane ended). ONE codex fix round on the same branch, deletion code, so it needs a clean independent review. Exactly three items:
+    (a) Before the first mutation, missing-folder recovery runs the repository's existing mount/overlap guard (worktree_lifecycle_gc.rs:755, the same one ordinary overlay cleanup uses) on the seat target and everything below it. A mount at or under the target refuses, with target, pin and lease intact. Must-fail with a bind or tmpfs mount, or the guard's existing test seam.
+    (b) destroy_inner (the force-claim teardown) takes the same seat lock as dismiss and missing-folder recovery, around its target and pin cleanup, and re-verifies seat ownership after acquiring it. Must-fail: an admitted force-claim resumed after a successor reused the name leaves the successor's target and pin intact.
+    (c) Positive and negative tests for the ancestry fallback at seat_clone.rs:1846-1862: an advertised, locally named descendant of the recorded head is accepted; a local containing ref that origin doesn't advertise, with only an unrelated advertised tip, is refused with all three resources intact.
+    Everything else stays deferred as already ruled. (Refs BUG-2868). Cap 60 code / 150 tests. Fourth attempt on this deletion surface: if this round is not clean, BUG-2868 is PARKED for Joe with a sketch-first redesign (one lock-owned, mount-guarded teardown used by every path), not sliced again.
+  created_at: 2026-12-13T12:29:45.413980360Z
+  modified_at: 2026-12-13T12:29:45.413980360Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
