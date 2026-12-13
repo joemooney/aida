@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-13T00:57:24.559445504Z
+modified_at: 2026-12-13T01:22:03.455682221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -366,6 +366,13 @@ comments:
   created_at: 2026-12-13T00:57:24.559328165Z
   modified_at: 2026-12-13T00:57:24.559328165Z
   session_id: 01a26caa56a3
+- id: 01a26cfe-20ff-7762-adc0-2baf85e3948a
+  author: joe
+  content: 'ADVISOR (2026-12-12 18:24): #5906 @9e9ec1ff is HELD for rework. Full CI lib-1 is red on the PR''s own change: transport_profile::scan::tests::story_1742_exited_parent_cannot_leave_a_stdout_holding_helper (transport_scan.rs:685, job 150872541182). The new bounded_capture loop in aida-core/src/transport_process.rs only returns once output is ready, so after the leader exits it waits for a background helper that still holds stdout. The helper finishes, the read succeeds and the group is never killed, which breaks the STORY-1742 guarantee (an incomplete read fails and kills the group). REWORK (one round, same lane scope): keep BUG-2881''s slow-reader tolerance only while the PIPE IS STILL OPEN BY THE LEADER''S OWN READ, or bound the post-exit wait to a short grace window (about 100 ms, as before) after which incomplete output fails and the group is SIGKILLed. story_1742 must pass unchanged; add a must-fail pairing both: the slow reader succeeds, the stdout-holding helper is refused and killed. Run the transport_scan and transport_process tests as the targeted cargo run.'
+  created_at: 2026-12-13T01:22:03.455682221Z
+  modified_at: 2026-12-13T01:22:03.455682221Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
