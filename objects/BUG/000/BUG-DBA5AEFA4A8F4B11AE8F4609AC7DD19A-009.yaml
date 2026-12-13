@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T18:09:04.900241795Z
+modified_at: 2026-12-13T18:09:18.344137110Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3247,6 +3247,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-13 11:12 MST (#5960 S4 r0 @5b548e5c, review-watch codex CR, final): ONE fix round (r1), then land if clean or close with the branch kept. BLOCKING, each one a regression against main in deletion code: (1) keep main''s own-MCP-claim exception under the lock (session_end.rs:1449-1456, 1901-1907); seat_lease_matches must not count this session''s own mcp-claim as a second owner. (2) An unreadable or unparsable UNRELATED lease .toml must not abort the scan: scope it to records that could own this seat, and name the bad record when refusing. (3) A lock timeout is a distinct RETRYABLE outcome: session end must keep the exact lease, grant, claim and overlay (no unlink), and the session-end test must assert that, not that the lease disappears. (4) Revalidate holders after the lock wait in dismiss and ordinary end (keep the session-end caller exemption and the include-in-use override). (5) Production-entry tests (not raw lock_mutation) that fail if creation drops the guard before lease publication, if the locked identity recheck is bypassed in dismiss or GC, or if force-claim accepts a stale admission. DEFERRED as follow-ups on this spec, NOT for r1: the SessionStartCleanup::release_tree rollback race (also on main), inode-reuse identity (also on main), and the cap note. Cap for r1: net code growth +40 at most; better to remove code than add it. Fix-round vendor: codex (the default again), LIGHT gate. Review: a fresh reviewer must find it clean, since this is deletion code.'
   created_at: 2026-12-13T18:09:04.900241795Z
   modified_at: 2026-12-13T18:09:04.900241795Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27098-4984-7172-b8d2-ae84947f9d0c
+  author: joe
+  content: 'Advisor ruling: See ADVISOR RULING 2026-12-13 11:12 MST on BUG-2868: fix the 5 blocking items only, net code +40 max, codex, LIGHT; the 3 deferred items stay out.'
+  created_at: 2026-12-13T18:09:18.212004394Z
+  modified_at: 2026-12-13T18:09:18.212004394Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
