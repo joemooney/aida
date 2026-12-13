@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T23:40:30.342531583Z
+modified_at: 2026-12-13T23:48:02.118834828Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -746,6 +746,13 @@ comments:
   created_at: 2026-12-13T23:40:30.342528445Z
   modified_at: 2026-12-13T23:40:30.342528445Z
   session_id: 01a2719529e5
+- id: 01a271ce-68d3-7153-a55d-1f478a481e07
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 16:55 MST) on PR #5981 r2 CR at fef41cf4: ONE NARROW FINAL ITEM, then Joe decides. F1-F4 of round 1 pass. The one blocking finding is an authority race: a typed hold placed after the automatic readiness check''s last hold read reaches the manual train''s mandate-release path (pr_train.rs:2646). S1 covers unheld PRs only, so the fix is a refusal, not admission. On the AUTOMATIC lane, any hold seen at the typed_gate read refuses the member for this train; it never defers to mandate release. The manual train is unchanged. Add a test that places the hold between the two reads and asserts refusal. No other changes, at most ~30 lines plus the test, same branch, a new commit, codex. The wording follow-up (pr_train.rs:2542-2546) stays deferred. Guided: Joe merges. If this item is not clean after the round, the PR goes to Joe as is, with the race named, rather than another round.'
+  created_at: 2026-12-13T23:48:02.118834828Z
+  modified_at: 2026-12-13T23:48:02.118834828Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
