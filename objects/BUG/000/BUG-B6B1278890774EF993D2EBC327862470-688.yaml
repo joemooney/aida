@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T18:21:50.545282196Z
+modified_at: 2026-12-13T18:23:15.261964120Z
 req_type: Bug
 tags:
 - track:integration
@@ -37,6 +37,12 @@ comments:
   content: Implementer push e63363a029b3 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T18:21:00.314825405Z
   modified_at: 2026-12-13T18:21:00.314825405Z
+  session_id: 01a2708b8b75
+- id: 01a270a5-0f3d-7a62-b9ab-c1318597cfb6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2961-ci-fast-structural-guard` at head `e63363a029b3c97de0e97175a92ed899bd0b9dad`.'
+  created_at: 2026-12-13T18:23:15.261960392Z
+  modified_at: 2026-12-13T18:23:15.261960392Z
   session_id: 01a2708b8b75
 history:
 - id: 01a2706c-c585-7980-a167-724e76057985
