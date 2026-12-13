@@ -5969,9 +5969,14 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
         launch(&[]).unwrap();
         assert!(!ran.exists());
         TASK_4292_TERMINAL.set(Some((3, true, plain, Some("uncontained"))));
-        for flag in ["--resume=latest", "--bg"] {
+        for flag in ["--resume=latest", "--bg", "--rotate"] {
             refused(&["--uncontained", flag], "cannot be used with");
         }
+        // trace:STORY-HOME-1054 | ai:claude — refused before the question is asked.
+        refused(
+            &["--rotate"],
+            "--rotate cannot supervise a start without containment",
+        );
         refused(&[opt_in[0], "--extra-flag=--help"], "vendor passthrough");
         let vendor = aida_core::vendors::profile(aida_core::vendors::LaunchVendor::Agy);
         expected_config = format!(
@@ -6142,7 +6147,9 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
             "bug_2908_confirm" => {}
             _ => unreachable!(),
         }
-        assert!(!crate::agent_rotation::rotation_supported(vendor)); // The loop must never renew consent.
+        // The loop must never renew consent: a start without containment
+        // refuses --rotate (task_4292_scoped_launch_and_refusals). trace:STORY-HOME-1054 | ai:claude
+        assert!(crate::agent_rotation::rotation_supported(vendor));
         launch(&opt_in[..usize::from(case == "bug_2908_explicit")]).unwrap();
         let args = fs::read_to_string(&ran).unwrap();
         assert_eq!(args.lines().filter(|arg| *arg == "launch").count(), 1);

@@ -470,7 +470,10 @@ fn codex_rotates_like_claude_and_other_vendors_do_not() {
     assert!(rotation_enabled("codex", true, false, false));
     assert!(rotation_enabled("codex", false, true, true));
     assert!(!rotation_enabled("codex", false, true, false));
-    assert!(!rotation_enabled("antigravity", true, true, true));
+    // trace:STORY-HOME-1054 | ai:claude — Antigravity rotates too; an unknown vendor never does.
+    assert!(rotation_enabled("antigravity", false, true, true));
+    assert!(!rotation_enabled("antigravity", false, true, false));
+    assert!(!rotation_enabled("gemini", true, true, true));
 }
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude

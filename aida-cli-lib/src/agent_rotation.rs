@@ -42,11 +42,12 @@ pub(crate) fn supervisor_seat(role: Option<&str>, agent_type: &str) -> String {
 
 /// PURE: whether `agent_type` can be supervised across rotations.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
+// trace:STORY-HOME-1054 | ai:claude
 pub(crate) fn rotation_supported(agent_type: &str) -> bool {
-    matches!(agent_type, "claude" | "codex")
+    crate::vendors::rotation_supported(agent_type)
 }
 
-/// PURE: whether a launch is supervised. Claude and Codex only; an explicit
+/// PURE: whether a launch is supervised. Claude, Codex and Antigravity; an explicit
 /// `--rotate` always is, while `[agents.<vendor>] rotate = true` only applies
 /// when stdin is a terminal, so a scripted or piped launch never relaunches
 /// unless it asked to.

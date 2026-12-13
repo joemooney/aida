@@ -1,5 +1,6 @@
 //! Vendor-facing rendering and effectful launch adapters over the core registry.
 // trace:STORY-2539 | ai:codex
+pub(crate) mod agy_rotation; // trace:STORY-HOME-1054 | ai:claude
 pub(crate) mod profile;
 pub(crate) mod review_runner;
 pub(crate) mod terminal_quote;
@@ -12,6 +13,38 @@ use aida_core::vendors::{Background, SkillSyntax, VendorProfile};
 // trace:BUG-2638 | ai:codex
 pub(crate) fn recognizes_agent_type(agent_type: &str) -> bool {
     aida_core::vendors::LaunchVendor::parse(agent_type).is_ok()
+}
+
+/// PURE: whether `agent_type` can be supervised across context rotations.
+// trace:STORY-HOME-1054 | ai:claude
+pub(crate) fn rotation_supported(agent_type: &str) -> bool {
+    use aida_core::vendors::LaunchVendor;
+    matches!(
+        LaunchVendor::parse(agent_type),
+        Ok(LaunchVendor::Claude | LaunchVendor::Codex | LaunchVendor::Agy)
+    )
+}
+
+/// PURE: the options `vendor` accepts but ignores, each warned about.
+// trace:STORY-HOME-1054 | ai:claude
+pub(crate) fn ignored_flags(
+    vendor: aida_core::vendors::LaunchVendor,
+    options: &AgentNewOptions,
+) -> Vec<&'static str> {
+    use aida_core::vendors::LaunchVendor;
+    [
+        (
+            vendor != LaunchVendor::Claude && options.permission_mode.is_some(),
+            "--permission-mode",
+        ),
+        (
+            vendor == LaunchVendor::Agy && options.model.is_some(),
+            "--model",
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(ignored, flag)| ignored.then_some(flag))
+    .collect()
 }
 
 // trace:STORY-2748 | ai:codex
@@ -70,17 +103,8 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
     let is_claude = vendor == LaunchVendor::Claude;
     let is_codex = vendor == LaunchVendor::Codex;
     let is_agy = vendor == LaunchVendor::Agy;
-    for (unsupported, flag) in [
-        (
-            !is_claude && options.permission_mode.is_some(),
-            "--permission-mode",
-        ),
-        (is_agy && options.model.is_some(), "--model"),
-        (is_agy && options.rotate, "--rotate"),
-    ] {
-        if unsupported {
-            eprintln!("warning: {name} ignores {flag}");
-        }
+    for flag in ignored_flags(vendor, options) {
+        eprintln!("warning: {name} ignores {flag}");
     }
 
     let refusals: Vec<_> = [

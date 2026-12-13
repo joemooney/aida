@@ -56,7 +56,8 @@ fn ceiling_from(raw: Option<&str>) -> Option<u64> {
     }
 }
 
-/// Extract `transcript_path` from a Claude/Codex hook JSON payload.
+/// Extract `transcript_path` from a hook JSON payload (an Antigravity payload
+/// carries it once `vendors::agy_rotation` normalised it).
 pub(crate) fn transcript_path_from_payload(payload: &str) -> Option<PathBuf> {
     let v: Value = serde_json::from_str(payload).ok()?;
     let p = v.get("transcript_path")?.as_str()?.trim();
@@ -67,7 +68,15 @@ pub(crate) fn transcript_path_from_payload(payload: &str) -> Option<PathBuf> {
 /// Claude: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`.
 /// Codex: `payload.info.last_token_usage.input_tokens` (cached input is a
 /// subset of `input_tokens` there, so it is not added again).
+/// Antigravity: a `PLANNER_RESPONSE` record's `input_tokens + cache_read_tokens`
+/// (its `input_tokens` excludes cache reads).
 fn record_context_tokens(v: &Value) -> Option<u64> {
+    // trace:STORY-HOME-1054 | ai:claude
+    if v.get("type").and_then(Value::as_str) == Some("PLANNER_RESPONSE") {
+        let field = |k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0);
+        let total = field("input_tokens") + field("cache_read_tokens");
+        return (total > 0).then_some(total);
+    }
     if let Some(usage) = v.pointer("/message/usage") {
         let field = |k: &str| usage.get(k).and_then(Value::as_u64).unwrap_or(0);
         let total = field("input_tokens")

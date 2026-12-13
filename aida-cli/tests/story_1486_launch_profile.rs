@@ -246,12 +246,10 @@ fn agent_new_reports_unsupported_options_on_stderr() {
                 "unused-permission-mode",
                 "--model",
                 "unused-model",
-                "--rotate",
             ],
             &[
                 "warning: antigravity ignores --permission-mode",
                 "warning: antigravity ignores --model",
-                "warning: antigravity ignores --rotate",
             ],
         ),
     ] {
@@ -265,6 +263,8 @@ fn agent_new_reports_unsupported_options_on_stderr() {
         for message in messages {
             assert!(stderr.lines().any(|line| line == *message), "{stderr}");
         }
+        // trace:STORY-HOME-1054 | ai:claude
+        assert!(!stderr.contains("ignores --rotate"), "{stderr}");
         for unused_value in ["unused-permission-mode", "unused-model"] {
             assert!(!stdout.contains(unused_value), "{stdout}");
             assert!(!stderr.contains(unused_value), "{stderr}");

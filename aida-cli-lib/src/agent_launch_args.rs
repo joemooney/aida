@@ -1170,8 +1170,8 @@ pub struct AgentNewOptions {
     #[arg(long)]
     pub(crate) permission_mode: Option<String>,
 
-    // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
-    /// Relaunch Claude or Codex after a fresh seat handoff.
+    // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 STORY-HOME-1054 | ai:claude
+    /// Relaunch the agent after a fresh seat handoff.
     #[arg(long)]
     pub(crate) rotate: bool,
 
@@ -1404,7 +1404,11 @@ pub enum AgentNewCommand {
 
     /// Spawn Antigravity CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-434 | ai:codex
-    #[command(visible_alias = aida_core::vendors::AGY_EXECUTABLE)]
+    // trace:STORY-HOME-1054 | ai:claude — one confirmed uncontained start never covers a relaunch.
+    #[command(
+        visible_alias = aida_core::vendors::AGY_EXECUTABLE,
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["noexec", "show_context", "show_prompt", "uncontained"])),
+    )]
     Antigravity {
         #[command(flatten)]
         common: AgentNewOptions,

@@ -1524,6 +1524,19 @@ pub(crate) fn emit_notice_time_line() {
         .var("AIDA_HOOK_PAYLOAD")
         .unwrap_or_default()
         .to_string();
+    // An Antigravity payload gains the snake_case keys rotation reads, only
+    // after its conversation id passed the strict check. trace:STORY-HOME-1054 | ai:claude
+    let mut rotation_refusal = None;
+    if let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&hook_payload) {
+        match crate::vendors::agy_rotation::normalise_hook_payload(
+            &mut value,
+            crate::home_dir().as_deref(),
+        ) {
+            Ok(true) => hook_payload = value.to_string(),
+            Ok(false) => {}
+            Err(reason) => rotation_refusal = Some(reason),
+        }
+    }
     // The managed Stop relay names its event even on harness versions that
     // omit hook_event_name from the payload.
     if event.as_deref() == Some("Stop") {
@@ -1558,6 +1571,15 @@ pub(crate) fn emit_notice_time_line() {
         }
         return;
     }
+    // An Antigravity model call is not human input: it only arms or disarms
+    // rotation, as Claude's per-prompt hook does. trace:STORY-HOME-1054 | ai:claude
+    if event.as_deref() == Some("PreInvocation") {
+        if let Some(reason) = rotation_refusal {
+            println!("{reason}");
+        }
+        notice_rotation_turn(&hook_payload);
+        return;
+    }
     // trace:BUG-1239 | ai:codex
     // trace:TASK-2253 | ai:claude — an agy relay names the event in env.
     let mut seat_warning = None;
@@ -1579,31 +1601,10 @@ pub(crate) fn emit_notice_time_line() {
     if let Some(warning) = seat_warning {
         println!("{warning}");
     }
-    // STORY-1464: seat rotation signal — when this session's latest model call
-    // crossed the context ceiling, tell the seat to hand off and restart.
-    // Tail-read of the hook's transcript only; silent below the ceiling.
-    // trace:STORY-1464 | ai:claude
-    if !hook_payload.is_empty() {
-        let payload = &hook_payload;
-        // The same seat resolver the handoff commands use, so a rotation
-        // supervisor's seat wins. trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-        let seat = crate::session_misc::resolve_handoff_seat(None)
-            .unwrap_or_else(|_| "<seat>".to_string());
-        let line = seat_rotation::notice_from_hook_payload(&payload, &seat);
-        // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
-        if let Ok(root) = find_project_root() {
-            let _ = crate::agent_rotation::hook_turn(
-                &main_worktree_root_from(&root),
-                &seat,
-                &payload,
-                line.is_some(),
-                &seat_rotation::HandoffWriter::from_env(false),
-            );
-        }
-        if let Some(line) = line {
-            println!("{line}");
-        }
+    if let Some(reason) = rotation_refusal {
+        println!("{reason}");
     }
+    notice_rotation_turn(&hook_payload);
     // STORY-1700: the mandate line, every turn for every seat, plus one line
     // per seat when it expires or is stopped. The grant's turn stamp lets the
     // drive tick tell whether an advisor seat is live. Fail-open.
@@ -1612,6 +1613,34 @@ pub(crate) fn emit_notice_time_line() {
     crate::mandate_drive::stamp_grant_turn(grant.as_deref(), now.with_timezone(&chrono::Utc));
     if let Some(line) = mandate_notice_line(now.with_timezone(&chrono::Utc), session_id.as_deref())
     {
+        println!("{line}");
+    }
+}
+
+/// STORY-1464: seat rotation signal — when this session's latest model call
+/// crossed the context ceiling, tell the seat to hand off and restart.
+/// Tail-read of the hook's transcript only; silent below the ceiling.
+// trace:STORY-1464 | ai:claude
+fn notice_rotation_turn(payload: &str) {
+    if payload.is_empty() {
+        return;
+    }
+    // The same seat resolver the handoff commands use, so a rotation
+    // supervisor's seat wins. trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
+    let seat =
+        crate::session_misc::resolve_handoff_seat(None).unwrap_or_else(|_| "<seat>".to_string());
+    let line = seat_rotation::notice_from_hook_payload(payload, &seat);
+    // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
+    if let Ok(root) = find_project_root() {
+        let _ = crate::agent_rotation::hook_turn(
+            &main_worktree_root_from(&root),
+            &seat,
+            payload,
+            line.is_some(),
+            &seat_rotation::HandoffWriter::from_env(false),
+        );
+    }
+    if let Some(line) = line {
         println!("{line}");
     }
 }

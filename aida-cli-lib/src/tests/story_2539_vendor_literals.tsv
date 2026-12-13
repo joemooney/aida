@@ -148,8 +148,6 @@ aida-cli-lib/src/agent_registry.rs|resolve_session_agent_for_lease|literal:codex
 aida-cli-lib/src/agent_registry_root.rs|validate_registered_agent_type|literal:antigravity	1
 aida-cli-lib/src/agent_registry_root.rs|validate_registered_agent_type|literal:claude	1
 aida-cli-lib/src/agent_registry_root.rs|validate_registered_agent_type|literal:codex	1
-aida-cli-lib/src/agent_rotation.rs|rotation_supported|literal:claude	1
-aida-cli-lib/src/agent_rotation.rs|rotation_supported|literal:codex	1
 aida-cli-lib/src/agy_outcome.rs|reviewer_may_check_verdict|typed:Agy	1
 aida-cli-lib/src/agy_outcome.rs|reviewer_may_check_verdict|typed:HeadlessVendor	2
 aida-cli-lib/src/autopilot_intake.rs|build_autopilot_intake_command|typed:HeadlessVendor	1

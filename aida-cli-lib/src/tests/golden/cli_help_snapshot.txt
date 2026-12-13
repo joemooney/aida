@@ -18784,7 +18784,7 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch the agent after a fresh seat handoff
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -18954,7 +18954,7 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch the agent after a fresh seat handoff
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -19117,7 +19117,7 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch the agent after a fresh seat handoff
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -53005,7 +53005,7 @@ Working on aida itself
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+        "help": "Relaunch the agent after a fresh seat handoff"
       },
       {
         "name": "sandbox",
@@ -53207,7 +53207,7 @@ Working on aida itself
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+        "help": "Relaunch the agent after a fresh seat handoff"
       },
       {
         "name": "sandbox",
@@ -53409,7 +53409,7 @@ Working on aida itself
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+        "help": "Relaunch the agent after a fresh seat handoff"
       },
       {
         "name": "sandbox",

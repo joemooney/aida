@@ -1462,6 +1462,8 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 uncontained: Some(*uncontained),
                 ..AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
                     .with_effort(effort.clone())
+                    // trace:STORY-HOME-1054 | ai:claude
+                    .rotating(*rotate)
                     .delegating(delegate_seats.clone())
                     .declaring_git_policy(git_read_only)
             },
@@ -3134,6 +3136,12 @@ pub(crate) fn agent_new_antigravity(
             && configured_containment(&root, vendor.launch_name, bypass_sandbox)?.is_err()
             && crate::gate::seat_authority::terminal_operator(None).is_ok();
         if ask || uncontained {
+            // Each relaunch would need its own confirmation. trace:STORY-HOME-1054 | ai:claude
+            anyhow::ensure!(
+                !flag_options.rotate,
+                "--rotate cannot supervise a start without containment: every relaunch \
+                 would need your confirmation again. Drop --rotate to start this one session."
+            );
             let flags = if flag_options.use_config_defaults {
                 crate::agent_config::load_agent_default_flags(&root, vendor.launch_name)?
             } else {
@@ -3308,7 +3316,7 @@ pub(crate) fn agent_new_with_config_wake(
             config.agent_type
         )
     })?;
-    // Rotation covers claude and codex: `--rotate`, else
+    // Rotation covers claude, codex and antigravity: `--rotate`, else
     // `[agents.<vendor>] rotate = true` on a terminal launch (a scripted or
     // piped launch never rotates unless it passed `--rotate`).
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
