@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-13T07:43:28.934853115Z
+modified_at: 2026-12-13T08:14:53.460934874Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -964,6 +964,25 @@ comments:
   modified_at: 2026-12-13T07:32:52.237025249Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e78-167d-7a11-9480-06568f0258da
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `54bec8b7f6359d6fdcd571356a42d1af12c8a909` and the pending native-seat diff. The merge base with origin/main is `7f99cc961785243096be281018714492b769db18`. The host will assign the publication commit SHA.
+
+    - AC1: [evidence: behavioral-test] The handler's three slow abandoned trains are reported for retirement within six seconds. Train discovery creates one three-second deadline for the retention pass (pr_train.rs:3701,3734), and every commit CI request takes the remaining budget (forge.rs:6478).
+    - AC2: [evidence: behavioral-test] Three calls to the real automatic readiness pre-scan request zero admissions and read commit check-runs once. Retained trains are included in rider checks and omitted from the pending-retirement shortcut (pr_train.rs:6929). Settled refusals use the existing cache and its existing refresh interval.
+    - AC3: [evidence: behavioral-test] The real handler and read-only report refuse a retained train's rider and name the train (pr_train.rs:3516 and pr_train_check.rs:773). The handler closes an ended train with an empty roster and continues to refuse a recorded rider when a retained train's edited roster omits them. The ordinary member checks still run for the unrelated candidate.
+    - AC4: [evidence: behavioral-test] The real handler retires trains when only the external required context is failed or absent. The same fixture retains the successful case and checks the red, pending, stale-base, unclean, unreadable, and dry-run cases.
+
+    I checked exact SHA, branch, state, and required-context matching, the shared roster parser's empty and edited inputs, the zero- and many-train paths, and the timeout fallback. Retention fetches use the preview's ref-free fetch helper. The added rider decision can only refuse admission. The prior closure path still requires terminal forge evidence before reconsidering riders, and the change adds no merge or adoption path. Stale required rerun attempts remain deferred. The round diff has 97 production lines and 154 test lines counting additions and deletions, including relocated code.
+
+    The final targeted regression run returned `test result: ok. 2 passed; 0 failed`. Formatting passed and structural guards ran 11 tests successfully. The fast gate reported 48 passed. The CI guard library ran 56 tests successfully, and gate-path plus command-registry guards ran 81 successfully.
+  created_at: 2026-12-13T08:14:53.460934874Z
+  modified_at: 2026-12-13T08:14:53.460934874Z
+  session_id: 01a26e5aee42
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
