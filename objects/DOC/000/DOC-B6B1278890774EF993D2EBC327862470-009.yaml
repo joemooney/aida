@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T06:18:12.591526324Z
+modified_at: 2026-12-13T07:55:49.962655689Z
 req_type: Doc
 tags:
 - benchmarks
@@ -796,6 +796,23 @@ comments:
     - **Hardened proxied branch (`bench/dual-view-union-proxied` @ `fccd2639f6a`):** Adds audited host-side loopback credential proxy (zero real API key in `bwrap`, empty `/review`), `--disable shell_tool --disable unified_exec` (note: `work1` `#865` observed Codex 0.166 `features list` still reports `unified_exec=true` so the host proxy remains the enforced boundary), and Pass-2 `covered=` + `unchallenged_cause=` receipts. Both `work1` (`test25` Thorough) and `work4` (`test25` Balanced) passed all zero-credential preflights and are running `25/25` live.
   created_at: 2026-12-13T06:18:12.591526324Z
   modified_at: 2026-12-13T06:18:12.591526324Z
+- id: 01a26e66-a34a-7b21-87e4-be66c4c8636e
+  author: joe
+  content: |-
+    ## Update 2026-12-13 00:58 MST — `bench/dual-view-union` Part 1 + Pooled 8 (`work3`) & `test25` Balanced (`work4`) / Thorough Interim (`work1`)
+
+    - **`work3` — Unseen Large PRs Part 1 (`3` huge `>60`-file PRs) & Pooled 8 (`f019c118c4b`, Thorough, `#891`–`#892`, verified case-only bubblewrap judge):**
+      - **Part 1 (`3/3` judged, exits `0/0/4`):** High F1 **`61.54%`** (`+11.54 pp` vs `b4ce` `50.00%`, tied `a2d5` `61.54%`; `4/9` vs `3/9`, `2` kept / `2` gained / `1` lost), H+M F1 **`63.16%`** (`+7.60 pp` vs `55.56%`), High AugP `70.37%` (`19/27`), Overall AugP `86.87%`. Note: Case 3 hit a Challenger `"no verdict"` exit-4 (`39` unchallenged; Pass 2 did not run) — exposed a real `main` bug at `review_prepare.rs:5944` where one chunk setting `unchallenged.cause` aborts Challenger for all subsequent outer batch chunks even when `challenger_verified == true`!
+      - **Pooled 8 Large PRs (`7` exit-0, `1` exit-4):** High F1 `74.07%` (tied `b4ce` `74.07%`, trails `a2d5` **`78.57%`**), H+M F1 **`67.16%`** (`+7.10 pp` vs `60.06%`), Overall AugP **`92.17%`** (`+0.61 pp`), `212/18` true/false.
+    - **`work4` — Official Public `test25` Balanced (`fccd2639f6a` proxied, `#894`–`#896`):**
+      - All `25/25` reviews completed with `25/25` Pass-2 receipts, `0` failures, `0` unchallenged, `100%` reported Pass-2 coverage (`2h 06m`).
+      - Strict `21/25` (and `22/25` with empty-review `--allow-empty` recovery): High F1 **`60.00%`** (`15/35`, `14/14 = 100%` P — already `+2.86 pp` above full-25 `b4ce` Balanced `57.14%` with 3 saved reviews still awaiting supplementary judging!), High AugP `89.41%`, H+M F1 `68.78%` (`67.56%` adjusted), Overall AugP `90.55%`, `297/31` true/false.
+    - **`work1` — Official Public `test25` Thorough (`fccd2639f6a` proxied, `10/25` interim `#897`):**
+      - `9` scored + `1` incomplete (Case 2 92-batch PR hit 60m harness timeout). On the `9/9` matched scored cases: High F1 **`70.97%`** (`11/20`, `10/10 = 100%` P) vs confined `b4ce` **`66.67%`** (`10/20`, `9/9`) (**`+4.30 pp`**), H+M F1 **`72.41%`** vs `70.18%` (`+2.23 pp`), `9/9` complete Pass-2 receipts, `0` unchallenged.
+    - **`work2` — Official Public `test25` Balanced ON (`bac5f90cb8c`, `bench/diverse-second-lens-proxied`, `#889`):**
+      - Cleared the 92-batch Case 2 cleanly in `1556s` (`25.9m`!), `2/25` strictly scored, `0` incomplete, `80/80` specialist batches succeeded, `408/408` covered files, `0` failures.
+  created_at: 2026-12-13T07:55:49.962655689Z
+  modified_at: 2026-12-13T07:55:49.962655689Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
