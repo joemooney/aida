@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
+  position: -2295000
+  added_by: role:implementer
+  added_at: 2026-12-13T09:18:38.376993079Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
   position: -2294000
   added_by: role:implementer
@@ -187,13 +193,6 @@
   position: -2229000
   added_by: role:implementer
   added_at: 2026-12-10T22:54:57.563648661Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  position: -2227000
-  added_by: role:implementer
-  note: 'PR-5660 round 2 @7641e68558c: final test-only fixture fix + retitle'
-  added_at: 2026-12-10T19:19:38.082778268Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2587b-96b6-7a22-8b78-a7778ab81d2f

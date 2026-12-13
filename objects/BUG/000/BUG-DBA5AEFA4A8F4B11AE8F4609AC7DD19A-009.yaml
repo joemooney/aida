@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T09:15:01.735288876Z
+modified_at: 2026-12-13T09:18:38.286486742Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2767,6 +2767,61 @@ comments:
   created_at: 2026-12-13T09:15:01.735284941Z
   modified_at: 2026-12-13T09:15:01.735284941Z
   session_id: 01a26eaaa07a
+- id: 01a26eb2-2764-74a2-bdbc-99b7676ee3ba
+  author: joe
+  content: |-
+    Advisor ruling, #5942 round 1 CR at de410053 (deletion and lease code, so no land on ruling). ONE codex fix round, then land clean or close with the branch kept.
+    BLOCKING, fix all:
+    (F1) Run the existing session-end confirmation gate before the missing-clone recovery path makes any change. Keep explicit --yes for automated callers. A non-TTY caller without --yes must refuse.
+    (F2) Concurrent resumers and successors: just before each removal (target, pin, lease), check again that the lease ID, the seat path and the expected pin OID still match. Or hold the existing end lock across the whole recovery. A stale retry must never remove a successor's target, pin or lease.
+    (F3) Before removing the cargo target, run the target through the live-holder or uninspectable-holder check in aida-core/src/worktree_holders.rs. If it refuses, leave the target, pin and lease in place.
+    (F4) Do not call remove_session_lease_record_only until the per-session activity file has been aggregated the way the ordinary end does it (session_end.rs ~2153).
+    (T1) Test interrupted teardown through the production entry points (session end and queue work relaunch), including one concurrent-resumer or successor control.
+    (T2) Add negative controls: an InPr handoff bound to a different lease, and a redirected cargo target. Both must leave the lease, target and pin intact.
+    DEFERRED (comments on this spec, not this PR): the sibling MCP-claim cleanup, the ancestry check against advertised OIDs, accurate removed/remaining messages, and the shell unset handoff. Since those stay unmet, the commit uses (Refs BUG-2868).
+  created_at: 2026-12-13T09:18:18.846333911Z
+  modified_at: 2026-12-13T09:18:18.846333911Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26eb2-4c61-7f22-a244-119db944840f
+  author: joe
+  content: |-
+    Advisor ruling, #5942 round 1 CR at de410053 (deletion and lease code, so no land on ruling). ONE codex fix round, then land clean or close with the branch kept.
+    BLOCKING, fix all:
+    (F1) Run the existing session-end confirmation gate before the missing-clone recovery path makes any change. Keep explicit --yes for automated callers. A non-TTY caller without --yes must refuse.
+    (F2) Concurrent resumers and successors: just before each removal (target, pin, lease), check again that the lease ID, the seat path and the expected pin OID still match. Or hold the existing end lock across the whole recovery. A stale retry must never remove a successor's target, pin or lease.
+    (F3) Before removing the cargo target, run the target through the live-holder or uninspectable-holder check in aida-core/src/worktree_holders.rs. If it refuses, leave the target, pin and lease in place.
+    (F4) Do not call remove_session_lease_record_only until the per-session activity file has been aggregated the way the ordinary end does it (session_end.rs ~2153).
+    (T1) Test interrupted teardown through the production entry points (session end and queue work relaunch), including one concurrent-resumer or successor control.
+    (T2) Add negative controls: an InPr handoff bound to a different lease, and a redirected cargo target. Both must leave the lease, target and pin intact.
+    DEFERRED (comments on this spec, not this PR): the sibling MCP-claim cleanup, the ancestry check against advertised OIDs, accurate removed/remaining messages, and the shell unset handoff. Since those stay unmet, the commit uses (Refs BUG-2868).
+  created_at: 2026-12-13T09:18:28.449864229Z
+  modified_at: 2026-12-13T09:18:28.449864229Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26eb2-720e-7af2-827d-ebb8c278ae31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5942):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: de4100533f85
+    Recorded: 2026-12-13T09:14:54.149002119+00:00
+    Findings:
+    1. BUG-2868 — session_end.rs:1170 dispatches straight to finish_missing_clone_end before the confirmation gate at line 1537. Run session end <lease> with a dead, published, missing seat and no --yes or --force. A TTY user gets no chance to decline, and a non-TTY caller deletes the target, pin and lease. Pinned main 5322f8f0db2d refuses this missing seat before mutation and requires confirmation for actionable ends. Apply the existing confirmation policy to recovery before any mutation, while preserving the automated callers' explicit --yes.
+    2. BUG-2868 — session_end.rs:2849–2878 validates the lease once and keeps only a pin-presence bit. Two resumers can both pass validation. If A pauses before target removal, B can finish and a new launch can reuse the absent seat name via seat_clone.rs:175. A then deletes the successor's target before noticing the reappeared seat. If A pauses after the line 2868 absence check instead, it can delete the successor's pin by name. --no-deref protects a symbolic referent, not a replacement ref. Pinned main 5322f8f0db2d refuses an ordinary end of a missing clone and its orphan-pin cleanup checks lease/path plus expected OID. Serialize or compare ownership through target, pin and lease mutation so an old retry cannot remove successor resources.
+    3. BUG-2868 — session_end.rs:2838–2865 treats the exited lease holder as sufficient to recursively delete the cargo target. A surviving build process can still have a cwd or open file in target/worktrees/<seat> after the worker and folder are gone. Recovery removes that live process's filesystem state. Pinned main 5322f8f0db2d leaves this target intact on a missing clone, and aida-core/src/worktree_holders.rs already has a strict cache-removal check for live or uninspectable holders. Apply an equivalent guard to the target before removal and preserve the remaining state on refusal.
+    4. BUG-2868 — session_end.rs:2876 calls remove_session_lease_record_only, which deletes the activity file at leases.rs:5272 without aggregating it. Interrupt ordinary end after folder removal but before the activity merge, with an activity entry still only in the per-session file. The retry erases that entry. Pinned main 5322f8f0db2d preserves the file when retry refuses and, on a successful ordinary end, aggregates it before unlink at session_end.rs:2153. Preserve the activity by resuming the ordinary aggregation before file cleanup.
+    5. BUG-2868 AC1 says “An interrupted end can be resumed, by the next launch or the next session end.” In the signed published-head slice, a dead qualifying clone can also have an older sibling mcp-claim.<scope>.toml. After queue pickup ends the real clone lease, the repeat lookup at queue_cmd/work.rs:6712 selects the surviving MCP claim via list_leases and can refuse because it has no matching holder. The new path at session_end.rs:2876–2880 only cleans the real lease and cross-clone claim. Pinned main 5322f8f0db2d already refused the missing clone, but ordinary end's BUG-694 tail reaps the sibling MCP claim. Carry forward the applicable local claim cleanup with exact ownership protection and cover it through the production pickup path.
+    6. BUG-2868 AC1 says “It finishes the remaining steps (cargo target, pin, lease) without --discard-unpushed.” For the signed published-head case, let the recorded head H be an ancestor of advertised tip T, with T available in the host object database and only a newer descendant U named by a local ref. seat_clone.rs:1794–1803 filters local ref tips and compares their OIDs with advertised tips. It never checks T directly, so it refuses even though local objects and the fresh advertisement prove coverage. Pinned main 5322f8f0db2d has no missing-folder recovery. Check ancestry against the advertised OIDs themselves when the objects are available, and cover a tip without a coincident local ref.
+    7. BUG-2868 AC4 says “A test interrupts the end after each step (folder, cargo target, pin) and shows that the next launch or end recovers.” The new tests at story_2315_pr_lease_takeover_tests.rs:1074–1115 pre-delete fixture files and call session_end directly. They never interrupt the real clone teardown, and the relaunch case calls plan_lease_end and the end helper as separate fixture operations, skipping the production reclaim journal and repeated scope-conflict lookup. Pinned main 5322f8f0db2d did not expose the new destructive recovery path. Add interruption and recovery coverage through the production entry points, including a concurrent resumer or successor control.
+    8. BUG-2868 — New destructive resume authorization has no negative control for an InPr record bound to a different lease or a redirected Cargo target. The current control at story_2315_pr_lease_takeover_tests.rs:1118 seeds no handoff at all, so it would pass if the exact handoff-ID comparison were removed, and none of the fixtures redirects the target. Pinned main 5322f8f0db2d refuses missing folders before taking this path. Add controls that keep the lease, target and pin intact when only the lease binding or target identity is wrong.
+    9. BUG-2868 — session_end.rs:2880–2887 drops the existing OtherLease and OtherClone claim notices, then prints an empty Remaining list despite a known retained claim. It also unconditionally reports 'Seat folder absent' after the line 2870 'seat folder reappeared' failure. AC2 says “The messages report what was actually removed and what remains.” Report the observed folder state and preserve explicit retained-claim notices. The pinned base has those notices in ordinary teardown and has no missing-folder success report.
+    10. BUG-2868 — Successful missing-folder recovery returns before the ordinary shell handoff in session_end.rs:2454–2514. A shell with the ending AIDA_SESSION_ID remains pointed at a deleted lease even though session end reports success. On the pinned base an ordinary successful wrapped end emits unset AIDA_SESSION_ID. Preserve the shell update for successful recovery without requiring an existing checkout.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T09:18:38.094146348Z
+  modified_at: 2026-12-13T09:18:38.094146348Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -3330,6 +3385,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26eb2-6863-7091-87b4-a081b099e2c8
+  author: joe
+  timestamp: 2026-12-13T09:18:35.619610339Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
