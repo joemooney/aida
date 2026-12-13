@@ -13,12 +13,12 @@ description: |
   AC3: no silent ignore remains: every agy launch flag is honoured or refused; a test asserts the warn-and-ignore table has no agy entries for --rotate and --permission-mode.
 
   Design question for the advisor before slicing: the Antigravity rotation signal (AC1) and the native no-approval flag name (AC2) need a short spike on the installed agy CLI.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T20:37:37.608756234Z
+modified_at: 2026-12-13T21:31:08.643769214Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -816,6 +816,11 @@ comments:
   modified_at: 2026-12-13T20:37:37.608756234Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27151-13e3-7e70-bb01-7c9e84083fc8
+  author: lane-recovery
+  content: Reference merge `58c20e0549d2452344b1536d0eec081b84cef873` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T21:31:08.643763645Z
+  modified_at: 2026-12-13T21:31:08.643763645Z
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
@@ -962,6 +967,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27151-13e3-7e70-bb01-7cadc91dea7a
+  author: lane-recovery
+  timestamp: 2026-12-13T21:31:08.643769149Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
