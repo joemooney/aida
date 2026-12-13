@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T01:40:36.623887020Z
+modified_at: 2026-12-13T01:53:28.809160842Z
 req_type: Doc
 tags:
 - benchmarks
@@ -736,6 +736,19 @@ comments:
     - **Dispatched `bench/ro-tool-finder` (`1fbcd3d7f71`, off fresh `main` `2c80d258472` incl. `BUG-2951` + `BUG-2949`):** Exports a clean, `.git`-free, symlink-free, exclusion-screened (`classify_raw_path_exclusion`) snapshot via `git archive` and mounts it read-only (`--ro-bind`) at `/review` inside AIDA's existing `bwrap --unshare-all` sandbox for both Finder and Challenger (`codex exec --sandbox=read-only`), bumps `STDERR_CAP` to 4 MiB, with `AIDA_NO_RO_REPO=1` opt-out. Dispatched to `work1` (`test25` Thorough `25/25`), `work2` (Panel 1 Balanced `16/16`), and `work3` (Part 2 + Part 1 Thorough).
   created_at: 2026-12-13T01:40:36.623887020Z
   modified_at: 2026-12-13T01:40:36.623887020Z
+- id: 01a26d1a-e4e9-76e2-b6a7-86b1251937f0
+  author: joe
+  content: |-
+    ## Update 2026-12-12 18:56 MST — `bench/finder-driven-lookup` Final Stopped Results (`work1` #732, `work3` #722) & `bench/ro-tool-finder` Security Pause (`work2` #728)
+
+    - **`bench/finder-driven-lookup` final stopped evidence (confirms DROP):**
+      - `work1` `#732` (`16/25` public cases): High F1 `54.17%` (`13/35`, `12/12` P) vs confined `b4ce` `62.75%` (`16/35`, `14/14` P), H+M F1 `65.00%` vs `66.67%`.
+      - `work3` `#722` (Part 2, `5/5` clean `exit=0`, `33` logged follow-ups): High F1 dropped `93.3%` (`7/8`) -> `66.7%` (`4/8`), H+M F1 `61.1%` -> `51.0%` (`4` kept / `0` gained / `3` lost).
+    - **`bench/ro-tool-finder` (`1fbcd3d7f71`) PAUSED before live reviews (`work2` #728 security catch):**
+      - `work2` caught via no-model synthetic sentinel that a nested command inside `codex-linux-sandbox` can read `OPENAI_API_KEY` from same-namespace `/proc/*/environ`, plus snapshot filter errors were ignored and `confinement_mode` stayed `bwrap-zero-tool`. Immediately paused `work1`, `work2`, and `work3` before live reviews.
+      - Implementing hardened revision: ephemeral host-side loopback auth-injecting proxy (real `OPENAI_API_KEY` never enters `bwrap`), fail-closed snapshot export, and honest `confinement_mode` provenance.
+  created_at: 2026-12-13T01:53:28.809160842Z
+  modified_at: 2026-12-13T01:53:28.809160842Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
