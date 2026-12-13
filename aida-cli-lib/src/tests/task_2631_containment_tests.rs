@@ -1,5 +1,6 @@
 //! TASK-2631 acceptance tests: explicit native sandbox never counts as AIDA containment.
 // trace:TASK-2631 | ai:codex
+use crate::config_cmd::setup_init_native_policy_with_consent;
 use crate::session::{self, ContainmentPosture, HeadlessVendor};
 use std::path::Path;
 
@@ -598,4 +599,163 @@ fn task_4366_contained_codex_refusal_names_the_failed_config_read() {
         .to_string();
     assert!(error.contains("without a trusted policy"), "{error}");
     assert!(!error.contains("could not be read"), "{error}");
+}
+
+// trace:STORY-HOME-1056 | ai:codex
+fn story_home_1056_repo(vendors: &str) -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    policy(repo.path(), vendors);
+    git(
+        repo.path(),
+        &["update-ref", "-d", "refs/remotes/origin/main"],
+    );
+    repo
+}
+
+fn story_home_1056_launch_policy(
+    root: &Path,
+    offer: impl FnOnce() -> anyhow::Result<bool>,
+) -> anyhow::Result<ContainmentPosture> {
+    crate::launch_defaults::offer_missing_native_policy(
+        root,
+        "codex",
+        session::containment_admission_in(root, "codex")?,
+        offer,
+    )
+}
+
+#[test]
+fn story_home_1056_consent_commits_and_resolves_native_argv() {
+    let repo = story_home_1056_repo("");
+    let root = repo.path();
+    let home = tempfile::tempdir().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", home.path().to_str())]);
+    let head = crate::trusted_config::rev_parse_commit(root, "HEAD");
+    for consent in [None, Some(false), Some(true)] {
+        let mut launch = config("codex");
+        let options = crate::AgentDefaultFlagOptions::new(true, Vec::new(), None);
+        let result = match consent {
+            None => crate::apply_agent_default_flags(&mut launch, root, options, false),
+            Some(answer) => story_home_1056_launch_policy(root, || {
+                setup_init_native_policy_with_consent(root, true, || Ok(answer))
+            })
+            .and_then(|_| crate::apply_agent_default_flags(&mut launch, root, options, false)),
+        };
+        if consent == Some(true) {
+            result.unwrap();
+            assert!(launch
+                .default_args
+                .contains(&String::from("workspace-write")));
+        } else {
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                format!(
+                    "`codex` cannot run an AIDA-contained session without a trusted policy; refusing to launch it. For the native sandbox (not AIDA-contained): {}.",
+                    crate::vendors::native_setup::FIX
+                )
+            );
+        }
+        let committed = crate::trusted_config::rev_parse_commit(root, "HEAD") != head;
+        assert_eq!(committed, consent == Some(true));
+        assert_eq!(crate::config_commit::config_is_clean(root), Some(true));
+    }
+}
+
+#[test]
+fn story_home_1056_already_initialized_offers_native_policy() {
+    assert!(
+        setup_init_native_policy_with_consent(story_home_1056_repo("").path(), true, || Ok(true))
+            .unwrap()
+    );
+}
+
+#[test]
+fn story_home_1056_preconditions_and_existing_policy() {
+    let repo = story_home_1056_repo("");
+    let root = repo.path();
+    let path = root.join(".aida/config.toml");
+    let original = std::fs::read_to_string(&path).unwrap();
+    let dirty = format!("{original}\n# local edit\n");
+    let head = crate::trusted_config::rev_parse_commit(root, "HEAD");
+    git(root, &["checkout", "-qb", "topic"]);
+    let error = story_home_1056_launch_policy(root, || {
+        setup_init_native_policy_with_consent(root, true, || panic!("off default"))
+    })
+    .unwrap_err();
+    assert!(error.to_string().contains("trusted default branch (main)"));
+    git(root, &["checkout", "-q", "main"]);
+    std::fs::write(&path, &dirty).unwrap();
+    let error = story_home_1056_launch_policy(root, || {
+        setup_init_native_policy_with_consent(root, true, || panic!("dirty config"))
+    })
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("review and commit .aida/config.toml"));
+    std::fs::write(&path, original).unwrap();
+    let error = story_home_1056_launch_policy(root, || {
+        setup_init_native_policy_with_consent(root, true, || {
+            std::fs::write(&path, &dirty)?;
+            Ok(true)
+        })
+    })
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("changed during the native sandbox prompt"));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), dirty);
+    assert_eq!(crate::trusted_config::rev_parse_commit(root, "HEAD"), head);
+
+    for (policy, expected) in [
+        ("native", ContainmentPosture::Native),
+        ("aida", ContainmentPosture::Aida),
+    ] {
+        let repo = story_home_1056_repo(&format!("codex = '{policy}'"));
+        assert_eq!(
+            story_home_1056_launch_policy(repo.path(), || panic!("existing policy")).unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn story_home_1056_origin_requires_operator_push() {
+    let repo = story_home_1056_repo("");
+    let root = repo.path();
+    let remote = tempfile::tempdir().unwrap();
+    let remote_path = remote.path().to_str().unwrap();
+    git(remote.path(), &["init", "-q", "--bare"]);
+    git(root, &["remote", "add", "origin", remote_path]);
+    assert_eq!(
+        story_home_1056_launch_policy(root, || {
+            setup_init_native_policy_with_consent(root, true, || Ok(true))
+        })
+        .unwrap_err()
+        .to_string(),
+        "Rerun `aida agent new codex ...` after pushing the policy."
+    );
+    assert!(crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main").is_none());
+}
+
+#[test]
+fn story_home_1056_offer_requires_foreground_terminal() {
+    use crate::agent_launch::may_offer_codex_native_policy as offers;
+    let lane = crate::headless_background::LANE_MARKER_ENV;
+    let mut env = crate::gate::test_support::AmbientGuard::hermetic_and(
+        Path::new("/"),
+        None,
+        &[(lane, None), ("AIDA_HEADLESS", None)],
+    );
+    for (stdin, stdout) in [(false, true), (true, false)] {
+        env.set_terminals(stdin, stdout, false);
+        assert!(!offers(true));
+    }
+    env.set_terminals(true, true, false);
+    assert!(offers(true));
+    assert!(!offers(false));
+    env.set_key("AIDA_HEADLESS", "1");
+    assert!(!offers(true));
+    env.unset_key("AIDA_HEADLESS");
+    env.set_key(lane, "fixture");
+    assert!(!offers(true));
 }

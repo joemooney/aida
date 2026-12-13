@@ -531,8 +531,8 @@ pub(crate) fn review_pickup_cmd(
 // trace:BUG-2513 | ai:codex
 pub(crate) mod native_setup {
     pub const KEY: &str = "codex";
-    pub const PROMPT: &str = "  Opt Codex into its native sandbox? This is weaker than AIDA containment (native sandbox, not AIDA-contained). Write and commit [contained.vendors] codex = \"native\"? [y/N]: ";
-    pub const WRITTEN: &str = "Codex native sandbox opt-in written. Codex uses its native sandbox, not AIDA containment, once .aida/config.toml is committed on the trusted default branch.";
+    pub const PROMPT: &str = "  Opt Codex into its native sandbox? For AIDA containment, use --vendor claude. Write and commit [contained.vendors] codex = \"native\"? [y/N]: ";
+    pub const ENTRY: &str = "[contained.vendors] codex = \"native\"";
     pub const FIX: &str = "aida init --agent codex (interactive opt-in for missing policy), or edit .aida/config.toml to set and commit [contained.vendors] codex = \"native\" on the trusted default branch and publish it if the project has a remote";
     // Diagnostic only. The caller has already observed a missing trusted policy.
     pub fn unpublished_hint(root: &std::path::Path, branch: &str) -> Option<String> {

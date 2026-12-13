@@ -377,6 +377,14 @@ pub(crate) fn containment_admission_in(
 // trace:TASK-3047 | ai:codex
 const SUPPORTED_CONTAINMENT_VENDORS: &str = "Supported [contained.vendors] settings: claude = \"aida\" (AIDA containment), codex = \"native\" (explicit opt-in in the trusted default-branch config; native sandbox, not AIDA-contained). Use --vendor claude or AIDA_HEADLESS_VENDOR=claude for AIDA containment.";
 
+// trace:STORY-HOME-1056 | ai:codex
+#[derive(Debug)]
+pub(crate) struct MissingCodexPolicy(String);
+impl std::fmt::Display for MissingCodexPolicy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "`{}` cannot run an AIDA-contained session without a trusted policy; refusing to launch it. For the native sandbox (not AIDA-contained): {}.", self.0, crate::vendors::native_setup::FIX)
+    }
+}
 // trace:TASK-2631 | ai:codex
 // trace:TASK-3047 | ai:codex
 fn vendor_containment_posture(vendor: &str, setting: Option<&str>) -> Result<ContainmentPosture> {
@@ -400,8 +408,7 @@ fn vendor_containment_posture(vendor: &str, setting: Option<&str>) -> Result<Con
         (Some(HeadlessVendor::Codex), Some("native")) => Ok(ContainmentPosture::Native),
         // trace:BUG-2752 | ai:codex
         (Some(parsed), None) if parsed.as_str() == crate::vendors::native_setup::KEY => anyhow::bail!(
-            "`{vendor}` cannot run an AIDA-contained session without a trusted policy; refusing to launch it. For the native sandbox (not AIDA-contained): {}.",
-            crate::vendors::native_setup::FIX
+            MissingCodexPolicy(vendor.to_owned())
         ),
         (_, Some("native")) => anyhow::bail!(
             "[contained.vendors] {vendor} = \"native\" is unsupported: `{vendor}` has no supported native sandbox; refusing to launch it. {SUPPORTED_CONTAINMENT_VENDORS}"

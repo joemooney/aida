@@ -1234,14 +1234,25 @@ fn pick_effort_interactively(options: &[String], default: &str) -> Result<Option
 /// agent harness drives it.
 // trace:STORY-3801 | ai:claude
 fn interactive_agent_new() -> bool {
-    std::io::stdin().is_terminal()
-        && std::io::stdout().is_terminal()
+    authority_stdin_is_terminal()
+        && authority_stdout_is_terminal()
         && !aida_core::exec_context::Environment::capture()
             .to_pairs()
             .iter()
             .any(|(name, value)| {
                 !value.is_empty() && inline_grant_blocking_env(&name.to_string_lossy())
             })
+}
+
+// trace:STORY-HOME-1056 | ai:codex
+pub(crate) fn may_offer_codex_native_policy(foreground: bool) -> bool {
+    let env = aida_core::exec_context::Environment::capture();
+    let lane = env.get(crate::headless_background::LANE_MARKER_ENV);
+    foreground
+        && interactive_agent_new()
+        && lane.is_none()
+        && env.get(crate::deputy::JOB_ENV).is_none()
+        && env.get(crate::deputy_shell::JOB_ENV).is_none()
 }
 
 /// Ask for the reasoning level `aida agent new` left open and print the
@@ -1436,6 +1447,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             name.clone(),
             description.clone(),
             *no_mail_wake,
+            !(*noexec || *show_prompt || *show_context),
         ),
         AgentNewCommand::Antigravity { uncontained, .. } => agent_new_antigravity(
             role.clone(),
@@ -1963,6 +1975,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
     pub(crate) uncontained: Option<bool>,
+    pub(crate) native_policy_root: Option<std::path::PathBuf>,
 }
 
 impl AgentDefaultFlagOptions {
@@ -1981,6 +1994,7 @@ impl AgentDefaultFlagOptions {
             seat: None,
             declared_git_read_only: None,
             uncontained: None,
+            native_policy_root: None,
         }
     }
 
@@ -2969,6 +2983,7 @@ pub(crate) fn agent_new_codex(
         name,
         description,
         false,
+        false,
     )
 }
 
@@ -2989,10 +3004,11 @@ pub(crate) fn agent_new_codex_wake(
     verbose: bool,
     prompt: AgentPromptOptions,
     resume: AgentResumeOptions,
-    flag_options: AgentDefaultFlagOptions,
+    mut flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
     description: Option<String>,
     no_mail_wake: bool,
+    offer_native_policy: bool,
 ) -> Result<()> {
     // TASK-1781: a contained parent refuses codex before the role picker.
     // trace:TASK-1952 | trace:TASK-1781 | ai:claude
@@ -3004,6 +3020,10 @@ pub(crate) fn agent_new_codex_wake(
         prompt_style: session::HeadlessVendor::Codex.profile().interactive_prompt,
         contained: false,
     })?;
+    if may_offer_codex_native_policy(offer_native_policy) {
+        let base = cwd.map_or_else(std::env::current_dir, |path| Ok(path.to_owned()))?;
+        flag_options.native_policy_root = Some(find_aida_project_root_from(&base)?);
+    }
     // TASK-646: resolve the child role before launch (flag → picker → default).
     let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "codex")? {
         Some(r) => Some(r),

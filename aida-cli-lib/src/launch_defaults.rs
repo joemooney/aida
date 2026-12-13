@@ -48,6 +48,27 @@ pub(crate) fn configured_containment(
     Ok(Ok(session::ContainmentPosture::None))
 }
 
+pub(crate) fn offer_missing_native_policy(
+    root: &std::path::Path,
+    vendor: &str,
+    posture: Result<session::ContainmentPosture>,
+    offer: impl FnOnce() -> Result<bool>,
+) -> Result<session::ContainmentPosture> {
+    match posture {
+        Err(error) if error.is::<session::MissingCodexPolicy>() => match offer() {
+            Ok(false) => Err(error),
+            Ok(true) if aida_core::git_ops::probe_remote(root, "origin")? => {
+                anyhow::bail!("Rerun `aida agent new {vendor} ...` after pushing the policy.")
+            }
+            Ok(true) => session::containment_posture_in(root, vendor, true),
+            Err(cause) => anyhow::bail!(
+                "{error}\nNative sandbox opt-in skipped: {cause:#}\nFor AIDA containment, use --vendor claude."
+            ),
+        },
+        other => other,
+    }
+}
+
 /// Adds why the operator-terminal check refused, when it names a reason.
 /// Text only: the refusal itself was already made.
 // trace:BUG-2953 | ai:claude
@@ -136,6 +157,14 @@ pub(crate) fn apply_agent_default_flags(
     if flag_options.use_config_defaults {
         // trace:TASK-2631 | ai:codex
         let posture = configured_containment(project_root, config.agent_type, explicit_permission)?;
+        let posture = match flag_options.native_policy_root.as_deref() {
+            Some(root) => {
+                offer_missing_native_policy(project_root, config.agent_type, posture, || {
+                    crate::config_cmd::setup_init_native_policy(root, true)
+                })
+            }
+            None => posture,
+        };
         let native = posture
                 .map_err(|error| {
                     if flag_options.uncontained != Some(false) {

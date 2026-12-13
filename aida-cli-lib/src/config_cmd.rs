@@ -1809,9 +1809,19 @@ pub(crate) fn scan_permission_posture_findings(
         .collect()
 }
 
-// trace:BUG-2752 | ai:codex
-pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool) -> Result<()> {
-    use crate::config_commit::{self, CommitMode};
+// trace:BUG-2752 STORY-HOME-1056 | ai:codex
+pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool) -> Result<bool> {
+    setup_init_native_policy_with_consent(root, initialized, || {
+        crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false)
+    })
+}
+
+pub(crate) fn setup_init_native_policy_with_consent(
+    root: &std::path::Path,
+    initialized: bool,
+    consent: impl FnOnce() -> Result<bool>,
+) -> Result<bool> {
+    use crate::config_commit::{self, CommitMode, ConfigChangeOutcome, CONFIG_REL_PATH};
     let vendor = crate::vendors::native_setup::KEY;
     let default = crate::forge::default_branch_of(root);
     let branch = aida_core::git_ops::current_branch(root)?;
@@ -1822,7 +1832,7 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
     if crate::agent_config::load_contained_vendor(root, vendor)?.is_none() {
         if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &default) {
             println!("  {hint}");
-            return Ok(());
+            return Ok(false);
         }
     }
     let clean = config_commit::config_is_clean(root);
@@ -1835,20 +1845,35 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
             initialized || config_commit::init_refresh_mode() == CommitMode::Auto,
             "finish committing the scaffold, then rerun `aida init --agent {vendor}` on {default}"
         );
-        crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false)
+        let accepted = consent()?;
+        anyhow::ensure!(
+            !accepted || (aida_core::git_ops::current_branch(root)? == branch
+                && crate::forge::default_branch_of(root) == default
+                && config_commit::config_is_clean(root) == Some(true)),
+            "branch or project config changed during the native sandbox prompt; retry from a clean {default}"
+        );
+        Ok(accepted)
     })? {
-        config_commit::finish_config_change(
+        let outcome = config_commit::finish_config_change(
             root,
             clean,
             CommitMode::Auto,
             "[AI:aida] chore(init): opt into native sandbox",
         );
+        if outcome != ConfigChangeOutcome::Committed {
+            return Ok(false);
+        }
+        let sha = crate::trusted_config::rev_parse_commit(root, "HEAD")
+            .context("could not read the native sandbox policy commit")?;
+        let entry = crate::vendors::native_setup::ENTRY;
+        println!("  Wrote {CONFIG_REL_PATH}: {entry} (commit {:.12})", sha);
         if aida_core::git_ops::has_remote(root, "origin") {
             let destination = crate::cast_recording::shell_quote(&format!("refs/heads/{default}"));
             println!("  After committing, publish the policy with: git push origin {destination}:{destination}");
         }
+        return Ok(true);
     }
-    Ok(())
+    Ok(false)
 }
 
 // trace:BUG-2513 | ai:codex
@@ -1899,7 +1924,6 @@ pub(crate) fn offer_init_codex_native(
         .expect("validated table")
         .insert(crate::vendors::native_setup::KEY, value("native"));
     save_edit_doc(&path, &doc)?;
-    eprintln!("  {}", crate::vendors::native_setup::WRITTEN);
     Ok(true)
 }
 
