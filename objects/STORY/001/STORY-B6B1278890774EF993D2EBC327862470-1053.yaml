@@ -15,12 +15,12 @@ description: |
   5. Tests: setting on main -> interactive start without the question plus the audit row; setting only in a branch-local file -> ignored; headless launch with the setting -> still refused; must-fail for each.
 
   Related: BUG-2953 part 2 (whether a herdr pane may count as an operator terminal) stays open as a separate option; the operator is changing herdr's own source and may later offer a herdr-side proof of human input.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T09:23:14.829020820Z
+modified_at: 2026-12-13T09:24:13.471170122Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -480,6 +480,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26eb7-901f-73e2-b873-130188b5e0ba
+  author: joe
+  timestamp: 2026-12-13T09:24:13.471153006Z
+  session_id: 01a26e91-1c49-7df2-8fc8-478decbe6b28
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 processing_record:
 - id: 01a26e55-f976-7d61-8503-fe34ac9863cb
   timestamp: 2026-12-13T07:37:37.910264873Z
