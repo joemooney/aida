@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a270c4-87af-7983-936b-90d29cf64f52
+  position: -2308000
+  added_by: role:implementer
+  note: 'r1 CR: test_-prefix exclusion skips production modules'
+  added_at: 2026-12-13T21:07:11.158393276Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a270dd-1424-7643-92c4-3a999dba981a
   position: -2307000
   added_by: role:implementer
