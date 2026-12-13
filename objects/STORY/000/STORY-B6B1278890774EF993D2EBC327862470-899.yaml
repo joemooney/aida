@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T05:54:18.636979300Z
+modified_at: 2026-12-13T06:19:38.110300048Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -236,6 +236,19 @@ comments:
   modified_at: 2026-12-13T05:49:48.646469062Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e0e-90fe-78d1-96f2-5fab74b440c5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fea906f78de (s3: deferred findings 4afe484c, 066a8701).
+    (A) [evidence: behavioral-test] pr_train_request::tests::story_3512_live_train_member_refused_finished_allowed_unparseable_unknown: a live journal listing N refuses and names 'train/live-1 (train PR 901)'; a Done journal or a train without N allows; an unparseable journal refuses as unknown. Reader: pr_train_status.rs live_train_listing reuses journal::peek (the status reader); missing/unlistable dir = no live train. Must-fail: removing the journal read leaves the refusal assert red.
+    (B) [evidence: behavioral-test] deputy worker_fixtures::story_3512_same_argv_as_a_running_job_is_dropped_with_its_reason: two queued same-argv jobs, one runs ok, the other is refused 'refused:duplicate-argv (... job <id>)', never started, via the existing refuse() path (result + ledger + mail). No new lock.
+    Probe findings: the existing serial-class test queued a third job with the same argv as a running one; it now uses 'sleep 1; true' so it still tests parallelism and its assertions are unchanged.
+    Residual risks: a rejected member of a still-unfinished train also refuses (the brief says 'lists N'); same-argv dedup applies to every deputy job, not only train requests (as the brief states).
+  created_at: 2026-12-13T06:19:38.110300048Z
+  modified_at: 2026-12-13T06:19:38.110300048Z
+  session_id: 01a26df7146b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
