@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-13T03:46:20.547745745Z
+last_run: 2026-12-13T10:16:59.505131590Z
 last_by:
   seat: advisor
-  session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  session: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3250 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5942 has changes requested at de410053 (round 1) and no lane or session on it for 44 min -> route rework of #5942 to a lane'
-due_since: 2026-12-13T04:26:18.585025109Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T09:59:36Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3250 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5942 has changes requested at de410053 (round 1) and no lane or session on it for 44 min -> route rework of #5942 to a lane'
