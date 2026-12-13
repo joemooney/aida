@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T06:16:21.538928932Z
+modified_at: 2026-12-13T07:05:18.869718864Z
 req_type: Story
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
@@ -58,6 +58,24 @@ comments:
   modified_at: 2026-12-13T06:11:29.609873514Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e38-638f-7241-b0eb-310d6fa178eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b1ef8ca20b8b56a273815fd78cc5a0a8de826776 and the pending native-seat diff. The committed range from origin/main is empty.
+
+    - AC1: [evidence: behavioral-test] `story_home_1056_already_initialized_offers_native_policy` accepts consent through the already-initialized setup path (aida-cli-lib/src/tests/task_2631_containment_tests.rs:665). The successful commit branch in `aida-cli-lib/src/config_cmd.rs:1869` prints the config path, entry and 12-character commit SHA.
+    - AC2: [evidence: behavioral-test] The STORY-HOME-1056 tests exercise local commit and resolved workspace-write argv, decline and shared refusal text, terminal inputs and launch scope, existing policies, dirty config, a topic branch, a config edit during consent and an origin requiring a push (aida-cli-lib/src/tests/task_2631_containment_tests.rs:628). Consent and TTY state are injected, and the launch check stops at argument resolution.
+    - AC3 and AC4 are deferred to S2.
+
+    The foreground CLI arm is the only caller that supplies an opt-in checkout. The earlier contained-parent check still controls nested launches. Setup checks the invoking checkout, including when defaults are read from the main worktree. The typed refusal preserves the existing vendor predicate and text. Existing policy values and unpublished evidence bypass the prompt. The shared TOML editor and shell-quoted branch ref handle format and branch spelling. Setup rechecks branch and config cleanliness after consent. A failed commit keeps the existing operator recovery hint and stops launch.
+
+    Pending diff SHA-256 `00d52c7cf4f86f17a08e4a7b0127a5ea1730dbe8033619b8cd741613328b8204`. The focused snapshot ran 5 tests successfully, the gate and command-registry filters ran 81, the CI guard crate ran 56, and all 48 fast gates passed after the environment snapshot correction. The exact pending-tree regression run is in progress.
+  created_at: 2026-12-13T07:05:18.869718864Z
+  modified_at: 2026-12-13T07:05:18.869718864Z
+  session_id: 01a26e0b33a4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
