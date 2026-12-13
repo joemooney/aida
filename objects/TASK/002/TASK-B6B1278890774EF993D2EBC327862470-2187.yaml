@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T21:16:24.683563690Z
+modified_at: 2026-12-13T21:16:34.652331949Z
 req_type: Task
 tags:
 - adopter-experience
@@ -225,6 +225,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `task-home-2187-worktree-git-write-sketch` at head `21c47727d537a76d8a1631e71c752bdb057833f0`.'
   created_at: 2026-12-13T21:16:24.683559300Z
   modified_at: 2026-12-13T21:16:24.683559300Z
+  session_id: 01a2712e5dac
+- id: 01a27143-bddc-7552-8399-f08563bf4bba
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2187-worktree-git-write-sketch` at head `unavailable`.'
+  created_at: 2026-12-13T21:16:34.652327517Z
+  modified_at: 2026-12-13T21:16:34.652327517Z
   session_id: 01a2712e5dac
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
