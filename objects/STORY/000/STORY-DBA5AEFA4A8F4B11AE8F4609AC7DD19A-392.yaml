@@ -1,5 +1,6 @@
 id: 01a26d79-21a3-75c0-9f58-c2e59ffe4b63
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-392
+agreed_id: STORY-4092
 title: 'Review PR-5917: [AI:claude] feat(review): a spec that reaches a set rework round gets one advisory full-branch review with the earlier refusal reasons, at most once per round (TASK-4277)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26d4c`) for branch `task-4277-ac2-rework-round-sweep`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T03:36:38.619320998Z
   session_id: 01a26d4cb067
+  changes: []
+- id: 01a26db1-ab01-7872-9d11-705a9d4878e6
+  author: joe
+  timestamp: 2026-12-13T04:38:09.921588872Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: e6f629ae5ef0f9955fe95b99466fe62f4dff4c04

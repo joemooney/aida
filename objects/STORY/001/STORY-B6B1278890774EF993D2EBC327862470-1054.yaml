@@ -1,5 +1,6 @@
 id: 01a26d9a-d460-7582-942e-d955009a8e50
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1054
+agreed_id: STORY-4089
 title: Antigravity seats honour --rotate and an operator approval posture instead of ignoring them
 description: |
   `aida agent new agy --role advisor --rotate --permission-mode bypassPermissions` prints "warning: antigravity ignores --permission-mode" and "warning: antigravity ignores --rotate" and starts an unsupervised Antigravity seat with its native approval posture. An Antigravity advisor or product seat therefore cannot be rotated at its context ceiling the way Claude and Codex seats are, and the operator has no uniform way to start it in its no-approval posture.
@@ -117,6 +118,12 @@ history:
   timestamp: 2026-12-13T04:35:54.901649945Z
   session_id: 01a26daed215
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a26db1-a830-7ef1-85ed-5df1548dcdd5
+  author: joe
+  timestamp: 2026-12-13T04:38:09.200326338Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 execution_mode: guided
 filed_at:

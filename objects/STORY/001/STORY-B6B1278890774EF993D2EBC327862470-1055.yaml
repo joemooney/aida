@@ -1,5 +1,6 @@
 id: 01a26da3-0c93-79a0-ace8-34f98cd1370b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1055
+agreed_id: STORY-4090
 title: 'Review PR-5923: [AI:claude] chore(integration): a lane''s ship declaration can complete the specs folded into it [promotion 165] (TASK-3870)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-165`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-13T04:22:35.523506301Z
   session_id: 01a26a26-fa9b-7ad1-b36b-8a2602fc1582
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26db1-a8d0-79f3-817f-78cf0520b422
+  author: joe
+  timestamp: 2026-12-13T04:38:09.360890897Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
