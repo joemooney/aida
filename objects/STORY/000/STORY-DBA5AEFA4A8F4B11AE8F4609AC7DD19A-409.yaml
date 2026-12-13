@@ -1,0 +1,32 @@
+id: 01a26f01-a0e6-7682-9057-b5cdcd10c630
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-409
+title: 'Review PR-5947: [AI:codex] fix(push): a push that leaves its spec open reports a pending store push instead of a failed Done mark (BUG-2959)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a26eec`) for branch `bug-2959-refs-push-wording`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5947>
+  - Branch: `bug-2959-refs-push-wording` → `integration`
+
+  ## Covers
+
+  - BUG-2959
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5947` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T10:45:07.430226245Z
+modified_at: 2026-12-13T10:45:07.430226245Z
+req_type: Story
+filed_at:
+  code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5322f8f0db2
+  session: 01a26eec8984
