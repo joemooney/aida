@@ -19,6 +19,17 @@ tags:
 - adopter-experience
 - onboarding
 - seats
+relationships:
+- rel_type: Child
+  target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
+  created_at: 2026-12-13T19:29:33.583843014Z
+history:
+- id: 01a270e1-d316-77e1-be21-d9c08c80588f
+  author: joe
+  timestamp: 2026-12-13T19:29:37.558598662Z
+  session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
