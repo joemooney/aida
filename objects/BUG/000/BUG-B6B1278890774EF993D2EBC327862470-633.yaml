@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] If the store can't be refreshed, nothing is removed.
   - AC5: [evidence: behavioral-test] Expired reviewer claims and old local harness leases are released as before.
   - AC6: [evidence: static-inspection] The help and the hints that recommend the command describe this.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-13T00:09:08.016360290Z
+modified_at: 2026-12-13T01:13:43.490257407Z
 req_type: Bug
 tags:
 - coordination
@@ -1987,6 +1987,11 @@ comments:
   created_at: 2026-12-13T00:09:08.016354798Z
   modified_at: 2026-12-13T00:09:08.016354798Z
   session_id: 01a26c9531f6
+- id: 01a26cf6-7f42-7e13-94a4-1c3c1a2fffd2
+  author: lane-recovery
+  content: Reference merge `759e2eaf6c093fa1150c3f0887432bb66de83395` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T01:13:43.490250785Z
+  modified_at: 2026-12-13T01:13:43.490250785Z
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
@@ -2131,6 +2136,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26cf6-7f42-7e13-94a4-1c47b6aef155
+  author: lane-recovery
+  timestamp: 2026-12-13T01:13:43.490257331Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 19a44ab8470297c9d69349303a015f39be1eb96c
