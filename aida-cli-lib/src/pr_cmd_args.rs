@@ -420,6 +420,12 @@ pub enum PrCommand {
         // trace:STORY-2809 | ai:claude
         #[clap(long, conflicts_with = "abandon")]
         skip_full_check: bool,
+        /// Train the one named PR only while its head is this full commit
+        /// SHA; refuse if the head is or becomes anything else.
+        // trace:BUG-2952 | ai:claude
+        #[clap(long, value_name = "SHA", value_parser = parse_full_sha, requires = "prs",
+            conflicts_with_all = ["all_ready", "check", "status", "abandon", "sweep", "all_open"])]
+        expect_head: Option<String>,
     },
 
     /// Ship several PRs that need a human merge, one at a time, in order.
@@ -505,4 +511,14 @@ fn parse_review_timeout_secs(raw: &str) -> Result<u64, String> {
         .map(|d| d.as_secs())
         .filter(|secs| *secs > 0)
         .ok_or_else(|| format!("`{raw}` is not a duration like `45m` or `2h`"))
+}
+
+// trace:BUG-2952 | ai:claude
+/// A full 40-character lower-case hex commit SHA.
+fn parse_full_sha(s: &str) -> std::result::Result<String, String> {
+    if s.len() == 40 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        Ok(s.to_string())
+    } else {
+        Err("expected a full 40-character lower-case hex commit SHA".into())
+    }
 }

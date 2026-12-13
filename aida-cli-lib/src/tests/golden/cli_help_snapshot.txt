@@ -17404,6 +17404,10 @@ Options:
           Admit PRs whose head has no green full-tier CI run. Each admission is written to the
           activity log
 
+      --expect-head <SHA>
+          Train the one named PR only while its head is this full commit SHA; refuse if the head is
+          or becomes anything else
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida pr ship-batch
@@ -51435,6 +51439,11 @@ Working on aida itself
         "name": "dry-run",
         "takes_value": false,
         "help": "Gate and build the train and print the plan; push nothing"
+      },
+      {
+        "name": "expect-head",
+        "takes_value": true,
+        "help": "Train the one named PR only while its head is this full commit SHA; refuse if the head is or becomes anything else"
       },
       {
         "name": "format",
