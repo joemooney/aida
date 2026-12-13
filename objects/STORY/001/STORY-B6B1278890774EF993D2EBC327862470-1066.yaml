@@ -1,0 +1,45 @@
+id: 01a27162-f221-7613-af13-13455f943cdc
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1066
+title: aida review prepare can be used without AIDA as a standalone review crate and binary
+description: |
+  `aida review prepare` (the review engine in aida-core/src/review_engine.rs plus aida-cli-lib/src/review_prepare.rs, ~17.6k lines in one file) is valuable on its own, to projects that do not use AIDA. Extract it into a workspace crate (`aida-review`) with a thin standalone binary, with AIDA as its first consumer. Do not split mid-experiment: lanes are still changing review_prepare.rs.
+
+  ## Seams the crate must cut
+  1. Intent input: take optional specs / PR title, body and commits as plain data; no store queries inside the engine.
+  2. Rules: take a ReviewRulesConfig value. In every mode the repository's rules load from the TRUSTED BASE ref (or an operator-owned config outside the repository), never from the PR head. This security boundary must survive extraction unchanged.
+  3. Output: return a structured outcome (findings, refuted, coverage, provenance). AIDA records verdicts and usage in its store; the standalone binary renders JSON / Markdown / SARIF.
+  4. Runner and containment (the hardest seam): today prepare runs model CLIs through AIDA's launch layer (launch::review_runner passthrough_bwrap, vendors::review_runner, challenger and propose-fixes runners, vendor token rates). The containment is a core safety property when model CLIs read an untrusted diff. Define a ReviewRunner trait that AIDA fills with its contained launcher; standalone mode reuses a shared bubblewrap runner or requires an explicit, loud --uncontained flag. Never silently uncontained.
+
+  ## Slices
+  - S1 (now, no rebase churn): a structural CI ratchet that fails on any NEW import of store, launch or vendors modules into the review engine / prepare modules, with today's imports as the baseline.
+  - S2 (after the trigger): split review_prepare.rs in place into modules inside aida-cli-lib, behaviour unchanged.
+  - S3: move the engine + prepare modules into the `aida-review` workspace crate behind seams 1-4, plus a thin CLI binary; AIDA consumes the crate. A separate repository only after the crate API has been stable for a while.
+
+  Trigger for S2/S3: the review-prepare F1 work and STORY-3120 S7-S10 have landed on main.
+
+  ## Acceptance
+  - AC1: a CI guard rejects new store/launch/vendors imports into the review engine and prepare modules, with a must-fail test.
+  - AC2: review_prepare.rs is split into modules with no behaviour change (existing review tests pass unchanged).
+  - AC3: an `aida-review` workspace crate builds with no dependency on the AIDA store, and AIDA's `aida review prepare` uses it with unchanged output.
+  - AC4: the standalone binary reviews a diff and loads the repository's rules only from the trusted base ref; a test shows a PR-head rules change is ignored.
+  - AC5: the standalone binary refuses to run a model CLI uncontained unless --uncontained is given, and says so loudly when it is; a test covers both.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T21:50:39.649322675Z
+modified_at: 2026-12-13T21:50:39.649322675Z
+req_type: Story
+tags:
+- adopter
+- extraction
+- review
+filed_at:
+  code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5cb2620cf76
+  vendor: claude
+  session: 01a2710b-a394-7e82-9437-028f4be9bd82
+  harness_version: 2.1.346 (Claude Code)
