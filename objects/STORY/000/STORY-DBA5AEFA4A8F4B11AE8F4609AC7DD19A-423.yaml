@@ -1,0 +1,32 @@
+id: 01a270cf-2263-7881-9f97-fc7c1cb431e8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-423
+title: 'Review PR-5965: [AI:codex] fix(store): a lock wait reports high IO pressure and names the disk only when the holder is waiting on it (BUG-2963)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a270b3`) for branch `bug-2963-io-pressure-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5965>
+  - Branch: `bug-2963-io-pressure-text` → `integration`
+
+  ## Covers
+
+  - BUG-2963
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5965` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:09:12.675829154Z
+modified_at: 2026-12-13T19:09:12.675829154Z
+req_type: Story
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  session: 01a270b3917f
