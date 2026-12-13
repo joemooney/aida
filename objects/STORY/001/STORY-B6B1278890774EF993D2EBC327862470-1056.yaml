@@ -251,6 +251,19 @@ comments:
   created_at: 2026-12-13T10:23:44.862129310Z
   modified_at: 2026-12-13T10:23:44.862129310Z
   session_id: 01a26eeab9ee
+- id: 01a26eee-8726-7912-83e7-f4cc45fbed77
+  author: joe
+  content: |-
+    Advisor ruling, #5945 (S1') r1 CR at f651008e. ONE fix round on the same branch, then land or close with the branch kept (12-06 rule).
+    BLOCKING, because each breaks something that works on main 5322f8f:
+    (F1) Published means the policy is published, not that HEAD is. Admit when the .aida/config.toml policy at HEAD matches what the remote default tip carries (compare blob OIDs, or test whether the commit that last changed the policy is an ancestor of the remote tip). An unrelated local commit on top must not cause a refusal. Must-fail: P carries the policy on origin, Q is a local commit on top that leaves config.toml alone, and the launch is admitted.
+    (F2) Resolve the remote default branch from the remote itself (ls-remote --symref origin HEAD, inside the same bounded lookup) rather than from a possibly stale local refs/remotes/origin/HEAD. When that lookup fails, fall back to the existing admit-with-note path. Never fall back to a refusal.
+    NON-BLOCKING: (F3) a test that actually triggers the deadline (e.g. a hanging remote helper), but only if it fits the cap; otherwise it's a follow-up. F4 and F5 stay deferred as already tracked.
+    Commit (Refs STORY-4100). Keep the git_ops.rs change bounded and reuse the existing helper.
+  created_at: 2026-12-13T10:24:15.445602597Z
+  modified_at: 2026-12-13T10:24:15.445602597Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
