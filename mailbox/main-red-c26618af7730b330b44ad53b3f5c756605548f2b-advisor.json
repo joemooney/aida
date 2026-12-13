@@ -1,0 +1,18 @@
+{
+  "id": "main-red-c26618af7730b330b44ad53b3f5c756605548f2b-advisor",
+  "thread_id": "main-red-c26618af7730b330b44ad53b3f5c756605548f2b",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797192209812,
+  "body": "Main is red at c26618af7730b330b44ad53b3f5c756605548f2b ([AI:codex] fix(ci): the local fast gate runs the structural-guard unittest that CI runs (BUG-2961) (#5962) (#5963)).\nPR: #5963\nSpecs: none named\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/49153245835/job/151214011698)\n  failed steps: Require every CI lane\n  | 2026-12-13T19:54:59.7193154Z ##[error]Process completed with exit code 1.\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/49153245835/job/151204776131)\n  failed steps: Run tests\n  | 2026-12-13T19:27:16.2904262Z   echo \"::error::cargo did not resolve to the real cargo binary (stale rustup-init cache — BUG-103)\"\n  | 2026-12-13T19:27:17.9826061Z (node:2525) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n  | 2026-12-13T19:30:23.3068373Z   printf '::error::install-action: %s\\n' \"$*\"\n  | 2026-12-13T19:37:11.5250746Z     test gate::mandate::story_1698_mandate_tests::bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally ... FAILED\n  | 2026-12-13T19:37:11.5254288Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16484 filtered out; finished in 0.31s\n  | 2026-12-13T19:37:11.5257245Z     thread 'gate::mandate::story_1698_mandate_tests::bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally' (156602) panicked at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:3716:5:\n  | 2026-12-13T19:46:24.3695068Z     test gate::mandate::story_1698_mandate_tests::bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally ... FAILED\n  | 2026-12-13T19:46:24.3697258Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16484 filtered out; finished in 0.31s\n  | 2026-12-13T19:46:24.3699026Z     thread 'gate::mandate::story_1698_mandate_tests::bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally' (156602) panicked at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:3716:5:\n  | 2026-12-13T19:46:24.3947004Z error: test run failed\n  | 2026-12-13T19:46:24.4200943Z ##[error]Process completed with exit code 1.\n  | 2026-12-13T19:46:25.9441052Z (node:811672) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\nThe live binary stays on the last green commit, cca6afac3ce0.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at c26618af7730: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

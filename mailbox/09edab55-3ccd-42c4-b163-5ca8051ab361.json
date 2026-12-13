@@ -1,0 +1,21 @@
+{
+  "id": "09edab55-3ccd-42c4-b163-5ca8051ab361",
+  "thread_id": "09edab55-3ccd-42c4-b163-5ca8051ab361",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797192819781,
+  "body": "Promotion 171 #5968 @7ef852fb919: the full run 49155119847 is green. Only the review verdict is outstanding.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:748146fd7106dbd3ec9977d6f8137c046d958bc39d7bdbe1e15dd3bc614e2508",
+  "from_vendor": "claude"
+}
