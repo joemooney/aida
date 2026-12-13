@@ -1,5 +1,6 @@
 id: 01a270e6-df55-7b22-af6a-f4fd307d3263
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-424
+agreed_id: STORY-4139
 title: 'Review PR-5967: [AI:codex] fix(review): the promotion-boundary error names the first commit whose subject has no PR number (BUG-2964)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a270c1`) for branch `bug-2964-boundary-error-names-commit`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T19:35:51.582299171Z
   session_id: 01a270c1f2cc
+  changes: []
+- id: 01a270ed-6fee-7820-a312-39b044075d78
+  author: joe
+  timestamp: 2026-12-13T19:42:18.606247302Z
+  session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646

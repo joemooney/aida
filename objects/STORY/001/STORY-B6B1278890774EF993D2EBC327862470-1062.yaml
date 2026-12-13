@@ -1,5 +1,6 @@
 id: 01a270ca-846f-7540-a510-a31dc6ee724e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1062
+agreed_id: STORY-4137
 title: A newly adopted project can run an advisor and an implementer seat without hand-relaying between sessions
 description: |
   Observed 2026-12-13 (operator, adopting AIDA in a companion project). Setting up the same seat pattern this repository uses (an advisor that judges, plus an implementer that builds) took the operator about an hour of trial and error, relayed by hand between sessions:
@@ -108,6 +109,12 @@ history:
 - id: 01a270e3-d62f-7210-9dbf-5a3e274b1551
   author: joe
   timestamp: 2026-12-13T19:31:49.423652915Z
+  session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a270ed-6de9-7a51-ba18-3b693d57f1ce
+  author: joe
+  timestamp: 2026-12-13T19:42:18.089632664Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
   changes: []
