@@ -1575,7 +1575,7 @@ fn emit_notice_time_line(
         if let Some(line) = refusal {
             println!("{line}");
         } else if rotation.is_ok() {
-            notice_rotation_turn(&hook_payload);
+            notice_rotation_turn(&hook_payload, client);
         }
         return;
     }
@@ -1604,7 +1604,7 @@ fn emit_notice_time_line(
         println!("{line}");
     }
     if rotation.is_ok() {
-        notice_rotation_turn(&hook_payload);
+        notice_rotation_turn(&hook_payload, client);
     }
     // STORY-1700: the mandate line, every turn for every seat, plus one line
     // per seat when it expires or is stopped. The grant's turn stamp lets the
@@ -1622,7 +1622,7 @@ fn emit_notice_time_line(
 /// crossed the context ceiling, tell the seat to hand off and restart.
 /// Tail-read of the hook's transcript only; silent below the ceiling.
 // trace:STORY-1464 | ai:claude
-fn notice_rotation_turn(payload: &str) {
+fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotation::RelayClient>) {
     if payload.is_empty() {
         return;
     }
@@ -1633,13 +1633,18 @@ fn notice_rotation_turn(payload: &str) {
     let line = seat_rotation::notice_from_hook_payload(payload, &seat);
     // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
     if let Ok(root) = find_project_root() {
-        let _ = crate::agent_rotation::hook_turn(
-            &main_worktree_root_from(&root),
-            &seat,
-            payload,
-            line.is_some(),
-            &seat_rotation::HandoffWriter::from_env(false),
-        );
+        let root = main_worktree_root_from(&root);
+        let writer = seat_rotation::HandoffWriter::from_env(false);
+        // A supervised Antigravity generation binds its conversation once;
+        // a rebind is refused and logged. trace:STORY-4089 | ai:claude
+        if client.is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy) {
+            if let Err(error) =
+                crate::agent_rotation::bind_hook_conversation(&root, &seat, payload, &writer)
+            {
+                eprintln!("{error:#}");
+            }
+        }
+        let _ = crate::agent_rotation::hook_turn(&root, &seat, payload, line.is_some(), &writer);
     }
     if let Some(line) = line {
         println!("{line}");
