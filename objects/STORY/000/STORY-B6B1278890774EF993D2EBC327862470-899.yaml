@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T06:44:00.415513936Z
+modified_at: 2026-12-13T06:44:03.634268658Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -279,6 +279,21 @@ comments:
   content: 'Advisor ruling: ADVISOR 23:45 MST, round 1 of 1 (12-06 one-fix-round rule). BLOCKING, fix it: live_train_listing treats an ORPHANED train (driver dead, journal not Done) as live, so train-request refuses the request that would resume it (pr_train.rs ~6285-6323 recovery path) and prints a false ''riding the live train''. Refuse only when the run lock has a LIVE driver (reuse lock_driver / State::Running); let an orphaned journal through and say it resumes. Add a must-fail: orphaned-journal request allowed (remove the liveness check and it goes red), plus the live-driver refusal kept. NON-BLOCKING p3, NOT in this round: argv dedup covers every deputy job, not only ''aida pr train N''. Recorded as a follow-up note on STORY-3512; do not change it now. Codex, LIGHT gate, push to the same PR #5933.'
   created_at: 2026-12-13T06:43:52.878171252Z
   modified_at: 2026-12-13T06:43:52.878171252Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e24-ece2-75e1-9486-3fc9723134a0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5933):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fea906f78def
+    Recorded: 2026-12-13T06:32:10.697929884+00:00
+    Findings:
+    1. pr_train_request.rs:165-171 + pr_train_status.rs:215-232 (live_train_listing): an ORPHANED train is treated as live, so `aida pr train-request N` now refuses a request that resumes it on the base branch. live_train_listing refuses on any non-Done journal listing N (journal::peek drops only Step::Done) and never consults the run-lock driver, which the status reader in the same file already uses to tell Running from Orphaned (State::Orphaned, lock_driver). Scenario: a single-PR train whose driver died mid-CI (e.g. the deputy killed `aida pr train N` at its 30m timeout, deferred finding dff309ef; train CI took 33 min on 12-12), so its journal stays at step Ci and PR N is still open. On base integration a2f6d1b2616, `aida pr train-request N` queues `aida pr train N`, and pr_train.rs:6285-6323 resumes the retained train because entry.matches([N]) holds. At fea906f78de the request is refused with 'PR N is already riding the live train train/<id>' and nothing is queued. The message is false (no driver holds the lock) and it removes the verb's recovery route. The primary's .aida/train holds about 20 non-Done journals from dead drivers, so this state is common. Fix: refuse only when the run lock has a live driver (reuse lock_driver/State::Running), or let an orphaned journal through, saying the request will resume it. Add a test that an orphaned journal (no lock holder) listing N is allowed. Depends on no code the base has since changed.
+    2. deputy/worker.rs:444-453 running_same_argv drops ANY deputy job whose argv equals a claimed, unfinished job. It is not limited to train requests, which is what the brief's (B) names ('a queued request'). Two identical read-only or idempotent commands submitted while one is running (e.g. `aida pr train --status` with --wait) now return RC_REFUSED to the second requester instead of output. The implementer flagged this as a residual risk. Follow-up: scope the dedup to `aida pr train N` argv, or document it as a deputy-wide rule.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T06:44:03.426897787Z
+  modified_at: 2026-12-13T06:44:03.426897787Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
