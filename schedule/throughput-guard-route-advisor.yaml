@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-13T11:19:22.616819474Z
+last_run: 2026-12-13T21:20:34.279962340Z
 last_by:
   seat: advisor
-  session: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  session: 01a270f7-a95f-7c03-95df-99f263a0303a
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5966 is approved at a7fc6cec and has not landed for 22 min (approved at a7fc6cec0491) -> land #5966 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5968 at 7ef852fb has had no verdict and no reviewer for 36 min -> launch a reviewer for #5968 at 7ef852fb'
-due_since: 2026-12-13T12:03:24.634876261Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T20:07:36Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5966 is approved at a7fc6cec and has not landed for 22 min (approved at a7fc6cec0491) -> land #5966 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5968 at 7ef852fb has had no verdict and no reviewer for 36 min -> launch a reviewer for #5968 at 7ef852fb'
