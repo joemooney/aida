@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T20:27:14.764154293Z
+modified_at: 2026-12-13T20:29:00.818909473Z
 req_type: Task
 tags:
 - adopter
@@ -42,6 +42,12 @@ comments:
   content: Implementer push eb3ca127cdb3 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T20:26:05.490367466Z
   modified_at: 2026-12-13T20:26:05.490367466Z
+  session_id: 01a270f71ac6
+- id: 01a27118-3212-7413-b1ef-1689dd96030e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2185-advisor-role-text` at head `eb3ca127cdb3d65588bdfafd0eed7613029eaeb2`.'
+  created_at: 2026-12-13T20:29:00.818905581Z
+  modified_at: 2026-12-13T20:29:00.818905581Z
   session_id: 01a270f71ac6
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
