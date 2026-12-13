@@ -16,12 +16,12 @@ description: |
   Not part of this: any write to the requirement store or the queue, a re-run of CI, and a change to the queue order. Those belong to slice 2.
 
   About 200 changed lines, at most 300, tests included. Base: integration.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T10:38:06.739546785Z
+modified_at: 2026-12-13T10:52:33.878118920Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -1071,6 +1071,13 @@ history:
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26f08-70d6-72e3-a98b-0abe2373ff27
+  author: aida-session-start
+  timestamp: 2026-12-13T10:52:33.878116479Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
