@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-09T04:21:00.138875487Z
+modified_at: 2026-12-13T10:17:28.107958823Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -862,6 +862,13 @@ comments:
   content: Reference merge `ebfb687ef0584eda57aae6e7728ca403d1f8d1ed` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-09T04:21:00.138862Z
   modified_at: 2026-12-09T04:21:00.138862Z
+- id: 01a26ee8-4fec-71d0-bd3f-d63899f390ba
+  author: joe
+  content: 'Advisor ruling 2026-12-13 03:21 (rotated advisor): #5553 (b7c9bc15d9c) goes to main now as promotion 168, carrying it alone. Basis: the 12-08 21:13 ruling found F1 minor, and the F1 follow-up is required only before fix_item = "queue", which stays off (the report is off by default). No deletion, permission or credential code. The promotion still needs its own review at its exact head; a finding that only repeats F1 doesn''t block it. F1 stays open as this spec''s follow-up, and TASK-4350 stays open (Refs).'
+  created_at: 2026-12-13T10:17:28.107958823Z
+  modified_at: 2026-12-13T10:17:28.107958823Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
