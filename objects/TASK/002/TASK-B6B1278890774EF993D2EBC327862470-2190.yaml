@@ -21,6 +21,17 @@ tags:
 - integration-feeder
 - review
 - track:integration
+relationships:
+- rel_type: Child
+  target_id: 01a27162-f221-7613-af13-13455f943cdc
+  created_at: 2026-12-13T21:53:02.078253955Z
+history:
+- id: 01a27165-3def-7463-be6a-7231d39d399a
+  author: joe
+  timestamp: 2026-12-13T21:53:10.127474047Z
+  session_id: 01a2710b-a394-7e82-9437-028f4be9bd82
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
   branch: main
