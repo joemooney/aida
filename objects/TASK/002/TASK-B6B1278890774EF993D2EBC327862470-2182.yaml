@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T21:08:42.219954690Z
+modified_at: 2026-12-13T21:09:31.022407402Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -99,6 +99,13 @@ comments:
   created_at: 2026-12-13T21:08:42.565527464Z
   modified_at: 2026-12-13T21:08:42.565527464Z
   session_id: 01a27138db61
+- id: 01a2713d-205b-73d2-a659-f558d4c5a550
+  author: joe
+  content: 'ADVISOR RULING on #5976 r1 CR (2026-12-13 14:22). BLOCKING, one fix round: F1-F3 share one cause, so one fix covers them. In lane_binaries.rs:175, default-branch discovery runs raw git (default_branch.rs:160-176) outside the report''s guarded and bounded runner. On main that runner refuses a seat-private clone (git_ops.rs:160-180), strips GIT_DIR, and has a 10 s deadline and 8 KiB cap. Route discovery, fallback included, through that same runner, root and environment, and keep the ''unknown'' outcome on refusal or timeout. Tests: the private-clone refusal at the entry point, and a GIT_DIR pointing at another checkout that does not change the result. Also put trace:TASK-HOME-2182.AC1 on the three trunk fixtures, and change the two docs lines to the remote default branch (docs/cli/07-project-setup.md:1105, docs/advanced/lane-host-checklist.md:147). NON-BLOCKING, deferred as a spec note: F4, a local tag that shadows origin/<branch> abbreviations. The (TASK-4391) trailer stays if F1-F3 land. Gate: LIGHT, cargo test -p aida-cli-lib task_home_2182 plus check-ci-fast.'
+  created_at: 2026-12-13T21:09:21.115403050Z
+  modified_at: 2026-12-13T21:09:21.115403050Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c7-6e35-77e1-8462-175fc34c1670
   author: joe
