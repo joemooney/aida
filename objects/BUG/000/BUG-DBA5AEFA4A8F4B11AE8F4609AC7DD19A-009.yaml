@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T10:34:57.788452478Z
+modified_at: 2026-12-13T10:36:16.865017165Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2902,6 +2902,19 @@ comments:
   created_at: 2026-12-13T10:34:57.788448731Z
   modified_at: 2026-12-13T10:34:57.788448731Z
   session_id: 01a26ef4c6a7
+- id: 01a26ef9-89e2-7bd0-ab36-ccdc2a74967d
+  author: joe
+  content: |-
+    Advisor ruling 03:38, #5942 after its fix round (CR at 7734bd68). Its one fix round is spent and this is deletion and lease code (it needs a clean review), so #5942 is CLOSED and branch bug-2868-rem2-published-head is KEPT. F4 and the other r1 items are accepted as fixed.
+    NARROW SLICE BUG-2868 rem3, on a branch cut from the kept head 7734bd68. Exactly three items:
+    (a) worktree dismiss (worktree_dismiss.rs ~361-394) takes the same seat lock that missing-folder recovery takes (session_end.rs:2834), covering destroy_inner and lease release, so neither can remove a successor's target, pin or lease. Test: a recovery waiting behind dismiss's lock (or the reverse) leaves the successor's resources intact.
+    (b) Mutation-kill for F1: a published missing clone, non-TTY stdin, no --yes or --force, is refused with target, pin and lease all intact.
+    (c) Mutation-kill for F3: a dead lease holder plus a different live process using the target is refused with all three intact.
+    Everything else stays deferred as already ruled. Commit (Refs BUG-2868). Codex. Cap 60 code / 150 tests. It needs a clean independent review.
+  created_at: 2026-12-13T10:36:16.865017165Z
+  modified_at: 2026-12-13T10:36:16.865017165Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
