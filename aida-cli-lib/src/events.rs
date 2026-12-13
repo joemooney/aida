@@ -53,6 +53,15 @@ fn default_phase_attempt() -> u32 {
     1
 }
 
+/// The committed config file and the pushed default-branch commit that
+/// recorded an operator's standing launch choice.
+// trace:STORY-HOME-1053 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConfigConsent {
+    pub path: String,
+    pub commit: String,
+}
+
 /// A single drain state-change verb. Internally tagged on the `event` field so
 /// an [`Unknown`](EventKind::Unknown) catch-all can absorb a kind a *newer*
 /// drain binary wrote that this (older) binary does not recognize — keeping
@@ -74,6 +83,10 @@ pub enum EventKind {
         containment_debt: String,
         cwd: std::path::PathBuf,
         failure: Option<String>,
+        // Rows written before this field read as an operator-terminal consent.
+        // trace:STORY-HOME-1053 | ai:claude
+        #[serde(default)]
+        consent_source: Option<ConfigConsent>,
     },
     /// Local vendor hook observation. Silent and independent of liveness.
     // trace:STORY-2748 | ai:codex

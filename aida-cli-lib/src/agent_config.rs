@@ -655,20 +655,57 @@ pub(crate) fn contained_vendor_in_trusted_body(
     let table = vendors
         .as_table()
         .ok_or_else(|| anyhow::anyhow!("[contained.vendors] in trusted config must be a table"))?;
-    let key = if vendor == "antigravity" {
-        "agy"
+    // Antigravity answers to either key, and setting both is ambiguous, so it
+    // refuses. Only Antigravity may record "none". trace:STORY-HOME-1053 | ai:claude
+    use crate::vendors::agy_policy;
+    let agy = agy_policy::KEYS.contains(&vendor);
+    let keys: &[&str] = if agy {
+        &agy_policy::KEYS
     } else {
-        vendor
+        std::slice::from_ref(&vendor)
     };
-    table
-        .get(key)
-        .map(|value| match value.as_str() {
-            Some(value @ ("aida" | "native")) => Ok(value.to_string()),
-            _ => anyhow::bail!(
-                "[contained.vendors] {key} in trusted config must be \"aida\" or \"native\""
-            ),
-        })
-        .transpose()
+    let mut found = keys.iter().filter_map(|key| Some((*key, table.get(*key)?)));
+    let Some((key, value)) = found.next() else {
+        return Ok(None);
+    };
+    anyhow::ensure!(
+        found.next().is_none(),
+        "[contained.vendors] in trusted config sets both {}; keep one",
+        agy_policy::KEYS.join(" and ")
+    );
+    match value.as_str() {
+        Some(value @ ("aida" | "native")) => Ok(Some(value.to_string())),
+        Some(value) if agy && value == agy_policy::UNCONTAINED => Ok(Some(value.to_string())),
+        _ if agy => anyhow::bail!(
+            "[contained.vendors] {key} in trusted config must be \"aida\", \"native\" or \"none\""
+        ),
+        _ => anyhow::bail!(
+            "[contained.vendors] {key} in trusted config must be \"aida\" or \"native\""
+        ),
+    }
+}
+
+/// The operator's standing choice to start Antigravity without containment,
+/// read only from the pushed default-branch config. No origin ref, no config
+/// there, or any other value yields `None`; an unreadable or ambiguous config
+/// is an error, so the caller refuses.
+// trace:STORY-HOME-1053 | ai:claude
+#[allow(dead_code)] // The interactive launch reads it in the next slice.
+pub(crate) fn trusted_agy_uncontained_consent(
+    root: &std::path::Path,
+) -> Result<Option<crate::events::ConfigConsent>> {
+    use crate::trusted_config::{origin_default_branch_sha, read_config_at_sha_for_merge};
+    let Some(commit) = origin_default_branch_sha(root) else {
+        return Ok(None);
+    };
+    let body = read_config_at_sha_for_merge(root, &commit).map_err(anyhow::Error::msg)?;
+    let vendor = crate::vendors::agy_policy::KEYS[0];
+    let setting = contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
+    if setting.as_deref() != Some(crate::vendors::agy_policy::UNCONTAINED) {
+        return Ok(None);
+    }
+    let path = crate::trusted_config::CONFIG_RELPATH.into();
+    Ok(Some(crate::events::ConfigConsent { path, commit }))
 }
 
 // trace:BUG-2510 | ai:codex

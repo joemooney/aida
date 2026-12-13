@@ -44,12 +44,24 @@ pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 /// Preserve the committed local default as the bootstrap fallback.
 // trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
-    let branch = origin_head_ref(project_root)
-        .and_then(|r| branch_name(&r).map(str::to_owned))
-        .or_else(|| crate::forge::probe_default_branch(project_root))
-        .or_else(|| local_default_branch_name(project_root))?;
+    let branch = trusted_default_branch_name(project_root)?;
     exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
         .or_else(|| exact_commit(project_root, &format!("refs/heads/{branch}")))
+}
+
+fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
+    origin_head_ref(project_root)
+        .and_then(|r| branch_name(&r).map(str::to_owned))
+        .or_else(|| crate::forge::probe_default_branch(project_root))
+        .or_else(|| local_default_branch_name(project_root))
+}
+
+/// The pushed default-branch commit only: no local-branch fallback, so a
+/// commit nobody has published cannot carry an operator's standing choice.
+// trace:STORY-HOME-1053 | ai:claude
+pub(crate) fn origin_default_branch_sha(project_root: &Path) -> Option<String> {
+    let branch = trusted_default_branch_name(project_root)?;
+    exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
 }
 
 /// A local git read; a scoped read deadline (`train --check --timeout`)
