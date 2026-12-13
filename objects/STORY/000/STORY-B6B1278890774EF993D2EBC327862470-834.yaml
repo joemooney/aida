@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T02:44:24.647964065Z
+modified_at: 2026-12-13T03:16:34.715280049Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -357,6 +357,19 @@ comments:
   modified_at: 2026-12-13T02:38:35.017629133Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d66-f91b-7631-ae4c-1b39dc796955
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c3284daab96954b0ebc07400df810319f62b41bb (S4, diff-class refusal; Refs, AC3 open).
+    Acceptance evidence (AC2 remainder, [evidence: behavioral-test]): dev_build_tests.rs story_3148_s4_* — gate/ path refuses and is named (incl. ./ and mixed-case variants, gatex.rs boundary admits); every AUTHORITY_PATHS entry exists in the tree and refuses; --override admits, lands in the .promoted marker and the status line, and an older marker without the field still parses; empty/whitespace override refused even on a docs-only diff; missing origin/main, an unrelated (orphan) head and an unknown head all make changed_paths fail and refuse even with --override; docs-only diff in a real temp repo admits, and moving a gate file out of gate/ still names the gate path (--no-renames).
+    Probes: (1) matching lowercases the changed path, entries are lowercase; (2) git output read with -z (no quotePath escaping), --no-renames, --no-relative, merge base taken against refs/remotes/origin/main so a local branch named origin/main cannot shadow it; non-UTF-8 output refuses; (3) every hit is listed, not the first; (5) fail-closed: git error, missing merge base, timeout (30s), output over 1 MiB, spawn failure all refuse; an unreadable diff is NOT overridable. Both refusals run before the build lock, worktree add and promote (the private-ref fetch already ran before the existing --expect-head refusal).
+    Fixes during self-review: pinned refs/remotes/origin/main; --no-relative; case-insensitive match.
+    Residual risks: path-based by design (ruling) — authority logic in files outside the list (e.g. aida-core, Cargo.toml dependency changes, build.rs) is not classified; a stale local origin/main only widens the diff (more conservative). Code lines ~157 vs cap 100 (25-line justified const list plus rustfmt-wrapped messages). Unrelated: dev_build::checkout_build_lock_cron_descriptor_must_match_and_hold_the_lock fails in the lane's single-process parallel run (flock fd inherited by concurrently forked children) and passes alone; CI runs nextest.
+  created_at: 2026-12-13T03:16:34.715280049Z
+  modified_at: 2026-12-13T03:16:34.715280049Z
+  session_id: 01a26d4945ab
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
