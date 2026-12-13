@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T18:46:51.275544311Z
+modified_at: 2026-12-13T19:07:48.199907014Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1128,6 +1128,13 @@ comments:
       - `work4`: `test25` Balanced FULL 3-LAYER STACK (`AIDA_NO_SECOND_LENS` UNSET: `XCTX v1` + `DSL ON` + `PR-Synthesis v2`).
   created_at: 2026-12-13T18:10:25.067111621Z
   modified_at: 2026-12-13T18:10:25.067111621Z
+- id: 01a270cd-d932-7952-924c-e3c21042cb23
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:14 MST: closed as completed. It is a finished experiment record, not a lane.'
+  created_at: 2026-12-13T19:07:48.199907014Z
+  modified_at: 2026-12-13T19:07:48.199907014Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
