@@ -126,6 +126,10 @@ pub(crate) struct HandoffRecord {
     pub native_session_id: Option<String>,
     #[serde(default, rename = "final")]
     pub final_: bool,
+    /// The supervised generation that wrote it.
+    // trace:STORY-4089 | ai:claude
+    #[serde(default)]
+    pub generation: Option<u64>,
 }
 
 /// The generation being judged.
@@ -299,6 +303,85 @@ fn turn_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<P
             .join(seat)
             .join(format!(".rotation-{handle}-{generation}.json")),
     )
+}
+
+/// The Antigravity conversation a supervised generation bound, beside its
+/// turn state. Keyed by the generation, so no other generation reaches it.
+// trace:STORY-4089 | ai:claude
+fn binding_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<PathBuf> {
+    turn_path(root, seat, handle, generation).map(|p| p.with_extension("conversation"))
+}
+
+/// The conversation this generation bound, if any.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn bound_conversation(
+    root: &Path,
+    seat: &str,
+    handle: &str,
+    generation: u64,
+) -> Option<String> {
+    let raw = bounded_rotation_file(&binding_path(root, seat, handle, generation)?, 64).ok()?;
+    crate::vendors::agy_rotation::checked_conversation_id(&raw)
+        .ok()
+        .map(str::to_string)
+}
+
+/// The binding a supervisor clears before it spawns `generation`.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn clear_binding(root: &Path, seat: &str, handle: &str, generation: u64) {
+    if let Some(path) = binding_path(root, seat, handle, generation) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// A supervised Antigravity hook binds its generation to the payload's
+/// conversation, first writer wins. A different conversation later is an
+/// `Err` and nothing is rebound. Unsupervised hooks bind nothing.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn bind_hook_conversation(
+    root: &Path,
+    seat: &str,
+    payload: &str,
+    writer: &crate::seat_rotation::HandoffWriter,
+) -> Result<()> {
+    let (Some(handle), Some(generation)) = (writer.handle.as_deref(), writer.generation) else {
+        return Ok(());
+    };
+    let value: serde_json::Value = serde_json::from_str(payload)?;
+    let raw = value["conversationId"].as_str().unwrap_or_default();
+    let id =
+        crate::vendors::agy_rotation::checked_conversation_id(raw).map_err(anyhow::Error::msg)?;
+    let path = binding_path(root, seat, handle, generation).context("unsafe rotation seat")?;
+    std::fs::create_dir_all(path.parent().expect("binding parent"))?;
+    let tmp = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+    std::fs::write(&tmp, id)?;
+    let linked = std::fs::hard_link(&tmp, &path);
+    let _ = std::fs::remove_file(&tmp);
+    match linked {
+        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => Err(e.into()),
+        _ => match bound_conversation(root, seat, handle, generation) {
+            Some(bound) if bound == id => Ok(()),
+            _ => anyhow::bail!(
+                "rotation: refused to rebind generation {generation} of {handle} to conversation {id}"
+            ),
+        },
+    }
+}
+
+/// PURE: [`rotation_decision`] for a vendor whose generation is known only
+/// by its binding: with none, a real exit, never a timestamp match.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn bound_rotation_decision(
+    run: &GenerationRun<'_>,
+    exited_at: DateTime<Utc>,
+    records: &[HandoffRecord],
+    relaunches: &[DateTime<Utc>],
+    policy: &RotationPolicy,
+) -> RotationDecision {
+    match run.native_session_id {
+        None => RotationDecision::Exit,
+        Some(_) => rotation_decision(run, exited_at, records, relaunches, policy),
+    }
 }
 
 fn read_turn(path: &Path) -> Option<TurnRotation> {
@@ -1005,6 +1088,10 @@ pub(crate) fn supervisor_test_lock() -> std::sync::MutexGuard<'static, ()> {
 #[cfg(test)]
 #[path = "tests/agent_rotation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/story_home_1054_s1a2_binding_tests.rs"]
+mod story_home_1054_s1a2_tests;
 
 // Retry only the prescribed allocation-budget refusal, once, after safe GC.
 // trace:BUG-2639 | ai:codex

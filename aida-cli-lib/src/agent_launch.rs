@@ -7787,6 +7787,14 @@ fn run_rotating_agent(
             );
             return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
         }
+        // An Antigravity generation is known only by the conversation its
+        // first hook binds; none is left over from an earlier run.
+        // trace:STORY-4089 | ai:claude
+        // Other vendors' rotations never touch a conversation binding.
+        let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
+        if agy {
+            agent_rotation::clear_binding(&plan.project_root, &seat, &plan.name, generation);
+        }
         // A relay grant can still expire between the gate's last check and
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
@@ -7839,12 +7847,24 @@ fn run_rotating_agent(
         // recorded it on the generation's row; until then (or if it never
         // does) freshness falls back to `ts >= spawn` plus the handle.
         // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
-        let session_id = agent_rotation::generation_session_id(
-            plan.native_session_id.as_deref(),
-            exit.native_session_id.as_deref(),
-        );
-        let records = agent_rotation::read_handoff_log(&plan.project_root, &seat);
-        let decision = agent_rotation::rotation_decision(
+        let session_id = if agy {
+            agent_rotation::bound_conversation(&plan.project_root, &seat, &plan.name, generation)
+        } else {
+            agent_rotation::generation_session_id(
+                plan.native_session_id.as_deref(),
+                exit.native_session_id.as_deref(),
+            )
+        };
+        let mut records = agent_rotation::read_handoff_log(&plan.project_root, &seat);
+        // An Antigravity relaunch needs this generation's own handoff, not
+        // an earlier one that bound the same conversation. trace:STORY-4089 | ai:claude
+        records.retain(|r| !agy || r.generation == Some(generation));
+        let decide = if agy {
+            agent_rotation::bound_rotation_decision
+        } else {
+            agent_rotation::rotation_decision
+        };
+        let decision = decide(
             &agent_rotation::GenerationRun {
                 seat: &seat,
                 handle: &plan.name,
