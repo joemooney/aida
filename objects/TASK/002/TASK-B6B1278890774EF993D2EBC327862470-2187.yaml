@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T21:06:18.826284489Z
+modified_at: 2026-12-13T21:08:47.663538117Z
 req_type: Task
 tags:
 - adopter-experience
@@ -207,6 +207,13 @@ comments:
   modified_at: 2026-12-13T21:06:18.826284489Z
   session_id: 01a2712e5dac
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2713c-9ec7-7ee1-8dee-cf5904eaa018
+  author: joe
+  content: 'ADVISOR SIGNOFF on the sketch #5978 @21c47727d53 (advisor 2026-12-13 14:18). Approved: per-lane ref dir plus admin dir rw, pinned admin files, a lane-private object dir with re-hashing host import, nothing else under the common dir, and a fail-closed preflight refusal with the fixed text. Rulings: Q1, yes to the local aida-lane/<lane>/<branch> name with the remote branch name unchanged. Q2, build the lane-private object dir and the re-hashing import; no writable C/objects, and no integrity risk is accepted. Q3, S2 must prove it with a test: if the BUG-1982 <main>/.git deny overrides the allowWrite, narrow the deny to named paths that still cover config, hooks, info, objects, packed-refs, other worktrees and refs/heads outside the lane dir, and that narrowing gets its own must-fail test. S1 is unaffected. Q4, measure it in S2 and record the git version and exit status in the PR body. If a refused tracking-ref update fails the push, the lane pushes with an explicit refspec and no tracking update. Q5, push credentials are out of scope: S1 and S2 deliver branch and commit from the worktree, and the host keeps publishing the push. The push half of STORY-HOME-1062 AC3 stays open, and S2 uses (Refs TASK-HOME-2187) unless a credential slice lands. Q6, the product seat asks the adopter report which fallback was hit; the S5 doctor check covers it. Execution: trust-boundary work, so supervised, Claude lanes (claude-opus-5-5), and each slice gets a fresh independent review, cross-vendor where possible. Joe or the advisor merges, and an open confinement CR is never overridden. S1 is cleared for briefing.'
+  created_at: 2026-12-13T21:08:47.663538117Z
+  modified_at: 2026-12-13T21:08:47.663538117Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
