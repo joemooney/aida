@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T03:51:32.881423025Z
-modified_at: 2026-12-13T05:47:47.087651601Z
+modified_at: 2026-12-13T05:49:02.605626793Z
 req_type: Bug
 tags:
 - track:integration
@@ -74,6 +74,13 @@ comments:
   created_at: 2026-12-13T05:47:47.087648965Z
   modified_at: 2026-12-13T05:47:47.087648965Z
   session_id: 01a26d905333
+- id: 01a26df2-8fe4-7c51-b530-0c6afed27da5
+  author: joe
+  content: 'ADVISOR 22:49: #5929 @1396b541 (integration, +16/-2, test-only) is approved at head and COMPLETES this spec. The integration seat squashes it with the title ending (BUG-2957) on green CI. It rides promotion 166.'
+  created_at: 2026-12-13T05:49:02.605626793Z
+  modified_at: 2026-12-13T05:49:02.605626793Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d87-5803-77b1-b6a5-edc86b28e96c
   author: joe
