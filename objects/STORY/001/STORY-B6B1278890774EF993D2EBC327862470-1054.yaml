@@ -18,9 +18,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T17:13:36.488405992Z
+modified_at: 2026-12-13T17:50:13.875128780Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:397b92fd
 - deferred-comment:finding-hash:41177c05
 - deferred-comment:finding-hash:42ed970c
 - deferred-comment:finding-hash:4324e4c4
@@ -33,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:92c3abdd
 - deferred-comment:finding-hash:94684cba
 - deferred-comment:finding-hash:a1244cc3
+- deferred-comment:finding-hash:a2f22070
 - deferred-comment:finding-hash:aeffc2e1
 - deferred-comment:finding-hash:c5647fe2
 - deferred-comment:finding-hash:c8566ede
@@ -623,6 +625,30 @@ comments:
   modified_at: 2026-12-13T16:32:26.838282661Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27086-d2de-70d1-994c-44479ce72828
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:397b92fd
+
+    from-review:PR-5957
+    Reviewed sha: c8571b3f8e2bd47557e551d9f2db7e10b3025d88
+
+    Deferred follow-up under blocking-tier policy. Fix-round item 1 says "the installed SessionStart path (aida-mail-notice.sh notice()) must pass the client selector so rotation_gate binds the real camelCase payload." For a fresh supervised generation, antigravity-hooks.json:15 calls the managed notice script with --client agy, but aida-core/templates/hooks/aida-mail-notice.sh:121–136 drops it when invoking awaiting. At status_awaiting.rs:1532 and :1605, a valid camelCase SessionStart is treated as an old untagged hook and never enters the new binding path. A handoff before tagged PreInvocation or Stop still records None. The new installed test covers Stop only. Pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54 had no Antigravity binding, so this is unmet slice acceptance. Forward the selector on the installed SessionStart path and test that path through the managed script.
+  created_at: 2026-12-13T17:50:13.726080108Z
+  modified_at: 2026-12-13T17:50:13.726080108Z
+  session_id: 01a2708411d5
+- id: 01a27086-d373-7131-97a0-e746b7ba4d39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a2f22070
+
+    from-review:PR-5957
+    Reviewed sha: c8571b3f8e2bd47557e551d9f2db7e10b3025d88
+
+    Deferred follow-up. The advisor authorized 120 test lines for the fix round. The fix commit adds 166 test lines across the two supervisor test files and the CLI fixture, including 165 additions even without the record default in agent_rotation_tests.rs. The earlier exception applied to the initial round. Record a fix-round cap exception or reduce fixture volume while preserving the required checks.
+  created_at: 2026-12-13T17:50:13.875124577Z
+  modified_at: 2026-12-13T17:50:13.875124577Z
+  session_id: 01a2708411d5
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
