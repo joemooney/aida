@@ -3174,6 +3174,9 @@ impl<'a> McpServer<'a> {
         let own = aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root());
         let requested = args.get("agent").and_then(|v| v.as_str());
         let audience = match requested {
+            Some(agent) if !own.permits_session_key(agent) => {
+                return Err(format!("`{agent}` is not this session's inbox"));
+            }
             None => own,
             Some(agent) => match own.narrowed_to(agent) {
                 Some(narrowed) => narrowed,
@@ -3293,7 +3296,9 @@ impl<'a> McpServer<'a> {
         let store_root = self.mailbox_root().join(".aida-store");
         let canonical =
             aida_cli_lib::mailbox_store::read_canonical_messages(&store_root).unwrap_or_default();
-        let all = aida_core::mailbox::merge_dedup(&local, &canonical);
+        // trace:BUG-2839 | ai:claude
+        let all = aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root())
+            .owned_merge(&local, &canonical);
         // trace:STORY-1843 | ai:claude — a receipt in any worktree is a read.
         let evidence = aida_cli_lib::mailbox_store::ReadEvidence::load(&self.mailbox_root())
             .map_err(|e| e.to_string())?;

@@ -761,7 +761,8 @@ pub fn addressable_for(
     let local = crate::mailbox_store::read_local_messages(project_root).unwrap_or_default();
     let canonical = crate::mailbox_store::read_canonical_messages(store_root).unwrap_or_default();
     let mut messages: Vec<Message> = view.records.iter().map(|r| r.message.clone()).collect();
-    for m in aida_core::mailbox::merge_dedup(&local, &canonical) {
+    // trace:BUG-2839 | ai:claude
+    for m in audience.owned_merge(&local, &canonical) {
         if !holders.contains_key(&m.id) {
             messages.push(m);
         }
