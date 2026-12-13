@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T07:42:27.825895522Z
+modified_at: 2026-12-13T07:43:26.153733729Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:c2f3a9c6
@@ -120,6 +120,13 @@ comments:
   content: 'ADVISOR 00:45 MST: S1 #5939 @5d6b3dee size accepted (~95 code vs the 110 cap, 160 tests). STRICT independent review (permission-adjacent).'
   created_at: 2026-12-13T07:42:27.825895522Z
   modified_at: 2026-12-13T07:42:27.825895522Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e5b-4a91-77e3-95ad-53bfd9d55e22
+  author: joe
+  content: 'ADVISOR RULING 00:48 MST on PR-5939 S1 @5d6b3dee (r1 CHANGES REQUESTED). Round 1 of 1, codex. BLOCKING: F1, the existing bug_2752_codex_init fixture asserts the removed explanation text (codex_init.py:54-56, 76-77) and will fail CI. Update the fresh and reinit assertions to the new report and run that test by name. F2, the ADR-76 mutation gap at the launch wiring (launch_defaults.rs:160-167, agent_launch.rs:3023-3026). Add a production entry-point test (missing policy, a terminal, a recording codex): an accepted offer persists the policy and spawns native argv; declined, background and headless invocations write no policy and keep the old refusal. F3, a retry after a local-only commit and before the push launches through trusted_config''s local-bootstrap read, which bypasses my Q2 ruling. Apply the publication condition on retry too and assert the second attempt still refuses while the remote lacks the policy. DEFERRED (minor, follow-up): F4, the reported SHA can name a later parallel commit. Tie it to the policy commit later.'
+  created_at: 2026-12-13T07:43:26.153733729Z
+  modified_at: 2026-12-13T07:43:26.153733729Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
