@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:18:53.178496111Z
+modified_at: 2026-12-13T04:20:40.458089495Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -81,6 +81,13 @@ comments:
   created_at: 2026-12-13T04:18:53.178496111Z
   modified_at: 2026-12-13T04:18:53.178496111Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26da1-a88a-7701-b608-28d65456b35e
+  author: joe
+  content: 'S1.0 PROBE RESULT (product, 2026-12-12 21:25; local iMac, agy 1.5.30, 2 headless ''agy -p'' runs in a scratch git dir, project hooks only via <project>/.agents/hooks.json, no global config touched, no skip-permissions). (a) Hook payloads are camelCase: conversationId (= rootConversationId), hookEventName, transcriptPath (points at brain/<conversationId>/.system_generated/logs/transcript_full.jsonl; transcript.jsonl beside it was byte-identical), artifactDirectoryPath, cwd, workspacePaths, modelName, lastUserInput; Stop adds continuationActive, fullyIdle, error, executionNum (always 0, not a turn counter), terminationReason. No snake_case transcript_path / hook_event_name / session_id. (b) SessionStart + Pre/PostInvocation carry the same common fields (SessionStart does not fire on --continue; Pre/PostInvocation/Stop fire every turn). (c) PLANNER_RESPONSE turn1 input 9922 cache_read 0 output 24; turn2 input 2432 cache_read 7724 output 23 -> input_tokens EXCLUDES cache reads; context = input_tokens + cache_read_tokens (agy''s own code sums them separately too). (d) OnCompaction is NOT a hooks.json event (''agy plugin validate'': unknown event ignored; valid: SessionStart, PreInvocation, PostInvocation, Stop, PreToolUse, PostToolUse). No compaction occurred, so Q2 (compaction override) has no evidence agy compacts first -> per the 21:25 ruling, S1 does NOT set it. Redacted fixtures (prompt text and account paths removed): agy-transcript.jsonl, agy-hook-{SessionStart,PreInvocation,Stop}.json, at dell1 ~/ai/aida/.aida/tmp/fixtures-1054/. VERDICT: both conversationId and transcriptPath are settled -> S1 supervises (not refuse).'
+  created_at: 2026-12-13T04:20:40.458089495Z
+  modified_at: 2026-12-13T04:20:40.458089495Z
+  session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
