@@ -1,0 +1,22 @@
+{
+  "id": "65fa022b-2f98-4402-a8a9-3d9bde04f81a",
+  "thread_id": "65fa022b-2f98-4402-a8a9-3d9bde04f81a",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797183094338,
+  "body": "pushed: FRESH #5959 @951b4e5f76a (BUG-2839 AC2-b). code ~+116/-53 vs 100, tests ~+111 vs 160. rc=0. Integration briefs 2960/2961/2962 queued newi slot4.\n",
+  "subject": "pushed #5959 AC2-b",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}
