@@ -9,12 +9,12 @@ description: |
   AC1: `aida queue work <SPEC> --vendor codex` in a git-worktree project launches the implementer so that it can create its branch, commit and push from its worktree. The contained launch gives write access to exactly the git metadata the worktree needs (that worktree's admin directory plus the shared refs and objects), and nothing broader. If it cannot, it refuses BEFORE launch and names the missing permission. A test covers the worktree case: one commit and a branch ref created from inside the launched sandbox.
 
   Supervised: sandbox and permission scope. Claude, STRICT review; a human merges. Sketch first if the write set is not obvious.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T19:33:44.136963239Z
+modified_at: 2026-12-13T20:53:29.542194950Z
 req_type: Task
 tags:
 - adopter-experience
@@ -60,6 +60,13 @@ history:
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2712e-9b46-7371-af27-6dbd54e3b879
+  author: aida-session-start
+  timestamp: 2026-12-13T20:53:29.542190659Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
