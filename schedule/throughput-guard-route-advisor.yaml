@@ -5,10 +5,10 @@ last_by:
   session: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3495 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5955 has changes requested at c81bfbed (round 1) and no lane or session on it for 50 min -> route rework of #5955 to a lane'
+note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3523 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5953 has changes requested at 17d7fe2c (round 2) and no lane or session on it for 37 min -> route rework of #5953 to a lane'
 due_since: 2026-12-13T12:03:24.634876261Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T14:05:04Z
+  trip_id: throughput-guard-route-advisor@2026-12-13T14:32:57Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3495 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5955 has changes requested at c81bfbed (round 1) and no lane or session on it for 50 min -> route rework of #5955 to a lane'
+  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3523 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-REWORK] #5953 has changes requested at 17d7fe2c (round 2) and no lane or session on it for 37 min -> route rework of #5953 to a lane'
