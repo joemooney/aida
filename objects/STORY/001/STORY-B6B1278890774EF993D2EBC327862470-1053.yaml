@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T17:09:42.276572971Z
+modified_at: 2026-12-13T17:11:50.484255436Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13068f2f
@@ -827,6 +827,13 @@ comments:
   created_at: 2026-12-13T17:09:42.276569379Z
   modified_at: 2026-12-13T17:09:42.276569379Z
   session_id: 01a2705f9dc4
+- id: 01a27063-aeaa-73f3-974a-3c4748a03c11
+  author: joe
+  content: 'ADVISOR 2026-12-13 10:13 MST: #5953 APPROVED at 0a359fc4 (delta review of the mechanical sync; codex reviewer). Full CI run 49138255185 is in progress at that head. Guided mode: JOE MERGES. Once full CI is green: ''aida merge-hold clear 5953'' at Joe''s terminal, then merge pinned to head 0a359fc4 (gate/ path, a deputy TTY train or a direct merge, Joe''s choice).'
+  created_at: 2026-12-13T17:11:50.484255436Z
+  modified_at: 2026-12-13T17:11:50.484255436Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
