@@ -23,12 +23,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T11:53:22.187814719Z
-modified_at: 2026-12-13T11:55:32.580304141Z
+modified_at: 2026-12-13T11:55:34.497239308Z
 req_type: Task
 tags:
 - landing
 - process-gap
 - train
+comments:
+- id: 01a26f42-21a8-7c43-bc42-cbf042eabc9c
+  author: joe
+  content: 'Advisor disposition 04:56: APPROVED, guided (train admission plus the review gate are machinery). Amendments: (AC4) a project setting, [review] land_on_ruling, default OFF (= today''s behaviour; Joe''s rule that process policies become knobs), with this repo turning it on in its own config in the same PR. (AC5) Only the advisor seat, or a human at a terminal, may record a --land ruling; an implementer or reviewer seat is refused (must-fail). Needs a short SKETCH on this spec and advisor signoff before implementation (new ruling kind plus admission change). Main track, after the current open PRs land; not for slot 4. Case: PR 5943, deputy job 01a26f3f.'
+  created_at: 2026-12-13T11:55:34.497239308Z
+  modified_at: 2026-12-13T11:55:34.497239308Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26f41-6b73-70e1-9b76-58183fb1e827
   author: joe
