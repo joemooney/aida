@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T15:18:15.100210034Z
+modified_at: 2026-12-13T16:17:15.186559781Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
@@ -545,6 +545,24 @@ comments:
     A clone can have an origin and still lack origin/<default>, for example under a narrow fetch refspec. With Joe’s local-only admission rule, that checkout cannot prove the policy is unpublished and uses the existing committed local-default bootstrap read. The inline opt-in still prints the operator’s push command. Follow-up is limited to how such clones can establish local publication evidence without launch-time remote access.
   created_at: 2026-12-13T15:18:15.100210034Z
   modified_at: 2026-12-13T15:18:15.100210034Z
+  session_id: 01a26ff789e3
+  harness_version: codex-cli 0.167.0
+- id: 01a27031-b40c-7c03-b48f-a6e59b8af377
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 5025ebc50d881e8b846c66d041f30d07f3e92a49 plus the pending native-seat diff. Reviewed the merge-base diff against origin/main, the working-tree delta and the untracked-file list.
+
+    - AC1 [evidence: behavioral-test] The established BUG-2752 PTY runner exercises initial and repeated init, committed config content, policy reporting, and unchanged config on refusal.
+    - AC2 [evidence: behavioral-test] The narrow-refspec test in aida-cli-lib/src/tests/task_2631_containment_tests.rs:722 reproduces the false unpublished refusal on the kept revision and covers admission plus the statusline with a failing SSH sentinel. The F3 case at :772 keeps the dangling origin/HEAD and exercises committed local bootstrap. The PTY fixture at aida-cli/tests/support/codex_init.py:152 covers the accepted offer, printed command, pre-push retry and preview refusals, and native launch after an explicit push to a bare remote.
+    - Cross-reference and format probes checked exact tracking and local branch refs, default-branch choice when origin/HEAD is absent or dangling, and the shared TOML parser. Both publication paths use the same posture read. The local history probe treats a quiet exit 1 as a negative ancestry result and suppresses lazy network fetches. A direct Git probe checked rc=1 before push and rc=0 afterward.
+    - Authority probe followed the typed missing-policy error through terminal consent and the retry read. A clean default branch and usable committed policy still govern the opt-in and admission. Malformed trusted config remains an error. Missing tracking follows the existing local bootstrap rule, recorded as a known limit and deferred follow-up. Alternate remote names, F4, AC3 and AC4 remain deferred.
+    - Adversarial CLI trace: the first rebuilt PTY fixture caught `ls-remote --symref origin HEAD` after the push when `origin/HEAD` was missing. The native no-bypass launch no longer loads consent settings that cannot affect its outcome, the preview consent display uses local evidence, and the final Codex policy recheck reads the same local default policy. The real bypass path still uses the existing consent authority and decision. The PTY fixture now checks SSH silence on the accepted offer, both pre-push retries, all three post-push preview modes, and the successful launch.
+
+    Validation completed. The required targeted suite passed 18 tests, the PTY runner passed its real push and retry, the CI-guard crate passed 56 tests, the required CLI guard filters passed 81 tests, and the expanded final guard run passed 132 tests. Formatting, structural tests, the ratchet manifest and all 48 FAST gates passed.
+  created_at: 2026-12-13T16:17:15.186559781Z
+  modified_at: 2026-12-13T16:17:15.186559781Z
   session_id: 01a26ff789e3
   harness_version: codex-cli 0.167.0
 history:
