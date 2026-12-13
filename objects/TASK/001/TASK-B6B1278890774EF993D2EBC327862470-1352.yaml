@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-13T02:59:09.692957340Z
+modified_at: 2026-12-13T03:42:08.198810051Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1259,6 +1259,18 @@ comments:
   modified_at: 2026-12-13T02:40:44.466226293Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d7e-5f46-7ec3-a927-4f3d7957c224
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6c03fa174a0 (S2, branch task-3870-s2-multi-id-publication, base integration).
+    Acceptance: AC2 [evidence: behavioral-test] native_publication::tests::task_3870_folded_declaration_completes_every_spec_at_merge derives '(A B)' for a folded lane and reconciles a real squash commit '(A B) (#77)' through auto_bump_done_to_completed; both specs reach Completed. Unlisted ID refused by name + no-fold-list one-ID rule: task_3870_unlisted_ids_are_refused_by_name. '(A Refs B)' and B with an outstanding slice: task_3870_an_id_that_is_not_done_stays_a_reference. Unclean exit '(Refs A B)': task_3870_unclean_exit_refs_every_id. Must-fail: mutant M1 (membership check removed) turns the refusal test red; mutant M2 (only the lease spec admitted + salvage keeps flags) turns all four red; restored green.
+    Probes: (1) Refs grammar uses pr_lookup::refs_spec_ids_in_text, the same mixed-group grammar merge-time reconcile filters with (BUG-2635); fold list compared as store keys (req.id), as queue_cmd/fold.rs writes them. (3) 0 IDs refused, duplicates merged by canonical ID (Refs wins), N folded IDs allowed. (4) a second group earlier in the subject '(Refs B) (A)' is refused as before.
+    Residual risks: the push-time Done write (mark_done_after_push) still only marks the lease spec; folded specs complete at merge (eligible from Approved/In Progress). The rework-title rewrite in ship_from_seat (~3066) returns None for multi-ID titles, so it leaves them unchanged. Deferred: 'fold checks before the queue changes' did not fit the 200-line cap (diff is +205/-54 incl. tests).
+  created_at: 2026-12-13T03:42:08.198810051Z
+  modified_at: 2026-12-13T03:42:08.198810051Z
+  session_id: 01a26d56ae7c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
   author: joe
