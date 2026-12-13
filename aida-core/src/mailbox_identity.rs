@@ -631,12 +631,25 @@ fn is_self_or_ancestor(row: &RegistryRow) -> bool {
 }
 
 // trace:BUG-2839 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedSenderSession(String);
+
+impl VerifiedSenderSession {
+    pub fn address(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_address(self) -> String {
+        self.0
+    }
+}
+
 pub fn verified_sender_session(
     path: &Path,
     (pid, vendor): (u32, &str),
     handle: &str,
     env: &IdentityEnv,
-) -> Option<String> {
+) -> Option<VerifiedSenderSession> {
     use sha2::{Digest, Sha256};
     let row: RegistryRow = toml::from_str(&read_bounded_regular(path)?).ok()?;
     if path.file_stem()?.to_str()? != row.id
@@ -655,7 +668,7 @@ pub fn verified_sender_session(
         .filter(|sid| env.owns_session(vendor, sid))?;
     let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
     let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
-    Some(format!("session:{digest:x}"))
+    Some(VerifiedSenderSession(format!("session:{digest:x}")))
 }
 
 // Positively capture only a self/ancestor selected by the local process chain.
@@ -781,6 +794,7 @@ impl SessionBinding {
 /// private: production builds it only through [`Self::observed`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MailIdentityFacts {
+    own_session: Option<VerifiedSenderSession>,
     own_handle: Option<String>,
     own_recipient: Option<RecipientUuid>,
     own_vendor: Option<String>,
@@ -801,6 +815,17 @@ pub struct MailIdentityFacts {
 }
 
 impl MailIdentityFacts {
+    pub fn with_verified_session(mut self, session: Option<VerifiedSenderSession>) -> Self {
+        self.own_session = session;
+        self
+    }
+
+    pub(crate) fn own_session(&self) -> Option<&str> {
+        self.own_session
+            .as_ref()
+            .map(VerifiedSenderSession::address)
+    }
+
     /// Combine this process's session binding, the store's people catalog
     /// (consulted only when a bound handle differs from the user) and its
     /// environment.
@@ -829,6 +854,7 @@ impl MailIdentityFacts {
                 .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
             && catalog.contains(&env.user);
         Self {
+            own_session: None,
             own_handle,
             own_recipient,
             own_vendor,
@@ -892,6 +918,7 @@ impl MailIdentityFacts {
             .parent()
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
+            own_session: None,
             own_handle: Some(handle.clone()),
             own_recipient,
             own_vendor: None,
@@ -964,6 +991,7 @@ impl MailIdentityFacts {
         env_vendor: Option<&str>,
     ) -> Self {
         Self {
+            own_session: None,
             own_handle: own_handle.map(str::to_string),
             own_recipient: None,
             own_vendor: own_vendor.map(str::to_string),
@@ -1004,7 +1032,9 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     let user = &facts.user;
     let mut ids: Vec<(String, IdentityClass)> = Vec::new();
     let mut push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
-        if !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
+        if !crate::mailbox::is_session_key(&id)
+            && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id))
+        {
             ids.push((id, class));
         }
     };

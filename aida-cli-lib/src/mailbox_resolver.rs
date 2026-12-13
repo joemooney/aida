@@ -618,6 +618,10 @@ impl RecipientDirectory {
         if let Some(why) = aida_core::mailbox::recipient_id_rejection(target) {
             bail!("send refused: recipient {why}");
         }
+        // trace:BUG-2839 | ai:claude
+        if aida_core::mailbox::is_session_key(target) {
+            bail!("send refused: '{target}' is a session's private mail address, reserved even for a role of that name; {escape}");
+        }
         let key = target.to_lowercase();
         if key.starts_with("person:") {
             // trace:TASK-4015 | ai:claude
@@ -948,6 +952,24 @@ mod tests {
             }
         }
         directory
+    }
+
+    // A role spelled like a verified session key is refused at `role add`
+    // and at resolve; `session:ops` stays an ordinary role address.
+    // trace:BUG-2839 | ai:claude
+    #[test]
+    fn bug_2839_ac2a_r1_session_shaped_role_refused_at_admission() {
+        let tmp = tempfile::tempdir().unwrap();
+        let reserved = format!("session:{}", "c".repeat(64));
+        let add = crate::role_cmd::handle_role_add(tmp.path(), &reserved, None, false);
+        assert!(add.unwrap_err().to_string().contains("is reserved"));
+        let mut directory = observed_from(tmp.path(), 43);
+        let roles = [reserved.as_str(), "session:ops"].map(|r| (r.to_string(), r.to_string()));
+        directory.roles.extend(roles);
+        let refused = directory.resolve(&reserved).unwrap_err().to_string();
+        assert!(refused.contains("private mail address"), "{refused}");
+        let ops = directory.resolve_address("session:ops", false, true, false);
+        assert_eq!(ops.unwrap().address, "session:ops");
     }
 
     // trace:STORY-1843 | ai:codex
