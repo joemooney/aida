@@ -483,6 +483,8 @@ pub(crate) fn promotion_merge_subjects(
     // A linear promotion (main plus cherry-picked squashes) has no merges:
     // each single-parent `(#N)` squash is a constituent. trace:BUG-2733 | ai:claude
     let mut linear = Some(Vec::new());
+    // trace:BUG-2964 | ai:codex
+    let mut first_unnumbered = None;
     for (index, row) in history.lines().enumerate() {
         let mut fields = row.splitn(4, '\x1f');
         let (Some(sha), Some(tree), Some(parents), Some(subject)) =
@@ -505,6 +507,9 @@ pub(crate) fn promotion_merge_subjects(
         if parent_count != 1
             || crate::pr_lookup::extract_pr_number_from_commit_subject(subject).is_none()
         {
+            if parent_count == 1 && first_unnumbered.is_none() {
+                first_unnumbered = Some((sha, subject));
+            }
             linear = None;
         }
         if let Some(linear) = &mut linear {
@@ -537,7 +542,13 @@ pub(crate) fn promotion_merge_subjects(
     }
     anyhow::ensure!(
         history.is_empty() || first_promotion && history.lines().count() <= LIMIT,
-        "promotion boundary could not be established within {LIMIT} commits"
+        "promotion boundary could not be established within {LIMIT} commits{}",
+        first_unnumbered.map_or_else(String::new, |(sha, subject)| {
+            format!(
+                ": {} {subject}. A promotion constituent's subject must end in \"(#N)\".",
+                sha.get(..12).unwrap_or(sha)
+            )
+        })
     );
     Ok(subjects)
 }
@@ -668,6 +679,55 @@ mod bug_2632_tests {
         assert_eq!(
             crate::review_coverage_from_commits(&messages).delivered,
             ["BUG-4"]
+        );
+    }
+
+    fn bug_2964_boundary_error(older: &str, newer: &str) -> (String, String) {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        let git = |args: &[&str]| {
+            let out = crate::test_git::git_command()
+                .current_dir(repo)
+                .args(["-c", "user.name=test", "-c", "user.email=test@example.com"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{args:?}: {out:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        git(&["init", "-b", "main"]);
+        git(&["commit", "--allow-empty", "-m", "base"]);
+        git(&["switch", "-c", "side"]);
+        git(&["commit", "--allow-empty", "-m", "side work"]);
+        let branch = "promote/integration-2";
+        git(&["switch", "-c", branch, "main"]);
+        git(&["commit", "--allow-empty", "-m", older]);
+        git(&["commit", "--allow-empty", "-m", newer]);
+        let newer_sha = git(&["rev-parse", "HEAD"]);
+        git(&["merge", "--no-ff", "-m", "merge side", "side"]);
+        let head = git(&["rev-parse", "HEAD"]);
+        let error = promotion_merge_subjects(repo, "main", branch, &head).unwrap_err();
+        (error.to_string(), newer_sha)
+    }
+
+    #[test]
+    fn bug_2964_names_first_unnumbered_single_parent_commit() {
+        let (error, newer_sha) = bug_2964_boundary_error("older work", "newer work");
+        assert_eq!(
+            error,
+            format!(
+                "promotion boundary could not be established within 500 commits: {} newer work. A promotion constituent's subject must end in \"(#N)\".",
+                &newer_sha[..12]
+            )
+        );
+    }
+
+    #[test]
+    fn bug_2964_keeps_boundary_error_without_an_offender() {
+        let (error, _) = bug_2964_boundary_error("older work (#1)", "newer work (#2)");
+        assert_eq!(
+            error,
+            "promotion boundary could not be established within 500 commits"
         );
     }
 
