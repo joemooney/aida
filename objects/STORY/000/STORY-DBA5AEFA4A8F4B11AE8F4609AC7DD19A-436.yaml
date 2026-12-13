@@ -1,0 +1,34 @@
+id: 01a27187-00d8-7e93-90e6-ccadb58f4e73
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-436
+title: 'Review PR-5982: [AI:claude] feat(launch): a pure function computes the git write set a contained implementer needs in a linked worktree, or the refusal (Refs TASK-HOME-2187)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2715f`) for branch `task-home-2187-s1-worktree-write-set`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5982>
+  - Branch: `task-home-2187-s1-worktree-write-set` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2187
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5982` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T22:30:02.712520526Z
+modified_at: 2026-12-13T22:30:02.712520526Z
+req_type: Story
+filed_at:
+  code_sha: 87d977612cc1ddef293a183e9f1f736389362310
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 765f93de0d1
+  session: 01a2715fcd4b
