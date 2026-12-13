@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1 (BUG-2723 tier-run selection, forge_tier_runs.rs): (a) a cancelled CI run with NO jobs doesn't abort the whole selection (the PR #4391 run 45099765934 attempt-1 shape: a test replays it); (b) after a rerun-of-failed-jobs, the effective run keeps the retained successful prerequisites from earlier attempts, not just the latest attempt's job list; (c) failed or cancelled UNTIERED checks with a known Actions run are annotated, not reported as a bare check name. A test for each.
   - AC2 (BUG-2725 edges, review_watch_ready.rs / review_watch.rs): readiness looks past newer label-only skipped CI runs on the same SHA to the last run that actually executed; auto-train admission uses the same ReadyForTrain predicate as the readiness report (not the separate advisor_loop_train predicate); the readiness tests exercise the real workflow selector instead of a hard-coded tuple; an invalid landing.mode must not enable clean-merge in the reporting loader. A test for each.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T01:02:02.125920133Z
+modified_at: 2026-12-13T01:05:54.525673039Z
 req_type: Task
 tags:
 - ci
@@ -31,6 +31,13 @@ history:
   author: joe
   timestamp: 2026-11-24T17:20:11.423334614Z
   changes: []
+- id: 01a26cef-575d-7852-bba3-76079af08239
+  author: aida-session-start
+  timestamp: 2026-12-13T01:05:54.525672268Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 289cc394a334ee2760c79067fd871bbe66f9c5a9
