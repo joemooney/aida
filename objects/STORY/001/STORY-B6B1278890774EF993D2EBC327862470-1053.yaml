@@ -289,6 +289,13 @@ comments:
   created_at: 2026-12-13T07:36:22.938814415Z
   modified_at: 2026-12-13T07:36:22.938814415Z
   session_id: 01a26df4249f
+- id: 01a26e55-57e3-79f3-93d3-11a1f3f4fc2d
+  author: joe
+  content: 'ADVISOR RULING 00:44 MST on PR-5938 S2b @8c834a28 (r1 CHANGES REQUESTED, STRICT, gate/ authority). Round 1 of 1; Claude lane (trust-boundary work). BLOCKING, fix all: (F1) authority bypass: the consent read honours git replacement objects. Disable object replacement (GIT_NO_REPLACE_OBJECTS=1 / --no-replace-objects) and isolate object selection for this read. Negative fixture: same origin ref and audited SHA, altered local object view, still refused. (F2) authority bypass: lane callers (AIDA_HEADLESS_LANE) presenting a TTY pass interactive_operator_context and get standing consent. Exclude the lane marker before any grant. Refusal test with every other interactive condition satisfied. (F4) regression vs main: with an unreadable remote policy blob, the strict read errors and the per-launch BUG-2908 terminal consent question is never offered. The standing grant stays fail-closed, and the per-launch question must still be offered. Regression fixture. (F6) mutation-sensitive tests at the new authority call site: the real launch refuses when the setting exists only in branch-local or user config, a grant-file-only (GRANT_FILE_ENV) refusal case, and the menu (AGY) entry. (F7) title and commit subject: use (Refs STORY-HOME-1053), not the completing trailer. DEFERRED to the next slice as follow-ups, not this round: (F3) ac1abd96, the warning line and TASK-4292 audit row when antigravity=''none'' is committed with containment defaults OFF (an unmet AC, hence Refs); (F5) doctor: one local evidence snapshot, no forge/ls-remote, and report unresolved origin policy when offline. The PR lands as Refs once F1, F2, F4, F6 and F7 pass a clean independent delta review. The spec is guided, so queue rework refuses it; the product seat launches the round via the guided route.'
+  created_at: 2026-12-13T07:36:56.292163232Z
+  modified_at: 2026-12-13T07:36:56.292163232Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 - id: 01a26e55-923e-73a0-801f-f6af2e814685
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1053-s2b-agy-consent-launch` at head `8c834a28c7dbb7588f1db70cfa18034dec23c0c7`.'
