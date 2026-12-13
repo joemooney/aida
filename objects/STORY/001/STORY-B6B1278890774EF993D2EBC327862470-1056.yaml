@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T17:59:26.538479525Z
+modified_at: 2026-12-13T17:59:59.665819987Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1404bb7f
@@ -716,6 +716,13 @@ comments:
   created_at: 2026-12-13T17:59:26.538474846Z
   modified_at: 2026-12-13T17:59:26.538474846Z
   session_id: 01a2708c38b6
+- id: 01a2708f-c476-7d72-9944-55329f7a6799
+  author: joe
+  content: 'ADVISOR 2026-12-13 11:01 MST: #5958 CLOSED with branch kept (story-4100-s1-local @590cc74e) after the LAST round failed review (codex CR at that head, ledger PR-5958 seq 5). Blocking: F1 the launch skips main''s trusted default-branch discovery, so with origin/HEAD absent a nonconventional default carrying codex=''aida'' can be bypassed for Native; F2 re-init on a nonconventional default skips forge::default_branch_of and says to switch to main. Lesson for any re-slice: KEEP main''s default-branch discovery for both admission and the final guard (the r1 brief asked for that, and the lane did not restore it fully); any shortcut that avoids the origin probe must fail closed. Returned to Joe for a scope decision; no new lane until he rules.'
+  created_at: 2026-12-13T17:59:59.665819987Z
+  modified_at: 2026-12-13T17:59:59.665819987Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
