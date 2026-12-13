@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a270a8-fa9e-7363-89ba-12e0327f4c8f
+  position: -2304000
+  added_by: role:implementer
+  note: '#5967 CR: raw git subject reaches the terminal (control-sequence injection)'
+  added_at: 2026-12-13T19:44:50.453770122Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a26d9a-d460-7582-942e-d955009a8e50
   position: -2303000
   added_by: role:implementer
