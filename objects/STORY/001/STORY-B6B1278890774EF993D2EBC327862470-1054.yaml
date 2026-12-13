@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T17:50:13.875128780Z
+modified_at: 2026-12-13T17:50:36.467873228Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:397b92fd
@@ -649,6 +649,13 @@ comments:
   created_at: 2026-12-13T17:50:13.875124577Z
   modified_at: 2026-12-13T17:50:13.875124577Z
   session_id: 01a2708411d5
+- id: 01a27087-2ca8-7a73-9443-337c4e6de005
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 10:53 MST (#5957 S1a-2 @c8571b3f, r1 final head): the four r1 design items are RESOLVED (the review does not raise them again). What remains is MECHANICAL: (1) scripts/store-writers.toml:2491 still lists notice_rotation_turn; repoint the row to the real caller bind_agy_conversation (status_awaiting.rs:1632). (2) task_1283_protocol_cli.rs:346 Command::new("sh") gets #[cfg(unix)] (portability ratchet). (3) A supervisor test case that tells bound_rotation_decision from the generic rotation_decision: e.g. generation 2 binds a DIFFERENT conversation than generation 1''s retained handoff, which bound refuses and generic would relaunch; it must turn red when agent_launch.rs:7818 is swapped back. One mechanical fixup commit, same branch, Claude, cap 10 code / 50 tests, delta review. This is a fixup, not a third design round; if it still isn''t clean, close with the branch kept.'
+  created_at: 2026-12-13T17:50:36.467873228Z
+  modified_at: 2026-12-13T17:50:36.467873228Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
