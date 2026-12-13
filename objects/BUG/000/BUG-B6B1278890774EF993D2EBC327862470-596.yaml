@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T14:40:03.808748241Z
+modified_at: 2026-12-13T15:00:17.326600979Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1142,6 +1142,13 @@ comments:
   created_at: 2026-12-13T14:43:18.128699383Z
   modified_at: 2026-12-13T14:43:18.128699383Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26feb-3df6-71a0-b4e5-3a8eab19baec
+  author: joe
+  content: 'OPERATOR RULING (Joe, 2026-12-13 07:59 MST, in the product seat, on the product seat''s 07:31 recommendations): #5954 @b914e359 (AC2-a r1) LANDS with Refs BUG-2839 despite the r1 CHANGES REQUESTED (advisor 07:46 recommendation: strictly better than main; the sibling-replica gap is incomplete coverage, not a regression). The gap goes to AC2-b, which may start once #5954 is on main.'
+  created_at: 2026-12-13T15:00:17.326600979Z
+  modified_at: 2026-12-13T15:00:17.326600979Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
