@@ -1398,8 +1398,8 @@ pub(crate) struct ShipSpec {
     /// comment in a touched file.
     pub named: bool,
     /// True when the spec's git linkage shows a merged commit on the default
-    /// branch (`main`). Used by [`trace_operator_only_expired`] so an agent
-    /// cannot expire a trace-derived `operator-only` exclusion merely by
+    /// branch (`main`). Used by [`trace_exclusion_expired`] so an agent
+    /// cannot expire a trace-derived always-human exclusion merely by
     /// editing the spec's status to `Completed` without a shipped commit.
     // trace:TASK-2314 | ai:agy
     pub shipped: bool,
@@ -1564,36 +1564,67 @@ impl HoldFacts {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum MandateRefusal {
     NoMandate,
-    Expired { id: String },
-    Stopped { id: String },
-    NotAdvisor { seat: Option<String> },
-    PrincipalMismatch { mandate: String, grant: String },
+    Expired {
+        id: String,
+    },
+    Stopped {
+        id: String,
+    },
+    NotAdvisor {
+        seat: Option<String>,
+    },
+    PrincipalMismatch {
+        mandate: String,
+        grant: String,
+    },
     OverrideStale,
     SpecsUnresolved(Option<String>), // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-020 | ai:codex
     // trace:TASK-1790 | ai:codex
     TraceEvidenceUnreadable(String),
-    AlwaysHuman { spec: String, class: String },
+    // `source`: where the spec came from. trace:BUG-2947 | ai:claude
+    AlwaysHuman {
+        spec: String,
+        class: String,
+        source: String,
+    },
     LedgerUnreadable(String),
     LabelsUnreadable(String),
     NoHoldMarker,
     MarkerMissing,
-    HoldNotReleasable { kind: String },
-    HistoryUnreadable { spec: String, why: String },
-    Excluded { spec: String, why: String },
+    HoldNotReleasable {
+        kind: String,
+    },
+    HistoryUnreadable {
+        spec: String,
+        why: String,
+    },
+    Excluded {
+        spec: String,
+        why: String,
+    },
     ShipperUnanchored,
-    AdvisorAuthored { author: String },
+    AdvisorAuthored {
+        author: String,
+    },
     ApproverIsShipper,
     Approval(String),
     StaleApproval(String),
-    SupervisedNotIncluded { id: String }, // trace:STORY-1697 | ai:claude
+    SupervisedNotIncluded {
+        id: String,
+    }, // trace:STORY-1697 | ai:claude
     // trace:STORY-1700 | ai:claude
     ChangedPathsUnresolved,
     TouchesGates(crate::gate::mandate_gates::GateMatch), // trace:STORY-1888 | ai:claude
-    HumanGated { why: String },
+    HumanGated {
+        why: String,
+    },
     GateConfigUnreadable(String), // trace:TASK-3871 | ai:codex
     SoloSelfApproval,
     // trace:STORY-1917 | ai:agy
-    ScopeNotCovered { id: String, scope: &'static str },
+    ScopeNotCovered {
+        id: String,
+        scope: &'static str,
+    },
 }
 
 impl MandateRefusal {
@@ -1624,8 +1655,12 @@ impl MandateRefusal {
             Self::HistoryUnreadable { spec, why } => format!(
                 "{spec}'s store history could not be read ({why}), so it is treated as excluded"
             ),
-            Self::AlwaysHuman { spec, class } => {
-                format!("{spec} is {class}; it always needs a human merge")
+            Self::AlwaysHuman {
+                spec,
+                class,
+                source,
+            } => {
+                format!("{spec} is {class} ({source}); it always needs a human merge")
             }
             Self::LedgerUnreadable(why) => {
                 format!("the mandate exclusion ledger cannot be trusted: {why}")
@@ -1711,20 +1746,39 @@ pub(crate) fn always_human_class(req: &aida_core::Requirement) -> Option<String>
         .then(|| "operator-only".into())
 }
 
-/// TASK-2168 / TASK-2314: a trace-derived `operator-only` exclusion stops
-/// applying ONLY once the traced spec's current status is `Completed` AND its
-/// linkage shows a merged commit on the default branch (`shipped`). `Rejected`
+/// TASK-2168 / TASK-2314 / BUG-2947: a trace-derived `operator-only` or
+/// `decide-mode` exclusion stops applying ONLY once the traced spec's current
+/// status is `Completed` AND its linkage shows a merged commit on the default branch (`shipped`). `Rejected`
 /// or `Superseded`, `Completed` with no shipped commit, exclusions named
 /// directly on the PR's specs, and unreadable current status (`current: None`)
 /// keep the exclusion (fail closed).
 // trace:TASK-2168 trace:TASK-2314 | ai:agy
-pub(crate) fn trace_operator_only_expired(spec: &ShipSpec) -> bool {
+// trace:BUG-2947 | ai:claude
+pub(crate) fn trace_exclusion_expired(spec: &ShipSpec) -> bool {
     !spec.named
         && spec.shipped
         && spec
             .current
             .as_ref()
             .is_some_and(|req| matches!(req.status, aida_core::RequirementStatus::Completed))
+}
+
+/// BUG-2947: the always-human classes [`trace_exclusion_expired`] lets expire.
+// trace:BUG-2947 | ai:claude
+fn trace_expirable_class(class: &str) -> bool {
+    matches!(class, "operator-only" | "decide-mode")
+}
+
+/// BUG-2947: where a spec came from, for the `AlwaysHuman` message. The
+/// trace collection keeps no file:line, and named IDs keep no title/body/commit
+/// split, so this is the coarse source.
+// trace:BUG-2947 | ai:claude
+pub(crate) fn spec_source(named: bool) -> String {
+    if named {
+        "named by the PR".into()
+    } else {
+        "reached through a trace comment in the changed code".into()
+    }
 }
 
 // trace:TASK-2168 | ai:agy
@@ -2014,19 +2068,22 @@ pub(crate) fn judge_exclusion_spec(
     }
     // The ledger is the first source: once seen excluded, always excluded.
     // Consult both the ID and any recorded aliases.
-    // TASK-2168 / TASK-2314: a trace-derived operator-only exclusion expires
-    // only once the traced spec is Completed AND shipped on the default branch
-    // (fail closed when current status is unreadable or unshipped).
+    // TASK-2168 / TASK-2314 / BUG-2947: a trace-derived operator-only or
+    // decide-mode exclusion expires only once the traced spec is Completed
+    // AND shipped on the default branch (fail closed when current status is
+    // unreadable or unshipped).
     // trace:TASK-2168 trace:TASK-2314 | ai:agy
-    let operator_only_expired = trace_operator_only_expired(spec);
+    // trace:BUG-2947 | ai:claude
+    let trace_expired = trace_exclusion_expired(spec);
     let mut excluded: Option<String> = None;
     for key in std::iter::once(id).chain(spec.aliases.iter()) {
         if let Some(entry) = ledger.get(&key.to_ascii_uppercase()) {
             if entry.always_human {
-                if !(operator_only_expired && entry.class == "operator-only") {
+                if !(trace_expired && trace_expirable_class(&entry.class)) {
                     return Err(MandateRefusal::AlwaysHuman {
                         spec: id.clone(),
                         class: entry.class.clone(),
+                        source: spec_source(spec.named),
                     });
                 }
             } else if excluded.is_none() {
@@ -2055,15 +2112,16 @@ pub(crate) fn judge_exclusion_spec(
         .chain(history.iter());
     for (i, version) in versions.enumerate() {
         if let Some(class) = always_human_class(version) {
-            if !(operator_only_expired && class == "operator-only") {
+            if !(trace_expired && trace_expirable_class(&class)) {
                 return Err(MandateRefusal::AlwaysHuman {
                     spec: id.clone(),
                     class,
+                    source: spec_source(spec.named),
                 });
             }
         }
         if excluded.is_none() {
-            excluded = excluded_class_for(version, operator_only_expired).map(|why| {
+            excluded = excluded_class_for(version, trace_expired).map(|why| {
                 if i == 0 && spec.current.is_some() {
                     why
                 } else {
