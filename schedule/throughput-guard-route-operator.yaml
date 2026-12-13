@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3289 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference); [STUCK-REWORK] #5943 has changes requested at 5eb8e4ee (round 1) and no lane or session on it for 31 min'
+note: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3523 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference); [STUCK-REWORK] #5953 has changes requested at 17d7fe2c (round 2) and no lane or session on it for 37 min'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-13T10:39:21Z
+  trip_id: throughput-guard-route-operator@2026-12-13T14:32:57Z
   job: throughput-guard
-  error: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3289 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference); [STUCK-REWORK] #5943 has changes requested at 5eb8e4ee (round 1) and no lane or session on it for 31 min'
+  error: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 3523 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference); [STUCK-REWORK] #5953 has changes requested at 17d7fe2c (round 2) and no lane or session on it for 37 min'
