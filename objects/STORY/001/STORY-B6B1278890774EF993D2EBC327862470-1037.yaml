@@ -653,6 +653,13 @@ comments:
     A reference merge (commit da96431f6acf, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T04:29:51.420042386Z
   modified_at: 2026-12-12T04:29:51.420042386Z
+- id: 01a26fbf-dcad-7a63-83cf-d3dc4a04202f
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 07:16 MST: V3a brief (product, sha 8cfa70a97ed2) SIGNED. Scope as drafted: (a) one shared pub(crate) start step in vendor_run.rs (start under guard, staged secrets, success redaction) used by execute and RunnerCall::run_until, with no second start path; (b) behaviour as before except reviewer success text is now redacted, may_post/error types/LAST_EXECUTED_PROGRAM unchanged, review_prepare.rs not edited; (c) no process-wide state. Files: vendor_run.rs, review_runner.rs and tests only; an edit elsewhere is a stop-and-ask. Q1 ruled NO: the V4a silent sign-in check does not move onto the reviewer path in V3a (behaviour as before, no double check); it goes with V3b. Q2: implementer claude-opus-5-5 (secret-handling code, codex filter risk); reviewer CODEX for cross-vendor independence, per Joe''s 12-12 22:53 codex-default order, which replaced the 12-11 rule. STRICT, fresh branch story-3966-v3a-reviewer-path, Refs, cap 300. V3b (RunnerCall private + construction sites) comes after V3a lands.'
+  created_at: 2026-12-13T14:12:54.361834045Z
+  modified_at: 2026-12-13T14:12:54.361834045Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
