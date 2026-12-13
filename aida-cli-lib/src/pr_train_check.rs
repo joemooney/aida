@@ -638,6 +638,39 @@ pub(crate) fn collect_report(
     Ok((base, rows))
 }
 
+/// The member checks a check runs (`aida pr train --check`, the next-actor
+/// probe, the deputy's readiness read): judge, and record nothing. A
+/// refusing mandate cover is previewed, never logged as a ship attempt or a
+/// held gate.
+// trace:BUG-2952 | ai:claude
+pub(crate) fn read_only_checks<'a>(
+    project_root: &'a Path,
+    main_worktree: &'a Path,
+    forge: &'a dyn crate::forge::Forge,
+    base: &'a str,
+    named: bool,
+    observe_actors: bool,
+) -> LiveChecks<'a> {
+    LiveChecks {
+        project_root,
+        main_worktree,
+        forge,
+        base,
+        named,
+        read_only: true,
+        actor_probe: observe_actors.then(ActorProbe::default),
+        request_full: false,
+        dry_run: true,
+        released_member: None,
+    }
+}
+
+/// Tests: the rows the next [`collect_report`] on this thread returns.
+#[cfg(test)]
+pub(crate) fn set_test_check_rows(base: Option<String>, rows: Vec<Row>) {
+    TEST_CHECK_ROWS.set(Some((base, rows, Default::default())));
+}
+
 #[cfg(test)]
 thread_local! {
     static TEST_CHECK_ROWS: std::cell::Cell<Option<Checks>> = const { std::cell::Cell::new(None) };
@@ -815,18 +848,14 @@ fn collect_before_deadline(
             // trace:BUG-2813 | ai:codex
             let ownership_finished = Instant::now();
             let rider_finished = (!matches!(rider, Ok(None))).then_some(ownership_finished);
-            let mut checks = LiveChecks {
+            let mut checks = read_only_checks(
                 project_root,
                 main_worktree,
-                forge: forge.as_ref(),
-                base: &base,
-                named: !opts.all_open,
-                read_only: true,
-                actor_probe: observe_actors.then(ActorProbe::default),
-                request_full: false,
-                dry_run: false,
-                released_member: None,
-            };
+                forge.as_ref(),
+                base,
+                !opts.all_open,
+                observe_actors,
+            );
             let row = check_one(&mut checks, &base, pr, rider);
             let (gate, timed_out) = finish_check_gate(rider_finished.unwrap_or_else(Instant::now));
             log("train ownership", ownership_finished - start);
