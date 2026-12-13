@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T10:52:33.878118920Z
+modified_at: 2026-12-13T11:20:27.201547048Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -898,6 +898,25 @@ comments:
   modified_at: 2026-12-13T10:38:06.739546785Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f21-f99e-7413-8de1-aa52fb9f4318
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 4b808c1e9ca0f964ad6da5fbda1f3379fc3c8835. The native lane retains the pending patch for host publication. The origin/main merge-base tree matches HEAD. I reviewed the 296-line diff against HEAD and checked for untracked additions. Pending diff SHA-256: e479dff36810fd8d6c09c09324444a7c235ebfdcc95238440a41003cf04ee9bd.
+
+    - AC1: [evidence: behavioral-test] The whole-pass regression at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1159 checks both report modes with a malformed watch journal. Only the enabled report writes a due entry, once over two passes, and both passes return the ordinary watch error.
+    - AC2: [evidence: behavioral-test] The reopen regression at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1141 supplies a complete first close, then reopens its SHA while the first closing proof stays green.
+    - AC3: [evidence: behavioral-test] The restoration cases at aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1098 cover known opening evidence before journal loss, a stale backup with only the earlier green proof, and full restoration immediately before the ordinary watch closes. They exercise both outcomes of the second episode's green check.
+    - AC4: [evidence: configuration-validation] LandingPolicy defaults report_fix_item to false at aida-cli-lib/src/landing_policy.rs:190. This patch changes no configuration.
+
+    Cross-reference and format probes checked the exact red SHA and persisted opening time on both end paths, and optional JSON decoding for older entries. Multiplicity probes checked zero and multiple matching ends, duplicated pending IDs, and same-SHA reopens. The adversarial pass checked stale and complete restoration, unreadable files, pending versus journaled ends, and green proof on the wrong episode. A pre-upgrade close with no opening identity remains unproven for this report. The existing reachability and fresh CI checks still provide proof for a bound end.
+
+    On PR 5553 alone, each requested regression failed for its reported reason. The corrected patch passed the targeted run (16), CI guards (56), gate path and command registry tests (81), structural tests (11), ratchet set verification (418), formatting, and FAST (48 gates).
+  created_at: 2026-12-13T11:20:27.201547048Z
+  modified_at: 2026-12-13T11:20:27.201547048Z
+  session_id: 01a26f08131c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
