@@ -947,6 +947,23 @@ fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
     scan_reapable_with(project_root, |pr| reap_pr_terminal(project_root, pr))
 }
 
+/// The reap scan for a preview (`aida gc`): the same classification, but no
+/// PR-state lookup (it can fetch) and no detected-work events. Returns the PRs
+/// whose state the scan asked for and was not told.
+// trace:TASK-4324 | ai:claude
+pub(crate) fn scan_reapable_preview(
+    project_root: &std::path::Path,
+) -> (ReapReport, std::collections::BTreeSet<u32>) {
+    let asked = std::cell::RefCell::new(std::collections::BTreeSet::new());
+    let mut report = scan_reapable_with(project_root, |pr| {
+        asked.borrow_mut().insert(pr);
+        None
+    });
+    let summaries = requirement_summaries(project_root);
+    report.unshipped_work = collect_unshipped_work_items(project_root, &summaries, false, false);
+    (report, asked.into_inner())
+}
+
 fn reap_pr_terminal(project_root: &std::path::Path, pr: u32) -> Option<bool> {
     crate::queue_cmd::review_pr_is_merged_or_closed(
         project_root,
