@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T07:26:12.637360157Z
+modified_at: 2026-12-13T07:43:41.253796603Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4324e4c4
@@ -176,6 +176,22 @@ comments:
   modified_at: 2026-12-13T06:55:14.506560341Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e5b-851f-7780-8707-4b7eeeaa6066
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f8efdba50fcd441989dff8c13638447ab68251d8 and the pending round 1 diff.
+
+    The CI blocker was the Stop event missing from the Antigravity HookLayout in aida-core/src/vendors/mod.rs. The existing template already declares both rotation events. The corrected descriptor agrees with that template and keeps the strict event-set check. The existing scaffolding tests now compare the installed rotation entry against the template, preserve a customized entry on ordinary re-init and replace it under force. Fresh init checks for both rotation commands. The symlink, invalid JSON, third-party key order and re-init preservation checks remain active.
+
+    All 11 core tests passed, including every failure reported by the rest shard. Formatting and template checks passed. The fast tier passed all 48 gates, including the store-writer inventory. A shell probe against a stub aida confirmed both hooks stay quiet without a rotation generation and forward the expected event and payload with one. CLI init and guard jobs are still running at the time of this review note. Full CI will assess the host-published head.
+
+    The original S1 transcript parser adds the two unsigned token counters without an overflow check in aida-cli-lib/src/seat_rotation.rs. An out-of-range sum from a malformed transcript remains an adjacent S1 concern outside this hook-layout round. This round covers scaffolding and does not establish live Antigravity relaunch behavior or cover the later approval-posture slice.
+  created_at: 2026-12-13T07:43:41.253796603Z
+  modified_at: 2026-12-13T07:43:41.253796603Z
+  session_id: 01a26e4b4300
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
