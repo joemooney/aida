@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T10:27:25.814907690Z
+modified_at: 2026-12-13T10:28:47.928622221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1009,6 +1009,13 @@ comments:
     Both slices: (Refs BUG-2839). This is authority code, so each needs a clean independent review. Codex, falling back to claude-opus-5-5 if the cyber filter refuses.
   created_at: 2026-12-13T10:25:31.388479975Z
   modified_at: 2026-12-13T10:25:31.388479975Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ef2-af7c-7653-b7a8-f5b57002771b
+  author: joe
+  content: 'Advisor correction 03:29: the kept branch of the closed #5944 is bug-2839-ac2-reply-to-session (@810d2a85), not bug-2839-ac2-reply as my 03:27 ruling said. AC2-a runs on fresh branch bug-2839-ac2a-session-owner from main.'
+  created_at: 2026-12-13T10:28:47.928622221Z
+  modified_at: 2026-12-13T10:28:47.928622221Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
