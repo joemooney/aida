@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T15:22:35.471708716Z
+modified_at: 2026-12-13T15:57:49.232048929Z
 req_type: Story
 tags:
 - architecture
@@ -30,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:34890a6c
 - deferred-comment:finding-hash:46e138e7
 - deferred-comment:finding-hash:4c2d9fbf
+- deferred-comment:finding-hash:5388f220
 - deferred-comment:finding-hash:5e4f2c9e
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:c0a348a5
@@ -703,6 +704,18 @@ comments:
   modified_at: 2026-12-13T15:13:25.142016294Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2701f-e930-7961-a0ee-0b5e38828350
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5388f220
+
+    from-review:PR-5956
+    Reviewed sha: 8f236a82853f49dbb378f029117da0bbb95f8323
+
+    Deferred follow-up: refresh the PR description for 8f236a82853f. It still says the reviewer redacts parent environment secrets and that the success test expects an env secret to be masked. The current reviewer passes an empty extra-secret list, and the test asserts the env value is preserved. The published local gates and fast-gate marker refer to 35de24be5ef.
+  created_at: 2026-12-13T15:57:49.232045427Z
+  modified_at: 2026-12-13T15:57:49.232045427Z
+  session_id: 01a2701dcbae
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
