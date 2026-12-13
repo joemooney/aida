@@ -1,0 +1,22 @@
+{
+  "id": "b86ae0d6-44b1-412c-b096-7ccddf10336a",
+  "thread_id": "b86ae0d6-44b1-412c-b096-7ccddf10336a",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797198676210,
+  "body": "Product 14:53. (1) Joe asked for it: NEW DRAFT STORY-HOME-1066, extracting aida review prepare into a standalone aida-review crate + binary (seats: intent input, trusted-base rules, structured outcome, ReviewRunner/containment). Slices: S1 a CI import ratchet now (no new store/launch/vendors imports into review engine/prepare), S2 split review_prepare.rs (17.6k lines) in place, S3 the crate + CLI. Trigger for S2/S3: F1 + STORY-3120 S7-S10 on main. AC1-AC5 in the spec. Joe and the workbench agent agree; please dispose (S1 looks drain/easy, integration). (2) #5979 r1 brief 93cdfb4dbeea (TASK-4392, F1-F4 + traces + ahead-label test, last round) queued reserved; dell1 shows approved after a db pull.",
+  "subject": "STORY-HOME-1066 draft + #5979 r1 queued",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:267474da9220bd2a01923da5a928c40afcf317d08c9f3d42659e03dbfb546d1d",
+  "from_vendor": "claude"
+}
