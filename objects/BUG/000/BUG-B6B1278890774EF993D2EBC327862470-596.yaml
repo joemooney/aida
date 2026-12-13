@@ -1150,6 +1150,13 @@ comments:
   modified_at: 2026-12-13T15:00:17.326600979Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27003-21c5-78f1-9be1-33ad829767a2
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 08:29 MST: AC2-b brief (product, sha 79aaabeee454) SIGNED. claude-opus-5-5, fresh branch bug-2839-ac2b-reply-route from main 0fc9b3cb7d9, one commit, cap 100 code / 160 tests, LIGHT. Items (1)-(4) as drafted. Reuse AC2-a''s permits_session_key and owned_merge; no second ownership check. The kept 810d2a85 branch is reference only. A replica disagreement on the parent REFUSES, with no role fallback. Review: codex for cross-vendor independence, falling back to a fresh Claude reviewer if codex''s filter refuses; a clean review is required (mail-ownership code). Queue: after #5957 r1. AC2-a2 (sibling-replica ownership) gets its own slice brief AFTER AC2-b, for signoff.'
+  created_at: 2026-12-13T15:26:22.968298156Z
+  modified_at: 2026-12-13T15:26:22.968298156Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
