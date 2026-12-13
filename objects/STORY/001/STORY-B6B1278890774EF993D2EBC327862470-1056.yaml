@@ -19,9 +19,12 @@ created_at: 2026-12-13T06:05:44.130895230Z
 modified_at: 2026-12-13T13:16:10.722876216Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:154f813b
+- deferred-comment:finding-hash:38bf5724
 - deferred-comment:finding-hash:576dc3dd
 - deferred-comment:finding-hash:607e41b7
 - deferred-comment:finding-hash:7682dce5
+- deferred-comment:finding-hash:7dd5bdb7
 - deferred-comment:finding-hash:920cec7d
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
@@ -365,6 +368,42 @@ comments:
   created_at: 2026-12-13T13:07:39.514841651Z
   modified_at: 2026-12-13T13:07:39.514841651Z
   session_id: 01a26f5dcb82
+- id: 01a26f8a-6abc-7870-953a-8e193dd2c47d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:154f813b
+
+    from-review:PR-5955
+    Reviewed sha: c81bfbed0f355834239727a65de667346dedcf0c
+
+    Deferred follow-up, already on STORY-4100 (7682dce5). With a stale origin/HEAD selecting old-default, a known mismatch against advertised main emits a push hint for old-default (session/containment.rs:392–404 and vendors/mod.rs:549–554). Preserve the advertised target for the operator instruction. This is the advisor's explicit stale-target deferral.
+  created_at: 2026-12-13T13:14:31.996676751Z
+  modified_at: 2026-12-13T13:14:31.996676751Z
+  session_id: 01a26f85e452
+- id: 01a26f8a-6b48-7c43-a612-6c45d3e3ee47
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38bf5724
+
+    from-review:PR-5955
+    Reviewed sha: c81bfbed0f355834239727a65de667346dedcf0c
+
+    Deferred follow-up, already on STORY-4100 (576dc3dd, dbf56713). AC1 says 'says exactly what it changed'. config_cmd.rs:1857–1869 separately reads HEAD after the successful commit. When an unrelated commit advances HEAD in that window, the report can name that later SHA. Return the policy commit identity from the committing operation. This is the advisor's explicit F4 deferral.
+  created_at: 2026-12-13T13:14:32.136726220Z
+  modified_at: 2026-12-13T13:14:32.136726220Z
+  session_id: 01a26f85e452
+- id: 01a26f8a-6bd4-71d1-8bd2-89ab728f566c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7dd5bdb7
+
+    from-review:PR-5955
+    Reviewed sha: c81bfbed0f355834239727a65de667346dedcf0c
+
+    Deferred follow-up, already on STORY-4100 (af63676f, 920cec7d). Under AC2's signed remote exception a project with only an upstream remote should commit, print the applicable publication instruction and stop. config_cmd.rs:1870, launch_defaults.rs:60 and session/containment.rs:393 recognize only origin, so the accepted inline opt-in can continue immediately. This is the advisor's explicit F5 deferral.
+  created_at: 2026-12-13T13:14:32.276813680Z
+  modified_at: 2026-12-13T13:14:32.276813680Z
+  session_id: 01a26f85e452
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
