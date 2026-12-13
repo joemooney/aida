@@ -1,0 +1,29 @@
+id: 01a270c8-3196-7582-925a-3fb918dd5797
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2184
+title: 'STORY-3529 S4: read-only status views use the project''s default branch'
+description: |
+  Slice of STORY-3529 (AC2 burn-down, read-only status views). These read-only views name 'origin/main' literally: aida-cli-lib/src/status_sections.rs, stacks.rs, idle_in_progress.rs and dispatch_health_ps.rs.
+
+  ## Acceptance criteria
+  AC1: Each real ref use in those four files resolves the project's default branch through crate::default_branch, the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the view reads origin/trunk.
+
+  Scope: read-only views only. Ship, land, gc, lease, gate, mandate, trusted-config and rebase code stay out; they are later drive slices. At most 300 changed lines.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:01:37.814469046Z
+modified_at: 2026-12-13T19:01:37.814469046Z
+req_type: Task
+tags:
+- default-branch
+- integration-feeder
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
