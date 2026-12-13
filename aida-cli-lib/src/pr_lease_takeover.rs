@@ -197,6 +197,14 @@ fn check_pr_lease_with_force_claim(
         crate::ownership::OwnerVerdict::Dead { .. } => {}
     }
     let seat = read_seat(main, lease, pr_branch);
+    if seat == SeatReading::Missing && lease.tree_kind == crate::seat_clone::TreeKind::Clone {
+        // Ordinary relaunch delegates publication proof to guarded session end.
+        return if !force_claim && crate::session_end::missing_clone_folder(lease) {
+            PrLeaseCheck::SafeToEnd
+        } else {
+            PrLeaseCheck::NotProvable("seat folder missing or unreadable".into())
+        };
+    }
     let mut remotely_covered = false;
     if matches!(&seat, SeatReading::Read { dirty, .. } if dirty.is_empty()) {
         match crate::session_end::remote_missing_commits_for_lease(main, lease) {
@@ -463,6 +471,12 @@ pub(crate) fn read_seat(main: &Path, lease: &SessionLease, pr_branch: &str) -> S
         return SeatReading::Missing;
     }
     if lease.tree_kind == crate::seat_clone::TreeKind::Clone {
+        if !aida_core::seat_clone_detect::has_real_git_dir(path) {
+            return SeatReading::Unreadable(format!(
+                "{} has no .git directory of its own",
+                path.display()
+            ));
+        }
         let Some(clone) = crate::seat_clone::host_recorded_clone(main, path) else {
             return SeatReading::Unreadable(
                 "it is a seat clone the host does not recognise".to_string(),

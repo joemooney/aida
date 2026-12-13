@@ -835,8 +835,16 @@ pub(crate) fn release_pin(main: &Path, pin: &str) -> Result<()> {
         anyhow::bail!("`{pin}` is not a seat-clone pin");
     }
     let mut cmd = git(main);
-    cmd.args(["update-ref", "-d", pin]);
+    cmd.args(["update-ref", "--no-deref", "-d", pin]);
     run(cmd, &format!("release {pin}")).map(|_| ())
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn pin_exists(main: &Path, pin: &str) -> Result<bool> {
+    let mut cmd = git(main);
+    cmd.args(["for-each-ref", "--format=%(refname)", pin]);
+    let refs = run(cmd, "read the seat pin")?;
+    Ok(refs.lines().any(|name| name == pin))
 }
 
 /// The root of the seat clone `start` sits in, found from plain files: the
@@ -1775,6 +1783,25 @@ pub(crate) fn fresh_origin_heads(main: &Path) -> Result<Vec<String>> {
     let heads = origin_head_oids(main, std::time::Duration::from_secs(15));
     anyhow::ensure!(!heads.is_empty(), "origin's branches could not be read");
     Ok(heads)
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn confirm_published_head(main: &Path, head: &str) -> Result<()> {
+    anyhow::ensure!(is_full_oid(head), "published head is invalid");
+    let heads = fresh_origin_heads(main).context("origin unreadable")?;
+    if !heads.iter().any(|tip| tip == head) {
+        let mut cmd = aida_core::git_ops::host_git_command(main);
+        cmd.env("GIT_NO_REPLACE_OBJECTS", "1")
+            .args(["for-each-ref", "--format=%(objectname)"])
+            .arg(format!("--contains={head}"));
+        let covered = run_bounded(cmd, "", None)
+            .is_some_and(|out| out.lines().any(|id| heads.iter().any(|tip| tip == id)));
+        anyhow::ensure!(
+            covered,
+            "recorded head {head} not on origin (coverage unconfirmed)"
+        );
+    }
+    Ok(())
 }
 // trace:BUG-2821 | ai:codex
 pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> {

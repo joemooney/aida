@@ -6727,11 +6727,11 @@ pub(crate) fn handle_queue_work(
                 ) {
                     crate::pr_lease_takeover::LeaseEndAction::SafeEnd => {
                         eprintln!(
-                        "  {} lease {}'s session has exited and its seat on `{}` is clean and fully covered by origin — ending it",
-                        crate::glyph(crate::glyphs::Glyph::Info).cyan(),
-                        &conflict.id[..conflict.id.len().min(8)],
-                        conflict.branch
-                    );
+                            "  {} lease {}'s session on `{}` has exited — checking teardown",
+                            crate::glyph(crate::glyphs::Glyph::Info).cyan(),
+                            &conflict.id[..conflict.id.len().min(8)],
+                            conflict.branch
+                        );
                     }
                     crate::pr_lease_takeover::LeaseEndAction::Bail(message) => {
                         anyhow::bail!(

@@ -1167,6 +1167,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // run outside the sandbox). An unreadable clone is kept: fail closed.
     // trace:TASK-2053 | ai:claude
     let is_clone = target.tree_kind == crate::seat_clone::TreeKind::Clone;
+    if !discard_unpushed && missing_clone_folder(&target) {
+        return finish_missing_clone_end(&project_root, &target);
+    }
     // Explicit discard may release an unreadable seat, but never deletes its data.
     // trace:BUG-2454 | ai:codex
     let mut unreadable_clone = None;
@@ -2786,6 +2789,104 @@ pub(crate) fn leaked_to_terminate_targets(
 #[cfg(test)]
 #[path = "tests/bug_1986_teardown_recheck_tests.rs"]
 mod bug_1986_teardown_recheck_tests;
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn missing_clone_folder(lease: &SessionLease) -> bool {
+    lease.tree_kind == crate::seat_clone::TreeKind::Clone
+        && lease.worktree_path.is_absolute()
+        && std::fs::symlink_metadata(&lease.worktree_path)
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+}
+
+// trace:BUG-2868 | ai:codex
+fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Result<()> {
+    use crate::{leases, ownership, seat_clone};
+    use anyhow::{ensure, Context};
+    let path = &lease.worktree_path;
+    ensure!(
+        missing_clone_folder(lease) && seat_clone::is_seat_clone_location(main, path),
+        "session retained: expected an absent seat folder at {}",
+        path.display()
+    );
+    ensure!(
+        matches!(
+            ownership::reader::lease_owner(main, lease),
+            ownership::OwnerVerdict::Dead { .. }
+        ),
+        "session retained: lease holder is alive or death could not be proven"
+    );
+    let record = ownership::reader::lease_record(main, lease)?;
+    let published = record.as_ref().and_then(|record| match &record.phase {
+        ownership::Phase::InPr {
+            head,
+            handed_off_by: Some(id),
+            ..
+        } if id == &lease.id => Some(head),
+        _ => None,
+    });
+    let head = published.context("no published head recorded")?;
+    seat_clone::confirm_published_head(main, head)?;
+    let pin = seat_clone::pin_ref(path).context("invalid seat pin name")?;
+    let target = main
+        .canonicalize()?
+        .join("target/worktrees")
+        .join(path.file_name().unwrap());
+    ensure!(
+        is_session_cargo_target_dir(&target, path),
+        "invalid seat cargo target"
+    );
+    let has_target = match std::fs::symlink_metadata(&target) {
+        Ok(meta) => {
+            ensure!(
+                meta.is_dir() && target.canonicalize()? == target,
+                "cargo target is redirected or is not a directory"
+            );
+            true
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) => return Err(e).context("cargo target unreadable"),
+    };
+    let has_pin = seat_clone::pin_exists(main, &pin)?;
+    ensure!(
+        missing_clone_folder(lease)
+            && leases::read_exact_lease(main, &lease.id)?.as_ref() == Some(lease)
+            && ownership::reader::lease_record(main, lease)? == record,
+        "session retained: seat folder, lease or ownership changed during recovery"
+    );
+    let mut removed = Vec::new();
+    let steps = [
+        has_target.then_some("cargo target"),
+        has_pin.then_some("pin"),
+        Some("lease"),
+    ];
+    let result = (|| {
+        if has_target {
+            aida_core::primary_checkout::remove_checkout(&target, main)
+                .context("remove cargo target")?;
+            removed.push("cargo target");
+        }
+        missing_clone_folder(lease)
+            .then_some(())
+            .context("seat folder reappeared")?;
+        if has_pin {
+            seat_clone::release_pin(main, &pin)?;
+            removed.push("pin");
+        }
+        ensure!(
+            leases::remove_session_lease_record_only(main, &lease.id, false),
+            "could not release lease"
+        );
+        removed.push("lease");
+        coordination::release_claim(&main.join(".aida-store"), &lease.scope, main, &lease.id);
+        Ok(())
+    })();
+    let remaining: Vec<_> = steps.into_iter().flatten().skip(removed.len()).collect();
+    let id = &lease.id;
+    let removed = removed.join(", ");
+    let remaining = remaining.join(", ");
+    eprintln!("Seat folder absent for {id}. Removed [{removed}]. Remaining [{remaining}].");
+    result
+}
 
 /// Fresh read of origin, then (test pause) one proof of the clone; the
 /// result is (ids, published). Every doubt is an error. trace:BUG-2868 | ai:claude
