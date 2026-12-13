@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: a Challenger failure on one batch does not prevent the Challenger running on later batches; only the failed batch's rows go to unchallenged. Must-fail: batch 2 fails with no verdict, batches 3-4 are still challenged.
   - AC2: the exit code and report count only the actually unchallenged rows.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-13T18:46:44.598951235Z
+modified_at: 2026-12-13T18:54:57.354811260Z
 req_type: Bug
 tags:
 - track:integration
@@ -56,6 +56,12 @@ comments:
   modified_at: 2026-12-13T18:46:44.598951235Z
   session_id: 01a2708f2ab6
   harness_version: codex-cli 0.167.0
+- id: 01a270c2-154a-70c3-a35c-7b1d993ab852
+  author: aida-publication-done
+  content: Implementer push 6eb49fff9d69 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T18:54:57.354809777Z
+  modified_at: 2026-12-13T18:54:57.354809777Z
+  session_id: 01a2708f2ab6
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
@@ -82,6 +88,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a270c2-154a-70c3-a35c-7b04f503c134
+  author: aida-publication-done
+  timestamp: 2026-12-13T18:54:57.354808031Z
+  session_id: 01a2708f2ab6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
