@@ -64,14 +64,18 @@ pub(crate) fn origin_default_branch_sha(project_root: &Path) -> Option<String> {
     exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
 }
 
-/// A git command whose object reads only this repository's own object store
-/// answers: no `refs/replace/*` substitution (environment and command-line
+/// A git command that only this repository answers, from its own refs and
+/// object store: no inherited repository selector, no `refs/replace/*` substitution (environment and command-line
 /// config both, so repository config cannot re-enable it) and no redirected
 /// or alternate object directory from the caller's environment.
 // trace:STORY-HOME-1053 | ai:claude
 fn pinned_git(project_root: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
+    // An inherited GIT_DIR, GIT_COMMON_DIR or other selector would answer
+    // from another repository despite `-C`; only the explicit setting stays.
+    // trace:STORY-4076 | ai:claude
+    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
     for key in [
         "GIT_REPLACE_REF_BASE",
         "GIT_OBJECT_DIRECTORY",
@@ -532,6 +536,44 @@ mod tests {
         );
         assert!(trusted_default_branch_sha(r.path()).is_none());
         assert!(read_trusted_config_toml(r.path()).is_none());
+    }
+
+    /// Another repository's published consent, selected by an inherited
+    /// GIT_DIR or GIT_COMMON_DIR, never grants consent for this one. The
+    /// variable is set only inside the one-test child process.
+    // trace:STORY-4076 | ai:claude
+    #[test]
+    fn story_home_1053_inherited_git_selector_cannot_supply_consent() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let consent = crate::agent_config::trusted_agy_uncontained_consent;
+        let publish = |r: &Repo, body: &str| {
+            r.write_config(body);
+            r.git(&["add", "-A"]);
+            r.git(&["commit", "-qm", "policy"]);
+            r.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            let origin_head = "refs/remotes/origin/HEAD";
+            r.git(&["symbolic-ref", origin_head, "refs/remotes/origin/main"]);
+            rev_parse_commit(r.path(), "HEAD").unwrap()
+        };
+        let this = Repo::new();
+        let this_sha = publish(&this, "[contained.vendors]\n");
+        let other = Repo::new();
+        let other_sha = publish(&other, "[contained.vendors]\nantigravity = \"none\"\n");
+        // Control: today's answers without an inherited selector.
+        assert!(consent(this.path()).unwrap().is_none());
+        let granted = consent(other.path()).unwrap().expect("other repo consents");
+        assert_eq!(granted.commit, other_sha);
+        let other_git = other.path().join(".git");
+        for key in ["GIT_DIR", "GIT_COMMON_DIR"] {
+            let _env = crate::test_env::EnvVarsGuard::set(&[(key, other_git.to_str().unwrap())]);
+            let got = consent(this.path()).unwrap();
+            assert!(got.is_none(), "{key} granted consent from {other_git:?}");
+            let sha = origin_default_branch_sha(this.path());
+            assert_eq!(sha.as_deref(), Some(this_sha.as_str()), "{key}");
+        }
+        assert!(consent(this.path()).unwrap().is_none());
     }
 
     #[test]
