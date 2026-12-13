@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-13T07:32:47.993826083Z
+modified_at: 2026-12-13T07:32:52.237025249Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -955,6 +955,13 @@ comments:
   content: 'PR-5935 CR at ea05db4c: admission-hold regressions'
   created_at: 2026-12-13T07:32:47.741733625Z
   modified_at: 2026-12-13T07:32:47.741733625Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e51-9e71-7950-b59d-a3f6b06b785e
+  author: joe
+  content: 'FOLLOW-UP (advisor 00:36, from the PR-5935 r1 review, deferred): the retention check can accept stale required check-run rows (an older attempt''s success). A later slice should read only the newest attempt per required context.'
+  created_at: 2026-12-13T07:32:52.237025249Z
+  modified_at: 2026-12-13T07:32:52.237025249Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
