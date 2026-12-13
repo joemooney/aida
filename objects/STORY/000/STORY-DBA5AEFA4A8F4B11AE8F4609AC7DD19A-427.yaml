@@ -18,13 +18,27 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5970` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T20:08:17.616039468Z
-modified_at: 2026-12-13T20:08:17.616039468Z
+modified_at: 2026-12-13T20:16:57.686717806Z
 req_type: Story
+comments:
+- id: 01a2710d-2956-7812-a377-34a7b7a56993
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #5970 closed on the forge without merging.'
+  created_at: 2026-12-13T20:16:57.686813753Z
+  modified_at: 2026-12-13T20:16:57.686813753Z
+history:
+- id: 01a2710d-2956-7812-a377-34b36605c95b
+  author: aida-auto-bump
+  timestamp: 2026-12-13T20:16:57.686817930Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
