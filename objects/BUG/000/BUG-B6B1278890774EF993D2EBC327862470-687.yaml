@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-13T18:57:22.310696182Z
+modified_at: 2026-12-13T18:57:57.370295067Z
 req_type: Bug
 tags:
 - track:integration
@@ -73,6 +73,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2960-challenger-per-batch` at head `6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889`.'
   created_at: 2026-12-13T18:57:22.310692521Z
   modified_at: 2026-12-13T18:57:22.310692521Z
+  session_id: 01a2708f2ab6
+- id: 01a270c4-d47a-7d71-8d92-a6468ec22184
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2960-challenger-per-batch` at head `unavailable`.'
+  created_at: 2026-12-13T18:57:57.370290778Z
+  modified_at: 2026-12-13T18:57:57.370290778Z
   session_id: 01a2708f2ab6
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
