@@ -7,7 +7,7 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -732,6 +732,13 @@ comments:
   modified_at: 2026-12-13T04:34:56.883101317Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26dae-d94c-7203-bb28-99d3bad34c28
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 round 1, head c6cae244ba2a reviewed as it would land on main dfe8ca788ae6. The PR is 3 commits behind main. None of the findings depends on code main has changed since. The title and only commit subject carry the completing trailer (BUG-2826), and the spec is in-progress, so completion is appropriate if the criteria are met. AC1 [behavioral-test] is verified by bug_2826_review_record_takes_the_title_spec_over_the_branch_spec in gate/tests/trailer_coverage_tests.rs: branch names -138, the commit trailer names -140, -140 records and -138 is refused. This goes through TrailerCoverage::for_pr_ranked (trailer ids ranked over the branch, lease scopes kept) and review_record_refusal. AC2 [behavioral-test] is verified by the same test, which asserts that the refusal names both -138 and -140 (through uncovered_phrase). The advisor''s 20:16 must-fails are all present and test-backed: no trailer falls back to the branch; a multi-ID trailer refuses an outside spec; an unparseable trailer refuses; subjects read at another head are refused through same_reviewed_sha against the forge head_oid. The subjects come from git_log_messages base..head_oid, so they are bound to the head that is compared. Type protocol, BUG-2826 ''the PR touches at least one test file'': met. The change stays in the advisor''s narrow gate/ permit: for_pr, review_record_refusal and a private parser in the same file, plus head_oid plumbing in review_commands.rs, with no forge change. It is about 100 code lines against a cap of about 60, which the implementer disclosed. Blocking (ADR-76, gate code): this PR adds two refusal and parser branches with no test. The worse one is the unresolvable-trailer-id refusal: if it is removed, the path fails open, because for_pr_ranked returns None and every spec is admitted. Deferred follow-ups: the ship and train coverage is still branch-first, so record and ship now disagree; the head binding runs only when subjects were read; a stale local origin/main widens the trailer set; and the new parser diverges from pr_ship''s subject-trailer parser. CI was pending at review time: fast compile and fast gates were running, merge-hold-gate passed. Previous reviewed head: none, this is round 1.. Triage reason: CR r1 #5924 @c6cae244'
+  created_at: 2026-12-13T04:35:05.164009500Z
+  modified_at: 2026-12-13T04:35:05.164009500Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -1001,6 +1008,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a26dae-d94b-7bd3-9f47-e8e30d3b6ef7
+  author: joe
+  timestamp: 2026-12-13T04:35:05.163997476Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -1014,11 +1030,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4f34af082874f156e57f26630887466dfc04c819
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2826 round 1, head c6cae244ba2a reviewed as it would land on main dfe8ca788ae6. The PR is 3 commits behind main. None of the findings depends on code main has changed since. The title and only commit subject carry the completing trailer (BUG-2826), and the spec is in-progress, so completion is appropriate if the criteria are met. AC1 [behavioral-test] is verified by bug_2826_review_record_takes_the_title_spec_over_the_branch_spec in gate/tests/trailer_coverage_tests.rs: branch names -138, the commit trailer names -140, -140 records and -138 is refused. This goes through TrailerCoverage::for_pr_ranked (trailer ids ranked over the branch, lease scopes kept) and review_record_refusal. AC2 [behavioral-test] is verified by the same test, which asserts that the refusal names both -138 and -140 (through uncovered_phrase). The advisor''s 20:16 must-fails are all present and test-backed: no trailer falls back to the branch; a multi-ID trailer refuses an outside spec; an unparseable trailer refuses; subjects read at another head are refused through same_reviewed_sha against the forge head_oid. The subjects come from git_log_messages base..head_oid, so they are bound to the head that is compared. Type protocol, BUG-2826 ''the PR touches at least one test file'': met. The change stays in the advisor''s narrow gate/ permit: for_pr, review_record_refusal and a private parser in the same file, plus head_oid plumbing in review_commands.rs, with no forge change. It is about 100 code lines against a cap of about 60, which the implementer disclosed. Blocking (ADR-76, gate code): this PR adds two refusal and parser branches with no test. The worse one is the unresolvable-trailer-id refusal: if it is removed, the path fails open, because for_pr_ranked returns None and every spec is admitted. Deferred follow-ups: the ship and train coverage is still branch-first, so record and ship now disagree; the head binding runs only when subjects were read; a stale local origin/main widens the trailer set; and the new parser diverges from pr_ship''s subject-trailer parser. CI was pending at review time: fast compile and fast gates were running, merge-hold-gate passed. Previous reviewed head: none, this is round 1.'
-  recovery_hint: address the review findings, move BUG-2826 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-13T04:34:24.584336938Z
