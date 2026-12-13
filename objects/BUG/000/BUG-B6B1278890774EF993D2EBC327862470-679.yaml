@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T00:50:21.131195046Z
+modified_at: 2026-12-13T01:52:52.813869426Z
 req_type: Bug
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
@@ -142,6 +142,30 @@ comments:
     A reference merge (commit 1da61a02e5c9, `(Refs BUG-2952)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T00:35:56.812523075Z
   modified_at: 2026-12-13T00:35:56.812523075Z
+- id: 01a26d1a-584d-7f81-a924-24ef8de74bfa
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 36b22af1703 (s2, Refs slice).
+    Acceptance evidence [behavioral-test]: T1-T8 in deputy/when_ready_tests.rs + pr_train_request.rs. All were red on main as compile errors and are green at the head (91 passed together with story_1888 and story_1728). Must-fail (F) was run for each mutant and restored:
+    - field skip_deserializing -> T1 red with refused:unknown-field wait_until_ready
+    - head compare dropped -> T3 red (done != failed)
+    - throttle skipped -> T5 red ([[7,9],[7,9]])
+    Probes:
+    - (1) The bound SHA is compared exactly; the request accepts only 40 lower-case hex, and the worker checks it again.
+    - (3) N waiting jobs give one call with the sorted, deduplicated PRs; two requests for the same PR are refused at submit.
+    - (4) A hand-written record with other argv, a SHA mismatch, an expiry over 24h or an unknown inner key is refused (malformed or unparseable) and never run.
+    - (5) No authority path is added: the job still passes authorize_exec, hooks, the TTY policy and every train gate. A failed read fails closed to waiting, never to claim.
+    Fixes during review: the duplicate check counts a waiting job's dead-after from its expiry, not its creation; --when-ready conflicts with --wait.
+    Residual risks:
+    - The readiness read blocks the claim thread for up to ~135 s once per 5 min.
+    - Scan verdicts are dropped if every worker slot is busy.
+    - Status shows waiting jobs as queued (slice 3).
+    - Size is over the 200/200 cap (~330 code / ~320 tests).
+  created_at: 2026-12-13T01:52:52.813869426Z
+  modified_at: 2026-12-13T01:52:52.813869426Z
+  session_id: 01a26ce06b5e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
