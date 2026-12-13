@@ -1,0 +1,34 @@
+id: 01a26dfe-89e3-7c32-827e-7969bd6cabc5
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-400
+title: 'Review PR-5932: [AI:claude] feat(agent): an Antigravity seat can rotate at its context ceiling like Codex, and --rotate is never silently ignored (Refs STORY-HOME-1054)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26dae`) for branch `story-home-1054-s1-agy-rotate`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5932>
+  - Branch: `story-home-1054-s1-agy-rotate` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-1054
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5932` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T06:02:07.715812176Z
+modified_at: 2026-12-13T06:02:07.715812176Z
+req_type: Story
+filed_at:
+  code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b1ef8ca20b8
+  session: 01a26daed215
