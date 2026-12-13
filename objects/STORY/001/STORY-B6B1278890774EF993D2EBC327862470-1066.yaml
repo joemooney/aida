@@ -28,12 +28,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T21:50:39.649322675Z
-modified_at: 2026-12-13T21:51:42.526899878Z
+modified_at: 2026-12-13T21:51:45.483978844Z
 req_type: Story
 tags:
 - adopter
 - extraction
 - review
+comments:
+- id: 01a27163-f413-79d3-bb1d-84806a13af0e
+  author: joe
+  content: 'ADVISOR DISPOSITION (2026-12-13 15:00): APPROVED (Joe asked for it; the product seat and the workbench agent agree). Rulings: (1) S1, the import ratchet, is cleared now. File it as a child task: integration track, drain mode, codex, LIGHT gate (scripts plus a must-fail test, check-ci-fast). Baseline today''s store/launch/vendors imports into review_engine.rs and review_prepare*.rs, and fail only on NEW ones. It touches CI, so no slot-4 easy lane unless nothing else is waiting. (2) S2 and S3 wait for the trigger: review-prepare F1 plus STORY-3120 S7-S10 on main. S3 is an architecture change, so a sketch with advisor signoff on this spec before any code, covering the four seams; seam 2 (rules only from the trusted base) and seam 4 (never silently uncontained) are mandatory and get Claude reviews. S2 is a no-behaviour-change split; brief it after the trigger, drive mode. (3) The parent story stays supervised (no execution mode).'
+  created_at: 2026-12-13T21:51:45.483978844Z
+  modified_at: 2026-12-13T21:51:45.483978844Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a27163-e7be-72d0-bf88-c39d2816e391
   author: joe
