@@ -228,6 +228,26 @@ comments:
   modified_at: 2026-12-13T23:53:28.924655030Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271d3-9316-7812-a659-6449bc1e56dd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4392):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e2f856ad2575
+    Recorded: 2026-12-13T23:52:36.308695530+00:00
+    Findings:
+    1. Restore compilation against integration f78a6a484feff734f1eb4b6ca00d20dfa1844c28. PR head e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb adds a required remote_first argument at default_branch.rs:86. TASK-4391 on the current base adds origin_default_branch_ref_with, whose call at base default_branch.rs:186 still supplies only git. The base compiles with its one-argument signature at this seam. GitHub checked out merge 25bd24db99a9ab36f282ca69dc7f9711cfffabca and cargo check --profile dev --workspace --tests failed with E0061 at merged default_branch.rs:206 for both lib and lib test. This finding depends on the newer base. Reconcile the two changes while preserving the existing doctor helper's fallback order.
+    2. Preserve the landed comparison in the worktree view when origin/HEAD is absent. AC1 requires resolution 'the same way the landed reports slice (c057459a874) did.' With origin/main at the landed tip, init.defaultBranch=trunk, and origin/trunk on a topic commit also checked out in a clean linked worktree with no lease, process or open PR, 87d977612cc1ddef293a183e9f1f736389362310 chooses origin/main and reports one ahead and in flight. The landed reports helper also tries origin/main first in this scenario. At this head default_branch.rs:103-116 chooses origin/trunk first, and status_sections.rs:504-525 and :211-214 produce zero ahead and an obsolete row with a removal hint. Preserve origin/main ahead of the init preference when there is no usable origin/HEAD, and cover this competing-ref case in the linked-worktree fixture.
+    3. Keep the queue completion gate outside this status slice. The spec says 'gate ... code stay out.' When origin/HEAD points at a pruned ref and local main already contains the scoped task branch's commit, 87d977612cc1ddef293a183e9f1f736389362310 returns the dangling comparison target, rev-list fails, and queue done refuses before mutation. The shared walker at default_branch.rs:90-119 now falls through to local main for ordinary callers too. queue_cmd/done.rs:424-431 uses review_gates.rs:288-319, so the same comparison yields Ahead(0) and workflow_hints.rs:774-787 proceeds without checking for a PR. Limit the reporting fallback to reporting callers, or move the gate behavior change to separately scoped work with gate-path coverage.
+    4. Update the literal ratchet alongside the removals. On the attributable merge base e1cc298a55370f438cc3ecfa0a49604d952ab83f, the baseline entries match 1 occurrence in dispatch_health_ps.rs, 2 in idle_in_progress.rs and 3 in status_sections.rs. At the reviewed head all three counts are zero while the entries remain. scripts/check-origin-main.py:54-56 returns failure for decreases, so the enrolled source guard rejects this head independently of the merge compile failure. Remove those zero-count entries.
+    5. Deferred follow-up for TASK-4392 scope. The spec says 'At most 300 changed lines.' The PR-attributable diff from e1cc298a55370f438cc3ecfa0a49604d952ab83f adds 242 and deletes 77 lines across 10 files, totaling 319. Bring the slice within the limit or track the excess as partial work.
+    6. Keep TASK-4392 open if shipping partial acceptance. The live title and both feature subjects, f44783d083f7200105722fd1dab30319288c9ac2 and e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb, use the completing (TASK-4392) trailer while AC1 and scope remain unmet. Finish the claimed slice or change the title and completing feature subjects to (Refs TASK-4392).
+    7. Deferred follow-up for the advisor if this lands as a partial slice. TASK-4392 is Done. Return it to In Progress before landing a Refs-only PR, since BUG-2696 can otherwise complete a Done spec from its Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T23:53:40.886641585Z
+  modified_at: 2026-12-13T23:53:40.886641585Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
