@@ -8,12 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T07:27:22.864208845Z
+modified_at: 2026-12-13T07:32:03.772735787Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
 - deferred-comment:finding-hash:2c32faa5
 - deferred-comment:finding-hash:4afe484c
+- deferred-comment:finding-hash:89f51298
 - deferred-comment:finding-hash:c76f1a1f
 - deferred-comment:finding-hash:c97ae2b2
 - deferred-comment:finding-hash:dff309ef
@@ -331,6 +332,18 @@ comments:
   created_at: 2026-12-13T07:27:22.864205710Z
   modified_at: 2026-12-13T07:27:22.864205710Z
   session_id: 01a26e26a6d9
+- id: 01a26e50-e03c-7e82-b419-aea7d6fc8414
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89f51298
+
+    from-review:PR-5933
+    Reviewed sha: 2705e5264672ad59cff35aab5cb8dfd3919cbe8d
+
+    Deferred follow-up already recorded on STORY-3512 as finding-hash:2c32faa5 and explicitly deferred by the advisor. aida-cli-lib/src/deputy/worker.rs:444-453 and 545-552 apply exact-argv deduplication across the command deputy. For example a second identical train status request can receive a duplicate refusal instead of independent output. The advisor accepted deputy-wide deduplication for this slice and requested later narrowing to train requests or a declared job class.
+  created_at: 2026-12-13T07:32:03.772731458Z
+  modified_at: 2026-12-13T07:32:03.772731458Z
+  session_id: 01a26e4e9068
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
