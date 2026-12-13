@@ -14,10 +14,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T20:29:43.065830437Z
+modified_at: 2026-12-13T20:33:33.803205073Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:bace0314
+- deferred-comment:finding-hash:cc669e4d
+- deferred-comment:finding-hash:e7f48df3
 - integration-feeder
 - track:integration
 relationships:
@@ -55,6 +58,42 @@ comments:
   created_at: 2026-12-13T20:29:43.065826187Z
   modified_at: 2026-12-13T20:29:43.065826187Z
   session_id: 01a270f71ac6
+- id: 01a2711c-5ac7-7c61-b23a-6d213d7d11cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc669e4d
+
+    from-review:TASK-4394
+    Reviewed sha: eb3ca127cdb3d65588bdfafd0eed7613029eaeb2
+
+    AC1 requires “The advisor role text that AIDA installs for an adopted project” to explain queueing and launching the implementer and state that the advisor never implements. In a fresh clone with an adoption plane and no preinstalled AIDA harness hooks, run aida init and launch an advisor through aida agent new. The launch should contain the three sentences. At this head, the new text exists only in aida-core/templates/hooks/aida-role-context.sh:279–286. The adopted init path in aida-cli-lib/src/init_cmd.rs:4115–4169 projects the plane without scaffolding the hook, and the advisor launch at aida-cli-lib/src/agent_launch.rs:6165–6168 takes role text from role_guidance_for and any plane guidance, neither of which gets these sentences by default. The existing black-box test init_in_a_fresh_clone_projects_the_plane_and_writes_no_product_file shows the hook-free setup. Deliver the text through the adopted advisor launch path while preserving the no-product-write contract. The same adopted path lacked these instructions on default main 8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf, so this misses claimed acceptance.
+  created_at: 2026-12-13T20:33:33.383270343Z
+  modified_at: 2026-12-13T20:33:33.383270343Z
+  session_id: 01a271195c97
+- id: 01a2711c-5b93-7992-b966-f75dccf560bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bace0314
+
+    from-review:TASK-4394
+    Reviewed sha: eb3ca127cdb3d65588bdfafd0eed7613029eaeb2
+
+    The template test in aida-core/src/templates.rs:403 runs the hook directly with a hand-written advisor.toml, so it proves the installed-hook variant’s copy but cannot catch a missing delivery route in a newly adopted clone. Add a regression using the real adoption/launch entry points and an explicit AC1 trace. The new test has only trace:TASK-HOME-2185, a spec-level marker, leaving the worksheet’s supplied AC1 trace gap open.
+  created_at: 2026-12-13T20:33:33.587162123Z
+  modified_at: 2026-12-13T20:33:33.587162123Z
+  session_id: 01a271195c97
+- id: 01a2711c-5c6b-7411-8c1b-ae1a6d73b10d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7f48df3
+
+    from-review:TASK-4394
+    Reviewed sha: eb3ca127cdb3d65588bdfafd0eed7613029eaeb2
+
+    TASK-4394 is currently Done. If landing a partial Refs slice, the advisor should return it to in-progress first. BUG-2696 allows a Refs commit to complete an already-Done spec on landing.
+  created_at: 2026-12-13T20:33:33.803201038Z
+  modified_at: 2026-12-13T20:33:33.803201038Z
+  session_id: 01a271195c97
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
