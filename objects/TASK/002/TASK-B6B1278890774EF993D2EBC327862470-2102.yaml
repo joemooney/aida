@@ -8,11 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-13T03:19:55.861055571Z
+modified_at: 2026-12-13T03:33:25.169726043Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0ab951b9
 - deferred-comment:finding-hash:6fd9aa25
 - deferred-comment:finding-hash:87648a6a
+- deferred-comment:finding-hash:a113059a
 - deferred-comment:finding-hash:addb7750
 - review-adoption
 relationships:
@@ -260,6 +262,30 @@ comments:
   modified_at: 2026-12-13T03:19:55.861055571Z
   session_id: 01a26d4cb067
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d76-63a8-7993-ada9-138690fc775f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0ab951b9
+
+    from-review:TASK-4277
+    Reviewed sha: 783f3866455306833344cc9729dd953a40f1c708
+
+    review_pre_pr.rs rework_sweep reads the round with queue_cmd::rework_round_from_comments, which returns max(blocks,1)+1, so a spec with no recorded refusals is already 'round 2'. With min_rework_round set to 1 or 2, a first-time PR handoff triggers the sweep with an empty 'Earlier independent-review refusals' header and spends the round's slot. Either floor the pre-PR round at 1 for a spec with no findings blocks, or document that min_rework_round must be >= 3. Advisory path only; the documented example (3) is unaffected.
+  created_at: 2026-12-13T03:33:25.032291877Z
+  modified_at: 2026-12-13T03:33:25.032291877Z
+  session_id: 01a26d74f683
+- id: 01a26d76-6431-7cc3-9710-13be3242aab7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a113059a
+
+    from-review:TASK-4277
+    Reviewed sha: 783f3866455306833344cc9729dd953a40f1c708
+
+    review_prepare.rs prepends the full refusals text (every findings block of every linked spec at the round) to every batch prompt, after batching, so it is outside the batch token budget and is repeated per batch. Consider capping it (latest N blocks) or counting it in the budget. Advisory path only.
+  created_at: 2026-12-13T03:33:25.169722540Z
+  modified_at: 2026-12-13T03:33:25.169722540Z
+  session_id: 01a26d74f683
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
