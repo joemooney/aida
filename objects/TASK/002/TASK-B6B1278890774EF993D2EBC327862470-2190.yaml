@@ -14,10 +14,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-13T22:40:23.604233901Z
+modified_at: 2026-12-13T22:46:45.693695047Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:46aa0f33
+- deferred-comment:finding-hash:509c15a1
+- deferred-comment:finding-hash:53071c41
+- deferred-comment:finding-hash:724d3b59
+- deferred-comment:finding-hash:92d2bbfd
+- deferred-comment:finding-hash:b3241143
+- deferred-comment:finding-hash:ccdbe2ce
 - extraction
 - integration-feeder
 - review
@@ -66,6 +73,90 @@ comments:
   created_at: 2026-12-13T22:40:23.604228799Z
   modified_at: 2026-12-13T22:40:23.604228799Z
   session_id: 01a2717b5d0f
+- id: 01a27196-4b8b-77b3-bc92-0a29f6dd285c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92d2bbfd
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    AC1 requires the guard to scan “files and submodules” and “fail on any import not in a committed baseline that records today’s imports exactly.” scripts/check-review-imports.py:47–55 only reads review_prepare.rs and review_prepare/**/*.rs. The existing #[path] child declared at aida-cli-lib/src/review_prepare.rs:57–58 already imports crate::launch::review_runner::RunnerCall at aida-cli-lib/src/review_finder_bundle.rs:4. That import is absent from the baseline, and a new restricted import in either existing #[path] child stays invisible. Discover path-attributed submodules, add their existing imports to the baseline, and add a must-fail fixture for a new import in such a child.
+  created_at: 2026-12-13T22:46:44.875213701Z
+  modified_at: 2026-12-13T22:46:44.875213701Z
+  session_id: 01a271938f95
+- id: 01a27196-4c13-7c43-856d-a1955c136445
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53071c41
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    AC1 requires the guard to scan “files and submodules” and “fail on any import not in a committed baseline that records today’s imports exactly.” The restricted set at scripts/check-review-imports.py:9–12 and the capitalized Store fallback at :32 miss the repository’s actual storage API. For example, add use aida_core::storage::Storage as ReviewStorage; to aida-cli-lib/src/review_prepare.rs. aida_core::storage is public (aida-core/src/lib.rs:223), but the new import yields no entry. The baseline also omits the existing crate::Storage import at aida-cli-lib/src/review_prepare.rs:24, which resolves to the same storage module via the crate roots. Match the actual AIDA storage paths and re-export and test with a real API path.
+  created_at: 2026-12-13T22:46:45.011462736Z
+  modified_at: 2026-12-13T22:46:45.011462736Z
+  session_id: 01a271938f95
+- id: 01a27196-4c9b-76a3-a268-63ad9d7bbe8f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ccdbe2ce
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    AC1 requires the guard to scan “files and submodules” and “fail on any import not in a committed baseline that records today’s imports exactly.” scripts/check-review-imports.py:29–33 compares the first two literal segments against crate/aida_core roots. A module-level use super::launch::review_runner::RunnerCall as AlternateRunnerCall; in aida-cli-lib/src/review_prepare.rs targets the same crate-root launch module as the existing absolute import, but the scanner yields nothing for it. Normalize relative paths with module context and cover this equivalent spelling in the must-fail fixtures.
+  created_at: 2026-12-13T22:46:45.147702618Z
+  modified_at: 2026-12-13T22:46:45.147702618Z
+  session_id: 01a271938f95
+- id: 01a27196-4d24-71c2-a4a9-b11617c23fa2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:724d3b59
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    AC1 requires the guard to scan “files and submodules” and “fail on any import not in a committed baseline that records today’s imports exactly.” scripts/check-review-imports.py:29–44 and :58–62 collapse use declarations and qualified references into the same set. Add use crate::launch::review_runner::passthrough_bwrap; inside the review_prepare test module, leaving the existing qualified calls in place. The new import is accepted because the baseline already contains that path from the calls (for example review_prepare.rs:14389). Track use declarations distinctly so a qualified reference cannot pre-authorize a new import.
+  created_at: 2026-12-13T22:46:45.284536626Z
+  modified_at: 2026-12-13T22:46:45.284536626Z
+  session_id: 01a271938f95
+- id: 01a27196-4dac-7093-aa18-6321de55240d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:509c15a1
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    The new ratchet reads the baseline only from the candidate tree (scripts/check-review-imports.py:58–67). In a later PR, adding use crate::vendors::review_runner::ReviewVendor as VendorType; in a scanned file that does not already list that path, together with its file/path pair in the committed JSON, makes current minus baseline empty. Add a trusted-base comparison if the baseline is to permit decreases only. This is ratchet hardening beyond the literal requirement to reject imports absent from the committed baseline.
+  created_at: 2026-12-13T22:46:45.420081151Z
+  modified_at: 2026-12-13T22:46:45.420081151Z
+  session_id: 01a271938f95
+- id: 01a27196-4e34-7483-8b33-39930f215b11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b3241143
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    AC3 is on the supplied untraced list. The new test module invokes the scanner directly and the existing FAST wiring test at tests/test_ci_structural_guards.py:142–153 pins only Rust structural ratchets. Reclassifying Review import ratchet as full would silently remove it from both FAST entry points while these tests still pass. Extend the existing configuration assertion to this step and its scan command.
+  created_at: 2026-12-13T22:46:45.556523943Z
+  modified_at: 2026-12-13T22:46:45.556523943Z
+  session_id: 01a271938f95
+- id: 01a27196-4ebd-7872-a116-ee9f64f30219
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46aa0f33
+
+    from-review:TASK-4400
+    Reviewed sha: c8ffa6591417e5061de2ffa4b01c8de2349da727
+
+    Advisor follow-up for a Refs-only landing: aida show TASK-b6b1278890774ef993d2ebc327862470-2190 reports Done. If this PR switches to (Refs TASK-4400) with AC1 outstanding, move the spec to in-progress before landing so BUG-2696 reconciliation cannot complete it solely because it was already Done.
+  created_at: 2026-12-13T22:46:45.693691567Z
+  modified_at: 2026-12-13T22:46:45.693691567Z
+  session_id: 01a271938f95
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
