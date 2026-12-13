@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:21:14.846000225Z
-modified_at: 2026-12-13T18:30:46.174334629Z
+modified_at: 2026-12-13T18:33:42.082300777Z
 req_type: Bug
 tags:
 - track:integration
@@ -38,6 +38,13 @@ comments:
   created_at: 2026-12-13T18:30:46.174328965Z
   modified_at: 2026-12-13T18:30:46.174328965Z
   session_id: 01a270a7a4e3
+- id: 01a270ae-a0a4-77b1-87de-fd48063c1542
+  author: joe
+  content: 'ADVISOR 2026-12-13 11:37 MST: CLOSED as not reproducible. Every probe behind the hygiene ''uncommitted work'' row is a plain git status --porcelain: dispatch_health_ps.rs uses porcelain -z, and git_ops::worktree_is_dirty_shallow uses status --porcelain --ignore-submodules=dirty. Neither ever lists gitignored files, and the seat_clone probes pass --ignored=no since BUG-2742/#4487. The lane''s fixture gave 0 rows for an ignored-only tree. The 12-10 row most likely came from seat files that were NOT ignored in that clone (a missing exclude rule), not from ignored ones. If it recurs, capture that clone''s git status --porcelain and git check-ignore -v output, and refile with that evidence.'
+  created_at: 2026-12-13T18:33:42.082300777Z
+  modified_at: 2026-12-13T18:33:42.082300777Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2706c-d285-7f23-a977-ecbb8593c2a2
   author: joe
