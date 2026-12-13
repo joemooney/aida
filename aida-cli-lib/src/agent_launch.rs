@@ -1336,6 +1336,8 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         branch,
         base,
     } = cmd.options();
+    let _local_preview =
+        (*noexec || *show_context || *show_prompt).then(crate::trusted_config::LocalPreview::enter);
     // trace:STORY-2215 STORY-2254 | ai:claude — detached launches never mint inline.
     GRANT_INLINE_OFFER.store(
         inline_offer_enabled(*grant_inline, *bg),
@@ -1975,6 +1977,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
     pub(crate) uncontained: Option<bool>,
+    pub(crate) preview: bool,
     pub(crate) native_policy_root: Option<std::path::PathBuf>,
 }
 
@@ -1994,6 +1997,7 @@ impl AgentDefaultFlagOptions {
             seat: None,
             declared_git_read_only: None,
             uncontained: None,
+            preview: false,
             native_policy_root: None,
         }
     }
@@ -3369,7 +3373,10 @@ pub(crate) fn agent_new_with_config_wake(
     apply_agent_default_flags(
         &mut config,
         &project_root,
-        flag_options,
+        AgentDefaultFlagOptions {
+            preview: noexec || show_prompt || context.show,
+            ..flag_options
+        },
         explicit_permission,
     )?;
     anyhow::ensure!(
@@ -3801,7 +3808,10 @@ pub(crate) fn agent_new_bg_dispatch(
     apply_agent_default_flags(
         &mut config,
         &project_root,
-        flag_options,
+        AgentDefaultFlagOptions {
+            preview: noexec || show_prompt || context.show,
+            ..flag_options
+        },
         explicit_permission,
     )?;
     // BUG-2151: a contained parent contains every child, whatever the flags.
@@ -6092,6 +6102,7 @@ fn preview_context(
     cwd: Option<&std::path::Path>,
     interactive: bool,
 ) -> Result<String> {
+    let _local_preview = crate::trusted_config::LocalPreview::enter();
     let plan = prepare_agent_launch_dry_at(project_root, role, spec, config.agent_type, name, cwd)?;
     let token = std::env::var("AIDA_AGENT_REGISTRY_TOKEN")
         .ok()

@@ -248,10 +248,10 @@ fn story_2254_bg_native_posture_requires_trusted_opt_in() {
         contained: false,
     };
     // --no-default-flags: refused.
-    assert!(resolve_native_posture(&config, tmp.path(), false).is_err());
+    assert!(resolve_native_posture(&config, tmp.path(), false, false).is_err());
     // [agents] contained off (no config): refused, never silently `none`,
     // even though the argv itself looks native.
-    let err = resolve_native_posture(&config, tmp.path(), true).unwrap_err();
+    let err = resolve_native_posture(&config, tmp.path(), true, false).unwrap_err();
     assert!(format!("{err:#}").contains("contained"), "{err:#}");
 }
 

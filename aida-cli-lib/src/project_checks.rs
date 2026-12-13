@@ -34,7 +34,7 @@ pub(crate) fn load(root: &Path) -> Result<ProjectChecks> {
     let sha = crate::trusted_config::trusted_default_branch_sha(root)
         .ok_or_else(|| "the trusted default-branch commit could not be resolved".to_owned());
     let body = sha
-        .and_then(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+        .and_then(|sha| crate::trusted_config::read_launch_config_at_sha(root, &sha))
         .map_err(UnreadableConfig)?;
     parse(body.as_deref())
 }

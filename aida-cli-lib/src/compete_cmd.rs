@@ -88,7 +88,12 @@ pub(crate) fn handle_compete_command(
     // BUG-2393: resolve the root first so configured containment is read.
     // trace:BUG-2393 | ai:claude
     let project_root = find_project_root()?;
-    preflight_compete_containment(&project_root, vendors, judge.then_some(judge_vendor))?;
+    preflight_compete_containment(
+        &project_root,
+        vendors,
+        judge.then_some(judge_vendor),
+        dry_run,
+    )?;
     let store = load_store_for_lookup(&project_root)
         .ok_or_else(|| anyhow::anyhow!("could not load the AIDA requirements store"))?;
     let target = if let Ok(uuid) = uuid::Uuid::parse_str(spec_arg) {
@@ -446,6 +451,7 @@ pub(crate) fn handle_zen_compete(spec_arg: &str, dry_run: bool) -> Result<()> {
             .map(|s| s.to_string())
             .collect::<Vec<_>>(),
         None,
+        dry_run,
     )?;
     let store = load_store_for_lookup(&project_root)
         .ok_or_else(|| anyhow::anyhow!("could not load the AIDA requirements store"))?;
@@ -1080,6 +1086,7 @@ pub(crate) fn preflight_compete_containment(
     project_root: &std::path::Path,
     vendors: &[String],
     judge: Option<compete::JudgeVendor>,
+    preview: bool,
 ) -> Result<()> {
     if !session::drain_contained(project_root)? {
         return Ok(());
@@ -1095,7 +1102,13 @@ pub(crate) fn preflight_compete_containment(
         let vendor = session::HeadlessVendor::parse(name).ok_or_else(|| {
             anyhow::anyhow!("[contained] unsupported compete vendor `{name}` — refusing the run before launch artifacts")
         })?;
-        session::require_vendor_containment(vendor, true, "compete child")?;
+        if preview {
+            session::local_containment_posture(project_root, vendor.as_str(), true).map_err(
+                |error| error.context(format!("[contained] refusing compete child {name}")),
+            )?;
+        } else {
+            session::require_vendor_containment(vendor, true, "compete child")?;
+        }
     }
     Ok(())
 }
@@ -1125,6 +1138,9 @@ pub(crate) fn build_compete_arm_command(
     // trace:BUG-2439 TASK-2032 | ai:claude
     let host_main = crate::seat_clone::launcher_main();
     let host_main = host_main.as_deref();
+    if let Some(vendor) = headless_vendor {
+        session::require_vendor_containment(vendor, contained, "compete child")?;
+    }
     let tree = ArmTree::Existing(worktree_dir);
     let args = compete_arm_argv(host_main, argv, vendor, contained, tree, || {
         session::claude_contained_flags_for(host_main, worktree_dir)
@@ -1207,7 +1223,7 @@ enum ArmTree<'a> {
 /// `worktree` is where the arm will run (it need not exist yet); it becomes a
 /// linked worktree of `project_root`, which is what its grants resolve from.
 // trace:BUG-2439 | ai:codex
-fn compete_preview_argv(
+pub(crate) fn compete_preview_argv(
     host_main: Option<&std::path::Path>,
     argv: &[String],
     vendor: &str,
@@ -1227,7 +1243,7 @@ fn compete_preview_argv(
     if vendor == "codex" {
         // Match spawn_agent's explicit stamp in the operational command.
         // trace:STORY-2326 | ai:codex
-        let posture = session::containment_posture_in(project_root, vendor, contained)?;
+        let posture = session::local_containment_posture(project_root, vendor, contained)?;
         anyhow::ensure!(
             posture != session::ContainmentPosture::Aida,
             crate::codex_tool_env::UNWIRED_AIDA_POSTURE
@@ -1297,7 +1313,6 @@ fn compete_arm_argv(
     }
     let parsed = session::HeadlessVendor::parse(vendor)
         .ok_or_else(|| anyhow::anyhow!("[contained] unknown compete vendor `{vendor}`"))?;
-    session::require_vendor_containment(parsed, true, "compete child")?;
     // Generated argv ends with the prompt. Never parse flags inside it.
     let (template, _) = crate::agent_launch::split_posture_flags(vendor, argv[..split].to_vec());
     // Codex uses its native sandbox, never Claude's permission/settings flags.
@@ -1621,7 +1636,8 @@ mod containment_tests {
         assert!(preflight_compete_containment(
             &root,
             &["claude".into()],
-            Some(compete::JudgeVendor::Claude)
+            Some(compete::JudgeVendor::Claude),
+            false,
         )
         .is_ok());
     }

@@ -40,10 +40,32 @@ use std::process::Command;
 /// Path, relative to the repo root, of the project config file.
 pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 
+// trace:STORY-4100 | ai:codex
+thread_local! {
+    static LOCAL_PREVIEW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(crate) struct LocalPreview(bool);
+
+impl LocalPreview {
+    pub(crate) fn enter() -> Self {
+        Self(LOCAL_PREVIEW.replace(true))
+    }
+}
+
+impl Drop for LocalPreview {
+    fn drop(&mut self) {
+        LOCAL_PREVIEW.set(self.0);
+    }
+}
+
 /// Pin origin's default branch, using the forge when origin/HEAD is absent.
 /// Preserve the committed local default as the bootstrap fallback.
 // trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
+    if LOCAL_PREVIEW.get() {
+        return local_containment_branch_sha(project_root);
+    }
     trusted_default_branch_pin(project_root).map(|pin| pin.sha)
 }
 
@@ -94,7 +116,10 @@ fn scoped_output(cmd: Command) -> Option<std::process::Output> {
 /// `git rev-parse --verify --quiet <refname>^{commit}` → the resolved SHA, or
 /// `None` if the ref doesn't exist / doesn't point at a commit.
 pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
+    rev_parse_commit_with(project_root, refname, Command::new("git"))
+}
+
+fn rev_parse_commit_with(project_root: &Path, refname: &str, mut cmd: Command) -> Option<String> {
     cmd.arg("-C")
         .arg(project_root)
         .args([
@@ -125,6 +150,11 @@ pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<Str
 // trace:TASK-969
 pub fn read_trusted_config_toml(project_root: &Path) -> Option<String> {
     let sha = trusted_default_branch_sha(project_root)?;
+    if LOCAL_PREVIEW.get() {
+        return read_local_containment_config(project_root, &sha)
+            .ok()
+            .flatten();
+    }
     read_config_at_sha(project_root, &sha)
 }
 
@@ -143,6 +173,18 @@ pub fn read_trusted_config_toml_local(project_root: &Path) -> Option<String> {
 pub(crate) fn local_trusted_default_branch_sha(project_root: &Path) -> Option<String> {
     let branch_ref = local_default_branch_ref(project_root)?;
     exact_commit(project_root, &branch_ref)
+}
+
+// trace:STORY-4100 | ai:codex
+pub(crate) fn local_containment_branch_sha(root: &Path) -> Option<String> {
+    let read = |name: &str| exact_commit_with(root, name, local_containment_git);
+    if let Some(target) = origin_head_ref(root) {
+        return read(&target).or_else(|| {
+            let branch = branch_name(&target)?;
+            read(&format!("refs/heads/{branch}"))
+        });
+    }
+    CONVENTIONAL_DEFAULT_REFS.into_iter().find_map(read)
 }
 
 /// Branch name for callers fetching the locally selected remote-tracking ref.
@@ -321,12 +363,24 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
 fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
+    exact_commit_with(project_root, refname, || Command::new("git"))
+}
+
+fn exact_commit_with(
+    project_root: &Path,
+    refname: &str,
+    git: impl Fn() -> Command,
+) -> Option<String> {
+    let mut cmd = git();
     cmd.arg("-C")
         .arg(project_root)
         .args(["show-ref", "--verify", "--hash", refname]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
-    rev_parse_commit(project_root, std::str::from_utf8(&out.stdout).ok()?.trim())
+    rev_parse_commit_with(
+        project_root,
+        std::str::from_utf8(&out.stdout).ok()?.trim(),
+        git(),
+    )
 }
 
 /// `git show <sha>:.aida/config.toml`. `None` on any non-zero exit (file
@@ -350,10 +404,39 @@ pub(crate) fn read_config_at_sha_for_merge(
     project_root: &Path,
     sha: &str,
 ) -> Result<Option<String>, String> {
+    read_pinned_config(project_root, sha, || Command::new("git"))
+}
+
+// trace:STORY-4100 | ai:codex
+pub(crate) fn read_local_containment_config(
+    root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    read_pinned_config(root, sha, local_containment_git)
+}
+
+pub(crate) fn read_launch_config_at_sha(root: &Path, sha: &str) -> Result<Option<String>, String> {
+    if LOCAL_PREVIEW.get() {
+        read_local_containment_config(root, sha)
+    } else {
+        read_config_at_sha_for_merge(root, sha)
+    }
+}
+
+fn local_containment_git() -> Command {
+    let mut cmd = Command::new("git");
+    cmd.env("GIT_NO_LAZY_FETCH", "1")
+        .arg("--no-replace-objects");
+    cmd
+}
+
+fn read_pinned_config(
+    project_root: &Path,
+    sha: &str,
+    command: impl Fn() -> Command,
+) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.env("GIT_NO_LAZY_FETCH", "1")
-            .arg("--no-replace-objects");
+        let mut cmd = command();
         cmd.arg("-C").arg(project_root).args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;

@@ -28,14 +28,6 @@ pub(crate) fn refuse_uncontainable_agent_tool(agent_type: &str) -> Result<()> {
     anyhow::bail!("`{agent_type}` cannot run an AIDA-contained session — refusing to launch it uncontained; use --vendor claude")
 }
 
-// trace:TASK-2631 | ai:codex
-fn refuse_uncontainable_agent_tool_at(
-    agent_type: &str,
-    root: &std::path::Path,
-) -> Result<session::ContainmentPosture> {
-    session::containment_posture_in(root, agent_type, true)
-}
-
 // trace:BUG-2908 | ai:codex
 pub(crate) fn configured_containment(
     root: &std::path::Path,
@@ -141,8 +133,14 @@ pub(crate) fn apply_agent_default_flags(
     // trace:TASK-2708 | ai:codex — reject disqualifying flags before policy
     // lookup and boundary composition. Posture resolution intentionally leaves
     // settings pending; callers with an already-composed boundary keep it.
+    // trace:STORY-4100 | ai:codex
+    let posture_for = if flag_options.preview {
+        session::local_containment_posture
+    } else {
+        session::containment_posture_in
+    };
     if config.contained {
-        refuse_uncontainable_agent_tool_at(config.agent_type, project_root)?;
+        posture_for(project_root, config.agent_type, true)?;
         if config.agent_type == "claude"
             && explicit_permission
             && !config.default_args.iter().any(|a| a == "--settings")
@@ -156,7 +154,15 @@ pub(crate) fn apply_agent_default_flags(
     }
     if flag_options.use_config_defaults {
         // trace:TASK-2631 | ai:codex
-        let posture = configured_containment(project_root, config.agent_type, explicit_permission)?;
+        let posture = if flag_options.preview {
+            posture_for(
+                project_root,
+                config.agent_type,
+                !explicit_permission && load_agents_contained(project_root)?,
+            )
+        } else {
+            configured_containment(project_root, config.agent_type, explicit_permission)?
+        };
         let posture = match flag_options.native_policy_root.as_deref() {
             Some(root) => {
                 offer_missing_native_policy(project_root, config.agent_type, posture, || {

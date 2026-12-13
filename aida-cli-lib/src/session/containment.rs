@@ -350,8 +350,9 @@ pub(crate) fn local_containment_posture(
     if !requested {
         return Ok(ContainmentPosture::None);
     }
-    let body = crate::trusted_config::local_trusted_default_branch_sha(root)
-        .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+    use crate::trusted_config as trusted;
+    let body = trusted::local_containment_branch_sha(root)
+        .map(|sha| trusted::read_local_containment_config(root, &sha))
         .transpose()
         .map_err(anyhow::Error::msg)?
         .flatten();
@@ -372,7 +373,7 @@ pub(crate) fn containment_admission_in(
         let pin = crate::trusted_config::trusted_default_branch_pin(root);
         let body = pin
             .as_ref()
-            .map(|pin| crate::trusted_config::read_config_at_sha_for_merge(root, &pin.sha))
+            .map(|pin| crate::trusted_config::read_local_containment_config(root, &pin.sha))
             .transpose()
             .map_err(|why| {
                 anyhow::anyhow!(
@@ -424,11 +425,16 @@ pub(crate) fn containment_admission_in(
 
 // trace:STORY-4100 | ai:codex
 fn native_policy_is_published(root: &Path, policy_sha: &str, vendor: &str) -> Option<bool> {
-    let tip = aida_core::git_ops::remote_default_head_sha_checked(root, "origin").ok()??;
+    let ssh = crate::forge::batch_mode_ssh_command(root);
+    let tip = aida_core::git_ops::remote_default_head_sha_checked(root, "origin", |mut cmd| {
+        cmd.env("GIT_SSH_COMMAND", ssh);
+        crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
+    }).ok()?;
+    let Some(tip) = tip else { return Some(false) };
     if tip == policy_sha {
         return Some(true);
     }
-    let body = crate::trusted_config::read_config_at_sha_for_merge(root, &tip).ok()?;
+    let body = crate::trusted_config::read_local_containment_config(root, &tip).ok()?;
     let published = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor);
     Some(published.is_ok_and(|value| value.as_deref() == Some("native")))
 }

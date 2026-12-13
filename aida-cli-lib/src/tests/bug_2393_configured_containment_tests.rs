@@ -218,7 +218,7 @@ fn compete_arms_and_judge_honour_configured_containment() {
     let root = fx.project.as_path();
     let preflight = |vendors: &[&str], judge| {
         let vendors: Vec<String> = vendors.iter().map(|s| s.to_string()).collect();
-        crate::compete_cmd::preflight_compete_containment(root, &vendors, judge)
+        crate::compete_cmd::preflight_compete_containment(root, &vendors, judge, false)
     };
     assert!(preflight(&["claude", "codex"], None).is_err());
     assert!(preflight(&["claude"], Some(crate::compete::JudgeVendor::Codex)).is_err());

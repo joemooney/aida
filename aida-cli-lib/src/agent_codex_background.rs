@@ -213,6 +213,7 @@ pub(crate) fn resolve_native_posture(
     config: &AgentLaunchConfig,
     project_root: &std::path::Path,
     use_config_defaults: bool,
+    preview: bool,
 ) -> Result<session::ContainmentPosture> {
     anyhow::ensure!(
         use_config_defaults,
@@ -222,7 +223,12 @@ pub(crate) fn resolve_native_posture(
         crate::agent_config::load_agents_contained(project_root)?,
         "`--bg` needs a contained posture and `[agents] contained` is off; set `[agents] contained = true` (Codex then runs in its native sandbox, not AIDA-contained). Refusing to launch it uncontained"
     );
-    let posture = session::containment_posture_in(project_root, "codex", true)?;
+    let posture_for = if preview {
+        session::local_containment_posture
+    } else {
+        session::containment_posture_in
+    };
+    let posture = posture_for(project_root, "codex", true)?;
     // trace:TASK-2708 | ai:claude — the detached lane is not wired for AIDA.
     anyhow::ensure!(
         posture != session::ContainmentPosture::Aida,
@@ -629,9 +635,18 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
         contained: false,
     };
     let use_config_defaults = req.flag_options.use_config_defaults;
-    apply_agent_default_flags(&mut config, &project_root, req.flag_options.clone(), false)?;
+    let preview = req.noexec || req.show_prompt || req.context.show;
+    apply_agent_default_flags(
+        &mut config,
+        &project_root,
+        AgentDefaultFlagOptions {
+            preview,
+            ..req.flag_options.clone()
+        },
+        false,
+    )?;
     refuse_uncontained_child_of_contained_parent(&config)?;
-    let posture = resolve_native_posture(&config, &project_root, use_config_defaults)?;
+    let posture = resolve_native_posture(&config, &project_root, use_config_defaults, preview)?;
     let role = req.role.clone();
     let spec = req.spec.clone();
     let name = req.name.clone();

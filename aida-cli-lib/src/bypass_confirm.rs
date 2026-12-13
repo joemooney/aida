@@ -30,12 +30,10 @@ pub(crate) fn load(project_root: &Path) -> ConfirmBypass {
     let user_value = user_path.as_deref().and_then(read_value);
     // trace:TASK-HOME-2162 trace:TASK-4369 | ai:codex
     let project_text = match crate::trusted_config::trusted_default_branch_sha(project_root) {
-        Some(sha) => {
-            match crate::trusted_config::read_config_at_sha_for_merge(project_root, &sha) {
-                Ok(body) => body,
-                Err(_) => return require_confirmation("trusted project config is unreadable"),
-            }
-        }
+        Some(sha) => match crate::trusted_config::read_launch_config_at_sha(project_root, &sha) {
+            Ok(body) => body,
+            Err(_) => return require_confirmation("trusted project config is unreadable"),
+        },
         None => {
             return require_confirmation("the trusted default-branch commit could not be resolved")
         }

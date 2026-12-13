@@ -826,6 +826,113 @@ fn home_1056_s1pp_published_policy_ignores_other_config_changes() {
 
 // trace:STORY-4100 | ai:codex
 #[test]
+fn home_1056_empty_origin_refuses_unpublished_policy() {
+    let repo = story_home_1056_repo("codex = 'native'");
+    let remote = tempfile::tempdir().unwrap();
+    git(remote.path(), &["init", "-q", "--bare", "-b", "main"]);
+    git(
+        repo.path(),
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    let error = session::containment_posture_in(repo.path(), "codex", true).unwrap_err();
+    assert!(
+        error.to_string().contains("git push origin main"),
+        "{error:#}"
+    );
+}
+
+#[test]
+fn home_1056_promisor_merge_read_can_fetch_but_admission_cannot() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let remote = home_1056_s1p_origin(root);
+    git(remote.path(), &["config", "uploadpack.allowFilter", "true"]);
+    git(
+        remote.path(),
+        &["config", "uploadpack.allowAnySHA1InWant", "true"],
+    );
+    git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("GIT_NO_LAZY_FETCH", None)]);
+    crate::bypass_confirm::tests::remove_loose_object(root, "HEAD:.aida/config.toml");
+    git(root, &["config", "remote.origin.promisor", "true"]);
+    let error = session::containment_posture_in(root, "codex", true).unwrap_err();
+    assert!(error.to_string().contains("could not be read"), "{error:#}");
+    assert!(crate::landing_policy::load_for_merge(root).is_ok());
+    home_1056_s1p_assert_admitted(root);
+}
+
+#[test]
+fn home_1056_agent_and_compete_previews_keep_origin_offline() {
+    use clap::Parser;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_HOME", root.to_str()),
+        ("AIDA_CONTAINED", None),
+        ("AIDA_PROJECT_ROOT", None),
+        ("PATH", Some(&path)),
+    ]);
+    crate::test_exec::write_executable(&root.join("codex"), "#!/bin/sh\nexit 99\n");
+    git(
+        root,
+        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+    );
+    home_1056_failing_origin(root);
+    std::env::set_current_dir(root).unwrap();
+    for flag in ["--no-exec", "--show-context", "--show-prompt"] {
+        let args = crate::agent_launch::AgentArgs::try_parse_from([
+            "agent",
+            "new",
+            "codex",
+            "--role",
+            "advisor",
+            "--no-resume",
+            flag,
+        ])
+        .unwrap();
+        crate::agent_launch::handle_agent_command(&args.inner).unwrap();
+    }
+    crate::compete_cmd::preflight_compete_containment(root, &["codex".into()], None, true).unwrap();
+    crate::compete_cmd::compete_preview_argv(
+        None,
+        &["exec".into(), "prompt".into()],
+        "codex",
+        true,
+        root,
+        &root.join("candidate"),
+    )
+    .unwrap();
+
+    // A missing promisor commit must not turn local ref resolution into a fetch.
+    crate::bypass_confirm::tests::remove_loose_object(root, "HEAD");
+    git(root, &["config", "remote.origin.promisor", "true"]);
+    assert!(session::local_containment_posture(root, "codex", true).is_err());
+    assert!(!root.join("origin-contacted").exists());
+}
+
+fn home_1056_failing_origin(root: &Path) {
+    let helper = root.join("offline-origin");
+    crate::test_exec::write_executable(&helper, "#!/bin/sh\ntouch origin-contacted\nexit 1\n");
+    git(root, &["config", "protocol.ext.allow", "always"]);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            &format!("ext::{}", helper.display()),
+        ],
+    );
+}
+
+#[test]
 fn home_1056_s1pp_codex_statusline_does_not_query_offline_origin() {
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         assert!(
@@ -843,22 +950,8 @@ fn home_1056_s1pp_codex_statusline_does_not_query_offline_origin() {
         ("AIDA_CONTAINED", None),
         ("AIDA_CONTAINMENT_POSTURE", None),
     ]);
-    let helper = root.join("offline-origin");
-    crate::test_exec::write_executable(&helper, "#!/bin/sh\ntouch origin-contacted\nexit 1\n");
-    git(root, &["config", "protocol.ext.allow", "always"]);
-    git(
-        root,
-        &[
-            "remote",
-            "add",
-            "origin",
-            &format!("ext::{}", helper.display()),
-        ],
-    );
-    git(
-        root,
-        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
-    );
+    home_1056_failing_origin(root);
+    assert!(crate::trusted_config::rev_parse_commit(root, "refs/remotes/origin/main").is_none());
 
     std::env::set_current_dir(root).unwrap();
     let result =
@@ -899,27 +992,35 @@ fn home_1056_s1p_lookup_timeout_admits_with_visible_note() {
     }
     let repo = story_home_1056_repo("codex = 'native'");
     let root = repo.path();
-    let _remote = home_1056_s1p_origin(root);
-    let helper = root.join("slow-upload-pack");
+    let helper = root.join("slow-ssh");
     crate::test_exec::write_executable(
         &helper,
-        "#!/bin/sh\ntouch started\nsleep 5\ntouch completed\n",
+        r#"#!/bin/sh
+case " $* " in *' -o BatchMode=yes '*) ;; *) exit 1;; esac
+trap '' TERM
+touch started
+sleep 5
+touch completed
+"#,
     );
-    git(root, &["config", "protocol.ext.allow", "always"]);
+    git(root, &["config", "ssh.variant", "ssh"]);
     git(
         root,
-        &[
-            "remote",
-            "set-url",
-            "origin",
-            &format!("ext::{}", helper.display()),
-        ],
+        &["config", "core.sshCommand", helper.to_str().unwrap()],
+    );
+    git(
+        root,
+        &["remote", "add", "origin", "ssh://example.invalid/repo"],
     );
 
     crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(2), || {
         home_1056_s1p_assert_admitted(root);
     });
-    assert!(root.join("started").exists());
+    assert!(
+        root.join("started").exists(),
+        "SSH did not receive BatchMode"
+    );
+    std::thread::sleep(std::time::Duration::from_secs(6));
     assert!(!root.join("completed").exists());
 }
 
