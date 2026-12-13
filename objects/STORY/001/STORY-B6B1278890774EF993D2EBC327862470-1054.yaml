@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:14:23.434117040Z
+modified_at: 2026-12-13T04:17:27.495465813Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -26,6 +26,19 @@ comments:
   created_at: 2026-12-13T04:14:23.434117040Z
   modified_at: 2026-12-13T04:14:23.434117040Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d9e-b68b-7862-b16a-a40f97efab52
+  author: joe
+  content: |-
+    SPIKE-720 ANSWER (product, 2026-12-12 21:20; read-only, agy CLI 1.5.30 on the iMac; agy is NOT installed on dell1).
+    (1) Rotation signal: YES. agy writes a per-conversation transcript `~/.gemini/antigravity-cli/brain/<conversationId>/.system_generated/logs/transcript.jsonl` whose PLANNER_RESPONSE records carry flat `input_tokens`, `cache_read_tokens`, `output_tokens` (a third shape; seat_rotation::record_context_tokens parses only the Claude message.usage and Codex token_count shapes). hooks.json supports SessionStart, Stop (with continuation_active), UserPromptSubmit, Pre/PostToolUse, Pre/PostInvocation. Hook payloads name the session `conversationId` (not session_id). `transcript_path` exists as a field in the binary but is UNCONFIRMED in hook payloads. Statusline JSON has context_window.used_percentage; agy's own auto-compaction ceiling is overridable via AGY_CLI_AUTO_COMPACT_OVERRIDE. Resume: --resume/-r <id>, --continue/-c. AIDA's antigravity-hooks.json template installs only PreInvocation + SessionStart (no Stop). rotation_supported (agent_rotation.rs:45) hard-codes claude|codex.
+    (2) No-approval flag: `--dangerously-skip-permissions` (per session): auto-approves shell, file read/write incl. outside the workspace, subagents; explicit deny rules and the system denylist still apply. Intermediate: --mode accept-edits|auto|plan; saved toolPermission strict|request-review|proceed-in-sandbox|always-proceed; --sandbox; permissions allow/deny/ask; --settings JSON. No network-specific flag found.
+    (3) With containment: AIDA does not contain agy today (contained.rs lists agy nested_userns:false; agy's own sandbox needs user namespaces, so auto/proceed-in-sandbox/--sandbox cannot work inside bwrap). --dangerously-skip-permissions does not depend on agy's sandbox, so it can coexist with bwrap in principle; moot until agy containment admission opens. GAP: split_posture_flags treats only --dangerously-skip-permissions as an agy posture flag, not --mode/--sandbox/--settings.
+    (4) Reusable bypass checks: launch_defaults::gate_agent_bypass (~330; bypass_confirm::load from user + trusted default-branch config, fail closed; bypass_confirm::decide proceed/prompt/downgrade/refuse), called on the shared launch path (agent_launch.rs ~3472). bypass_confirm::bypass_arg_indices and tool_bypass_flags("antigravity") (~2021) ALREADY know --dangerously-skip-permissions. Contained-parent refusals: session::refuse_contained_permission_override, refuse_uncontained_child_of_contained_parent (~2743), containment::refuse_unreceipted_bypass.
+    OPEN (one supervised probe run with a payload-dumping hook settles 1-3): does the Stop payload carry transcript_path / hook_event_name; is OnCompaction a usable hooks.json event; does input_tokens already include cache_read_tokens; how --dangerously-skip-permissions interacts with a saved toolPermission=strict.
+  created_at: 2026-12-13T04:17:27.495465813Z
+  modified_at: 2026-12-13T04:17:27.495465813Z
+  session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
