@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T03:39:34.356684405Z
+modified_at: 2026-12-13T04:41:41.949533810Z
 req_type: Task
 tags:
 - ci
@@ -101,6 +101,21 @@ comments:
     A reference merge (commit 3bf8679b0597, `(Refs TASK-3879)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T03:19:55.289797979Z
   modified_at: 2026-12-13T03:19:55.289797979Z
+- id: 01a26db4-e73d-7112-9836-0d93cb2b8fea
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 07f405d717b (PR 5926, AC2 slice, Refs).
+    AC2(1) [evidence: behavioral-test] task_3879_ac2_readiness_looks_past_newer_label_only_runs: newer completed+skipped pull_request runs are looked past; a newer failure, a newer success, or a skipped push run still decides. Red alone with the look-past reverted.
+    AC2(2) [evidence: behavioral-test] task_3879_ac2_auto_train_admission_follows_readiness_and_never_widens: eligible keeps every refusal it had (in order, head re-read included), then refuses on a NotReady readiness verdict. The disagreement table is in the PR body. Every 'E refused, R admits' row has a test that still refuses: unknown or train/ branch, approval not covering head, review-gated covered red; unreadable approval artifacts are covered by the existing story2691 test.
+    AC2(3) [evidence: behavioral-test] the test fake now drives ready::select_ci_run; task_3879_ac2_readiness_tests_drive_the_real_ci_run_selector is red with the old hard-coded tuple.
+    AC2(4) [evidence: behavioral-test] task_3879_ac2_invalid_landing_mode_never_enables_clean_merge drives Live on a real default-branch config.
+    Probe finding fixed before publishing: readiness first ran before E's head re-read, so an unreadable head became Refused instead of Unavailable (story2763 caught it); it now runs last.
+    Residual risks / open: admission accepts any positive readiness verdict, not only the ReadyForTrain variant. Requiring the variant alone would admit nothing under the strict default, so Refs; this needs an advisor ruling. Evidence only evaluate reads (base probe, FULL listing) fails as Refused, not Unavailable. A member can be ejected at the in-train re-gate if main moves onto its paths under strict. Under clean-merge, a behind change needs green FULL CI at its head to board. Tests are 155 changed lines (cap 150).
+  created_at: 2026-12-13T04:41:41.949533810Z
+  modified_at: 2026-12-13T04:41:41.949533810Z
+  session_id: 01a26d7b97c8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
