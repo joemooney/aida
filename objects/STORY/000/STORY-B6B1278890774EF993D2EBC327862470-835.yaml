@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T22:45:47.679698042Z
+modified_at: 2026-12-13T23:12:27.603239008Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -721,6 +721,25 @@ comments:
   modified_at: 2026-12-13T22:29:31.677158079Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ad-d63c-7bd2-a6a9-0c4b9875521a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 9fb30b4c294 and the pending native-seat diff (Git blob hash c140e700ba41fca66f7fd3e66756ada45fe83bdb). This is a Refs-only fix round.
+
+    - F1 [evidence: behavioral-test] `story_3181_human_clearance_requires_a_supervised_mandate` corroborates a human clearance, accepts it with qualifying coverage, and refuses it when supervised scope or the mandate is absent. Preview and live use the same cover validator.
+    - F2 [evidence: behavioral-test] `story_3181_mode_flip_during_mandate_collection_refuses` changes the committed spec to Guided during the forge-label read. The shared stability check refuses the changed generation. It includes the objects tree so a changed carrier also invalidates the judgment.
+    - F3 [evidence: behavioral-test] `story_3181_stopped_mandate_refuses_at_final_merge` plants a stop tombstone on the third train metadata read, checks the inner authority error, and requires zero forge merge calls. The final proof also refuses a change from absent coverage to present coverage on an automatic car.
+    - F4 [evidence: behavioral-test] `story_3181_protected_path_refuses_in_prescan_and_live_gate` supplies a protected diff at the approved head under a mandate with gate-path scope. It checks the protected-path refusal at both wired entry points.
+
+    The first targeted run passed 112 tests. The stopped-mandate test reached the final authority check but its assertion only displayed the outer forge error, so it now checks the entire error chain. The first fast run found a moved PATH read in the fixture constructor. The revised fixture keeps that read in its inventoried function, and the exact-ledger test passed. The launcher is running the remaining final validation.
+
+    The strict store check can defer a candidate when a concurrent commit changes the canonical store, even when that commit concerns another spec. The existing interval between the last authority check and the forge merge call remains.
+  created_at: 2026-12-13T23:12:27.603239008Z
+  modified_at: 2026-12-13T23:12:27.603239008Z
+  session_id: 01a2719529e5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
