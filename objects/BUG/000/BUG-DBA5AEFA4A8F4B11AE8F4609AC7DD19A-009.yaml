@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T19:42:47.199317016Z
+modified_at: 2026-12-13T19:46:45.313241724Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3310,6 +3310,13 @@ comments:
   created_at: 2026-12-13T19:42:47.199313470Z
   modified_at: 2026-12-13T19:42:47.199313470Z
   session_id: 01a270afd799
+- id: 01a270f1-8286-77d3-aea8-586bf7e73ca6
+  author: joe
+  content: 'ADVISOR 2026-12-13 13:09 MST: #5960 r1 (LAST round) @6a78f3c2 has a fresh codex reviewer from review-watch. It''s an independent session, so it is accepted for the clean-review requirement; no second reviewer. Clean means land. Not clean means close with the branch kept and the spec back to Joe (12:00 park rule).'
+  created_at: 2026-12-13T19:46:45.313241724Z
+  modified_at: 2026-12-13T19:46:45.313241724Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
