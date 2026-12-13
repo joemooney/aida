@@ -1,13 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-13T03:54:02.377381729Z
+last_run: 2026-12-13T07:15:59.904060759Z
 last_by:
   seat: advisor
-  session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  session: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   vendor: claude
 result: done
-due_since: 2026-12-13T07:15:32.927565340Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-13T07:05:55.645499869Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'advisor-127 00:18: trip was repeated-prompt on the advisor session itself (*/10 sweep cron). Sweep cut to a 30-min fallback heartbeat; the aida watch Monitor is the primary wake.'
