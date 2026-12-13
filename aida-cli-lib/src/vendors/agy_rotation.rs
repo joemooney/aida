@@ -25,6 +25,19 @@ impl RelayClient {
             .map(Self)
             .map_err(|e| e.to_string())
     }
+
+    /// Whether the hook line names Antigravity.
+    // trace:STORY-4089 | ai:claude
+    pub(crate) fn is_agy(self) -> bool {
+        self.0 == LaunchVendor::Agy
+    }
+}
+
+/// PURE: whether an agent type names Antigravity, whose rotation identity
+/// is the generation's conversation binding.
+// trace:STORY-4089 | ai:claude
+pub(crate) fn is_agy(agent_type: &str) -> bool {
+    LaunchVendor::parse(agent_type) == Ok(LaunchVendor::Agy)
 }
 
 /// PURE: the conversation id, when it is safe as a key and a path component:

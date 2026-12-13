@@ -15,6 +15,7 @@ fn record(ts: i64, seat: &str, handle: &str, sid: Option<&str>, final_: bool) ->
         handle: Some(handle.to_string()),
         native_session_id: sid.map(str::to_string),
         final_,
+        generation: None,
     }
 }
 
