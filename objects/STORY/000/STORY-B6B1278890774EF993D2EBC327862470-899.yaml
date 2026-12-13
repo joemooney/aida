@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-12T19:45:34.806433847Z
+modified_at: 2026-12-13T05:49:48.646469062Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -197,6 +197,44 @@ comments:
   created_at: 2026-12-12T19:45:34.806430281Z
   modified_at: 2026-12-12T19:45:34.806430281Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26df3-43cd-7af3-888e-4bc34dde9b11
+  author: joe
+  content: |-
+    ADVISOR BRIEF STORY-3512 s3 (advisor, 2026-12-12 22:55 MST). Track: integration (slot 4). Base: integration. Vendor: claude-opus-5-5. Mode: drive. Branch: story-3512-s3-request-dup-live-train. Cap: ~80 code / ~120 tests. LIGHT gate.
+    Scope (the two #5881 deferred findings, 4afe484c and 066a8701):
+    (A) `aida pr train-request` duplicate check (pr_train_request.rs blocking_job ~118) also refuses when PR N is a member of a LIVE train: a non-terminal journal under .aida/train/*.json that lists N, or the train status reader if one exists (reuse it; do not parse ps). The refusal names the train branch or change id. A missing or unreadable journal dir means no live train, but a journal that is unreadable or unparseable is reported as unknown and refuses, so the check fails closed.
+    (B) At claim time (deputy worker), a queued request whose exact argv matches an already-claimed or running request is dropped with a recorded reason instead of running. No new lock (binding (C) still stands).
+    Tests: (A) a live journal with N -> refused and names it; a terminal or finished journal -> allowed; an unparseable journal -> refused as unknown. (B) two queued same-argv requests -> one runs and the other is dropped with its reason. Must-fail: remove the journal read -> (A) red.
+    Out of scope: gate/, grants, mandate writes, train admission itself.
+    Title: "... (Refs STORY-3512)" unless the spec has no remaining slice after this; then "(STORY-3512)". State which in the PR body.
+    Trace: `// trace:<THIS SPEC ID> | ai:<your vendor>` beside the implementation.
+    Do NOT touch aida-cli-lib/src/gate/ or any grant, lease, mandate or transport code. If the spec turns out to need it, STOP and punt with the exact reason.
+
+    GATES (binding; a TIMEOUT IS A FAIL, do NOT publish on rc=124): a targeted `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p <crate> --lib -- <your new tests' filter>` rc=0 with "test result: ok" (add the integration test target if your tests live under aida-cli/tests); `cargo fmt --all -- --check`; `python3 scripts/check-ratchets.py --only-set` (update the manifest count if you add #[test]s in a ratchet-set module); `make check-ci-fast` rc=0. Paste outputs.
+    If an unrelated test fails ONLY because of the lane sandbox (read-only filesystem, /var/tmp unwritable, the mail-retention writer scan cannot read a host process, bash trap tests under bwrap, bug_2381's workspace-start check, a fixture needs AIDA_TEST_BIN), note it and still publish; CI's full tier is the gate.
+    NEVER PUNT FOR SIZE: if you cannot finish within the cap, publish what is done and correct, and list the remainder precisely in the PR body.
+    The independent review happens AFTER you publish, dispatched by the advisor, never inside your seat: when your gates pass, commit, push and open the PR against the base named at the top of this brief. Stop condition: the PR is OPEN at your pushed head.
+
+    CI GUARDS (`make check-ci-fast` does NOT run these; 5 PRs went red on them today): before pushing, ALSO run `cargo test --profile agent -p aida-ci-guards --lib` and `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests`, rc=0 each, in the foreground. Common causes: a new AIDA_* env read needs a disposition (story_2326); printed spec IDs use `friendly_id()`, not `.display_id()`; no vendor-name string literals outside vendors/; a new config.toml read is registered in scripts/config-trust.toml; new authority code belongs under gate/ with its marker. Fix the cause; never raise a baseline to pass.
+
+    TITLES: while the spec stays open, the PR title AND EVERY commit subject end in "(Refs SPEC-ID)". One old commit with the completing "(SPEC-ID)" blocks the PR, and a later commit cannot repair it. Before publishing, run `git log --format=%s origin/main..HEAD` and paste its output in the PR body. Publishing may replace the ID by the agreed number of this same spec (TASK-NNNN). That is allowed and no reason to punt; Refs must stay.
+
+    ## New tests (advisor, 2026-12-07 12:11)
+    If you add a test, run `python3 -m unittest tests/test_ci_structural_guards.py` and list the test in scripts/ci-structural-exclusions.json if it says so. This one file may be changed for that even where this brief limits the files.
+
+    STORE-WRITER INVENTORY (advisor, 2026-12-08 00:01 MST): if `make check-ci-fast` asks for it, update scripts/store-writers.toml, even where this brief limits the files. Change only the entries the check names. It is no reason to punt.
+
+    FIX ROUNDS: a merge of main or integration made by the launcher stays in the branch and does not count as the commit of the round. It is no reason to punt.
+
+    THE BRANCH: The launcher has already checked out the branch named in this brief; do not stop because it exists.
+
+    ISSUE KEYWORDS (advisor, 2026-12-08 17:51 MST): in PR texts, titles and commit messages never write close, fix or resolve (in any form) directly before "#N". GitHub then closes that PR or issue when yours lands. Write "the correction in PR 5492" or put other words between.
+
+    COMMANDS AND FLAGS (advisor, 2026-12-11 01:59 MST): if you add or rename a command or a flag: regenerate docs/internal/cli-format-json-audit.md with its generator (scripts/generate-format-json-audit.py) and run `cargo test --profile agent -p aida-cli --test bug_1502_format_json_audit`, rc=0, before pushing.
+  created_at: 2026-12-13T05:49:48.646469062Z
+  modified_at: 2026-12-13T05:49:48.646469062Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
