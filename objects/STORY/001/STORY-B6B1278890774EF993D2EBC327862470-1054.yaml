@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T19:26:22.302138580Z
+modified_at: 2026-12-13T19:42:46.499848134Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -735,6 +735,22 @@ comments:
   modified_at: 2026-12-13T19:07:09.121112403Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270ed-dd3f-7fd3-83b5-061aa5bce7f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 5705b69c2729bbbb385bd644d19261f274c87259 against origin/main, plus the pending test-only diff (test blob 9987429f256c5bff87cb0f1307a1ee77436e08bc).
+
+    S1a-2 r2 [evidence: behavioral-test]. The case at aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:605 exercises the real supervisor. Generation 1 binds and relaunches. Generation 2 leaves the binding absent and writes its handoff after crossing the fixture clock's whole-second boundary. The generic-decision mutation reaches a third spawn and fails the exact count assertion (3 vs 2).
+
+    Self-review probes. The generation and handle in the handoff come from the same child environment as the supervisor identifiers. The stamp uses the fixture's existing UTC format. The shell emits one handoff for each of the first two generations and exits without a handoff on the hypothetical third, so the mutation failure is finite. The round's final diff changes one test and adds 15 test lines. The separate SessionStart selector item remains deferred by the advisor.
+
+    The restored decision passed all 22 tests in the requested targeted run.
+  created_at: 2026-12-13T19:42:46.499848134Z
+  modified_at: 2026-12-13T19:42:46.499848134Z
+  session_id: 01a270de5bc9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
