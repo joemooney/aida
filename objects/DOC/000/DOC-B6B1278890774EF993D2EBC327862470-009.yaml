@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T04:32:28.843391231Z
+modified_at: 2026-12-13T06:18:12.591526324Z
 req_type: Doc
 tags:
 - benchmarks
@@ -779,6 +779,23 @@ comments:
       - `work4`: Official public `test25` Balanced (`25/25`, isolated `work4-bench` workspace)
   created_at: 2026-12-13T04:32:28.843391231Z
   modified_at: 2026-12-13T04:32:28.843391231Z
+- id: 01a26e0d-42ef-7703-8b69-d10b54a7a049
+  author: joe
+  content: |-
+    ## Update 2026-12-12 23:18 MST — `bench/dual-view-union` (`f019c118c4b`) First Full Panel Results (`work2` Panel 1 Balanced 16/16, `work3` Part 2 Large PRs 5/5)
+
+    - **Panel 1 Balanced (`16/16` clean, `0` incomplete, `0` unchallenged, `work2` `#873`, verified case-only bubblewrap judge):**
+      - **High Grounded F1:** **`88.89%`** (`24/30` R, `20/20 = 100%` P), **High AugP `97.87%`**, **H+M F1 `72.61%`** (`+3.15 pp` vs `a2d5` OFF `69.46%`), **Overall AugP `93.68%`**, judged true/false **`163/11`** (`+18` true vs `a2d5` OFF `145/9`), traps `10`, review wall `3234.8s`.
+      - **Comparison:** `+2.10 pp` vs `b4ce` (`86.79%`), tied `a2d5` OFF (`88.89%`; `22` shared, `2` OFF-only, `2` dual-only), trailed `a2d5` ON (`diverse-second-lens`, `92.86%`, `26/30`; `24` shared, `2` `a2d5`-ON-only, `0` dual-only; `a2d5` ON also faster `2786.5s` vs `3234.8s` and 30% fewer bytes).
+      - **Key structural confirmation:** `dual-view-union` ALSO cracked **`2/2`** of the prior 6-arm persistent-miss Highs (confirming the wider `16/24k` reversed-order view drives persistent-miss recovery!).
+      - Pass-2 receipts (`16/16`, `0` failures): `planned=57`, `confirmed=127`, `added=21`, `refuted=5`, `unchallenged=0`.
+    - **Unseen Large PRs — Part 2 (`5/5` clean `exit=0`, `0` unchallenged, `work3` `#874`, verified case-only bubblewrap judge):**
+      - **High Grounded F1:** `85.71%` (`6/8`, `6` kept / `0` gained / `1` lost) vs `b4ce` `93.33%` (`7/8`), **High AugP `96.77%`** (`30/31`).
+      - **H+M Grounded F1:** **`68.05%`** (`+6.96 pp` vs `b4ce` `61.09%`!!), **Overall AugP `96.18%`**, judged true/false **`126/5`** (`+21` true, only `+1` FP vs `105/4`!), traps `3 -> 3`, review wall `4045s`.
+      - Pass-2 receipts (`5/5`, `0` failures): `planned=44`, `confirmed=75`, `added=17`, `refuted=32`, `unchallenged=0`. `work3` now running Part 1 (`3` huge PRs).
+    - **Hardened proxied branch (`bench/dual-view-union-proxied` @ `fccd2639f6a`):** Adds audited host-side loopback credential proxy (zero real API key in `bwrap`, empty `/review`), `--disable shell_tool --disable unified_exec` (note: `work1` `#865` observed Codex 0.166 `features list` still reports `unified_exec=true` so the host proxy remains the enforced boundary), and Pass-2 `covered=` + `unchallenged_cause=` receipts. Both `work1` (`test25` Thorough) and `work4` (`test25` Balanced) passed all zero-credential preflights and are running `25/25` live.
+  created_at: 2026-12-13T06:18:12.591526324Z
+  modified_at: 2026-12-13T06:18:12.591526324Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
