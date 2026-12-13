@@ -1,5 +1,6 @@
 id: 01a26f2a-35ba-7082-b495-1e7e9d905f9c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-411
+agreed_id: STORY-4119
 title: 'Review PR-5949: [AI:claude] feat(agent): an operator''s committed choice lets an interactive Antigravity start without containment, refused for lanes and unverified policy reads (Refs STORY-4076)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26ef7`) for branch `story-home-1053-s2bp-git-scrub`.
@@ -41,6 +42,12 @@ history:
 - id: 01a26f2a-8d77-77f3-83e8-913ceafb0deb
   author: joe
   timestamp: 2026-12-13T11:29:49.431952707Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26f2b-22c5-7bd2-91f8-172b06a97db1
+  author: joe
+  timestamp: 2026-12-13T11:30:27.653464563Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
   changes: []
