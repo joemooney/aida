@@ -1,0 +1,32 @@
+id: 01a2718d-4cb2-78b0-a0e5-fd74e905e394
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-437
+title: 'Review PR-5983: [AI:codex] fix(ci): a fast-tier ratchet stops new store, launch and vendor imports into the review engine and prepare modules (TASK-4400)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2717b`) for branch `task-home-2190-review-import-ratchet`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5983>
+  - Branch: `task-home-2190-review-import-ratchet` → `integration`
+
+  ## Covers
+
+  - TASK-4400
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5983` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T22:36:55.346677062Z
+modified_at: 2026-12-13T22:36:55.346677062Z
+req_type: Story
+filed_at:
+  code_sha: 87d977612cc1ddef293a183e9f1f736389362310
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 87d977612cc
+  session: 01a2717b5d0f
