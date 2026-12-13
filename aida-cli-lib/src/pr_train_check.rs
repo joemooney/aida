@@ -769,7 +769,8 @@ fn collect_before_deadline(
             candidates = Some(ids);
         }
         enter("live train discovery")?;
-        let (open_trains, leased_trains, _abandoned) = live_trains(main_worktree)?;
+        let (open_trains, leased_trains, _) =
+            live_trains(main_worktree, forge.as_ref(), base, None)?;
         anyhow::ensure!(!expired(), "live train discovery timed out");
         let ids = candidates
             .as_deref()
@@ -809,8 +810,9 @@ fn collect_before_deadline(
             phase.set("train ownership");
             let start = Instant::now();
             reset_gate_steps();
-            let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref())
-                .map(|own| own.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains)))
+            let open = &open_trains;
+            let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref(), open)
+                .map(|own| own.or_else(|| train_rider_refusal(pr, open, &leased_trains)))
                 .map_err(|e| format!("its train ownership could not be read ({e:#})"));
             // trace:BUG-2813 | ai:codex
             let ownership_finished = Instant::now();
@@ -1108,7 +1110,7 @@ fn stack_report_inner(
 /// Origin's `base` tip, the base the train builds on, with its objects
 /// fetched and no ref written: `ls-remote`, then a fetch with an empty refmap
 /// (no remote-tracking update) and no FETCH_HEAD. trace:TASK-3964 | ai:claude
-fn origin_tip(repo: &Path, base: &str) -> Result<String> {
+pub(super) fn origin_tip(repo: &Path, base: &str) -> Result<String> {
     let spec = format!("refs/heads/{base}");
     let listed = origin_git(repo, &["ls-remote", "origin", &spec])?;
     let tip = listed

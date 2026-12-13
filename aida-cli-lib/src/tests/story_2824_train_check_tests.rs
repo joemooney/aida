@@ -405,7 +405,7 @@ esac
         format!("{error:#}").contains("forge observation failed"),
         "{error:#}"
     );
-    assert!(live_trains(r).is_ok());
+    assert!(live_trains(r, crate::forge::forge_for(r).as_ref(), "main", None).is_ok());
     assert!(list(serde_json::json!([row(1), {"number": 2}]), "0").is_err());
     assert!(list(serde_json::json!({"number": 1}), "0").is_err());
     std::fs::write(r.join("listing"), "not json").unwrap();

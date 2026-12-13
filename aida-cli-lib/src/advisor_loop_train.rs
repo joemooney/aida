@@ -190,6 +190,18 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
     })
 }
 
+#[cfg(test)]
+pub(crate) fn bug_2833_d2_idle_polls(root: &Path) -> Result<()> {
+    let mut refused = Refusals::default();
+    for poll in 0..3 {
+        assert!(
+            !train_wanted(root, &mut refused)?,
+            "idle poll {poll} requested admission"
+        );
+    }
+    Ok(())
+}
+
 /// A refused change is judged again after this, or when its head moves.
 const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 

@@ -3437,8 +3437,9 @@ fn ownership_rider_refusal(
     pr: u64,
     dry_run: bool,
     forge: &dyn crate::forge::Forge,
+    open: &Riders,
 ) -> Result<Option<String>> {
-    ownership_rider_refusal_with(root, pr, dry_run, train_closed(root, forge))
+    ownership_rider_refusal_with(root, pr, dry_run, train_closed(root, forge), open)
 }
 
 /// Whether the forge confirms a train PR closed or merged.
@@ -3475,7 +3476,7 @@ fn admit_member(
     (open, leased): (&Riders, &Riders),
     closed: impl FnOnce(u64) -> bool,
 ) -> Result<std::result::Result<Member, MemberGateError>> {
-    let rider = ownership_rider_refusal_with(main_worktree, pr, opts.dry_run, closed)?
+    let rider = ownership_rider_refusal_with(main_worktree, pr, opts.dry_run, closed, open)?
         .or_else(|| train_rider_refusal(pr, open, leased));
     if let Some(reason) = rider {
         return Ok(Err(MemberGateError::Refused(reason)));
@@ -3497,6 +3498,7 @@ fn ownership_rider_refusal_with(
     pr: u64,
     dry_run: bool,
     closed: impl FnOnce(u64) -> bool,
+    open: &Riders,
 ) -> Result<Option<String>> {
     let key = crate::ownership::WorkKey::Change {
         change: crate::ownership::dual::change(pr),
@@ -3511,7 +3513,10 @@ fn ownership_rider_refusal_with(
         train: train.clone(),
     };
     if crate::ownership::reader::ended(root, &train_key)?.is_some() {
-        return Ok(None);
+        return Ok(open
+            .iter()
+            .any(|(id, _)| *id == train.n)
+            .then(|| format!("it is already riding live train PR #{}", train.n)));
     }
     if closed(train.n) {
         if !dry_run {
@@ -3655,6 +3660,9 @@ pub(crate) fn train_abandoned(
 #[allow(clippy::type_complexity)]
 fn live_trains(
     main_worktree: &Path,
+    forge: &dyn Forge,
+    base: &str,
+    retained_action: Option<&str>,
 ) -> Result<(
     Vec<(u64, Option<Vec<(u64, String)>>)>,
     Vec<(u64, Option<Vec<(u64, String)>>)>,
@@ -3690,6 +3698,7 @@ fn live_trains(
         .collect();
     let mut open: Vec<(u64, Option<Vec<(u64, String)>>)> = Vec::new();
     let mut abandoned: Vec<(u64, String, crate::ownership::Ownership)> = Vec::new();
+    let mut retention_deadline = None;
     for r in rows
         .into_iter()
         .filter(|r| r.head_ref.starts_with(BRANCH_PREFIX))
@@ -3711,7 +3720,33 @@ fn live_trains(
                 )
         });
         if ended && !leases.iter().any(|h| h.pr == Some(r.number)) {
-            abandoned.push((r.number, r.head_ref, record.unwrap()));
+            // trace:BUG-2833 | ai:codex
+            let end = *retention_deadline.get_or_insert_with(|| {
+                std::time::Instant::now() + std::time::Duration::from_secs(3)
+            });
+            let change = ChangeRef {
+                id: r.number,
+                branch: r.head_ref,
+                base: base.into(),
+                url: String::new(),
+                title: None,
+            };
+            let retained = crate::forge_lookup::with_forge_lookup_deadline_at(Some(end), || {
+                retained_train_body(main_worktree, forge, &change)
+                    .ok()
+                    .flatten()
+            });
+            if let Some(riders) = retained.and_then(|body| parse_members_line(&body)) {
+                if let Some(action) = retained_action {
+                    println!(
+                        "train PR #{} ended but is green on the current base; {action}",
+                        r.number
+                    );
+                }
+                open.push((r.number, Some(riders)));
+            } else {
+                abandoned.push((r.number, change.branch, record.unwrap()));
+            }
         } else {
             open.push((r.number, parse_members_line(&r.body)));
         }
@@ -3759,7 +3794,8 @@ fn retained_train_body(
     forge: &dyn Forge,
     change: &ChangeRef,
 ) -> Result<Option<String>> {
-    let head = fetch_origin_branch(repo, &change.branch)?;
+    crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)?;
+    let head = check::origin_tip(repo, &change.branch)?;
     let parent = rev_parse(repo, &format!("{head}^1"))?;
     let mut checks = forge.commit_checks(&head)?;
     let mut selection = train_runs_at(repo, &head, change)?;
@@ -3785,7 +3821,7 @@ fn retained_train_body(
         .checks
         .retain(|check| required.contains(&check.name.as_str()));
     let ci = selection.judge_commit_checks(checks, &required)?;
-    let base_tip = fetch_origin_branch(repo, &change.base)?;
+    let base_tip = check::origin_tip(repo, &change.base)?;
     let fields = "headRefOid,headRefName,baseRefName,state,mergeable,mergeStateStatus,body";
     let number = change.id.to_string();
     let raw = gh_stdout(repo, &["pr", "view", &number, "--json", fields])?;
@@ -6397,30 +6433,15 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // second train from carrying a PR already riding a live one — wasted CI
     // and a confused "who landed it". Read the live trains once and refuse
     // such candidates, naming the other train. trace:BUG-2220 | ai:claude
-    let (mut open_trains, leased_trains, abandoned) = live_trains(&main_worktree)?;
+    let action = if opts.dry_run {
+        "a real run keeps it and refuses its members"
+    } else {
+        "land it or close it by hand"
+    };
+    let (open_trains, leased_trains, abandoned) =
+        live_trains(&main_worktree, forge.as_ref(), &base, Some(action))?;
     for (train, branch, owner) in abandoned {
-        let change = ChangeRef {
-            id: train,
-            branch,
-            base: base.clone(),
-            url: String::new(),
-            title: None,
-        };
-        let retained = crate::forge_lookup::with_forge_lookup_deadline(
-            crate::full_tier::FORGE_TIMEOUT,
-            || retained_train_body(&main_worktree, forge.as_ref(), &change),
-        );
-        if let Ok(Some(body)) = retained {
-            let action = if opts.dry_run {
-                "a real run keeps it and refuses its members"
-            } else {
-                "land it or close it by hand"
-            };
-            println!("train PR #{train} ended but is green on the current base; {action}");
-            open_trains.push((train, parse_members_line(&body)));
-        } else {
-            close_abandoned_train(&main_worktree, train, &change.branch, &owner, opts.dry_run)?;
-        }
+        close_abandoned_train(&main_worktree, train, &branch, &owner, opts.dry_run)?;
     }
     let holds = if ADVISOR_LOOP.with(std::cell::Cell::get) {
         promotion::enabled_store(&main_worktree)?
@@ -6904,9 +6925,10 @@ impl AutomaticPrescan {
         let base = crate::gate::review_carryover::protected_base(&main_worktree).map_err(|e| {
             anyhow::anyhow!("could not read origin's default branch: {}", e.reason())
         })?;
-        let (open, leased, abandoned) = live_trains(&main_worktree)?;
+        let forge = crate::forge::forge_for(project_root);
+        let (open, leased, abandoned) = live_trains(&main_worktree, forge.as_ref(), &base, None)?;
         Ok(Some(Self {
-            forge: crate::forge::forge_for(project_root),
+            forge,
             project_root: project_root.to_path_buf(),
             main_worktree,
             base,

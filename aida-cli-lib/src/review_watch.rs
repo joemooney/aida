@@ -40,6 +40,8 @@ mod update;
 pub(crate) mod service;
 #[path = "advisor_loop_train.rs"]
 mod train;
+#[cfg(test)]
+pub(crate) use train::bug_2833_d2_idle_polls;
 #[allow(dead_code)] // Shared engine also contains review-watch-only entry points.
 #[path = "review_watch_train_service.rs"]
 pub(crate) mod train_service;

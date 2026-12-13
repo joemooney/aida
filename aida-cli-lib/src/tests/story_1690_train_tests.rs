@@ -3215,7 +3215,8 @@ fn task_1865_leased_lookup(
         std::time::Duration::ZERO,
     )
     .unwrap();
-    let (open, leased, _abandoned) = live_trains(&root).unwrap();
+    let (open, leased, _abandoned) =
+        live_trains(&root, crate::forge::forge_for(&root).as_ref(), "main", None).unwrap();
     (open, leased)
 }
 
@@ -4403,7 +4404,8 @@ fn story_2401_abandoned_cleanup_unknown_blocks_new_train() {
         "{broken",
     )
     .unwrap();
-    let (open, leased, abandoned) = live_trains(&root).unwrap();
+    let (open, leased, abandoned) =
+        live_trains(&root, crate::forge::forge_for(&root).as_ref(), "main", None).unwrap();
     assert_eq!(
         abandoned,
         vec![(3248, "train/killed-1".to_string(), ended.clone())]
@@ -4446,7 +4448,8 @@ fn story_2401_abandoned_cleanup_unknown_blocks_new_train() {
         std::time::Duration::ZERO,
     )
     .unwrap();
-    let (open, leased, abandoned) = live_trains(&root).unwrap();
+    let (open, leased, abandoned) =
+        live_trains(&root, crate::forge::forge_for(&root).as_ref(), "main", None).unwrap();
     assert!(
         abandoned.is_empty(),
         "a leased train is never closed: {abandoned:?}"
@@ -6867,7 +6870,7 @@ fn bug2537_train_ownership_forge_terminal_repair_and_unknown_refusal() {
         forge.metadata_state = state;
         forge.metadata_error = unavailable.then(|| "unavailable".into());
         assert_eq!(
-            ownership_rider_refusal(root, 11, false, &forge)
+            ownership_rider_refusal(root, 11, false, &forge, &[])
                 .unwrap()
                 .is_some(),
             refused
@@ -8198,6 +8201,15 @@ fn story_3607_a_low_rate_limit_ship_records_not_measured_without_check_reads() {
     );
 }
 
+fn ownership_rider_refusal_with(
+    root: &Path,
+    pr: u64,
+    dry_run: bool,
+    closed: impl FnOnce(u64) -> bool,
+) -> Result<Option<String>> {
+    super::ownership_rider_refusal_with(root, pr, dry_run, closed, &[])
+}
+
 // trace:BUG-2833 | ai:codex
 #[test]
 fn bug_2833_d2_retention_needs_all_three_observations() {
@@ -8218,6 +8230,12 @@ fn bug_2833_d2_handler_keeps_only_green_clean_current_trains() {
         )));
         assert!(output.contains(&format!("{prefix}land it or close it by hand\n")));
         assert!(output.contains("#7 not eligible: it is already riding live train PR #1"));
+        for id in 1..=3 {
+            assert!(
+                output.contains(&format!("train PR #{id} is abandoned")),
+                "{output}"
+            );
+        }
         return;
     }
     let tmp = crate::test_git::submodule::repo();
@@ -8236,23 +8254,39 @@ fn bug_2833_d2_handler_keeps_only_green_clean_current_trains() {
 echo "$*" >> gh.log
 head=$(git rev-parse train/ended)
 mode=$(cat mode)
-status=completed conclusion=success clean=CLEAN state=OPEN
+status=completed conclusion=success clean=CLEAN state=OPEN external=success
+body='aida-train-members: #7@abc1234'
 [ -e closed ] && state=CLOSED
 case "$mode" in
 red) conclusion=failure ;;
 pending) status=in_progress; conclusion=in_progress ;;
 unclean) clean=BLOCKED ;;
+required-red) external=failure ;;
+required-missing) external= ;;
+no-roster) body='' ;;
+edited-roster) body='aida-train-members: #9@abc1234' ;;
 esac
 common="\"name\":\"CI\",\"path\":\".github/workflows/ci.yml\",\"event\":\"pull_request\",\"pull_requests\":[{\"number\":1,\"base\":{\"ref\":\"main\"}}],\"head_sha\":\"$head\",\"head_repository\":{\"id\":1},\"head_branch\":\"train/ended\",\"workflow_id\":1,\"run_attempt\":1"
+case "$*" in
+*'--repo github.com/test/aida'*) echo "[{\"number\":7,\"headRefOid\":\"$head\",\"headRefName\":\"rider\",\"baseRefName\":\"main\",\"state\":\"OPEN\",\"isDraft\":false,\"author\":{\"login\":\"fixture\"}}]"; exit ;;
+esac
 case "$1 $2 $3" in
-'pr list --state') echo '[{"number":1,"headRefName":"train/ended","body":"aida-train-members: #7@abc1234"}]' ;;
+'pr list --state')
+  extra=
+  [ "$mode" != slow ] || extra=',{"number":2,"headRefName":"train/slow-2","body":""},{"number":3,"headRefName":"train/slow-3","body":""}'
+  echo "[{\"number\":1,\"headRefName\":\"train/ended\",\"body\":\"$body\"}$extra]" ;;
 'pr view 1'|'pr view 7'|'pr view 8')
   [ "$3" = 1 ] || { touch "candidate-$3"; state=CLOSED; }
-  echo "{\"state\":\"$state\",\"headRefOid\":\"$head\",\"headRefName\":\"train/ended\",\"baseRefName\":\"main\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"$clean\",\"body\":\"aida-train-members: #7@abc1234\"}" ;;
+  echo "{\"state\":\"$state\",\"headRefOid\":\"$head\",\"headRefName\":\"train/ended\",\"baseRefName\":\"main\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"$clean\",\"body\":\"$body\"}" ;;
 'pr close 1') touch closed ;;
-api\ */check-runs\?*) echo '{"total_count":0,"check_runs":[]}' ;;
-api\ */status\?*) echo "{\"sha\":\"$head\",\"total_count\":2,\"statuses\":[{\"context\":\"merge-hold-gate\",\"state\":\"success\"},{\"context\":\"informational\",\"state\":\"failure\"}]}" ;;
-api\ */branches/main/protection*) echo '{"required_status_checks":{"contexts":["Build (ubuntu-latest)","merge-hold-gate"]}}' ;;
+api\ */check-runs\?*)
+  [ "$mode" != slow ] || sleep 10
+  echo '{"total_count":0,"check_runs":[]}' ;;
+api\ */status\?*)
+  required=
+  [ -z "$external" ] || required="{\"context\":\"external-required\",\"state\":\"$external\"},"
+  echo "{\"sha\":\"$head\",\"total_count\":$([ -z "$external" ] && echo 1 || echo 2),\"statuses\":[${required}{\"context\":\"informational\",\"state\":\"failure\"}]}" ;;
+api\ */branches/main/protection*) echo '{"required_status_checks":{"contexts":["Build (ubuntu-latest)","external-required"]}}' ;;
 api\ */rules/branches/main\?*) echo '[]' ;;
 api\ */actions/runs\?*)
   [ "$mode" = unreadable ] && { echo invalid; exit; }
@@ -8284,29 +8318,103 @@ esac
     let path = format!("{}:/usr/bin:/bin", root.display());
     let vars = [("PATH", Some(path.as_str()))];
     let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &vars);
-    for mode in "dry green red pending unclean unreadable stale".split_whitespace() {
-        let kept = matches!(mode, "dry" | "green");
+    let modes = "dry green edited-roster red pending unclean unreadable no-roster required-red required-missing slow stale";
+    for mode in modes.split_whitespace() {
+        let kept = matches!(mode, "dry" | "green" | "edited-roster");
         git(root, &["push", "-q", "origin", "train/ended"]);
         if mode == "stale" {
             git(root, &["commit", "--allow-empty", "-qm", "advance main"]);
             git(root, &["push", "-q", "origin", "main"]);
         }
-        for name in ["closed", "candidate-7", "candidate-8"] {
+        for name in ["closed", "candidate-7", "candidate-8", "gh.log"] {
             let _ = std::fs::remove_file(root.join(name));
         }
         write(root, "mode", mode);
+        // Retirement can update ownership. Start every mode with the same ended
+        // train and an actual rider, including when the body omits that rider.
+        for (key, phase) in (1..=3)
+            .map(|id| (WorkKey::Train { train: change(id) }, owner.phase.clone()))
+            .chain([(
+                WorkKey::Change { change: change(7) },
+                Phase::Training { train: change(1) },
+            )])
+        {
+            let path = store.path_for(&key);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let record = Ownership {
+                key,
+                phase,
+                ..owner.clone()
+            };
+            std::fs::write(path, serde_json::to_vec(&record).unwrap()).unwrap();
+        }
+        if mode == "dry" {
+            let opts = CheckOptions {
+                prs: &[7],
+                all_open: false,
+                json: true,
+                skip_full_check: false,
+                timeout: std::time::Duration::from_secs(15),
+            };
+            let (_, rows) = collect_report(&opts, || Ok((root.into(), root.into()))).unwrap();
+            assert_eq!(rows[0].gate, Some("riding-train"), "{rows:?}");
+            assert!(rows[0].reason.as_ref().unwrap().contains("PR #1"));
+        }
+        if mode == "green" {
+            crate::test_exec::write_executable(
+                &root.join("git"),
+                r#"#!/bin/sh
+[ "$*" != 'remote get-url origin' ] || { echo https://github.com/test/aida; exit; }
+exec /usr/bin/git "$@"
+"#,
+            );
+            crate::review_watch::bug_2833_d2_idle_polls(root).unwrap();
+            let log = std::fs::read_to_string(root.join("gh.log")).unwrap();
+            assert_eq!(log.matches("/check-runs?").count(), 1, "{log}");
+            std::fs::remove_file(root.join("git")).unwrap();
+        }
+        if mode == "slow" {
+            git(
+                root,
+                &[
+                    "push",
+                    "-q",
+                    "origin",
+                    "train/ended:train/slow-2",
+                    "train/ended:train/slow-3",
+                ],
+            );
+        }
         let opts = TrainOptions {
             prs: &[7, 8],
-            dry_run: mode == "dry",
+            dry_run: matches!(mode, "dry" | "slow"),
             all_ready: false,
             local_ci: None,
             max: 10,
             no_pull: true,
         };
+        let start = std::time::Instant::now();
         let result = pr_train_handler(&opts);
+        if mode == "slow" {
+            assert!(
+                start.elapsed() < std::time::Duration::from_secs(6),
+                "{:?}",
+                start.elapsed()
+            );
+        }
         assert_eq!(result.is_ok(), opts.dry_run, "{mode}: {result:?}");
-        assert_eq!(root.join("closed").exists(), !kept, "{mode}");
+        assert_eq!(
+            root.join("closed").exists(),
+            !kept && !opts.dry_run,
+            "{mode}"
+        );
         let calls = std::fs::read_to_string(root.join("gh.log")).unwrap();
+        if mode.starts_with("required-") {
+            assert!(
+                calls.contains("/branches/main/protection"),
+                "{mode}: {calls}"
+            );
+        }
         assert_eq!(root.join("candidate-7").exists(), !kept, "{mode}: {calls}");
         assert!(root.join("candidate-8").exists(), "{mode}");
         if kept {

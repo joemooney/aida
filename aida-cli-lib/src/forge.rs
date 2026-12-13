@@ -6475,8 +6475,9 @@ fn commit_ci_api_read(
         .args(["api", "-X", "GET", endpoint])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
+    let commit_ci_api_timeout = crate::forge_lookup::remaining_call_budget(COMMIT_CI_API_TIMEOUT)?;
     let out =
-        crate::command_output_with_timeout(command, COMMIT_CI_API_TIMEOUT).with_context(|| {
+        crate::command_output_with_timeout(command, commit_ci_api_timeout).with_context(|| {
             format!(
                 "`{} api {endpoint}` timed out or failed to spawn",
                 cli.display()
