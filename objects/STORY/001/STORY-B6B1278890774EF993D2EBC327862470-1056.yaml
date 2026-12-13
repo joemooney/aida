@@ -457,6 +457,13 @@ comments:
   created_at: 2026-12-13T14:25:33.551177758Z
   modified_at: 2026-12-13T14:25:33.551177758Z
   session_id: 01a26f975455
+- id: 01a26fcc-6444-7c61-bdac-b63cd1174054
+  author: joe
+  content: 'ADVISOR 2026-12-13 07:28 MST: STORY-4100 PARKED FOR JOE, per my 06:20 ruling that S1'''' r1 is the last round. #5955 @b10b25daf: the round''s own commit is code +213/-76 against a 70-line code cap (9 files incl. git_ops.rs, compete_cmd.rs, agent_codex_background.rs), and its last two targeted test jobs failed (rc=101; j20261213T135924659), so it is not clean on its face and no review is spent to confirm it. #5955 stays OPEN under its hold. Design question for Joe (see 06:20): should Codex launch admission probe origin at all, or rely on local evidence plus the operator''s push step? Every round since #5939 found new regressions in the remote probe, and this round''s spread into 9 files says the probe design is the cost driver. Kept branches: story-home-1056-s1-codex-inline-opt-in (#5939), story-home-1056-s1p-published-policy (#5945), and #5955''s branch.'
+  created_at: 2026-12-13T14:26:35.499169697Z
+  modified_at: 2026-12-13T14:26:35.499169697Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
