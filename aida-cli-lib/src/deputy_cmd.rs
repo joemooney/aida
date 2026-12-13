@@ -242,6 +242,7 @@ fn start(a: &DeputyStartArgs) -> Result<()> {
         mail_root: Some(main.clone()),
         max_jobs: None,
         aida_program: crate::resolve_aida_exe(),
+        ready: deputy::ready::forge_probe(main.clone()),
     };
     let stop = std::sync::atomic::AtomicBool::new(false);
     deputy::worker::run(&spool, &cfg, &stop)?;
@@ -444,6 +445,18 @@ pub(crate) fn submit(
     requester: deputy::Requester,
     out: &mut dyn Write,
 ) -> Result<i32> {
+    submit_waiting(spool, a, requester, None, out)
+}
+
+/// [`submit`], with the job left waiting until ready when `wait` is given.
+// trace:BUG-2952 | ai:claude
+pub(crate) fn submit_waiting(
+    spool: &Spool,
+    a: &DeputySubmitArgs,
+    requester: deputy::Requester,
+    wait: Option<deputy::WaitUntilReady>,
+    out: &mut dyn Write,
+) -> Result<i32> {
     // A shell script is the script deputy's job (`aida deputy shell submit`).
     // trace:STORY-2338 | ai:claude
     if a.argv.is_empty() {
@@ -460,6 +473,7 @@ pub(crate) fn submit(
         sha256: body.digest(),
         body,
         delegation: None,
+        wait_until_ready: wait,
         extra: Default::default(),
     };
     spool.submit(&rec)?;
