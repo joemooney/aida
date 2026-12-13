@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T19:59:18.727545104Z
+modified_at: 2026-12-13T20:07:30.094669160Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -130,6 +130,20 @@ comments:
   modified_at: 2026-12-13T19:44:48.415825616Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27104-80a8-7182-be3f-d27f1cc26eff
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `70ee6889ca7fa7db6172a00074ef7fd94b7d0962` plus the pending `review_git_evidence.rs` blob `29d3049b72ca82b7ef31a7fd9e7c432af65ce8b8`. The round changes only that file.
+
+    AC1 [evidence: behavioral-test] The fixtures at lines 718, 731, and 741 cover the first eligible commit, the original diagnostic with no eligible commit, and a subject with ESC/CSI and a newline that still displays the short SHA and readable subject. The promotion walk and final refusal condition match the checked-out HEAD byte-for-byte.
+
+    The same terminal sanitizer used by review reports strips escapes from both fields at formatting time. Git flattens the multiline subject into a single log field. The existing test with multiple candidate commits exercises first-offender selection. An empty or control-only subject still leaves the SHA visible. There are no actionable code findings from self-review.
+  created_at: 2026-12-13T20:07:30.094669160Z
+  modified_at: 2026-12-13T20:07:30.094669160Z
+  session_id: 01a270fc5e6b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270ad-6da0-7b23-9420-9674be8b8fb7
   author: joe
