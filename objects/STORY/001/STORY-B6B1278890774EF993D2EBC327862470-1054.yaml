@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T19:07:06.115866836Z
+modified_at: 2026-12-13T19:07:09.333041694Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -726,6 +726,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-13 12:12 MST on STORY-4089: one test-only round, unbound gen 2 with a post-spawn handoff, red and green pasted, 0 code / +60 tests.'
   created_at: 2026-12-13T19:06:55.028906011Z
   modified_at: 2026-12-13T19:06:55.028906011Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270cd-3fc1-7620-ac8b-47a2ac51a0ad
+  author: joe
+  content: '#5957 @f050c949 CR: supervisor test survives the generic-decision mutant'
+  created_at: 2026-12-13T19:07:09.121112403Z
+  modified_at: 2026-12-13T19:07:09.121112403Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
