@@ -1,0 +1,21 @@
+{
+  "id": "8b7f773f-221b-466d-aa2e-6a68e05cb63e",
+  "thread_id": "8b7f773f-221b-466d-aa2e-6a68e05cb63e",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797189234028,
+  "body": "pushed: #5965 @3da4d9729aa (BUG-2963, integration). The lane has ended and the diff matches the brief (one commit, only the describe() text and its tests). Please dispatch the review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:748146fd7106dbd3ec9977d6f8137c046d958bc39d7bdbe1e15dd3bc614e2508",
+  "from_vendor": "claude"
+}
