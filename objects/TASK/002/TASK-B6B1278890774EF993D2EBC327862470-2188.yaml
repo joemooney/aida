@@ -9,12 +9,12 @@ description: |
   AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
 
   Scope: pickup prompt assembly only.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T22:46:01.378823650Z
+modified_at: 2026-12-13T22:46:12.781262189Z
 req_type: Task
 tags:
 - adopter
@@ -238,6 +238,13 @@ comments:
   modified_at: 2026-12-13T22:46:01.232023222Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27195-ce2d-7bf3-b7c6-0d7e4af2983b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual publication gate for PR 5972. F0 and F2 are implemented and all requested local checks passed. The native seat has read-only Git metadata, and its ordinary post-exit push cannot reword 36efb2cb30d to (Refs TASK-4399) while preserving launcher merge a05c1ff24f1. The host must rewrite that history, add the single Refs round commit, paste the verified origin/integration subject log into the PR body, and push with an explicit lease against 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f. The seat changes are in /tmp/task4399-r1.patch and the PR body draft with validation is in /tmp/task4399-r1-pr-body.md.. Triage reason: re-slice after #5972 closed'
+  created_at: 2026-12-13T22:46:12.781260679Z
+  modified_at: 2026-12-13T22:46:12.781260679Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
@@ -353,6 +360,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a27195-ce2d-7bf3-b7c6-0d61646dff41
+  author: joe
+  timestamp: 2026-12-13T22:46:12.781248249Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -363,8 +379,3 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: Manual publication gate for PR 5972. F0 and F2 are implemented and all requested local checks passed. The native seat has read-only Git metadata, and its ordinary post-exit push cannot reword 36efb2cb30d to (Refs TASK-4399) while preserving launcher merge a05c1ff24f1. The host must rewrite that history, add the single Refs round commit, paste the verified origin/integration subject log into the PR body, and push with an explicit lease against 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f. The seat changes are in /tmp/task4399-r1.patch and the PR body draft with validation is in /tmp/task4399-r1-pr-body.md.
-  raised_by: implementer
-  raised_at: 2026-12-13T22:20:00.710827646Z
