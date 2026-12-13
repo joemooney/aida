@@ -1,5 +1,6 @@
 id: 01a26ff3-e6a2-7053-8cd2-41d112c08130
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-416
+agreed_id: STORY-4124
 title: 'Review PR-5956: [AI:claude] feat(review): the reviewer starts every model vendor through the vendor-run step, so its successful text is redacted as well (Refs STORY-3966)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26fc4`) for branch `story-3966-v3a-reviewer-path`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T15:10:14.459641837Z
   session_id: 01a26fc47b6f
+  changes: []
+- id: 01a26ff6-a39b-7823-8a06-0a1daea73e1b
+  author: joe
+  timestamp: 2026-12-13T15:12:44.443363981Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 58c20e0549d2452344b1536d0eec081b84cef873
