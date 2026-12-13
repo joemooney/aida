@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T10:11:20.495402107Z
-modified_at: 2026-12-13T10:45:57.383799846Z
+modified_at: 2026-12-13T10:47:10.436923144Z
 req_type: Bug
 tags:
 - track:integration
@@ -53,6 +53,12 @@ comments:
   content: Implementer push 61a8522a5140 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T10:44:38.530939747Z
   modified_at: 2026-12-13T10:44:38.530939747Z
+  session_id: 01a26eec8984
+- id: 01a26f03-8164-75c0-9603-ddc17b09db7d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2959-refs-push-wording` at head `61a8522a5140f138eb2f37e40eae0c0dd9df4ad2`.'
+  created_at: 2026-12-13T10:47:10.436917815Z
+  modified_at: 2026-12-13T10:47:10.436917815Z
   session_id: 01a26eec8984
 history:
 - id: 01a26ee3-33d6-78f2-91b6-38b81aab13d4
