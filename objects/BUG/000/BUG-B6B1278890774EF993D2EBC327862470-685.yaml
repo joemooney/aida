@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:41:54.963568106Z
-modified_at: 2026-12-13T04:55:33.410440100Z
+modified_at: 2026-12-13T05:48:16.861210501Z
 req_type: Bug
 comments:
 - id: 01a26dbe-ad0a-7c03-a5b2-ee2c41621f57
@@ -47,6 +47,15 @@ comments:
   modified_at: 2026-12-13T04:52:22.212612142Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26df1-dc5d-7e91-8ae5-3d8e10c436e1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cae4a52f09f (PR 5930). Cause: the test's chmod to 0600 changes the claim's ctime. When it lands a second after the commit, the plumbing `diff-files` in claim_has_pending_change reports the claim stat-dirty, so the removal stops early as Changed and the commit never runs (reproduced in a scratch repo: rc 0 in the same second, 1 after a 1.1 s gap, 0 after update-index --refresh). Production is correct. Fix (test only): refresh the index after the chmod, and fail the commit through the existing remove_local_only_claim_with seam instead of a read-only objects dir (store trees pin core.hooksPath, so a fixture hook would not run). Every outcome assertion is kept, plus a new one that the commit step was reached. Evidence: the targeted test passed 5 runs in a row, and once with a forced 1.1 s gap; check-ci-fast passed 48 gates; ci-guards, gate_paths/command_registry, fmt and ratchets all pass. Residual: a real claim that is only stat-dirty is skipped as Changed (safe but conservative). A follow-up could refresh the index in claim_has_pending_change.
+  created_at: 2026-12-13T05:48:16.861210501Z
+  modified_at: 2026-12-13T05:48:16.861210501Z
+  session_id: 01a26dc13bf2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26db5-5791-7b20-a364-a98e90d0a2e0
   author: joe
