@@ -16,12 +16,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T19:34:45.129031183Z
+modified_at: 2026-12-13T19:36:00.553761017Z
 req_type: Bug
 tags:
 - agent-ergonomics
 - integration-feeder
 - track:integration
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a270e6-df55-7b22-af6a-f4fd307d3263
+  created_at: 2026-12-13T19:36:00.553739767Z
+  created_by: dirtlab
 comments:
 - id: 01a270a9-f8e6-7540-b081-cd354bf78e6b
   author: joe
@@ -84,6 +90,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a270e7-bf61-7e53-b59e-d7ff88719647
+  author: dirtlab
+  timestamp: 2026-12-13T19:36:05.729588436Z
+  session_id: 01a270c1f2cc
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
