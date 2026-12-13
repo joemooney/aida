@@ -2,7 +2,8 @@
 //!
 //! Engine, because it is the one place that starts a vendor with a sign-in
 //! under limits (ADR-602 point 1): a copy elsewhere would miss a security
-//! correction. It adds no start of its own; `RunnerCall::run_guarded` is the only one.
+//! correction. [`start`] is the one step that starts a vendor, for this command
+//! and the reviewer alike, and `RunnerCall::run_guarded` is the one start in it.
 // trace:STORY-3966 | ai:claude
 
 use super::review_runner::{
@@ -247,7 +248,19 @@ fn run(
             bail!("{name} did not answer its sign-in check within {limit:?}");
         }
     }
-    call.run_guarded(&request.prompt, Some(cutoff), guard)
+    start(&call, &request.prompt, Some(cutoff), guard)
+}
+
+/// The one step that starts a model vendor, for this command and the reviewer
+/// alike: `call` under `guard`. The text is returned as the vendor gave it.
+// trace:STORY-3966 | ai:claude
+pub(crate) fn start(
+    call: &RunnerCall<'_>,
+    prompt: &str,
+    cutoff: Option<Instant>,
+    guard: &mut RunGuard<'_>,
+) -> Result<String> {
+    call.run_guarded(prompt, cutoff, guard)
 }
 
 /// What a run of this command adds to a vendor call: the cancel, an end with

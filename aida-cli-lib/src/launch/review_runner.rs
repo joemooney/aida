@@ -830,9 +830,11 @@ impl RunnerCall<'_> {
 
     /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
     /// result then: the countdown starts before preparation, not after it.
+    /// Started through the vendor-run step; the text is passed through unchanged.
     // trace:BUG-2904 | ai:claude
+    // trace:STORY-3966 | ai:claude
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
-        self.run_guarded(prompt, cutoff, &mut RunGuard::default())
+        super::vendor_run::start(self, prompt, cutoff, &mut RunGuard::default())
     }
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
@@ -1842,6 +1844,29 @@ mod tests {
             }
             assert!(libc::WIFSIGNALED(status) && libc::WTERMSIG(status) == libc::SIGTERM);
         }
+    }
+
+    /// A successful reviewer reply passes through byte for byte, even with a
+    /// staged sign-in value and a JSON metadata word of 8+ bytes in it.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_v3a_reviewer_success_reply_passes_through_unchanged() {
+        let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
+        let (b, h) = (bin.path(), home.path());
+        passthrough_bwrap(b);
+        std::fs::create_dir_all(h.join(".codex")).unwrap();
+        let auth = r#"{"tokens":{"access_token":"sk-staged-5d1e7c9a"},"severity":"warning"}"#;
+        std::fs::write(h.join(".codex/auth.json"), auth).unwrap();
+        let path = format!("{}:/usr/bin:/bin", b.display());
+        let env = vars(&[("PATH", &path), ("HOME", h.to_str().unwrap())]);
+        let said = r#"[{"severity":"warning","message":"sk-staged-5d1e7c9a"}]"#;
+        let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
+        script(b, "codex", &body);
+        let codex = RunnerCall {
+            agent: vendor("codex"),
+            ..call(checkout.path(), &env)
+        };
+        assert_eq!(codex.run("hi").unwrap().as_bytes(), said.as_bytes());
     }
 
     #[test]
