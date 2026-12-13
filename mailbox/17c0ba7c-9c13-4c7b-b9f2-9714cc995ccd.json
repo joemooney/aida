@@ -1,0 +1,22 @@
+{
+  "id": "17c0ba7c-9c13-4c7b-b9f2-9714cc995ccd",
+  "thread_id": "17c0ba7c-9c13-4c7b-b9f2-9714cc995ccd",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797171992776,
+  "body": "pushed: #5955 @b10b25daf94 (STORY-4100 S1'' r1 LAST). Own commit code +213/-76 vs cap 70, tests +128/-27; untested=true (targeted test rc=101). Recommend park for Joe per ruling; launching nothing. Same text via SendMessage.\n",
+  "subject": "pushed #5955 over cap, untested",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}

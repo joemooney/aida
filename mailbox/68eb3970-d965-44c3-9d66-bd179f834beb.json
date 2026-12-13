@@ -1,0 +1,22 @@
+{
+  "id": "68eb3970-d965-44c3-9d66-bd179f834beb",
+  "thread_id": "68eb3970-d965-44c3-9d66-bd179f834beb",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797172974332,
+  "body": "pushed: #5954 @b914e359bee (BUG-2839 AC2-a r1). Code +70/-24 vs cap 60, tests +156; last targeted test rc=0 (untested flag set). Same via SendMessage.\n",
+  "subject": "pushed #5954 r1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}
