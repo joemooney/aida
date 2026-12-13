@@ -16,22 +16,26 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T17:55:58.018149254Z
+modified_at: 2026-12-13T17:59:26.538479525Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:1404bb7f
 - deferred-comment:finding-hash:154f813b
 - deferred-comment:finding-hash:2466443b
+- deferred-comment:finding-hash:370004f1
 - deferred-comment:finding-hash:38bf5724
 - deferred-comment:finding-hash:428d10e1
 - deferred-comment:finding-hash:47f13ae2
 - deferred-comment:finding-hash:56991e3a
 - deferred-comment:finding-hash:576dc3dd
 - deferred-comment:finding-hash:607e41b7
+- deferred-comment:finding-hash:65311513
 - deferred-comment:finding-hash:7682dce5
 - deferred-comment:finding-hash:793ee9c8
 - deferred-comment:finding-hash:7dd5bdb7
 - deferred-comment:finding-hash:920cec7d
 - deferred-comment:finding-hash:94a9ae89
+- deferred-comment:finding-hash:ad315d49
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
@@ -664,6 +668,54 @@ comments:
   modified_at: 2026-12-13T17:55:58.018149254Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2708f-401c-7160-b276-cc26fb10222f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad315d49
+
+    from-review:PR-5958
+    Reviewed sha: 590cc74ee89fbd5d8404e00dae41b298ee4921a0
+
+    Deferred follow-up already on STORY-4100 (94a9ae89). Promisor object validation during exact_commit ref resolution remains outside the transport guard. The advisor deferred ref peeling and allowed fetching missing policy blobs from already pinned commits. The pinned main ref reader likewise could use transport here.
+  created_at: 2026-12-13T17:59:25.980534770Z
+  modified_at: 2026-12-13T17:59:25.980534770Z
+  session_id: 01a2708c38b6
+- id: 01a2708f-40d6-78b2-8028-0745342e0fbc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1404bb7f
+
+    from-review:PR-5958
+    Reviewed sha: 590cc74ee89fbd5d8404e00dae41b298ee4921a0
+
+    Deferred follow-up F4 already on STORY-4100 (428d10e1). AC1 calls for reporting what changed. config_cmd.rs:1866–1878 reads HEAD again after committing. A parallel commit can move HEAD and be named in the report. Bind the report to the created policy commit. Pinned main did not report a SHA.
+  created_at: 2026-12-13T17:59:26.166051216Z
+  modified_at: 2026-12-13T17:59:26.166051216Z
+  session_id: 01a2708c38b6
+- id: 01a2708f-4190-7283-8250-1738a86cc4ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65311513
+
+    from-review:PR-5958
+    Reviewed sha: 590cc74ee89fbd5d8404e00dae41b298ee4921a0
+
+    Deferred follow-up already on STORY-4100 (56991e3a). The signed AC2 publication instruction for a remote is missing in a checkout with only an alternate remote such as upstream, because config_cmd.rs:1879 checks only origin. Pinned main had no inline write flow. The advisor deferred alternate remote names.
+  created_at: 2026-12-13T17:59:26.352789417Z
+  modified_at: 2026-12-13T17:59:26.352789417Z
+  session_id: 01a2708c38b6
+- id: 01a2708f-424a-7f13-9459-157d1917e654
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:370004f1
+
+    from-review:PR-5958
+    Reviewed sha: 590cc74ee89fbd5d8404e00dae41b298ee4921a0
+
+    Deferred scope follow-up already on STORY-4100 (e140237f). The PR reports the initial S1-local production diff as +127/-63 against the initial 50-line cap. The round-one fix is within the separate net growth limits. The advisor already has the initial overage for scope review.
+  created_at: 2026-12-13T17:59:26.538474846Z
+  modified_at: 2026-12-13T17:59:26.538474846Z
+  session_id: 01a2708c38b6
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
