@@ -685,6 +685,18 @@ def watch_for_stall(child: subprocess.Popen, stall_secs: float) -> str | None:
 
 
 CARGO_GATE_RE = re.compile(r"\bcargo (?:check|test|build)\b")
+STRUCTURAL_GATE = "Rust structural ratchets"
+
+
+def structural_source_command(command: str) -> str:
+    """Keep CI's unittest line from the two-command structural gate."""
+    source, _, cargo = command.strip().partition("\n")
+    if not (
+        re.fullmatch(r"python3 -m unittest(?: [\w./-]+)+", source)
+        and re.fullmatch(r"cargo test(?: [\w./=-]+)+", cargo)
+    ):
+        raise GateError(f"CI's {STRUCTURAL_GATE!r} step must contain a unittest followed by a Cargo test")
+    return source
 
 # The ratchet set is not a Build-job step, so the plan below cannot show it.
 # trace:BUG-2782 | ai:claude
@@ -764,18 +776,32 @@ def main(argv: list[str] | None = None) -> int:
 
     wanted = TIERS if args.tier == "all" else (args.tier,)
     plan = [(name, local_test_command(command)) for name, command in steps if tiers.get(name) in wanted]
+    ci_commands = dict(steps)
+    structural_source = None
+    if (args.no_build or args.list) and tiers.get(STRUCTURAL_GATE) in wanted:
+        try:
+            structural_source = structural_source_command(ci_commands[STRUCTURAL_GATE])
+        except GateError as err:
+            print(f"check-ci-gates: {err}", file=sys.stderr)
+            return 2
 
     # Run source ratchets before potentially cold compilation so a cold target
     # cannot hide the failures the fast gate is meant to catch.
     # trace:STORY-2640 | ai:codex
-    if args.tier == "fast":
+    if args.tier == "fast" and not args.no_build:
         plan.sort(key=lambda gate: bool(CARGO_GATE_RE.search(gate[1])))
     if args.no_build:
+        source_plan = []
         for name, command in plan:
             if CARGO_GATE_RE.search(command):
+                portion = " (Cargo portion only)" if name == STRUCTURAL_GATE else ""
                 print(f"SKIP  {name}\n        runs cargo; `make check-ci-compile` (check-ratchets) "
-                      "covers it locally and CI's fast-gates job always runs it")
-        plan = [gate for gate in plan if not CARGO_GATE_RE.search(gate[1])]
+                      f"covers it locally and CI's fast-gates job always runs it{portion}")
+                if name == STRUCTURAL_GATE:
+                    source_plan.append((name, structural_source))
+            else:
+                source_plan.append((name, command))
+        plan = source_plan
 
     # Every skip is printed with its reason, naming the gate. A skip nobody sees
     # is how the documented check set came to omit ~25 gates.
@@ -796,8 +822,10 @@ def main(argv: list[str] | None = None) -> int:
               "`aida pr train` admits a PR only once that full run is green.")
         for name, command in plan:
             # Print the reshaped command itself: it is not always `cargo test`. trace:TASK-1979 | ai:claude
-            reshaped = f"  (local: {command})" if command != dict(steps)[name] else ""
+            reshaped = f"  (local: {command})" if command != ci_commands[name] else ""
             print(f"PLAN  {name}  [{tiers[name]}]{reshaped}")
+            if name == STRUCTURAL_GATE and not args.no_build:
+                print(f"        `make check-ci-fast` runs the source portion: {structural_source}")
         # Derived gates are not part of `all`, but a listing that hid them would
         # make `make check-ci-compile` undiscoverable, which is the defect the
         # tier table exists to remove.
