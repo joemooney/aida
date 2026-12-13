@@ -3,7 +3,7 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-683
 agreed_id: BUG-2956
 title: CI job-log readers fail on gh's terminal-escape refusal, so stall reports cannot name failing tests
 description: 'Since gh began refusing to print API responses that contain terminal escape sequences (''the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway''), every ''gh api .../actions/jobs/<id>/logs'' call AIDA makes fails on GitHub Actions logs, which are full of ANSI colour codes. Seen 2026-12-12 18:35 in the throughput guard''s report for #5906: ''failing tests: not named; cause undetermined: the log of CI (lib-1) was not read''. Call sites: land_stalls.rs:1233, land_ci_base.rs:25, forge.rs:3817. Fix: pass --allow-escape-sequences on these log fetches (only where gh supports the flag; fall back if it is rejected as unknown), and strip ANSI before matching test names. Must-fail test: a fake gh that refuses without the flag. Easy, LIGHT, off gate/.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -64,6 +64,12 @@ comments:
   created_at: 2026-12-13T03:05:49.277580160Z
   modified_at: 2026-12-13T03:05:49.277580160Z
   session_id: 01a26d5ba8de
+- id: 01a26d5d-ee02-7681-977e-415b5332fe06
+  author: aida-publication-done
+  content: Implementer push 4fbb57425a02 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T03:06:42.050685104Z
+  modified_at: 2026-12-13T03:06:42.050685104Z
+  session_id: 01a26d35047c
 history:
 - id: 01a26d32-7861-77b3-9788-4033049e6378
   author: joe
@@ -84,6 +90,14 @@ history:
   session_id: 01a26d35047c
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26d5d-ee02-7681-977e-4144b3090798
+  author: aida-publication-done
+  timestamp: 2026-12-13T03:06:42.050682737Z
+  session_id: 01a26d35047c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: a90f874e39d62419fe06018bf31e491fa865e3ae
