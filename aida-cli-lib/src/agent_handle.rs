@@ -1364,7 +1364,9 @@ fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
 }
 
 // trace:BUG-2839 | ai:codex
-pub(crate) fn mail_sender_session(project_root: &Path) -> Option<String> {
+pub(crate) fn mail_sender_session(
+    project_root: &Path,
+) -> Option<aida_core::mailbox_identity::VerifiedSenderSession> {
     use aida_core::mailbox_identity::{verified_sender_session, IdentityEnv};
     let (_, pid, vendor) = nearest_harness()?;
     let root = crate::main_worktree_root_from(project_root);
