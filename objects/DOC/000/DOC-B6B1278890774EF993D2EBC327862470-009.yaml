@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T21:10:29.701501358Z
+modified_at: 2026-12-13T21:48:27.721996338Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1155,6 +1155,18 @@ comments:
     - `work1` `test25` Thorough (`#1115`): `20/22` scored (`2` incomplete: 1 judge-only retry + 1 Challenger no-verdict exit-4), finishing final 3 cases.
   created_at: 2026-12-13T21:10:29.701501358Z
   modified_at: 2026-12-13T21:10:29.701501358Z
+- id: 01a27160-eeca-7962-8b3c-e03611675e8d
+  author: joe
+  content: |-
+    2026-12-13 14:49 MST — `bench/pr-wide-synthesis-v2` (`3767ddc666b`) FINAL 4-WORKER VERDICT (RETIRED in favor of `v1` `819092f7146`):
+    - `work1` `test25` Thorough (`25/25`, `#1129`/`#1132`/`#1133`): `v2` `64.08%` (`17/35`, `16/17` P) vs `v1` `68.76%` (`19/35`, `15/16` P) (`16` shared, `3` v1-only, `1` v2-only); High AugP `89.22%` vs `91.30%`; H+M `65.55%` vs `68.76%`; Overall AugP `91.18%` vs `93.22%`; True/False `362/35` vs `371/27`; Synthesis `19` receipts, `38/24` lookups, `10/10` confirmed, wall `141.7m` vs `122.1m`. Still beat `b4ce` (`62.75%`).
+    - `work4` Full 3-Layer Stack (`DSL ON + XCTX + PR-Synth v2`, `25/25` combined / `21/25` strict, `#1130`/`#1131`): High F1 `62.75%` (`16/35`, `15/15 = 100%` P), High AugP `94.44%`, H+M `66.94%`, Overall AugP `90.86%`, True/False `328/33`, `4/4` confirmed, wall `143.7m`.
+    - 4-for-4 conclusion: `v1` (`819092f7146`, 1 unified holistic synthesis call + 1 Challenger call) beat `v2` on EVERY worker (`70.37%` vs `62.75%` Balanced, `68.76%` vs `64.08%` Thorough, `78.57%` vs `69.23%` Pooled Large, `70.37%` vs `62.75%` Full-Stack) AND was faster. Retiring `v2`.
+    - Next wave dispatched cleanly off `v1` (`819092f7146`) across all 4 workers:
+      - `bench/xctx-targeted` (`acae794f5b8`, zero extra LLM calls, TS/JS multiline+symbol-centered window, Shell `source`, JVM same-package+wildcard, exact reverse PR callers): `work2` (`test25` Balanced, live `1/25`, `rev_mod_imports=2` & `unmod_centered=4/4` on Case 1!) + `work1` (`test25` Thorough, dispatched `#223`).
+      - `bench/adversarial-intent-lens` (`7f2c78b29d1`, strictly additive post-batch Adversarial Intent Distillation `<=5` falsifiable claims + suspect-file-prioritized Verification Lens + Challenger, zero Pass-1 touch): `work3` (Unseen Large PRs, `git`-only) + `work4` (`test25` Balanced, `json+git` with sanitized `RB_PR_JSON`, dispatched `#222`).
+  created_at: 2026-12-13T21:48:27.721996338Z
+  modified_at: 2026-12-13T21:48:27.721996338Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
