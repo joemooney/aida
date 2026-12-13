@@ -8,13 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T13:30:05.577527959Z
+modified_at: 2026-12-13T14:27:43.892522667Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
 - deferred-comment:finding-hash:0630a8d6
 - deferred-comment:finding-hash:0b97df0d
 - deferred-comment:finding-hash:126c7a10
+- deferred-comment:finding-hash:189ca253
 - deferred-comment:finding-hash:18cc1b9e
 - deferred-comment:finding-hash:1e5b174c
 - deferred-comment:finding-hash:3bf9bd97
@@ -1105,6 +1106,18 @@ comments:
   modified_at: 2026-12-13T13:17:02.930665217Z
   session_id: 01a26f0d-fb75-76e0-9143-1015cdb75f5f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26fcd-6e94-7fc2-aa80-cba602a43d1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:189ca253
+
+    from-review:PR-5954
+    Reviewed sha: b914e359beef694c9ba4c513ed47265b2bf7abd3
+
+    Deferred follow-up: remove the unused function-local `merge_dedup` imports in `archive_phantom_inboxes_for` and `archive_mailbox_older_than`, which now call `owned_merge`.
+  created_at: 2026-12-13T14:27:43.892519201Z
+  modified_at: 2026-12-13T14:27:43.892519201Z
+  session_id: 01a26fca0ca3
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
