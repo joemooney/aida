@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T04:50:12.607164327Z
+modified_at: 2026-12-13T04:50:49.058925592Z
 req_type: Task
 tags:
 - ci
@@ -160,6 +160,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3879-ac2-readiness-admission` at head `07f405d717b4e8e18c48cb7cc121fc92ff77c804`.'
   created_at: 2026-12-13T04:50:12.607159532Z
   modified_at: 2026-12-13T04:50:12.607159532Z
+  session_id: 01a26d7b97c8
+- id: 01a26dbd-4062-7a00-a38e-8f11e2f38b4f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3879-ac2-readiness-admission` at head `unavailable`.'
+  created_at: 2026-12-13T04:50:49.058921976Z
+  modified_at: 2026-12-13T04:50:49.058921976Z
   session_id: 01a26d7b97c8
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
