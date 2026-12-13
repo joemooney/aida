@@ -1,5 +1,6 @@
 id: 01a26cf0-d9b5-7fe3-ba29-038548c223f2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-386
+agreed_id: STORY-4082
 title: 'Review PR-5907: [AI:claude] fix(dev): the scheduled build sees a provisional head as landed after a squash or train merge, and the operator docs gain the outage playbook (Refs STORY-3148)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26cad`) for branch `story-3148-s3-squash-landed-playbook`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T01:07:47.384226245Z
   session_id: 01a26cad7e15
+  changes: []
+- id: 01a26cf7-9c54-7c31-a012-80761b2da31f
+  author: joe
+  timestamp: 2026-12-13T01:14:56.468604108Z
   changes: []
 filed_at:
   code_sha: 0fe6d6a1a6d98a367427152e5ef2fc1c72e8127a

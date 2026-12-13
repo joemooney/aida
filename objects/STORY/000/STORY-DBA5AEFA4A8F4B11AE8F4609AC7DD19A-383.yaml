@@ -1,5 +1,6 @@
 id: 01a26cde-54e8-7861-8cc2-4a3bd0cb5c1e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-383
+agreed_id: STORY-4083
 title: 'Review PR-5903: [AI:claude] feat(agent): the trusted default-branch config can record the operator''s standing choice to start Antigravity without containment, and the audit row can name it (Refs STOR…'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26cb0`) for branch `story-home-1053-s1-trusted-agy-consent`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T00:47:31.113230808Z
   session_id: 01a26cb0bfcb
+  changes: []
+- id: 01a26cf7-9cba-72b2-9adf-a885e135bc2a
+  author: joe
+  timestamp: 2026-12-13T01:14:56.570225466Z
   changes: []
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
