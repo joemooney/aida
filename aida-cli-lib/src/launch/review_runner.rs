@@ -830,14 +830,11 @@ impl RunnerCall<'_> {
 
     /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
     /// result then: the countdown starts before preparation, not after it.
-    /// Started through the vendor-run step, so the text has no staged sign-in in it.
+    /// Started through the vendor-run step; the text is passed through unchanged.
     // trace:BUG-2904 | ai:claude
     // trace:STORY-3966 | ai:claude
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
-        let guard = &mut RunGuard::default();
-        // Only the values staged for this call: an environment value can be a
-        // plain word that the reviewer's own JSON uses.
-        super::vendor_run::start(self, prompt, cutoff, guard, &[]).map(|(text, _)| text)
+        super::vendor_run::start(self, prompt, cutoff, &mut RunGuard::default())
     }
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
@@ -1751,8 +1748,7 @@ mod tests {
                 agent: vendor(name),
                 ..call(checkout.path(), &env)
             })
-            // What the vendor itself got: the reviewer's text hides the keys.
-            .run_guarded("hi", None, &mut RunGuard::default());
+            .run("hi");
             let said = NOTICES.with(|n| n.borrow_mut().split_off(0));
             let leaked = [openai, gemini, token]
                 .iter()
@@ -1850,145 +1846,27 @@ mod tests {
         }
     }
 
-    /// The reviewer's successful text no longer carries a staged sign-in value
-    /// or an environment secret, and text that was JSON still parses.
+    /// A successful reviewer reply passes through byte for byte, even with a
+    /// staged sign-in value and a JSON metadata word of 8+ bytes in it.
     // trace:STORY-3966 | ai:claude
     #[test]
-    fn story3966_v3a_reviewer_success_text_is_redacted_and_stays_json() {
+    fn story3966_v3a_reviewer_success_reply_passes_through_unchanged() {
         let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
         let (b, h) = (bin.path(), home.path());
         passthrough_bwrap(b);
-        let (staged, key) = ("staged-sign-in-5d1e7c", "env-secret-8a2c4f");
         std::fs::create_dir_all(h.join(".codex")).unwrap();
-        let auth = format!(r#"{{"tokens":{{"access_token":"{staged}"}}}}"#);
+        let auth = r#"{"tokens":{"access_token":"sk-staged-5d1e7c9a"},"severity":"warning"}"#;
         std::fs::write(h.join(".codex/auth.json"), auth).unwrap();
         let path = format!("{}:/usr/bin:/bin", b.display());
-        let home = h.to_str().unwrap();
-        let env = vars(&[("PATH", &path), ("HOME", home), ("PROBE_TOKEN", key)]);
-        // Only the value staged for the call is hidden; an environment one stays.
-        for (secret, want) in [(staged, "[REDACTED]"), (key, key)] {
-            let said = format!(r#"{{"finding":"{secret}","n":1}}"#);
-            let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
-            script(b, "codex", &body);
-            let codex = RunnerCall {
-                agent: vendor("codex"),
-                ..call(checkout.path(), &env)
-            };
-            let out = codex.run("hi").unwrap();
-            assert_eq!(out, format!(r#"{{"finding":"{want}","n":1}}"#), "{secret}");
-            // The program is still recorded for the reviewer's receipt.
-            assert!(codex.run_with_program("hi").unwrap().1.ends_with("codex"));
-        }
-        story3966_v3a_reviewer_finder_answer_keeps_a_word_from_the_env();
-    }
-
-    /// An environment value that is an ordinary word leaves the Finder's answer
-    /// as it was: a `warning` still parses and ranks as medium.
-    // trace:STORY-3966 | ai:claude
-    fn story3966_v3a_reviewer_finder_answer_keeps_a_word_from_the_env() {
-        use aida_core::review_engine::{effective_severity_rank, parse_runner_findings_json};
-        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        passthrough_bwrap(bin.path());
-        let path = format!("{}:/usr/bin:/bin", bin.path().display());
-        let env = vars(&[
-            ("PATH", &path),
-            ("HOME", "/nonexistent"),
-            ("FOO_KEY", "warning"),
-        ]);
-        let said = r#"[{"path":"src/a.rs","severity":"warning","category":"bug","message":"m"}]"#;
+        let env = vars(&[("PATH", &path), ("HOME", h.to_str().unwrap())]);
+        let said = r#"[{"severity":"warning","message":"sk-staged-5d1e7c9a"}]"#;
         let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
-        script(bin.path(), "codex", &body);
+        script(b, "codex", &body);
         let codex = RunnerCall {
             agent: vendor("codex"),
             ..call(checkout.path(), &env)
         };
-        let out = codex.run("hi").unwrap();
-        assert_eq!(out, said);
-        let (rows, _) = parse_runner_findings_json(&out).unwrap();
-        assert_eq!(rows[0].severity, "warning");
-        assert_eq!(effective_severity_rank(&rows[0]), 2);
-    }
-
-    /// A success whose redaction crosses the cutoff is the same deadline error
-    /// as a run at the cutoff, never an answer accepted late.
-    // trace:STORY-3966 | ai:claude
-    fn story3966_v3a_reviewer_redaction_counts_against_the_cutoff() {
-        use super::super::vendor_run::SCAN_PAUSE;
-        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        passthrough_bwrap(bin.path());
-        let path = format!("{}:/usr/bin:/bin", bin.path().display());
-        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
-        script(
-            bin.path(),
-            "codex",
-            "#!/bin/sh\ncat >/dev/null\necho fine\n",
-        );
-        let codex = RunnerCall {
-            agent: vendor("codex"),
-            ..call(checkout.path(), &env)
-        };
-        let soon = || Some(Instant::now() + Duration::from_secs(5));
-        assert_eq!(codex.run_until("hi", soon()).unwrap(), "fine\n");
-        SCAN_PAUSE.with(|p| p.set(Duration::from_secs(6)));
-        let late = codex.run_until("hi", soon());
-        SCAN_PAUSE.with(|p| p.set(Duration::ZERO));
-        let at = codex.run_guarded("hi", Some(Instant::now()), &mut RunGuard::default());
-        let (late, at) = (late.unwrap_err(), at.unwrap_err());
-        assert!(
-            late.is::<DeadlineExceeded>() && at.is::<DeadlineExceeded>(),
-            "{late:#}"
-        );
-        assert_eq!(format!("{late:#}"), format!("{at:#}"));
-    }
-
-    /// Every outcome keeps its error type and message: only success text changes.
-    // trace:STORY-3966 | ai:claude
-    #[test]
-    fn story3966_v3a_reviewer_outcomes_keep_their_types() {
-        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        passthrough_bwrap(bin.path());
-        let path = format!("{}:/usr/bin:/bin", bin.path().display());
-        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
-        let kind = |e: &anyhow::Error| match () {
-            _ if e.is::<AuthRequired>() => "auth",
-            _ if e.is::<QuotaExceeded>() => "quota",
-            _ if e.is::<DeadlineExceeded>() => "deadline",
-            _ if e.is::<RunnerExitFailure>() => "exit",
-            _ => "other",
-        };
-        let cases = [
-            ("echo fine", "ok"),
-            ("echo boom >&2; exit 3", "exit"),
-            ("sleep 30", "deadline"),
-            ("echo 'Not logged in' >&2; exit 1", "auth"),
-            (
-                "echo 'ERROR: You have hit your usage limit' >&2; exit 1",
-                "quota",
-            ),
-        ];
-        for (body, want) in cases {
-            script(
-                bin.path(),
-                "codex",
-                &format!("#!/bin/sh\ncat >/dev/null\n{body}\n"),
-            );
-            let codex = RunnerCall {
-                agent: vendor("codex"),
-                deadline: Duration::from_secs(2),
-                ..call(checkout.path(), &env)
-            };
-            let now = codex.run("hi");
-            let before = codex.run_guarded("hi", None, &mut RunGuard::default());
-            match (now, before) {
-                (Ok(now), Ok(before)) => assert_eq!((want, now), ("ok", before)),
-                (Err(now), Err(before)) => {
-                    assert_eq!((kind(&now), kind(&before)), (want, want), "{now:#}");
-                    assert_eq!(format!("{now:#}"), format!("{before:#}"));
-                }
-                (now, before) => panic!("{body}: {now:?} against {before:?}"),
-            }
-        }
-        story3966_v3a_reviewer_redaction_counts_against_the_cutoff();
+        assert_eq!(codex.run("hi").unwrap().as_bytes(), said.as_bytes());
     }
 
     #[test]
@@ -2033,8 +1911,7 @@ mod tests {
                 agent,
                 ..call(dir, &env)
             }
-            // What the vendor itself got: the reviewer's text hides the keys.
-            .run_guarded(&prompt, None, &mut RunGuard::default())
+            .run(&prompt)
             .unwrap();
             assert!(out.contains("cwd=\n") && out.contains(&stdin), "{out}");
             assert!(out.contains(own) && !out.contains(other), "{out}");
@@ -2907,7 +2784,6 @@ mod tests {
         assert!(!checkout_marker.exists(), "checkout PATH shim executed");
         assert!(!writable_marker.exists(), "writable PATH shim executed");
         assert!(out.contains("stdin=5"), "{out}");
-        // An environment key was not staged for the call: the text keeps it.
         assert!(out.contains("env=OPENAI_API_KEY=sk-codex-synonym"), "{out}");
         // The bwrap wrapper bound the resolved native ELF binary, never codex.js.
         let bwrap_argv = std::fs::read_to_string(bin_dir.join("bwrap.argv")).unwrap();
@@ -3192,9 +3068,7 @@ mod tests {
             agent: vendor("agy"),
             ..call(checkout.path(), &env)
         };
-        // What the vendor itself got: the reviewer's text hides the key.
-        let raw = agy_runner.run_guarded("hello", None, &mut RunGuard::default());
-        let agy_out = raw.unwrap();
+        let agy_out = agy_runner.run("hello").unwrap();
         assert_eq!(
             seen_cred_keys(&agy_out),
             BTreeSet::from(["GEMINI_API_KEY".to_owned()])

@@ -138,7 +138,10 @@ fn execute_within(
         elapsed_ms: 0,
     };
     match result {
-        Ok((text, places)) => (answer.text, answer.redacted) = (Some(text), places),
+        Ok(text) => {
+            let (text, places) = redact(&text);
+            (answer.text, answer.redacted) = (Some(text), places);
+        }
         Err(e) if e.is::<Cancelled>() => return Err(Cancelled),
         Err(e) => {
             // `said` is the vendor's own explanation, already redacted and cut.
@@ -180,7 +183,7 @@ fn run(
     guard: &mut RunGuard<'_>,
     vendor: &mut Option<&'static str>,
     sign_in_max: Duration,
-) -> Result<(String, u64)> {
+) -> Result<String> {
     ensure!(request.schema == SCHEMA, "schema must be {SCHEMA}");
     let agent = review_vendor(&request.vendor)?;
     let plain = |c: char| c.is_ascii_alphanumeric() || " ._-".contains(c);
@@ -245,43 +248,19 @@ fn run(
             bail!("{name} did not answer its sign-in check within {limit:?}");
         }
     }
-    // This command also hides the environment's secrets, as it always did.
-    let env = RunnerCall::env_secrets(&environment.vars);
-    start(&call, &request.prompt, Some(cutoff), guard, &env)
-}
-
-#[cfg(test)]
-thread_local! {
-    /// How long the redaction in [`start`] takes longer, for tests.
-    pub(crate) static SCAN_PAUSE: std::cell::Cell<Duration> = const { std::cell::Cell::new(Duration::ZERO) };
+    start(&call, &request.prompt, Some(cutoff), guard)
 }
 
 /// The one step that starts a model vendor, for this command and the reviewer
-/// alike: `call` under `guard`, then its successful text without any form of
-/// `also` or of the sign-in values staged for this call (at least 8 characters,
-/// so an ordinary word is never one), with the number of places replaced.
-/// Errors are returned as the run gave them; a success whose redaction ends at
-/// or after `cutoff` is the run's deadline error. Prints nothing, installs no
-/// signal handler and changes no process-wide state.
+/// alike: `call` under `guard`. The text is returned as the vendor gave it.
+// trace:STORY-3966 | ai:claude
 pub(crate) fn start(
     call: &RunnerCall<'_>,
     prompt: &str,
     cutoff: Option<Instant>,
     guard: &mut RunGuard<'_>,
-    also: &[String],
-) -> Result<(String, u64)> {
-    let text = call.run_guarded(prompt, cutoff, guard)?;
-    // trace:STORY-3966 | ai:claude
-    let staged = guard.secrets.iter().filter(|s| s.len() >= 8);
-    let secrets: Vec<String> = also.iter().chain(staged).cloned().collect();
-    let out = super::vendor_redact::redact_all_forms(&text, &secrets);
-    #[cfg(test)]
-    std::thread::sleep(SCAN_PAUSE.with(|p| p.get()));
-    // The redaction counts against the cutoff: no answer is accepted late.
-    if cutoff.is_some_and(|end| Instant::now() >= end) {
-        return Err(DeadlineExceeded(call.deadline).into());
-    }
-    Ok(out)
+) -> Result<String> {
+    call.run_guarded(prompt, cutoff, guard)
 }
 
 /// What a run of this command adds to a vendor call: the cancel, an end with
