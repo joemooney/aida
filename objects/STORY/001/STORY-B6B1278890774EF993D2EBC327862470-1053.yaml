@@ -24,10 +24,13 @@ modified_at: 2026-12-13T13:57:54.260018728Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
+- deferred-comment:finding-hash:1ae837ee
 - deferred-comment:finding-hash:2ed5706e
+- deferred-comment:finding-hash:3c681d84
 - deferred-comment:finding-hash:3ec7db00
 - deferred-comment:finding-hash:3fd3797e
 - deferred-comment:finding-hash:436835a0
+- deferred-comment:finding-hash:5f9cbd1e
 - deferred-comment:finding-hash:666a48f7
 - deferred-comment:finding-hash:73e7154e
 - deferred-comment:finding-hash:7b14ed5f
@@ -36,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:c6e84daf
 - deferred-comment:finding-hash:d0b58bd5
 - deferred-comment:finding-hash:d43097e8
+- deferred-comment:finding-hash:df8d1aee
 relationships:
 - rel_type:
     custom: implemented-by
@@ -582,6 +586,54 @@ comments:
   modified_at: 2026-12-13T13:43:22.416501008Z
   session_id: 01a26f8b2147
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26fb0-4ce5-7590-85c0-d5c38cc5959b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ae837ee
+
+    from-review:PR-5953
+    Reviewed sha: 17d7fe2c0e117f9278d0e17330e674ce9245dc82
+
+    Deferred follow-up under the configured acceptance tier. F1 claims that an advertised commit absent from this object store yields no consent. In a partial clone without origin/HEAD, the advertised commit can be missing locally but available from a promisor remote. The object lookup at line 96 and the subsequent policy blob read allow on-demand Git fetching. If that fetch succeeds, the launch can use standing consent where the claimed behavior is to fall back to the terminal question. The new fixture checks an ordinary clone only. Disable lazy fetch for consent object reads and cover the partial-clone case. Git behavior is documented at https://git-scm.com/docs/partial-clone.
+  created_at: 2026-12-13T13:55:54.725365166Z
+  modified_at: 2026-12-13T13:55:54.725365166Z
+  session_id: 01a26fad939f
+- id: 01a26fb0-4d6f-7f71-aa69-666515adbb61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c681d84
+
+    from-review:PR-5953
+    Reviewed sha: 17d7fe2c0e117f9278d0e17330e674ce9245dc82
+
+    Deferred follow-up already recorded in round one. The menu fixture supplies the Antigravity subcommand directly, exercising dispatch and audit while skipping the vendor picker. The picker routing matches pinned main. Cover the picker entry point separately.
+  created_at: 2026-12-13T13:55:54.863882266Z
+  modified_at: 2026-12-13T13:55:54.863882266Z
+  session_id: 01a26fad939f
+- id: 01a26fb0-4df9-7a31-9e40-a8dab1ed15ec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df8d1aee
+
+    from-review:PR-5953
+    Reviewed sha: 17d7fe2c0e117f9278d0e17330e674ce9245dc82
+
+    Deferred F3 already recorded on STORY-4076. Criterion ac1abd96 calls for the same warning and TASK-4292 audit event. With the published choice present and containment defaults off, the launcher skips committed consent and emits neither. Pinned main behaves the same under those defaults. The advisor deferred this case.
+  created_at: 2026-12-13T13:55:55.001872824Z
+  modified_at: 2026-12-13T13:55:55.001872824Z
+  session_id: 01a26fad939f
+- id: 01a26fb0-4e83-7602-97c9-c0366f6c63bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5f9cbd1e
+
+    from-review:PR-5953
+    Reviewed sha: 17d7fe2c0e117f9278d0e17330e674ce9245dc82
+
+    Deferred F5 already recorded on STORY-4076. The probe reports the policy SHA from its first lookup and obtains the consent posture from a second lookup. The reported SHA can identify different evidence from the posture decision. The advisor deferred consolidating the diagnostic reads.
+  created_at: 2026-12-13T13:55:55.139525401Z
+  modified_at: 2026-12-13T13:55:55.139525401Z
+  session_id: 01a26fad939f
 - id: 01a26fb2-1fd4-7e70-a2bc-3b2ebae26e8a
   author: dirtlab
   content: 'Implementer self-review addendum: the S2b'''' head is now 17d7fe2c0e1. It is 04e2654b259 amended with only the scripts/store-writers.toml entries check-ci-fast named: the OpenOptions::new row moves from terminal_operator to foreground_session_leader, and two stale wrapper:terminal_operator rows are dropped. make check-ci-fast rc=0 at this head. PR 5953 is open at 17d7fe2c0e1.'
