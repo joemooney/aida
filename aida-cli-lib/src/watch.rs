@@ -321,10 +321,19 @@ fn run_tag(run_uuid: &str) -> String {
 // trace:TASK-990 | ai:claude
 fn describe(ek: &EventKind) -> (&'static str, String) {
     match ek {
-        EventKind::UncontainedLaunch { failure, .. } => (
-            "uncontained-launch",
-            failure.clone().unwrap_or_else(|| "starting".into()),
-        ),
+        // trace:STORY-HOME-1053 | ai:claude
+        EventKind::UncontainedLaunch {
+            failure,
+            consent_source,
+            ..
+        } => {
+            let hint = failure.clone().unwrap_or_else(|| "starting".into());
+            let hint = match consent_source {
+                Some(src) => format!("{hint} (allowed by {} at {})", src.path, src.commit),
+                None => hint,
+            };
+            ("uncontained-launch", hint)
+        }
         EventKind::StoreGcSkippedLowMemory => ("store-gc-skipped-low-memory", "low memory".into()),
         EventKind::RelayParentGrantRenewal { receipt } => (
             "relay-parent-grant-renewal",
