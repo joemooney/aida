@@ -18,9 +18,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T18:36:30.088513245Z
+modified_at: 2026-12-13T19:04:10.709753198Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:03c205f2
 - deferred-comment:finding-hash:2b3a9b23
 - deferred-comment:finding-hash:397b92fd
 - deferred-comment:finding-hash:41177c05
@@ -701,6 +702,18 @@ comments:
   modified_at: 2026-12-13T18:38:21.805668981Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270ca-86d5-7a52-b1bf-edd667a25644
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03c205f2
+
+    from-review:PR-5957
+    Reviewed sha: f050c949f6f89dbe62b945633d8b8c3b60a8b741
+
+    Deferred follow-up already filed on STORY-4089. The fix-round criterion says the installed SessionStart path “must pass the client selector so rotation_gate binds the real camelCase payload.” The installed Antigravity command passes --client agy to aida-mail-notice.sh, whose notice() at lines 121–136 calls awaiting --notice without the selector. The changed binding path in status_awaiting.rs therefore receives no relay client, and a handoff before tagged PreInvocation or Stop still records no conversation ID. Pinned main cca6afac3ce003e00e390a79afb162797db74646 has no Antigravity binding. Forward the selector and exercise the installed SessionStart relay.
+  created_at: 2026-12-13T19:04:10.709749548Z
+  modified_at: 2026-12-13T19:04:10.709749548Z
+  session_id: 01a270c6cb51
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
