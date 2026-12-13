@@ -2,7 +2,8 @@
 //!
 //! Engine, because it is the one place that starts a vendor with a sign-in
 //! under limits (ADR-602 point 1): a copy elsewhere would miss a security
-//! correction. It adds no start of its own; `RunnerCall::run_guarded` is the only one.
+//! correction. [`start`] is the one step that starts a vendor, for this command
+//! and the reviewer alike, and `RunnerCall::run_guarded` is the one start in it.
 // trace:STORY-3966 | ai:claude
 
 use super::review_runner::{
@@ -137,10 +138,7 @@ fn execute_within(
         elapsed_ms: 0,
     };
     match result {
-        Ok(text) => {
-            let (text, places) = redact(&text);
-            (answer.text, answer.redacted) = (Some(text), places);
-        }
+        Ok((text, places)) => (answer.text, answer.redacted) = (Some(text), places),
         Err(e) if e.is::<Cancelled>() => return Err(Cancelled),
         Err(e) => {
             // `said` is the vendor's own explanation, already redacted and cut.
@@ -182,7 +180,7 @@ fn run(
     guard: &mut RunGuard<'_>,
     vendor: &mut Option<&'static str>,
     sign_in_max: Duration,
-) -> Result<String> {
+) -> Result<(String, u64)> {
     ensure!(request.schema == SCHEMA, "schema must be {SCHEMA}");
     let agent = review_vendor(&request.vendor)?;
     let plain = |c: char| c.is_ascii_alphanumeric() || " ._-".contains(c);
@@ -247,7 +245,25 @@ fn run(
             bail!("{name} did not answer its sign-in check within {limit:?}");
         }
     }
-    call.run_guarded(&request.prompt, Some(cutoff), guard)
+    start(&call, &request.prompt, Some(cutoff), guard)
+}
+
+/// The one step that starts a model vendor, for this command and the reviewer
+/// alike: `call` under `guard`, then its successful text without any form of
+/// the environment's secrets or the sign-in values staged so far, with the
+/// number of places replaced. Errors are returned as the run gave them. Prints
+/// nothing, installs no signal handler and changes no process-wide state.
+// trace:STORY-3966 | ai:claude
+pub(crate) fn start(
+    call: &RunnerCall<'_>,
+    prompt: &str,
+    cutoff: Option<Instant>,
+    guard: &mut RunGuard<'_>,
+) -> Result<(String, u64)> {
+    let text = call.run_guarded(prompt, cutoff, guard)?;
+    let mut secrets = RunnerCall::env_secrets(call.parent_env);
+    secrets.extend_from_slice(&guard.secrets);
+    Ok(super::vendor_redact::redact_all_forms(&text, &secrets))
 }
 
 /// What a run of this command adds to a vendor call: the cancel, an end with

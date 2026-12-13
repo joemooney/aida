@@ -830,9 +830,12 @@ impl RunnerCall<'_> {
 
     /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
     /// result then: the countdown starts before preparation, not after it.
+    /// Started through the vendor-run step, so the text has no secret in it.
     // trace:BUG-2904 | ai:claude
+    // trace:STORY-3966 | ai:claude
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
-        self.run_guarded(prompt, cutoff, &mut RunGuard::default())
+        let guard = &mut RunGuard::default();
+        super::vendor_run::start(self, prompt, cutoff, guard).map(|(text, _)| text)
     }
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
@@ -1746,7 +1749,8 @@ mod tests {
                 agent: vendor(name),
                 ..call(checkout.path(), &env)
             })
-            .run("hi");
+            // What the vendor itself got: the reviewer's text hides the keys.
+            .run_guarded("hi", None, &mut RunGuard::default());
             let said = NOTICES.with(|n| n.borrow_mut().split_off(0));
             let leaked = [openai, gemini, token]
                 .iter()
@@ -1844,6 +1848,86 @@ mod tests {
         }
     }
 
+    /// The reviewer's successful text no longer carries a staged sign-in value
+    /// or an environment secret, and text that was JSON still parses.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_v3a_reviewer_success_text_is_redacted_and_stays_json() {
+        let [bin, checkout, home] = [(); 3].map(|_| tempfile::tempdir().unwrap());
+        let (b, h) = (bin.path(), home.path());
+        passthrough_bwrap(b);
+        let (staged, key) = ("staged-sign-in-5d1e7c", "env-secret-8a2c4f");
+        std::fs::create_dir_all(h.join(".codex")).unwrap();
+        let auth = format!(r#"{{"tokens":{{"access_token":"{staged}"}}}}"#);
+        std::fs::write(h.join(".codex/auth.json"), auth).unwrap();
+        let path = format!("{}:/usr/bin:/bin", b.display());
+        let home = h.to_str().unwrap();
+        let env = vars(&[("PATH", &path), ("HOME", home), ("PROBE_TOKEN", key)]);
+        for secret in [staged, key] {
+            let said = format!(r#"{{"finding":"{secret}","n":1}}"#);
+            let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
+            script(b, "codex", &body);
+            let codex = RunnerCall {
+                agent: vendor("codex"),
+                ..call(checkout.path(), &env)
+            };
+            let out = codex.run("hi").unwrap();
+            assert_eq!(out, r#"{"finding":"[REDACTED]","n":1}"#, "{secret}");
+            serde_json::from_str::<serde_json::Value>(&out).unwrap();
+            // The program is still recorded for the reviewer's receipt.
+            assert!(codex.run_with_program("hi").unwrap().1.ends_with("codex"));
+        }
+    }
+
+    /// Every outcome keeps its error type and message: only success text changes.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_v3a_reviewer_outcomes_keep_their_types() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        let kind = |e: &anyhow::Error| match () {
+            _ if e.is::<AuthRequired>() => "auth",
+            _ if e.is::<QuotaExceeded>() => "quota",
+            _ if e.is::<DeadlineExceeded>() => "deadline",
+            _ if e.is::<RunnerExitFailure>() => "exit",
+            _ => "other",
+        };
+        let cases = [
+            ("echo fine", "ok"),
+            ("echo boom >&2; exit 3", "exit"),
+            ("sleep 30", "deadline"),
+            ("echo 'Not logged in' >&2; exit 1", "auth"),
+            (
+                "echo 'ERROR: You have hit your usage limit' >&2; exit 1",
+                "quota",
+            ),
+        ];
+        for (body, want) in cases {
+            script(
+                bin.path(),
+                "codex",
+                &format!("#!/bin/sh\ncat >/dev/null\n{body}\n"),
+            );
+            let codex = RunnerCall {
+                agent: vendor("codex"),
+                deadline: Duration::from_secs(2),
+                ..call(checkout.path(), &env)
+            };
+            let now = codex.run("hi");
+            let before = codex.run_guarded("hi", None, &mut RunGuard::default());
+            match (now, before) {
+                (Ok(now), Ok(before)) => assert_eq!((want, now), ("ok", before)),
+                (Err(now), Err(before)) => {
+                    assert_eq!((kind(&now), kind(&before)), (want, want), "{now:#}");
+                    assert_eq!(format!("{now:#}"), format!("{before:#}"));
+                }
+                (now, before) => panic!("{body}: {now:?} against {before:?}"),
+            }
+        }
+    }
+
     #[test]
     fn s3a_runner_spawn_contract() {
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -1886,7 +1970,8 @@ mod tests {
                 agent,
                 ..call(dir, &env)
             }
-            .run(&prompt)
+            // What the vendor itself got: the reviewer's text hides the keys.
+            .run_guarded(&prompt, None, &mut RunGuard::default())
             .unwrap();
             assert!(out.contains("cwd=\n") && out.contains(&stdin), "{out}");
             assert!(out.contains(own) && !out.contains(other), "{out}");
@@ -2759,7 +2844,10 @@ mod tests {
         assert!(!checkout_marker.exists(), "checkout PATH shim executed");
         assert!(!writable_marker.exists(), "writable PATH shim executed");
         assert!(out.contains("stdin=5"), "{out}");
-        assert!(out.contains("env=OPENAI_API_KEY=sk-codex-synonym"), "{out}");
+        // The reviewer's text hides the key; the vendor itself got it.
+        assert!(out.contains("env=OPENAI_API_KEY=[REDACTED]"), "{out}");
+        let raw = runner.run_guarded("hello", None, &mut RunGuard::default());
+        assert!(raw.unwrap().contains("env=OPENAI_API_KEY=sk-codex-synonym"));
         // The bwrap wrapper bound the resolved native ELF binary, never codex.js.
         let bwrap_argv = std::fs::read_to_string(bin_dir.join("bwrap.argv")).unwrap();
         assert!(
@@ -3043,7 +3131,9 @@ mod tests {
             agent: vendor("agy"),
             ..call(checkout.path(), &env)
         };
-        let agy_out = agy_runner.run("hello").unwrap();
+        // What the vendor itself got: the reviewer's text hides the key.
+        let raw = agy_runner.run_guarded("hello", None, &mut RunGuard::default());
+        let agy_out = raw.unwrap();
         assert_eq!(
             seen_cred_keys(&agy_out),
             BTreeSet::from(["GEMINI_API_KEY".to_owned()])
