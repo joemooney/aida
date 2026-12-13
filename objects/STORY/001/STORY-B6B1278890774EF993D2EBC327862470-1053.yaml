@@ -20,12 +20,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T09:16:46.571466583Z
+modified_at: 2026-12-13T09:22:37.329627346Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
 - deferred-comment:finding-hash:3ec7db00
+- deferred-comment:finding-hash:436835a0
 - deferred-comment:finding-hash:666a48f7
+- deferred-comment:finding-hash:8334ff33
 - deferred-comment:finding-hash:d0b58bd5
 relationships:
 - rel_type:
@@ -328,6 +330,30 @@ comments:
   modified_at: 2026-12-13T09:16:46.571466583Z
   session_id: 01a26e5e48ac
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26eb6-1809-7be1-b584-c636fa6f72d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8334ff33
+
+    from-review:PR-5938
+    Reviewed sha: 5ea85c6115829709e3cad7ce771adc467a5c44d1
+
+    Deferred F3. AC2 requires “the same warning line and the same TASK-4292 audit event”. With antigravity = "none" on the launch project’s origin/main and containment defaults off, configured_containment returns Ok(None posture), the standing consent branch is skipped, and plain agent new agy launches without the warning or audit. Pinned main 5322f8f0db2d also launches without the warning or audit under those defaults. Cover that case in the next slice.
+  created_at: 2026-12-13T09:22:37.193667047Z
+  modified_at: 2026-12-13T09:22:37.193667047Z
+  session_id: 01a26eb3b546
+- id: 01a26eb6-1891-7ea2-a306-ef7e86c58326
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:436835a0
+
+    from-review:PR-5938
+    Reviewed sha: 5ea85c6115829709e3cad7ce771adc467a5c44d1
+
+    Deferred F5. The doctor records the SHA from its first policy lookup and separately resolves origin consent if the first body says none. A ref change between reads can pair the reported policy SHA with consent from another snapshot. Without origin/HEAD the second lookup can also reach the forge probe, and an unreadable origin blob becomes an error. Use one local evidence snapshot and report unresolved origin policy explicitly. This is diagnostic and grants no launch authority.
+  created_at: 2026-12-13T09:22:37.329623318Z
+  modified_at: 2026-12-13T09:22:37.329623318Z
+  session_id: 01a26eb3b546
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
