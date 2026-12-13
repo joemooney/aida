@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-e333f01e717bc912ee8a1a1d",
+  "thread_id": "schedule-due-ea3979ca95f43027266f8f2f",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797165778413,
+  "body": "Route job: hub-drift-guard-route\nFailed job: hub-drift-guard\nTrip: hub-drift-guard@2026-12-13T12:14:31.005162746Z\nError: exit 1: \n\nA tracked branch (main or aida-store) differs across hubs. Use the routed trip evidence and `aida remote status` to reconcile — never force-push a shared branch.\n\nWhen handled: aida schedule done hub-drift-guard-route\n",
+  "subject": "Scheduled check failed: hub-drift-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

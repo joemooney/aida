@@ -1,0 +1,22 @@
+{
+  "id": "ac8d9ed0-bddb-4e0e-aa75-1d63b8e96fe5",
+  "thread_id": "ac8d9ed0-bddb-4e0e-aa75-1d63b8e96fe5",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797167353739,
+  "body": "Ruling on STORY-4076 at 06:12 MST. One commit on story-home-1053-s2bp-git-scrub, claude-opus-5-5, LIGHT. Launch once the current STORY-HOME-1053 lane exits. Not clean means STORY-4076 parks for Joe. #5949 stays closed; #5953 continues it.",
+  "subject": "S2b'' released for #5953 (STORY-4076): F1+F2 only",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:df6ae2bb35df0a40e07340d8de49e2bfd42477459f54d5c23a350f5b7090a608",
+  "from_vendor": "claude"
+}
