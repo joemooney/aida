@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T14:14:26.077303985Z
+modified_at: 2026-12-13T15:03:42.497165464Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -494,6 +494,18 @@ comments:
   modified_at: 2026-12-13T14:09:25.739951148Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26fee-5ea1-7a71-ae39-d36a939ddcda
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: be7f3267afe (S1a-2, generation binding). Acceptance evidence: must-fails 1-5 each red with its guard removed and green at the head. Lib: story_home_1054_s1a2_{bound_generation_handoff_relaunches,rebinding_a_generation_is_refused,no_binding_exits_never_a_timestamp_match,another_generation_cannot_read_or_write_the_binding}. Real CLI, env on the child: story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation (MF1) and story_home_1054_rotation_relays_finish_before_grant_and_mail (MF5, Stop cases now run against an armed turn and handoff).
+    Probe findings: (P1) the binding key is the hook's own generation env, and the supervisor reads by its own generation counter: consistent. (P3) a concurrent first bind is decided by hard_link (no overwrite), and the loser compares, so it is Ok or refused. (P4) a bad or oversized conversationId is refused by checked_conversation_id on write and read, and a binding file holding an invalid id reads as None, so the generation Exits. (P5 fail-open) no binding, an unreadable file or an unsafe seat all give None, and that means Exit, never a relaunch. A stale binding from an earlier run under the same handle is cleared before each spawn.
+    Fixes during review: vendor checks moved to vendors/agy_rotation (story_2539 ratchet); store-writers.toml gets the 6 named rows.
+    Residual risks: agy is not yet in rotation_supported (S1c); hook_turn's Stop boundary still reads only snake_case session_id (S1b); binding files are not GC'd (same as turn files); over the size cap (~115 code / ~220 test lines).
+  created_at: 2026-12-13T15:03:42.497165464Z
+  modified_at: 2026-12-13T15:03:42.497165464Z
+  session_id: 01a26fc0e176
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
