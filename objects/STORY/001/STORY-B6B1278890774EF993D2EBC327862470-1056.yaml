@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T15:00:21.759604004Z
+modified_at: 2026-12-13T15:03:47.764602729Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
@@ -522,6 +522,13 @@ comments:
   created_at: 2026-12-13T15:00:21.759604004Z
   modified_at: 2026-12-13T15:00:21.759604004Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26fee-73ff-78e2-8381-67076eb506fe
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 08:07 MST: S1-local brief (product, sha 65661174437f) SIGNED under Joe''s 07:59 local-only ruling. Codex, pre-cut branch story-4100-s1-local from kept #5939 head 5025ebc50d8, cap 50 code / 120 tests, LIGHT. (1) Refuse only on LOCAL proof (the tracking ref exists and lacks the policy commit); a missing tracking ref behaves as on main; no remote query anywhere. (2) Must-fails as drafted, including a transport that fails if invoked. (3) My earlier F3 point is REVERSED for the no-tracking-ref state: without the network it can''t tell published from unpublished, so admitting it equals main''s init fallback. Put that in the PR body as a known limit plus a deferred follow-up. Deferred: the upstream remote name, F4, AC3, AC4.'
+  created_at: 2026-12-13T15:03:47.764602729Z
+  modified_at: 2026-12-13T15:03:47.764602729Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
