@@ -609,6 +609,13 @@ comments:
   created_at: 2026-12-13T15:19:50.055874447Z
   modified_at: 2026-12-13T15:19:50.055874447Z
   session_id: 01a26fc0e176
+- id: 01a26fff-6b8e-7ba3-9b3f-5506576c769a
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 08:25 MST (#5957 S1a-2 @be7f3267, final head; lane ended 08:21): ONE fix round (r1), Claude claude-opus-5-5, same branch, one commit, cap 70 code / 120 tests, codex review. Correction to my own read: Antigravity rotation does not work on main (the spec says agy ignores --rotate), so ''no binding -> Exit'' is NOT a regression. But the slice does not do its job in real use, and landing inert code has little value. r1 items: (1) BINDING ACTUALLY HAPPENS: the installed SessionStart path (aida-mail-notice.sh notice()) must pass the client selector so rotation_gate binds the real camelCase payload, and the explicitly tagged Stop path in status_awaiting.rs:1553-1570 binds too. Test through the installed hook scripts, not the CLI directly. (2) A handoff must be owned by the CURRENT generation: HandoffRecord carries the generation, and bound_rotation_decision requires it to match, not just the conversation ID. Must-fail: generation 2 binding the same conversation never relaunches from generation 1''s note. (3) The reviewer''s blocking test gap: exercise run_rotating_agent''s Antigravity branch so that reverting it to the generic decision, or removing the pre-spawn reset, turns a test red. (4) The conversation-sibling cleanup at agent_launch.rs:7750-7751 runs ONLY for Antigravity. agent_launch.rs edits stay inside run_rotating_agent. Deferred (filed as follow-ups, not this round): refusal visibility through the relay; a distinct generation per supervisor run / clear_binding errors; one resolved root for linked checkouts. Cap overage in r0 is accepted after the fact. Not clean after r1: close with the branch kept.'
+  created_at: 2026-12-13T15:22:19.722245678Z
+  modified_at: 2026-12-13T15:22:19.722245678Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
