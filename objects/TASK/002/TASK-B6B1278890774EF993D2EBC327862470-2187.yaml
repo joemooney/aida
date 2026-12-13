@@ -394,6 +394,19 @@ comments:
   created_at: 2026-12-13T23:47:50.511224715Z
   modified_at: 2026-12-13T23:47:50.511224715Z
   session_id: 01a271cbac9a
+- id: 01a271ce-f756-7ca0-b9ec-5fd75535274a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 299b6ca28ef (PR 5982, r1 fix round). Scope: F1-F6 + F9 only. The function is still unwired.
+    Acceptance evidence [behavioral-test]: 13 task_home_2187_* tests pass. New: sibling admin dir of the same checkout and a missing backlink (F1); a FIFO at A/commondir and at .git, a symlinked commondir and a symlinked .git (F2); a later-line gitdir, a leading space, no space, an extra line, a relative pointer, a two-line commondir (F3); a same-line [extensions] header, a ; comment, a continuation, a bad key, an unterminated header, subsections, confirmed files (F4); an aida-objects symlink, a file, a 0640 dir and a 0700 dir (F5); a ':' in the common path (F6). check-ci-fast rc=0; aida-ci-guards 56/56; story_1888/1728 81/81.
+    Probes: fail-open sweep: every unreadable, unclassified or absent input refuses. The only defaults are an absent refStorage key in a fully classified config (Git's own default) and absent locked/config.worktree pins. The pin lstat runs before any read, and read_pin re-checks type and nlink on the handle (TOCTOU). The backlink is compared by canonical path, so a symlink spelling of this worktree's own .git is accepted (same file).
+    Fixes during review: the executable-fixture ratchet flagged from_mode(0o755/0o700) on a test dir; rewritten with 0640 plus DirBuilder::mode(0o700). The store-writer inventory row for read_pin is added as read_only.
+    Residual: F7/F8 deferred (spec comment). A quoted value containing '#'/';' in [extensions] is cut at the comment character; Git would reject such a value anyway. Code is about 16 lines over the +120 cap (accepted over-cap slice).
+  created_at: 2026-12-13T23:48:38.870877621Z
+  modified_at: 2026-12-13T23:48:38.870877621Z
+  session_id: 01a2719d417e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
