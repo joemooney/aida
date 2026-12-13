@@ -1,0 +1,32 @@
+id: 01a270f3-807d-7c81-af71-0a55bbacd6de
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-426
+title: 'Review PR-5969: [AI:codex] fix(doctor): the runaway-seats check keys a peer session message by its sender and body, so distinct peer messages no longer count as one repeated prompt (BUG-2965)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a270c7`) for branch `bug-2965-peer-message-payload-hash`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5969>
+  - Branch: `bug-2965-peer-message-payload-hash` → `integration`
+
+  ## Covers
+
+  - BUG-2965
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5969` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:48:56.061071568Z
+modified_at: 2026-12-13T19:48:56.061071568Z
+req_type: Story
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cca6afac3ce
+  session: 01a270c7e05b
