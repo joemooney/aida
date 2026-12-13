@@ -1206,7 +1206,7 @@ mod tests {
         let text = err.to_string();
         assert!(text.contains("by pid=4242"), "{text}");
         assert!(
-            text.contains("disk is saturated (IO pressure 85%"),
+            text.contains("the disk is saturated (IO pressure 85% over the last 10s)"),
             "{text}"
         );
         assert!(text.contains("state D (waiting on disk)"), "{text}");

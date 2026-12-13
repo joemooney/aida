@@ -85,19 +85,20 @@ impl DiskSaturation {
     }
 
     /// One sentence for a wait message or a terminal lock error.
+    // trace:BUG-2963 | ai:codex
     pub fn describe(&self) -> String {
+        let pressure = format!("{:.0}% over the last 10s", self.some_avg10);
         let holder = match self.holder {
             Some((pid, 'D')) => {
-                format!("; holder pid {pid} is in state D (waiting on disk), so it is not stuck")
+                return format!(
+                    "the disk is saturated (IO pressure {pressure}); holder pid {pid} is in state D (waiting on disk), \
+                     so it is not stuck. The wait clears as the disk catches up; this is not a stale lock"
+                );
             }
             Some((pid, state)) => format!("; holder pid {pid} is in state {state}"),
             None => String::new(),
         };
-        format!(
-            "the disk is saturated (IO pressure {:.0}% over the last 10s){holder}. \
-             The wait clears as the disk catches up; this is not a stale lock",
-            self.some_avg10
-        )
+        format!("IO pressure is high ({pressure}){holder}, and this is not a stale lock")
     }
 }
 
@@ -299,7 +300,7 @@ mod tests {
         let disk = disk_saturation_with(Some(90.0), None, |_| None).map(BlockedHolder::Disk);
         let blocked = give_up_lock_wait(Some(deadline), t0 + Duration::from_secs(31), || disk)
             .expect("a saturated disk past the deadline gives up");
-        assert!(blocked.describe().contains("IO pressure 90%"));
+        assert!(blocked.describe().contains("IO pressure is high (90%"));
         // Past the deadline but nothing blocked: keep waiting.
         assert_eq!(
             give_up_lock_wait(Some(deadline), t0 + Duration::from_secs(60), || None),
@@ -389,5 +390,40 @@ mod tests {
         assert_eq!(hidden.holder, None);
         assert!(!hidden.holder_on_disk());
         assert!(!hidden.describe().contains("pid"));
+    }
+
+    #[test]
+    fn bug_2963_high_io_pressure_without_a_holder_in_state_d() {
+        for holder in [Some((7, 'S')), None] {
+            let text = DiskSaturation {
+                some_avg10: 85.12,
+                holder,
+            }
+            .describe();
+            assert!(
+                text.starts_with("IO pressure is high (85% over the last 10s)"),
+                "{text}"
+            );
+            assert!(!text.contains("disk"), "{text}");
+            assert!(text.contains("this is not a stale lock"), "{text}");
+        }
+    }
+
+    #[test]
+    fn bug_2963_names_the_disk_for_a_holder_in_state_d() {
+        let text = DiskSaturation {
+            some_avg10: 85.12,
+            holder: Some((7, 'D')),
+        }
+        .describe();
+        assert!(
+            text.starts_with("the disk is saturated (IO pressure 85% over the last 10s)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("holder pid 7 is in state D (waiting on disk)"),
+            "{text}"
+        );
+        assert!(text.contains("this is not a stale lock"), "{text}");
     }
 }
