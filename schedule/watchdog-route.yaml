@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-13T07:17:36.134892462Z
+last_run: 2026-12-13T18:08:26.602095746Z
 last_by:
   seat: advisor
-  session: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  session: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   vendor: claude
 result: done
-note: 'advisor-127 00:19: the re-fire came from the earlier repeated-prompt trip; runaway-seats check now shows no still_tripped seat after the sweep was cut to 30 min.'
-due_since: 2026-12-13T18:08:23.483521288Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-13T17:58:07.868362957Z
-  job: watchdog
-  error: 'exit 1: '
+note: '11:08 advisor: mail-poll-setup on 01a27088 was my heartbeat CronCreate prompt containing ''inbox'' (mentions_mailbox). Deleted 3c358c26 at 11:02; replaced by 7796b279 with no mailbox words. Clears as the 10:56 poll ages out.'
