@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T00:11:15.590692003Z
+modified_at: 2026-12-13T01:31:28.355532342Z
 req_type: Doc
 tags:
 - benchmarks
@@ -715,6 +715,18 @@ comments:
     - Now running across all 3 remote workers (`work1` `test25` Thorough, `work2` Panel 1 Balanced, `work3` Part 2 + Part 1 Thorough).
   created_at: 2026-12-13T00:11:15.590692003Z
   modified_at: 2026-12-13T00:11:15.590692003Z
+- id: 01a26d06-bee3-7970-8ece-04eb17871893
+  author: joe
+  content: |-
+    ## Update 2026-12-12 18:32 MST — `bench/finder-driven-lookup` (`4046e0ae8f2`) Panel 1 Final (`work2` #720) & `test25` Midpoint (`work1` #721)
+
+    - **Panel 1 Balanced (`16/16`, Confined Judge, `work2` #720):** `0` incomplete, `0` unchallenged, `22` logged follow-ups across `9` cases (`48` files, `13` greps, `206 KB` fetched, only `4` added findings):
+      - vs `b4ce` Balanced: High F1 tied **`86.79% -> 86.79%`** (`23/30`, `20/20` P; `22` shared, `1` base-only, `1` cand-only), High AugP `93.48% -> 95.24%`, **H+M F1 dropped `70.76% -> 67.80%` (`-2.96 pp`)**, judged true `142 -> 122` (`-20`), wall `+30.2%`, bytes `+19.8%`.
+      - vs `a2d5` OFF (`88.89%`): High F1 **`-2.10 pp`** (`23` shared, `1` OFF-only, `0` lookup-only).
+    - **`test25` Thorough Midpoint (`12/25`, Confined Judge, `work1` #721):** High F1 **`53.66%`** (`11/30`, `11/11` P) vs `b4ce` **`63.64%`** (`14/30`, `12/12` P), H+M F1 `65.19%` vs `67.15%`, `25` follow-ups across `7` cases (`10` added findings).
+    - **Takeaway:** Asking a zero-tool Pass-1 Finder to simultaneously emit `"lookup_files"`/`"lookup_grep"` slightly hurts Pass-1 focus (`142 -> 122` true) while a 1-turn JSON guess adds very few real Highs compared to `bench/diverse-second-lens` (`92.86%` Panel 1 Balanced, `90.57%` Panel 1 Thorough, `61.5%` Part 1, `78.6%` Pooled Large PRs).
+  created_at: 2026-12-13T01:31:28.355532342Z
+  modified_at: 2026-12-13T01:31:28.355532342Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
