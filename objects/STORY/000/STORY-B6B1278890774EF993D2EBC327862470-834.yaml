@@ -21,10 +21,12 @@ created_at: 2026-11-26T03:18:53.713795642Z
 modified_at: 2026-12-13T03:43:28.051284350Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:18c11e58
 - deferred-comment:finding-hash:21635ec9
 - deferred-comment:finding-hash:589e0452
 - deferred-comment:finding-hash:92aa2da6
 - deferred-comment:finding-hash:9d90e01c
+- deferred-comment:finding-hash:b5d8432e
 - deferred-comment:finding-hash:c7e1cf26
 - dev
 - landing
@@ -370,6 +372,30 @@ comments:
   modified_at: 2026-12-13T03:16:34.715280049Z
   session_id: 01a26d4945ab
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d7d-a93a-7443-b428-e58cd4c65a25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18c11e58
+
+    from-review:PR-5918
+    Reviewed sha: dc94a2779e589a88ae2d924f1aa503a748bb6892
+
+    AC2 claimed ("refuses a PR whose diff touches gate/approval permissiveness"; advisor ruling: an explicit list of files defining approval, review-verdict, merge-hold, mandate or containment permissiveness, and the review checks the list). AUTHORITY_PATHS (aida-cli-lib/src/dev_provisional.rs:55-81) omits files outside gate/ that decide those things: aida-cli-lib/src/pr_merge_gate.rs (drain merge-approval gate; verified_from_pr_ci_head refuses a review whose CI is not terminal green at the head; stamp_pr_review_verdict writes the verdict object), aida-cli-lib/src/codex_native_sandbox.rs (write set of every native Codex lane = containment), and aida-cli-lib/src/deputy/policy.rs (which argv prefixes run on the operator's terminal = operator authority). Scenario: a provisional head that relaxes verified_from_pr_ci_head changes only pr_merge_gate.rs; expected: refused without --override; observed: authority_hits returns empty and the promote proceeds. Not worse than main a2f6d1b2 (no diff check exists there). Follow-up: add these entries (each with its justification comment) and re-audit the remaining review_*/deputy_*/sandbox_* modules.
+  created_at: 2026-12-13T03:41:21.594522619Z
+  modified_at: 2026-12-13T03:41:21.594522619Z
+  session_id: 01a26d7b642e
+- id: 01a26d7d-a9c4-7cb3-b43f-877b2630c20c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5d8432e
+
+    from-review:PR-5918
+    Reviewed sha: dc94a2779e589a88ae2d924f1aa503a748bb6892
+
+    The classifier is path-based (accepted by the advisor ruling), so it cannot see authority changes that rewire code without touching a listed path: aida-cli-lib/src/lib.rs replacing `mod gate` with a `#[path]` module, Cargo.toml/Cargo.lock dependency changes, build.rs, or aida-core files the gates call. Scenario: a head that edits only lib.rs to point `mod gate` at a new file is admitted without --override. Not worse than main a2f6d1b2. Follow-up: consider adding lib.rs/Cargo manifests/build.rs as conservative entries, or document the limit in the operator playbook.
+  created_at: 2026-12-13T03:41:21.732699408Z
+  modified_at: 2026-12-13T03:41:21.732699408Z
+  session_id: 01a26d7b642e
 - id: 01a26d7f-0f07-78c1-b42d-318657fc7f88
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3148-s4-diff-class-refusal` at head `dc94a2779e589a88ae2d924f1aa503a748bb6892`.'
