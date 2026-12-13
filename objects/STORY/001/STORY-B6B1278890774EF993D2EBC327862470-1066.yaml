@@ -1,5 +1,6 @@
 id: 01a27162-f221-7613-af13-13455f943cdc
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1066
+agreed_id: STORY-4150
 title: aida review prepare can be used without AIDA as a standalone review crate and binary
 description: |
   `aida review prepare` (the review engine in aida-core/src/review_engine.rs plus aida-cli-lib/src/review_prepare.rs, ~17.6k lines in one file) is valuable on its own, to projects that do not use AIDA. Extract it into a workspace crate (`aida-review`) with a thin standalone binary, with AIDA as its first consumer. Do not split mid-experiment: lanes are still changing review_prepare.rs.
@@ -60,6 +61,12 @@ history:
   author: joe
   timestamp: 2026-12-13T21:53:13.305272524Z
   session_id: 01a2710b-a394-7e82-9437-028f4be9bd82
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a27166-029e-7ec2-a398-0e9db12154df
+  author: joe
+  timestamp: 2026-12-13T21:54:00.478755783Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:

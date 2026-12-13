@@ -1,5 +1,6 @@
 id: 01a27164-4041-71d3-8cdb-d893c6103f0a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2190
+agreed_id: TASK-4400
 title: A CI ratchet stops new store, launch and vendor imports into the review engine and review prepare modules
 description: |
   Slice 1 of STORY-HOME-1066 (standalone review crate). A structural CI ratchet that keeps the review engine and review prepare modules from gaining new couplings to the AIDA store, the launch layer or the vendor registry before the in-place split and crate extraction.
@@ -30,6 +31,12 @@ history:
   author: joe
   timestamp: 2026-12-13T21:53:10.127474047Z
   session_id: 01a2710b-a394-7e82-9437-028f4be9bd82
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a27166-066e-7602-beae-0fc082847104
+  author: joe
+  timestamp: 2026-12-13T21:54:01.454331886Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
