@@ -20,9 +20,11 @@ modified_at: 2026-12-13T10:25:10.125063452Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
+- deferred-comment:finding-hash:607e41b7
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
+- deferred-comment:finding-hash:ef9f44b8
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
   author: joe
@@ -225,6 +227,30 @@ comments:
   created_at: 2026-12-13T10:18:30.708570032Z
   modified_at: 2026-12-13T10:18:30.708570032Z
   session_id: 01a26eb0cca6
+- id: 01a26eee-0e57-7ee0-bc46-94d5e8614c76
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:607e41b7
+
+    from-review:PR-5945
+    Reviewed sha: f651008e8bc4a8baf79991eb6402cfaa87155745
+
+    F4. Deferred follow-up already tracked on STORY-4100 (finding 576dc3dd). AC1 says the command 'says exactly what it changed'. At aida-cli-lib/src/config_cmd.rs:1857–1869 the success report reads HEAD after the commit command returns. A concurrent unrelated commit can move HEAD in that interval, causing the report to identify the wrong commit. Protected main did not report a commit SHA. Bind the report to the created policy commit and test a moved HEAD.
+  created_at: 2026-12-13T10:23:44.727193342Z
+  modified_at: 2026-12-13T10:23:44.727193342Z
+  session_id: 01a26eeab9ee
+- id: 01a26eee-0ede-7d00-806b-959a96f4848d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef9f44b8
+
+    from-review:PR-5945
+    Reviewed sha: f651008e8bc4a8baf79991eb6402cfaa87155745
+
+    F5. Deferred follow-up already tracked on STORY-4100 (finding af63676f). For AC2, the signed remote exception calls for a push instruction and a stop when the project has a remote. A clean default checkout with only an upstream remote accepts the inline prompt, commits and continues without publication because aida-cli-lib/src/config_cmd.rs:1870, aida-cli-lib/src/launch_defaults.rs:60 and aida-cli-lib/src/session/containment.rs:373 only recognize origin. Protected main had no inline offer. The advisor explicitly deferred alternate remote names from S1′. Use the same selected publication remote for the instruction and retry check.
+  created_at: 2026-12-13T10:23:44.862129310Z
+  modified_at: 2026-12-13T10:23:44.862129310Z
+  session_id: 01a26eeab9ee
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
