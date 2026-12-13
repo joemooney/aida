@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-682
 agreed_id: BUG-2955
 title: notify test bug2689_alert_fans_out_to_notify_and_push_channels_once fails during the 23:59 UTC minute
 description: 'The test sets quiet_hours = "00:00-23:59", so at 23:59 the notify command is not deferred and the ''desktop'' file exists; notify.rs:1370 asserts it does not. Seen on PR #5900 full CI lib-0 at 2026-12-12T23:59:11Z (job 150848798888), unrelated to that PR''s train-only diff. Fix: inject the clock or use a window that cannot exclude the current minute (e.g. a whole-day form the parser accepts). Easy, off-machinery.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T00:08:27.924898591Z
-modified_at: 2026-12-13T00:57:05.273445512Z
+modified_at: 2026-12-13T01:54:42.138083156Z
 req_type: Bug
 comments:
 - id: 01a26cbc-5d51-7441-976f-d3bb070bdf73
@@ -73,6 +73,20 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26d1c-0336-7eb0-91e4-4b4a5777ca38
+  author: aida-auto-bump
+  timestamp: 2026-12-13T01:54:42.102657286Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26d1c-035a-73d2-a52e-b36e83fed6ac
+  timestamp: 2026-12-13T01:54:42.138078976Z
+  agent: aida
+  commit_sha: 5be9a7d7ce5638533cda1620988f431625c98251
+  summary: 'APPROVED at ca3f480 (CI pending at review time; head is 5 commits behind main but main has not touched notify.rs, merge-base diff == landed-tree diff). BUG-2955 (completing): AC ''the quiet-hours tests no longer depend on the wall-clock minute'' verified by inspection: aida-cli-lib/src/notify.rs:266-280 adds a #[cfg(test)] thread-local TEST_LOCAL_TIME read by local_time_now(); both is_quiet call sites (send_direct_with_config :233, run_ordinary_check :307) now use it; production path is unchanged (Local::now().time() when the cfg(test) block is compiled out). Both tests configuring quiet_hours="00:00-23:59" (seat_health_pushes_all_channels_and_ignores_untrusted_edits :1262 and bug2689_alert_fans_out_to_notify_and_push_channels_once :1384) pin 12:00 before the call under test; grep finds no other quiet-hours-dependent test. Implementer''s spec comment records a must-fail (pin 23:59:30 reproduced the CI panic). Thread-local isolation holds since libtest/nextest run each test on its own thread/process. Adversarial pass: no remaining Local::now() feeds is_quiet (other uses at :532/:574/:820 are display formatting); no production behaviour change; no tests weakened. Type protocol: ''BUG-2955 (bug protocol): the PR touches at least one test file'' — met (inline #[cfg(test)] mod tests in notify.rs changed). Commit subject and PR title carry completing (BUG-2955), appropriate since the AC is fully met. No findings.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: af8faf2aba13ea0971d6bc8847fd77e71e95b713
@@ -83,3 +97,7 @@ filed_at:
   vendor: claude
   session: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-13T01:54:42.102651449Z
+  completion_sha: 5be9a7d7ce5638533cda1620988f431625c98251
