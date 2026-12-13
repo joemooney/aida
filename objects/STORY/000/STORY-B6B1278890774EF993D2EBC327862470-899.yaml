@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T06:44:03.634268658Z
+modified_at: 2026-12-13T06:44:04.806418763Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -294,6 +294,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-13T06:44:03.426897787Z
   modified_at: 2026-12-13T06:44:03.426897787Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e24-f150-7483-a1e1-3e465e96b071
+  author: joe
+  content: 'PR-5933 CR at fea906f7: p1 orphaned train counted as live'
+  created_at: 2026-12-13T06:44:04.560480856Z
+  modified_at: 2026-12-13T06:44:04.560480856Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
