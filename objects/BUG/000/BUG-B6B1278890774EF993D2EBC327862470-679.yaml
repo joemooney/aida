@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T03:48:57.287709179Z
+modified_at: 2026-12-13T04:24:47.885006197Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -297,6 +297,19 @@ comments:
   modified_at: 2026-12-13T03:45:51.821284974Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26da5-6e0d-74e3-8076-604948aa2f6c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8a96f97d326 (PR 5925, s3 slice, Refs).
+    Acceptance evidence: (A) [evidence: behavioral-test] bug_2952_saturated_slots_neither_scan_nor_stamp_and_lose_no_verdict, worker.rs claim_round returns before ready_scan when running >= workers. (B) [evidence: behavioral-test] bug_2952_a_check_probing_a_refusing_cover_records_nothing; pr_train_check.rs read_only_checks sets read_only+dry_run, so the mandate cover is previewed and record_ship_refused is a no-op; no gate/ change. (C) [evidence: behavioral-test] bug_2952_forge_probe_maps_check_rows_and_the_open_listing via TEST_CHECK_ROWS (set_test_check_rows) through ready::read_live. (D) [evidence: documentation-inspection] ReadyProbe doc in ready.rs. (E) [evidence: behavioral-test] bug_2952_list_and_status_show_a_waiting_request_as_waiting.
+    Probe findings: deputy shell (script deputy) never holds --when-ready jobs, so (E) is in aida deputy list/status/submit notice; deviation noted in the PR body. read_live now ignores a check row for a PR not in the open listing (cannot happen; the check is asked about open PRs only). A saturated round already claimed nothing before; it now also skips the read.
+    Residual risks: status still shows 'waiting ... expires <past>' for an expired job until the deputy's next claim round fails it.
+    Gates: targeted 13 passed; fmt; ratchets --only-set; structural guards; aida-ci-guards 56 passed; story_1888/1728 81 passed; make check-ci-fast rc=0.
+  created_at: 2026-12-13T04:24:47.885006197Z
+  modified_at: 2026-12-13T04:24:47.885006197Z
+  session_id: 01a26d83f690
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
