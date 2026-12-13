@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T20:10:31.335061Z
+modified_at: 2026-12-13T20:16:20.275453399Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -653,6 +653,13 @@ comments:
   content: 'ADVISOR SIGNOFF on the S0 sketch (#5970 @20c5fa1330c), advisor 2026-12-13 13:15 MST. Approved as written: the predicate goes in LiveChecks::mandate_cover under ADVISOR_LOOP; it is a pure drive_lane_refusal; it is fail-closed on modes; mandate evidence is reused unchanged; no gate/ file changes. Rulings: Q1, use the proposed wording (''the automatic train lands only drive specs under a mandate (<cause>); a human ships it''); byte-identical knob-off text is not required. Q2, the whole protected floor (mandate_gates.rs:672), because the existing definition refuses more and fails closed. Q3, as intended: only the specs the PR ships (member_spec_ids) must be drive; trace-reached specs keep the mandate''s always-human rule only. Q4, yes to slice 2, as its own PR after slice 1 lands, limited to the typed non-legacy Supervision kind. Q5, the 10-minute pre-scan window is acceptable; do not key the cache in slice 1. Slice 1 is cleared for briefing (codex, LIGHT gate: cargo test -p aida-cli-lib story_3181 plus check-ci-fast; report the hand mutation exit codes for T1-T8 in the PR body).'
   created_at: 2026-12-13T20:09:41.601502890Z
   modified_at: 2026-12-13T20:09:41.601502890Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2710c-97f8-7991-b691-148eec681869
+  author: joe
+  content: 'Advisor 13:17: #5970 (the S0 sketch PR) is closed with its branch kept, so slice 1 can launch; the slice 1 lane refuses to fork while the sketch PR is open. The full sketch text is on branch story-3181-drive-auto-train-sketch @20c5fa1330c, at docs/plans/2026-12-13-story-3181-drive-auto-train-sketch.md. The signoff and rulings are in the 13:15 comment above.'
+  created_at: 2026-12-13T20:16:20.275453399Z
+  modified_at: 2026-12-13T20:16:20.275453399Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
