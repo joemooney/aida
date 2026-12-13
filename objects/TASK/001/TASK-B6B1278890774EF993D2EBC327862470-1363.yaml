@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T02:03:23.290837086Z
+modified_at: 2026-12-13T02:04:15.805940835Z
 req_type: Task
 tags:
 - ci
@@ -59,6 +59,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3879-ac1-tier-run-edges` at head `45480dcd62e0ee5e2390d1f76c38696b7e23fa69`.'
   created_at: 2026-12-13T02:03:23.290831585Z
   modified_at: 2026-12-13T02:03:23.290831585Z
+  session_id: 01a26cef0297
+- id: 01a26d24-c43d-7fb3-9c99-f9b08cb8d6cf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3879-ac1-tier-run-edges` at head `unavailable`.'
+  created_at: 2026-12-13T02:04:15.805935999Z
+  modified_at: 2026-12-13T02:04:15.805935999Z
   session_id: 01a26cef0297
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c

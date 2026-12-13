@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T01:10:39.294719948Z
+modified_at: 2026-12-13T02:03:36.460297204Z
 req_type: Task
 tags:
 - review-debt
@@ -49,6 +49,18 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:08:43.765282722Z
   modified_at: 2026-11-29T12:08:43.765282722Z
+- id: 01a26d24-2a8c-7653-9726-48989a82f7f3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e7e32351da9. Diff: tests only (new tests/task_3901_receipt_review_debt_tests.rs plus a 5-line #[cfg(test)] mount in codex_bg_receipt.rs). No production change.
+    Acceptance evidence: (1) TASK-3384 is closed with evidence: codex_bg_receipt.rs:852, agent_codex_background.rs:2069 and :2192 already condition retirement on complete attribution plus a clear scan and keep `aida agent launch-status <attempt>`. (2) TASK-3386 is closed with evidence: test_env.rs:176 holder thread releases after a 2 s bound. A blocking-lock mutant at session/lease_lock.rs:53 made task_3884_contended_lease_times_out FAIL in 2.00s (did not hang). The new self-test task_3901_blocking_lock_regression_fails_the_fixture_within_a_bound pins this. (3) TASK-3388 is closed with evidence: admission's scope-less scan runs recovery=false (:848), so it never reads environ (:269). The new test shows an unrelated process with unreadable environ admits, while plausible holders (argv names the attempt, worker group, unreadable argv) still refuse. Mutant B (reviewed-sha behaviour) and mutant C (fail-open on unreadable argv) each fail the test.
+    Divergence: the no-birth-bound corrupt receipt stays BLOCKED (BUG-2748 fail-closed, returns before any process read). It is pinned as blocked, not admitted as the brief literally asked.
+    Residual risk: admission cannot see a holder linked only by env (pre-existing, unchanged).
+  created_at: 2026-12-13T02:03:36.460297204Z
+  modified_at: 2026-12-13T02:03:36.460297204Z
+  session_id: 01a26cf30643
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2119f-8780-7fb2-a46e-d4f365034a84
   author: joe
