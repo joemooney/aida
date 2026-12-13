@@ -1,4 +1,8 @@
 {
+  "test_only": [
+    "aida-cli-lib/src/containment/tests.rs",
+    "aida-cli-lib/src/gate/ledger/tests.rs"
+  ],
   "aida-cli-lib/src/agent_launch.rs": 1,
   "aida-cli-lib/src/allocation_health.rs": 1,
   "aida-cli-lib/src/auto_complete.rs": 1,

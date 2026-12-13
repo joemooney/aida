@@ -25,6 +25,7 @@ class OriginMainGuard(unittest.TestCase):
                 [sys.executable, str(GUARD)], cwd=root, capture_output=True, text=True,
             )
 
+    # trace:TASK-HOME-2181.AC1 | ai:codex
     def test_rising_file_fails_even_when_another_falls(self):
         other = "aida-cli-lib/src/other.rs"
         result = self.run_guard({SOURCE: 1, other: 1}, {
@@ -35,6 +36,7 @@ class OriginMainGuard(unittest.TestCase):
         self.assertIn(SOURCE, result.stdout)
         self.assertIn("crate::default_branch", result.stdout)
 
+    # trace:TASK-HOME-2181.AC1 | ai:codex
     def test_falling_file_passes_and_suggests_lowering_baseline(self):
         result = self.run_guard({SOURCE: 2}, {SOURCE: LITERAL})
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -42,13 +44,15 @@ class OriginMainGuard(unittest.TestCase):
         self.assertIn("lower the baseline", result.stdout)
 
     def test_comment_only_lines_and_test_files_do_not_count(self):
-        result = self.run_guard({SOURCE: 1}, {
+        test_only = "aida-cli-lib/src/isolated/tests.rs"
+        result = self.run_guard({SOURCE: 1, "test_only": [test_only]}, {
             SOURCE: 'const BRANCH: &str = r#"https://host/origin/main"#;\n'
                     "   // origin/main\n"
                     "/// origin/main\n"
                     "/* nested /* comment */\n   origin/main\n*/\n",
             "aida-cli-lib/src/tests/example.rs": LITERAL,
             "aida-cli-lib/src/example_tests.rs": LITERAL,
+            test_only: LITERAL,
         })
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("lower the baseline", result.stdout)
@@ -58,3 +62,17 @@ class OriginMainGuard(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn(SOURCE, result.stdout)
         self.assertIn("crate::default_branch", result.stdout)
+
+    def test_production_module_with_test_prefix_is_checked(self):
+        module = "aida-cli-lib/src/test_runner.rs"
+        result = self.run_guard({}, {
+            "aida-cli-lib/src/lib.rs": "mod test_runner;\n",
+            module: LITERAL,
+        })
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(module, result.stdout)
+        self.assertIn("crate::default_branch", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

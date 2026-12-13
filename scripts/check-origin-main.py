@@ -32,11 +32,10 @@ def count_code(source):
     return count + source.count(LITERAL, pos)
 
 
-def counts():
+def counts(test_only):
     for path in SOURCE.rglob("*.rs"):
-        if ({"test", "tests", "fixtures"}.intersection(path.relative_to(SOURCE).parts)
-                or path.name == "tests.rs" or path.name.startswith("test_")
-                or path.name.endswith("_tests.rs")):
+        if ("tests" in path.relative_to(SOURCE).parts[:-1]
+                or path.name.endswith("_tests.rs") or path.as_posix() in test_only):
             continue
         source = path.read_text(encoding="utf-8")
         if LITERAL in source and (count := count_code(source)):
@@ -45,7 +44,8 @@ def counts():
 
 if __name__ == "__main__":
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-    current, failed = dict(counts()), False
+    test_only = set(baseline.pop("test_only", []))
+    current, failed = dict(counts(test_only)), False
     for path in sorted(baseline.keys() | current.keys()):
         before, after = baseline.get(path, 0), current.get(path, 0)
         if after > before:
