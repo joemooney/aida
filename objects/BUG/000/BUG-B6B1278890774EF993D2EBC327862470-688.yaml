@@ -1,0 +1,27 @@
+id: 01a2706b-ed7a-7c33-b802-a8ce5daab460
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-688
+agreed_id: BUG-2961
+title: make check-ci-fast does not run the structural-guard unittest, so a new test missing from ratchet-set.json only fails in CI
+description: |-
+  From the STORY-2822 friction log (integration seat, 2026-12-09). CI runs `python3 -m unittest tests/test_ci_structural_guards.py` (ci.yml ~1445) but the local pre-push gate `make check-ci-fast` does not, so a new #[test] that is neither selected in scripts/ratchet-set.json nor listed in scripts/ci-structural-exclusions.json passes locally and goes red in CI.
+
+  ## Acceptance
+  - AC1: `make check-ci-fast` runs the structural-guard unittest with CI's own step body (no copy), and `make check-ci-list` lists it as a local gate.
+  - AC2: Must-fail: a fixture or dry run with an unselected new test makes check-ci-fast fail locally.
+  Off the landing machinery; Makefile/scripts only.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T17:20:51.066524626Z
+modified_at: 2026-12-13T17:20:51.066524626Z
+req_type: Bug
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
