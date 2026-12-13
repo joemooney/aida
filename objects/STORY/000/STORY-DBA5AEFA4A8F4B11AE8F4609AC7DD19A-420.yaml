@@ -1,0 +1,34 @@
+id: 01a27089-3e5c-7e43-902a-3530274f7600
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-420
+title: 'Review PR-5960: [AI:claude] fix(session): every seat teardown takes the seat''s mutation lock inside the shared teardown and re-checks the seat under it, so no caller can remove a successor''s target o…'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2704a`) for branch `bug-2868-s4-lock-in-teardown`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5960>
+  - Branch: `bug-2868-s4-lock-in-teardown` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2868
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5960` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T17:52:52.316110406Z
+modified_at: 2026-12-13T17:52:52.316110406Z
+req_type: Story
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  session: 01a2704a7aeb
