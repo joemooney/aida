@@ -14,13 +14,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T23:10:34.825979110Z
+modified_at: 2026-12-13T23:47:50.511228305Z
 req_type: Task
 tags:
 - adopter-experience
 - deferred-comment:finding-hash:0a651a6f
+- deferred-comment:finding-hash:0e863337
 - deferred-comment:finding-hash:15a334bc
 - deferred-comment:finding-hash:428b98ae
+- deferred-comment:finding-hash:4437c4e6
 - deferred-comment:finding-hash:511276fe
 - deferred-comment:finding-hash:59bf5261
 - deferred-comment:finding-hash:aedb49c5
@@ -368,6 +370,30 @@ comments:
   modified_at: 2026-12-13T23:10:34.825979110Z
   session_id: 01a2719d417e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a271ce-39e4-7f71-b9e6-5638611eb37c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e863337
+
+    from-review:PR-5982
+    Reviewed sha: 299b6ca28efb42e42854585cdce1a808f9ca29aa
+
+    TASK-HOME-2187, F4. The advisor ruling says “a backend we cannot confirm is files is a refusal.” In ref_storage (worktree_git.rs:252–290), the section scanner looks for quotes across the entire physical line. For a valid same-line reftable declaration with a trailing comment containing a quoted string followed by a closing bracket, Git closes the section at the first bracket and ignores the comment. The classifier consumes the later bracket, skips the setting and reports files. Expected refusal, observed a successful write-set result by source inspection. Parse the header before the assignment and comment, or refuse this form as unclassified. Git parser reference: https://github.com/git/git/blob/v2.52.0/config.c#L869-L1130
+  created_at: 2026-12-13T23:47:50.372236113Z
+  modified_at: 2026-12-13T23:47:50.372236113Z
+  session_id: 01a271cbac9a
+- id: 01a271ce-3a6f-7ff1-bc21-b200b8fb5319
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4437c4e6
+
+    from-review:PR-5982
+    Reviewed sha: 299b6ca28efb42e42854585cdce1a808f9ca29aa
+
+    TASK-HOME-2187, signed sketch §4. “A or C path unpinnable (symlink, hard link, or a character the Claude rules cannot express, BUG-1982)” must refuse as “its path cannot be granted exactly.” At worktree_git.rs:93–112, use a main checkout whose .git is a symlink to the real common directory and a selected linked worktree whose pointer and backlink use the real paths. Canonicalizing main/.git erases the symlink before exactness checks. The real admin and lane paths pass those checks and the helper returns a write set. Expected refusal, observed success by source inspection. Validate the supplied common-directory path before normalization.
+  created_at: 2026-12-13T23:47:50.511224715Z
+  modified_at: 2026-12-13T23:47:50.511224715Z
+  session_id: 01a271cbac9a
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
