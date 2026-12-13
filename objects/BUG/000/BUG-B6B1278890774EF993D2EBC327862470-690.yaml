@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T19:10:00.580230033Z
+modified_at: 2026-12-13T19:11:37.444851740Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -55,6 +55,12 @@ comments:
   content: Implementer push 3da4d9729aac declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T19:08:44.202920359Z
   modified_at: 2026-12-13T19:08:44.202920359Z
+  session_id: 01a270b3917f
+- id: 01a270d1-57e4-7b52-91cc-7c5bc0e7f1bf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2963-io-pressure-text` at head `3da4d9729aac083472349eb796fef345b3875661`.'
+  created_at: 2026-12-13T19:11:37.444847446Z
+  modified_at: 2026-12-13T19:11:37.444847446Z
   session_id: 01a270b3917f
 history:
 - id: 01a270ad-5fef-75b2-aa8f-9d3639adef1d
