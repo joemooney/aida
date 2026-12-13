@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T00:08:27.924898591Z
-modified_at: 2026-12-13T00:10:10.775587575Z
+modified_at: 2026-12-13T00:10:13.514689780Z
 req_type: Bug
+comments:
+- id: 01a26cbc-5d51-7441-976f-d3bb070bdf73
+  author: joe
+  content: 'ADVISOR: execution_mode drive (test-only clock seam, off-machinery, production unchanged); rides the train on green full CI + approval.'
+  created_at: 2026-12-13T00:10:13.514689780Z
+  modified_at: 2026-12-13T00:10:13.514689780Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26cbc-52c1-7963-80e1-c285dc7c07d4
   author: joe
