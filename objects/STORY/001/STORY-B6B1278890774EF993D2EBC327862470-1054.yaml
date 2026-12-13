@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:17:27.495465813Z
+modified_at: 2026-12-13T04:17:30.475796567Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -38,6 +38,29 @@ comments:
     OPEN (one supervised probe run with a payload-dumping hook settles 1-3): does the Stop payload carry transcript_path / hook_event_name; is OnCompaction a usable hooks.json event; does input_tokens already include cache_read_tokens; how --dangerously-skip-permissions interacts with a saved toolPermission=strict.
   created_at: 2026-12-13T04:17:27.495465813Z
   modified_at: 2026-12-13T04:17:27.495465813Z
+  session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d9e-c235-70d0-b881-ea8d1a292e98
+  author: joe
+  content: |-
+    SKETCH for advisor signoff (product, 2026-12-12 21:22; from SPIKE-720). No code until signed.
+    SLICE 1 (AC1+AC3, --rotate), Claude lane, STRICT, ~100 code/150 tests:
+     S1.0 probe first (in-lane, documented in the PR): one agy run with a payload-dumping Stop hook in a scratch project to settle transcript_path, hook_event_name and whether input_tokens includes cached tokens. If the payload gives neither transcript_path nor conversationId, STOP and punt (AC1 becomes "refuse --rotate with reason").
+     S1.1 agent_rotation::rotation_supported adds antigravity.
+     S1.2 seat_rotation::record_context_tokens learns the agy shape: latest PLANNER_RESPONSE, context = input_tokens (+ cache_read_tokens only if the probe shows they are separate).
+     S1.3 hook payload normalisation: conversationId -> session id; transcript from payload transcript_path, else derived brain/<conversationId>/.system_generated/logs/transcript.jsonl under agy's data dir (path built from the id only after validating it as a plain id: no separators, no '..').
+     S1.4 antigravity-hooks.json template gains a Stop hook (template master + make sync-templates).
+     S1.5 the rotating launch sets AGY_CLI_AUTO_COMPACT_OVERRIDE above AIDA's ceiling so AIDA rotates before agy compacts itself (only when rotating; an operator-set value wins).
+     S1.6 AC3: vendors/mod.rs drops the agy --rotate warn-and-ignore; test asserts no agy entry for --rotate. If S1.0 fails closed, --rotate for agy REFUSES with the reason instead.
+     Must-fails: agy transcript shape parsed (remove parser -> red); unsafe conversationId refused; Stop with missing session id never rotates; no-ignore table test.
+    SLICE 2 (AC2, approval posture), Claude lane, STRICT, ~60/100:
+     S2.1 --permission-mode for agy: bypassPermissions -> tool_bypass_flags("antigravity") (--dangerously-skip-permissions) on the final argv, so the EXISTING gate_agent_bypass consent path (bypass_confirm load/decide, trusted default-branch config, fail closed) governs it: no parallel path. acceptEdits -> --mode accept-edits; any other value REFUSED with the valid list. vendors/mod.rs drops the agy --permission-mode warning.
+     S2.2 split_posture_flags: --mode, --sandbox, --settings become agy posture flags (so --extra-flag cannot smuggle them past the posture rules).
+     S2.3 containment unchanged (HOME-1053/BUG-2953 decision order); a contained parent still refuses via refuse_contained_permission_override.
+     Must-fails: bypassPermissions without consent -> gate refuses (drop the mapping -> red); unknown mode refused; --extra-flag --mode refused/posture-checked; contained parent refuses.
+    Questions for the advisor: Q1 accept acceptEdits -> --mode accept-edits, or refuse every value except bypassPermissions? Q2 S1.5 override: set it, or leave agy's compaction alone and rely on AIDA's ceiling being lower? Q3 does S2.2 touch gate/ (posture classification) -> deputy ship?
+  created_at: 2026-12-13T04:17:30.475796567Z
+  modified_at: 2026-12-13T04:17:30.475796567Z
   session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   harness_version: 2.1.346 (Claude Code)
 history:
