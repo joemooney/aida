@@ -29,12 +29,20 @@ fn valid_host(host: &str) -> bool {
 }
 
 fn read(cmd: Command) -> Result<String> {
+    read_probe(cmd, false)
+}
+
+// trace:TASK-4391 | ai:codex
+fn read_probe(cmd: Command, allow_missing: bool) -> Result<String> {
     let (status, bytes) = aida_core::transport_policy::bounded(
         cmd,
         &[],
         8192,
         Instant::now() + Duration::from_secs(10),
     )?;
+    if allow_missing && status.code() == Some(1) {
+        return Ok(String::new());
+    }
     if !status.success() {
         bail!("probe exited with {status}");
     }
@@ -42,12 +50,16 @@ fn read(cmd: Command) -> Result<String> {
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<String> {
+    read(git_command(root, args))
+}
+
+fn git_command(root: &Path, args: &[&str]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     cmd.args(args)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE");
-    read(cmd)
+    cmd
 }
 
 fn banner_fields(banner: &str, now: i64) -> Result<(&str, i64, bool)> {
@@ -172,7 +184,11 @@ fn version(host: &str) -> Result<String> {
 
 // trace:TASK-HOME-2182 | ai:codex
 fn default_branch_tip(root: &Path) -> Option<String> {
-    let default_ref = crate::default_branch::origin_default_branch_ref(root).ok()?;
+    let default_ref = crate::default_branch::origin_default_branch_ref_with(|args| {
+        let value = read_probe(git_command(root, args), true)?;
+        Ok((!value.is_empty()).then_some(value))
+    })
+    .ok()?;
     git(
         root,
         &[
@@ -249,12 +265,56 @@ mod tests {
         read(cmd).unwrap()
     }
 
+    // trace:TASK-HOME-2182.AC1 | ai:codex
     #[test]
     fn task_home_2182_lane_binaries_read_origin_trunk() {
         let repo = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
         let root = repo.path();
         let trunk = fixture_git(root, &["rev-parse", "refs/remotes/origin/trunk"]);
         assert_eq!(default_branch_tip(root).as_deref(), Some(trunk.as_str()));
+    }
+
+    #[test]
+    fn task_home_2182_lane_binaries_refuses_private_clone_before_git() {
+        use crate::test_env::{run_path_isolated_test_output, EnvVarGuard};
+
+        if let Some(output) = run_path_isolated_test_output() {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(stdout.contains("Local tip of the default branch on origin: unknown"));
+            return;
+        }
+        let clone = crate::default_branch::landed_fixture(&[("trunk", "HEAD")]);
+        let marker = clone
+            .path()
+            .join(aida_core::seat_clone_detect::MARKER_RELATIVE);
+        std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+        std::fs::write(marker, "").unwrap();
+
+        let bin = tempfile::tempdir().unwrap();
+        crate::test_exec::write_executable(
+            &bin.path().join("git"),
+            "#!/bin/sh\ntouch \"$0.invoked\"\nexit 1\n",
+        );
+        let _path = EnvVarGuard::prepend_path(bin.path());
+        run(clone.path(), &[], false).unwrap();
+        assert!(!bin.path().join("git.invoked").exists());
+    }
+
+    #[test]
+    fn task_home_2182_lane_binaries_ignores_inherited_git_dir() {
+        use crate::test_env::{run_path_isolated_test, EnvVarGuard};
+
+        if run_path_isolated_test() {
+            return;
+        }
+        let repo = crate::default_branch::landed_fixture(&[("main", "HEAD")]);
+        let foreign = crate::default_branch::landed_fixture(&[("trunk", "HEAD")]);
+        let main = fixture_git(repo.path(), &["rev-parse", "HEAD"]);
+        let _git_dir = EnvVarGuard::set("GIT_DIR", foreign.path().join(".git"));
+        assert_eq!(
+            default_branch_tip(repo.path()).as_deref(),
+            Some(main.as_str())
+        );
     }
 
     #[test]

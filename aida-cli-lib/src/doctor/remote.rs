@@ -942,6 +942,7 @@ pub(super) fn scan_stale_remote_branches(
     findings
 }
 
+// trace:TASK-HOME-2182.AC1 | ai:codex
 #[test]
 fn task_home_2182_stale_remote_branches_read_origin_trunk() {
     let repo = crate::default_branch::landed_fixture(&[

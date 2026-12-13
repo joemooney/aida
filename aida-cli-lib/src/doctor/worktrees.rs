@@ -909,6 +909,7 @@ pub(crate) fn scan_merged_agent_worktrees_with_count(
     scan_merged_agent_worktrees_limited(project_root, AgentWorktreeScanLimits::default())
 }
 
+// trace:TASK-HOME-2182.AC1 | ai:codex
 #[test]
 fn task_home_2182_merged_agent_worktrees_read_origin_trunk() {
     let repo = crate::test_git::submodule::repo();
