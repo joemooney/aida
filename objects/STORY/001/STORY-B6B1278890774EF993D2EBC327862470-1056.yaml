@@ -16,9 +16,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T09:00:21.575667004Z
+modified_at: 2026-12-13T09:09:52.105596225Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:576dc3dd
+- deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
 comments:
@@ -152,6 +154,30 @@ comments:
   created_at: 2026-12-13T09:00:21.575661699Z
   modified_at: 2026-12-13T09:00:21.575661699Z
   session_id: 01a26e67a537
+- id: 01a26eaa-6adc-77d2-9aab-fbacbc9efe64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af63676f
+
+    from-review:PR-5939
+    Reviewed sha: 5025ebc50d881e8b846c66d041f30d07f3e92a49
+
+    Deferred follow-up. AC2 says 'write + commit the [contained.vendors] entry, then continue the launch', with the signed Q2 exception 'With a remote, print the push command and stop'. In a clean main checkout with a missing Codex policy and a sole configured remote named upstream, an accepted foreground opt-in should commit and stop with the applicable push command. aida-cli-lib/src/config_cmd.rs:1870 and aida-cli-lib/src/launch_defaults.rs:60 check only origin, and aida-cli-lib/src/session/containment.rs:370 consequently also takes the local-only path. The accepted offer continues to Native without publication. Pinned main had no inline offer, so this is a gap in the new flow's claimed remote handling.
+  created_at: 2026-12-13T09:09:51.964737773Z
+  modified_at: 2026-12-13T09:09:51.964737773Z
+  session_id: 01a26ea7f366
+- id: 01a26eaa-6b69-7dc2-bfdc-652e7df22d3e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:576dc3dd
+
+    from-review:PR-5939
+    Reviewed sha: 5025ebc50d881e8b846c66d041f30d07f3e92a49
+
+    Deferred follow-up from round 1 (F4). AC1 says the command 'says exactly what it changed', with the signed sketch requiring the policy commit SHA. aida-cli-lib/src/config_cmd.rs:1857-1869 commits the policy then reads HEAD separately. If HEAD advances to an unrelated commit between those operations, the success line labels the later SHA as the policy commit. Pinned main did not report a SHA. Bind the report to the created policy commit and test a moved HEAD. The advisor explicitly deferred this finding in round 1.
+  created_at: 2026-12-13T09:09:52.105592563Z
+  modified_at: 2026-12-13T09:09:52.105592563Z
+  session_id: 01a26ea7f366
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
