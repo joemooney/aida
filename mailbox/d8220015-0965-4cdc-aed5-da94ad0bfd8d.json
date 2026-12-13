@@ -1,0 +1,22 @@
+{
+  "id": "d8220015-0965-4cdc-aed5-da94ad0bfd8d",
+  "thread_id": "d8220015-0965-4cdc-aed5-da94ad0bfd8d",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797195815630,
+  "body": "pushed: #5976 @d0a72c31b6f (TASK-HOME-2182 = TASK-4391, integ): doctor checks use the default branch, +89/-14 in lane_binaries.rs, remote.rs, worktrees.rs (no test file in the diff); lane record untested=true, self_review missing. STORY-3181 s1 STARTED 14:02 (main). Lanes: 2183, 2187 sketch, 2863 s1, 3181 s1.",
+  "subject": "pushed: #5976",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:267474da9220bd2a01923da5a928c40afcf317d08c9f3d42659e03dbfb546d1d",
+  "from_vendor": "claude"
+}
