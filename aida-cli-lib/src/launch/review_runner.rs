@@ -830,12 +830,14 @@ impl RunnerCall<'_> {
 
     /// [`Self::run`] that also never spawns at or after `cutoff`, nor accepts a
     /// result then: the countdown starts before preparation, not after it.
-    /// Started through the vendor-run step, so the text has no secret in it.
+    /// Started through the vendor-run step, so the text has no staged sign-in in it.
     // trace:BUG-2904 | ai:claude
     // trace:STORY-3966 | ai:claude
     pub(crate) fn run_until(&self, prompt: &str, cutoff: Option<Instant>) -> Result<String> {
         let guard = &mut RunGuard::default();
-        super::vendor_run::start(self, prompt, cutoff, guard).map(|(text, _)| text)
+        // Only the values staged for this call: an environment value can be a
+        // plain word that the reviewer's own JSON uses.
+        super::vendor_run::start(self, prompt, cutoff, guard, &[]).map(|(text, _)| text)
     }
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
@@ -1863,7 +1865,8 @@ mod tests {
         let path = format!("{}:/usr/bin:/bin", b.display());
         let home = h.to_str().unwrap();
         let env = vars(&[("PATH", &path), ("HOME", home), ("PROBE_TOKEN", key)]);
-        for secret in [staged, key] {
+        // Only the value staged for the call is hidden; an environment one stays.
+        for (secret, want) in [(staged, "[REDACTED]"), (key, key)] {
             let said = format!(r#"{{"finding":"{secret}","n":1}}"#);
             let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
             script(b, "codex", &body);
@@ -1872,11 +1875,70 @@ mod tests {
                 ..call(checkout.path(), &env)
             };
             let out = codex.run("hi").unwrap();
-            assert_eq!(out, r#"{"finding":"[REDACTED]","n":1}"#, "{secret}");
-            serde_json::from_str::<serde_json::Value>(&out).unwrap();
+            assert_eq!(out, format!(r#"{{"finding":"{want}","n":1}}"#), "{secret}");
             // The program is still recorded for the reviewer's receipt.
             assert!(codex.run_with_program("hi").unwrap().1.ends_with("codex"));
         }
+        story3966_v3a_reviewer_finder_answer_keeps_a_word_from_the_env();
+    }
+
+    /// An environment value that is an ordinary word leaves the Finder's answer
+    /// as it was: a `warning` still parses and ranks as medium.
+    // trace:STORY-3966 | ai:claude
+    fn story3966_v3a_reviewer_finder_answer_keeps_a_word_from_the_env() {
+        use aida_core::review_engine::{effective_severity_rank, parse_runner_findings_json};
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[
+            ("PATH", &path),
+            ("HOME", "/nonexistent"),
+            ("FOO_KEY", "warning"),
+        ]);
+        let said = r#"[{"path":"src/a.rs","severity":"warning","category":"bug","message":"m"}]"#;
+        let body = format!("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{said}'\n");
+        script(bin.path(), "codex", &body);
+        let codex = RunnerCall {
+            agent: vendor("codex"),
+            ..call(checkout.path(), &env)
+        };
+        let out = codex.run("hi").unwrap();
+        assert_eq!(out, said);
+        let (rows, _) = parse_runner_findings_json(&out).unwrap();
+        assert_eq!(rows[0].severity, "warning");
+        assert_eq!(effective_severity_rank(&rows[0]), 2);
+    }
+
+    /// A success whose redaction crosses the cutoff is the same deadline error
+    /// as a run at the cutoff, never an answer accepted late.
+    // trace:STORY-3966 | ai:claude
+    fn story3966_v3a_reviewer_redaction_counts_against_the_cutoff() {
+        use super::super::vendor_run::SCAN_PAUSE;
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        script(
+            bin.path(),
+            "codex",
+            "#!/bin/sh\ncat >/dev/null\necho fine\n",
+        );
+        let codex = RunnerCall {
+            agent: vendor("codex"),
+            ..call(checkout.path(), &env)
+        };
+        let soon = || Some(Instant::now() + Duration::from_secs(5));
+        assert_eq!(codex.run_until("hi", soon()).unwrap(), "fine\n");
+        SCAN_PAUSE.with(|p| p.set(Duration::from_secs(6)));
+        let late = codex.run_until("hi", soon());
+        SCAN_PAUSE.with(|p| p.set(Duration::ZERO));
+        let at = codex.run_guarded("hi", Some(Instant::now()), &mut RunGuard::default());
+        let (late, at) = (late.unwrap_err(), at.unwrap_err());
+        assert!(
+            late.is::<DeadlineExceeded>() && at.is::<DeadlineExceeded>(),
+            "{late:#}"
+        );
+        assert_eq!(format!("{late:#}"), format!("{at:#}"));
     }
 
     /// Every outcome keeps its error type and message: only success text changes.
@@ -1926,6 +1988,7 @@ mod tests {
                 (now, before) => panic!("{body}: {now:?} against {before:?}"),
             }
         }
+        story3966_v3a_reviewer_redaction_counts_against_the_cutoff();
     }
 
     #[test]
@@ -2844,10 +2907,8 @@ mod tests {
         assert!(!checkout_marker.exists(), "checkout PATH shim executed");
         assert!(!writable_marker.exists(), "writable PATH shim executed");
         assert!(out.contains("stdin=5"), "{out}");
-        // The reviewer's text hides the key; the vendor itself got it.
-        assert!(out.contains("env=OPENAI_API_KEY=[REDACTED]"), "{out}");
-        let raw = runner.run_guarded("hello", None, &mut RunGuard::default());
-        assert!(raw.unwrap().contains("env=OPENAI_API_KEY=sk-codex-synonym"));
+        // An environment key was not staged for the call: the text keeps it.
+        assert!(out.contains("env=OPENAI_API_KEY=sk-codex-synonym"), "{out}");
         // The bwrap wrapper bound the resolved native ELF binary, never codex.js.
         let bwrap_argv = std::fs::read_to_string(bin_dir.join("bwrap.argv")).unwrap();
         assert!(

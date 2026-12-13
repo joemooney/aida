@@ -245,25 +245,43 @@ fn run(
             bail!("{name} did not answer its sign-in check within {limit:?}");
         }
     }
-    start(&call, &request.prompt, Some(cutoff), guard)
+    // This command also hides the environment's secrets, as it always did.
+    let env = RunnerCall::env_secrets(&environment.vars);
+    start(&call, &request.prompt, Some(cutoff), guard, &env)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How long the redaction in [`start`] takes longer, for tests.
+    pub(crate) static SCAN_PAUSE: std::cell::Cell<Duration> = const { std::cell::Cell::new(Duration::ZERO) };
 }
 
 /// The one step that starts a model vendor, for this command and the reviewer
 /// alike: `call` under `guard`, then its successful text without any form of
-/// the environment's secrets or the sign-in values staged so far, with the
-/// number of places replaced. Errors are returned as the run gave them. Prints
-/// nothing, installs no signal handler and changes no process-wide state.
-// trace:STORY-3966 | ai:claude
+/// `also` or of the sign-in values staged for this call (at least 8 characters,
+/// so an ordinary word is never one), with the number of places replaced.
+/// Errors are returned as the run gave them; a success whose redaction ends at
+/// or after `cutoff` is the run's deadline error. Prints nothing, installs no
+/// signal handler and changes no process-wide state.
 pub(crate) fn start(
     call: &RunnerCall<'_>,
     prompt: &str,
     cutoff: Option<Instant>,
     guard: &mut RunGuard<'_>,
+    also: &[String],
 ) -> Result<(String, u64)> {
     let text = call.run_guarded(prompt, cutoff, guard)?;
-    let mut secrets = RunnerCall::env_secrets(call.parent_env);
-    secrets.extend_from_slice(&guard.secrets);
-    Ok(super::vendor_redact::redact_all_forms(&text, &secrets))
+    // trace:STORY-3966 | ai:claude
+    let staged = guard.secrets.iter().filter(|s| s.len() >= 8);
+    let secrets: Vec<String> = also.iter().chain(staged).cloned().collect();
+    let out = super::vendor_redact::redact_all_forms(&text, &secrets);
+    #[cfg(test)]
+    std::thread::sleep(SCAN_PAUSE.with(|p| p.get()));
+    // The redaction counts against the cutoff: no answer is accepted late.
+    if cutoff.is_some_and(|end| Instant::now() >= end) {
+        return Err(DeadlineExceeded(call.deadline).into());
+    }
+    Ok(out)
 }
 
 /// What a run of this command adds to a vendor call: the cancel, an end with
