@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T19:22:19.780369404Z
+modified_at: 2026-12-13T19:22:21.296016380Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -344,6 +344,16 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Independent CODEX reviewer (recorded by the advisor; the draft handoff hit the deferred-findings source-spec refusal on a Refs-only PR). Round 1 full-sweep review of PR-4803 at ab5ccc0bde253ce489cd6e0d7c3e9a3e4d0ff6ec. Reviewed the entire pinned diff from protected main d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da to landed tree cbc5b411f06e82b9d8cdc53a24674185894a9e05 and attributed the changes against merge base 6d3ca942ec2e4a042f45c48bc90773576e06ffdc. The PR head is 138 commits behind. The findings reproduce by source inspection on the head and the landed tree. The base changed train and review-watch surroundings, but none of the findings requires a base-only behavior. The worksheet lists STORY-3181 as Refs-only with undeclared slice scope. I used the signed sketch and the implementer''s exact-head self-review to identify covered work, including the decision to keep the knob inert until S4. GitHub Actions run 46126050474 succeeded in FAST at the reviewed SHA, and merge-hold-gate was green. The selected full test shard job was skipped in FAST. The author reported targeted test passes at this head. I inspected test sources and did not run local tests or builds. The two blocking findings concern the claimed cover and CI helper behavior. The S4 and runtime overhead items are follow-ups.. No triage reason was given.'
   created_at: 2026-12-13T19:22:19.780358206Z
   modified_at: 2026-12-13T19:22:19.780358206Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270db-2bb3-7033-b2ea-f429c8bc537a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-13 12:24 MST: UN-PARKED on Joe's 12:21 decision (via the product seat), which lifts the 12-06 sequencing behind STORY-HOME-919. Status approved, mode GUIDED, because this is landing machinery and Joe merges.
+    SCOPE: with [landing] auto_train_supervised_under_mandate = true and an ACTIVE mandate whose kinds cover the PR (ship-held), the automatic train may land a PR whose specs are ALL execution_mode = drive. guided, operator, decide, UNSET (supervised) and any gate/-touching PR stay refused with today's knob-off reason. Knob off keeps today's behaviour exactly (the default). Admission evidence is EXACTLY the mandate's existing evidence rules, with no new exclusion (the #4803 r3 finding). Every check at the exact head must be green (neutral is not proof), with an independent approval at that exact head and the full-tier CI run.
+    ORDER: S0 is a SKETCH first, on this spec plus docs/plans/2026-12-13-story-3181-drive-auto-train-sketch.md. It covers: where the refusal at landing_policy.rs:466 is decided and the one place the drive-only predicate goes; how the mode is resolved per member spec (all specs named in the PR); interaction with merge-hold and the train journal; at most 2 code slices of <=300 lines; and must-fail tests (a drive PR lands with the knob on; guided, unset or gate/ is refused with the knob on; knob off refuses everything as today). Claude (claude-opus-5-5) lane, STRICT review by a fresh codex reviewer. No code before my signoff on the sketch.
+  created_at: 2026-12-13T19:22:21.296016380Z
+  modified_at: 2026-12-13T19:22:21.296016380Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
