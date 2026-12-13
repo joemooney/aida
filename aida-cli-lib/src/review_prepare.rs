@@ -567,7 +567,7 @@ fn review_prepare(
     args: &ReviewPrepareArgs,
     storage: &Storage,
     project_root: PathBuf,
-    advisory: Option<(u8, &mut dyn std::io::Write)>,
+    advisory: Option<(u8, &mut dyn std::io::Write, &str)>,
 ) -> Result<()> {
     // clap's `requires` alone lets `--from` through. trace:STORY-3120 | ai:claude
     anyhow::ensure!(
@@ -985,8 +985,11 @@ fn review_prepare(
         } else {
             None
         };
+        // Earlier refusal reasons lead a rework-round sweep. trace:TASK-4277 | ai:claude
+        let refusals = advisory.as_ref().map_or("", |advisory| advisory.2);
         let prompt = |batch: &ReviewBatch, list_other_files: bool| {
-            let mut p = batch_prompt_enriched(
+            let mut p = refusals.to_owned();
+            p += &batch_prompt_enriched(
                 &project_root,
                 &mode,
                 &range,
@@ -1671,7 +1674,7 @@ fn review_prepare(
             }
         }
     }
-    if let Some((rank, output)) = advisory {
+    if let Some((rank, output, _)) = advisory {
         for finding in &reported {
             if effective_severity_rank(finding) >= rank {
                 let (path, message) = (&finding.path, &finding.message);
