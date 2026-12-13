@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T01:31:28.355532342Z
+modified_at: 2026-12-13T01:40:36.623887020Z
 req_type: Doc
 tags:
 - benchmarks
@@ -727,6 +727,15 @@ comments:
     - **Takeaway:** Asking a zero-tool Pass-1 Finder to simultaneously emit `"lookup_files"`/`"lookup_grep"` slightly hurts Pass-1 focus (`142 -> 122` true) while a 1-turn JSON guess adds very few real Highs compared to `bench/diverse-second-lens` (`92.86%` Panel 1 Balanced, `90.57%` Panel 1 Thorough, `61.5%` Part 1, `78.6%` Pooled Large PRs).
   created_at: 2026-12-13T01:31:28.355532342Z
   modified_at: 2026-12-13T01:31:28.355532342Z
+- id: 01a26d0f-1c8f-7e83-99ac-ef7db603247a
+  author: joe
+  content: |-
+    ## Update 2026-12-12 18:42 MST — `bench/finder-driven-lookup` DROPPED & `bench/ro-tool-finder` (`1fbcd3d7f71`) Dispatched Across All 3 Remote Workers
+
+    - **Dropped `bench/finder-driven-lookup` (`4046e0ae8f2`):** Tied Panel 1 High F1 (`86.79%`, `-2.10 pp` vs `a2d5` OFF, `-2.96 pp` H+M F1, `-20` true findings) and trailed `53.66%` vs `63.64%` at `test25` midpoint (`12/25`). Pruned worktree and stopped remaining `work1`/`work3` cases cleanly after in-flight PRs.
+    - **Dispatched `bench/ro-tool-finder` (`1fbcd3d7f71`, off fresh `main` `2c80d258472` incl. `BUG-2951` + `BUG-2949`):** Exports a clean, `.git`-free, symlink-free, exclusion-screened (`classify_raw_path_exclusion`) snapshot via `git archive` and mounts it read-only (`--ro-bind`) at `/review` inside AIDA's existing `bwrap --unshare-all` sandbox for both Finder and Challenger (`codex exec --sandbox=read-only`), bumps `STDERR_CAP` to 4 MiB, with `AIDA_NO_RO_REPO=1` opt-out. Dispatched to `work1` (`test25` Thorough `25/25`), `work2` (Panel 1 Balanced `16/16`), and `work3` (Part 2 + Part 1 Thorough).
+  created_at: 2026-12-13T01:40:36.623887020Z
+  modified_at: 2026-12-13T01:40:36.623887020Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
