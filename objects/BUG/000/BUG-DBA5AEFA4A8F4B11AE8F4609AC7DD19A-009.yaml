@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T12:11:43.852459795Z
+modified_at: 2026-12-13T12:22:09.601089132Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2940,6 +2940,12 @@ comments:
   modified_at: 2026-12-13T12:11:43.852459795Z
   session_id: 01a26f288a32
   harness_version: codex-cli 0.167.0
+- id: 01a26f5a-77c1-77a2-92e3-4a400a944349
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-rem3-seat-lock` at head `080f9ad96dcc4c2dd59fb2583ca6f5c4cc18ddca`.'
+  created_at: 2026-12-13T12:22:09.601084944Z
+  modified_at: 2026-12-13T12:22:09.601084944Z
+  session_id: 01a26f288a32
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
