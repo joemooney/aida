@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
+  position: -2294000
+  added_by: role:implementer
+  note: 'PR-5935 CR at ea05db4c: admission-hold regressions'
+  added_at: 2026-12-13T07:32:48.993414364Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2477d-0c0c-7c43-bb4d-20ad0b8afcf6
   position: -2293000
   added_by: role:implementer
@@ -492,12 +499,6 @@
   position: -1975000
   added_by: role:implementer
   added_at: 2026-12-06T21:56:02.058277283Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
-  position: -1968000
-  added_by: role:implementer
-  added_at: 2026-12-06T21:32:55.169764876Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
