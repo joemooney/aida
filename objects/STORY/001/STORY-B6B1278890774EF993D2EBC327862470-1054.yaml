@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T20:36:55.168268113Z
+modified_at: 2026-12-13T20:37:37.608756234Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -809,6 +809,13 @@ comments:
   created_at: 2026-12-13T20:36:55.168267109Z
   modified_at: 2026-12-13T20:36:55.168267109Z
   session_id: 01a2711c13c1
+- id: 01a27120-16c2-7e82-b3bf-9543da9c7dee
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 13:44): #5957 (S1a-2) lands on this ruling after its last fix round, without a review approval, under Joe''s 12-06/12-07 rules. Reviewed head 9f40d9a4. The round 5 CR finding is a test-coverage gap: the r2 fixture leaves every generation after 1 unbound, so deleting the handoff generation filter (agent_launch.rs:7861) is not caught. That is not lost work, a security problem or breakage on main, so it does not block. The only file removal is the seat''s own runtime binding file, not user data, and no permission or credential code changes. DEFERRED follow-ups for the S1a-3 slice brief: (a) restore a supervisor case where gen 2 binds gen 1''s conversation, killing the filter-removal mutant; (b) aida-mail-notice.sh notice() must forward --client agy to awaiting --notice; (c) bind_agy_conversation''s refusal for a different conversation ID goes only to stderr, which the hooks discard, so route it to a durable sink; (d) fence binding and handoff ownership by supervisor run identity, and cover stale readable binding state; (e) resolve one state root for the hook, HandoffWriter and supervisor in a linked checkout without .aida/config.toml.'
+  created_at: 2026-12-13T20:37:37.608756234Z
+  modified_at: 2026-12-13T20:37:37.608756234Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
