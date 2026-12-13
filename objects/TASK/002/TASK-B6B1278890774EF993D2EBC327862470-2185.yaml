@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T22:36:38.093524214Z
+modified_at: 2026-12-13T23:06:12.278470535Z
 req_type: Task
 tags:
 - adopter
@@ -131,6 +131,22 @@ comments:
   modified_at: 2026-12-13T20:35:04.511213391Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271a8-1c16-73c3-94fb-c5ea3e46a02b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `4b381858761033d1c5df88da01f850c14168bbf2` with the pending native-seat diff. Reviewed the merge-base diff from `origin/main` and checked the working tree for untracked files.
+
+    AC1: [evidence: behavioral-test] The launch snapshot calls `role_guidance_for` at `aida-cli-lib/src/agent_launch.rs:6209`. At `aida-cli-lib/src/role.rs:1155`, advisor guidance appends the three routing sentences after resolving either stored or built-in guidance. The AC1 regression at `aida-cli-lib/src/tests/agent_launcher_tests.rs:3449` checks advisor and implementer from a hook-free project directory. The existing hook regression at `aida-core/src/templates.rs:406` checks delivery with a SessionStart hook.
+
+    The three sentences match the hook after decoding its escaped backticks. Role matching covers canonical advisor and the legacy dialog alias. The placeholders are static prompt text. An empty project, stored role guidance, and an installed hook all use the same launch path. Both project initialization and authority checks are outside the changed path. I removed the built-in advisor's contradictory exception about changing code. No additional actionable findings. The Rust and shell copies are independently maintained and both regressions pin the wording.
+
+    Both TASK-2185 filters executed one test and passed. The guard runs passed 56 and 81 tests, and the local fast gate passed 50 checks. Formatting, ratchet inventory, structural tests, and template checks passed. The first CLI build caught a missing test import, which the passing rerun incorporates.
+  created_at: 2026-12-13T23:06:12.278470535Z
+  modified_at: 2026-12-13T23:06:12.278470535Z
+  session_id: 01a2718cc0f1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
