@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T11:20:27.201547048Z
+modified_at: 2026-12-13T11:30:04.953870365Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -917,6 +917,12 @@ comments:
   modified_at: 2026-12-13T11:20:27.201547048Z
   session_id: 01a26f08131c
   harness_version: codex-cli 0.167.0
+- id: 01a26f2a-ca19-70e1-8a87-39dd47d64607
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4350-s3cp-episode-bound-end` at head `87cf81a82aa802245c13ee3004c8dfe219d9bcaf`.'
+  created_at: 2026-12-13T11:30:04.953866862Z
+  modified_at: 2026-12-13T11:30:04.953866862Z
+  session_id: 01a26f08131c
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
