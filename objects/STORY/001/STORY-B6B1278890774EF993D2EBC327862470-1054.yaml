@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T08:17:08.640866328Z
+modified_at: 2026-12-13T08:17:22.601713310Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -335,6 +335,13 @@ comments:
   created_at: 2026-12-13T08:17:08.640866328Z
   modified_at: 2026-12-13T08:17:08.640866328Z
   session_id: 01a26e02-a2b3-7763-91bd-91e50e6aa30d
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e7a-5d7c-7631-a2c6-a5827a1ab3c2
+  author: joe
+  content: 'ADVISOR SIGNOFF 01:20 MST on ''SKETCH S1a (product, 2026-12-13 01:25 MST)'': SIGNED, with these rulings. Q3: SPLIT (small-PR rule; the split also lands the safety fixes first). S1a-1 = relay vendor from the installed hook line (--client agy), never from the payload; agy validation authoritative (mixed, snake_case or bad id means no rotation work, exit 0, nothing written); Claude/Codex output byte-identical (must-fail); rotation text only when GENERATION_ENV is set (this fixes the unsupervised ''off'' line). S1a-2 = the generation -> conversationId binding plus the handoff writer and GenerationRun reading it; fresh_handoff (Some,Some); no binding means Exit, never a timestamp match. Q1: AGREE: the seat rotation state file, atomic first-writer-wins. Only a hook run with the matching AIDA_ROTATION_GENERATION may write it, and a second, different conversationId for the same generation is refused and logged (must-fail). Q2: AGREE: camelCase-only gets strict agy validation, mixed is refused. An old install without --client never starts rotation work and reports the missing prerequisite (the full readiness check stays in S1c). Claude lanes (trust boundary), STRICT review, one fix round each.'
+  created_at: 2026-12-13T08:17:22.601713310Z
+  modified_at: 2026-12-13T08:17:22.601713310Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
