@@ -15,11 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T22:13:19.530122294Z
+modified_at: 2026-12-13T22:20:13.522652342Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
 - deferred-comment:finding-hash:cc8ca5af
+- deferred-comment:finding-hash:f8decabe
 - landing
 - mandate
 - process-policy
@@ -694,6 +695,18 @@ comments:
   created_at: 2026-12-13T22:13:19.530116933Z
   modified_at: 2026-12-13T22:13:19.530116933Z
   session_id: 01a2713cc3f4
+- id: 01a2717e-0352-7b92-94cb-6866c211865c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8decabe
+
+    from-review:PR-5981
+    Reviewed sha: 5a1dd9de5303a278dfb79abd465237d04235a63b
+
+    Deferred follow-up: update the supervision refusal at pr_train.rs:2542–2546. With the knob on and no qualifying mandate, the Drive refusal still says “the train never auto-merges a supervised spec.” The new lane can auto-merge a Drive spec with qualifying coverage. Explain the current member's need for human or mandate coverage without the blanket statement.
+  created_at: 2026-12-13T22:20:13.522648496Z
+  modified_at: 2026-12-13T22:20:13.522648496Z
+  session_id: 01a2717a8d8c
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
