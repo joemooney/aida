@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T10:20:16.435510332Z
+modified_at: 2026-12-13T11:12:28.164738839Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -433,6 +433,28 @@ comments:
   created_at: 2026-12-13T10:10:11.104152095Z
   modified_at: 2026-12-13T10:10:11.104152095Z
   session_id: 01a26e8d91ff
+- id: 01a26f1a-aa85-7690-98a4-ad4e2093f90a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5eb8e4ee2fa602dffed674c8f519df92294cf5c2 plus the native worktree fix-round diff (SHA-256 a5ed6ac65be0c504a09739aca545522d509e500ae716a6bd8f7b6de06a784b86). Reviewed the origin/main merge-base diff and the pending worktree changes.
+
+    B1: [evidence: behavioral-test] The installed Stop enters the terminal branch in aida-cli-lib/src/status_awaiting.rs:1539. The real CLI regression exercises empty, truncated, non-object and mixed payloads and asserts the refusal output, absence of rotation state and absence of a grant turn stamp.
+
+    B2: [evidence: behavioral-test] The early awaiting dispatch returns before the store-backed notice for named Stop and Antigravity PreInvocation. Valid and refused cases preserve a seeded pending delivery, and the ordinary-notice control claims that exact delivery.
+
+    B3: [evidence: behavioral-test] story_home_1054_rotation_relays_finish_before_grant_and_mail executes the built aida binary for both fixture events. The ordinary control also arms rotation and stamps the bound grant. Bypassing the production refusal made the test fail with "PreInvocation armed rotation". Letting the relay fall through made it fail with "PreInvocation claimed pending mail". Both exited 101. The source was restored byte for byte.
+
+    Probes covered installed event precedence over a conflicting payload event, JSON object validation, silence for valid rotation-only calls, one refusal line for a supervised rejected call, and a claimable delivery across successive calls. The early return removes the rotation relay's reachability to the grant stamp and mailbox dispatcher. The environment ratchet retired one direct read and reports zero additions.
+
+    The brief defers SessionStart client routing, legacy SessionStart without a conversation ID, and legacy upgrade-hint ordering to S1a-2.
+
+    Validation on the restored tree passed the library and CLI story filters (9 and 1 tests), both CI guard runs (56 and 81 tests), and the 48-gate fast source check. Formatting, the ratchet manifest, and all 11 structural guard tests passed.
+  created_at: 2026-12-13T11:12:28.164738839Z
+  modified_at: 2026-12-13T11:12:28.164738839Z
+  session_id: 01a26eea9da2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
