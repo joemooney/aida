@@ -15,10 +15,14 @@ created_at: 2026-12-05T07:57:17.683447Z
 modified_at: 2026-12-13T04:32:50.411265610Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:04330eef
 - deferred-comment:finding-hash:07208898
 - deferred-comment:finding-hash:0a9a90c4
 - deferred-comment:finding-hash:285268cd
 - deferred-comment:finding-hash:3deaeab8
+- deferred-comment:finding-hash:6335bafd
+- deferred-comment:finding-hash:66bcad0a
+- deferred-comment:finding-hash:a746b857
 - deferred-comment:finding-hash:cedce517
 relationships:
 - rel_type:
@@ -667,6 +671,54 @@ comments:
   modified_at: 2026-12-13T04:33:44.473263408Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26dad-fba5-7351-ac24-57c5f5143230
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6335bafd
+
+    from-review:BUG-2826
+    Reviewed sha: c6cae244ba2a57a1320d2cf01b8cd141e22c3718
+
+    Record and ship now disagree about coverage. review_record_refusal ranks the commit trailer over the branch, but every ship and train consumer still uses the branch-first pr_trailer_coverage/for_pr: admits(), used by the pr_service.rs:974/1053 squash-subject derivation; covered_gate_ids, used by pr_train.rs:2898, pr_train_verified.rs:1041 and forge.rs:2255. On a PR with branch A and trailer B, an approval now records under B, while the ship path neutralizes B's completion trailer and the train's coverage filter asks about A only. So the BUG-2826 incident (a slice on a parent-named branch) may still not complete B end to end. The comment at review_commands.rs:3265-3269 says the record check matches the ship gate, which is no longer true. File a follow-up to rank the trailer identically in pr_trailer_coverage or covered_gate_ids, or to document the split.
+  created_at: 2026-12-13T04:34:08.421415836Z
+  modified_at: 2026-12-13T04:34:08.421415836Z
+  session_id: 01a26da9d36e
+- id: 01a26dad-fc2e-7653-9ced-eadc670284f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66bcad0a
+
+    from-review:BUG-2826
+    Reviewed sha: c6cae244ba2a57a1320d2cf01b8cd141e22c3718
+
+    The head binding runs only when subjects were read (trailer_coverage.rs:227: `!subjects.is_empty() && ...`). review_pr_subject_from_forge_transport swallows git_log_messages errors into an empty list (review_commands.rs:4091-4104). When the forge's head_oid is not in the local object store, for example after a push that was not fetched, the subjects are empty, head_oid is never compared with the reviewed head, and the claim silently falls back to the branch. The behaviour is the same as main, so this is not a regression. Consider comparing the forge head with the reviewed head unconditionally, or refusing when subjects cannot be read for a forge head that differs from the reviewed head.
+  created_at: 2026-12-13T04:34:08.558583865Z
+  modified_at: 2026-12-13T04:34:08.558583865Z
+  session_id: 01a26da9d36e
+- id: 01a26dad-fcb7-7261-aafa-8d776b3852de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:04330eef
+
+    from-review:BUG-2826
+    Reviewed sha: c6cae244ba2a57a1320d2cf01b8cd141e22c3718
+
+    The trailer set is read from `git log origin/<base>..head_oid` (not merge-base bound, and not first-parent; review_git_evidence.rs:553-566). With a stale local origin/main and a PR branch that has merged a newer main (update-branch), the range includes main commits such as `... (BUG-2955) (#5905)`. Their trailers now replace the branch claim: unrelated specs are admitted, and a main commit with a malformed or unresolvable trailer refuses an otherwise valid record. On main these subjects only fed the authorship id list. Low likelihood, because the launcher's fetch normally refreshes origin/main. Follow-up: bound the range at merge-base(fresh origin/base, head) or refresh the base before reading.
+  created_at: 2026-12-13T04:34:08.695707724Z
+  modified_at: 2026-12-13T04:34:08.695707724Z
+  session_id: 01a26da9d36e
+- id: 01a26dad-fd40-7ca2-820a-ab68a24ccbbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a746b857
+
+    from-review:BUG-2826
+    Reviewed sha: c6cae244ba2a57a1320d2cf01b8cd141e22c3718
+
+    The new in-gate parser subject_trailer_ids diverges from pr_ship::extract_trailing_spec_ids_from_subject, which review_subject (review_commands.rs:3975-3981) uses on the same subjects for the authorship ids. The implementer disclosed that subjects ending in `[promotion N]` or a trailing period read as no trailer here. If the ship-side parser reads them differently, record coverage and authorship or ship completion disagree on which spec the PR claims. Follow-up: add a shared conformance test over both parsers, or route both through one gate-allowed parser.
+  created_at: 2026-12-13T04:34:08.832688352Z
+  modified_at: 2026-12-13T04:34:08.832688352Z
+  session_id: 01a26da9d36e
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
