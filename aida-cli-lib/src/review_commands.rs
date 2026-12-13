@@ -3252,8 +3252,15 @@ fn handle_review_record_context_with_policy_at(
         // BUG-1918: a PR-keyed review (recorded from anywhere, e.g. main) is
         // about the PR's head branch and the specs it ships — resolved from
         // the forge as the ship gate does, never from the recorder's cwd.
+        let reviewed_head = resolved_sha.as_deref().unwrap_or_default();
+        // BUG-2826: keep the PR's commit subjects and the head they were read
+        // at, so the coverage check can bind their trailer to the reviewed head.
+        // trace:BUG-2826 | ai:claude
+        let mut read_at: Option<(Vec<String>, String)> = None;
         let (subjects, author_branch) = review_subject(spec, pr, branch.as_deref(), |n| {
-            review_pr_subject_from_forge(&project_root, n)
+            let (subject, head) = review_pr_subject_at(&project_root, n, reviewed_head)?;
+            read_at = Some((subject.commit_subjects.clone(), head));
+            Ok(subject)
         })?;
         // BUG-HOME-048: an approval for PR N is recorded only under a spec PR
         // N covers — the same coverage check that decides which title
@@ -3261,9 +3268,16 @@ fn handle_review_record_context_with_policy_at(
         // an approval the ship gate would accept.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
         if let (Some(n), Some(head)) = (review_pr_number(spec, pr), author_branch.as_deref()) {
-            if let Some(refusal) =
-                crate::gate::trailer_coverage::review_record_refusal(&project_root, head, n, spec)
-            {
+            let (commit_subjects, subjects_head) = read_at.unwrap_or_default();
+            if let Some(refusal) = crate::gate::trailer_coverage::review_record_refusal(
+                &project_root,
+                head,
+                n,
+                spec,
+                &commit_subjects,
+                &subjects_head,
+                reviewed_head,
+            ) {
                 anyhow::bail!(refusal);
             }
         }
@@ -4023,22 +4037,52 @@ pub(crate) fn review_pr_subject_from_forge(
     project_root: &std::path::Path,
     n: u64,
 ) -> Result<ReviewPrSubject> {
+    review_pr_subject_at(project_root, n, "").map(|(subject, _)| subject)
+}
+
+#[cfg(test)]
+thread_local! {
+    static TEST_REVIEW_PR_SUBJECT_HEAD: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` with the injected subject read at `head` (tests only); without
+/// it an injected subject counts as read at the reviewed head.
+// trace:BUG-2826 | ai:claude
+#[cfg(test)]
+pub(crate) fn with_review_pr_subject_head<R>(head: &str, f: impl FnOnce() -> R) -> R {
+    let prev = TEST_REVIEW_PR_SUBJECT_HEAD.with(|h| h.borrow_mut().replace(head.to_string()));
+    let out = f();
+    TEST_REVIEW_PR_SUBJECT_HEAD.with(|h| *h.borrow_mut() = prev);
+    out
+}
+
+/// BUG-2826: [`ReviewPrSubject`] and the head its commit subjects were read
+/// at (the forge's head oid; `reviewed_head` matters only under test).
+// trace:BUG-2826 | ai:claude
+pub(crate) fn review_pr_subject_at(
+    project_root: &std::path::Path,
+    n: u64,
+    reviewed_head: &str,
+) -> Result<(ReviewPrSubject, String)> {
     #[cfg(test)]
     {
         if let Some(subject) = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow().clone()) {
-            return Ok(subject);
+            let head = TEST_REVIEW_PR_SUBJECT_HEAD.with(|h| h.borrow().clone());
+            return Ok((subject, head.unwrap_or_else(|| reviewed_head.to_string())));
         }
         if !TEST_REVIEW_PR_TRANSPORT.with(|enabled| enabled.get()) {
             return Err(anyhow::anyhow!("no forge under test (PR-{n})"));
         }
     }
+    let _ = reviewed_head;
     review_pr_subject_from_forge_transport(project_root, n)
 }
 
 fn review_pr_subject_from_forge_transport(
     project_root: &std::path::Path,
     n: u64,
-) -> Result<ReviewPrSubject> {
+) -> Result<(ReviewPrSubject, String)> {
     let info = crate::pr_cmd::fetch_change_info_via_resolved_forge(
         project_root,
         n,
@@ -4058,10 +4102,13 @@ fn review_pr_subject_from_forge_transport(
                 })
         })
         .unwrap_or_default();
-    Ok(ReviewPrSubject {
-        head_ref: info.head_ref,
-        commit_subjects,
-    })
+    Ok((
+        ReviewPrSubject {
+            head_ref: info.head_ref,
+            commit_subjects,
+        },
+        info.head_oid,
+    ))
 }
 
 #[cfg(test)]
