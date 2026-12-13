@@ -596,15 +596,25 @@ fn supervise_agy(fx: &Fixture, body: &str) -> usize {
     generations(fx).len()
 }
 
-/// Generation 1's own note relaunches; generation 2 binds the same
-/// conversation and never relaunches from generation 1's note, nor from a
-/// note after its spawn that it did not bind (the generic decision would).
+/// Generation 1 binds and relaunches. Generation 2 stays unbound even
+/// though it writes a handoff after spawn, so it must exit without relaunching.
+// trace:STORY-4089 | ai:codex
 #[cfg(unix)]
 #[test]
 fn story_home_1054_s1a2_agy_relaunches_only_from_its_own_generation() {
     let fx = fixture("");
-    let body =
-        "bind \"$A\"\nif [ \"$gen\" = 1 ]; then handoff \"$A\"; else sleep 1; handoff ''; fi\n";
+    let body = r#"
+case "$gen" in
+  1) bind "$A"; handoff "$A" ;;
+  2)
+    # The handoff fixture timestamps to whole seconds. Cross that boundary
+    # so the generic rotation decision would match this generation's note.
+    sleep 1
+    handoff ''
+    ;;
+esac
+exit 0
+"#;
     assert_eq!(supervise_agy(&fx, body), 2, "{:?}", generations(&fx));
 }
 
