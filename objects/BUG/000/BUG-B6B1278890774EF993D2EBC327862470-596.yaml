@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T12:28:39.373819609Z
+modified_at: 2026-12-13T13:05:24.609353845Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1058,6 +1058,17 @@ comments:
   created_at: 2026-12-13T12:17:18.099338319Z
   modified_at: 2026-12-13T12:17:18.099338319Z
   session_id: 01a26f25e4f7
+- id: 01a26f82-1081-7401-a936-503606dea27b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b3665b5131d1 (AC2-a slice, Refs). AC2-a [evidence: behavioral-test]: bug_2839_ac2a_cli (two real harness processes A/B; B refused on inbox --agent, own/--all view hides A's mail, thread, read-by-ID, archive, gc --older-than; gc --phantoms leaves the message; no receipt for A's key; control: A reads its own message and gets a receipt) and bug_2839_ac2a_mcp (read_inbox refused with and without mark_seen, no receipt). Both go red with permits_session_key bypassed (explicit inbox/thread/read/archive/gc all Ok, phantom kept=false; MCP returns an inspection with count 1); green restored.
+    Probes: one rule, mailbox_logical::permits_session_key (exact match against the verified session address; is_session_key is trim + case-insensitive, so padded or case-variant session keys are refused even for the owner, which fails closed). Fail-open check: a missing verified session gives own_session=None, so all session mail is refused; the operator bypass on --all is only the existing terminal_operator check (a CLI caller only), and any error refuses. classified_identities drops session: identities, so an env-supplied AIDA_AGENT_NAME=session:... cannot be used to take over a key. Broadcast does not reach session keys.
+    Residual risks: the owner's own gc --phantoms still applies the existing phantom rules to its own session mail (stranded/phantom reporting is deferred). archive <id> with --agent <foreign session> is refused by message resolution, not by an explicit up-front key check. Deferred per brief: AC2-b reply route, list/latency projection, help text, reachable-session check.
+  created_at: 2026-12-13T13:05:24.609353845Z
+  modified_at: 2026-12-13T13:05:24.609353845Z
+  session_id: 01a26f602c1c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
