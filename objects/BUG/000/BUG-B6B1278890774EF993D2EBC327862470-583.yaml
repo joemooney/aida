@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-13T04:23:29.448964049Z
+modified_at: 2026-12-13T04:31:05.458305044Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -637,6 +637,12 @@ comments:
   modified_at: 2026-12-13T04:23:29.448964049Z
   session_id: 01a26d64d331
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26dab-30f2-7f02-8b69-1b73010e54c4
+  author: aida-publication-done
+  content: Implementer push c6cae244ba2a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T04:31:05.458304256Z
+  modified_at: 2026-12-13T04:31:05.458304256Z
+  session_id: 01a26d64d331
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -885,6 +891,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26dab-30f2-7f02-8b69-1b6e42efcb9e
+  author: aida-publication-done
+  timestamp: 2026-12-13T04:31:05.458299052Z
+  session_id: 01a26d64d331
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
