@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:57855cb7
 - deferred-comment:finding-hash:5fade1ee
 - deferred-comment:finding-hash:6252cdbb
+- deferred-comment:finding-hash:63d6da67
 - deferred-comment:finding-hash:6480af70
 - deferred-comment:finding-hash:70b888db
 - deferred-comment:finding-hash:74960ba4
@@ -1373,6 +1374,18 @@ comments:
   created_at: 2026-12-13T18:20:55.766221345Z
   modified_at: 2026-12-13T18:20:55.766221345Z
   session_id: 01a270a03ef4
+- id: 01a270b2-f901-7dd1-aded-b5d154ea21a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:63d6da67
+
+    from-review:PR-5959
+    Reviewed sha: 2077ea6853e342c5b0789757be17d84eba7201bb
+
+    The PR claims "A canonical read error also refuses (fail closed)." With a readable local copy of a seatless parent stamped A and an existing canonical file for that parent that cannot be read, an implicit reply should fail before the write. The new reply_sender_session at aida-cli-lib/src/mailbox_cmd.rs:2057 uses the tolerant canonical reader. aida-cli-lib/src/mailbox_store.rs:139-160 silently skips per-file read failures. A partial snapshot can retain the valid local stamp, and an addressable fallback can supply the local copy if the snapshot omits it. The BTreeSet then has one entry and the send writes the reply to A despite the canonical read failure. Require positive evidence that the canonical copy was read successfully or is absent before choosing the implicit route. This is a failure of the new claimed behavior. Pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54 had no stamp-based route or corresponding fail-closed promise. The routing and read sources are also identical at previous head 5db47d00272cedf074786e02b158f1f77b72292d.
+  created_at: 2026-12-13T18:38:27.073875487Z
+  modified_at: 2026-12-13T18:38:27.073875487Z
+  session_id: 01a270b0b3c6
 - id: 01a270b8-05b0-70a2-a13b-39b7309dd7eb
   author: dirtlab
   content: |-
