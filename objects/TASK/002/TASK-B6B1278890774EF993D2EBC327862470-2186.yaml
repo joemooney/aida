@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T20:13:24.567330236Z
+modified_at: 2026-12-13T20:31:34.245936585Z
 req_type: Task
 tags:
 - adopter
@@ -32,6 +32,20 @@ comments:
   modified_at: 2026-12-13T19:33:29.018629342Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2711a-8a77-7ee3-9c93-e016c35b5e84
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed integration HEAD 6a93195b37d6dd9ce2b3dddc221c58d6de245add and both unstaged files in the native seat. Working diff SHA-256: 06ac135e01f1d3521c2a49c353d1baf4f46ad55def5387447a0b0e2986aa331e.
+
+    AC1: [evidence: behavioral-test] `task_home_2186_advisor_grant_addresses_work_to_implementer_queue` drives the parsed queue-add command under an advisor grant with no shell role label. It checks the persisted role address and the implementer list's role fallback and filtering. On integration the address was the advisor's personal queue (exit 101). With the patch, the test and the 103-test targeted selection passed.
+
+    The address branch in `aida-cli-lib/src/queue_cmd/add.rs:280` applies to an explicit local implementer route with no user override. It reuses the existing seat resolver, queue identity helper and storage write path. Checked explicit-user priority, global routing, empty or implicit role input, and the absence of changes to dispatch, claim and launch decisions. No actionable defects found in the integration-relative diff.
+  created_at: 2026-12-13T20:31:34.245936585Z
+  modified_at: 2026-12-13T20:31:34.245936585Z
+  session_id: 01a2710933d0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
