@@ -2887,6 +2887,14 @@ fn finish_missing_clone_end(main: &std::path::Path, lease: &SessionLease) -> Res
         if has_target {
             aida_core::worktree_holders::check_cache_removal(&target)
                 .context("session retained: cargo target holder check refused")?;
+            // trace:BUG-2868 | ai:claude
+            use crate::worktree_lifecycle_gc::{check_overlay_mounts, test_proc};
+            check_overlay_mounts(&test_proc::root(), &target).with_context(|| {
+                format!(
+                    "session retained: cargo target mount check refused at {}",
+                    target.display()
+                )
+            })?;
             aida_core::primary_checkout::remove_checkout(&target, main)
                 .context("remove cargo target")?;
             removed.push("cargo target");

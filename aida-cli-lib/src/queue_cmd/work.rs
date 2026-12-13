@@ -4752,20 +4752,39 @@ pub(crate) fn reclaim_exited_branch_clone(
     branch: &str,
     path: &std::path::Path,
 ) -> Result<()> {
+    use crate::seat_clone;
+    let identity = seat_clone::dir_identity(path)?;
     let lease = check_exited_branch_clone(root, branch, path)?;
+    #[cfg(test)]
+    if let Some(hook) = seat_clone::failpoint::BEFORE_FORCE_CLAIM_LOCK.take() {
+        hook(root, &lease);
+    }
+    // Keep destroy_inner and the lease release under the same lock as recovery.
+    // trace:BUG-2868 | ai:claude
+    anyhow::ensure!(
+        seat_clone::is_seat_clone_location(root, path),
+        "cannot force-claim: invalid seat clone location {}",
+        path.display()
+    );
+    let _mutation = seat_clone::lock_mutation(root, path)?;
+    anyhow::ensure!(
+        seat_clone::dir_identity(path).ok() == Some(identity),
+        "cannot force-claim: seat directory changed after admission at {}",
+        path.display()
+    );
+    let current = check_exited_branch_clone(root, branch, path)
+        .context("seat ownership changed after admission or could not be verified")?;
+    anyhow::ensure!(
+        current == lease,
+        "cannot force-claim: seat ownership changed after admission at {}",
+        path.display()
+    );
     // KeepUnshipped re-probes immediately before teardown and checks live
     // holders. Any new dirty or unpushed work retains the clone and lease.
     // A transient writer-admission refusal retries before the relaunch
     // gives up. trace:BUG-2778 | ai:claude
     let destroyed = aida_core::mailbox_lifecycle::guard::retry_transient_admission(
-        || {
-            crate::seat_clone::destroy(
-                root,
-                path,
-                crate::seat_clone::DestroyMode::KeepUnshipped,
-                None,
-            )
-        },
+        || seat_clone::destroy(root, path, seat_clone::DestroyMode::KeepUnshipped, None),
         kept_for_transient_admission,
     )?;
     match destroyed {

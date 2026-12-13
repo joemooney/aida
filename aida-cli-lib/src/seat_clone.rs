@@ -813,6 +813,7 @@ pub(crate) mod failpoint {
         static FAIL_BEFORE_LEASE: Cell<bool> = const { Cell::new(false) };
         pub(crate) static END_STEP: Cell<Option<u8>> = const { Cell::new(None) };
         pub(crate) static BEFORE_RECOVERY_LOCK: Cell<Option<RecoveryHook>> = const { Cell::new(None) };
+        pub(crate) static BEFORE_FORCE_CLAIM_LOCK: Cell<Option<RecoveryHook>> = const { Cell::new(None) };
     }
 
     /// Make the next `session_start` on this thread fail just before it

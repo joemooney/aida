@@ -1186,6 +1186,114 @@ fn assert_recovery_resources(
     );
 }
 
+#[test]
+fn bug_2868_rem3_r1_mount_refuses_before_removal() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    let oid = git(&fx.main, &["rev-parse", &pin]);
+    let nested = target.join("nested");
+    std::fs::create_dir(&nested).unwrap();
+    for mounted in [&nested, &target] {
+        let _view = crate::worktree_lifecycle_gc::test_proc::mountinfo(&format!(
+            "1 0 0:1 / / rw - tmpfs none rw\n2 1 0:2 / {} rw - tmpfs none rw\n",
+            mounted.display()
+        ));
+        let result = end_missing_fixture(&lease);
+        assert_recovery_resources(&fx.main, &lease, &pin, &target, &oid);
+        assert!(format!("{:#}", result.unwrap_err()).contains("overlay is mounted"));
+    }
+}
+
+#[test]
+fn bug_2868_rem3_r1_force_claim_keeps_reused_seat() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    use crate::queue_cmd::reclaim_exited_branch_clone;
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let _proc = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, true);
+    let path = &lease.worktree_path;
+    let oid = git(&fx.main, &["rev-parse", &pin]);
+    let lock = crate::seat_clone::lock_mutation(&fx.main, path).unwrap();
+    let error = reclaim_exited_branch_clone(&fx.main, "feat", path).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("teardown lock unavailable"),
+        "{error:#}"
+    );
+    assert_recovery_resources(&fx.main, &lease, &pin, &target, &oid);
+    drop(lock);
+
+    crate::seat_clone::failpoint::BEFORE_FORCE_CLAIM_LOCK.set(Some(|main, old| {
+        interrupt_end(old, 0);
+        end_missing_fixture(old).unwrap();
+        assert!(!crate::lease_path(main, &old.id).exists());
+        let mut successor = old.clone();
+        successor.id = "successor-lease".into();
+        crate::seat_clone::create(main, &successor.worktree_path, "feat", "main").unwrap();
+        std::fs::create_dir_all(successor.cargo_target_dir.as_ref().unwrap()).unwrap();
+        write_end_lease(main, &successor);
+    }));
+    let result = reclaim_exited_branch_clone(&fx.main, "feat", path);
+    let mut successor = lease;
+    successor.id = "successor-lease".into();
+    let successor_pin = git(&fx.main, &["rev-parse", "main"]);
+    assert_ne!(oid, successor_pin);
+    assert_recovery_resources(&fx.main, &successor, &pin, &target, &successor_pin);
+    assert!(successor.worktree_path.is_dir());
+    let error = result.unwrap_err();
+    assert!(
+        format!("{error:#}").contains("changed after admission"),
+        "{error:#}"
+    );
+}
+
+#[test]
+fn bug_2868_rem3_r1_accepts_advertised_descendant() {
+    descendant_recovery(true);
+}
+
+#[test]
+fn bug_2868_rem3_r1_refuses_unadvertised_descendant() {
+    descendant_recovery(false);
+}
+
+fn descendant_recovery(advertise: bool) {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let _proc = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    let head = git(&fx.main, &["rev-parse", &pin]);
+    let descendant = commit(&fx.seat, "descendant.txt", "ahead of the recorded head");
+    assert_ne!(descendant, head);
+    assert_eq!(git(&fx.seat, &["rev-parse", "HEAD^"]), head);
+    commit(&fx.main, "unrelated.txt", "diverging main");
+    git(&fx.main, &["push", "origin", "main"]);
+    git(&fx.main, &["push", "origin", ":feat"]);
+    if advertise {
+        git(&fx.main, &["push", "origin", "feat:published-descendant"]);
+    }
+    let result = end_missing_fixture(&lease);
+    if advertise {
+        result.unwrap();
+        assert!(!target.exists());
+        assert!(git(&fx.main, &["for-each-ref", &pin]).is_empty());
+        assert!(!crate::lease_path(&fx.main, &lease.id).exists());
+    } else {
+        assert_recovery_resources(&fx.main, &lease, &pin, &target, &head);
+        assert!(format!("{:#}", result.unwrap_err()).contains("coverage unconfirmed"));
+    }
+}
+
 fn interrupt_end(lease: &SessionLease, step: u8) {
     crate::seat_clone::failpoint::END_STEP.set(Some(step));
     let interruption = std::panic::catch_unwind(|| end_missing_fixture(lease)).unwrap_err();
@@ -1199,6 +1307,7 @@ fn bug_2868_rem_session_end_resumes_each_interrupted_step() {
     }
     use crate::leases::append_session_activity;
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let _proc = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
     for step in 0..3 {
         let fx = shipped_lane();
         let _ambient = missing_clone_ambient(&fx);
@@ -1237,6 +1346,7 @@ fn bug_2868_rem_relaunch_reclaims_the_missing_seat() {
     let fx = shipped_lane();
     let _ambient = missing_clone_ambient(&fx);
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let _proc = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
     let scope = "STORY-2315";
     git(&fx.main, &["init", "-q", ".aida-store"]);
     let (storage, _) = queued_scope(&fx.main, scope);
@@ -1278,6 +1388,7 @@ fn bug_2868_rem_stale_retry_keeps_successor() {
     }
     let fx = shipped_lane();
     let _ambient = missing_clone_ambient(&fx);
+    let _proc = crate::worktree_lifecycle_gc::test_proc::fixture_processes(None);
     let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
     let lock = crate::seat_clone::lock_mutation(&fx.main, &lease.worktree_path).unwrap();
     let error = end_missing_fixture(&lease).unwrap_err();
