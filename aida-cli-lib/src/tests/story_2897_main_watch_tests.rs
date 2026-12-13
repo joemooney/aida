@@ -982,7 +982,7 @@ fn a_job_log_is_read_as_a_bounded_tail() {
         &cli,
         "#!/bin/sh\nhead -c 3000000 /dev/zero | tr '\\0' 'a'\nprintf 'ERROR at the end\\n'\n",
     );
-    let tail = crate::forge::commit_ci_api_tail(&cli, dir.path(), "x", 1024).unwrap();
+    let tail = crate::forge::commit_ci_api_tail(&cli, dir.path(), &[], "x", 1024).unwrap();
     assert_eq!(tail.len(), 1024);
     assert!(String::from_utf8_lossy(&tail).ends_with("ERROR at the end\n"));
 }
@@ -1114,7 +1114,7 @@ fn closing_stdout_does_not_release_the_job_log_deadline() {
     let start = std::time::Instant::now();
     let result = crate::forge_lookup::with_forge_lookup_deadline(
         std::time::Duration::from_millis(150),
-        || crate::forge::commit_ci_api_tail(&cli, dir.path(), "endpoint", 64),
+        || crate::forge::commit_ci_api_tail(&cli, dir.path(), &[], "endpoint", 64),
     );
     assert!(result.is_err());
     assert!(start.elapsed() < std::time::Duration::from_secs(5));
