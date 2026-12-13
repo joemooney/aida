@@ -1,0 +1,34 @@
+id: 01a26d24-4c6f-7e30-8220-7a1f53953b97
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-387
+title: 'Review PR-5909: [AI:claude] fix(train): CI tier-run selection survives a job-less cancelled run and a rerun of failed jobs, and names the run of a failed untiered check (Refs TASK-3879)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26cef`) for branch `task-3879-ac1-tier-run-edges`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5909>
+  - Branch: `task-3879-ac1-tier-run-edges` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3879
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5909` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T02:03:45.135817256Z
+modified_at: 2026-12-13T02:03:45.135817256Z
+req_type: Story
+filed_at:
+  code_sha: 2c80d2584720d635990b3f45c294c40c09fe5e49
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fe6d6a1a6d
+  session: 01a26cef0297
