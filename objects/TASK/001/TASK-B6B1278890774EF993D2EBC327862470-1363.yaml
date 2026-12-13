@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T02:23:49.282061464Z
+modified_at: 2026-12-13T02:23:51.374567978Z
 req_type: Task
 tags:
 - ci
@@ -78,6 +78,13 @@ comments:
   content: 'ADVISOR SIGNATURE (2026-12-12 19:13): AC2 slice signed. drive, LIGHT, Claude lane, cap ~120 code / 150 tests. The title completes TASK-3879 only if AC2 is fully met (AC1 is #5909). Scope review_watch_ready.rs / review_watch.rs, the four AC2 items, one must-fail test each: (1) readiness looks past newer label-only skipped runs on the same SHA to the last run that executed; (2) auto-train admission uses ReadyForTrain, the readiness report''s predicate; (3) readiness tests drive the real workflow selector; (4) an invalid landing.mode never enables clean-merge in the reporting loader. BINDING, fail-closed: before switching (2), list every input on which advisor_loop_train and ReadyForTrain disagree. Where advisor_loop_train refused and ReadyForTrain would admit, keep the refusal: add that condition to ReadyForTrain, or stop and ask. Unifying the predicates must never widen admission. Put the disagreement table in the PR body. Do not touch files under #5909/#5910 (forge_tier_runs.rs, pr_train_request.rs, deputy/).'
   created_at: 2026-12-13T02:10:51.952291117Z
   modified_at: 2026-12-13T02:10:51.952291117Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d36-b53f-7302-bb86-779793eb31a0
+  author: joe
+  content: 'ADVISOR (2026-12-12 19:24): status in-progress -> approved so the signed AC2 slice (brief da28b3754d02) can launch. The AC1 lane has ended and its work is #5909 (Refs), which is in the train queue.'
+  created_at: 2026-12-13T02:23:51.374567978Z
+  modified_at: 2026-12-13T02:23:51.374567978Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 history:
