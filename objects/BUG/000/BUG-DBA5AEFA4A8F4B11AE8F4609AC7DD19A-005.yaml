@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T19:39:00.591996243Z
+modified_at: 2026-12-13T19:40:07.813654845Z
 req_type: Bug
 tags:
 - locking
@@ -325,7 +325,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-execution_mode: drain
+- id: 01a270eb-72bb-7a32-9073-68a194008adf
+  author: joe
+  timestamp: 2026-12-13T19:40:08.251063214Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
