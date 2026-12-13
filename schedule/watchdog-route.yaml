@@ -1,8 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-13T19:29:53.444994275Z
+last_run: 2026-12-13T19:34:03.764357177Z
 last_by:
   seat: advisor
   session: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   vendor: claude
 result: done
-note: '12:38 advisor: still the 10:56 mail-poll-setup on 01a27088 (heartbeat prompt with ''inbox'', deleted 11:02, replacement has no mailbox words); it ages out of the window. 01a270d0 is another session.'
+note: '12:45: same two aging mail-poll-setup trips; 01a270d0 is the integration seat (its sweep prompt says ''aida mailbox send''); asked it to reword at 12:41.'
