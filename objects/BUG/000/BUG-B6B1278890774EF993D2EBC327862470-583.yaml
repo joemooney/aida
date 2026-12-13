@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-13T03:10:15.198280512Z
+modified_at: 2026-12-13T03:11:04.141194999Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -608,6 +608,13 @@ comments:
   content: 'ADVISOR SIGNATURE (2026-12-12 20:12): execution_mode guided -> drive. Signed: Claude lane, LIGHT, cap ~60 code / 100 tests, the title completes the spec. RULING: the spec a verdict binds to comes from the PR''s title/commit trailer. The branch name is used only when the title has no trailer. Fail-closed: if the trailer names several IDs, --spec must be one of them; an unparseable trailer refuses and is never silently replaced by the branch. The verdict stays bound to the exact head (unchanged). Must-fails: AC1 (branch A, trailer B: --spec B accepted, --spec A refused); AC2 refusal text names both; no trailer falls back to the branch; a multi-ID trailer with an outside --spec is refused. Off gate/; stop if gate/ is needed.'
   created_at: 2026-12-13T03:10:15.198280512Z
   modified_at: 2026-12-13T03:10:15.198280512Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d61-ee8d-7c73-9678-3f3b53d4ff40
+  author: joe
+  content: 'ADVISOR RE-SIGNATURE (2026-12-12 20:16), SUPERSEDES the 20:12 ''off gate/'' line: option (a). A narrow gate/ permit: gate/trailer_coverage.rs TrailerCoverage::for_pr and review_record_refusal ONLY. The claim ranks the trailer parsed from the commit subjects AT THE REVIEWED HEAD (not local HEAD, not the PR title from the forge) ahead of the branch name; lease scopes are kept; no forge change. The rest of the 20:12 ruling stands: the branch only when there is no trailer; a multi-ID trailer needs --spec among its IDs; an unparseable trailer refuses. The salvaged s2 test (.aida/salvage/bug-2826-s2-test.patch) is included. gate/ PR: STRICT fresh Claude review and ship through Joe''s deputy. Cap ~60 code / 100 tests; completes the spec. Must-fail added: commit subjects read from a head other than the reviewed one are refused.'
+  created_at: 2026-12-13T03:11:04.141194999Z
+  modified_at: 2026-12-13T03:11:04.141194999Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 history:
