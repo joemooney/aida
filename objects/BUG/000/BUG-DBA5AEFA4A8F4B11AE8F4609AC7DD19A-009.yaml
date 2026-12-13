@@ -3106,6 +3106,21 @@ comments:
   created_at: 2026-12-13T13:52:26.469636241Z
   modified_at: 2026-12-13T13:52:26.469636241Z
   session_id: 01a26fa9f15c
+- id: 01a26fb3-6444-77d0-8372-97c128525b8f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2fadbbba4cb (PR 5952, fix round 1). The salvaged codex patch was adopted as-is; only the trace tags changed to ai:claude.
+    (a) finish_missing_clone_end runs the existing worktree_lifecycle_gc::check_overlay_mounts on the cargo target before remove_checkout, its first mutation. Test bug_2868_rem3_r1_mount_refuses_before_removal: tmpfs mounted at the target and below it, using the test_proc::mountinfo seam. Red when the guard call is replaced by Ok(()).
+    (b) reclaim_exited_branch_clone (the --force-claim entry into destroy/destroy_inner) takes seat_clone::lock_mutation and holds it across target/pin cleanup and the lease release. After locking it re-checks directory identity and check_exited_branch_clone==lease. Test bug_2868_rem3_r1_force_claim_keeps_reused_seat is red both when the lock is removed and when only the recheck is removed (the successor's target was deleted).
+    (c) bug_2868_rem3_r1_accepts_advertised_descendant and _refuses_unadvertised_descendant. The negative test is red when the advertised-tip intersection is weakened.
+    Probes: the lock covers destroy because the caller holds it; destroy_inner cannot take it, since dismiss and session end already hold it. Inode reuse is covered by the lease equality recheck. The mount guard fails closed on an unreadable mountinfo.
+    Residual risks: session_reap::reap_one_clone, leases::force_cleanup_lease and worktree_lifecycle_gc::remove_with call destroy* without the seat lock, so the same interleaving remains possible there. Listed in the PR body as the deferred single-teardown redesign. Findings 4-7 stay deferred.
+    Gates: targeted run 92 passed / 1 failed (prc_safe_end_retires_dead_pushed_seat_without_force, a sandbox-only failure: the mail-retention writer scan cannot read a host process); fmt, ratchets --only-set, structural guards, check-ci-fast (48 gates), aida-ci-guards and the registry/gate-path tests are all green.
+  created_at: 2026-12-13T13:59:17.316067300Z
+  modified_at: 2026-12-13T13:59:17.316067300Z
+  session_id: 01a26f8d365b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
