@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T22:20:54.600441268Z
+modified_at: 2026-12-13T22:29:47.823381411Z
 req_type: Task
 tags:
 - adopter-experience
@@ -251,6 +251,12 @@ comments:
   modified_at: 2026-12-13T22:20:54.600441268Z
   session_id: 01a2715fcd4b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27186-c6af-7ef3-b708-c4211c0db0c2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2187-s1-worktree-write-set` at head `091ce6396de564c314fd54e974d896fceb2f8c1c`.'
+  created_at: 2026-12-13T22:29:47.823376789Z
+  modified_at: 2026-12-13T22:29:47.823376789Z
+  session_id: 01a2715fcd4b
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
