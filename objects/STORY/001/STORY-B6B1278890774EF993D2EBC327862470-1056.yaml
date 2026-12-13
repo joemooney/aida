@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T06:11:06.700748074Z
+modified_at: 2026-12-13T06:11:29.609873514Z
 req_type: Story
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
@@ -49,6 +49,13 @@ comments:
   created_at: 2026-12-13T06:11:06.700748074Z
   modified_at: 2026-12-13T06:11:06.700748074Z
   session_id: 01a26e02-a2b3-7763-91bd-91e50e6aa30d
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e07-1d8c-7251-bfe0-5736d3749f91
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-12 23:13 MST (claude-advisor-127) on the product SKETCH of 23:30. Signed, with these rulings. S1: reuse setup_init_native_policy from agent new at a foreground TTY, then re-resolve. The resolver stays pure and headless refusals stay byte-identical (make that a must-fail). Close the AC1 gaps: print the file, key and commit SHA, and test the already-initialized path. S2: the shared vendor_permission_mode_args table with HOME-1054 S2; the AC4 probe comes first. Q1: AGREE. Offer codex=''aida'' only if contained Codex works today, otherwise native or skip. Q2: AGREE. With a remote, print the push command and stop; never auto-push. Q3: DIFFERENT from the recommendation. bypassPermissions maps to codex ''-a never'' with codex''s sandbox KEPT (workspace-write). Reason: Claude''s bypassPermissions removes approval prompts, not containment. Mapping it to --dangerously-bypass-approvals-and-sandbox would silently widen authority, and AC3 forbids that. Full bypass stays a separate explicit opt-in behind gate_agent_bypass, as a follow-up if Joe asks; it is not part of this spec. Must-fail: bypassPermissions never emits --dangerously-bypass-approvals-and-sandbox. Every other mode except default is refused with a message naming the mode. Codex, STRICT, clean independent review.'
+  created_at: 2026-12-13T06:11:29.609873514Z
+  modified_at: 2026-12-13T06:11:29.609873514Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
