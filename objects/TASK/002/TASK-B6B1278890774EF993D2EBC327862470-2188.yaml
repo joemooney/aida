@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T20:19:52.880719561Z
+modified_at: 2026-12-13T20:19:55.031876059Z
 req_type: Task
 tags:
 - adopter
@@ -160,6 +160,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-13T20:19:47.770134944Z
   modified_at: 2026-12-13T20:19:47.770134944Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2710f-dee5-7130-9e2f-34120adfd626
+  author: joe
+  content: 'Advisor 13:24, deferred findings from the #5972 r1 review (not blocking): (F1) AC1 order, spec text then ruling, on the rework/active-findings and historical-brief paths, where the ruling still leads with no description; (F3) AC1 needs an end-to-end test that persists and queues a spec with a ruling comment and captures the queue-work prompt; today''s tests inject description and comments. #5972 lands as Refs. TASK-4399 is back to In Progress until these two land (BUG-2696: a Refs landing could otherwise leave it Done).'
+  created_at: 2026-12-13T20:19:55.031876059Z
+  modified_at: 2026-12-13T20:19:55.031876059Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
