@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T09:12:41.713741551Z
+modified_at: 2026-12-13T09:41:52.852860678Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -893,6 +893,22 @@ comments:
   modified_at: 2026-12-13T09:08:43.091946610Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ec7-bab6-7212-898a-1e531e1d6f61
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5322f8f0db2 and the 294-line pending native-seat diff. The branch and origin/main point to this base before host publication.
+
+    AC2: [evidence: behavioral-test] The targeted BUG-2839 and STORY-2745 run passed all 12 tests. The four cases first failed against main. The patched test checks the session recipient, delivery through inbox and notice, absence from another live reader sharing the same role, user and agent type, and an unchanged mailbox on missing and ended stamps. The seat checks cover the current or next holder.
+
+    The reply lookup compares the exact stored digest to a live registry row. Missing, malformed, unreadable and ended evidence cannot produce a destination. A differing native session or process start produces a different address. Ownership of an inbox key requires the same verified sender-session lookup used when stamping the envelope. An inherited alias with the session prefix cannot grant the key, and the new key is excluded from broadcast matching.
+
+    AC1 remains open. Explicit session addressing was optional and stays outside this patch. Liveness is observed at reply resolution. The CLI fixture verifies local delivery.
+  created_at: 2026-12-13T09:41:52.852860678Z
+  modified_at: 2026-12-13T09:41:52.852860678Z
+  session_id: 01a26eacbd54
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
