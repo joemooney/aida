@@ -332,7 +332,8 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                     fresh.episode == watch.episode && fresh.pending == watch.pending,
                     "watch changed while counting red ends"
                 );
-                prior_ends(&journal, &watch.pending, episode)
+                let source_at = watch.episode.as_ref().and_then(|e| e.source_at);
+                prior_ends(&journal, &watch.pending, episode, source_at)
             })()
             .with_context(|| format!("counting prior ends for {} in {JOURNAL_FILE}", episode.0));
             match count {
@@ -374,16 +375,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                 return Ok(None);
             }
             let ends = journal_file(&land, JOURNAL_FILE)?;
-            let missing = if matches!(closing.ends_seen, Some(EndCount::Unknown)) {
-                "opening end count is unknown because the watch journal could not be read"
-            } else {
-                "missing or ambiguous red_end"
-            };
-            let mut matching = ends.iter().filter(|e| {
-                e.event == "red_end" && e.red_sha == *red && e.opened_at == Some(*opened)
-            });
-            let end = matching.next().context(missing)?;
-            ensure!(matching.next().is_none(), "ambiguous red_end for episode");
+            let end = journaled_end(&ends, &watch.pending, &closing)?;
             let ended = if let Some(sha) = &end.sha {
                 prove_green(ports, sha, &policy.ci_gated_checks)?;
                 end.at
@@ -567,17 +559,82 @@ fn combine(first: Result<()>, second: Result<()>) -> Result<()> {
 }
 
 // trace:TASK-4350 | ai:codex
-fn prior_ends(journal: &[Event], pending: &[Event], (red, opened): &EpisodeId) -> Result<usize> {
+fn journaled_end<'a>(
+    journal: &'a [Event],
+    pending: &[Event],
+    closing: &ClosingEpisode,
+) -> Result<&'a Event> {
+    let (red, opened) = &closing.episode;
+    let mut ends = journal
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.event == "red_end" && e.red_sha == *red);
+    let mut matching = ends.clone().filter(|(_, e)| e.opened_at == Some(*opened));
+    if let Some((_, end)) = matching.next() {
+        ensure!(matching.next().is_none(), "ambiguous red_end for episode");
+        return Ok(end);
+    }
+
+    let missing = if matches!(closing.ends_seen, Some(EndCount::Unknown)) {
+        "opening end count is unknown because the watch journal could not be read"
+    } else {
+        "missing or ambiguous red_end"
+    };
+    // Without an episode identity, only a sole committed legacy end can prove a close.
+    let (index, legacy) = ends
+        .next()
+        .filter(|(_, e)| e.opened_at.is_none())
+        .context(missing)?;
+    ensure!(
+        ends.next().is_none() && !matches!(closing.ends_seen, Some(EndCount::Known(1..))),
+        "{missing}"
+    );
+    if !matches!(closing.ends_seen, Some(EndCount::Known(0))) {
+        let committed_ids: BTreeSet<_> = journal.iter().map(|e| e.id.as_str()).collect();
+        let uncommitted = pending
+            .iter()
+            .filter(|e| e.id.is_empty() || !committed_ids.contains(e.id.as_str()));
+        ensure!(
+            !journal[index + 1..].iter().chain(uncommitted).any(|e| {
+                e.red_sha == *red && matches!(e.event.as_str(), "red_start" | "red_end")
+            }),
+            "{missing}"
+        );
+    }
+    Ok(legacy)
+}
+
+// trace:TASK-4350 | ai:codex
+fn prior_ends(
+    journal: &[Event],
+    pending: &[Event],
+    (red, opened): &EpisodeId,
+    source_at: Option<DateTime<Utc>>,
+) -> Result<usize> {
     let mut seen = BTreeSet::new();
     let mut ends = 0;
+    let mut legacy_start = false;
     for e in journal.iter().chain(pending).filter(|e| e.red_sha == *red) {
         if !e.id.is_empty() && !seen.insert(e.id.as_str()) {
             continue;
         }
-        if e.event == "red_start" && e.opened_at == Some(*opened) {
-            return Ok(ends);
+        match e.event.as_str() {
+            "red_start" => {
+                if e.opened_at == Some(*opened) {
+                    return Ok(ends);
+                }
+                // Legacy starts were stamped with the red commit time.
+                legacy_start = e.opened_at.is_none() && source_at.is_none_or(|at| e.at == at);
+            }
+            "red_end" => {
+                legacy_start = false;
+                ends += 1;
+            }
+            _ => {}
         }
-        ends += usize::from(e.event == "red_end");
+    }
+    if legacy_start {
+        return Ok(ends);
     }
     anyhow::bail!("{JOURNAL_FILE} does not hold the start of this red")
 }

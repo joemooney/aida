@@ -559,11 +559,13 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
         ("unknown", 1),
         ("unknown", 2),
         ("unknown", 0),
+        ("unknown before later start", 1),
         ("legacy", 1),
         ("legacy", 2),
         ("zero", 1),
     ];
     for (count, journaled) in cases {
+        let later_start = count == "unknown before later start";
         let (root, mut fake) = fixture();
         let root = root.path();
         let land = root.join(".aida/land");
@@ -571,7 +573,7 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
         let mut saved = report_state(root);
         if count == "legacy" {
             saved.as_object_mut().unwrap().remove("ends_seen").unwrap();
-        } else if count == "unknown" {
+        } else if count.starts_with("unknown") {
             saved["ends_seen"] = json!("unknown");
         }
         write_state_file(&land, "fix-report.json", &saved).unwrap();
@@ -583,6 +585,9 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
             other.id = "other-end".into();
             other.opened_at = end.opened_at;
             append_to(&land, JOURNAL_FILE, &other).unwrap();
+        } else if later_start {
+            remove_opening_identity(root, "red_end");
+            append_to(&land, JOURNAL_FILE, &event(t0(), "red_start", &sha(2))).unwrap();
         } else if journaled == 0 {
             let mut watch = state(root);
             std::fs::remove_file(land.join(JOURNAL_FILE)).unwrap();
@@ -590,9 +595,9 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
             write_state_file(&land, STATE_FILE, &watch).unwrap();
         }
         let result = step(root, &policy(true), &mut fake);
-        if journaled != 1 {
+        if journaled != 1 || later_start {
             let error = result.unwrap_err();
-            if count == "unknown" {
+            if count.starts_with("unknown") {
                 assert!(format!("{error:#}").contains(if journaled == 2 {
                     "ambiguous red_end"
                 } else {
@@ -601,7 +606,7 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
                 assert_eq!(report_state(root)["closing"][0]["ends_seen"], "unknown");
             }
             assert!(report_events(root).is_empty());
-            if journaled == 2 {
+            if journaled != 0 {
                 continue;
             }
             append_to(&land, JOURNAL_FILE, &end).unwrap();
@@ -1035,7 +1040,7 @@ esac
 
 #[test]
 fn task_4350_current_red_survives_unreadable_watch_journal() {
-    for corruption in ["directory", "invalid", "oversize"] {
+    for corruption in ["directory", "invalid", "oversize", "missing", "empty"] {
         for legacy in [false, true] {
             let (dir, mut fake) = fixture();
             let root = dir.path();
@@ -1059,6 +1064,8 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
             match corruption {
                 "directory" => std::fs::create_dir(&journal).unwrap(),
                 "invalid" => std::fs::write(&journal, "{\n").unwrap(),
+                "missing" => (),
+                "empty" => std::fs::write(&journal, []).unwrap(),
                 _ => std::fs::File::create(&journal)
                     .unwrap()
                     .set_len(64 * 1024 * 1024 + 1)
@@ -1081,6 +1088,48 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
             assert_eq!(report_state(root)["ends_seen"], usize::from(legacy));
             assert_eq!(report_events(root).len(), 1);
         }
+    }
+}
+
+fn remove_opening_identity(root: &Path, kind: &str) {
+    let mut rows = journal(root);
+    rows.iter_mut()
+        .find(|row| row.event == kind)
+        .unwrap()
+        .opened_at = None;
+    let land = root.join(".aida/land");
+    std::fs::remove_file(land.join(JOURNAL_FILE)).unwrap();
+    for row in rows {
+        append_to(&land, JOURNAL_FILE, &row).unwrap();
+    }
+}
+
+#[test]
+fn task_4350_upgrade_clears_on_the_legacy_end_own_green_proof() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_state(root)["ends_seen"], 0);
+    fake.watch.push(3, "legacy close", green("300"));
+    run(root, &mut fake.watch);
+    remove_opening_identity(root, "red_end");
+    fake.watch.checks.insert(sha(3), pending("300"));
+    assert!(step(root, &policy(true), &mut fake).is_err());
+    assert!(report_events(root).is_empty());
+    fake.watch.checks.insert(sha(3), green("300"));
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_events(root)[0].event, "fix_item_cleared");
+}
+
+#[test]
+fn task_4350_upgrade_keeps_the_legacy_start_active() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    step(root, &policy(true), &mut fake).unwrap();
+    remove_opening_identity(root, "red_start");
+    for _ in 0..2 {
+        step(root, &policy(true), &mut fake).unwrap();
+        assert_eq!(report_state(root)["ends_seen"], 0);
     }
 }
 
@@ -1156,21 +1205,75 @@ fn task_4350_journaled_close_survives_same_sha_reopening() {
 }
 
 #[test]
-fn task_4350_whole_pass_reports_despite_unreadable_journal() {
-    for enabled in [false, true] {
-        let (dir, mut fake) = fixture();
-        let root = dir.path();
-        std::fs::write(root.join(".aida/land").join(JOURNAL_FILE), "{\n").unwrap();
-        fake.watch.push(3, "second red", red("300", 1));
-        for _ in 0..2 {
-            let error =
-                pass_with_report(root, &policy(enabled), &mut fake, |p| &mut p.watch).unwrap_err();
-            assert!(error.is::<serde_json::Error>());
-            assert_eq!(state(root).pending[0].event, "red_merge");
-            assert_eq!(report_events(root).len(), usize::from(enabled));
-        }
-        assert_eq!(fake.reads > 0, enabled);
+fn task_4350_pending_start_and_permanently_lost_journal() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    let land = root.join(".aida/land");
+    let mut watch = state(root);
+    watch.pending.extend(journal(root));
+    std::fs::remove_file(land.join(JOURNAL_FILE)).unwrap();
+    assert!(step(root, &policy(true), &mut fake).is_err());
+    write_state_file(&land, STATE_FILE, &watch).unwrap();
+    step(root, &policy(true), &mut fake).unwrap();
+    watch.pending.clear();
+    write_state_file(&land, STATE_FILE, &watch).unwrap();
+    for _ in 0..2 {
+        let note = report_note(step(root, &policy(true), &mut fake).unwrap_err());
+        assert!(note.contains("does not hold the start") && note.contains(JOURNAL_FILE));
+        assert_eq!(report_state(root)["ends_seen"], 0);
     }
+    fake.watch.push(3, "green", green("300"));
+    run(root, &mut fake.watch);
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_events(root)[0].event, "fix_item_cleared");
+}
+
+#[test]
+fn task_4350_whole_pass_reports_despite_unreadable_journal() {
+    for directory in [false, true] {
+        let run_passes = |enabled| {
+            let (dir, mut fake) = fixture();
+            let root = dir.path();
+            let land = root.join(".aida/land");
+            let path = land.join(JOURNAL_FILE);
+            if directory {
+                std::fs::remove_file(&path).unwrap();
+                std::fs::create_dir(&path).unwrap();
+            } else {
+                std::fs::write(&path, "{\n").unwrap();
+            }
+            fake.watch.push(3, "second red", red("300", 1));
+            let outcomes = std::array::from_fn::<_, 2, _>(|_| {
+                let error = pass_with_report(root, &policy(enabled), &mut fake, |p| &mut p.watch)
+                    .unwrap_err();
+                assert_eq!(error.is::<serde_json::Error>(), !directory);
+                let error = format!("{error:#}");
+                let mut saved = state(root);
+                assert_eq!(saved.pending[0].event, "red_merge");
+                saved.pending.iter_mut().for_each(|e| e.id.clear());
+                assert_eq!(report_events(root).len(), usize::from(enabled));
+                (error[error.find(JOURNAL_FILE).unwrap()..].to_owned(), saved)
+            });
+            assert_eq!(fake.reads > 0, enabled);
+            assert_eq!(land.join("fix-report.json").exists(), enabled);
+            (outcomes, fake.watch.mails)
+        };
+        assert_eq!(run_passes(false), run_passes(true));
+    }
+}
+
+#[test]
+fn task_4350_whole_pass_skips_report_after_other_error() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    fake.watch.push(3, "second red", red("300", 1));
+    fail_at(Some("state"));
+    let result = pass_with_report(root, &policy(true), &mut fake, |p| &mut p.watch);
+    fail_at(None);
+    assert!(result.unwrap_err().to_string().contains("failure at state"));
+    assert_eq!(fake.reads, 0);
+    assert!(!root.join(".aida/land/fix-report.lock").exists());
+    assert!(report_events(root).is_empty());
 }
 
 #[test]
@@ -1193,14 +1296,33 @@ fn task_4350_branch_exit_duration_uses_first_notice() {
 
 #[test]
 fn task_4350_save_failure_preserves_evidence_result() {
-    let (dir, mut fake) = fixture();
-    fake.watch.push(3, "second red", red("300", 1));
-    fail_at(Some("journal"));
-    let result = step(dir.path(), &policy(true), &mut fake);
-    fail_at(None);
-    let note = report_note(result.unwrap_err());
-    assert!(
-        note.contains("is due") && note.contains("saving the report's entry failed"),
-        "{note}"
-    );
+    for (point, closing) in ["journal", "state_dir_sync"]
+        .into_iter()
+        .flat_map(|point| [(point, false), (point, true)])
+    {
+        let (dir, mut fake) = fixture();
+        let root = dir.path();
+        step(root, &policy(true), &mut fake).unwrap();
+        let checks = if closing { green("300") } else { red("300", 1) };
+        fake.watch.push(3, "next commit", checks);
+        if closing {
+            run(root, &mut fake.watch);
+        }
+        fail_at(Some("journal"));
+        assert!(step(root, &policy(true), &mut fake).is_err());
+        fail_at(Some(point));
+        let result = step(root, &policy(true), &mut fake);
+        fail_at(None);
+        let note = report_note(result.unwrap_err());
+        for expected in [
+            sha(2).as_str(),
+            if closing { "is proven" } else { "is due" },
+            "saving the report's entry failed",
+            point,
+        ] {
+            assert!(note.contains(expected), "{note}");
+        }
+        let written = usize::from(point == "state_dir_sync");
+        assert_eq!(report_events(root).len(), written);
+    }
 }
