@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T11:29:46.563442672Z
+modified_at: 2026-12-13T11:35:02.573620233Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -434,6 +434,20 @@ comments:
   created_at: 2026-12-13T11:29:46.563439143Z
   modified_at: 2026-12-13T11:29:46.563439143Z
   session_id: 01a26ef7f057
+- id: 01a26f2f-5575-78d3-9952-4ca598af5f5b
+  author: joe
+  content: |-
+    Advisor ruling 04:38, #5949 (S2b') r1 CR at 6ab90173. ONE fix round on the same branch, Claude opus (trust boundary), STRICT. It needs a clean independent review; gate/ ships by deputy TTY train.
+    BLOCKING:
+    (1) Default-branch discovery for standing consent uses ONLY the scrubbed project repository's refs (origin/HEAD, or the remote's own ls-remote --symref under the same scrub). If neither resolves, there is NO standing consent and the launcher falls back to the operator question. Never forge::probe_default_branch, which inherits caller routing. Must-fail: missing origin/HEAD with a forge probe pointing elsewhere means no consent.
+    (2) Read the consent blob as strict UTF-8. Invalid bytes are a parse failure, which leads to the operator-question fallback. Must-fail with a malformed byte.
+    (3) Move the lane-marker refusal to the standing-consent seam only. A plain foreground operator terminal with a stale or empty marker gets the unchanged question, and manual completion is unchanged. Tests: a marked lane is refused standing consent; a marker-only operator terminal still gets the question.
+    (4) The scrub removes ONLY repository selectors (GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_NAMESPACE). It keeps GIT_CONFIG_GLOBAL and the other config variables, so safe.directory still applies. Apply it in the consent reader only; leave exact_commit and read_config_at_sha_for_merge for merge policy and findings as on main. Test: a shared checkout trusted through a GIT_CONFIG_GLOBAL safe.directory still resolves the merge policy.
+    F3 and F5 stay deferred. Commit (Refs STORY-4076).
+  created_at: 2026-12-13T11:35:02.573620233Z
+  modified_at: 2026-12-13T11:35:02.573620233Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
