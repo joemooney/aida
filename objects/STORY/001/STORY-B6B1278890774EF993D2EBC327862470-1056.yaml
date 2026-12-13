@@ -16,8 +16,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T07:33:32.386414996Z
+modified_at: 2026-12-13T07:42:17.078936549Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:c2f3a9c6
+- deferred-comment:finding-hash:d3e3853d
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
   author: joe
@@ -88,6 +91,30 @@ comments:
   created_at: 2026-12-13T07:33:32.386411930Z
   modified_at: 2026-12-13T07:33:32.386411930Z
   session_id: 01a26e0b33a4
+- id: 01a26e5a-3b6d-74a1-adbd-45e98424cedf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3e3853d
+
+    from-review:PR-5939
+    Reviewed sha: 5d6b3deee2ad10001319c1b694cdc7e13257b3e9
+
+    F3. AC2 says 'write + commit the [contained.vendors] entry, then continue the launch'; the signed remote exception says to push before rerunning. In the origin fixture at aida-cli-lib/src/tests/task_2631_containment_tests.rs:721-737, origin exists and there is no origin/main tracking ref. Accepting writes a local commit and aida-cli-lib/src/launch_defaults.rs:60 returns the push instruction once. A retry before pushing reads the new local commit through trusted_config.rs:48-49, resolves Native, and skips the new helper. The remote is still empty. Starting from the same missing-policy state, 7f99cc961785243096be281018714492b769db18 refused repeated agent-new calls, although the same local-bootstrap fallback already applied if the operator used init separately. Apply the publication condition on retry as well and assert the second attempt still refuses while the remote lacks the policy.
+  created_at: 2026-12-13T07:42:16.941097296Z
+  modified_at: 2026-12-13T07:42:16.941097296Z
+  session_id: 01a26e571818
+- id: 01a26e5a-3bf6-76b3-ab89-58ad3bd9159c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2f3a9c6
+
+    from-review:PR-5939
+    Reviewed sha: 5d6b3deee2ad10001319c1b694cdc7e13257b3e9
+
+    F4. AC1 requires the command to 'say exactly what it changed', and the signed sketch requires the policy commit SHA. At aida-cli-lib/src/config_cmd.rs:1857-1869, the code learns that a commit succeeded, then reads the current HEAD separately. If a parallel commit advances HEAD in that interval, the success line names the later commit as the policy commit. The pinned base 7f99cc961785243096be281018714492b769db18 never reported a commit SHA. Tie the report to the commit created by the policy write and add a fixture whose HEAD moves after that commit.
+  created_at: 2026-12-13T07:42:17.078933043Z
+  modified_at: 2026-12-13T07:42:17.078933043Z
+  session_id: 01a26e571818
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
