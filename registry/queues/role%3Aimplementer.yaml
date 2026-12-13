@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
+  position: -2299000
+  added_by: role:implementer
+  added_at: 2026-12-13T15:13:26.127323943Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24889-5d78-7fc0-a469-fae7cfecc97e
   position: -2298000
   added_by: role:implementer
@@ -101,13 +107,6 @@
   added_by: role:implementer
   note: 'PR-5833 CR @edeba5eb301: authorship canonicalization regression'
   added_at: 2026-12-12T02:15:45.175286489Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a263f0-5466-7302-b38d-3d0f2f50b2ae
-  position: -2277000
-  added_by: role:implementer
-  note: 'PR-5831 fast compile red: BUG-1502 audit not regenerated'
-  added_at: 2026-12-12T02:09:44.470860596Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2262f-4805-7222-a125-106920342d44
