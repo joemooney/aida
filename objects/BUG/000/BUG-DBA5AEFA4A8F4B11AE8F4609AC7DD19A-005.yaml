@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T22:29:09.001457018Z
+modified_at: 2026-12-13T22:29:13.175787543Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1864768e
@@ -491,6 +491,24 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5980 r1 CR at 6a72ecb9: ONE fix round, then land or shrink. All five findings are in scope; each touches the path this slice changes. BLOCKING F1: a confirmed Superseding attempt with a retained lease must not put an unbounded lease-write wait on the supervisor thread (advisor_loop_service.rs:1549/:1160). Keep main''s no-lease-lock path for a retired worker with no live reviewers, or use the bounded lease API and retry on the next pass. F2: restore the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic for a genuine refusal (review_watch.rs:2784). F3: a Superseding-attempt contention test in both callers, with a stalled lease writer, asserting the raw waiter gets admission.lock within its bound. F4: a two-finisher concurrency test (synchronize both before the lease lock releases; exactly one terminal write, the other refuses cleanly). F5: a closed-change prune test (snapshot and slot survive prune while the lease writer is stalled, then settlement finishes). Keep (Refs BUG-2863). LIGHT gate: cargo test -p aida-cli-lib --lib bug2863_ plus check-ci-fast. Supervised: Joe merges.'
   created_at: 2026-12-13T22:29:00.162274578Z
   modified_at: 2026-12-13T22:29:00.162274578Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27186-3e5c-7373-85bc-44fa2ad7d94e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5980):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6a72ecb9e701
+    Recorded: 2026-12-13T22:11:45.703242920+00:00
+    Findings:
+    1. aida-cli-lib/src/advisor_loop_service.rs:1549 and :1160. A confirmed Superseding attempt with a retained lease now puts an unbounded lease-write wait on the supervisor thread. With a retired worker, no surviving review processes, and a paused lease writer, pinned main 87d977612cc1ddef293a183e9f1f736389362310 at :1520-1523 marks the attempt Superseded and can finish retiring the grant without taking the lease-write lock. This head collects the attempt and waits synchronously in finish_settlements, where review_finished uses the unbounded lease-lock API. The raw admission flock is available during the wait, but the supervisor stops heartbeats and reaping, and Supervisor::drop at :1029-1034 can wait indefinitely on shutdown. Bound or move the receipt wait off that thread while retaining the active attempt and its snapshot for retry.
+    2. aida-cli-lib/src/review_watch.rs:2784-2791 and :1021-1044. When a superseded review's lease generation has changed or the saved lease snapshot is malformed, pinned main 87d977612cc1ddef293a183e9f1f736389362310 advance at :2761-2766 immediately emits the PR-keyed 'completion receipt refused; retained checkout requires recovery' diagnostic. This head records it only on the terminal attempt and returns success. A later prune can remove the attempt, and the watcher log no longer tells the operator why the checkout still needs recovery. Restore the keyed diagnostic for the genuine refusal after unlocking, with the existing suppression for an already-settled receipt.
+    3. ADR-76, aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:7288 and :7348-7356. Both contention fixtures build a Running attempt, so they exercise lost-dispatcher settlement only. On pinned main 87d977612cc1ddef293a183e9f1f736389362310, the yielded worker's advance path does receipt I/O under admission.lock, and supervisor supersession recovery changes phase without publishing a receipt. This PR changes both paths for captured leases. Cover a confirmed Superseding attempt in both callers with a stalled lease writer. Assert the raw waiter acquires admission.lock while the attempt is still Superseding, then check that it settles and clears its lease snapshot after release. Existing BUG-2498 coverage checks the worker outcome without contention and cannot catch moving that wait back under admission.lock.
+    4. ADR-76, aida-cli-lib/src/review_watch.rs:1018-1044 and aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:7342. Pinned main 87d977612cc1ddef293a183e9f1f736389362310 serialized receipt publication and the phase update under admission.lock. This head lets multiple passes collect the same attempt and reach the lease-write boundary before a terminal write. The fixture repeats finish_confirmed_review only after settlement returns, so it never exercises the new concurrent-refusal recovery or stale second-write comparison. Synchronize two finishers before releasing the lease lock and assert one valid receipt with no false refusal. Also change or replace the current attempt while an earlier collection is pending and verify the earlier finisher cannot overwrite it.
+    5. ADR-76, aida-cli-lib/src/review_watch.rs:884-918. On pinned main 87d977612cc1ddef293a183e9f1f736389362310, prune reconciles a lost Running dispatcher and attempts its lease receipt before deciding whether to drop a closed change. This head defers the receipt, so preserving the active attempt through the closed-change prune depends on the new retain predicate. The yielded fixture calls reconcile with no open set and the supervisor fixture bypasses pruning. Add a closed-change test that checks the snapshot and slot survive prune while the lease writer is stalled and that settlement can finish. Without this assertion, removing the new retention branch can delete the attempt before the second state write.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T22:29:12.924757423Z
+  modified_at: 2026-12-13T22:29:12.924757423Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
