@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T19:43:29.313762009Z
+modified_at: 2026-12-13T19:44:05.600328183Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -92,6 +92,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-13 13:00 MST (#5967 @518ee669, codex CR): ONE fix round. BLOCKING: review_git_evidence.rs:548 interpolates the raw git subject into an error that reaches the operator''s terminal (review_gates.rs:1713-1716). Render the subject as safe single-line terminal text first, using the existing sanitizer if the codebase has one (grep for a control-character or terminal-safe helper; do not write a new one if one exists), and add a fixture whose subject contains ESC/CSI and newline characters. Also add the AC1 trace comments to both fixtures (cheap, so do it in the same round). Detection is unchanged. Cap +30 code / +40 tests, codex LIGHT, base integration.'
   created_at: 2026-12-13T19:43:29.313762009Z
   modified_at: 2026-12-13T19:43:29.313762009Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270ee-c72b-7da1-b6b7-aab6a4435998
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 13:00 MST on BUG-2964: sanitize the subject with the existing helper, add a control-character fixture plus AC1 traces; cap +30/+40.'
+  created_at: 2026-12-13T19:43:46.475538541Z
+  modified_at: 2026-12-13T19:43:46.475538541Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
