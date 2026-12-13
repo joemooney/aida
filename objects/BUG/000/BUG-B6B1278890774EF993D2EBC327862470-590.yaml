@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-13T06:13:15.935592255Z
+modified_at: 2026-12-13T07:01:20.015385335Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -874,6 +874,24 @@ comments:
   modified_at: 2026-12-13T06:00:29.395058814Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e34-be7b-7903-9b63-9038873e1f7c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b1ef8ca20b8b56a273815fd78cc5a0a8de826776, the unchanged native-seat base, plus the complete pending worktree diff. The host will commit and publish that diff after the seat exits. The branch has no local commits ahead of origin/main.
+
+    Defect 2: [evidence: behavioral-test] The decision in pr_train.rs:3753 requires green CI, the fetched current base as the first parent, and an open PR at the observed head with MERGEABLE and CLEAN. The real train handler at pr_train.rs:6409 preserves the existing close confirmation and adds a retained PR to the rider gate. The fixture in story_1690_train_tests.rs:8211 covers retention, both operator messages, rider and unrelated candidate handling, and cleanup for failed, pending, stale-base, unclean and unreadable evidence. Defect 1, AC1/AC2 and adoption are outside this Refs slice.
+
+    Adversarial review: Forge state comparisons require exact tokens and the same SHA, branch and base. The existing attempt-aware selection discards obsolete runs and treats missing or ambiguous evidence as insufficient. The same members parser handles zero, one or multiple riders. The external required-context check uses the exact train commit, and a failing unrelated informational context does not replace required FULL evidence. The retention path uses read-only forge observations and existing Git fetches. No additional writer, gate override, adoption or landing path was introduced. The existing branch and ownership checks remain in the cleanup path. Fixture iterations corrected the GET-argument normalization, furnished a train tree distinct from its base, and matched the branch-protection endpoint. The installed baseline reproduced both the old dry-run report and the old real-run closure and rider reconsideration against the corrected tree. The fixture records any unexpected forge calls.
+
+    Residual risk: the reads are a point-in-time observation. Retained trains remain for manual disposition rather than transferring ownership to this train. Independent review and the full CI tier run at the host-published head.
+
+    Validation completed. Targeted defect-2 tests: 2 passed, exit 0. Fast gates: 48 passed, exit 0. CI guard library: 56 passed. Gate-path and command-registry guards: 81 passed. Structural guards: 11 passed. Formatting and the 418-test ratchet manifest passed. The test runner recorded a frozen worktree and emitted an overlay-stale advisory during teardown. Production diff count is +85/-13, including the fetch helper rename, and the tests add 118 lines.
+  created_at: 2026-12-13T07:01:20.015385335Z
+  modified_at: 2026-12-13T07:01:20.015385335Z
+  session_id: 01a26e0880c5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
