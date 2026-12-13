@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T18:09:25.643433250Z
+modified_at: 2026-12-13T18:09:28.826423122Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3254,6 +3254,27 @@ comments:
   content: 'Advisor ruling: See ADVISOR RULING 2026-12-13 11:12 MST on BUG-2868: fix the 5 blocking items only, net code +40 max, codex, LIGHT; the 3 deferred items stay out.'
   created_at: 2026-12-13T18:09:18.212004394Z
   modified_at: 2026-12-13T18:09:18.212004394Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27098-723f-73d0-bda7-205fdca7a257
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5960):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5b548e5cd39f
+    Recorded: 2026-12-13T17:51:21.482101607+00:00
+    Findings:
+    1. Ordinary end of a clean clone regresses when the session has its own MCP claim. Pinned main 0fc9b3cb7d922 explicitly removes the ending scope's own claim from the peer checks (session_end.rs:1449–1456,1901–1907) and allows the clone, target and pin to be removed. The new seat_lease_matches counts every parsed record with the same basename. With the real lease and its own valid mcp-claim.<scope>.toml naming this clone, the second record makes destroy_inner return Kept and ordinary end still removes the session and MCP claim. This leaves an unleased clone, target and pin on a path main would clean. Preserve the exact own-claim exception under the lock without accepting a foreign claim or second owner, and cover ordinary end of a present clone with its own claim.
+    2. A broken lease entry for an unrelated session now strands clean seats. In list_clone_lease_records (2358–2401), any unreadable or unparsable .toml aborts the global scan. seat_lease_matches then discards the diagnostic and all lease-backed teardown refuses, even for a clean seat with a valid exact lease and a separate malformed record. Pinned main 0fc9b3cb7d922 skips that unrelated bad record in the ordinary end listing and does not require this strict scan in destroy_inner, so ordinary end can remove the healthy seat. On this head it can release the healthy lease while leaving the clone and pin. Scope the proof to records that could own this seat, retain ambiguous candidates, and surface the specific failing record when refusing.
+    3. The new lock timeout is a retryable teardown refusal, but session end turns it into a successful end and deletes ownership. destroy_inner returns Kept with retention=None on timeout (seat_clone.rs:6886–6901). A clean clone with no retired mail falls through session_end.rs:1996–2027 to grant revocation, lease unlink and possible overlay cleanup (2158–2202). The new session-end test at 126–140 explicitly requires the lease to disappear while the clone, name-keyed target and pin remain. Main 0fc9b3cb7d922 completes an otherwise eligible clean deletion without the new lock refusal. Give busy and changed/unreadable-identity outcomes a distinct retryable result and preserve the exact current lease, grant, claim and overlay. Assert those resources in the production-path regression.
+    4. The added wait runs after the final holder check in dismiss and ordinary end. Dismiss checks holders at worktree_dismiss.rs:361 and enters SalvageUnshipped at 369–374. A competing teardown can hold the new lock for a short probe and then keep the seat. If a process opens or enters the existing clone while dismiss waits, the same directory identity passes and destroy_inner skips its final holder check for SalvageUnshipped and RetainUnshipped (seat_clone.rs:7019–7032). The waiting call can delete a checkout now in use. At main 0fc9b3cb7d922 the same schedule has no new lock wait between the holder check and teardown. Revalidate holder policy after waiting, preserving the session-end caller exemption and explicit include-in-use override.
+    5. The claim that no teardown caller can remove a successor's pin misses SessionStartCleanup::release_tree (1747–1808). Force an agent-new startup failure after creation but before lease publication. Its external receipt rolls back after session_start_with_receipt drops the lock. Pause after rollback removes the directory and before its compare-delete of the pin. Another launch can remove the stale pin via release_stale_pin and recreate the same name at the same base. The old rollback's OID comparison then succeeds and deletes the successor's pin. The unlocked rollback also exists at main 0fc9b3cb7d922, so this misses S4's all-teardown guarantee. Make clone rollback own or acquire the same lock across identity validation, directory removal and pin release, and cover a same-base replacement through the receipt path.
+    6. The claim that teardown keeps a seat when a successor has reused its name is not guaranteed by Directory(Some(id), head) at 6916. The captured device/inode values contain no generation and the caller holds no directory handle. If the old clone is removed and the filesystem reuses its inode for a same-name successor, a stale dismiss passes both judge_target and the new under-lock check. Dismiss supplies no expected HEAD and removes the replacement and its target and pin. Pinned main 0fc9b3cb7d922 also has this weakness, while the new branch claims a reliable locked identity recheck. Hold a stable directory identity over the decision and validate live lease ownership before trusting the directory-only teardown.
+    7. ADR-76: the four new tests exercise a manually held lock and stale lease structs. The fixture at 30–52 calls the raw create helper via seat(), and each contention case calls lock_mutation directly. The reported lock-removal mutant says nothing about dropping the production creation guard before publication, ignoring the Directory identity branch, or losing lease identity at the force-claim entry point. Those are new code paths at this head relative to 0fc9b3cb7d922. Add production-entry tests that fail independently if creation stops holding the lock before lease publication, if the locked directory identity recheck is bypassed for dismiss/GC, or if force-claim accepts the stale admission. Assert the successor clone, target, pin and exact lease survive.
+    8. The signed S4 brief caps production changes at 80 lines. The implementer reports about 118 non-comment production lines. Trim the production delta or get the brief amended. The reported test delta is within its separate cap.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T18:09:28.639249624Z
+  modified_at: 2026-12-13T18:09:28.639249624Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
