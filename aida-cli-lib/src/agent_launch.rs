@@ -3089,10 +3089,14 @@ pub(crate) fn agent_new_antigravity(
     // trace:TASK-4292 | ai:codex
     let uncontained = flag_options.uncontained == Some(true);
     use crate::launch_defaults::{configured_containment, uncontained_seat_hint};
+    // trace:BUG-2953 | ai:claude
     let mut operator = uncontained
         .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
         .transpose()
-        .map_err(uncontained_seat_hint)?;
+        .map_err(|check| {
+            let error = uncontained_seat_hint(anyhow::anyhow!("{check:#}"));
+            crate::launch_defaults::with_consent_reason(error, &check)
+        })?;
     if uncontained && resume.direct_target.is_some() {
         anyhow::bail!("--uncontained conflicts with --resume");
     }
