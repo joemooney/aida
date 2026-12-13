@@ -1,0 +1,19 @@
+{
+  "id": "039d5a14-3eb5-4722-aa5d-b48d29305b27",
+  "thread_id": "039d5a14-3eb5-4722-aa5d-b48d29305b27",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797187727433,
+  "body": "PR-5962 was refused before its lane started: no queued review story for PR-5962 (review story STORY-4129 is queued but not pickable: Completed — already terminal) after searching queue identities [claude-advisor-105, claude-advisor-106, claude-advisor-112, claude-advisor-116, claude-advisor-117, claude-advisor-119, claude-advisor-123, claude-advisor-124, claude-implementer-1042, claude-implementer-1064, claude-implementer-1067, claude-implementer-1068, claude-implementer-1069, claude-implementer-1074, claude-implementer-1087, claude-implementer-1091, claude-product-02, claude-product-08, claude-product-10, claude-product-11, claude-product-12, claude-product-13, claude-product-17, claude-product-19, claude-product-20, codex, codex-advisor-1, codex-advisor-26, dirtlab, gitlab-smoke, joe, joe.mooney, role:advisor, role:human, role:implementer, role:product, role:role:implementer] for role reviewer; reviewing without a story failed too: PR-5962 has multiple backing specs: BUG-B6B1278890774EF993D2EBC327862470-688, BUG-2961. Use a single SPEC-ID instead.; check `gh pr view 5962` (or `glab mr view 5962`) and run `aida pr auto-queue-review --branch <branch>` if needed. Later refusals of PR-5962 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor"
+}
