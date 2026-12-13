@@ -1,0 +1,18 @@
+{
+  "id": "30a30975-2b1c-4d8c-b3b7-47722f80b927",
+  "thread_id": "30a30975-2b1c-4d8c-b3b7-47722f80b927",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797120457172,
+  "body": "BUG-2948 was refused before its lane started: cannot establish open changes for BUG-b6b1278890774ef993d2ebc327862470-675: forge lookup timed out (retried once). Later refusals of BUG-2948 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

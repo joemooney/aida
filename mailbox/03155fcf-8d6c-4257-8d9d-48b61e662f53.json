@@ -1,0 +1,22 @@
+{
+  "id": "03155fcf-8d6c-4257-8d9d-48b61e662f53",
+  "thread_id": "03155fcf-8d6c-4257-8d9d-48b61e662f53",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797121800241,
+  "body": "#5889 (BUG-2952 s1) landed in train #5902 with 5894/5896/5897. Per the handoff, dell1 slot 4 goes to BUG-2952 s2 now. The next train takes #5899, #5900 and #5901.",
+  "subject": "#5889 landed: slot 4 -> BUG-2952 s2",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:653468c9208ec1946a00224cd61966064798e6eae58a4eef2f8b671dbbf1b9e4",
+  "from_vendor": "claude"
+}
