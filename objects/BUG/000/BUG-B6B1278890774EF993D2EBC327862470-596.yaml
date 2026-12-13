@@ -1136,6 +1136,13 @@ comments:
   created_at: 2026-12-13T14:40:03.808743827Z
   modified_at: 2026-12-13T14:40:03.808743827Z
   session_id: 01a26f9867d6
+- id: 01a26fdb-b0ba-7e50-93f7-4ecf69c6c466
+  author: joe
+  content: 'ADVISOR 2026-12-13 07:46 MST: #5954 @b914e359 (AC2-a r1, final head; lane ended 07:42) is CHANGES REQUESTED; r1 was the one round, so it needs JOE''S DECISION (permission code may not land on an advisor ruling, per the 12-07 rule). RECOMMENDATION: land as (Refs BUG-2839), because it is strictly better than main. (1) The sibling-replica gap (a session-addressed copy held by a registered sibling while canonical shows an ordinary recipient; CLI/MCP source-local inspection; age/phantom GC) is INCOMPLETE coverage of the new ownership criterion. Main 58c20e0549d has no session ownership at all and already has these raw fallbacks, so nothing regresses. File it as AC2-a2. (2) The finding that ''existing custom session:* role mail becomes unreachable'' affects no real data: no registered role has a session-shaped name (checked 07:44), and Joe''s single-user rule says no compatibility shims. Deferred: unused merge_dedup imports (style). Alternative: close with branch bug-2839-ac2a-session-owner kept. AC2-b waits either way.'
+  created_at: 2026-12-13T14:43:18.128699383Z
+  modified_at: 2026-12-13T14:43:18.128699383Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
