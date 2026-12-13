@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T07:57:17.488474410Z
+modified_at: 2026-12-13T08:40:28.750552006Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:c2f3a9c6
@@ -129,6 +129,23 @@ comments:
   modified_at: 2026-12-13T07:43:26.153733729Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e8f-83b0-76a3-a47f-3dc996ae10d4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c5165ee468a01225766b64d2e3080403c59b57cd plus the pending round-one diff. I read the merge-base diff for PR 5939 and inspected the pending native-seat tree.
+
+    - AC1 [evidence: behavioral-test] The BUG-2752 PTY fixture asserts the init and reinit policy reports and the committed TOML value in `aida-cli/tests/support/codex_init.py`.
+    - AC2 [evidence: behavioral-test] The same fixture exercises the foreground CLI with a recording Codex. It checks accepted persistence and native argv, byte-identical refusal on decline and in background, headless and piped invocations, no policy or spawn on refusal, and refusal on retry before origin gets the policy. Launch succeeds after the fixture pushes.
+    - Trust and edge-case review: `session/containment.rs` reads the exact committed blob and distinguishes the origin-tracking pin from local bootstrap. A local bootstrap native value with origin configured refuses and quotes the branch from the same pin in the push text. Git probe errors propagate, bare origin is covered, and a project without origin remains eligible for the foreground offer. No changes to the grant, lease, mandate, gate, or transport paths.
+    - Residual scope: F4 is deferred by the pickup brief. Permission-mode and rotation criteria belong to S2. Independent approval follows publication.
+
+    Validation on the pending diff: the named BUG-2752 fixture passed, the containment filters passed 17 tests, the command and gate filters passed 81 tests, CI guards passed 56 tests, the structural suite passed 11 tests, formatting exited zero, and the native runner and direct FAST checks each passed all 48 gates.
+  created_at: 2026-12-13T08:40:28.750552006Z
+  modified_at: 2026-12-13T08:40:28.750552006Z
+  session_id: 01a26e67a537
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
