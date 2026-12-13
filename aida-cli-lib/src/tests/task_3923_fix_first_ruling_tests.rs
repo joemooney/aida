@@ -38,6 +38,7 @@ fn row(f: &Fixture) -> check::Row {
         read_only: true,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     let row = check::check_one(&mut checks, "main", 11, Ok(None));

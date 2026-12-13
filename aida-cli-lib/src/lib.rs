@@ -1142,6 +1142,10 @@ mod task_2238_review_sweep_tests;
 #[cfg(test)]
 #[path = "tests/task_1562_worktree_reclaim_tests.rs"]
 mod task_1562_worktree_reclaim_tests;
+// trace:BUG-2844 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2844_primary_checkout_tests.rs"]
+mod bug_2844_primary_checkout_tests;
 // trace:BUG-1723 | ai:claude
 #[cfg(test)]
 #[path = "tests/bug_1723_config_trust_tests.rs"]

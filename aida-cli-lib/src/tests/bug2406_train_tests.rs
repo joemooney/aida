@@ -1683,6 +1683,7 @@ fn supervised_member_lands(held: bool) {
                 read_only,
                 actor_probe: None,
                 request_full,
+                dry_run: false,
                 released_member: None,
             },
             "main",

@@ -1868,8 +1868,8 @@ fn ensure_same_checkout(store: &Path, expected: &StoreCheckout) -> Result<()> {
 // trace:BUG-2902 | ai:claude
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum StaleClaim {
-    /// Origin accepted the removal.
-    Released,
+    /// This hub accepted the removal: origin, or a redirect's first hub.
+    Released(String),
     /// A reviewer claim origin doesn't have, removed in this store only.
     RemovedHere,
     /// An implementer claim origin doesn't have. It stays.
@@ -1890,7 +1890,7 @@ pub(crate) fn release_stale_foreign_claim(
     store_root: &Path,
     expected: &Claim,
 ) -> Result<StaleClaim> {
-    use aida_core::git_ops::{self as git, PushFailure, PushOutcome};
+    use aida_core::git_ops::{self as git, PushOutcome};
     if !store_root.exists() || !git::probe_remote(store_root, "origin")? {
         return Ok(StaleClaim::Changed);
     }
@@ -1951,8 +1951,21 @@ pub(crate) fn release_stale_foreign_claim(
     if !expected.review_verb && !exited_holder_is_dead(expected, Utc::now()) {
         return Ok(StaleClaim::Changed);
     }
-    let (refused, reason) = match git::push_exact_outcome(store_root, "origin", &commit, &branch) {
-        Ok(PushOutcome::Pushed) => return Ok(StaleClaim::Released),
+    // trace:BUG-2902 | ai:claude
+    let hub = git::store_pull_remote(store_root, "origin", &branch);
+    match git::push_exact_outcome(store_root, "origin", &commit, &branch) {
+        Ok(PushOutcome::Pushed) => Ok(StaleClaim::Released(hub)),
+        other => Err(unreleased_claim_error(other)),
+    }
+}
+
+/// The error for a removal push that was not confirmed. "May have been
+/// released" only when git started a push that gave no clear answer.
+// trace:BUG-2902 | ai:claude
+fn unreleased_claim_error(outcome: Result<aida_core::git_ops::PushOutcome>) -> anyhow::Error {
+    use aida_core::git_ops::{self as git, PushFailure, PushOutcome};
+    let (refused, started, reason) = match outcome {
+        Ok(PushOutcome::Pushed) => unreachable!("a pushed removal is released"),
         Ok(PushOutcome::Failed { kind, stderr }) => (
             matches!(
                 kind,
@@ -1961,14 +1974,22 @@ pub(crate) fn release_stale_foreign_claim(
                     | PushFailure::ProtectedRef
                     | PushFailure::PermissionDenied
             ),
+            true,
             stderr,
         ),
-        Err(error) => (git::is_store_push_refusal(&error), format!("{error:#}")),
+        Err(error) => (
+            git::is_store_push_refusal(&error),
+            git::push_was_started(&error),
+            format!("{error:#}"),
+        ),
     };
     if refused {
-        anyhow::bail!("the claim was not released ({reason}); run the command again");
+        anyhow::anyhow!("the claim was not released ({reason}); run the command again")
+    } else if started {
+        anyhow::anyhow!("no clear answer from origin ({reason}); the claim may have been released; run the command again")
+    } else {
+        anyhow::anyhow!("no push was started ({reason}); the claim remains and nothing was pushed; run the command again")
     }
-    anyhow::bail!("no clear answer from origin ({reason}); the claim may have been released; run the command again");
 }
 
 /// Remove a reviewer claim that only this store's own commits contain. The
@@ -3154,7 +3175,10 @@ mod tests {
         let parent = git::head_sha(&peer).unwrap();
         bug_2902_local_commit(&store, "offline");
         let before = bug_2902_snapshot_after_refresh(&store, || {});
-        assert_eq!(bug_2902_release(&store, &holder), StaleClaim::Released);
+        assert_eq!(
+            bug_2902_release(&store, &holder),
+            StaleClaim::Released("origin".into())
+        );
         let tip = bug_2902_origin_tip(root, &store);
         let origin = root.join("origin.git");
         let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&holder.scope));
@@ -3202,7 +3226,10 @@ mod tests {
         assert!(error.to_string().contains("not released"), "{error:#}");
         assert_eq!(bug_2902_origin_tip(root, &store), peer_head);
         assert_eq!(&bug_2902_store_snapshot(&store), before.get().unwrap());
-        assert_eq!(bug_2902_release(&store, &holder), StaleClaim::Released);
+        assert_eq!(
+            bug_2902_release(&store, &holder),
+            StaleClaim::Released("origin".into())
+        );
         assert!(claim_path(&store, &holder.scope).exists());
         let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&holder.scope));
         assert!(read_claim_at_tip(&root.join("origin.git"), &branch, &rel)
@@ -3225,6 +3252,27 @@ mod tests {
         assert_ne!(bug_2902_origin_tip(root, &store), before.get().unwrap().0);
         assert_eq!(&bug_2902_store_snapshot(&store), before.get().unwrap());
         assert_eq!(bug_2902_release(&store, &holder), StaleClaim::Changed);
+    }
+
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_unconfirmed_push_says_whether_a_push_was_started() {
+        let (_dir, store, _holder) = bug_2902_fixture();
+        let branch = git::current_branch(&store).unwrap();
+        let not_started = git::push_exact_outcome(&store, "origin", "", &branch);
+        let message = unreleased_claim_error(not_started).to_string();
+        assert!(
+            message.contains("claim remains and nothing was pushed"),
+            "{message}"
+        );
+        assert!(!message.contains("may have been released"), "{message}");
+        let started = Ok(git::PushOutcome::Failed {
+            kind: git::PushFailure::Other,
+            stderr: "connection reset".into(),
+        });
+        let message = unreleased_claim_error(started).to_string();
+        assert!(message.contains("may have been released"), "{message}");
+        assert!(!message.contains("nothing was pushed"), "{message}");
     }
 
     // trace:BUG-2902 | ai:claude

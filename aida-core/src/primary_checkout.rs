@@ -6,7 +6,7 @@ use std::{
 };
 
 #[derive(Debug, thiserror::Error)]
-#[error("{0} is the primary checkout; never delete it")]
+#[error("refusing to delete {0}: this is the primary checkout; AIDA never deletes it")]
 pub struct PrimaryCheckoutRefusal(PathBuf);
 
 fn absent<T>(result: io::Result<T>) -> io::Result<Option<T>> {
@@ -35,25 +35,65 @@ fn has_linked_worktree(worktrees: &Path) -> io::Result<bool> {
 }
 
 pub fn refuse_primary_checkout(path: &Path, project: &Path) -> Result<(), PrimaryCheckoutRefusal> {
-    if matches!(primary(path, project), Ok(false)) {
+    if matches!(is_primary_checkout(path, project), Ok(false)) {
         return Ok(());
     }
     Err(PrimaryCheckoutRefusal(path.into()))
 }
 
-fn primary(path: &Path, project: &Path) -> io::Result<bool> {
-    let Some(path) = absent(path.canonicalize())? else {
+/// Whether `path` is a primary checkout of `project`: the project root, a
+/// checkout whose `.git` directory registers a linked worktree, or the
+/// checkout whose objects a seat of `project` borrows. Callers refuse on an
+/// error, so evidence that cannot be read keeps the tree.
+// trace:BUG-2844 | ai:claude
+pub fn is_primary_checkout(path: &Path, project: &Path) -> io::Result<bool> {
+    // Nothing is there to delete; any other spelling must resolve.
+    if absent(fs::symlink_metadata(path))?.is_none() {
         return Ok(false);
-    };
+    }
+    let path = path.canonicalize()?;
     if absent(project.canonicalize())?.as_ref() == Some(&path) {
         return Ok(true);
     }
     let git = path.join(".git");
+    // A gitfile is a linked worktree; only a real `.git` holds objects.
     match absent(fs::symlink_metadata(&git))? {
         Some(meta) if meta.is_symlink() => Ok(absent(fs::metadata(&git))?.is_some()),
-        Some(meta) if meta.is_dir() => has_linked_worktree(&git.join("worktrees")),
+        Some(meta) if meta.is_dir() => Ok(has_linked_worktree(&git.join("worktrees"))?
+            || seat_borrows_objects_of(&path, project)?),
         _ => Ok(false),
     }
+}
+
+/// Whether a seat leased in `project` lists `checkout`'s object store in its
+/// alternates. Seats come from the host's lease records, and each alternates
+/// file is read with the bounded no-follow reader (a FIFO cannot block it).
+// trace:BUG-2844 | ai:claude
+fn seat_borrows_objects_of(checkout: &Path, project: &Path) -> io::Result<bool> {
+    let Some(objects) = absent(checkout.join(".git/objects").canonicalize())? else {
+        return Ok(false);
+    };
+    if let Err(error) = fs::read_dir(project.join(".aida/sessions")) {
+        absent(Err::<(), _>(error))?;
+    }
+    for seat in crate::seat_clone_detect::clone_lease_roots(project) {
+        let seat_objects = seat.join(".git/objects");
+        let alternates = seat_objects.join("info/alternates");
+        // A seat with no alternates, or a gitfile seat, borrows nothing.
+        let body = match crate::seat_clone_detect::read_regular_file_result(&alternates) {
+            Ok(body) => body,
+            Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                continue
+            }
+            Err(e) => return Err(e),
+        };
+        for line in body.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            if absent(seat_objects.join(line).canonicalize())?.as_ref() == Some(&objects) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 pub fn remove_checkout(path: &Path, project: &Path) -> anyhow::Result<()> {

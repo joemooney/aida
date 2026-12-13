@@ -782,6 +782,24 @@ mod tests {
         );
     }
 
+    /// A stale-claim release addressed to origin on a gitlab-only clone is
+    /// answered by gitlab, so prune names gitlab as the accepting hub.
+    // trace:BUG-2902 | ai:claude
+    #[test]
+    fn bug_2902_redirected_release_names_the_accepting_hub() {
+        install_store_push_gate();
+        let h = Hubs::new();
+        h.push_hubs(&["gitlab"]);
+        let hub = aida_core::git_ops::store_pull_remote(&h.store, "origin", "aida-store");
+        assert_eq!(hub, "gitlab");
+        let line = crate::leases::released_claims_line(&[hub].into_iter().collect());
+        assert!(line.contains("gone on gitlab."), "{line}");
+        assert!(!line.contains("gone on origin"), "{line}");
+        let both = ["origin".to_string(), "backup".to_string()].into();
+        let line = crate::leases::released_claims_line(&both);
+        assert!(line.contains("gone on backup, origin. The next"), "{line}");
+    }
+
     /// `aida add` on a gitlab-only clone: the id-allocation publish succeeds
     /// and lands on gitlab only. With no declared hub configured here it
     /// defers (the spec stays committed locally) instead of failing.
