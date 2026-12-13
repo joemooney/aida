@@ -1874,6 +1874,7 @@ fn set_provisional(f: &Fixture, hours_ago: i64) {
         operator: "joe".into(),
         reason: "mail is down".into(),
         at: (chrono::Utc::now() - chrono::Duration::hours(hours_ago)).to_rfc3339(),
+        override_reason: None,
     };
     let tree = Path::new(&canonical(&f.layout.repo)).join("target/provisional/src");
     let meta = PromotionMeta {
