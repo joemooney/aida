@@ -9,12 +9,12 @@ description: |
   1. When the push does not complete the spec (Refs subject or outstanding slice plan), an unconfirmed store push is reported as an owed store push ("earlier status writes are not yet on the shared store; retried on the next landing scan or implementer push"), never as "could not mark ... Done".
   2. When the push completes the spec and the Done write's push is unconfirmed, the existing Done wording stays.
   3. A test covers both branches by their printed line.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T10:11:20.495402107Z
-modified_at: 2026-12-13T10:11:56.195608740Z
+modified_at: 2026-12-13T10:22:25.167687444Z
 req_type: Bug
 tags:
 - track:integration
@@ -45,6 +45,13 @@ history:
   - field_name: tags
     old_value: ''
     new_value: track:integration
+- id: 01a26eec-d78f-7b03-9971-55ae7747e648
+  author: aida-session-start
+  timestamp: 2026-12-13T10:22:25.167685638Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
