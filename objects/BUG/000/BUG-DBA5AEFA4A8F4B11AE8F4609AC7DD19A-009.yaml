@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T08:21:40.204868922Z
+modified_at: 2026-12-13T08:53:24.638767392Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2684,6 +2684,25 @@ comments:
   modified_at: 2026-12-13T08:16:12.549550385Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e9b-5a86-7870-8787-5769affcec6d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 85771f27f0a9851c16aa650aee3cab75315a3f3a and its pending native-seat patch (diff SHA-256 `c6d8559a9da3d5a74cd76febbc62b5ce7acc0ee9c82b94b236ba160ccf0a4c40`). The host will create the commit after this seat exits.
+
+    - AC1: [evidence: behavioral-test] The published-head slice passes. The session-end and relaunch regressions at `aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs:1074` and `:1102` both reproduced the missing-`.git` refusal on base and passed with the patch. Pickup uses the existing guarded session end after the ownership check at `aida-cli-lib/src/pr_lease_takeover.rs:200`.
+    - AC2: [evidence: behavioral-test] The refusal controls at `aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs:1118` check the published-head, origin and folder diagnostics. The progress line at `aida-cli-lib/src/session_end.rs:2888` derives its lists from observed resources and completed steps. The pickup message at `aida-cli-lib/src/queue_cmd/work.rs:6730` reports the exited session without asserting tree cleanliness.
+    - AC3: [evidence: behavioral-test] The same controls retain the lease, pin and cargo target for a missing publication handoff, a head absent from origin, an unreadable origin, salvage alone, a present folder lacking `.git`, and a live holder. The salvage-only success criterion remains open under the brief.
+    - AC4: [evidence: behavioral-test] The matrix retries after folder removal, after target removal, and after pin removal. Each retry removes its remaining resources and preserves another seat's target and pin.
+
+    I checked path and ref derivation against ordinary clone teardown, complete absence via symlink metadata, exact lease ID binding, full object IDs, zero and multiple ref results, and failure ordering. The recovery path checks the existing ownership and lease evidence before mutation and checks for a reappearing folder after target removal. A Git scratch probe confirmed that the pin delete cannot follow a symbolic pin into another seat's ref. The existing shared claim release keeps its own ownership checks. Fresh coverage may refuse when origin advances to a history the host cannot verify, and there is no new teardown lock or record.
+
+    The targeted test run reported `test result: ok. 3 passed; 0 failed`. FAST reported 48 gates passed. Formatting, ratchet selection (418 tests), structural guards (11 tests) and the store-writer inventory passed.
+  created_at: 2026-12-13T08:53:24.638767392Z
+  modified_at: 2026-12-13T08:53:24.638767392Z
+  session_id: 01a26e7e0066
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
