@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-13T18:08:26.602095746Z
+last_run: 2026-12-13T19:29:53.444994275Z
 last_by:
   seat: advisor
   session: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   vendor: claude
 result: done
-note: '11:08 advisor: mail-poll-setup on 01a27088 was my heartbeat CronCreate prompt containing ''inbox'' (mentions_mailbox). Deleted 3c358c26 at 11:02; replaced by 7796b279 with no mailbox words. Clears as the 10:56 poll ages out.'
-due_since: 2026-12-13T19:28:14.823733183Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-13T19:23:29.805732352Z
-  job: watchdog
-  error: 'exit 1: '
+note: '12:38 advisor: still the 10:56 mail-poll-setup on 01a27088 (heartbeat prompt with ''inbox'', deleted 11:02, replacement has no mailbox words); it ages out of the window. 01a270d0 is another session.'
