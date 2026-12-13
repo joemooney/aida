@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T19:39:15.090564309Z
+modified_at: 2026-12-13T19:51:10.234881901Z
 req_type: Task
 tags:
 - adopter
@@ -32,6 +32,22 @@ comments:
   modified_at: 2026-12-13T19:33:32.772296552Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270f5-8cf5-7843-8dc6-54262bd3052c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed integration base 0a3a48d60fab375e8c4bccd37e1945996be08d03 plus the pending working-tree diff on task-home-2188-ruling-in-pickup. The native seat leaves the changes pending for the host commit.
+
+    AC1 [evidence: behavioral-test] The three task_home_2188 tests exercise the production queue-work prompt assembler. They check timestamp order when the newest comment comes first in storage, spec description followed by the newest ruling, unchanged output with an ordinary comment, and a 4,000-character Unicode boundary with a visible truncation note.
+
+    Checked the call path from queue work, the existing ruling matcher and timestamp ordering, the empty and multi-comment cases, and UTF-8 character boundaries. The existing rework and delivered-brief precedence paths retain their ordering. The ruling body is bounded anywhere the shared ruling formatter renders it. No authority or launch-policy behavior changed.
+
+    Validation at review time: Integration baseline showed the two expected failures with the no-ruling case passing. Formatting, the 419-test ratchet inventory, all 11 structural checks, all 49 FAST gates, and all 56 CI guard library tests passed. The final targeted run and combined gate-path/command-registry guard run were submitted to the launcher.
+  created_at: 2026-12-13T19:51:10.234881901Z
+  modified_at: 2026-12-13T19:51:10.234881901Z
+  session_id: 01a270ea56fc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
