@@ -1,0 +1,18 @@
+{
+  "id": "a42e06e0-a935-4790-98ef-fcc8cb0ebcdd",
+  "thread_id": "a42e06e0-a935-4790-98ef-fcc8cb0ebcdd",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797163986881,
+  "body": "STORY-4076 was refused before its lane started: implementer admission refused for `STORY-b6b1278890774ef993d2ebc327862470-1053`: holder state Unknown; host=disrad-dvp98b3puw, worker PID=unknown, lease=01a26f34ca4a, launcher=unbound, agent=implementer, claimed from the primary checkout on disrad-dvp98b3puw (not a seat; never delete it), invocation=ba816957-2200-466e-ae57-aaf9958faa76, creator PID=4162081 (not worker evidence). Shared claim: story-b6b1278890774ef993d2ebc327862470-1053-d6681aa8b26136d1.toml. --force-claim requires positive death evidence for the exact holder. Inspect `aida doctor check leases`; on host disrad-dvp98b3puw, heal the holder only if `aida doctor check leases` lists it. Later refusals of STORY-4076 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
