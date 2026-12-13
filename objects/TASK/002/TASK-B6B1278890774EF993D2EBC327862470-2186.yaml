@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T20:55:18.711210160Z
+modified_at: 2026-12-13T20:56:25.222322727Z
 req_type: Task
 tags:
 - adopter
@@ -56,6 +56,12 @@ comments:
   content: Implementer push 6185152ac47f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T20:54:22.540756985Z
   modified_at: 2026-12-13T20:54:22.540756985Z
+  session_id: 01a2710933d0
+- id: 01a27131-4986-7513-9e47-3638882bd0fa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2186-advisor-queue-addressing` at head `6185152ac47f74fdb394fbf44de9ab26f7d5be1c`.'
+  created_at: 2026-12-13T20:56:25.222319311Z
+  modified_at: 2026-12-13T20:56:25.222319311Z
   session_id: 01a2710933d0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
