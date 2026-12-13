@@ -884,11 +884,15 @@ fn drop_superseded(rails: &mut dyn Rails, group: Vec<Member>) -> (Vec<Member>, V
     for m in group {
         match rails.member_head(m.pr) {
             Some(now) if now != m.head => {
-                let reason = format!(
-                    "{SUPERSEDED} head moved {} → {}; not tested here, it re-enters at its new head through normal admission",
-                    short(&m.head),
-                    short(&now)
-                );
+                // A pinned member never re-enters this run. trace:BUG-2952 | ai:claude
+                let reason = match expect_head_refusal(m.pr, &now) {
+                    Some(why) => format!("{SUPERSEDED} {why}"),
+                    None => format!(
+                        "{SUPERSEDED} head moved {} → {}; not tested here, it re-enters at its new head through normal admission",
+                        short(&m.head),
+                        short(&now)
+                    ),
+                };
                 eprintln!("  #{} {reason}", m.pr);
                 superseded.push(Ejected { pr: m.pr, reason });
             }
@@ -2310,6 +2314,37 @@ pub(crate) fn with_skip_full_check<R>(skip: bool, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+// `--expect-head`: the one PR this invocation may train, pinned to one full
+// head SHA for the whole run (admission, follow-up trains, the final re-gate).
+// trace:BUG-2952 | ai:claude
+thread_local! { static EXPECT_HEAD: std::cell::RefCell<Option<(u64, String)>> = const { std::cell::RefCell::new(None) }; }
+
+/// Run `f` with PR `pin.0` pinned to head `pin.1`; `None` pins nothing.
+// trace:BUG-2952 | ai:claude
+pub(crate) fn with_expect_head<R>(pin: Option<(u64, String)>, f: impl FnOnce() -> R) -> R {
+    struct Reset(Option<(u64, String)>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            EXPECT_HEAD.with(|v| v.replace(self.0.take()));
+        }
+    }
+    let _reset = Reset(EXPECT_HEAD.with(|v| v.replace(pin)));
+    f()
+}
+
+/// The refusal for `pr` at `head` when `--expect-head` pinned it elsewhere.
+// trace:BUG-2952 | ai:claude
+fn expect_head_refusal(pr: u64, head: &str) -> Option<String> {
+    EXPECT_HEAD.with_borrow(|pin| match pin {
+        Some((pinned, want)) if *pinned == pr && want != head => Some(format!(
+            "PR {pr} head is {} but --expect-head named {}; request the train again for the new head",
+            short(head),
+            short(want)
+        )),
+        _ => None,
+    })
+}
+
 /// The full-tier admission step: a member rides only when its exact, approved
 /// head carries a green full-tier CI run. A head with no such run is refused
 /// naming the run (and one is requested); `--skip-full-check` admits it and
@@ -2577,6 +2612,10 @@ fn typed_gate_member_with(
             "its head could not be read from the forge; failing closed".to_string(),
         ));
     }
+    // trace:BUG-2952 | ai:claude
+    if let Some(why) = expect_head_refusal(pr, &head) {
+        return Err(MemberGateError::Refused(why));
+    }
     // Apply at the typed gate too: recovery and pre-land confirmations use it
     // directly. Compare the authoritative evidence with this metadata snapshot.
     // trace:STORY-2691 | ai:codex
@@ -2790,6 +2829,9 @@ pub(crate) struct LiveChecks<'a> {
     /// full-tier run and log a `--skip-full-check` override.
     // trace:STORY-2809 | ai:claude
     pub request_full: bool,
+    /// `aida pr train --dry-run`: a refusing mandate cover is reported, not
+    /// logged as a ship attempt under the mandate.
+    pub dry_run: bool,
     pub released_member: Option<&'a Member>,
 }
 
@@ -2812,6 +2854,17 @@ fn refusal_note(root: &Path, pr: u64) -> String {
     let ask: String = ask.chars().take(300).collect();
     let by = arming.recorded_by.as_deref().unwrap_or("an unnamed seat");
     format!(", recorded by {by}: {ask}")
+}
+
+impl LiveChecks<'_> {
+    /// Log a refusing mandate cover as a `refused` ship row under the active
+    /// mandate. A dry run ships nothing, so its own output is the only record.
+    // trace:BUG-2948 | ai:claude
+    pub(crate) fn record_ship_refused(&self, pr: u64, message: &str) {
+        if !self.dry_run {
+            crate::mandate_drive::ship_refused(self.main_worktree, pr, message);
+        }
+    }
 }
 
 impl MemberChecks for LiveChecks<'_> {
@@ -3181,7 +3234,7 @@ impl MemberChecks for LiveChecks<'_> {
                     Some(pr),
                     &message,
                 );
-                crate::mandate_drive::ship_refused(self.main_worktree, pr, &message);
+                self.record_ship_refused(pr, &message);
                 Some(message.into())
             }
         })
@@ -3804,6 +3857,7 @@ pub(crate) fn gate_member(
             read_only: false,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         },
         base,
@@ -4536,6 +4590,7 @@ impl TrainForge for LiveTrainForge<'_> {
                 read_only: false,
                 actor_probe: None,
                 request_full: false,
+                dry_run: false,
                 released_member: None,
             },
             &self.base,
@@ -6320,6 +6375,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             read_only: false,
             actor_probe: None,
             request_full: !opts.dry_run,
+            dry_run: opts.dry_run,
             released_member: None,
         };
         // trace:TASK-3917 | ai:claude
@@ -6815,6 +6871,7 @@ impl AutomaticPrescan {
             read_only: true,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         };
         admit_member(

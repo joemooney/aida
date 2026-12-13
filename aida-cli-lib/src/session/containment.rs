@@ -380,6 +380,13 @@ const SUPPORTED_CONTAINMENT_VENDORS: &str = "Supported [contained.vendors] setti
 // trace:TASK-2631 | ai:codex
 // trace:TASK-3047 | ai:codex
 fn vendor_containment_posture(vendor: &str, setting: Option<&str>) -> Result<ContainmentPosture> {
+    // The standing uncontained choice is for an interactive operator start only;
+    // a contained or headless launch never takes it. trace:STORY-HOME-1053 | ai:claude
+    if setting == Some(crate::vendors::agy_policy::UNCONTAINED) {
+        anyhow::bail!(
+            "[contained.vendors] {vendor} = \"none\" applies only to an interactive operator start; refusing a contained launch. {SUPPORTED_CONTAINMENT_VENDORS}"
+        );
+    }
     // trace:TASK-3048 | ai:codex
     if HeadlessVendor::parse(vendor) == Some(HeadlessVendor::Agy) {
         return crate::launch::agy::AGY

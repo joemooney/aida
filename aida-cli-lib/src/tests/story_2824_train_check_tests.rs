@@ -157,6 +157,7 @@ fn a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold() {
             read_only: true,
             actor_probe: None,
             request_full: false,
+            dry_run: false,
             released_member: None,
         };
         c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
@@ -495,6 +496,7 @@ fn check_dispatch_carries_full_ci_override_without_writes() {
             json: true,
             timeout: 45,
             skip_full_check,
+            expect_head: None,
         })
         .unwrap();
         assert!(TEST_CHECK_DISPATCH.with(|hook| hook.get().is_none()));
@@ -964,6 +966,7 @@ esac
         read_only: true,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     let head = "a".repeat(40);
@@ -1206,6 +1209,7 @@ exec /usr/bin/git "$@"
         read_only: true,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
 

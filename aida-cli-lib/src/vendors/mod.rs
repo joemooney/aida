@@ -550,6 +550,14 @@ pub(crate) mod native_setup {
     pub const OTHER_FIX: &str = "use a supported vendor: aida agent new claude";
 }
 
+// Antigravity's `[contained.vendors]` keys (either spelling, never both) and the
+// value recording the operator's standing choice to start it uncontained.
+// trace:STORY-HOME-1053 | ai:claude
+pub(crate) mod agy_policy {
+    pub const KEYS: [&str; 2] = ["agy", "antigravity"];
+    pub const UNCONTAINED: &str = "none";
+}
+
 /// Preserve historical diagnostic spelling without granting unsupported resume.
 // trace:STORY-2539 | ai:codex
 pub(crate) fn resume_command(agent: &str, id: &str) -> (String, Vec<String>) {

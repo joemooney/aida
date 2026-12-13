@@ -5718,6 +5718,7 @@ fn pr_train_journal_nested_member_reads_refuse_when_checkpoint_fails() {
         read_only: false,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     let dir = r.join("intent");
@@ -6978,6 +6979,9 @@ fn mandate_include_gate_paths_audits_train_member() {
 // trace:STORY-2824 | ai:claude
 #[path = "story_2824_train_check_tests.rs"]
 mod story_2824_train_check_tests;
+
+#[path = "bug_2948_dry_run_ship_row_tests.rs"]
+mod bug_2948_dry_run_ship_row_tests;
 // ─────────────── full-tier CI on the approved head (STORY-2809) ───────────────
 
 // trace:STORY-2809 | ai:claude — AC2 (and AC1: the train asks for the missing run)
@@ -7982,6 +7986,107 @@ fn story_3607_a_low_rate_limit_records_not_measured_without_check_reads() {
     }
     assert_eq!(check::trial_report(&dir).0["not_measured"], 1);
     assert_eq!(*reads.lock().unwrap(), ["rate_limit"]);
+}
+
+// ─────────────────────── --expect-head (BUG-2952) ───────────────────────
+
+/// T1: the pin takes exactly one PR and a full lower-case SHA; everything
+/// else is refused before any forge read.
+// trace:BUG-2952 | ai:claude
+#[test]
+fn bug2952_expect_head_takes_one_pr_and_a_full_sha() {
+    let x = "a".repeat(40);
+    let parse = |args: &[&str]| {
+        crate::TEST_CLI.try_parse_from(["aida", "pr", "train"].iter().chain(args.iter()))
+    };
+    assert!(parse(&["41", "--expect-head", &x]).is_ok());
+    let upper = "A".repeat(40);
+    for bad in [
+        &["--all-ready", "--expect-head", &x][..],
+        &["--check", "41", "--expect-head", &x],
+        &["--status", "--expect-head", &x],
+        &["--sweep", "--expect-head", &x],
+        &["41", "--expect-head", "abc1234"],
+        &["41", "--expect-head", &upper],
+        &["41", "--expect-head", &"g".repeat(40)],
+    ] {
+        assert!(parse(bad).is_err(), "{bad:?}");
+    }
+    for prs in [
+        vec!["41".to_string(), "42".into()],
+        vec!["hold".into(), "41".into()],
+    ] {
+        let why = crate::pr_cmd::handle_pr_command(&crate::pr_cmd::PrCommand::Train {
+            status: false,
+            json: false,
+            abandon: None,
+            sweep: false,
+            prs,
+            all_ready: false,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: false,
+            check: false,
+            all_open: false,
+            timeout: 45,
+            skip_full_check: false,
+            expect_head: Some(x.clone()),
+        })
+        .unwrap_err();
+        assert!(format!("{why}").contains("exactly one PR"), "{why}");
+    }
+}
+
+/// T2: a head other than the pinned one is refused at the member gate; the
+/// pinned head is admitted exactly as without the flag.
+// trace:BUG-2952 | ai:claude
+#[test]
+fn bug2952_member_gate_refuses_a_head_other_than_the_pinned_one() {
+    let (x, y) = ("a".repeat(40), "b".repeat(40));
+    let mut c = FakeChecks::new();
+    let why = with_expect_head(Some((41, y)), || gate_member_with(&mut c, "main", 41)).unwrap_err();
+    assert_eq!(
+        why,
+        "PR 41 head is aaaaaaaaaa but --expect-head named bbbbbbbbbb; request the train again for the new head"
+    );
+    let pinned = with_expect_head(Some((41, x)), || gate_member_with(&mut c, "main", 41)).unwrap();
+    let mut plain = FakeChecks::new();
+    assert_eq!(pinned, gate_member_with(&mut plain, "main", 41).unwrap());
+    // The pin is scoped to the call.
+    assert!(expect_head_refusal(41, "z").is_none());
+}
+
+/// T3: a pinned member whose head moves before landing is dropped from the
+/// follow-up train and never re-admitted at the new head in the same run:
+/// any later gate of it (re-admission, or the final re-gate before the
+/// merge) refuses the new head.
+// trace:BUG-2952 | ai:claude
+#[test]
+fn bug2952_a_pinned_member_that_moves_is_dropped_and_not_readmitted() {
+    let z = "c".repeat(40);
+    let mut rails = Script {
+        bad: vec![2],
+        moved: vec![(2, z.clone())],
+        ..Script::default()
+    };
+    let pin = Some((2, ms(&[2])[0].head.clone()));
+    let out = with_expect_head(pin.clone(), || drive(&mut rails, ms(&[1, 2, 3, 4]))).unwrap();
+    assert!(
+        rails.tested[1..].iter().all(|t| !t.contains(&2)),
+        "{:?}",
+        rails.tested
+    );
+    assert!(rails.landed.iter().all(|l| !l.contains(&2)));
+    assert_eq!(prs_of(&out.ejected), vec![2]);
+    let reason = &out.ejected[0].reason;
+    assert!(reason.contains("--expect-head named h;"), "{reason}");
+    assert!(!reason.contains("re-enters"), "{reason}");
+    let mut c = FakeChecks::new();
+    c.meta.head_sha = z;
+    let pin = Some((41, "a".repeat(40)));
+    let why = with_expect_head(pin, || gate_member_with(&mut c, "main", 41)).unwrap_err();
+    assert!(why.contains("request the train again"), "{why}");
 }
 
 #[test]

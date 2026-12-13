@@ -5829,6 +5829,9 @@ bug_2908_case!(bug_2908_explicit, 0, 0, 1);
 bug_2908_case!(bug_2908_containment_off, 0, 0, 0);
 bug_2908_case!(bug_2908_declines, 4, 3, 0);
 bug_2908_case!(bug_2908_refusals, 0, 0, 0);
+// trace:BUG-2953 | ai:claude
+bug_2908_case!(bug_2953_aida_ancestor_named, 0, 0, 0);
+bug_2908_case!(bug_2953_aida_ancestor_still_refused, 0, 0, 0);
 fn task_4292_launch_fixture(failure: Option<&str>) {
     use crate::agent_launch::{handle_agent_command, AgentArgs};
     use crate::gate::seat_authority::{GRANT_ENV, TASK_4292_TERMINAL};
@@ -5836,7 +5839,7 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let bug = failure.filter(|case| case.starts_with("bug_2908_"));
+    let bug = failure.filter(|case| case.starts_with("bug_2908_") || case.starts_with("bug_2953_"));
     let failure = failure.filter(|_| bug.is_none());
     let tmp = TempDir::new().unwrap();
     let root = tmp.path().join("project");
@@ -6095,6 +6098,38 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                 nothing_started();
                 return;
             }
+            // A terminal pane that an AIDA program (aida-herdr) started.
+            // trace:BUG-2953 | ai:claude
+            "bug_2953_aida_ancestor_named" | "bug_2953_aida_ancestor_still_refused" => {
+                fn herdr(pid: u32) -> Option<ObservedProcess> {
+                    Some(match pid {
+                        3 => process(6, "bash", "bash"),
+                        6 => process(7, "aida-herdr", "aida-herdr server --socket x"),
+                        7 => process(1, "systemd", "systemd --user"),
+                        _ => return plain(pid),
+                    })
+                }
+                terminal(herdr, Some("uncontained"));
+                let remedy =
+                    "An AIDA program (aida-herdr) is in this terminal's process ancestry; \
+                              run it from a terminal that program did not start.";
+                let asked = refused(&[], "--vendor claude");
+                let explicit = refused(&opt_in, "operator consent requires a plain terminal");
+                nothing_started();
+                if case == "bug_2953_aida_ancestor_named" {
+                    assert!(asked.ends_with(&format!("\n{remedy}")), "{asked}");
+                    assert!(explicit.ends_with(&format!("\n{remedy}")), "{explicit}");
+                } else {
+                    let error = crate::gate::seat_authority::terminal_operator(None).unwrap_err();
+                    assert_eq!(
+                        error.to_string(),
+                        "operator consent requires a plain terminal"
+                    );
+                    terminal(plain, None);
+                    crate::gate::seat_authority::terminal_operator(None).unwrap();
+                }
+                return;
+            }
             "bug_2908_home_flags" => {
                 let home = crate::aida_home_dir().unwrap().join(".aida");
                 fs::create_dir_all(&home).unwrap();
@@ -6180,7 +6215,7 @@ fn task_4292_child_gate() {
     let cwd = std::env::current_dir().unwrap();
     let event = crate::events::read_all(&root).pop().unwrap();
     assert!(
-        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None }
+        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None, consent_source: None }
         if name == vendor && operator_shell_name == "operator" && containment_debt == "TASK-3048" && dir == &cwd)
     );
     assert_eq!(env.var("AIDA_CONTAINMENT_POSTURE").unwrap(), "none");

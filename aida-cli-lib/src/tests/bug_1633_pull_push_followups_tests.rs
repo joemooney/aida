@@ -504,7 +504,7 @@ fn bug_2902_one_full_pull_repairs_retained_claim_and_refs_status() {
     let status = || storage.load().unwrap().requirements[0].status.clone();
     land_remote_commits(root, &code_bare, &format!("Refs {id}"), 0);
     let outcome = coordination::release_stale_foreign_claim(&store_path, &claim).unwrap();
-    assert_eq!(outcome, coordination::StaleClaim::Released);
+    assert_eq!(outcome, coordination::StaleClaim::Released("origin".into()));
     assert!(path.exists());
     crate::lane_recovery::reconcile_reference(&proj, id, &git(&code_bare, &["rev-parse", "HEAD"]))
         .unwrap();

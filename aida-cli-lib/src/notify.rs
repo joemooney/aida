@@ -230,7 +230,7 @@ fn send_direct_with_config(
         return Ok(outcome);
     }
 
-    if config.is_quiet(Local::now().time()) {
+    if config.is_quiet(local_time_now()) {
         state.pending.push(PendingNotification {
             rule: rule.to_string(),
             title: title.to_string(),
@@ -263,6 +263,22 @@ fn send_direct_with_config(
     Ok(outcome)
 }
 
+// Tests pin the local clock so quiet-hours outcomes do not depend on when
+// they run; production always reads the wall clock.
+// trace:BUG-2955 | ai:claude
+#[cfg(test)]
+thread_local! {
+    static TEST_LOCAL_TIME: std::cell::Cell<Option<NaiveTime>> = const { std::cell::Cell::new(None) };
+}
+
+fn local_time_now() -> NaiveTime {
+    #[cfg(test)]
+    if let Some(pinned) = TEST_LOCAL_TIME.with(std::cell::Cell::get) {
+        return pinned;
+    }
+    Local::now().time()
+}
+
 fn run_check(project_root: &Path, report_failures: bool) -> Result<CheckOutcome> {
     // Each path persists its successes before errors are combined.
     // trace:BUG-2631 | ai:codex
@@ -288,7 +304,7 @@ fn run_ordinary_check(project_root: &Path, report_failures: bool) -> Result<Chec
     };
 
     let now = Utc::now();
-    let local_now = Local::now().time();
+    let local_now = local_time_now();
     if config.is_quiet(local_now) {
         let (fires, highwater) = collect_fires(project_root, state.highwater, &config.rules)?;
         state.highwater = highwater;
@@ -1222,6 +1238,12 @@ mod tests {
         }
     }
 
+    // trace:BUG-2955 | ai:claude
+    fn pin_local_time_inside_quiet_hours() {
+        let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap();
+        TEST_LOCAL_TIME.with(|t| t.set(Some(noon)));
+    }
+
     // trace:BUG-2631 | ai:codex
     #[test]
     fn seat_health_pushes_all_channels_and_ignores_untrusted_edits() {
@@ -1237,6 +1259,7 @@ push_commands = ["cat >> desktop", "cat >> push"]
         repo.git(&["add", "-A"]);
         repo.git(&["commit", "-q", "-m", "trusted health transports"]);
         repo.pin_main();
+        pin_local_time_inside_quiet_hours();
         repo.write_config("[seat_health]\npush_commands = ['touch forbidden']\n");
         assert!(send_health_alert(repo.path(), "blocked", "prompt text").unwrap());
         assert_eq!(
@@ -1358,6 +1381,7 @@ push_commands = ["cat >> desktop", "cat >> push"]
         repo.git(&["add", "-A"]);
         repo.git(&["commit", "-q", "-m", "trusted transports"]);
         repo.pin_main();
+        pin_local_time_inside_quiet_hours();
         assert!(send_alert_all_channels(
             repo.path(),
             "ci-startup",

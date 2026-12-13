@@ -503,6 +503,7 @@ fn operator_only_specs_are_never_covered_even_with_include_supervised() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-3".into(),
             class: "operator-only".into(),
+            source: "named by the PR".into(),
         })
     );
     let mut s4 = spec("TASK-4");
@@ -513,6 +514,7 @@ fn operator_only_specs_are_never_covered_even_with_include_supervised() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-4".into(),
             class: "operator-only".into(),
+            source: "named by the PR".into(),
         })
     );
 }
@@ -682,6 +684,7 @@ fn operator_mode_anywhere_in_history_is_always_refused() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-7".into(),
             class: "operator-only".into(),
+            source: "named by the PR".into(),
         })
     );
 }
@@ -1182,6 +1185,7 @@ fn decide_mode_is_refused_even_with_include_supervised() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-14".into(),
             class: "decide-mode".into(),
+            source: "named by the PR".into(),
         })
     );
 }
@@ -2834,11 +2838,13 @@ fn task_2168_completed_operator_only_trace_no_longer_excludes() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-963".into(),
             class: "operator-only".into(),
+            source: "named by the PR".into(),
         }),
         "named operator-only spec must still refuse when Completed and shipped"
     );
 
-    // 4. Other exclusions (decide-mode, security, sticky ledger) still exclude when Completed and shipped.
+    // 4. BUG-2947: a trace-derived decide-mode spec expires the same way;
+    // security still excludes when Completed and shipped.
     let mut completed_decide = plain();
     completed_decide.status = RequirementStatus::Completed;
     completed_decide.execution_mode = Some(ExecutionMode::Decide);
@@ -2855,13 +2861,7 @@ fn task_2168_completed_operator_only_trace_no_longer_excludes() {
             history: Ok(vec![completed_decide]),
         },
     ];
-    assert_eq!(
-        c.decide(),
-        Err(MandateRefusal::AlwaysHuman {
-            spec: "TASK-965".into(),
-            class: "decide-mode".into(),
-        })
-    );
+    assert_eq!(c.decide(), Ok(active(true).id));
 
     let mut completed_sec = plain();
     completed_sec.status = RequirementStatus::Completed;
@@ -2924,6 +2924,7 @@ fn task_2168_approved_or_in_progress_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-963".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "trace-derived operator-only spec with status {status:?} must still exclude"
         );
@@ -2948,6 +2949,7 @@ fn task_2168_approved_or_in_progress_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-963".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "sticky ledger must still exclude non-terminal status {status:?}"
         );
@@ -2972,6 +2974,7 @@ fn task_2168_approved_or_in_progress_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-964".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "ExecutionMode::Operator trace with status {status:?} must still exclude"
         );
@@ -3050,6 +3053,7 @@ fn task_2168_unreadable_store_for_operator_only_trace_still_excludes() {
         Err(MandateRefusal::AlwaysHuman {
             spec: "TASK-963".into(),
             class: "operator-only".into(),
+            source: "reached through a trace comment in the changed code".into(),
         })
     );
 
@@ -3072,7 +3076,8 @@ fn task_2168_unreadable_store_for_operator_only_trace_still_excludes() {
 
 // trace:TASK-2168.ac200bb9 | ai:agy
 #[test]
-fn task_2168_ledger_decide_mode_always_human_still_refuses_for_completed_trace() {
+// trace:BUG-2947 | ai:claude
+fn task_2168_ledger_decide_mode_expires_for_completed_shipped_trace() {
     use aida_core::{ExecutionMode, RequirementStatus};
     let tmp = tempfile::tempdir().unwrap();
     let mut decide_req = plain();
@@ -3087,8 +3092,7 @@ fn task_2168_ledger_decide_mode_always_human_still_refuses_for_completed_trace()
     assert!(ledger.as_ref().unwrap()["TASK-967"].always_human);
 
     // Current and history carry no exclusion (or carry an expired operator-only
-    // exclusion), so only the sticky ledger's `always_human` decide-mode entry
-    // is consulted at mandate.rs:1758.
+    // exclusion); BUG-2947: the ledger's decide-mode entry expires too.
     let mut completed = plain();
     completed.status = RequirementStatus::Completed;
     completed.tags.insert(OPERATOR_ONLY_TAG.into());
@@ -3106,13 +3110,7 @@ fn task_2168_ledger_decide_mode_always_human_still_refuses_for_completed_trace()
             history: Ok(vec![completed]),
         },
     ];
-    assert_eq!(
-        c.decide(),
-        Err(MandateRefusal::AlwaysHuman {
-            spec: "TASK-967".into(),
-            class: "decide-mode".into(),
-        })
-    );
+    assert_eq!(c.decide(), Ok(active(true).id));
 }
 
 // trace:TASK-2168.ac200bb9 | ai:agy
@@ -3189,6 +3187,7 @@ fn task_2314_rejected_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-963".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "Rejected operator-only tag trace (shipped={shipped}) must still exclude"
         );
@@ -3213,6 +3212,7 @@ fn task_2314_rejected_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-964".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "Rejected ExecutionMode::Operator trace (shipped={shipped}) must still exclude"
         );
@@ -3253,6 +3253,7 @@ fn task_2314_superseded_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-963".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "Superseded operator-only tag trace (shipped={shipped}) must still exclude"
         );
@@ -3277,6 +3278,7 @@ fn task_2314_superseded_operator_only_trace_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: "TASK-964".into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "Superseded ExecutionMode::Operator trace (shipped={shipped}) must still exclude"
         );
@@ -3350,6 +3352,7 @@ fn task_2314_completed_without_shipped_commit_still_excludes() {
             Err(MandateRefusal::AlwaysHuman {
                 spec: traced_id.into(),
                 class: "operator-only".into(),
+                source: "reached through a trace comment in the changed code".into(),
             }),
             "Completed {traced_id} without a shipped commit on main must still exclude"
         );
@@ -4325,4 +4328,75 @@ fn story_2893_preview_carry_over_proves_without_appending() {
     );
     assert_eq!(prove(true), Some(Ok(clean.clone())));
     assert!(fx::proof_event(repo, &clean).is_some());
+}
+
+/// BUG-2947: a trace-only spec that was once decide-mode (history and sticky
+/// ledger), now drain; `named`, `shipped` and `status` vary per test.
+// trace:BUG-2947 | ai:claude
+fn bug_2947_case(named: bool, shipped: bool, status: aida_core::RequirementStatus) -> Case {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut decide = plain();
+    decide.execution_mode = Some(aida_core::ExecutionMode::Decide);
+    note_exclusions(tmp.path(), "BUG-2707", [&decide]);
+    let mut current = plain();
+    current.execution_mode = Some(aida_core::ExecutionMode::Drain);
+    current.status = status;
+    let mut c = Case::ok();
+    c.ledger = read_exclusions(tmp.path());
+    assert!(c.ledger.as_ref().unwrap()["BUG-2707"].always_human);
+    c.specs = vec![
+        spec("TASK-1"),
+        ShipSpec {
+            id: "BUG-2707".into(),
+            aliases: Vec::new(),
+            named,
+            shipped,
+            current: Some(current.clone()),
+            history: Ok(vec![decide, current]),
+        },
+    ];
+    c
+}
+
+fn bug_2947_refused_decide(c: &Case) -> bool {
+    matches!(c.decide(), Err(MandateRefusal::AlwaysHuman { ref spec, ref class, .. })
+        if spec == "BUG-2707" && class == "decide-mode")
+}
+
+// trace:BUG-2947 | ai:claude
+#[test]
+fn bug_2947_t1_completed_shipped_trace_only_decide_spec_expires() {
+    let c = bug_2947_case(false, true, aida_core::RequirementStatus::Completed);
+    assert_eq!(c.decide(), Ok(active(false).id));
+}
+
+// trace:BUG-2947 | ai:claude
+#[test]
+fn bug_2947_t2_named_decide_spec_stays_sticky() {
+    let c = bug_2947_case(true, true, aida_core::RequirementStatus::Completed);
+    assert!(bug_2947_refused_decide(&c), "{:?}", c.decide());
+}
+
+// trace:BUG-2947 | ai:claude
+#[test]
+fn bug_2947_t3_unshipped_or_open_trace_decide_spec_stays_sticky() {
+    use aida_core::RequirementStatus::{Completed, InProgress};
+    for (shipped, status) in [(false, Completed), (true, InProgress)] {
+        let c = bug_2947_case(false, shipped, status);
+        assert!(bug_2947_refused_decide(&c), "{shipped}: {:?}", c.decide());
+    }
+}
+
+// trace:BUG-2947 | ai:claude
+#[test]
+fn bug_2947_t4_refusal_names_where_the_spec_came_from() {
+    let named = bug_2947_case(true, true, aida_core::RequirementStatus::Completed);
+    let msg = named.decide().unwrap_err().message(5844);
+    assert!(
+        msg.contains("BUG-2707 is decide-mode") && msg.contains("named by the PR"),
+        "{msg}"
+    );
+    let traced = bug_2947_case(false, false, aida_core::RequirementStatus::Completed);
+    let msg = traced.decide().unwrap_err().message(5844);
+    assert!(msg.contains("a trace comment in the changed code"), "{msg}");
 }
