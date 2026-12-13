@@ -179,20 +179,6 @@
   added_at: 2026-12-13T01:04:59.266859014Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a2119e-fb30-7733-b0c6-715b1261c0ef
-  position: 3304000
-  added_by: dirtlab
-  added_at: 2026-12-13T01:08:54.038556683Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a26d3e-a11d-7a22-973c-ee8eb624645a
-  position: 3308000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a26cf3); covers 1 spec
-  added_at: 2026-12-13T02:33:16.123624434Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a26d79-21a3-75c0-9f58-c2e59ffe4b63
   position: 3312000
   added_by: dirtlab
@@ -237,33 +223,11 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a26db5-1a13-7fe2-a156-48faabd01013
-  position: 3320000
-  added_by: dirtlab
-  added_at: 2026-12-13T04:54:36.941689128Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a26df0-8758-7002-bcb0-b8365d011323
-  position: 3321000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a26d90); covers 0 specs
-  added_at: 2026-12-13T05:47:33.563079482Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a26dac-33d4-7262-bf59-92b9535d68c8
   position: 3322000
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 1 spec
   added_at: 2026-12-13T05:48:08.272959243Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a26df9-7364-7cd2-83fc-2b2cfe075d6f
-  position: 3323000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a26dc1); covers 0 specs
-  added_at: 2026-12-13T05:56:48.068540114Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
@@ -286,14 +250,6 @@
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 0 specs
   added_at: 2026-12-13T07:13:54.913298979Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a26e17-4789-7901-9c1f-b2aaaefe40da
-  position: 3328000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-13T07:27:34.864779954Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
