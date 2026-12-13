@@ -8,27 +8,33 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T10:17:39.022775617Z
+modified_at: 2026-12-13T10:23:52.763527190Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
 - deferred-comment:finding-hash:0630a8d6
 - deferred-comment:finding-hash:0b97df0d
 - deferred-comment:finding-hash:126c7a10
+- deferred-comment:finding-hash:18cc1b9e
 - deferred-comment:finding-hash:1e5b174c
 - deferred-comment:finding-hash:3bf9bd97
 - deferred-comment:finding-hash:40f7c603
 - deferred-comment:finding-hash:48555c98
+- deferred-comment:finding-hash:49e5c634
 - deferred-comment:finding-hash:57855cb7
 - deferred-comment:finding-hash:5fade1ee
 - deferred-comment:finding-hash:6252cdbb
 - deferred-comment:finding-hash:74960ba4
+- deferred-comment:finding-hash:7761152e
 - deferred-comment:finding-hash:78259670
 - deferred-comment:finding-hash:862e27f2
+- deferred-comment:finding-hash:8a053a64
+- deferred-comment:finding-hash:9db9cf72
 - deferred-comment:finding-hash:aa71749e
 - deferred-comment:finding-hash:bc5d5b59
 - deferred-comment:finding-hash:c41df60e
 - deferred-comment:finding-hash:de524692
+- deferred-comment:finding-hash:f7651355
 - deferred-comment:finding-hash:fd86f276
 - fast-lane
 - usability
@@ -921,6 +927,78 @@ comments:
   created_at: 2026-12-13T10:17:39.022771200Z
   modified_at: 2026-12-13T10:17:39.022771200Z
   session_id: 01a26eacbd54
+- id: 01a26eee-2b07-7db1-8688-3a83ee591d38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18cc1b9e
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Resolve the parent once for both routing and threading. For the AC2 requirement that the reply reaches the ORIGINAL SENDER, mailbox_cmd.rs:473–488 picks a session from the first prefix match, then 554–578 resolves the prefix again after body input at 542. If the original match disappears and a different parent with the same prefix is the only match by the second read, the envelope names the new parent and thread but still goes to the first parent's session. This two-read shape existed on pinned main for seat and role routes, but this patch adds it to the claimed private session route. Use one reconciled parent for the recipient, full in_reply_to, and inherited thread, and cover a mailbox change during input.
+  created_at: 2026-12-13T10:23:52.071790385Z
+  modified_at: 2026-12-13T10:23:52.071790385Z
+  session_id: 01a26ee99472
+- id: 01a26eee-2b91-7853-9686-6ca1ffdb341c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7651355
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Use a reachable-session check on both sides of AC2. The signed slice requires the verified original session's own inbox, or refusal when there is no verified session. After A sends a stamped parent, if its still-live row loses its valid handle or becomes ambiguous with a second live row for the same harness, mail_sender_session at agent_handle.rs:1367–1378 stops adding A's key. The new destination check at mailbox_identity.rs:663–685 still accepts the old stamp based on row ID, native session ID and PID alone. The reply succeeds with no owning audience able to read the key in that state. Pinned main does not claim delivery to that private key. Align the destination's uniqueness and handle checks with the reader's and test the acceptance/refusal boundary.
+  created_at: 2026-12-13T10:23:52.209246633Z
+  modified_at: 2026-12-13T10:23:52.209246633Z
+  session_id: 01a26ee99472
+- id: 01a26eee-2c1b-7702-927e-877379d77fde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a053a64
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Keep unrelated role configuration out of verified session resolution. The signed AC2 slice says a seatless parent carrying a verified live session should get a reply to that session. With a valid parent, registry and mailbox, a permission-denied role directory fails list_roles at role.rs:273–282. The new route depends on the full RecipientDirectory::load at mailbox_cmd.rs:437–443 and maps that unrelated error to 'has no live verified session' at 480–486 before running the live-session lookup. Main's role-based route also needed the role catalog. This is a gap in the new session-only contract. Resolve the verified seatless path independently of the role catalog and retain real diagnostic causes.
+  created_at: 2026-12-13T10:23:52.347130899Z
+  modified_at: 2026-12-13T10:23:52.347130899Z
+  session_id: 01a26ee99472
+- id: 01a26eee-2ca5-79b1-b572-b2975ba2d51f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7761152e
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Recognize live session recipients in stranded-mail reporting and phantom cleanup. A just-delivered unread reply to a live session is falsely reported by list --stranded because mailbox_cmd.rs:1723–1734 only checks known_mail_keys, which lacks session routes. In addition, an otherwise valid reply whose body begins 'You were mentioned on ' can be archived by gc --phantoms at 1666–1707 because that legacy body heuristic mistakes any uncatalogued destination for a phantom mention. Pinned main has no live session delivery to recognize. Use the reserved session-address policy for reporting and protect valid session deliveries from the legacy archival heuristic.
+  created_at: 2026-12-13T10:23:52.485396819Z
+  modified_at: 2026-12-13T10:23:52.485396819Z
+  session_id: 01a26ee99472
+- id: 01a26eee-2d2f-7963-9d23-ccd242ee2a09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49e5c634
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Apply the session-key policy to recipient metadata inspection. mailbox list exposes other sessions' recipient keys and per-recipient activity, and mailbox latency --recipient accepts an unowned session key at mailbox_cmd.rs:84–147 and reports its unread count, message age and read latency via the raw inspection branch. Those diagnostics predate session replies, but only this patch adds private session mail to their inputs. Define the permitted operator metadata projection for the new recipient kind and prevent ordinary recipient inspection from treating a guessed or listed session address as an owned selector.
+  created_at: 2026-12-13T10:23:52.623288966Z
+  modified_at: 2026-12-13T10:23:52.623288966Z
+  session_id: 01a26ee99472
+- id: 01a26eee-2dbb-7123-84bf-d9a6828852c5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9db9cf72
+
+    from-review:PR-5944
+    Reviewed sha: 810d2a8501b78dad1d08b885ce29b83b6492b1fa
+
+    Describe the reserved-session exception in inbox help. The patch filters other sessions' replies from --all and refuses their explicit inbox selectors at mailbox_cmd.rs:719–761, but mailbox_cmd_args.rs:214–226 still promises every message and says naming any other inbox provides inspection. Explain the exception and update the help snapshot.
+  created_at: 2026-12-13T10:23:52.763523310Z
+  modified_at: 2026-12-13T10:23:52.763523310Z
+  session_id: 01a26ee99472
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
