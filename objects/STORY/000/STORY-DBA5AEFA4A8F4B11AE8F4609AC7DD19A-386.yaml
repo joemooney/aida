@@ -1,0 +1,34 @@
+id: 01a26cf0-d9b5-7fe3-ba29-038548c223f2
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-386
+title: 'Review PR-5907: [AI:claude] fix(dev): the scheduled build sees a provisional head as landed after a squash or train merge, and the operator docs gain the outage playbook (Refs STORY-3148)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26cad`) for branch `story-3148-s3-squash-landed-playbook`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5907>
+  - Branch: `story-3148-s3-squash-landed-playbook` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3148
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5907` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T01:07:33.429511967Z
+modified_at: 2026-12-13T01:07:33.429511967Z
+req_type: Story
+filed_at:
+  code_sha: 0fe6d6a1a6d98a367427152e5ef2fc1c72e8127a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fe6d6a1a6d
+  session: 01a26cad7e15
