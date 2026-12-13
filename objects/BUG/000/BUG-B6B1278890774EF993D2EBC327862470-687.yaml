@@ -13,9 +13,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-13T18:57:57.370295067Z
+modified_at: 2026-12-13T19:04:45.129252098Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0d83abe1
+- deferred-comment:finding-hash:b5bebafd
+- deferred-comment:finding-hash:d08965c0
 - track:integration
 relationships:
 - rel_type:
@@ -80,6 +83,42 @@ comments:
   created_at: 2026-12-13T18:57:57.370290778Z
   modified_at: 2026-12-13T18:57:57.370290778Z
   session_id: 01a2708f2ab6
+- id: 01a270cb-0c2c-7643-b3e5-c6c24e103b09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d08965c0
+
+    from-review:BUG-2960
+    Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
+
+    When batch 2 returns no verdict and a later batch hits typed AuthRequired or QuotaExceeded, review_prepare.rs:6120-6149 stops dispatching further challenges but get_or_insert retains only batch 2's parse error. The exit and report then omit the reason the remaining batches were skipped, including the auth or quota guidance. Likewise, skipping queued chunks of an unverified probe batch has no explicit skip reason. Keep the per-batch diagnostic and separately state why dispatch stopped and which rows were skipped.
+  created_at: 2026-12-13T19:04:44.844639890Z
+  modified_at: 2026-12-13T19:04:44.844639890Z
+  session_id: 01a270c6be07
+- id: 01a270cb-0cba-77c3-8f26-78127fef9426
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5bebafd
+
+    from-review:BUG-2960
+    Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
+
+    docs/review-process.md:359-361 still says that an unparseable Challenger reply stops all later batches and that a partial-review exit follows an unavailable Challenger without a row qualification. Update the operator guide to describe per-batch continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.
+  created_at: 2026-12-13T19:04:44.986556712Z
+  modified_at: 2026-12-13T19:04:44.986556712Z
+  session_id: 01a270c6be07
+- id: 01a270cb-0d49-7312-8aa1-28657adbd6aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d83abe1
+
+    from-review:BUG-2960
+    Reviewed sha: 6eb49fff9d69e7c3ae87c721fc33b6b81f7fa889
+
+    The changed exit guard at aida-cli-lib/src/review_prepare.rs:1751 has no targeted zero-row assertion. Add a covered review with a failing Challenger preflight and a Finder that reports all files reviewed with zero findings. Assert an empty unchallenged list, the retained preflight diagnostic, and success absent other failing gates. The new fixture asserts only the one-row exit-4 case.
+  created_at: 2026-12-13T19:04:45.129248201Z
+  modified_at: 2026-12-13T19:04:45.129248201Z
+  session_id: 01a270c6be07
 history:
 - id: 01a27039-648c-73f3-83e9-7f3113ea1c29
   author: joe
