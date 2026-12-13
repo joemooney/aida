@@ -102,7 +102,7 @@ fn observe(
         row.binary_sha = Some(sha.into());
         row.age_seconds = Some(age);
         row.dirty_build = Some(dirty);
-        let target = target.context("local origin/main is unavailable")?;
+        let target = target.context("the default branch on origin is unavailable locally")?;
         let full = git(
             root,
             &["rev-parse", "--verify", &format!("{sha}^{{commit}}")],
@@ -170,16 +170,26 @@ fn version(host: &str) -> Result<String> {
     read(cmd)
 }
 
+// trace:TASK-HOME-2182 | ai:codex
+fn default_branch_tip(root: &Path) -> Option<String> {
+    let default_ref = crate::default_branch::origin_default_branch_ref(root).ok()?;
+    git(
+        root,
+        &[
+            "rev-parse",
+            "--verify",
+            &format!("refs/remotes/{default_ref}^{{commit}}"),
+        ],
+    )
+    .ok()
+}
+
 pub(crate) fn run(root: &Path, hosts: &[String], json: bool) -> Result<()> {
     anyhow::ensure!(
         hosts.iter().all(|host| valid_host(host)),
         "use SSH host aliases without user names, ports, or options"
     );
-    let target = git(
-        root,
-        &["rev-parse", "--verify", "refs/remotes/origin/main^{commit}"],
-    )
-    .ok();
+    let target = default_branch_tip(root);
     let now = chrono::Utc::now().timestamp();
     let rows: Vec<_> = hosts
         .iter()
@@ -195,7 +205,7 @@ pub(crate) fn run(root: &Path, hosts: &[String], json: bool) -> Result<()> {
         );
     } else {
         println!(
-            "Local origin/main: {}",
+            "Local tip of the default branch on origin: {}",
             target.as_deref().unwrap_or("unknown")
         );
         for row in rows {
@@ -237,6 +247,14 @@ mod tests {
             .args(["-c", "user.name=Test", "-c", "user.email=test@example.org"])
             .args(args);
         read(cmd).unwrap()
+    }
+
+    #[test]
+    fn task_home_2182_lane_binaries_read_origin_trunk() {
+        let repo = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
+        let root = repo.path();
+        let trunk = fixture_git(root, &["rev-parse", "refs/remotes/origin/trunk"]);
+        assert_eq!(default_branch_tip(root).as_deref(), Some(trunk.as_str()));
     }
 
     #[test]

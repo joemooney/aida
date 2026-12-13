@@ -461,13 +461,14 @@ pub(crate) fn classify_agent_worktree(facts: &AgentWorktreeFacts) -> AgentWorktr
     }
 
     // A positive "this work has shipped" signal — either suffices.
+    // trace:TASK-HOME-2182 | ai:codex
     let merged_reason = if facts.ancestor_of_main {
-        Some("branch is an ancestor of origin/main (merged)")
+        Some("branch is an ancestor of the default branch (merged)")
     } else if facts.pr_merged {
         Some("its PR is merged (squash-merged)")
     } else if facts.spec_trailer_on_main {
         // trace:BUG-1657 | ai:claude
-        Some("its spec landed on origin/main through an integration merge")
+        Some("its spec landed on the default branch through an integration merge")
     } else {
         None
     };
@@ -493,7 +494,7 @@ pub(crate) fn classify_agent_worktree(facts: &AgentWorktreeFacts) -> AgentWorktr
         // risk despite the non-zero count.
         if facts.content_fully_landed {
             return AgentWorktreeVerdict::Removable(format!(
-                "{merged_reason}, {} commit(s) content-verified fully landed on origin/main \
+                "{merged_reason}, {} commit(s) content-verified fully landed on the default branch \
                  (ancestry alone can't clear a squash-merged branch)",
                 facts.unique_unmerged_commits
             ));
@@ -906,6 +907,38 @@ pub(crate) fn scan_merged_agent_worktrees_with_count(
     project_root: &std::path::Path,
 ) -> AgentWorktreeScan {
     scan_merged_agent_worktrees_limited(project_root, AgentWorktreeScanLimits::default())
+}
+
+#[test]
+fn task_home_2182_merged_agent_worktrees_read_origin_trunk() {
+    let repo = crate::test_git::submodule::repo();
+    let git = |args: &[&str]| crate::test_git::submodule::git(repo.path(), args);
+    git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(&["commit", "--allow-empty", "-m", "landed on trunk"]);
+    git(&["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+    git(&[
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/trunk",
+    ]);
+    let checkout = tempfile::tempdir().unwrap();
+    git(&[
+        "worktree",
+        "add",
+        "-b",
+        "worktree-agent-2182",
+        checkout.path().to_str().unwrap(),
+        "HEAD",
+    ]);
+    let scan = scan_merged_agent_worktrees_with_count(repo.path());
+    assert_eq!(scan.reclaimable_count, 1);
+    assert!(
+        scan.findings[0]
+            .summary
+            .contains("ancestor of the default branch"),
+        "{}",
+        scan.findings[0].summary
+    );
 }
 
 // trace:BUG-B6B1278890774EF993D2EBC327862470-033 | ai:claude

@@ -76,10 +76,11 @@ pub(super) fn classify_stale_remote_branch(facts: &RemoteBranchFacts) -> RemoteB
     }
 
     // A positive "this work has shipped / is terminal" signal — any one suffices.
+    // trace:TASK-HOME-2182 | ai:codex
     let merged_reason = if facts.ancestor_of_main {
-        Some("HEAD is an ancestor of origin/main (merged)")
+        Some("HEAD is an ancestor of the default branch (merged)")
     } else if facts.spec_referenced_on_main {
-        Some("origin/main carries a commit referencing its spec (squash-merged)")
+        Some("the default branch carries a commit referencing its spec (squash-merged)")
     } else if facts.spec_terminal {
         Some("its spec is Completed/Rejected")
     } else {
@@ -831,7 +832,8 @@ pub(super) fn scan_stale_remote_branches(
 
     // No resolvable default branch → we cannot corroborate merges, so stay
     // silent rather than risk flagging every remote branch.
-    let Some(default_ref) = resolve_default_branch_ref(project_root) else {
+    // trace:TASK-HOME-2182 | ai:codex
+    let Some(default_ref) = crate::default_branch::resolve_default_branch_ref(project_root) else {
         return Vec::new();
     };
 
@@ -851,12 +853,14 @@ pub(super) fn scan_stale_remote_branches(
     }
 
     let open_pr_branches = collect_open_prs(project_root).by_branch;
+    let default_branch = default_ref.strip_prefix("origin/").unwrap_or(&default_ref);
     const PROTECTED: &[&str] = &["main", "master", "aida-store", "HEAD"];
 
     let mut findings = Vec::new();
     for rc in collect_remote_branch_commits(project_root) {
         let branch = rc.branch;
-        let protected = PROTECTED.iter().any(|p| p.eq_ignore_ascii_case(&branch));
+        let protected =
+            branch == default_branch || PROTECTED.iter().any(|p| p.eq_ignore_ascii_case(&branch));
         let has_open_pr = open_pr_branches.contains_key(&branch);
 
         // Ancestor-of-main check: empty `origin/main..origin/branch` rev-list.
@@ -936,6 +940,26 @@ pub(super) fn scan_stale_remote_branches(
     }
     findings.sort_by(|a, b| a.id.cmp(&b.id));
     findings
+}
+
+#[test]
+fn task_home_2182_stale_remote_branches_read_origin_trunk() {
+    let repo = crate::default_branch::landed_fixture(&[
+        ("trunk", "HEAD"),
+        ("main", "HEAD~1"),
+        ("task-2182-example", "HEAD"),
+    ]);
+    let findings = scan_stale_remote_branches(repo.path(), &Default::default());
+    let topic = findings
+        .iter()
+        .find(|finding| finding.id == "task-2182-example")
+        .expect("the landed topic branch should be reported");
+    assert!(
+        topic.summary.contains("ancestor of the default branch"),
+        "{}",
+        topic.summary
+    );
+    assert!(findings.iter().all(|finding| finding.id != "trunk"));
 }
 
 /// TASK-717: delete one stale remote branch via `git push origin --delete`.
