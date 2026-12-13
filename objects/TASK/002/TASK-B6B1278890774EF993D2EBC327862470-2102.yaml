@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-13T02:48:08.100429475Z
+modified_at: 2026-12-13T03:19:55.861055571Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -236,6 +236,30 @@ comments:
   modified_at: 2026-12-13T02:39:49.569379659Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d6a-0ad5-7412-8833-f3ec5d6912a2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 783f3866455 (branch task-4277-ac2-rework-round-sweep, one commit on origin/main e6f629ae5ef).
+
+    Acceptance evidence:
+    - AC1 [evidence: behavioral-test]: on main since af0eab121fc; pre_pr_review_spec_tags_trigger_and_report_what_was_not_checked passes in this lane's targeted run (7/7 ok).
+    - AC2 [evidence: behavioral-test]: review_pre_pr.rs rework_sweep + escalation_slot; review_prepare.rs puts the earlier refusal reasons at the start of each batch prompt. Tests: task_4277_round_below_minimum_runs_no_sweep, task_4277_round_at_minimum_runs_one_sweep_with_prior_refusals, task_4277_second_trigger_in_the_same_round_is_capped, task_4277_unreadable_round_or_counter_runs_no_sweep_and_says_so. Before restoring, all four went red under these mutations: no round check, the counter always grants, an empty prompt prefix.
+
+    Probe findings / fixes:
+    - Multiplicity: linked_spec_ids can name one spec twice (in both delivered and slice_refs), which would have counted a false cap hit. Fixed with a per-run set of seen spec UUIDs.
+    - Fail-closed: a store, round or counter error drops every collected refusal and prints one 'no rework-round sweep ran (why)' line. A spec missing from the store is reported and gets no sweep.
+    - The slot is claimed with O_EXCL before the runner starts, so a failed or concurrent handoff still uses up the round's budget. It cannot loop.
+    - Advisory only: the sweep goes through the same warn-only pre_pr_review path. No verdict, gate or ship change. Nothing under gate/, and no new env var.
+
+    Residual risks:
+    - The counter lives in the host checkout's gitignored .aida/pre-pr-escalations/, so it is per clone, not synced through the store. A second host could run one more sweep per round.
+    - With max_escalations_per_round = 0, the message says the spec already had its sweep.
+    - 'base..HEAD' is the existing merge-base range. The sweep's job is to bypass the path, tag and size filters, not to change the range.
+  created_at: 2026-12-13T03:19:55.861055571Z
+  modified_at: 2026-12-13T03:19:55.861055571Z
+  session_id: 01a26d4cb067
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
