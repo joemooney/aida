@@ -9,12 +9,12 @@ description: |
   - AC1: a fast-tier CI guard scans aida-core/src/review_engine* and aida-cli-lib/src/review_prepare* (files and submodules) for imports of store, launch and vendors modules, and fails on any import not in a committed baseline that records today's imports exactly.
   - AC2: a must-fail test adds a new store (or launch/vendors) import to a fixture copy of a review module and shows the guard exits non-zero and names the file and import; removing an import from the baseline set still passes (ratchet down only).
   - AC3: the guard runs inside `make check-ci-fast` and CI's fast tier.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-13T22:21:07.264893766Z
+modified_at: 2026-12-13T22:36:29.045228577Z
 req_type: Task
 tags:
 - ci
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-13T22:21:07.264893766Z
   session_id: 01a2717b5d0f
   harness_version: codex-cli 0.167.0
+- id: 01a2718c-e5f5-7b52-978e-6988da197e42
+  author: aida-publication-done
+  content: Implementer push c8ffa6591417 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T22:36:29.045228028Z
+  modified_at: 2026-12-13T22:36:29.045228028Z
+  session_id: 01a2717b5d0f
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
@@ -78,6 +84,14 @@ history:
   session_id: 01a2717b5d0f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2718c-e5f5-7b52-978e-6978c531dbdc
+  author: aida-publication-done
+  timestamp: 2026-12-13T22:36:29.045226132Z
+  session_id: 01a2717b5d0f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
