@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T20:35:05.353119141Z
+modified_at: 2026-12-13T21:10:29.701501358Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1145,6 +1145,16 @@ comments:
     - Pre-main bugs identified in `3767ddc666b`: (1) `fetch_synthesis_multihop_evidence` skips `symbol` grep fallback when guessed `req_path` passes `is_safe_lookup_path` but does not exist at `target_rev`; (2) `saw_any_ok` set before `parse_runner_findings_json` hides silent malformed lens JSON; (3) cross-chunk proposals routed to proposing chunk instead of target-file owning chunk for Challenger.
   created_at: 2026-12-13T20:35:05.353119141Z
   modified_at: 2026-12-13T20:35:05.353119141Z
+- id: 01a2713e-2c45-70c3-a64b-25d398f6610d
+  author: joe
+  content: |-
+    2026-12-13 14:11 MST — `bench/pr-wide-synthesis-v2` (`3767ddc666b`) `work3` Unseen Large PRs COMPLETE (`8/8` all `exit=0`, `#1116`/`#1117`) + `work2` zero-LLM forensic diff (`#1111`–`#1113`) + `work4` Full 3-Layer Stack interim (`#1114`):
+    - `work3` Part 1 (`3/3` huge PRs): High F1 `61.54%` (`4/9`, tied `v1`), High AugP `67.65% -> 71.79%` (`+4.14 pp`), H+M `63.16%`, Overall AugP `84.96% -> 86.23%` (`+1.27 pp`), True/False `113/20 -> 119/19` (`+6` true / `-1` FP), `files=405/663` (up from `154/663`), `lookups=9/1`, `proposed=4, novel=2, confirmed=2, added=2, refuted=0` (`2/2 = 100%`). Pooled 8: High F1 `69.23%` (`9/17`, `2` Pass-1 misses on Part 2), High AugP `80.65% -> 82.61%` (`+1.96 pp`), H+M `62.89% -> 64.38%` (`+1.49 pp`), True/False `234/26 -> 246/27` (`+12` true), `6/6 = 100%` Challenger confirmation, wall `+14.2%`.
+    - `work2` zero-LLM forensic audit (`#1111`–`#1113`): ALL `4/4` Highs lost in `v2` vs `v1` were on cases where `v1` had `synthesis added=0` (pure Pass-1 stochastic variance; `v2` synthesis added `9/9` vs `v1` `7/7`). Of `v1` `16` still-missed Highs: `15/16` multi-batch, `15/16` need `diff-plus-related-files` (`11`) or `broader-project-context` (`4`), `14/16` `easy`/`medium`, `14/16` `introduced-by-PR`, and `14/16 = 87.5%` are in TS/JS (`7`), Java/Kotlin (`4`), and Shell (`3`)!
+    - `work4` Full 3-Layer Stack (`DSL ON + XCTX + PR-Synth v2`) interim `10/25` (`#1114`): High F1 `68.57%` (`12/23`, `12/12` P, `+7.96 pp` vs `work2` `v2` first-10 `60.61%`), High AugP `94.12%`, H+M `71.67%` (`+4.43 pp`), True/False `215/24`, `0` incomplete.
+    - `work1` `test25` Thorough (`#1115`): `20/22` scored (`2` incomplete: 1 judge-only retry + 1 Challenger no-verdict exit-4), finishing final 3 cases.
+  created_at: 2026-12-13T21:10:29.701501358Z
+  modified_at: 2026-12-13T21:10:29.701501358Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
