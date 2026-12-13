@@ -26802,6 +26802,11 @@ Options:
           User ID whose queue to reorder (defaults to AIDA_USER or the shell's $USER), matching
           every other queue verb (add/remove/list)
 
+      --for <FOR>
+          Select the local implementer queue using the same routing as queue add
+          
+          [possible values: implementer]
+
       --top
           Move to the front of the queue (slot 1). `--to-front` and `--to-top` are accepted aliases
           for the same action. When the target is already at slot 1, the command is a friendly no-op
@@ -61374,6 +61379,11 @@ Working on aida itself
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "for",
+        "takes_value": true,
+        "help": "Select the local implementer queue using the same routing as queue add"
       },
       {
         "name": "force",

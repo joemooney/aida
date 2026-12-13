@@ -85,6 +85,29 @@ pub(crate) fn session_role_env() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+// trace:TASK-4395 | ai:codex
+pub(crate) fn list_session_role(display: Option<String>) -> Option<String> {
+    let display = display.filter(|role| !role.trim().is_empty());
+    display.or_else(|| {
+        let (role, source) = crate::role::effective_role_with_roster();
+        (source == crate::team::RoleSource::Grant).then_some(role)
+    })
+}
+
+// trace:TASK-4395 | ai:codex
+pub(crate) fn implementer_queue_user(user: Option<&str>, route: Option<&str>) -> Option<String> {
+    if user.is_some() || route != Some("implementer") {
+        return None;
+    }
+    let seat = crate::role::effective_role_with_roster().0;
+    let role = if seat == "advisor" {
+        Some(seat)
+    } else {
+        session_role_env()
+    };
+    coordination_role_queue_user(false, route, role.as_deref())
+}
+
 /// Shared role queue identity for coordination-seat writes.
 ///
 /// Advisor/human sessions often route work to a doer role they do not wear.
@@ -127,19 +150,19 @@ pub(crate) fn routed_by_other_user<'a>(entry: &'a QueueEntry, caller: &str) -> O
     }
 }
 
-/// Pure merge: the caller's own entries, plus every foreign entry routed to
-/// `role` whose spec isn't already in the caller's own queue.
-///
-/// Deduplication is by requirement id — a spec already sitting in your own
-/// queue never doubles up because a peer also routed it. Foreign entries are
-/// appended after your own (ordered by position, then routing user) so your
-/// own ordering is preserved and the borrowed work reads as an addendum.
+/// Merge by requirement ID, preferring dedicated implementer rows over personal rows.
 // trace:BUG-774 | ai:claude
 pub(crate) fn merge_role_routed(
     own: Vec<QueueEntry>,
-    foreign: Vec<QueueEntry>,
+    mut foreign: Vec<QueueEntry>,
     role: &str,
 ) -> Vec<QueueEntry> {
+    // trace:TASK-4395 | ai:codex
+    let dedicated = |e: &QueueEntry| canonical_user_id(&e.user_id) == "role:implementer";
+    let prefer_role_queue = role == "implementer";
+    if prefer_role_queue {
+        foreign.sort_by_key(|e| !dedicated(e));
+    }
     let seen: HashSet<Uuid> = own.iter().map(|e| e.requirement_id).collect();
     let mut extra: Vec<QueueEntry> = Vec::new();
     let mut taken: HashSet<Uuid> = HashSet::new();
@@ -149,7 +172,8 @@ pub(crate) fn merge_role_routed(
             .as_deref()
             .map(|r| crate::canonical_role_name(r).eq_ignore_ascii_case(role))
             .unwrap_or(false);
-        if !routed || seen.contains(&e.requirement_id) || !taken.insert(e.requirement_id) {
+        let shadowed = seen.contains(&e.requirement_id) && !(prefer_role_queue && dedicated(&e));
+        if !routed || shadowed || !taken.insert(e.requirement_id) {
             continue;
         }
         extra.push(e);
@@ -160,6 +184,7 @@ pub(crate) fn merge_role_routed(
             .then_with(|| canonical_user_id(&a.user_id).cmp(&canonical_user_id(&b.user_id)))
     });
     let mut out = own;
+    out.retain(|e| !taken.contains(&e.requirement_id));
     out.extend(extra);
     out
 }

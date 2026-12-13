@@ -344,10 +344,11 @@ pub(super) fn handle_queue_command(
             // to every read below; `None` keeps the historical own-file-only
             // view. No storage semantics change — see the module docs.
             // trace:BUG-774 | ai:claude
-            let queue_fallback_role = queue_role_fallback::fallback_role(
-                role.as_deref(),
-                queue_role_fallback::session_role_env().as_deref(),
-            );
+            // trace:TASK-4395 | ai:codex
+            let session_role = std::env::var("AIDA_SESSION_ROLE").ok();
+            let session_role = queue_role_fallback::list_session_role(session_role);
+            let queue_fallback_role =
+                queue_role_fallback::fallback_role(role.as_deref(), session_role.as_deref());
 
             // TASK-1052: opportunistic queue self-heal. Before rendering, prune
             // dead routed entries (archived/Completed/Rejected targets) from the
@@ -749,7 +750,6 @@ pub(super) fn handle_queue_command(
             // which only suppresses the *default* active-role filter.
             // See `resolve_queue_role_filter` for the truth table.
             // trace:BUG-87 | ai:claude
-            let session_role = std::env::var("AIDA_SESSION_ROLE").ok();
             let (role_filter, only_unrouted) =
                 resolve_queue_role_filter(role.as_deref(), *all, session_role.as_deref());
 

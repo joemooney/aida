@@ -123,10 +123,21 @@ pub(super) fn handle_queue_command(
                 None | Some("any") => None,
                 Some(role) => Some(canonical_role_name(role)),
             };
+            // trace:TASK-4395 | ai:codex
+            let user_id = queue_role_fallback::implementer_queue_user(
+                user.as_deref(),
+                remove_role.as_deref(),
+            )
+            .unwrap_or(user_id);
             let existing_roles: Vec<String> = storage
                 .queue_list(&user_id, true)?
                 .iter()
                 .filter(|entry| entry.requirement_id == req.id)
+                .filter(|entry| match (&remove_role, &entry.for_role) {
+                    (Some(role), Some(routed)) => routed.eq_ignore_ascii_case(role),
+                    (None, _) => true,
+                    _ => false,
+                })
                 .map(|entry| {
                     entry
                         .for_role
@@ -136,6 +147,7 @@ pub(super) fn handle_queue_command(
                         .unwrap_or_else(|| "any".to_string())
                 })
                 .collect();
+            anyhow::ensure!(!existing_roles.is_empty(), "{id} is not queued");
             storage.queue_remove_for_role(&user_id, &req.id, remove_role.as_deref())?;
             // BUG-81: short id when present. trace:BUG-81 | ai:claude
             let display_id = req
@@ -182,6 +194,7 @@ pub(super) fn handle_queue_command(
         QueueCommand::Move {
             id,
             user,
+            r#for,
             top,
             bottom,
             to,
@@ -202,7 +215,10 @@ pub(super) fn handle_queue_command(
             // BUG-1487: `move` was the only queue verb without --user, so
             // the documented way to address another identity's queue
             // failed on the one verb that reorders it. trace:BUG-1487 | ai:claude
-            let user_id = current_user_id(user.as_deref());
+            // trace:TASK-4395 | ai:codex
+            let user_id =
+                queue_role_fallback::implementer_queue_user(user.as_deref(), r#for.as_deref())
+                    .unwrap_or_else(|| current_user_id(user.as_deref()));
             let store = storage.load()?;
 
             let req = if let Ok(uuid) = uuid::Uuid::parse_str(id) {

@@ -470,7 +470,7 @@ fn role_queue_entry_is_visible_to_implementer_identity() {
     );
 }
 
-// trace:TASK-HOME-2186 | ai:codex
+// trace:TASK-HOME-2186.AC1 | ai:codex
 #[test]
 fn task_home_2186_advisor_grant_addresses_work_to_implementer_queue() {
     use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
@@ -532,6 +532,115 @@ fn task_home_2186_advisor_grant_addresses_work_to_implementer_queue() {
     assert_eq!(view.len(), 1);
     assert_eq!(view[0].requirement_id, spec);
     assert_eq!(view[0].user_id, "role:implementer");
+}
+
+fn task_home_2186_queue(storage: &Storage, args: &[&str]) -> anyhow::Result<()> {
+    let cli = crate::TEST_CLI
+        .try_parse_from(["aida", "queue"].into_iter().chain(args.iter().copied()))?;
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+    crate::queue_cmd::handle_queue_command(&args.inner, storage, storage.path())
+}
+
+fn task_home_2186_seat(project: &std::path::Path, seat: &str) -> crate::test_env::AmbientGuard {
+    crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        project,
+        seat,
+        &[],
+        &[("AIDA_SESSION_ROLE", None)],
+    )
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_role_row_not_shadowed() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().join(".aida-store");
+    seed_spec(&root, "TASK-218600");
+    let storage = Storage::new(&root);
+    {
+        let _advisor = task_home_2186_seat(project.path(), "advisor");
+        task_home_2186_queue(&storage, &["add", "TASK-218600", "--for", "reviewer"]).unwrap();
+        task_home_2186_queue(&storage, &["add", "TASK-218600", "--for", "implementer"]).unwrap();
+    }
+    let _implementer = task_home_2186_seat(project.path(), "implementer");
+    let user = crate::current_user_id(None);
+    assert_eq!(
+        storage.queue_list(&user, false).unwrap()[0]
+            .for_role
+            .as_deref(),
+        Some("reviewer")
+    );
+    let entries = queue_role_fallback::queue_list_with_role_fallback(
+        &storage,
+        &user,
+        Some("implementer"),
+        false,
+    )
+    .unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].user_id, "role:implementer");
+    assert_eq!(
+        crate::queue_cmd::resolve_auto_complete_head(&storage, &user, None).unwrap(),
+        "TASK-218600"
+    );
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_grant_without_env_lists_role_rows() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let line = stdout
+            .lines()
+            .find(|line| line.starts_with("[{"))
+            .expect(&stdout);
+        let rows: Vec<serde_json::Value> = serde_json::from_str(line).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["spec_id"], "TASK-218600");
+        assert_eq!(rows[0]["for_role"], "implementer");
+        return;
+    }
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().join(".aida-store");
+    seed_spec(&root, "TASK-218600");
+    let storage = Storage::new(&root);
+    {
+        let _advisor = task_home_2186_seat(project.path(), "advisor");
+        task_home_2186_queue(&storage, &["add", "TASK-218600", "--for", "implementer"]).unwrap();
+    }
+    let _implementer = task_home_2186_seat(project.path(), "implementer");
+    task_home_2186_queue(&storage, &["list", "--local", "--json"]).unwrap();
+}
+
+// trace:TASK-HOME-2186.AC1 | ai:codex
+#[test]
+fn task_home_2186_move_remove_role_row() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(stdout.matches("Removed").count(), 1, "{stdout}");
+        return;
+    }
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().join(".aida-store");
+    seed_spec(&root, "TASK-218600");
+    let storage = Storage::new(&root);
+    let _advisor = task_home_2186_seat(project.path(), "advisor");
+    task_home_2186_queue(&storage, &["add", "TASK-218600", "--for", "implementer"]).unwrap();
+    let before = storage.queue_list("role:implementer", true).unwrap()[0].position;
+    task_home_2186_queue(
+        &storage,
+        &["move", "TASK-218600", "--for", "implementer", "--bottom"],
+    )
+    .unwrap();
+    let rows = storage.queue_list("role:implementer", true).unwrap();
+    assert!(rows[0].position > before);
+    let remove = ["remove", "TASK-218600", "--for", "implementer"];
+    task_home_2186_queue(&storage, &remove).unwrap();
+    assert!(storage
+        .queue_list("role:implementer", true)
+        .unwrap()
+        .is_empty());
+    assert!(task_home_2186_queue(&storage, &remove).is_err());
 }
 
 /// BUG-901: a drain launched from a coordination/advisor shell still works the

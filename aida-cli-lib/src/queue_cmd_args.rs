@@ -251,6 +251,10 @@ pub enum QueueCommand {
         // trace:BUG-1487 | ai:claude
         #[clap(long)]
         user: Option<String>,
+        /// Select the local implementer queue using the same routing as queue add.
+        // trace:TASK-4395 | ai:codex
+        #[clap(long, value_parser = ["implementer"])]
+        r#for: Option<String>,
         /// Move to the front of the queue (slot 1). `--to-front` and
         /// `--to-top` are accepted aliases for the same action. When
         /// the target is already at slot 1, the command is a friendly
