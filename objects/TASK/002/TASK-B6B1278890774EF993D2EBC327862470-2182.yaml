@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T21:01:25.933401684Z
+modified_at: 2026-12-13T21:01:50.562601598Z
 req_type: Task
 tags:
 - integration-feeder
@@ -47,6 +47,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-2182-doctor-default-branch` at head `d0a72c31b6f097f4c0daef7d5532cb5f531ca2b9`.'
   created_at: 2026-12-13T21:01:25.933398673Z
   modified_at: 2026-12-13T21:01:25.933398673Z
+  session_id: 01a2711425f6
+- id: 01a27136-4062-7530-b61b-bd203c622ecf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2182-doctor-default-branch` at head `unavailable`.'
+  created_at: 2026-12-13T21:01:50.562598090Z
+  modified_at: 2026-12-13T21:01:50.562598090Z
   session_id: 01a2711425f6
 history:
 - id: 01a270c7-6e35-77e1-8462-175fc34c1670
