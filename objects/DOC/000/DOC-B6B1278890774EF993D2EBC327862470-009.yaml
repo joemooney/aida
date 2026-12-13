@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T13:31:26.772346463Z
+modified_at: 2026-12-13T14:07:58.184810149Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1000,6 +1000,24 @@ comments:
     - **`work2` (`8bb7865d` Panel 1 Both-ON, `#992`):** `10/16` attempted (`9` strict + `1` specialist `17/18` reserved for separate diagnostic score).
   created_at: 2026-12-13T13:31:26.772346463Z
   modified_at: 2026-12-13T13:31:26.772346463Z
+- id: 01a26fbb-56e8-74f0-a8bb-e9fa30fd8eb1
+  author: joe
+  content: |-
+    ## Update 2026-12-13 07:08 MST — Complete `2×2` Factorials on BOTH `test25` & Panel 1 (`work2` `#1004`–`#1006`) + `work1` `8bb7865d` Thorough `23/25` Strict (`#1001`/`#1003`)
+
+    - **`work2` — Panel 1 Balanced `DSL ON + XCTX ON` (`8bb7865d116`, `#1004`–`#1006`, completes Panel 1 `2×2` factorial):**
+      - Combined `16/16` (`14` strict + `2` saved `exit=0` incomplete-specialist-coverage diagnostics `17/18` and `33/34`): **High F1 `88.89%`** (`24/30`, `20/20 = 100%` P, `94.55%` High AugP), **H+M F1 `74.12%`** (`62/103`, `54/56` P), Overall AugP `92.97%`, `172/13` true/false, traps `7`, `0` unchallenged, wall `2,288s` (`-17.9%` faster than `a2d5` ON `2,786s`!). Cracked **`2/2`** prior `a2d5`-ON-only persistent-miss Highs (both in the 2 diagnostic cases).
+      - Against same-binary `XCTX ON / DSL OFF` (`84.62%`, `22/30`): **`+4.27 pp` High F1 (`21` kept / `+3` gained / `1` lost)**, **`+2.29 pp` H+M F1 (`71.83% → 74.12%`)**.
+      - Against `a2d5` ON (`92.86%`, `26/30`): `24/0/2`, identical H+M (`74.12%` vs `74.14%`), `+8` true findings (`172` vs `164`).
+    - **`work1` — `8bb7865d` `DSL ON + XCTX ON`, `test25` Thorough (`#1001`/`#1003`, `23/25` strict + `2` diagnostics pending):**
+      - `23/25` matched strict (`32` Highs): High F1 tied `b4ce` Thorough **`63.83%`** (`15/32`, `14/14 = 100%` P vs `13/13`; `12` shared / `3` base / `3` cand), **H+M F1 `+2.05 pp` (`65.47% → 67.52%`)**, `0` unchallenged, wall `141.9m` (`~100m` faster than `fccd` Thorough `239.8m`!). Two partial-specialist-coverage diagnostics (`396/398` and `16/19`) scoring now.
+    - **Complete Cross-Panel `2×2` Summary (Balanced `high/high`, `65` total Highs across `test25` 35 + Panel 1 30):**
+      - `(DSL OFF, XCTX OFF)`: `54.17%` `test25` / `88.89%` Panel 1 → **`71.53%` avg** (`37/65`)
+      - `(DSL ON,  XCTX OFF)`: `57.14%` `test25` / **`92.86%`** Panel 1 → **`75.00%` avg** (`40/65`)
+      - `(DSL OFF, XCTX ON )`: **`66.51%`** `test25` / `84.62%` Panel 1 → **`75.57%` avg** (`40/65`, **faster than baseline, 0 extra LLM calls!**)
+      - `(DSL ON,  XCTX ON )`: `65.38%` `test25` / `88.89%` Panel 1 → **`77.14%` avg** (`41/65`, `100%` High P on both!)
+  created_at: 2026-12-13T14:07:58.184810149Z
+  modified_at: 2026-12-13T14:07:58.184810149Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
