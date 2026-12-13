@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T15:47:14.537813821Z
+modified_at: 2026-12-13T16:08:33.041305543Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1052,6 +1052,23 @@ comments:
     - **`work3` (`819092f7146` `pr-wide-synthesis` Part 2 Thorough, `#1027`):** Case 1 `exit=0`, `files=41/50`, `status=ok`, `12` cross-context events.
   created_at: 2026-12-13T15:47:14.537813821Z
   modified_at: 2026-12-13T15:47:14.537813821Z
+- id: 01a27029-bc11-7420-a274-699a27b8d1b0
+  author: joe
+  content: |-
+    ## Update 2026-12-13 09:08 MST — 🏆 SHATTERED `70%` ON `test25` BALANCED: `bench/pr-wide-synthesis` (`819092f7146`) Hits `70.37%` High F1 (`+16.20 pp` vs OFF, `+20.52 pp` Multi-Batch, `100%` High & H+M Precision!) (`work2` `#1033`–`#1035`)
+
+    - **`work2` — `bench/pr-wide-synthesis` (`819092f7146`, `XCTX v1 ON + PR-SYNTHESIS ON + DSL OFF`, `test25` Balanced `high/high`, `24/25` matched `#1033`–`#1035`, verified case-only bubblewrap judge):**
+      - **22 strict (all `35` Highs in strict set, incl. `1` verified `<2`-cached-patch guard-ineligible case) + `2` binary-only diagnostics (`1` shared inactive-CodeGraph skipped):**
+        - **High Grounded F1:** **`70.37%`** (`R 19/35 = 54.29%`, **`P 18/18 = 100.0%`**!!):
+          - **`+16.20 pp`** vs shipped single-pass `bac5` OFF (`54.17%`, `13/35`; **`12` kept / `+7` gained / `1` lost**!)
+          - **`+7.62 pp`** vs historical `b4ce` **Thorough (`xhigh/xhigh`, `62.75%`, `16/35`)** — using ONLY **Balanced (`high/high`)**!
+          - **`+3.86 pp`** vs `8bb` `XCTX`-only (`66.51%`, `18/35`; **`17` kept / `+2` gained / `1` lost**!)
+        - **Multi-Batch High F1 (`19` PRs, `30` Highs):** **`46.15%` (`main` OFF) → `58.85%` (`+XCTX`) → 🏆 `66.67%` (`+PR-Synthesis`, `15/30`, `13` kept / `+2` gained / `0` lost vs `XCTX` — `+20.52 pp` total multi-batch gain!!)**
+        - **H+M Grounded Precision:** **`71/71 = 100.0%`** (`66.09%` H+M F1), High AugP `89.41%`, Overall AugP `89.76%`, `298/34` true/false, `0` unchallenged.
+        - **Cost & Telemetry:** Review wall **`3,593s` (`59.9m`, `20%` faster than `bac5` ON `4,498s`!)**, **only `+2.82%` extra bytes** over `XCTX`! Across `18` `status=ok` multi-batch synthesis runs: **`proposed=10`, `novel=7`, `confirmed=7`, `added=7`, `refuted=0` (`100%` Challenger confirmation!)**.
+    - **Dispatched `work2`:** `bench/intent-plus-2hop` (`6e22f9e9505`, adds untrusted stated PR intent via `RB_PR_JSON` + `git log base..head` + deterministic 2-hop barrel re-export expansion) on `test25` Balanced (`25/25`).
+  created_at: 2026-12-13T16:08:33.041305543Z
+  modified_at: 2026-12-13T16:08:33.041305543Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
