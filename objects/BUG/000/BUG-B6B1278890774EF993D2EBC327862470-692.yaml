@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:49:12.186095388Z
+modified_at: 2026-12-13T19:50:22.847596567Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -55,6 +55,12 @@ comments:
   content: Implementer push 69d81a272f2c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T19:48:32.588861560Z
   modified_at: 2026-12-13T19:48:32.588861560Z
+  session_id: 01a270c7e05b
+- id: 01a270f4-d37f-7c00-a3c5-f56bdf0be662
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2965-peer-message-payload-hash` at head `69d81a272f2c4a6334f92edc2791e169d9f0c69e`.'
+  created_at: 2026-12-13T19:50:22.847592944Z
+  modified_at: 2026-12-13T19:50:22.847592944Z
   session_id: 01a270c7e05b
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
