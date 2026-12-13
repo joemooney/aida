@@ -12,12 +12,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T02:03:36.460297204Z
+modified_at: 2026-12-13T02:31:03.912407025Z
 req_type: Task
 tags:
 - review-debt
@@ -61,6 +61,12 @@ comments:
   modified_at: 2026-12-13T02:03:36.460297204Z
   session_id: 01a26cf30643
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d3d-4de8-7ae1-91d8-f7afc35028a8
+  author: aida-publication-done
+  content: Implementer push e7e32351da91 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T02:31:03.912406331Z
+  modified_at: 2026-12-13T02:31:03.912406331Z
+  session_id: 01a26cf30643
 history:
 - id: 01a2119f-8780-7fb2-a46e-d4f365034a84
   author: joe
@@ -95,6 +101,14 @@ history:
   session_id: 01a26cf30643
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26d3d-4de8-7ae1-91d8-f79edd7bcf24
+  author: aida-publication-done
+  timestamp: 2026-12-13T02:31:03.912403862Z
+  session_id: 01a26cf30643
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
