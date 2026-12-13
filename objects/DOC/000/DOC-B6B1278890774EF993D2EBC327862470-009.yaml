@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T10:09:51.681596430Z
+modified_at: 2026-12-13T10:35:49.124988055Z
 req_type: Doc
 tags:
 - benchmarks
@@ -877,6 +877,24 @@ comments:
     - **Dispatched `work2` (`2×2` factorial completion):** `bench/cross-batch-import-context` (`8bb7865d116`) with `AIDA_NO_SECOND_LENS=1` (`XCTX ON, DSL OFF`) on `test25` Balanced (`25/25`) to isolate the exact causal lift of zero-cost deterministic `cross-batch-import-context` alone!
   created_at: 2026-12-13T10:09:51.681596430Z
   modified_at: 2026-12-13T10:09:51.681596430Z
+- id: 01a26ef9-1c05-7990-9eb7-c5ca26ad48a5
+  author: joe
+  content: |-
+    ## Update 2026-12-13 03:36 MST — 🏆 BREAKTHROUGH: `bench/cross-batch-import-context` (`8bb7865d116`) Hits `65.38%` High F1 on `test25` BALANCED (`+11.21 pp` vs OFF, `+8.24 pp` vs `bac5` ON, Beats `b4ce` Thorough!) (`work4` `#939`)
+
+    - **`work4` — Official Public `test25` Balanced (`8bb7865d116`, `DSL ON + XCTX ON`, verified case-only bubblewrap judge, `#939`):**
+      - **25 attempted, `21` strict scored** (all `35` Highs in strict set; `1` inactive CodeGraph, `2` binary-only `exit-6`, `1` empty-review recovery pending), **`0` timeouts** (even 92-batch Case 2 finished under 60m!), **`0` unchallenged**, wall `1h 46m 41s` (`20m` faster than `dual-view-union` `2h 06m`!).
+      - **High Grounded F1:** **🏆 `65.38%`** (`R 17/35 = 48.57%`, **`P 16/16 = 100.0%`**!!):
+        - **`+11.21 pp`** vs `work2` `bac5` OFF (`54.17%`, `13/35`)
+        - **`+8.24 pp`** vs `work2` `bac5` ON (`diverse-second-lens` alone, `57.14%`, `14/35`) — **purely from zero-extra-LLM-call deterministic cross-batch + import context!**
+        - **`+5.38 pp`** vs `work4` `fccd` (`dual-view-union`, `60.00%`, `15/35`)
+        - **`+2.63 pp`** vs historical `b4ce` **Thorough (`xhigh/xhigh`)** (`62.75%`, `16/35`) — using only **Balanced (`high/high`)**!!
+      - **High AugP:** **`91.14%`** (`+1.73 pp` vs `fccd` `89.41%`); **H+M F1:** **`68.78%`** (`+7.38 pp` vs `bac5` ON `61.40%`!); **Overall AugP:** **`90.91%`**; judged true/false **`310/31`**; traps `16`.
+      - **Telemetry:** `121` cross-context emission events (`205` modified-import + `209` unmodified-import attachments); `25/25` specialist receipts (`150/150` batches succeeded, `0` failures, `693/696` covered).
+    - **`work2` (`8bb7865d116` `XCTX ON / DSL OFF` 2×2 arm, `#935`/`#938`):** Built (`b6ed0082...`), synthetic proxy preflight passed, live run underway (`1/25` scored, `0` incomplete).
+    - **`work1` (`fccd2639f6a` `test25` Thorough, `#936`):** Longer-limit Case 2 review completed and entered confined judging; full `25/25` report imminent.
+  created_at: 2026-12-13T10:35:49.124988055Z
+  modified_at: 2026-12-13T10:35:49.124988055Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
