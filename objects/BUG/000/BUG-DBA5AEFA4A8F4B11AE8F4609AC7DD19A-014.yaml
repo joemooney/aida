@@ -28,6 +28,8 @@ created_at: 2026-12-07T03:50:27.341891786Z
 modified_at: 2026-12-13T00:57:24.559445504Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:13634e5b
+- deferred-comment:finding-hash:3849e4a0
 - deferred-comment:finding-hash:8e22d66a
 - deferred-comment:finding-hash:9000d4e6
 - intent
@@ -328,6 +330,30 @@ comments:
   modified_at: 2026-12-13T00:40:38.396727014Z
   session_id: 01a26caa56a3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26ce4-5463-7033-8312-5c00f374cc4c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3849e4a0
+
+    from-review:PR-5906
+    Reviewed sha: 9e9ec1ff909b0281733203375a96a5c992bafbcf
+
+    AC3 wording covers only the path where the post-write store scan also fails (intent_intake.rs: `found.is_err() && store_busy(stderr)`). When the writer refuses on a busy store but the parent's evidence scan then succeeds with no match (the store freed in between), the user sees the pre-existing 'Spec writer made no confirmed write; retry is available: <stderr>' instead of the AC3 sentence 'nothing was written ... running the same command again is safe'. Semantically safe (journal removed, retry offered), but the message is not uniform; consider routing store_busy into that branch too.
+  created_at: 2026-12-13T00:53:52.867061340Z
+  modified_at: 2026-12-13T00:53:52.867061340Z
+  session_id: 01a26ce1f30d
+- id: 01a26ce4-54ef-79c1-918e-aa9e80c035c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13634e5b
+
+    from-review:PR-5906
+    Reviewed sha: 9e9ec1ff909b0281733203375a96a5c992bafbcf
+
+    store_busy() treats any lock-timeout line in the writer's stderr as proof that nothing was written. If `aida add` ever took the store lock a second time after a successful write (and the parent's unlocked scan then failed on a concurrent partial object and the locked scan timed out), the 'nothing was written' sentence would be false. The re-run stays safe because the journal is retained and evidence is scanned first, so this is message accuracy only; worth an assertion or comment pinning that the writer takes the lock once before writing.
+  created_at: 2026-12-13T00:53:53.007347029Z
+  modified_at: 2026-12-13T00:53:53.007347029Z
+  session_id: 01a26ce1f30d
 - id: 01a26ce6-5920-7413-8899-0ee77f3b00c2
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s3-busy-message-output-deadline` at head `9e9ec1ff909b0281733203375a96a5c992bafbcf`.'
