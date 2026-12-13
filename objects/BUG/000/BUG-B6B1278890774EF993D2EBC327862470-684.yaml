@@ -8,8 +8,45 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T03:51:32.881423025Z
-modified_at: 2026-12-13T03:51:59.137611048Z
+modified_at: 2026-12-13T03:59:25.476421696Z
 req_type: Bug
+comments:
+- id: 01a26d8e-33ee-7813-a158-52f6d195ea7f
+  author: joe
+  content: |-
+    ADVISOR BRIEF BUG-2957 (advisor, 2026-12-12 21:00 MST). Track: integration (slot 4, easy). Base: integration. Vendor: claude-opus-5-5. Mode: drain. Branch: bug-2957-unknown-keeps-lease-flake. Cap: ~40 lines, test-only. LIGHT gate.
+    Problem: task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease (aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs ~4519-4540) failed in train CI run 49061242491. Under load the submodule clone scan reaches the deadline before the deliberately slow unpushed-count probe, so the reported reason is "submodule evidence: the clone scan deadline elapsed", not "unpushed commit count".
+    Fix (test-only): keep the real invariant strict (the seat is Kept, the clone and pin survive, end_session refuses, the lease survives, and the error names the clone path). Relax only the reason text: accept any unknown-evidence reason, e.g. "unpushed commit count" OR "clone scan deadline elapsed". Better, if the fixture allows it: stop the submodule scan from racing (give it no submodules or its own budget), so the count probe is the only slow step, and keep the exact assertion. Do not change production code. If production code is wrong, STOP and punt with the reason.
+    Gate: run the test 5 times in a loop under `stress -c $(nproc)` or similar load, if available; paste the results.
+    Title: "... (BUG-2957)".
+    Trace: `// trace:<THIS SPEC ID> | ai:<your vendor>` beside the implementation.
+    Do NOT touch aida-cli-lib/src/gate/ or any grant, lease, mandate or transport code. If the spec turns out to need it, STOP and punt with the exact reason.
+
+    GATES (binding; a TIMEOUT IS A FAIL, do NOT publish on rc=124): a targeted `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p <crate> --lib -- <your new tests' filter>` rc=0 with "test result: ok" (add the integration test target if your tests live under aida-cli/tests); `cargo fmt --all -- --check`; `python3 scripts/check-ratchets.py --only-set` (update the manifest count if you add #[test]s in a ratchet-set module); `make check-ci-fast` rc=0. Paste outputs.
+    If an unrelated test fails ONLY because of the lane sandbox (read-only filesystem, /var/tmp unwritable, the mail-retention writer scan cannot read a host process, bash trap tests under bwrap, bug_2381's workspace-start check, a fixture needs AIDA_TEST_BIN), note it and still publish; CI's full tier is the gate.
+    NEVER PUNT FOR SIZE: if you cannot finish within the cap, publish what is done and correct, and list the remainder precisely in the PR body.
+    The independent review happens AFTER you publish, dispatched by the advisor, never inside your seat: when your gates pass, commit, push and open the PR against the base named at the top of this brief. Stop condition: the PR is OPEN at your pushed head.
+
+    CI GUARDS (`make check-ci-fast` does NOT run these; 5 PRs went red on them today): before pushing, ALSO run `cargo test --profile agent -p aida-ci-guards --lib` and `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests`, rc=0 each, in the foreground. Common causes: a new AIDA_* env read needs a disposition (story_2326); printed spec IDs use `friendly_id()`, not `.display_id()`; no vendor-name string literals outside vendors/; a new config.toml read is registered in scripts/config-trust.toml; new authority code belongs under gate/ with its marker. Fix the cause; never raise a baseline to pass.
+
+    TITLES: while the spec stays open, the PR title AND EVERY commit subject end in "(Refs SPEC-ID)". One old commit with the completing "(SPEC-ID)" blocks the PR, and a later commit cannot repair it. Before publishing, run `git log --format=%s origin/main..HEAD` and paste its output in the PR body. Publishing may replace the ID by the agreed number of this same spec (TASK-NNNN). That is allowed and no reason to punt; Refs must stay.
+
+    ## New tests (advisor, 2026-12-07 12:11)
+    If you add a test, run `python3 -m unittest tests/test_ci_structural_guards.py` and list the test in scripts/ci-structural-exclusions.json if it says so. This one file may be changed for that even where this brief limits the files.
+
+    STORE-WRITER INVENTORY (advisor, 2026-12-08 00:01 MST): if `make check-ci-fast` asks for it, update scripts/store-writers.toml, even where this brief limits the files. Change only the entries the check names. It is no reason to punt.
+
+    FIX ROUNDS: a merge of main or integration made by the launcher stays in the branch and does not count as the commit of the round. It is no reason to punt.
+
+    THE BRANCH: The launcher has already checked out the branch named in this brief; do not stop because it exists.
+
+    ISSUE KEYWORDS (advisor, 2026-12-08 17:51 MST): in PR texts, titles and commit messages never write close, fix or resolve (in any form) directly before "#N". GitHub then closes that PR or issue when yours lands. Write "the correction in PR 5492" or put other words between.
+
+    COMMANDS AND FLAGS (advisor, 2026-12-11 01:59 MST): if you add or rename a command or a flag: regenerate docs/internal/cli-format-json-audit.md with its generator (scripts/generate-format-json-audit.py) and run `cargo test --profile agent -p aida-cli --test bug_1502_format_json_audit`, rc=0, before pushing.
+  created_at: 2026-12-13T03:59:25.476421696Z
+  modified_at: 2026-12-13T03:59:25.476421696Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d87-5803-77b1-b6a5-edc86b28e96c
   author: joe
