@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T15:00:20.430475222Z
+modified_at: 2026-12-13T15:02:11.598695325Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3140,6 +3140,13 @@ comments:
   created_at: 2026-12-13T15:00:20.430475222Z
   modified_at: 2026-12-13T15:00:20.430475222Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26fec-fc5a-7621-91a8-1e68345ccfae
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 08:04 MST: S4 brief (product, sha 74fc2d75ae0b) SIGNED, implementing Joe''s 07:59 redesign ruling: items (a)-(c) as drafted, codex, fresh branch bug-2868-s4-lock-in-teardown from main, one commit, cap 80 code / 220 tests, LIGHT. Two additions: (1) destroy_inner takes the lock with a BOUNDED try (a few seconds at most); timing out returns Kept, so a stuck holder never stalls reap or session end, and there is a test for a held lock returning Kept. (2) The review is a fresh Claude reviewer (claude-opus-5-5) for cross-vendor independence on deletion code; a clean review is required (no land-on-ruling).'
+  created_at: 2026-12-13T15:02:11.598695325Z
+  modified_at: 2026-12-13T15:02:11.598695325Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
