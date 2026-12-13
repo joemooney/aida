@@ -12884,6 +12884,10 @@ Options:
           The full 40-hex SHA you reviewed; refused unless the fetched head is exactly it. Required
           for a PR
 
+      --override <REASON>
+          Admit a change that touches approval, review, merge-hold, mandate or containment code; the
+          reason is recorded in the marker
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -46943,6 +46947,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "override",
+        "takes_value": true,
+        "help": "Admit a change that touches approval, review, merge-hold, mandate or containment code; the reason is recorded in the marker"
       },
       {
         "name": "reason",
