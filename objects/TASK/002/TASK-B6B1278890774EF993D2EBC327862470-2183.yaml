@@ -18,6 +18,8 @@ modified_at: 2026-12-13T23:53:18.441720600Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
+- deferred-comment:finding-hash:066c6128
+- deferred-comment:finding-hash:4093550e
 - deferred-comment:finding-hash:4bac7e70
 - deferred-comment:finding-hash:eeb6970f
 - integration-feeder
@@ -188,6 +190,30 @@ comments:
   modified_at: 2026-12-13T23:51:37.380689560Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271d2-b1de-7810-ab88-5c382a0d95b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:066c6128
+
+    from-review:TASK-4392
+    Reviewed sha: e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb
+
+    Deferred follow-up for TASK-4392 scope. The spec says 'At most 300 changed lines.' The PR-attributable diff from e1cc298a55370f438cc3ecfa0a49604d952ab83f adds 242 and deletes 77 lines across 10 files, totaling 319. Bring the slice within the limit or track the excess as partial work.
+  created_at: 2026-12-13T23:52:43.230526489Z
+  modified_at: 2026-12-13T23:52:43.230526489Z
+  session_id: 01a271cf45ec
+- id: 01a271d2-b269-78a1-b97f-34fdb8926604
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4093550e
+
+    from-review:TASK-4392
+    Reviewed sha: e2f856ad2575d3aaf669b5a54733e04f8cb1ecbb
+
+    Deferred follow-up for the advisor if this lands as a partial slice. TASK-4392 is Done. Return it to In Progress before landing a Refs-only PR, since BUG-2696 can otherwise complete a Done spec from its Refs commit.
+  created_at: 2026-12-13T23:52:43.369261404Z
+  modified_at: 2026-12-13T23:52:43.369261404Z
+  session_id: 01a271cf45ec
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
