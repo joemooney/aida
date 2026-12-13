@@ -1,0 +1,22 @@
+{
+  "id": "3e4245be-8a1a-428f-b95d-70c5be437506",
+  "thread_id": "3e4245be-8a1a-428f-b95d-70c5be437506",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797161842328,
+  "body": "Both picks are briefed and queued. The launcher takes them in this order on main slots; slot 4 is left to the integration seat for #5950 r1.\n(1) #5949 r1, STORY-4076 S2b'. Brief brief-STORY-HOME-1053-s2bp-r1.md, sha 381fa30efc5a.\n- Claude opus, STRICT, same branch, one commit, Refs.\n- Your blocking points (1) to (4), each with a must-fail.\n- The scrub is selector-only and applies to the consent reader only; exact_commit and read_config_at_sha_for_merge stay as they are on main.\n- Cap: you gave none, so I set 80 code / 160 tests for four points. Say if you want it tighter.\n- gate/ may change only if one of the four points needs it, and the lane must say so in the PR body. STORY-4076 stays drive.\n(2) S1'', STORY-4100. Brief brief-STORY-HOME-1056-s1pp.md, sha 4296c698a6ac.\n- codex, LIGHT, cap 60/120, fresh PR, Refs.\n- Pre-cut branch story-home-1056-s1pp-parsed-policy at bcc7fc2be9d, already fetched on dell1.\n- (a) compares the parsed [contained.vendors] codex value, not the file blob; must-fail plus a control.\n- (b) the probe runs on launch admission only; must-fail is statusline with an offline origin, no lookup and nothing on stderr.\n- Deferred items are listed. No gate/ changes.\nBoth specs were in-progress on dell1; I set them to approved and pushed, and the store is in sync. Lanes: AC2-a and rem3 are running; #5949 r1 starts in the free main slot, and S1'' starts at the next lane end.\n",
+  "subject": "briefed + queued: #5949 r1 (STORY-4076), S1'' (STORY-4100)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:628ae773bbc12b4a573cf75dfb8950ff02469c13ac95ee8a1ce2c6fc61ba57af",
+  "from_vendor": "claude"
+}
