@@ -11,6 +11,9 @@ struct Policy {
     paths: Vec<String>,
     spec_tags: Vec<String>, // trace:TASK-4277 | ai:claude
     min_changed_lines: usize,
+    // trace:TASK-4277 | ai:claude
+    min_rework_round: Option<usize>,
+    max_escalations_per_round: Option<usize>,
 }
 
 pub(crate) fn pre_pr_review(root: &Path, target: &str, head: &str) {
@@ -51,12 +54,21 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
     ];
     let stats = git_bytes(root, &args.map(OsStr::new))?;
     let (matched, lines) = change_stats(&stats, &paths)?;
-    if lines < policy.min_changed_lines {
+    // A due rework-round sweep runs on its own. trace:TASK-4277 | ai:claude
+    let cap = policy.max_escalations_per_round.unwrap_or(1);
+    let refusals = match policy.min_rework_round {
+        Some(min) => rework_sweep(root, &base, &head, (min, cap), output)?,
+        None => String::new(),
+    };
+    if refusals.is_empty() && lines < policy.min_changed_lines {
         return Ok(());
     }
     // The path trigger never depends on the store. trace:TASK-4277 | ai:claude
     let tags = &policy.spec_tags;
-    if !matched && (tags.is_empty() || !tag_trigger(root, &base, &head, tags, output)?) {
+    if refusals.is_empty()
+        && !matched
+        && (tags.is_empty() || !tag_trigger(root, &base, &head, tags, output)?)
+    {
         return Ok(());
     }
 
@@ -70,7 +82,89 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
         ..Default::default()
     };
     let storage = Storage::new(crate::main_worktree_root_from(root).join(".aida-store"));
-    review_prepare(&args, &storage, root.to_owned(), Some((rank, output)))
+    review_prepare(
+        &args,
+        &storage,
+        root.to_owned(),
+        Some((rank, output, &refusals)),
+    )
+}
+
+/// The earlier refusal reasons of each linked spec whose rework round reached
+/// the minimum and still has a sweep left this round; empty when none is due.
+/// A round or counter that cannot be read runs no sweep and says so.
+// trace:TASK-4277 | ai:claude
+fn rework_sweep(
+    root: &Path,
+    base: &str,
+    head: &str,
+    (min, cap): (usize, usize),
+    output: &mut dyn std::io::Write,
+) -> Result<String> {
+    use aida_core::db::{DatabaseBackend, GitBackend};
+    let (mut refusals, mut notes, mut seen) = (String::new(), Vec::new(), BTreeSet::new());
+    let mut sweep = || -> Result<()> {
+        let project = crate::main_worktree_root_from(root);
+        let store = GitBackend::open_existing(&project.join(".aida-store"))?.load()?;
+        for id in linked_spec_ids(root, &Default::default(), Some(base), Some(head))? {
+            let mut specs = store.requirements.iter();
+            let Some(spec) = specs.find(|spec| spec.matches_id_ignore_case(&id)) else {
+                let id = aida_core::node_alias::display_spec_id(&id);
+                notes.push(format!("the rework round of {id} could not be read"));
+                continue;
+            };
+            let (id, round) = (
+                spec.friendly_id(),
+                crate::queue_cmd::rework_round_from_comments(&spec.comments),
+            );
+            if round < min || !seen.insert(spec.id) {
+                continue;
+            } else if !escalation_slot(&project, spec.id, round, cap)? {
+                notes.push(format!(
+                    "{id} already had its sweep for rework round {round}"
+                ));
+                continue;
+            }
+            let mut blocks = spec.comments.clone();
+            blocks.retain(|c| crate::review_verdict_display::is_findings_block(&c.content));
+            blocks.sort_by_key(|c| c.created_at);
+            refusals += &format!("## Earlier independent-review refusals for {id}\n");
+            refusals.extend(blocks.iter().map(|c| fenced(&c.content)));
+            let what = "the whole branch is reviewed with the earlier refusal reasons";
+            notes.push(format!("{id} is in rework round {round}: {what}"));
+        }
+        Ok(())
+    };
+    if let Err(err) = sweep() {
+        let why = format!("{err:#}").replace(['\n', '\r'], " ");
+        (refusals, notes) = (
+            String::new(),
+            vec![format!("no rework-round sweep ran ({why})")],
+        );
+    }
+    for note in notes {
+        writeln!(output, "  pre-PR review: {note}")?;
+    }
+    Ok(refusals)
+}
+
+/// Claims one of `cap` sweeps of `spec` in `round` before the runner starts,
+/// so a failed or concurrent handoff still counts.
+// trace:TASK-4277 | ai:claude
+fn escalation_slot(project: &Path, spec: uuid::Uuid, round: usize, cap: usize) -> Result<bool> {
+    let parts = [".aida", "pre-pr-escalations"].map(OsStr::new);
+    let dir = confined_dir(project, parts, true).context("open the rework-round counter")?;
+    let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    for slot in 0..cap {
+        dir.verify_confined()?;
+        let name = format!("{spec}-{round}-{slot}");
+        match fd_fs::openat(&dir, name.as_str(), flags, Mode::RUSR | Mode::WUSR) {
+            Ok(_) => return Ok(dir.verify_write().map(|()| true)?),
+            Err(rustix::io::Errno::EXIST) => continue,
+            Err(err) => return Err(err).context("count the rework-round sweep"),
+        }
+    }
+    Ok(false)
 }
 
 /// Whether a spec named in `base..head` carries one of `tags`; tags that could not
@@ -150,8 +244,23 @@ mod tests {
         exercise_specs(base_policy, None, "(TASK-1)")
     }
 
-    /// `tag` is the tag of TASK-1; `None` leaves a store that cannot be loaded.
     fn exercise_specs(base_policy: &str, tag: Option<&str>, refs: &str) -> (String, usize) {
+        let (output, archives, _) = exercise_runs(base_policy, tag, refs, 0, (false, 1)).remove(0);
+        (output, archives)
+    }
+
+    /// `tag` is the tag of TASK-1; `None` leaves a store that cannot be loaded.
+    /// TASK-1 carries `refused` findings blocks; `runs` handoffs each report
+    /// (output, archives so far, runner prompt); `broken` leaves an unreadable
+    /// escalation counter.
+    // trace:TASK-4277 | ai:claude
+    fn exercise_runs(
+        base_policy: &str,
+        tag: Option<&str>,
+        refs: &str,
+        refused: usize,
+        (broken, runs): (bool, usize),
+    ) -> Vec<(String, usize, String)> {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("repo");
         let runner = temp.path().join("runner");
@@ -184,23 +293,39 @@ mod tests {
         let mut spec = aida_core::Requirement::new("t".into(), "d".into());
         spec.spec_id = Some("TASK-1".into());
         spec.tags.extend(tag.map(str::to_owned));
+        let prefix = crate::review_verdict_display::FINDINGS_BLOCK_PREFIX;
+        for n in 0..refused {
+            let block = format!("{prefix}round {n}): refusal reason {n}");
+            spec.comments
+                .push(aida_core::Comment::new("r".into(), block));
+        }
         aida_core::object_store::write_object(&store.join("objects"), &spec).unwrap();
         let metadata = tag.map_or("[", |_| "name: test");
         std::fs::write(store.join("metadata.yaml"), metadata).unwrap();
         std::fs::rename(store, root.join(".aida-store")).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(&runner, r#"#!/bin/sh
-cat >/dev/null
+cat >"$0.prompt"
 echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"auth.rs","severity":"high","category":"bug","message":"high finding"},{"path":"auth.rs","severity":"low","category":"style","message":"low finding"}]}'
 "#).unwrap();
         std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o700)).unwrap();
-        let mut output = Vec::new();
-        run(&root, "main", &head, &mut output).unwrap();
-        let archives = std::fs::read_dir(root.join(".aida/reviews"))
-            .into_iter()
-            .flatten()
-            .count();
-        (String::from_utf8(output).unwrap(), archives)
+        if broken {
+            std::fs::write(root.join(".aida/pre-pr-escalations"), "").unwrap();
+        }
+        let mut results = Vec::new();
+        for _ in 0..runs {
+            let mut output = Vec::new();
+            run(&root, "main", &head, &mut output).unwrap();
+            let archives = std::fs::read_dir(root.join(".aida/reviews"))
+                .into_iter()
+                .flatten()
+                .count();
+            let prompt = runner.with_extension("prompt");
+            let text = std::fs::read_to_string(&prompt).unwrap_or_default();
+            let _ = std::fs::remove_file(prompt);
+            results.push((String::from_utf8(output).unwrap(), archives, text));
+        }
+        results
     }
 
     #[test]
@@ -255,6 +380,63 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
             assert!(lines.iter().all(|line| output.contains(line)), "{case}");
             let nothing_else = output.lines().count() == lines.len();
             assert!(reviews == 1 || nothing_else, "{case}");
+        }
+    }
+
+    // trace:TASK-4277 | ai:claude
+    const ROUNDS: &str = "[pre_pr_review]\nmode='warn'\npaths=['docs/**']\nmin_rework_round=3\n";
+
+    // trace:TASK-4277 | ai:claude
+    #[test]
+    fn task_4277_round_below_minimum_runs_no_sweep() {
+        let runs = exercise_runs(ROUNDS, Some("x"), "(TASK-1)", 1, (false, 1));
+        assert_eq!(runs, [(String::new(), 0, String::new())]);
+    }
+
+    // trace:TASK-4277 | ai:claude
+    #[test]
+    fn task_4277_round_at_minimum_runs_one_sweep_with_prior_refusals() {
+        let runs = exercise_runs(ROUNDS, Some("x"), "(TASK-1)", 2, (false, 1));
+        let (output, archives, prompt) = &runs[0];
+        assert_eq!(*archives, 1, "{output}");
+        assert!(
+            output.contains("TASK-1 is in rework round 3: the whole branch"),
+            "{output}"
+        );
+        let reasons = [
+            "refusals for TASK-1",
+            "refusal reason 0",
+            "refusal reason 1",
+        ];
+        assert!(reasons.iter().all(|r| prompt.contains(r)), "{prompt}");
+    }
+
+    // trace:TASK-4277 | ai:claude
+    #[test]
+    fn task_4277_second_trigger_in_the_same_round_is_capped() {
+        let policy = format!("{ROUNDS}max_escalations_per_round=1\n");
+        let runs = exercise_runs(&policy, Some("x"), "(TASK-1)", 2, (false, 2));
+        assert_eq!(runs[0].1, 1, "{}", runs[0].0);
+        let (output, archives, prompt) = &runs[1];
+        assert_eq!((*archives, prompt.as_str()), (1, ""), "{output}");
+        assert!(output.contains("TASK-1 already had its sweep for rework round 3"));
+    }
+
+    // trace:TASK-4277 | ai:claude
+    #[test]
+    fn task_4277_unreadable_round_or_counter_runs_no_sweep_and_says_so() {
+        for (tag, broken, why) in [
+            (
+                Some("x"),
+                true,
+                "no rework-round sweep ran (open the rework-round counter",
+            ),
+            (None, false, "no rework-round sweep ran ("),
+        ] {
+            let runs = exercise_runs(ROUNDS, tag, "(TASK-1)", 2, (broken, 1));
+            let (output, archives, prompt) = &runs[0];
+            assert_eq!((*archives, prompt.as_str()), (0, ""), "{output}");
+            assert!(output.contains(why), "{output}");
         }
     }
 }

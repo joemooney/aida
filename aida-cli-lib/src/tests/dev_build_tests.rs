@@ -2843,6 +2843,7 @@ fn provisional_marker() -> crate::dev_provisional::ProvisionalMarker {
         operator: "joe".into(),
         reason: "landing outage".into(),
         at: "2026-11-25T21:30:00Z".into(),
+        override_reason: None,
     }
 }
 
@@ -3019,6 +3020,153 @@ fn story3148_head_moved_since_review_is_refused_and_live_untouched() {
     assert!(String::from_utf8(out)
         .unwrap()
         .contains(&format!("Resolved head: {HEAD}")));
+}
+
+// --- STORY-3148 S4: the diff-class refusal -------------------------------------
+// trace:STORY-3148 | ai:claude
+
+fn paths(ps: &[&str]) -> anyhow::Result<Vec<String>> {
+    Ok(ps.iter().map(|p| p.to_string()).collect())
+}
+
+fn assert_authority_refusal(why: Option<String>, path: &str) {
+    let why = why.expect("refused");
+    for part in [path, "--override \"<reason>\"", "Nothing was changed"] {
+        assert!(why.contains(part), "missing {part:?} in {why}");
+    }
+}
+
+#[test]
+fn story_3148_s4_gate_path_refuses_and_names_it() {
+    use crate::dev_provisional::diff_class_refusal as refusal;
+    for gate in [
+        "aida-cli-lib/src/gate/approval.rs",
+        "./aida-cli-lib/src/gate/ledger/x.rs",
+        "aida-cli-lib/src/Gate/Approval.rs",
+    ] {
+        let why = refusal(&paths(&["docs/cli/11-dev.md", gate]), None);
+        assert!(!why.as_deref().unwrap_or("").contains("11-dev.md"));
+        assert_authority_refusal(why, gate);
+    }
+    // A component boundary, not a string prefix.
+    assert_eq!(refusal(&paths(&["aida-cli-lib/src/gatex.rs"]), None), None);
+}
+
+#[test]
+fn story_3148_s4_every_listed_path_exists_and_refuses() {
+    use crate::dev_provisional::{diff_class_refusal, AUTHORITY_PATHS};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    for entry in AUTHORITY_PATHS {
+        assert!(root.join(entry).exists(), "stale entry {entry}");
+        let changed = format!(
+            "{entry}{}",
+            if entry.ends_with('/') { "mod.rs" } else { "" }
+        );
+        assert_authority_refusal(diff_class_refusal(&paths(&[&changed]), None), &changed);
+    }
+    let hold = "aida-cli-lib/src/merge_hold.rs";
+    assert_authority_refusal(diff_class_refusal(&paths(&["README.md", hold]), None), hold);
+}
+
+#[test]
+fn story_3148_s4_override_admits_and_is_recorded() {
+    use crate::dev_provisional::{diff_class_refusal, promote_expected, status_line};
+    let gate = paths(&["aida-cli-lib/src/gate/merge_hold_core.rs"]);
+    assert_eq!(diff_class_refusal(&gate, Some("only adds a refusal")), None);
+    let f = fixture();
+    put_live(&f.layout, "OLD");
+    let mut steps = FakeSteps::new(provisional_checkout());
+    steps.staged_sha = Some("abc1234567".into());
+    let marker = crate::dev_provisional::ProvisionalMarker {
+        override_reason: Some("only adds a refusal".into()),
+        ..provisional_marker()
+    };
+    let r = promote_expected(&f.layout, &marker, Some(HEAD), &mut steps, &mut Vec::new());
+    assert_eq!(r.unwrap(), BuildOutcome::Promoted);
+    let meta = read_promotion_meta(&f.layout.live_dir).unwrap();
+    assert_eq!(meta.provisional.as_ref(), Some(&marker));
+    let line = status_line(&marker);
+    assert!(
+        line.contains("override: only adds a refusal") && line.contains("joe"),
+        "{line}"
+    );
+    // A marker written before the field existed still reads, with no override.
+    let old = r#"{"head":"h","operator":"joe","reason":"r","at":"t"}"#;
+    let m: crate::dev_provisional::ProvisionalMarker = serde_json::from_str(old).unwrap();
+    assert_eq!(m.override_reason, None);
+}
+
+#[test]
+fn story_3148_s4_empty_override_is_refused() {
+    use crate::dev_provisional::diff_class_refusal as refusal;
+    for empty in ["", "  \t"] {
+        for changed in [
+            paths(&["docs/x.md"]),
+            paths(&["aida-cli-lib/src/gate/a.rs"]),
+        ] {
+            let why = refusal(&changed, Some(empty)).expect("refused");
+            assert!(why.contains("--override must say why"), "{why}");
+            assert!(why.contains("Nothing was changed"), "{why}");
+        }
+    }
+}
+
+#[test]
+fn story_3148_s4_unreadable_diff_or_missing_merge_base_refuses() {
+    use crate::dev_provisional::{changed_paths, diff_class_refusal};
+    // No origin/main at all: no merge base.
+    let tmp = tempfile::tempdir().unwrap();
+    git(tmp.path(), &["init", "-q", "-b", "main"]);
+    write(&tmp.path().join("a.txt"), "one");
+    git(tmp.path(), &["add", "a.txt"]);
+    git(tmp.path(), &["commit", "-q", "-m", "one"]);
+    // A head unrelated to origin/main: no merge base either.
+    let (_t, _origin, clone) = git_fixture();
+    git(&clone, &["checkout", "-q", "--orphan", "stray"]);
+    git(&clone, &["commit", "-q", "-m", "stray"]);
+    for (repo, head) in [
+        (tmp.path(), "HEAD"),
+        (clone.as_path(), "stray"),
+        (clone.as_path(), "nope"),
+    ] {
+        let changed = changed_paths(repo, head);
+        assert!(changed.is_err(), "{changed:?}");
+        for over in [None, Some("trust me")] {
+            let why = diff_class_refusal(&changed, over).expect("refused");
+            assert!(
+                why.contains("cannot be read") && why.contains("Nothing was changed"),
+                "{why}"
+            );
+        }
+    }
+}
+
+#[test]
+fn story_3148_s4_docs_only_diff_admits_and_a_gate_rename_refuses() {
+    use crate::dev_provisional::{changed_paths, diff_class_refusal};
+    let (_t, _origin, clone) = git_fixture();
+    let gate = "aida-cli-lib/src/gate/x.rs";
+    write(&clone.join(gate), "gate");
+    git(&clone, &["add", gate]);
+    git(&clone, &["commit", "-q", "-m", "gate"]);
+    git(&clone, &["push", "-q", "origin", "main"]);
+    git(&clone, &["checkout", "-q", "-b", "fix"]);
+    write(&clone.join("docs/outage.md"), "doc");
+    git(&clone, &["add", "docs/outage.md"]);
+    git(&clone, &["commit", "-q", "-m", "docs"]);
+    let changed = changed_paths(&clone, "fix");
+    assert_eq!(
+        changed.as_ref().unwrap(),
+        &vec!["docs/outage.md".to_string()]
+    );
+    assert_eq!(diff_class_refusal(&changed, None), None);
+    // Moving a gate file out of gate/ still names the gate path.
+    git(&clone, &["mv", gate, "x.rs"]);
+    git(&clone, &["commit", "-q", "-m", "move"]);
+    assert_authority_refusal(
+        diff_class_refusal(&changed_paths(&clone, "fix"), None),
+        gate,
+    );
 }
 
 const GREEN_POLICY: &str = "[landing]\npromote_live_binary_from = 'green-main' # required\n";

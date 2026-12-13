@@ -72,7 +72,13 @@ pub(super) fn eligible(
             == change.head,
         "head moved during evaluation"
     );
-
+    // The readiness report's verdict gates admission too, so the auto-train
+    // never boards a change the report calls not ready. Every refusal above
+    // (and its unavailable evidence) comes first, so this only narrows.
+    // trace:TASK-3879 | ai:claude
+    if let (ready::Readiness::NotReady(reason), _) = ready::evaluate(change, evidence) {
+        return Err(Refused(format!("not ready: {reason}")));
+    }
     Ok(())
 }
 

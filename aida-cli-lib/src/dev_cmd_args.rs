@@ -167,6 +167,12 @@ pub enum DevCommand {
         /// is exactly it. Required for a PR.
         #[clap(long)]
         expect_head: Option<String>,
+
+        /// Admit a change that touches approval, review, merge-hold,
+        /// mandate or containment code; the reason is recorded in the marker.
+        // trace:STORY-3148 | ai:claude
+        #[clap(long = "override", value_name = "REASON")]
+        override_reason: Option<String>,
     },
 
     /// Internal pre-build safety gate used by `make build-fast`.

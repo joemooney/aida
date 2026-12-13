@@ -26,8 +26,12 @@ pub(crate) struct Live {
     pub eligible: bool,
 }
 
-/// One batched readiness read over the waiting PRs. A PR missing from the
-/// answer is unknown, and its job keeps waiting.
+/// One batched readiness read over the waiting PRs. The production reader
+/// ([`forge_probe`]) answers every PR it was asked about: one missing from
+/// the complete open-PR listing is closed (`open: false`, so its job fails).
+/// A PR the reader leaves out of its answer is unknown, and its job keeps
+/// waiting; a failed read keeps every job waiting.
+// trace:BUG-2952 | ai:claude
 pub(crate) type ReadyProbe = Arc<dyn Fn(&[u64]) -> Result<BTreeMap<u64, Live>> + Send + Sync>;
 
 /// What the worker does with one waiting job this round.
@@ -105,35 +109,48 @@ pub(crate) fn take_scan(spool: &Spool, now: DateTime<Utc>) -> bool {
 pub(crate) fn forge_probe(root: PathBuf) -> ReadyProbe {
     Arc::new(move |prs: &[u64]| {
         let rows = crate::forge::pr_state_batch(&root, std::time::Duration::from_secs(15))?;
-        let mut live: BTreeMap<u64, Live> = prs.iter().map(|pr| (*pr, Live::default())).collect();
-        for row in &rows {
-            if let Some(l) = row["number"].as_u64().and_then(|n| live.get_mut(&n)) {
-                l.open = true;
-                l.head = row["headRefOid"].as_str().map(str::to_string);
-            }
-        }
-        let open: Vec<u64> = live
-            .iter()
-            .filter(|(_, l)| l.open)
-            .map(|(pr, _)| *pr)
-            .collect();
-        if !open.is_empty() {
+        read_live(prs, &rows, |open| {
             let opts = crate::pr_train::CheckOptions {
-                prs: &open,
+                prs: open,
                 all_open: false,
                 json: false,
                 skip_full_check: false,
                 timeout: std::time::Duration::from_secs(120),
             };
-            let (_, checked) =
-                crate::pr_train::collect_report(&opts, || Ok((root.clone(), root.clone())))?;
-            for row in checked {
-                if let Some(l) = live.get_mut(&row.pr) {
-                    l.eligible = row.eligible && row.evidence == crate::pr_train::Evidence::Read;
-                    l.head = row.head.or(l.head.take());
-                }
+            crate::pr_train::collect_report(&opts, || Ok((root.clone(), root.clone())))
+                .map(|(_, rows)| rows)
+        })
+    })
+}
+
+/// [`forge_probe`]'s mapping: `listing` is the complete open-PR listing, so a
+/// PR absent from it is closed; `check` evaluates the open ones, and only a
+/// row eligible on evidence it read makes a PR eligible.
+// trace:BUG-2952 | ai:claude
+pub(crate) fn read_live(
+    prs: &[u64],
+    listing: &[serde_json::Value],
+    check: impl FnOnce(&[u64]) -> Result<Vec<crate::pr_train::Row>>,
+) -> Result<BTreeMap<u64, Live>> {
+    let mut live: BTreeMap<u64, Live> = prs.iter().map(|pr| (*pr, Live::default())).collect();
+    for row in listing {
+        if let Some(l) = row["number"].as_u64().and_then(|n| live.get_mut(&n)) {
+            l.open = true;
+            l.head = row["headRefOid"].as_str().map(str::to_string);
+        }
+    }
+    let open: Vec<u64> = live
+        .iter()
+        .filter(|(_, l)| l.open)
+        .map(|(pr, _)| *pr)
+        .collect();
+    if !open.is_empty() {
+        for row in check(&open)? {
+            if let Some(l) = live.get_mut(&row.pr).filter(|l| l.open) {
+                l.eligible = row.eligible && row.evidence == crate::pr_train::Evidence::Read;
+                l.head = row.head.or(l.head.take());
             }
         }
-        Ok(live)
-    })
+    }
+    Ok(live)
 }
