@@ -1,9 +1,9 @@
 job: stalled-reviews
-last_run: 2026-12-13T14:58:07.878730844Z
+last_run: 2026-12-13T15:26:47.370982406Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: stalled-reviews@2026-12-13T05:22:07.881411485Z
   at: 2026-12-13T05:22:07.881411485Z
