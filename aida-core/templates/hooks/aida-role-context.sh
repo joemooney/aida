@@ -276,6 +276,14 @@ if [ -n "$system_prompt" ]; then
 
 ${system_prompt}"
 fi
+# trace:TASK-HOME-2185 | ai:codex
+if [ "$canonical_label" = "advisor" ]; then
+    body="${body}
+
+Queue the spec for the implementer seat with \`aida queue add <SPEC> --for implementer\`.
+Launch it with \`aida queue work <SPEC> --vendor <vendor>\` to give the implementer its own worktree.
+The advisor never implements work or merges its own code."
+fi
 if [ -n "$findings_line" ]; then
     body="${body}
 
