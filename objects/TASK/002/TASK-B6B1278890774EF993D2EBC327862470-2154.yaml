@@ -249,12 +249,24 @@ description: |
   ### finding-hash:7bea3409
 
   test-gap (TASK-3872): the six H2b behaviors have tests in aida-core/src/review_engine.rs (h2b_compiled_globs_bound_expansion, h2b_crlf_padding, h2b_resolved_span_preserves_hints, h2b_linear_repeated_prefix, h2c_equal_stems_in_different_directories_stay_separate, h2c_rust_facets_follow_sample_paths), and the new closeout doc maps each item to its test. But no test carries a criterion trace (trace:TASK-b6b1278890774ef993d2ebc327862470-1356.AC1/.AC2), so `aida criteria` still lists AC1 and AC2 as untraced. Follow-up: add the criterion-level trace tags beside those tests.
+
+
+  ## Unlinked findings from PR-5982
+  Reviewed sha: 963a9f1f91d183be7f0f00cf2f8326fb599c6fc9
+
+  ### finding-hash:4d9c3f19
+
+  F4 requires that “a backend we cannot confirm is files is a refusal.” In an otherwise valid reftable checkout, use `[extensions] # "ref backend" [note]` on one line and `refStorage = reftable` on the next. Git ends the header before the comment. At worktree_git.rs:261–287, ref_storage searches for quotes across the whole line, consumes the comment's closing bracket as the header end, and sets in_extensions=false. The next line is ignored, so the files default authorizes a proposed write set for a reftable checkout. Validate or reject the section grammar before using the implicit files default. Pinned main has no classifier and keeps linked-worktree Git metadata read-only. Evidence is source inspection and the Git config grammar at https://git-scm.com/docs/git-config#_syntax.
+
+  ### finding-hash:961b9237
+
+  Signed sketch §4 calls for refusal if the `A` or `C` path is unpinnable, including a symlink. At worktree_git.rs:97–111, if main/.git is a symlink to C and the worktree records canonical C/worktrees/<name> as its admin directory with a valid backlink, canonicalization erases the symlink before the exactness checks and the classifier returns grants. Apply the signed check to the supplied common-dir spelling. This remaining part of round 1 F5 is established by source inspection. Pinned main keeps linked-worktree Git metadata read-only.
 status: Draft
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-10T22:25:49.889101414Z
+modified_at: 2026-12-13T23:40:37.504817681Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -304,6 +316,8 @@ tags:
 - carried-finding:PR-5590:bff50fa7
 - carried-finding:PR-5638:12641a3d
 - carried-finding:PR-5638:7bea3409
+- carried-finding:PR-5982:4d9c3f19
+- carried-finding:PR-5982:961b9237
 - carried-from:PR-5443
 - carried-from:PR-5451
 - carried-from:PR-5467
@@ -318,6 +332,7 @@ tags:
 - carried-from:PR-5552
 - carried-from:PR-5590
 - carried-from:PR-5638
+- carried-from:PR-5982
 - finding-hash:056df529
 - finding-hash:12641a3d
 - finding-hash:143a945c
@@ -332,6 +347,7 @@ tags:
 - finding-hash:3bd4087a
 - finding-hash:412dcdc9
 - finding-hash:490d0c99
+- finding-hash:4d9c3f19
 - finding-hash:50970615
 - finding-hash:531d841d
 - finding-hash:56303425
@@ -348,6 +364,7 @@ tags:
 - finding-hash:8a5e4686
 - finding-hash:8b94885b
 - finding-hash:8f7c61ce
+- finding-hash:961b9237
 - finding-hash:9773fac3
 - finding-hash:9d389260
 - finding-hash:9e0bebb6
@@ -379,6 +396,7 @@ tags:
 - from-review:PR-5552
 - from-review:PR-5590
 - from-review:PR-5638
+- from-review:PR-5982
 - kind:finding-sweep
 comments:
 - id: 01a26210-11c1-7151-beaf-84f112888429
@@ -465,6 +483,11 @@ history:
   author: joe
   timestamp: 2026-12-10T10:55:48.751346245Z
   session_id: 01a25f967470
+  changes: []
+- id: 01a271c7-a734-7012-8a69-ff20ccfe4523
+  author: joe
+  timestamp: 2026-12-13T23:40:39.604149016Z
+  session_id: 01a271c4fcde
   changes: []
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
