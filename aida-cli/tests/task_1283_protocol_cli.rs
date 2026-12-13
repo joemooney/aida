@@ -101,6 +101,136 @@ fn text(out: &Output) -> String {
     )
 }
 
+// trace:STORY-4089 | ai:codex
+#[test]
+fn story_home_1054_rotation_relays_finish_before_grant_and_mail() {
+    use aida_core::mailbox::{write_local_message_with_deliveries, Message};
+    use aida_core::mailbox_delivery::{binding_dir_components, binding_file_name, DeliverySidecar};
+    use aida_core::proc_identity::{registry_wire_id, ProcIdentity};
+    use serde_json::{json, Value};
+    use std::fs;
+
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let p = Project::new();
+    let pre = include_str!(
+        "../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-PreInvocation.json"
+    );
+    let stop =
+        include_str!("../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-Stop.json");
+    let mut mixed: Value = serde_json::from_str(pre).unwrap();
+    let session = mixed["conversationId"].as_str().unwrap().to_owned();
+    let grant = support::grant_seat_for(&p.home, &p.repo, "aida-protocol-test", "advisor", &[]);
+    let stamp = p.home.join(format!(".aida/turn-clock/grant-{grant}.toml"));
+    let now = chrono::Utc::now();
+
+    // Use a session with a native-ID fallback so even malformed input can
+    // claim this fixture's mail if dispatch reaches the store.
+    let process = ProcIdentity::capture(std::process::id()).unwrap();
+    let agents = p.repo.join(".aida/agents");
+    fs::create_dir_all(agents.join("handles")).unwrap();
+    let row = toml::toml! {
+        id = (registry_wire_id("fixture-reader"))
+        agent_type = "codex"
+        pid = (i64::from(process.pid))
+        pid_start = (process.legacy().start)
+        pid_namespace = (process.pidns_inode as i64)
+        name = "fixture-reader"
+        role = "advisor"
+        native_session_id = (session.as_str())
+        started_at = (now.to_rfc3339())
+        last_active_at = (now.to_rfc3339())
+        worktree_path = (p.repo.to_str().unwrap())
+        source = "manual-register"
+    };
+    fs::write(agents.join("fixture-reader.toml"), row.to_string()).unwrap();
+    let recipient = uuid::Uuid::new_v4().to_string();
+    fs::write(
+        agents.join("handles/fixture-reader.toml"),
+        format!("handle = 'fixture-reader'\nrecipient_id = '{recipient}'\nregistry_id = 'fixture-reader'\n"),
+    )
+    .unwrap();
+    let message: Message = serde_json::from_value(json!({
+        "id": "queued-fixture", "thread_id": "queued-fixture", "from": "sender",
+        "to": {"kind": "agent", "agent": "advisor"}, "timestamp": now.timestamp_millis(),
+        "body": "queued fixture"
+    }))
+    .unwrap();
+    let delivery = DeliverySidecar::queued(&message.id, "advisor", message.timestamp);
+    write_local_message_with_deliveries(&p.repo, &message, Some(&delivery)).unwrap();
+    let binding = binding_dir_components(true)
+        .iter()
+        .fold(p.repo.join(".git"), |path, part| path.join(part))
+        .join(binding_file_name(&delivery.deliveries[0].delivery_id));
+
+    let transcript = p.home.join("transcript.jsonl");
+    fs::write(
+        &transcript,
+        r#"{"message":{"usage":{"input_tokens":400000}}}"#,
+    )
+    .unwrap();
+    mixed["session_id"] = json!(session);
+    mixed["transcript_path"] = json!(transcript);
+    let mixed_payload = mixed.to_string();
+    mixed["hook_event_name"] = json!("Stop");
+    let mixed_stop_key = mixed.to_string();
+    let rotation = p
+        .repo
+        .join(".aida/handoff/advisor/.rotation-fixture-reader-1.json");
+    let notice = |event: &str, payload: &str, relay: bool| {
+        let mut cmd = aida(&p.repo, &p.home);
+        cmd.args(["awaiting", "--notice"])
+            .env("AIDA_TEST_NOTICE_DEADLINE_MS", "0")
+            .env("AIDA_HOOK_EVENT", event)
+            .env("AIDA_HOOK_PAYLOAD", payload)
+            .env("AIDA_SESSION_GRANT", &grant)
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_AGENT_NAME", "fixture-reader")
+            .env("AIDA_ROTATION_GENERATION", "1")
+            .env("CODEX_THREAD_ID", &session);
+        if relay {
+            cmd.args(["--client", "agy"]);
+        }
+        run(cmd, event)
+    };
+    for (event, fixture) in [("PreInvocation", pre), ("Stop", stop)] {
+        for (payload, refusal) in [
+            (fixture, ""),
+            (mixed_payload.as_str(), "carries snake_case keys"),
+            (mixed_stop_key.as_str(), "carries snake_case keys"),
+            ("", "is not a JSON object"),
+            (r#"{"conversationId":"abc"#, "is not a JSON object"),
+            ("[]", "is not a JSON object"),
+        ] {
+            let out = notice(event, payload, true);
+            assert!(
+                !binding.exists(),
+                "{event} claimed pending mail: {}",
+                text(&out)
+            );
+            assert!(
+                !stamp.exists(),
+                "{event} stamped the grant turn: {}",
+                text(&out)
+            );
+            assert!(!rotation.exists(), "{event} armed rotation: {}", text(&out));
+            let expected = if refusal.is_empty() {
+                String::new()
+            } else {
+                format!("Seat rotation: off for this session: the Antigravity hook payload {refusal}.\n")
+            };
+            assert_eq!(String::from_utf8(out.stdout).unwrap(), expected, "{event}");
+        }
+    }
+
+    // An ordinary notice proves the same fixtures can arm rotation, stamp
+    // this bound grant and claim this very delivery.
+    let generic = json!({"session_id": session, "transcript_path": transcript});
+    let control = notice("UserPromptSubmit", &generic.to_string(), false);
+    assert!(stamp.is_file(), "grant stamp control: {}", text(&control));
+    assert!(binding.is_file(), "mail claim control: {}", text(&control));
+    assert!(rotation.is_file(), "rotation control: {}", text(&control));
+}
+
 struct Project {
     _temp: tempfile::TempDir,
     repo: PathBuf,
