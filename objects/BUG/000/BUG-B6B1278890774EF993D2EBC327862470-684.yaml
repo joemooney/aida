@@ -3,9 +3,9 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-684
 agreed_id: BUG-2957
 title: 'Flaky live-bwrap test: task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease fails when the submodule clone scan deadline elapses before the slow unpushed-count probe'
 description: 'Train #5916 (members #5906 and #5912, neither of which touches seat_clone) failed CI (gates), Live bwrap OS-wrap confinement gate, run 49061242491, 2026-12-13 03:41Z. At task_2053_seat_clone_lifecycle_tests.rs:4537 the end_session error was ''state could not be read (submodule evidence: the clone scan deadline elapsed)'' instead of naming ''unpushed commit count''. Under CI load the submodule scan reaches the shared deadline before the deliberately slow count probe does, so the reason that gets reported depends on timing. Fix: in the test, make only the count probe slow (give the submodule scan its own budget or stub it), or have the assertion accept either unknown-evidence reason, provided the lease and clone are kept (the real invariant). Related: BUG-2895.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T03:51:32.881423025Z
 modified_at: 2026-12-13T03:59:32.525163773Z
@@ -74,6 +74,13 @@ history:
   - field_name: tags
     old_value: ''
     new_value: track:integration
+- id: 01a26d90-c02e-7ce1-8840-efe488ba9fa0
+  author: aida-session-start
+  timestamp: 2026-12-13T04:02:12.654537621Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
