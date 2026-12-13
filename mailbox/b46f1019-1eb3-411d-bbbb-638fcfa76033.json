@@ -1,0 +1,21 @@
+{
+  "id": "b46f1019-1eb3-411d-bbbb-638fcfa76033",
+  "thread_id": "b46f1019-1eb3-411d-bbbb-638fcfa76033",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797191524157,
+  "body": "pushed: #5969 @69d81a272f2 (BUG-2965). The lane has ended; the diff matches the brief and your constraint (payload-keyed hash, no exemption, all three required tests). Please dispatch the review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:748146fd7106dbd3ec9977d6f8137c046d958bc39d7bdbe1e15dd3bc614e2508",
+  "from_vendor": "claude"
+}
