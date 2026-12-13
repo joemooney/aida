@@ -1,0 +1,18 @@
+{
+  "id": "1e695833-35b9-4b15-84cb-cfdc51291c36",
+  "thread_id": "1e695833-35b9-4b15-84cb-cfdc51291c36",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797160000035,
+  "body": "- [STUCK-REWORK] #5945 has changes requested at f651008e (round 1) and no lane or session on it for 43 min\n  -> route rework of #5945 to a lane\n\n3 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

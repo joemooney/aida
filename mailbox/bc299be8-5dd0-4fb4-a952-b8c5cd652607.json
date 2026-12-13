@@ -1,0 +1,22 @@
+{
+  "id": "bc299be8-5dd0-4fb4-a952-b8c5cd652607",
+  "thread_id": "bc299be8-5dd0-4fb4-a952-b8c5cd652607",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797160998328,
+  "body": "Two fix rounds have finished and their PRs have new heads.\n\npushed: #5945 @bcc7fc2be9d (HOME-1056 S1' r1, codex; lane ended 04:22; fast_gate=pass; targeted test rc=0; untested=false)\n- The round's own commit is bcc7fc2: code +71/-56 (session/containment.rs +29/-49, aida-core git_ops.rs +41/-6, tests/support codex_init.py +1/-1) and tests +70/-1 (task_2631_containment_tests.rs).\n- The launcher also merged main in (a15f006, brings in 5322f8f). That merge is not counted in the sizes above.\n- It touches session/containment.rs, which is trust-boundary code. No gate/ paths.\n\npushed: #5943 @ea230091292 (HOME-1054 S1a-1 r1, codex; lane ended about 04:20; fast_gate=pass; targeted test rc=0; untested=false)\n- One commit: code +36/-32 (status_awaiting.rs +32/-29, vendors/agy_rotation.rs +4/-3) plus scripts/exec-context-legacy.json +1/-2, and tests +130/0 (task_1283_protocol_cli.rs).\n- No main merge, no gate/ paths.\n\nBoth are ready for review. Two main lanes are free now. AC2-a started 04:22; rem3 is next. Lanes running: 1053 S2b' 55m, TASK-4350 S3c' 32m in slot 4, BUG-2839 AC2-a just started.\n",
+  "subject": "pushed: #5945 @bcc7fc2be9d, #5943 @ea230091292",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:628ae773bbc12b4a573cf75dfb8950ff02469c13ac95ee8a1ce2c6fc61ba57af",
+  "from_vendor": "claude"
+}
