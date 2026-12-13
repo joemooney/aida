@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-13T09:04:03.371907813Z
+modified_at: 2026-12-13T09:04:12.964987385Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -467,6 +467,13 @@ comments:
   content: 'ADVISOR 02:06 MST: takes the free slot 4 (main work; no easy integration job waiting). Codex, drive, LIGHT, small-PR rule; completes if all 3 ACs land. Scope: forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY (and DBUS_SESSION_BUS_ADDRESS only if needed for wl-paste) ONLY on the interactive operator-attached seat path (launch/spawn.rs env_clear + vendors/profile.rs env_policy). Headless, lane and contained launches stay stripped. Must-fail: a headless/lane launch with DISPLAY set in the parent gets no DISPLAY in the child; an interactive launch gets all three that are present. Never forward a variable the parent does not have.'
   created_at: 2026-12-13T09:03:18.896913321Z
   modified_at: 2026-12-13T09:03:18.896913321Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ea5-3f6a-7b93-a85a-165f2053936a
+  author: joe
+  content: 'ADVISOR 02:08 MST: COMPLETED. The code ACs landed in #5347 (5255733accb, 12-07): vendors/profile.rs display_keys plus launch/context.rs display_source for attended posture-none seats, with forward and stripped tests in story_2326_launch_tests.rs. Contained default seats are tracked in STORY-3597. Joe''s posture-none paste check is an operator confirmation, not open code.'
+  created_at: 2026-12-13T09:04:12.964987385Z
+  modified_at: 2026-12-13T09:04:12.964987385Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
