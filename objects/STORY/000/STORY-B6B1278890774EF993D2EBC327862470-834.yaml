@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T03:43:28.051284350Z
+modified_at: 2026-12-13T03:54:09.578520376Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18c11e58
@@ -413,6 +413,13 @@ comments:
   content: 'ADVISOR RULING 20:45 MST (size, #5918 @dc94a277): ACCEPTED over the ~100-line code cap (~158 code, 148 tests, +332/-8 total with docs/regen). Reason: it is one AC (AC2 diff-class refusal) whose parts (authority path list, bounded merge-base diff, fail-closed on unreadable diff/empty override, .promoted reason) only make sense together; trimming would land a refusal with a hole. STRICT fresh Claude review; reviewer must check the AUTHORITY_PATHS list (the PR asks for it) and the fail-closed paths.'
   created_at: 2026-12-13T03:44:57.469248590Z
   modified_at: 2026-12-13T03:44:57.469248590Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d89-61e8-7de0-869a-973c225716fd
+  author: joe
+  content: 'ADVISOR 20:54: #5918 approved at dc94a277 (review found the AUTHORITY_PATHS list misses pr_merge_gate.rs, codex_native_sandbox.rs, deputy/policy.rs, and that the handle() call site has no must-fail test; both DEFERRED, non-blocking under the 12-06 rules, because main has no refusal at all today). Next slice adds those three paths and a handle()-level must-fail test. ci:full added; it trains after #5917 (deputy 4 job 20261212T205354-fa4a3c).'
+  created_at: 2026-12-13T03:54:09.578520376Z
+  modified_at: 2026-12-13T03:54:09.578520376Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
 history:
