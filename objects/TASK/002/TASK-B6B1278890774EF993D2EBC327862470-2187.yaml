@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T22:54:39.122715968Z
+modified_at: 2026-12-13T23:10:34.825979110Z
 req_type: Task
 tags:
 - adopter-experience
@@ -361,6 +361,13 @@ comments:
   modified_at: 2026-12-13T22:31:57.750694751Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271ac-1d4a-7491-871e-31d212c504ce
+  author: dirtlab
+  content: 'Deferred from the PR 5982 r1 round (advisor ruling 15:42 MST), follow-ups for S1/S2: F7 relative-link worktrees (git worktree --relative-paths): S1 now refuses a relative .git pointer or a relative admin-dir gitdir backlink with ''the worktree links to it by a relative path, which cannot be granted yet''; accept them after safe resolution and identity validation. F8 refusal wording: an unreadable or unclassifiable common config still prints the reftable reason, and an unpinnable reflog directory prints the lane ref directory path; name the real cause and the actual failed path.'
+  created_at: 2026-12-13T23:10:34.825979110Z
+  modified_at: 2026-12-13T23:10:34.825979110Z
+  session_id: 01a2719d417e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
