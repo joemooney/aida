@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T17:52:39.020313048Z
+modified_at: 2026-12-13T17:53:44.253283590Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3189,6 +3189,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-s4-lock-in-teardown` at head `5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7`.'
   created_at: 2026-12-13T17:52:39.020308610Z
   modified_at: 2026-12-13T17:52:39.020308610Z
+  session_id: 01a2704a7aeb
+- id: 01a2708a-093d-74a1-860d-12cf041f78bd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-s4-lock-in-teardown` at head `unavailable`.'
+  created_at: 2026-12-13T17:53:44.253280501Z
+  modified_at: 2026-12-13T17:53:44.253280501Z
   session_id: 01a2704a7aeb
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
