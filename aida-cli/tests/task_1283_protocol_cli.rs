@@ -321,6 +321,65 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
     }
 }
 
+/// S1a-2 r1: the installed agy Stop relay (the scaffolded hook config, run
+/// by `sh`) binds a generation that no earlier hook bound.
+// trace:STORY-4089 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
+    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let p = Project::new();
+    let hooks: serde_json::Value = serde_json::from_str(include_str!(
+        "../../aida-core/templates/antigravity-hooks.json"
+    ))
+    .unwrap();
+    let stop = hooks["aida-rotation-turn"]["Stop"][0]["command"]
+        .as_str()
+        .unwrap();
+    let payload =
+        include_str!("../../aida-cli-lib/src/tests/fixtures/story_home_1054/agy-hook-Stop.json");
+    // The hermetic env of `aida()`, with the built binary first on PATH.
+    let base = aida(&p.repo, &p.home);
+    let mut cmd = Command::new("sh");
+    cmd.args(["-c", stop]).current_dir(&p.repo).env_clear();
+    for (key, value) in base.get_envs() {
+        cmd.env(key, value.unwrap_or_default());
+    }
+    let bin = Path::new(env!("CARGO_BIN_EXE_aida")).parent().unwrap();
+    let path = base
+        .get_envs()
+        .find(|(k, _)| *k == "PATH")
+        .and_then(|(_, v)| v);
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        path.unwrap_or_default().to_string_lossy()
+    );
+    cmd.env("PATH", path)
+        .env("AIDA_ROTATION_SEAT", "advisor")
+        .env("AIDA_AGENT_NAME", "agy-advisor-01")
+        .env("AIDA_ROTATION_GENERATION", "2")
+        .env("AIDA_TEST_NOTICE_DEADLINE_MS", "0");
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(payload.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "{}", text(&out));
+    let binding = p
+        .repo
+        .join(".aida/handoff/advisor/.rotation-agy-advisor-01-2.conversation");
+    assert_eq!(fs_read(&binding), "966fe5a3-3e60-4e79-9ab6-77be144878a2");
+}
+
 fn fs_read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }

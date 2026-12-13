@@ -1559,13 +1559,12 @@ fn emit_notice_time_line(
             find_project_root(),
             crate::session_misc::resolve_handoff_seat(None),
         ) {
-            let _ = crate::agent_rotation::hook_turn(
-                &main_worktree_root_from(&root),
-                &seat,
-                &hook_payload,
-                false,
-                &seat_rotation::HandoffWriter::from_env(false),
+            let (root, writer) = (
+                main_worktree_root_from(&root),
+                seat_rotation::HandoffWriter::from_env(false),
             );
+            bind_agy_conversation(client, &root, &seat, &hook_payload, &writer);
+            let _ = crate::agent_rotation::hook_turn(&root, &seat, &hook_payload, false, &writer);
         }
         return;
     }
@@ -1618,6 +1617,26 @@ fn emit_notice_time_line(
     }
 }
 
+/// A supervised Antigravity generation binds its conversation once, from
+/// any tagged relay (SessionStart, PreInvocation or Stop); a rebind is
+/// refused and logged.
+// trace:STORY-4089 | ai:claude
+fn bind_agy_conversation(
+    client: Option<crate::vendors::agy_rotation::RelayClient>,
+    root: &std::path::Path,
+    seat: &str,
+    payload: &str,
+    writer: &seat_rotation::HandoffWriter,
+) {
+    if client.is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy) {
+        if let Err(error) =
+            crate::agent_rotation::bind_hook_conversation(root, seat, payload, writer)
+        {
+            eprintln!("{error:#}");
+        }
+    }
+}
+
 /// STORY-1464: seat rotation signal — when this session's latest model call
 /// crossed the context ceiling, tell the seat to hand off and restart.
 /// Tail-read of the hook's transcript only; silent below the ceiling.
@@ -1635,15 +1654,7 @@ fn notice_rotation_turn(payload: &str, client: Option<crate::vendors::agy_rotati
     if let Ok(root) = find_project_root() {
         let root = main_worktree_root_from(&root);
         let writer = seat_rotation::HandoffWriter::from_env(false);
-        // A supervised Antigravity generation binds its conversation once;
-        // a rebind is refused and logged. trace:STORY-4089 | ai:claude
-        if client.is_some_and(crate::vendors::agy_rotation::RelayClient::is_agy) {
-            if let Err(error) =
-                crate::agent_rotation::bind_hook_conversation(&root, &seat, payload, &writer)
-            {
-                eprintln!("{error:#}");
-            }
-        }
+        bind_agy_conversation(client, &root, &seat, payload, &writer);
         let _ = crate::agent_rotation::hook_turn(&root, &seat, payload, line.is_some(), &writer);
     }
     if let Some(line) = line {

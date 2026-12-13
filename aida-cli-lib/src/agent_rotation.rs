@@ -126,6 +126,10 @@ pub(crate) struct HandoffRecord {
     pub native_session_id: Option<String>,
     #[serde(default, rename = "final")]
     pub final_: bool,
+    /// The supervised generation that wrote it.
+    // trace:STORY-4089 | ai:claude
+    #[serde(default)]
+    pub generation: Option<u64>,
 }
 
 /// The generation being judged.

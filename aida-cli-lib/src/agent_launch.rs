@@ -7747,8 +7747,11 @@ fn run_rotating_agent(
         // An Antigravity generation is known only by the conversation its
         // first hook binds; none is left over from an earlier run.
         // trace:STORY-4089 | ai:claude
+        // Other vendors' rotations never touch a conversation binding.
         let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
-        agent_rotation::clear_binding(&plan.project_root, &seat, &plan.name, generation);
+        if agy {
+            agent_rotation::clear_binding(&plan.project_root, &seat, &plan.name, generation);
+        }
         // A relay grant can still expire between the gate's last check and
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
@@ -7809,7 +7812,10 @@ fn run_rotating_agent(
                 exit.native_session_id.as_deref(),
             )
         };
-        let records = agent_rotation::read_handoff_log(&plan.project_root, &seat);
+        let mut records = agent_rotation::read_handoff_log(&plan.project_root, &seat);
+        // An Antigravity relaunch needs this generation's own handoff, not
+        // an earlier one that bound the same conversation. trace:STORY-4089 | ai:claude
+        records.retain(|r| !agy || r.generation == Some(generation));
         let decide = if agy {
             agent_rotation::bound_rotation_decision
         } else {
