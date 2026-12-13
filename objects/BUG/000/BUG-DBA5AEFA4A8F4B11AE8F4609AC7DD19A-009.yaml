@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T13:17:52.783723783Z
+modified_at: 2026-12-13T13:52:26.469639475Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -64,12 +64,15 @@ tags:
 - deferred-comment:finding-hash:956c7138
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
+- deferred-comment:finding-hash:9db9be57
 - deferred-comment:finding-hash:a1bf8f6d
+- deferred-comment:finding-hash:a30a27ae
 - deferred-comment:finding-hash:a9b41305
 - deferred-comment:finding-hash:aee5ce13
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
+- deferred-comment:finding-hash:b6e5fc62
 - deferred-comment:finding-hash:c133abd6
 - deferred-comment:finding-hash:c1b6b800
 - deferred-comment:finding-hash:d291244b
@@ -79,6 +82,7 @@ tags:
 - deferred-comment:finding-hash:deee94b6
 - deferred-comment:finding-hash:e59e7d60
 - deferred-comment:finding-hash:ea937b6f
+- deferred-comment:finding-hash:f8f12e58
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
   author: dirtlab
@@ -3054,6 +3058,54 @@ comments:
   created_at: 2026-12-13T13:09:01.409231111Z
   modified_at: 2026-12-13T13:09:01.409231111Z
   session_id: 01a26f6a6713
+- id: 01a26fad-1dc4-74d2-8433-98a05e8fd395
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9db9be57
+
+    from-review:PR-5952
+    Reviewed sha: 2fadbbba4cb49cba5487ca0904dd9dbdcf0986f3
+
+    Deferred per BUG-2868 advisor ruling, existing finding a9b41305. An older sibling MCP claim can survive missing-folder recovery and still refuse the repeated pickup lookup after the real lease is released.
+  created_at: 2026-12-13T13:52:26.052385854Z
+  modified_at: 2026-12-13T13:52:26.052385854Z
+  session_id: 01a26fa9f15c
+- id: 01a26fad-1e4f-7ce3-bbe6-5d2429b5852d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8f12e58
+
+    from-review:PR-5952
+    Reviewed sha: 2fadbbba4cb49cba5487ca0904dd9dbdcf0986f3
+
+    Deferred per BUG-2868 advisor ruling, existing finding c133abd6. Coverage is refused when an advertised descendant exists in the host object database but no local ref points directly at the advertised tip.
+  created_at: 2026-12-13T13:52:26.191491209Z
+  modified_at: 2026-12-13T13:52:26.191491209Z
+  session_id: 01a26fa9f15c
+- id: 01a26fad-1eda-7c70-b7e7-7fd4e94143bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6e5fc62
+
+    from-review:PR-5952
+    Reviewed sha: 2fadbbba4cb49cba5487ca0904dd9dbdcf0986f3
+
+    Deferred per BUG-2868 advisor ruling, existing finding 3130c43f. Recovery's remaining-resource message omits retained claims and can report an absent folder after detecting it reappeared.
+  created_at: 2026-12-13T13:52:26.330249292Z
+  modified_at: 2026-12-13T13:52:26.330249292Z
+  session_id: 01a26fa9f15c
+- id: 01a26fad-1f65-7490-a1b1-cde3c94f4013
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a30a27ae
+
+    from-review:PR-5952
+    Reviewed sha: 2fadbbba4cb49cba5487ca0904dd9dbdcf0986f3
+
+    Deferred per BUG-2868 advisor ruling, existing finding 497532e6. Successful missing-folder recovery bypasses the wrapped shell unset, leaving AIDA_SESSION_ID set to the released lease.
+  created_at: 2026-12-13T13:52:26.469636241Z
+  modified_at: 2026-12-13T13:52:26.469636241Z
+  session_id: 01a26fa9f15c
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
