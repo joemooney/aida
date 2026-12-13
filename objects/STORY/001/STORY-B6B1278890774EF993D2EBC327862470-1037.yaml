@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T14:18:20.540372773Z
+modified_at: 2026-12-13T15:00:56.024898792Z
 req_type: Story
 tags:
 - architecture
@@ -660,6 +660,15 @@ comments:
   modified_at: 2026-12-13T14:12:54.361834045Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26feb-d458-7cf1-a60d-8e555e77a09e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 35de24be5ef (PR #5956, V3a). Evidence: vendor_run::start is the one shared step (run_guarded, then redaction of env secrets plus guard.secrets with redact_all_forms); execute and RunnerCall::run_until both call it. The must-fail story3966_v3a_reviewer_success_text_is_redacted_and_stays_json failed with the step bypassed (staged sign-in value leaked) and passes with it in place; story3966_v3a_reviewer_outcomes_keep_their_types shows each error type and message matches the raw run_guarded. Probes: the reviewer's errors still use RunGuard::default (all_forms false), so messages are unchanged; LAST_EXECUTED_PROGRAM is thread-local and set inside run_guarded on the same thread; with no secrets the text is returned unchanged. Fixes during review: four existing env-key tests read raw vendor stdout through run_guarded; the two new tests are registered in scripts/ratchet-set.json. Residual risk: a short common value (4 bytes or more) under a secret-shaped env name is masked inside review text, the same as vendor run. Gates: lib filter 29 ok, story_3966_vendor_run 25 ok, ci-guards 56 ok, 1888/1728 81 ok, fmt, ratchets, check-ci-fast 48 gates ok.
+  created_at: 2026-12-13T15:00:56.024898792Z
+  modified_at: 2026-12-13T15:00:56.024898792Z
+  session_id: 01a26fc47b6f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
