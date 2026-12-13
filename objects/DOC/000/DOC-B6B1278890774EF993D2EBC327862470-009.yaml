@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T08:06:40.097979579Z
+modified_at: 2026-12-13T08:27:28.128482815Z
 req_type: Doc
 tags:
 - benchmarks
@@ -828,6 +828,21 @@ comments:
     - **`work3` (`#900`):** Received `bac5f90cb8c` (`bench/diverse-second-lens-proxied`), building offline `-j 1` for Part 2 -> Part 1 Thorough.
   created_at: 2026-12-13T08:06:40.097979579Z
   modified_at: 2026-12-13T08:06:40.097979579Z
+- id: 01a26e83-9a00-7d70-b34a-4a244a37a747
+  author: joe
+  content: |-
+    ## Update 2026-12-13 01:28 MST — `test25` Missed-High Forensics (`work4` `#904`) & `bench/cross-batch-import-context` (`8bb7865d116`) Dispatched
+
+    - **Zero-LLM Forensics of `20` Missed Highs (`16` double-missed) on `test25` (`work4` `#904`, aggregate only):**
+      - **Multi-batch + cross-file bottleneck:** **`19/20` (`95%`)** missed Highs are in multi-batch PRs (`1` single-batch); **`15/20`** require `related-files` + **`4/20`** `broader-project` (only `1/20` `diff-only`).
+      - **Language & CodeGraph visibility gap:** Python `6/6` (100%), Go `1/1`, Rust `1/1` vs **TS/JS `6/16` (`10` missed)**, **Java/Kotlin `1/6` (`5` missed)**, config/build/other `0/5`; **`5/5` (`100%`)** reviewable targets with `0` listed CodeGraph touched symbols were double-missed.
+      - **Ruled out as primary bottlenecks on `test25`:** `> 32 KiB` oversized targets (`0/16` double-missed) and Challenger refutation (`0/16` double-missed).
+    - **Dispatched `bench/cross-batch-import-context` @ `8bb7865d11684ea91df477ba2398967ecf229567` to `work4` (`test25` Balanced `25/25`, built on `bac5f90cb8c` `diverse-second-lens-proxied`, `AIDA_NO_CROSS_CONTEXT=1` toggle, zero extra LLM calls):**
+      1. CodeGraph collects `70`-line caller/callee bodies for modified files too and skips rendering ONLY when the caller/callee is already in the current batch (`aida-core/src/review_engine.rs`).
+      2. Deterministic cross-batch modified import diffs (`<= 6 KiB`) + cross-directory unmodified import definitions (`<= 6 KiB`, strictly screened git blobs) for TS/JS relative/`@/`, Java/Kotlin `import`, Python `from`, Rust `use crate::`, and `#include "..."`.
+      3. PR-wide touched-symbol digest on `Other Files Modified in This Change`.
+  created_at: 2026-12-13T08:27:28.128482815Z
+  modified_at: 2026-12-13T08:27:28.128482815Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
