@@ -13,11 +13,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T04:41:41.949533810Z
+modified_at: 2026-12-13T04:47:41.651168366Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:54a3c3b5
+- deferred-comment:finding-hash:7ef7ab33
 - deferred-comment:finding-hash:a4ad9d3b
+- deferred-comment:finding-hash:a8118e7a
 - train
 comments:
 - id: 01a26ceb-cc77-7e82-88de-d35f652e7b45
@@ -116,6 +119,42 @@ comments:
   modified_at: 2026-12-13T04:41:41.949533810Z
   session_id: 01a26d7b97c8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26dba-6345-78a1-9de7-52f9ea3e9c31
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ef7ab33
+
+    from-review:PR-5926
+    Reviewed sha: 07f405d717b4e8e18c48cb7cc121fc92ff77c804
+
+    advisor_loop_train.rs:78 + pr_train_verified.rs:411: train::eligible also runs at the verified train's per-member land-time re-gate (gate_member_with -> advisor_train_eligible). After an earlier member lands, a later member is behind main, so ready::evaluate's stale-base rules now apply mid-train. Under the default [review] stale_base = refuse-on-overlap, a member overlapping an earlier member's paths is ejected, even though the train's combined CI covered it; on main it landed. This fails closed and the PR body documents it, and this repo uses refuse-on-conflict, so it is unaffected. Follow-up: the advisor should rule whether the land-time re-gate should skip the base-staleness part of readiness for in-train members, or accept the ejection.
+  created_at: 2026-12-13T04:47:41.381840640Z
+  modified_at: 2026-12-13T04:47:41.381840640Z
+  session_id: 01a26db83144
+- id: 01a26dba-63cc-7250-afcb-9160857108e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8118e7a
+
+    from-review:PR-5926
+    Reviewed sha: 07f405d717b4e8e18c48cb7cc121fc92ff77c804
+
+    advisor_loop_train.rs:78: evidence that only ready::evaluate reads (base probe, merge-tree probe, the CI runs listing in latest_ci_run, required checks on the second read) reaches admission as MemberGateError::Refused('not ready: ... unknown/unavailable'), not Unavailable. It fails closed, but the pre-scan caches the refusal for up to 10 minutes (or until the head moves), and it does not count toward the auto-train's evidence-failure alert, so a persistent forge/API outage on those reads is silent. Follow-up: map evaluate's evidence-unavailable reasons to Unavailable (for example, have evaluate return a typed reason).
+  created_at: 2026-12-13T04:47:41.516383246Z
+  modified_at: 2026-12-13T04:47:41.516383246Z
+  session_id: 01a26db83144
+- id: 01a26dba-6453-7591-b514-c93099dce2ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54a3c3b5
+
+    from-review:PR-5926
+    Reviewed sha: 07f405d717b4e8e18c48cb7cc121fc92ff77c804
+
+    Small-PR/brief cap: the test diff is 155 changed lines against the signed 150-line cap (the PR body discloses it). Style only.
+  created_at: 2026-12-13T04:47:41.651164709Z
+  modified_at: 2026-12-13T04:47:41.651164709Z
+  session_id: 01a26db83144
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
