@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T15:48:23.438178572Z
+modified_at: 2026-12-13T16:00:32.376436956Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13068f2f
@@ -727,6 +727,19 @@ comments:
   created_at: 2026-12-13T15:48:23.438175168Z
   modified_at: 2026-12-13T15:48:23.438175168Z
   session_id: 01a2701469c3
+- id: 01a27022-6678-7443-912b-5abb723bf1e4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f8462d21a8a (S2b''' r1, Joe's exception round, PR 5953).
+    Acceptance evidence: (1) the foreground re-check after the policy lookup reuses standing_consent_context in agent_launch.rs (3163-3166). The must-fail story_home_1053_foreground_lost_mid_lookup drops the foreground through the cfg(test) seam agent_config::STORY_4076_AFTER_LOOKUP: no standing consent, the question path refuses, nothing starts. It is red with the re-check removed (agent_launcher_tests.rs:6009 unwrap_err on Ok). (2) The diagnostic probe (containment/mod.rs ~420) uses local_agy_uncontained_consent, which calls consent_default_branch_sha(root, false); that never runs ls-remote. story_home_1053_doctor_never_asks_origin uses a marker-writing uploadpack transport: no marker from the probe, and a control call from the launch reader does write it. It is red with the probe on the launch reader (containment/tests.rs:681).
+    Probes: fail-closed (a re-check error drops the consent); the seam is test-only; gate/ is untouched; no existing test was weakened.
+    Gates: targeted run 173 passed with 2 lane-sandbox-only failures (bug_2209_roster_leak_tests, ReadOnlyFilesystem); fmt, ratchets and check-ci-fast rc=0; ci-guards 56 ok; gate_paths/command_registry 81 ok.
+    Residual: the re-check reuses the pre-lookup env snapshot (only the foreground is live). A foreground change after the re-check and before exec is not covered. Deferred items are unchanged.
+  created_at: 2026-12-13T16:00:32.376436956Z
+  modified_at: 2026-12-13T16:00:32.376436956Z
+  session_id: 01a26ff55e37
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
