@@ -245,6 +245,7 @@ pub fn parents_merged_in(graph: &StackGraph, merged_branches: &HashSet<String>) 
 mod tests {
     use super::*;
 
+    // trace:TASK-HOME-2183.AC1 | ai:codex
     #[test]
     fn task_home_2183_stack_view_preserves_trunk_parent() {
         let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);

@@ -403,6 +403,7 @@ pub(crate) fn json_rows(items: &[IdleInProgressItem]) -> Vec<serde_json::Value> 
 #[path = "tests/story_1680_idle_in_progress_tests.rs"]
 mod story_1680_idle_in_progress_tests;
 
+// trace:TASK-HOME-2183.AC1 | ai:codex
 #[cfg(test)]
 #[test]
 fn task_home_2183_idle_age_excludes_commits_on_origin_trunk() {

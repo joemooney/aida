@@ -47,11 +47,21 @@ use crate::{command_output_with_timeout_detail, BoundedCommandOutput};
 /// `"main"` as a literal, which leaked stderr on master-default repos).
 /// trace:BUG-380 | ai:claude
 pub(crate) fn resolve_default_branch_ref(project_root: &std::path::Path) -> Option<String> {
-    use std::process::Command as PCmd;
+    resolve_with(false, || {
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C").arg(project_root);
+        cmd
+    })
+}
+
+// trace:TASK-4392 | ai:codex
+pub(crate) fn resolve_status_default_ref(project_root: &std::path::Path) -> Option<String> {
+    resolve_with(true, || aida_core::git_ops::host_git_command(project_root))
+}
+
+fn resolve_with(remote_first: bool, command: impl Fn() -> std::process::Command) -> Option<String> {
     let git = |args: &[&str]| -> std::result::Result<Option<String>, std::convert::Infallible> {
-        Ok(PCmd::new("git")
-            .arg("-C")
-            .arg(project_root)
+        Ok(command()
             .args(args)
             .output()
             .ok()
@@ -59,7 +69,7 @@ pub(crate) fn resolve_default_branch_ref(project_root: &std::path::Path) -> Opti
             .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
             .filter(|s| !s.is_empty()))
     };
-    match walk_default_branch_candidates(git) {
+    match walk_default_branch_candidates(git, remote_first) {
         Ok(resolved) => resolved,
         Err(never) => match never {},
     }
@@ -75,6 +85,7 @@ pub(crate) fn resolve_default_branch_ref(project_root: &std::path::Path) -> Opti
 // trace:TASK-2000 trace:TASK-1999 | ai:claude
 fn walk_default_branch_candidates<E>(
     mut git: impl FnMut(&[&str]) -> std::result::Result<Option<String>, E>,
+    remote_first: bool,
 ) -> std::result::Result<Option<String>, E> {
     if let Some(short) = git(&[
         "symbolic-ref",
@@ -82,7 +93,11 @@ fn walk_default_branch_candidates<E>(
         "--short",
         "refs/remotes/origin/HEAD",
     ])? {
-        return Ok(Some(short));
+        // trace:TASK-4392 | ai:codex
+        let head_commit = "refs/remotes/origin/HEAD^{commit}";
+        if git(&["rev-parse", "--verify", "--quiet", head_commit])?.is_some() {
+            return Ok(Some(short));
+        }
     }
 
     let mut candidates: Vec<String> = Vec::new();
@@ -95,11 +110,16 @@ fn walk_default_branch_candidates<E>(
         }
     }
 
-    for name in candidates {
+    for name in &candidates {
         let origin = format!("origin/{}", name);
         if git(&["rev-parse", "--verify", "--quiet", &origin])?.is_some() {
             return Ok(Some(origin));
         }
+        if !remote_first && git(&["rev-parse", "--verify", "--quiet", name])?.is_some() {
+            return Ok(Some(name.clone()));
+        }
+    }
+    for name in candidates.into_iter().filter(|_| remote_first) {
         if git(&["rev-parse", "--verify", "--quiet", &name])?.is_some() {
             return Ok(Some(name));
         }
@@ -143,7 +163,7 @@ pub(crate) fn resolve_default_branch_ref_until(
         }
     };
 
-    walk_default_branch_candidates(git)
+    walk_default_branch_candidates(git, false)
 }
 
 /// The project's default branch as it stands on origin, for reports that count
@@ -237,4 +257,22 @@ fn a_stale_or_missing_origin_head_yields_origin_main() {
     let read = |temp: &tempfile::TempDir| origin_default_branch_ref(temp.path()).ok();
     let found = stale_head_fixtures().map(|temp| read(&temp));
     assert_eq!(found, [(); 3].map(|_| Some("origin/main".to_string())));
+}
+
+// trace:TASK-HOME-2183.AC1 | ai:codex
+#[test]
+fn task_home_2183_dangling_origin_head() {
+    let repo = landed_fixture(&[]);
+    crate::test_git::submodule::git(
+        repo.path(),
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/pruned",
+        ],
+    );
+    assert_eq!(
+        resolve_default_branch_ref(repo.path()).as_deref(),
+        Some("main")
+    );
 }

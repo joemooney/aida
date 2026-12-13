@@ -117,7 +117,7 @@ fn tied_when_commits_ahead() {
         clone: false,
     };
     let mut ahead = std::collections::HashMap::new();
-    ahead.insert(wt.path.clone(), 3u32);
+    ahead.insert(wt.path.clone(), (3, Some("main")));
     let rows = assemble_worktree_status_rows(
         std::slice::from_ref(&wt),
         &main,

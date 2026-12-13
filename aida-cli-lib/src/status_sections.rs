@@ -133,6 +133,7 @@ pub(crate) struct WorktreeStatusRow {
     /// Commits the branch is ahead of the default ref. `None` when it could
     /// not be computed (detached HEAD, missing default ref, git failure).
     pub(crate) ahead: Option<u32>,
+    pub(crate) ahead_ref: Option<String>,
     pub(crate) pr_number: Option<u64>,
     pub(crate) pr_ci: Option<String>,
     pub(crate) pr_mergeable: Option<String>,
@@ -176,7 +177,7 @@ pub(crate) fn assemble_worktree_status_rows(
     leases: &[SessionLease],
     live: &[process_probe::LiveSession],
     pr_by_branch: &std::collections::HashMap<String, status_cleanup::OpenPrItem>,
-    ahead_by_path: &std::collections::HashMap<std::path::PathBuf, u32>,
+    ahead_by_path: &std::collections::HashMap<std::path::PathBuf, (u32, Option<&str>)>,
     clone_dirty_by_path: &std::collections::HashMap<std::path::PathBuf, usize>,
 ) -> Vec<WorktreeStatusRow> {
     let mut rows = Vec::new();
@@ -201,7 +202,9 @@ pub(crate) fn assemble_worktree_status_rows(
         let has_live = live
             .iter()
             .any(|s| !s.stale_cwd && (s.cwd == wt.path || s.cwd.starts_with(&wt.path)));
-        let ahead = ahead_by_path.get(&wt.path).copied();
+        let (ahead, ahead_ref) = ahead_by_path
+            .get(&wt.path)
+            .map_or((None, None), |&(count, base)| (Some(count), base));
         let pr = pr_by_branch.get(&branch);
         let tied_spec = infer_tied_spec(lease_scope.as_deref(), &branch);
 
@@ -218,6 +221,7 @@ pub(crate) fn assemble_worktree_status_rows(
             has_live,
             dirty_count,
             ahead,
+            ahead_ref: ahead_ref.map(str::to_owned),
             pr_number: pr.map(|p| p.number),
             pr_ci: pr.and_then(|p| p.ci_rollup.clone()),
             pr_mergeable: pr.and_then(|p| p.mergeable.clone()),
@@ -267,10 +271,11 @@ pub(crate) fn format_worktree_status_line(row: &WorktreeStatusRow) -> String {
     }
     if let Some(ahead) = row.ahead {
         if ahead > 0 {
-            line.push_str(&format!(
-                " · {ahead}{}main",
-                crate::glyph(crate::glyphs::Glyph::FlowQueued)
-            ));
+            // trace:TASK-4392 | ai:codex
+            match &row.ahead_ref {
+                Some(base) => line.push_str(&format!(" · {ahead} ahead of {base}")),
+                None => line.push_str(&format!(" · {ahead} unpushed")),
+            }
         }
     }
     if let Some(n) = row.pr_number {
@@ -368,11 +373,55 @@ mod story_673_terse_status_tests;
 // facts, never clean. trace:TASK-1952 | trace:TASK-1943 | ai:claude
 #[cfg(test)]
 mod task_1943_branch_facts_tests {
+    // trace:TASK-HOME-2183.AC1 | ai:codex
     #[test]
     fn task_home_2183_status_compares_with_origin_trunk() {
         let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
         let facts = super::collect_branch_facts(dir.path()).expect("branch facts");
         assert_eq!((facts.ahead_main, facts.behind_main), (Some(0), Some(0)));
+    }
+
+    fn linked_worktree_row(repo: &std::path::Path) -> super::WorktreeStatusRow {
+        let parent = tempfile::tempdir().unwrap();
+        let linked = parent.path().join("linked");
+        crate::test_git::submodule::git(
+            repo,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "linked",
+                linked.to_str().unwrap(),
+                "HEAD",
+            ],
+        );
+        super::collect_worktree_status_rows(repo)
+            .into_iter()
+            .find(|row| row.path == linked)
+            .expect("linked worktree row")
+    }
+
+    // trace:TASK-HOME-2183.AC1 | ai:codex
+    #[test]
+    fn task_home_2183_remote_first_row() {
+        let repo = crate::default_branch::landed_fixture(&[("master", "HEAD~1")]);
+        crate::test_git::submodule::git(
+            repo.path(),
+            &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+        );
+        let row = linked_worktree_row(repo.path());
+        assert_eq!(row.ahead, Some(1));
+        assert!(!row.obsolete);
+        assert!(super::format_worktree_status_line(&row).contains("in flight"));
+    }
+
+    // trace:TASK-HOME-2183.AC1 | ai:codex
+    #[test]
+    fn task_home_2183_ahead_label() {
+        let repo = crate::default_branch::landed_fixture(&[("trunk", "HEAD~1"), ("main", "HEAD")]);
+        let row = linked_worktree_row(repo.path());
+        assert_eq!(row.ahead, Some(1));
+        assert!(super::format_worktree_status_line(&row).contains("1 ahead of origin/trunk"));
     }
 
     #[test]
@@ -437,7 +486,7 @@ pub(crate) fn collect_worktree_status_rows_until(
                 wt.branch = facts.branch.clone().or(wt.branch);
                 clone_ahead.insert(
                     wt.path.clone(),
-                    u32::try_from(facts.unpushed).unwrap_or(u32::MAX),
+                    (u32::try_from(facts.unpushed).unwrap_or(u32::MAX), None),
                 );
                 clone_dirty.insert(wt.path.clone(), facts.dirty.len());
             }
@@ -452,15 +501,15 @@ pub(crate) fn collect_worktree_status_rows_until(
     // One batched gh call for every worktree's PR (never per-row).
     let pr_by_branch = collect_open_prs(main_root).by_branch;
     // Commits-ahead-of-default per worktree branch.
-    let default_ref = status_default_ref(main_root);
+    let default_ref = crate::default_branch::resolve_status_default_ref(main_root);
     // TASK-1056: one batched `git for-each-ref` ahead-count map for every local
     // branch, instead of a `git rev-list --count` per worktree branch. Falls
     // back to the per-branch probe for any branch the batch didn't cover (or
     // when the git version doesn't support the field — the map comes back
     // empty). trace:TASK-1056 | ai:claude
     let mut ahead_by_path = clone_ahead;
-    if let Some(default_ref) = default_ref {
-        let ahead_by_branch = collect_branch_ahead_of(main_root, &default_ref);
+    if let Some(default_ref) = default_ref.as_deref() {
+        let ahead_by_branch = collect_branch_ahead_of(main_root, default_ref);
         for wt in &worktrees {
             if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
                 continue;
@@ -469,9 +518,10 @@ pub(crate) fn collect_worktree_status_rows_until(
                 let ahead = ahead_by_branch
                     .get(branch)
                     .copied()
-                    .or_else(|| branch_ahead_of(main_root, branch, &default_ref));
+                    .or_else(|| branch_ahead_of(main_root, branch, default_ref));
                 if let Some(a) = ahead {
-                    ahead_by_path.insert(wt.path.clone(), a);
+                    // trace:TASK-4392 | ai:codex
+                    ahead_by_path.insert(wt.path.clone(), (a, Some(default_ref)));
                 }
             }
         }
@@ -2003,24 +2053,12 @@ pub(crate) fn lease_activity_timestamp(
     record.entries.into_iter().map(|entry| entry.at).max()
 }
 
-// trace:TASK-HOME-2183 | ai:codex
-fn status_default_ref(project_root: &std::path::Path) -> Option<String> {
-    // The shared resolver uses ordinary Git, so private seat clones must stay
-    // on the existing sandboxed inspection path.
-    if crate::seat_clone::seat_clone_root(project_root).is_some() {
-        return None;
-    }
-    crate::default_branch::origin_default_branch_ref(project_root)
-        .ok()
-        .or_else(|| crate::default_branch::resolve_default_branch_ref(project_root))
-}
-
 pub(crate) fn collect_branch_facts(project_root: &std::path::Path) -> Option<BranchFacts> {
     let name = current_branch_at(project_root)?;
     // BUG-1985: a refused or failed status shows dirty, never clean.
     // trace:BUG-1985 | ai:claude
     let dirty = working_tree_clean(project_root) != Some(true);
-    let (ahead_main, behind_main) = status_default_ref(project_root)
+    let (ahead_main, behind_main) = crate::default_branch::resolve_status_default_ref(project_root)
         .and_then(|base| ahead_behind_vs_ref(project_root, &name, &base))
         .map(|(a, b)| (Some(a), Some(b)))
         .unwrap_or((None, None));
@@ -2060,20 +2098,8 @@ pub(crate) fn ahead_behind_vs_ref(
     branch: &str,
     target: &str,
 ) -> Option<(u32, u32)> {
-    let exists = std::process::Command::new("git")
-        .arg("-C")
-        .arg(project_root)
-        .args(["rev-parse", "--verify", "--quiet", target])
-        .output()
-        .ok()?
-        .status
-        .success();
-    if !exists {
-        return None;
-    }
-    let o = std::process::Command::new("git")
-        .arg("-C")
-        .arg(project_root)
+    // trace:TASK-4392 | ai:codex
+    let o = aida_core::git_ops::host_git_command(project_root)
         .args([
             "rev-list",
             "--left-right",
@@ -2095,9 +2121,7 @@ pub(crate) fn ahead_behind_vs_ref(
 }
 
 pub(crate) fn upstream_ref_for(project_root: &std::path::Path, _branch: &str) -> Option<String> {
-    let o = std::process::Command::new("git")
-        .arg("-C")
-        .arg(project_root)
+    let o = aida_core::git_ops::host_git_command(project_root)
         .args(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
         .output()
         .ok()?;

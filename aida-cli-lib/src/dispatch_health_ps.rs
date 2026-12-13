@@ -1186,6 +1186,7 @@ pub(crate) fn next_command_hint_with_untracked(
 mod tests {
     use super::*;
 
+    // trace:TASK-HOME-2183.AC1 | ai:codex
     #[test]
     fn task_home_2183_dispatch_health_counts_commits_ahead_of_origin_trunk() {
         let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);

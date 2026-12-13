@@ -80,6 +80,41 @@ fn seat_view<R>(own: &Path, f: impl FnOnce() -> R) -> R {
     )
 }
 
+// trace:TASK-HOME-2183.AC1 | ai:codex
+#[cfg(unix)]
+#[test]
+fn task_home_2183_status_divergence_in_own_contained_clone() {
+    let fx = fixture();
+    let clone = leased_clone(&fx, "status-divergence", "c0ffee218301");
+    git_ok(&clone, &["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+    git_ok(
+        &clone,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/trunk",
+        ],
+    );
+    git_ok(
+        &clone,
+        &[
+            "-c",
+            "user.name=Seat",
+            "-c",
+            "user.email=seat@example.com",
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "Seat work",
+        ],
+    );
+    assert!(crate::status_sections::collect_branch_facts(&clone).is_none());
+    seat_view(&clone, || {
+        let facts = crate::status_sections::collect_branch_facts(&clone).expect("own branch facts");
+        assert_eq!((facts.ahead_main, facts.behind_main), (Some(1), Some(0)));
+    });
+}
+
 /// Main's `.git` chmod 0555 (`EACCES`, which a seat can arrange for any
 /// directory it owns) does not prove containment.
 #[cfg(unix)]
