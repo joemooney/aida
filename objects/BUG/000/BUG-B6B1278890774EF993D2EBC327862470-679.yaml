@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-679
 agreed_id: BUG-2952
 title: Manual-train waiters die with the agent session that started them; the deputy/train service must own them
 description: 'On 2026-12-12 the advisor session stalled 06:00-09:50 MST; the manual-train waiters it had armed lived inside that session and died with it, so nothing landed for ~3 h. Waiters that drive a train a human or mandate already requested must be owned by the deputy/train service (outlive any agent session and rotation), not by an agent session. Raised by the Fable aidad design review, finding F6 (STORY-4063 rulings, docs/plans/2026-12-12-aidad-design-review-rulings.md). ACCEPTANCE: (1) killing the session that requested a train does not stop its waiter; the train still runs when its CI turns green. (2) a seat rotation leaves the waiter running and the new seat sees it in a status command. (3) the waiter acts only under the deputy''s existing consent checks (no new authority).'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T02:08:22.271382709Z
+modified_at: 2026-12-13T03:17:31.858087125Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -238,6 +238,11 @@ comments:
   created_at: 2026-12-13T02:08:22.271379012Z
   modified_at: 2026-12-13T02:08:22.271379012Z
   session_id: 01a26ce06b5e
+- id: 01a26d67-d852-7953-b9a1-558f2ecd89b8
+  author: lane-recovery
+  content: Reference merge `65aa30bc5eb6424b8c4a1ee1cba1a094a4bae7e2` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T03:17:31.858073704Z
+  modified_at: 2026-12-13T03:17:31.858073704Z
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
@@ -297,6 +302,13 @@ history:
   session_id: 01a26ce06b5e
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26d67-d852-7953-b9a1-559e172ee054
+  author: lane-recovery
+  timestamp: 2026-12-13T03:17:31.858085207Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 441da11e89343fdbc64a75ecc619a91b313a5c26
