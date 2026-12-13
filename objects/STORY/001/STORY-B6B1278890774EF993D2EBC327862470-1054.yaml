@@ -1,0 +1,30 @@
+id: 01a26d9a-d460-7582-942e-d955009a8e50
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1054
+title: Antigravity seats honour --rotate and an operator approval posture instead of ignoring them
+description: |
+  `aida agent new agy --role advisor --rotate --permission-mode bypassPermissions` prints "warning: antigravity ignores --permission-mode" and "warning: antigravity ignores --rotate" and starts an unsupervised Antigravity seat with its native approval posture. An Antigravity advisor or product seat therefore cannot be rotated at its context ceiling the way Claude and Codex seats are, and the operator has no uniform way to start it in its no-approval posture.
+
+  Where: aida-cli-lib/src/vendors/mod.rs (the unsupported-flag table: `--rotate` and `--permission-mode` are warn-and-ignore for agy); aida-cli-lib/src/agent_launch.rs (~3311: rotation covers claude and codex only, `agent_rotation::rotation_supported`).
+
+  Acceptance criteria:
+  AC1 (rotate): `aida agent new agy --rotate` (and `[agents.antigravity] rotate = true` at a terminal) supervises the Antigravity child across context rotations exactly as for Codex: a handoff is written and the seat is relaunched under the same handle, lease and worktree. If Antigravity offers no reliable signal of reaching its context ceiling, `--rotate` is REFUSED with a reason naming what is missing, instead of warning and starting unsupervised.
+  AC2 (approval posture): `--permission-mode bypassPermissions` for agy maps to Antigravity's own no-approval posture (or the uniform `[agents] bypass` knob does), behind the same trusted-config and terminal-operator checks as the Claude bypass. A value with no Antigravity equivalent is refused, not ignored. Containment rules from STORY-HOME-1053 and BUG-2953 are unchanged.
+  AC3: no silent ignore remains: every agy launch flag is honoured or refused; a test asserts the warn-and-ignore table has no agy entries for --rotate and --permission-mode.
+
+  Design question for the advisor before slicing: the Antigravity rotation signal (AC1) and the native no-approval flag name (AC2) need a short spike on the installed agy CLI.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T04:13:13.184104363Z
+modified_at: 2026-12-13T04:13:13.184104363Z
+req_type: Story
+filed_at:
+  code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a2f6d1b2616
+  vendor: claude
+  session: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
+  harness_version: 2.1.346 (Claude Code)
