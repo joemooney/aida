@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T21:09:39.376168747Z
+modified_at: 2026-12-13T21:09:42.588517889Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -111,6 +111,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep verdict for PR #5976 at d0a72c31b6f097f4c0daef7d5532cb5f531ca2b9. Request changes.. Triage reason: r1 CR: discovery bypasses the guarded bounded git runner'
   created_at: 2026-12-13T21:09:39.376166091Z
   modified_at: 2026-12-13T21:09:39.376166091Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2713d-7369-7f41-b7f8-558220e96534
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4391):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d0a72c31b6f0
+    Recorded: 2026-12-13T21:08:01.824381292+00:00
+    Findings:
+    1. aida-cli-lib/src/doctor/lane_binaries.rs:175 starts raw Git via default_branch.rs:160–176 before the host Git admission check. An operator invoking the report from a seat-private clone now runs branch discovery against that clone, even though build_host_git_command rejects that host context at aida-core/src/git_ops.rs:160–180. At 5cb2620cf76619822a615e7beb8daf83ff5b933f the initial target probe used that guarded command directly and refused before spawning Git in the clone. Route all discovery through the existing guarded Git runner and cover the private-clone refusal at the entry point.
+    2. aida-cli-lib/src/doctor/lane_binaries.rs:175 resolves the ref with the inherited Git environment, then :176–184 reads its tip with GIT_DIR removed. If the reporting checkout has origin/main and inherited GIT_DIR selects another checkout whose origin/HEAD names trunk, the new code selects trunk from the other checkout and reports unknown when trunk is absent from the reporting checkout. The report at 5cb2620cf76619822a615e7beb8daf83ff5b933f resolves the reporting checkout’s origin/main using the sanitized runner. Use the same environment and root for branch discovery and tip pinning. Git documents this override at https://git-scm.com/docs/git#Documentation/git.txt-codeGITDIRcode.
+    3. aida-cli-lib/src/doctor/lane_binaries.rs:175 introduces unbounded Command::output calls through default_branch.rs:160–176 and its fallback before the first host row. A slow ref/config probe can hold the entire report indefinitely. At 5cb2620cf76619822a615e7beb8daf83ff5b933f the initial target subprocess went through read() at aida-cli-lib/src/doctor/lane_binaries.rs:31–37 and had a 10-second deadline and an 8 KiB output limit. Give default-branch discovery the report’s bounded Git path and preserve the unknown outcome when discovery exceeds its budget.
+    4. TASK-b6b1278890774ef993d2ebc327862470-2182.AC1 requires each real ref use to resolve the project’s default branch. At aida-cli-lib/src/doctor/lane_binaries.rs:175, a repo with origin/HEAD pointing at refs/remotes/origin/trunk, a local tag named origin/trunk, and an older origin/main is expected to use the remote trunk tip. Git can shorten that symbolic target to remotes/origin/trunk because the tag occupies origin/trunk. The helper rejects that abbreviation and selects origin/main. This also regresses a main-default repo when an origin/main tag points to a non-commit, since the helper’s short-name peel fails and the valid remote main tip becomes unavailable. At 5cb2620cf76619822a615e7beb8daf83ff5b933f the report pinned the fully qualified remote main ref and succeeded in that main-default case. Preserve the fully qualified symbolic target through validation, pin that exact ref, and cover the ambiguous-name case. See https://github.com/git/git/blob/master/builtin/symbolic-ref.c#L31-L37 and https://git-scm.com/docs/gitrevisions#_specifying_revisions.
+    5. PR #5976’s title and the only PR commit subject at d0a72c31b6f0 both end in the completing trailer `(TASK-4391)`. AC1 remains unmet. Correct the criterion before completing or use `(Refs TASK-4391)` in both the PR title and publication commit subject for a partial landing.
+    6. If this lands as a Refs-only slice, the advisor needs to return TASK-4391 from Done to In Progress before landing. `aida show TASK-4391` reports Done, and aida-cli-lib/src/db_reconcile.rs implements BUG-2696 completion of landed Refs for a spec that is still Done.
+    7. The supplied criteria report marks TASK-b6b1278890774ef993d2ebc327862470-2182.AC1 untraced. The diff adds substantive trunk fixtures in lane_binaries.rs:253, remote.rs:946 and worktrees.rs:913. Attach the AC1 criterion trace to those tests so AIDA can attribute the coverage. The current TASK-HOME-2182 implementation traces do not attach AC1 to any test.
+    8. The operator instructions in docs/cli/07-project-setup.md:1105 and docs/advanced/lane-host-checklist.md:147 still tell operators to fetch and compare against origin/main. On a trunk-default project that can leave the comparison ref stale or unavailable. Update both to fetch and compare against the remote default branch and keep the existing JSON key documented for compatibility.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T21:09:42.377539631Z
+  modified_at: 2026-12-13T21:09:42.377539631Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
