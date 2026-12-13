@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T12:18:37.410284778Z
+modified_at: 2026-12-13T12:21:10.378921105Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -485,6 +485,13 @@ comments:
     F3 and F5 stay deferred. (Refs STORY-4076). Cap 60 code / 140 tests. If S2b'' does not come back clean, STORY-4076 is PARKED as needs-attention for Joe (4 attempts) rather than sliced again.
   created_at: 2026-12-13T12:18:37.410284778Z
   modified_at: 2026-12-13T12:18:37.410284778Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26f59-9144-7af3-8119-fa809898e159
+  author: joe
+  content: 'Advisor correction 05:23: my 05:20 close of #5949 acted on a review of a MID-LANE push (8117dca7); the r1 lane (dell1 PID 4162081) is still running and already fixing item (a). Superseding: let the lane finish, reopen #5949, and review its final head as the true end of the r1 round. Items (b) no-origin and (c) the plain-terminal test stay required. If the final head still misses any of (a)-(c), S2b'''' is cut from THAT head with the same three items and cap; otherwise #5949 proceeds normally. The park-for-Joe condition is unchanged.'
+  created_at: 2026-12-13T12:21:10.378921105Z
+  modified_at: 2026-12-13T12:21:10.378921105Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
