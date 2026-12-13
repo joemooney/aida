@@ -660,6 +660,13 @@ comments:
   created_at: 2026-12-13T04:32:50.411262163Z
   modified_at: 2026-12-13T04:32:50.411262163Z
   session_id: 01a26d64d331
+- id: 01a26dad-9ee0-73c2-94e7-1e4f5308a213
+  author: joe
+  content: 'ADVISOR 21:35 MST, size ruling on s3 #5924 @c6cae244: ACCEPTED over the cap (~100 code vs ~60; 159 tests vs ~100, of which about 50 are the mandated salvaged test). Every must-fail is kept, the gate/ change is one narrow permit (trailer first, branch only when there is no trailer), and other for_pr callers are unchanged. A fresh Claude review is running at this exact head under the gate/ blocking rules (ADR-76 test gaps block). The reviewer''s two focus points stand as briefed: the cfg(test)-only seam and the lease-scope ruling. It ships through a deputy (TTY) once approved and green on ci:full.'
+  created_at: 2026-12-13T04:33:44.473263408Z
+  modified_at: 2026-12-13T04:33:44.473263408Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
