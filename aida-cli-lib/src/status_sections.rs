@@ -5,12 +5,12 @@ use crate::process_retry::RetryEtxtbsy;
 use crate::{
     agent_registry, awaiting_you, branch_ahead_of, classify_lease_state, claude_agents,
     collect_branch_ahead_of, collect_open_prs, config_path_for_project, current_branch_at,
-    current_user_id, detect_default_branch_ref, extract_spec_ids_from_commit, forge, git_arg_guard,
-    humanize_relative, lease_covers_cwd, leases, list_leases, list_worktrees, mail_wake,
-    main_worktree_root_from, parse_session_env, presence, probe_clone_seat_trees, process_probe,
-    queue_role_fallback, remote_activity, resolve_gh_binary, role, session, session_activity_path,
-    session_manifest, status_cleanup, status_display, worktree, LeaseState, Result,
-    SessionActivityLog, SessionLease, WorktreeRecord, CLONE_PROBE_BUDGET,
+    current_user_id, extract_spec_ids_from_commit, forge, git_arg_guard, humanize_relative,
+    lease_covers_cwd, leases, list_leases, list_worktrees, mail_wake, main_worktree_root_from,
+    parse_session_env, presence, probe_clone_seat_trees, process_probe, queue_role_fallback,
+    remote_activity, resolve_gh_binary, role, session, session_activity_path, session_manifest,
+    status_cleanup, status_display, worktree, LeaseState, Result, SessionActivityLog, SessionLease,
+    WorktreeRecord, CLONE_PROBE_BUDGET,
 };
 use colored::Colorize;
 
@@ -369,6 +369,13 @@ mod story_673_terse_status_tests;
 #[cfg(test)]
 mod task_1943_branch_facts_tests {
     #[test]
+    fn task_home_2183_status_compares_with_origin_trunk() {
+        let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
+        let facts = super::collect_branch_facts(dir.path()).expect("branch facts");
+        assert_eq!((facts.ahead_main, facts.behind_main), (Some(0), Some(0)));
+    }
+
+    #[test]
     fn a_failed_status_reads_as_dirty() {
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path();
@@ -445,26 +452,27 @@ pub(crate) fn collect_worktree_status_rows_until(
     // One batched gh call for every worktree's PR (never per-row).
     let pr_by_branch = collect_open_prs(main_root).by_branch;
     // Commits-ahead-of-default per worktree branch.
-    let default_ref =
-        detect_default_branch_ref(main_root).unwrap_or_else(|| "origin/main".to_string());
+    let default_ref = status_default_ref(main_root);
     // TASK-1056: one batched `git for-each-ref` ahead-count map for every local
     // branch, instead of a `git rev-list --count` per worktree branch. Falls
     // back to the per-branch probe for any branch the batch didn't cover (or
     // when the git version doesn't support the field — the map comes back
     // empty). trace:TASK-1056 | ai:claude
-    let ahead_by_branch = collect_branch_ahead_of(main_root, &default_ref);
     let mut ahead_by_path = clone_ahead;
-    for wt in &worktrees {
-        if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
-            continue;
-        }
-        if let Some(branch) = wt.branch.as_deref() {
-            let ahead = ahead_by_branch
-                .get(branch)
-                .copied()
-                .or_else(|| branch_ahead_of(main_root, branch, &default_ref));
-            if let Some(a) = ahead {
-                ahead_by_path.insert(wt.path.clone(), a);
+    if let Some(default_ref) = default_ref {
+        let ahead_by_branch = collect_branch_ahead_of(main_root, &default_ref);
+        for wt in &worktrees {
+            if wt.clone || wt.path == *main_root || wt.branch.as_deref() == Some("aida-store") {
+                continue;
+            }
+            if let Some(branch) = wt.branch.as_deref() {
+                let ahead = ahead_by_branch
+                    .get(branch)
+                    .copied()
+                    .or_else(|| branch_ahead_of(main_root, branch, &default_ref));
+                if let Some(a) = ahead {
+                    ahead_by_path.insert(wt.path.clone(), a);
+                }
             }
         }
     }
@@ -1995,13 +2003,25 @@ pub(crate) fn lease_activity_timestamp(
     record.entries.into_iter().map(|entry| entry.at).max()
 }
 
+// trace:TASK-HOME-2183 | ai:codex
+fn status_default_ref(project_root: &std::path::Path) -> Option<String> {
+    // The shared resolver uses ordinary Git, so private seat clones must stay
+    // on the existing sandboxed inspection path.
+    if crate::seat_clone::seat_clone_root(project_root).is_some() {
+        return None;
+    }
+    crate::default_branch::origin_default_branch_ref(project_root)
+        .ok()
+        .or_else(|| crate::default_branch::resolve_default_branch_ref(project_root))
+}
+
 pub(crate) fn collect_branch_facts(project_root: &std::path::Path) -> Option<BranchFacts> {
     let name = current_branch_at(project_root)?;
     // BUG-1985: a refused or failed status shows dirty, never clean.
     // trace:BUG-1985 | ai:claude
     let dirty = working_tree_clean(project_root) != Some(true);
-    let (ahead_main, behind_main) = ahead_behind_vs_ref(project_root, &name, "origin/main")
-        .or_else(|| ahead_behind_vs_ref(project_root, &name, "main"))
+    let (ahead_main, behind_main) = status_default_ref(project_root)
+        .and_then(|base| ahead_behind_vs_ref(project_root, &name, &base))
         .map(|(a, b)| (Some(a), Some(b)))
         .unwrap_or((None, None));
     let upstream = upstream_ref_for(project_root, &name);
@@ -2526,15 +2546,14 @@ pub(crate) fn print_status_branch_section(ctx: &UserStatusContext) {
             println!("  {} {}{}", "name:".dimmed(), b.name.cyan(), dirty_chip);
             if let (Some(a), Some(beh)) = (b.ahead_main, b.behind_main) {
                 println!(
-                    "  {} {} ahead, {} behind {}",
-                    "vs main:".dimmed(),
+                    "  {} {} ahead, {} behind",
+                    "vs the default branch:".dimmed(),
                     a.to_string().green(),
                     if beh > 0 {
                         beh.to_string().yellow()
                     } else {
                         beh.to_string().normal()
-                    },
-                    "origin/main".dimmed()
+                    }
                 );
             }
             if b.has_upstream {

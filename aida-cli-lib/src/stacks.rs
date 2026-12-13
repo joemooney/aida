@@ -245,6 +245,20 @@ pub fn parents_merged_in(graph: &StackGraph, merged_branches: &HashSet<String>) 
 mod tests {
     use super::*;
 
+    #[test]
+    fn task_home_2183_stack_view_preserves_trunk_parent() {
+        let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
+        let sha = crate::test_git::submodule::git(dir.path(), &["rev-parse", "origin/trunk"]);
+        let mut graph = StackGraph::default();
+        add(&mut graph, entry("task-y", "origin/trunk", sha.trim()));
+        save(dir.path(), &graph).unwrap();
+
+        let loaded = load(dir.path());
+        let chains = chains(&loaded);
+        assert_eq!(chains[0][0].parent_branch, "origin/trunk");
+        assert_eq!(chains[0][0].parent_branch_sha, sha.trim());
+    }
+
     fn entry(branch: &str, parent: &str, parent_sha: &str) -> StackEntry {
         StackEntry {
             branch: branch.to_string(),

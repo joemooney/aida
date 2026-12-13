@@ -413,9 +413,8 @@ pub(crate) struct WorktreeGitProbe {
     /// True when `git status --porcelain` reports any tracked or untracked
     /// change (gitignored paths excluded).
     pub(crate) dirty: bool,
-    /// Commits on `HEAD` not reachable from `origin/main` (falls back to
-    /// local `main` when no `origin/main` ref resolves — e.g. an offline
-    /// clone). `0` when the count can't be determined.
+    /// Commits on `HEAD` not reachable from the default branch.
+    /// `0` when the count can't be determined.
     pub(crate) ahead_of_main: u32,
     /// The worktree's current `HEAD` commit subject, for the "name the...
     /// last commit" acceptance line. `None` when the worktree has no commits
@@ -680,10 +679,24 @@ pub(crate) fn probe_worktree(worktree_path: &Path) -> WorktreeGitProbe {
     // so a live session cannot race a recursion it triggers on every probe.
     // trace:BUG-1985 | ai:claude
     let dirty = aida_core::git_ops::worktree_is_dirty_shallow(worktree_path);
-    let ahead_of_main = git_stdout(worktree_path, &["rev-list", "--count", "origin/main..HEAD"])
-        .or_else(|| git_stdout(worktree_path, &["rev-list", "--count", "main..HEAD"]))
-        .and_then(|s| s.parse::<u32>().ok())
-        .unwrap_or(0);
+    // The shared resolver uses ordinary Git. Private seat clones instead
+    // take the sandboxed inspection path in probe_worktree_from.
+    // trace:TASK-HOME-2183 | ai:codex
+    let ahead_of_main = if crate::seat_clone::seat_clone_root(worktree_path).is_none() {
+        crate::default_branch::origin_default_branch_ref(worktree_path)
+            .ok()
+            .or_else(|| crate::default_branch::resolve_default_branch_ref(worktree_path))
+            .and_then(|base| {
+                git_stdout(
+                    worktree_path,
+                    &["rev-list", "--count", &format!("{base}..HEAD")],
+                )
+            })
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0)
+    } else {
+        0
+    };
     // BUG-1941: one `git log` call for both the subject and the commit
     // time, so commit recency costs no extra process. AUTHOR time (%at), not
     // committer time: an integrator rebasing a dead branch rewrites every
@@ -1172,6 +1185,14 @@ pub(crate) fn next_command_hint_with_untracked(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn task_home_2183_dispatch_health_counts_commits_ahead_of_origin_trunk() {
+        let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
+        assert_eq!(probe_worktree(dir.path()).ahead_of_main, 0);
+        git(dir.path(), &["commit", "--allow-empty", "-qm", "unlanded"]);
+        assert_eq!(probe_worktree(dir.path()).ahead_of_main, 1);
+    }
 
     // ── dispatch_state: the full decision matrix ──────────────────────────
 

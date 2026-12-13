@@ -231,14 +231,12 @@ fn branches_by_spec(root: &Path) -> HashMap<String, Vec<String>> {
     out
 }
 
-/// The default branch commits are measured against: `origin/main` when it
-/// resolves, else `main`.
-fn base_ref(root: &Path) -> &'static str {
-    if git_stdout(root, &["rev-parse", "--verify", "-q", "origin/main"]).is_some() {
-        "origin/main"
-    } else {
-        "main"
-    }
+/// The default branch commits are measured against, preferring the remote ref.
+// trace:TASK-HOME-2183 | ai:codex
+fn base_ref(root: &Path) -> Option<String> {
+    crate::default_branch::origin_default_branch_ref(root)
+        .ok()
+        .or_else(|| crate::default_branch::resolve_default_branch_ref(root))
 }
 
 /// Newest commit on `branch` that the base does not already contain.
@@ -288,7 +286,9 @@ pub(crate) fn collect_idle_in_progress(
                     .map(|(l, _)| l.branch.as_str());
             let branch_commit = spec_branches(&named, &o.spec, lease_branch)
                 .into_iter()
-                .filter_map(|b| newest_commit_ahead(project_root, &b, base).map(|t| (b, t)))
+                .filter_map(|b| {
+                    newest_commit_ahead(project_root, &b, base.as_deref()?).map(|t| (b, t))
+                })
                 .max_by_key(|(_, t)| *t);
             // Orphans use display/agreed IDs, which need not name an object
             // file. Resolve through the cache's validated canonical locator
@@ -402,3 +402,13 @@ pub(crate) fn json_rows(items: &[IdleInProgressItem]) -> Vec<serde_json::Value> 
 #[cfg(test)]
 #[path = "tests/story_1680_idle_in_progress_tests.rs"]
 mod story_1680_idle_in_progress_tests;
+
+#[cfg(test)]
+#[test]
+fn task_home_2183_idle_age_excludes_commits_on_origin_trunk() {
+    let dir = crate::default_branch::landed_fixture(&[("trunk", "HEAD"), ("main", "HEAD~1")]);
+    let root = dir.path();
+    let base = base_ref(root).expect("default branch");
+    assert_eq!(base, "origin/trunk");
+    assert!(newest_commit_ahead(root, "HEAD", &base).is_none());
+}

@@ -469,7 +469,7 @@ fn branch_commit_is_the_newest_commit_ahead_of_main_on_a_branch_named_for_the_sp
         named.get("TASK-21").map(Vec::as_slice),
         Some(&["task-21-work".to_string()][..])
     );
-    assert_eq!(base_ref(r), "main");
+    assert_eq!(base_ref(r).as_deref(), Some("main"));
     assert_eq!(newest_commit_ahead(r, "task-20-empty", "main"), None);
     let at = newest_commit_ahead(r, "task-21-work", "main").unwrap();
     assert_eq!(at.to_rfc3339(), "2026-10-05T06:00:00+00:00");
