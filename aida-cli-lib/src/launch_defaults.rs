@@ -371,7 +371,7 @@ pub(crate) fn gate_agent_bypass(
     } else {
         BypassSource::Configured
     };
-    let setting = bypass_confirm::load_for_bypass(root);
+    let setting = bypass_confirm::load(root);
     if let Some(cause) = setting.project_config_error {
         eprintln!("  bypass confirmation required: {cause}");
     }

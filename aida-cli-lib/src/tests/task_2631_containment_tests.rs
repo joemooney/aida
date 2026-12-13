@@ -769,6 +769,66 @@ fn story_4100_s1_local_published_policy_with_narrow_refspec_is_admitted() {
 }
 
 #[test]
+fn story_4100_s1_local_default_policy_in_partial_clone() {
+    use crate::test_git::submodule::git as output;
+
+    let origin = story_home_1056_repo("codex = 'native'");
+    let source = origin.path();
+    git(source, &["switch", "-qc", "trunk"]);
+    policy(source, "codex = 'aida'");
+    git(source, &["config", "uploadpack.allowFilter", "true"]);
+    git(source, &["config", "uploadpack.allowAnySHA1InWant", "true"]);
+    let blob = output(source, &["rev-parse", "trunk:.aida/config.toml"]);
+    let clone = tempfile::tempdir().unwrap();
+    let root = clone.path();
+    git(
+        root,
+        &[
+            "clone",
+            "-q",
+            "--no-checkout",
+            "--filter=blob:none",
+            &format!("file://{}", source.display()),
+            ".",
+        ],
+    );
+    git(root, &["branch", "main", "origin/main"]);
+    let objects = output(
+        root,
+        &["rev-list", "--objects", "--missing=print", "origin/trunk"],
+    );
+    assert!(objects.lines().any(|line| line == format!("?{blob}")));
+    assert_eq!(
+        crate::trusted_config::trusted_default_branch_sha(root).unwrap(),
+        output(root, &["rev-parse", "origin/trunk"])
+    );
+    assert_eq!(
+        session::containment_posture_in(root, "codex", true).unwrap(),
+        ContainmentPosture::Aida
+    );
+    let mut child = std::process::Command::new("unused");
+    child
+        .current_dir(root)
+        .env("AIDA_CONTAINMENT_POSTURE", "native");
+    let error = crate::codex_tool_env::refuse_unwired_aida_posture(&child).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains(crate::codex_tool_env::UNWIRED_AIDA_POSTURE));
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    assert_eq!(
+        session::containment_posture_in(root, "codex", true).unwrap(),
+        ContainmentPosture::Native
+    );
+}
+
+#[test]
 fn story_4100_s1_local_origin_without_tracking_ref_bootstraps() {
     let repo = story_home_1056_repo("");
     let root = repo.path();

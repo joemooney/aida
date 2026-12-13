@@ -17,7 +17,8 @@ def exercise(root, aida):
     env = dict(HOME=str(home), USER="fixture", PATH=f"{root}:{os.environ['PATH']}",
                TERM="dumb", NO_COLOR="1", AIDA_TELEMETRY="0", AIDA_OUTPUT_FORMAT="human")
     vendor = root / "codex"
-    vendor.write_text('#!/bin/sh\n[ "$1" = --version ] && { echo "codex-cli 1.0"; exit; }\n'
+    vendor.write_text('#!/bin/sh\ntouch "$HOME/vendor-called"\n'
+                      '[ "$1" = --version ] && { echo "codex-cli 1.0"; exit; }\n'
                       'case " $* " in *" --probe-seat "*) while [ "$1" != -- ]; do shift; done; shift; exec "$@";; esac\n'
                       'printf "%s\\n" "$@" > "$HOME/launch"\n')
     vendor.chmod(0o755)
@@ -159,6 +160,15 @@ def exercise(root, aida):
         ssh.chmod(0o755)
         env["GIT_SSH_COMMAND"] = shlex.quote(str(ssh))
 
+        called = home / "vendor-called"
+        called.unlink()
+        for preview in ("--no-exec", "--show-context", "--show-prompt"):
+            result = terminal(*foreground, preview, status=1)
+            assert b"Error: " + refusal in result.encode().splitlines(), result
+            assert prompt not in result and not called.exists(), result
+            assert config.read_bytes() == original and git("rev-parse", "HEAD").strip() == unpublished_base
+            assert not marker.exists(), f"{preview} invoked SSH"
+
         result = terminal(*foreground, status=1)
         assert_policy_report(result)
         assert "git push origin refs/heads/main:refs/heads/main" in result, result
@@ -170,10 +180,12 @@ def exercise(root, aida):
         assert git("rev-parse", "HEAD") == local_commit
         assert git("rev-parse", "origin/main").strip() == unpublished_base
         git("push", "origin", "main")
+        git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
         for preview in ("--no-exec", "--show-context", "--show-prompt"):
             result = terminal(*foreground, preview)
             assert prompt not in result and not recording.exists(), result
             assert not marker.exists(), f"{preview} invoked SSH"
+        git("symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
         result = terminal(*foreground)
         assert prompt not in result and b"--sandbox\nworkspace-write\n" in recording.read_bytes(), result
         assert not marker.exists(), "launch or preview invoked SSH"

@@ -44,7 +44,7 @@ pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 /// Preserve the committed local default as the bootstrap fallback.
 // trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
-    default_branch_sha(project_root, &trusted_default_branch_name(project_root)?)
+    trusted_default_branch_pin(project_root, true).map(|(_, sha)| sha)
 }
 
 // trace:STORY-4100 | ai:codex
@@ -54,13 +54,26 @@ pub(crate) fn default_branch_sha(project_root: &Path, branch: &str) -> Option<St
 }
 
 pub(crate) fn local_policy_default_sha(root: &Path) -> Option<String> {
-    default_branch_sha(root, &local_default_branch_name(root)?)
+    trusted_default_branch_pin(root, false).map(|(_, sha)| sha)
 }
 
-fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
+pub(crate) fn trusted_default_branch_pin(
+    root: &Path,
+    probe_origin: bool,
+) -> Option<(String, String)> {
+    let branch = trusted_default_branch_name(root, probe_origin)?;
+    let sha = default_branch_sha(root, &branch)?;
+    Some((branch, sha))
+}
+
+fn trusted_default_branch_name(project_root: &Path, probe_origin: bool) -> Option<String> {
     origin_head_ref(project_root)
         .and_then(|r| branch_name(&r).map(str::to_owned))
-        .or_else(|| crate::forge::probe_default_branch(project_root))
+        .or_else(|| {
+            probe_origin
+                .then(|| crate::forge::probe_default_branch(project_root))
+                .flatten()
+        })
         .or_else(|| local_default_branch_name(project_root))
 }
 
@@ -68,7 +81,7 @@ fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
 /// commit nobody has published cannot carry an operator's standing choice.
 // trace:STORY-HOME-1053 | ai:claude
 pub(crate) fn origin_default_branch_sha(project_root: &Path) -> Option<String> {
-    let branch = trusted_default_branch_name(project_root)?;
+    let branch = trusted_default_branch_name(project_root, true)?;
     exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
 }
 
@@ -332,23 +345,6 @@ pub(crate) fn read_config_at_sha(project_root: &Path, sha: &str) -> Option<Strin
     }
 }
 
-/// Read a pinned config, distinguishing a proven absence from a failed read.
-// trace:TASK-HOME-2159 | ai:codex
-pub(crate) fn read_config_at_sha_for_merge(
-    project_root: &Path,
-    sha: &str,
-) -> Result<Option<String>, String> {
-    read_config_at_sha_with_transport(project_root, sha, true)
-}
-
-// trace:STORY-4100 | ai:codex
-pub(crate) fn read_local_policy_at_sha(
-    project_root: &Path,
-    sha: &str,
-) -> Result<Option<String>, String> {
-    read_config_at_sha_with_transport(project_root, sha, false)
-}
-
 // A negative ancestry result must come from local history, even in a partial clone.
 pub(crate) fn local_policy_commit_is_unpublished(root: &Path, local: &str, tracking: &str) -> bool {
     let mut cmd = Command::new("git");
@@ -368,19 +364,15 @@ fn no_policy_transport(mut cmd: Command) -> Command {
     cmd
 }
 
-fn read_config_at_sha_with_transport(
+/// Read a pinned config, distinguishing a proven absence from a failed read.
+// trace:TASK-HOME-2159 | ai:codex
+pub(crate) fn read_config_at_sha_for_merge(
     project_root: &Path,
     sha: &str,
-    allow_transport: bool,
 ) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
         let mut cmd = Command::new("git");
         cmd.arg("-C").arg(project_root).args(args);
-        let cmd = if allow_transport {
-            cmd
-        } else {
-            no_policy_transport(cmd)
-        };
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
         if out.status.success() {

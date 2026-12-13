@@ -1833,7 +1833,7 @@ pub(crate) fn setup_init_native_policy_with_consent(
         "run `aida init --agent {vendor}` on the trusted default branch ({default})"
     );
     let trusted = crate::trusted_config::default_branch_sha(root, &default)
-        .map(|sha| crate::trusted_config::read_local_policy_at_sha(root, &sha))
+        .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
         .transpose()
         .map_err(anyhow::Error::msg)?
         .flatten();

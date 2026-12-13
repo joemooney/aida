@@ -540,7 +540,7 @@ pub(crate) mod native_setup {
         use crate::trusted_config::{self, exact_commit};
         let tracking = exact_commit(root, &format!("refs/remotes/origin/{branch}"))?;
         let local = exact_commit(root, &format!("refs/heads/{branch}"))?;
-        let body = trusted_config::read_local_policy_at_sha(root, &local)
+        let body = trusted_config::read_config_at_sha_for_merge(root, &local)
             .ok()
             .flatten()?;
         let policy =

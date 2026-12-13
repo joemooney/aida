@@ -352,10 +352,9 @@ pub(crate) fn containment_admission_in(
     let needs_setting = vendor == crate::vendors::native_setup::KEY;
     let setting = if needs_setting {
         // trace:STORY-4100 | ai:codex
-        let branch = crate::trusted_config::local_default_branch_name(root);
-        let body = branch.as_deref()
-            .and_then(|branch| crate::trusted_config::default_branch_sha(root, branch))
-            .map(|sha| crate::trusted_config::read_local_policy_at_sha(root, &sha))
+        let pin = crate::trusted_config::trusted_default_branch_pin(root, false);
+        let body = pin.as_ref()
+            .map(|(_, sha)| crate::trusted_config::read_config_at_sha_for_merge(root, sha))
             .transpose()
             .map_err(|why| {
                 anyhow::anyhow!(
@@ -366,7 +365,7 @@ pub(crate) fn containment_admission_in(
             .flatten();
         let setting = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
         if setting.is_none() {
-            if let Some(hint) = branch.and_then(|branch| crate::vendors::native_setup::unpublished_hint(root, &branch)) {
+            if let Some(hint) = pin.and_then(|(branch, _)| crate::vendors::native_setup::unpublished_hint(root, &branch)) {
                 anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
             }
         }
