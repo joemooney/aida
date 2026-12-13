@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T21:09:21.930854766Z
+modified_at: 2026-12-13T21:35:37.264384577Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -662,6 +662,19 @@ comments:
   modified_at: 2026-12-13T20:16:20.275453399Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27155-2dee-7572-a66b-f34857e9a5d1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 5cb2620cf76619822a615e7beb8daf83ff5b933f and the native seat's pending diff, including the new drive-lane test module. This is the Refs-only slice.
+
+    AC1 [evidence: behavioral-test] T1–T8 exercise the default-off refusal, missing mandate, mixed and unset modes, protected floor, missing and unreadable store input, exact-head coverage in the pass and pre-scan, and mode changes between judgments. The first run passed nine tests and reached a missing PR-author field in T7's full pre-scan. I added that field to the fixture and queued the clean rerun. The fast gate passed all 49 checks.
+
+    The precheck runs only under the advisor-loop flag and reads the committed landing policy. A successful return still requires one of the three existing mandate cover paths to succeed and its protected-path match to be absent. The mode snapshot is local to one call. The corpus gate retains its strict ID resolution, and the drive predicate also refuses ambiguous lookups if the store has moved since that gate. A code or mode change after the final judgment remains subject to the existing last-read window.
+  created_at: 2026-12-13T21:35:37.264384577Z
+  modified_at: 2026-12-13T21:35:37.264384577Z
+  session_id: 01a2713cc3f4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
