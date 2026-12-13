@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T09:45:56.915370088Z
+modified_at: 2026-12-13T10:07:25.152316300Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -199,7 +199,7 @@ comments:
 
     Reviewed HEAD: 5025ebc50d881e8b846c66d041f30d07f3e92a49 with the pending native-seat patch. Reviewed the full merge-base diff against origin/main, the pending working-tree diff, and the untracked-file list.
 
-    S1′ [evidence: behavioral-test] The narrow-refspec fixture admits at equal tips and when the pinned policy is an ancestor of a later published tip. The bare-origin fixture with a local-only policy refuses with the original publish hint. Cases with unreachable origin and a locally missing remote tip admit and emit one diagnostic. The tracking-ref control admits quietly. Evidence is in aida-cli-lib/src/tests/task_2631_containment_tests.rs:771, :787, :830, and :867.
+    S1′ [evidence: behavioral-test] The narrow-refspec fixture admits at equal tips and when the pinned policy is an ancestor of a later published tip. The bare-origin fixture with a local-only policy refuses with the original publish hint. Cases with unreachable origin and a locally missing remote tip admit and emit one diagnostic. The tracking-ref control admits quietly. Evidence is in aida-cli-lib/src/tests/task_2631_containment_tests.rs:771, :790, :831, :842, and :872.
 
     Cross-reference and format probes checked the exact branch ref, the validated remote SHA, and the commit pin used to read the trusted policy. The existing helper rejects ambiguous remote output. The new ancestry check disables replacements, grafts, shallow cutoffs, and lazy fetch. A shell probe on a shallow repository confirmed that Git can exit 1 with a missing-parent diagnostic, so only a quiet negative exit counts as proof.
 
@@ -207,9 +207,10 @@ comments:
 
     The optional fetch is omitted. S2, alternate remote names, and commit SHA reporting are outside this slice.
 
-    The final targeted run reported 21 passed. The fmt check, structural-test suite, and ratchet manifest check passed.
+    The final targeted run reported 22 passed after using the repository’s isolated-test helper for stderr capture. The fmt check, structural-test suite, and ratchet manifest check passed.
+    The FAST source gate and both additional Rust guard invocations exited 0. The gate-path and command-registry suite reported 81 passed, and the CI guard suite reported 56 passed.
   created_at: 2026-12-13T09:45:56.915370088Z
-  modified_at: 2026-12-13T09:45:56.915370088Z
+  modified_at: 2026-12-13T10:07:25.152316203Z
   session_id: 01a26eb0cca6
   harness_version: codex-cli 0.167.0
 history:
@@ -271,6 +272,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26edf-21fe-7680-b6d9-445b13086300
+  author: dirtlab
+  timestamp: 2026-12-13T10:07:26.718981530Z
+  session_id: 01a26eb0cca6
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: guided
 filed_at:
   code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
