@@ -14,10 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T22:59:50.183353165Z
+modified_at: 2026-12-13T23:03:30.154370687Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
+- deferred-comment:finding-hash:20078fdb
 - deferred-comment:finding-hash:790cdc29
 - deferred-comment:finding-hash:f19decd9
 - integration-feeder
@@ -167,6 +168,18 @@ comments:
   created_at: 2026-12-13T22:59:50.183349637Z
   modified_at: 2026-12-13T22:59:50.183349637Z
   session_id: 01a2718049c4
+- id: 01a271a5-a26a-76b2-b0d3-37754d6dc2b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20078fdb
+
+    from-review:TASK-4391
+    Reviewed sha: 53c29f40350d54b7c81b4fece228215e1620bc2d
+
+    TASK-4391 currently reports Done. If this lands as a partial Refs slice, ask the advisor to move TASK-4391 to In Progress before landing because BUG-2696 can complete a Done spec from a Refs landing (aida-cli-lib/src/db_reconcile.rs:2765).
+  created_at: 2026-12-13T23:03:30.154365065Z
+  modified_at: 2026-12-13T23:03:30.154365065Z
+  session_id: 01a271a3acf1
 history:
 - id: 01a270c7-6e35-77e1-8462-175fc34c1670
   author: joe
