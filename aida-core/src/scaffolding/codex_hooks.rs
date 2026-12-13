@@ -841,6 +841,14 @@ mod tests {
         "command": "custom-mail-turn"
       }
     ]
+  },
+  "aida-rotation-turn": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "custom-rotation"
+      }
+    ]
   }
 }
 "#;
@@ -870,6 +878,13 @@ mod tests {
         assert!(after_force[AGY_EXPIRY_NOTICE_KEY]
             .to_string()
             .contains("aida-grant-expiry-notice.sh"));
+        let template: serde_json::Value =
+            serde_json::from_str(crate::templates::EMBEDDED_TEMPLATES[AGY_LAYOUT.template])
+                .unwrap();
+        assert_eq!(
+            after_force["aida-rotation-turn"],
+            template["aida-rotation-turn"]
+        );
     }
 
     /// An install from before the agy SessionStart wiring gains it on a
@@ -910,6 +925,10 @@ mod tests {
             v["aida-mail-notice-turn"]["PreInvocation"][0]["timeout"],
             10
         );
+        let template: serde_json::Value =
+            serde_json::from_str(crate::templates::EMBEDDED_TEMPLATES[AGY_LAYOUT.template])
+                .unwrap();
+        assert_eq!(v["aida-rotation-turn"], template["aida-rotation-turn"]);
         assert!(root
             .join(AGY_HOOKS_DIR_REL)
             .join("aida-mail-notice.sh")

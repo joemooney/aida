@@ -564,6 +564,12 @@ fn fresh_init_scaffolds_antigravity_hooks_only_when_selected_and_hooks_enabled()
             root.join(".agents/hooks.json").is_file(),
             "fresh init with --agent antigravity must scaffold .agents/hooks.json"
         );
+        let wiring: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join(".agents/hooks.json")).unwrap())
+                .unwrap();
+        for event in ["PreInvocation", "Stop"] {
+            assert_eq!(wiring["aida-rotation-turn"][event][0]["type"], "command");
+        }
         assert!(
             root.join(".agents/hooks/aida-grant-expiry-notice.sh")
                 .is_file(),
