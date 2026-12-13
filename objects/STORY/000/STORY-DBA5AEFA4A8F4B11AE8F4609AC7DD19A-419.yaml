@@ -1,5 +1,6 @@
 id: 01a27074-b1a2-7ed0-bc51-bea8cdd01f9f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-419
+agreed_id: STORY-4127
 title: 'Review PR-5959: [AI:claude] fix(mailbox): a reply goes to the verified session of the message it answers, so no other reader of the role can take it (Refs BUG-2839)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a27032`) for branch `bug-2839-ac2b-reply-route`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-13T17:30:25.570594967Z
 modified_at: 2026-12-13T17:30:25.570594967Z
 req_type: Story
+history:
+- id: 01a27076-7d08-7b02-9eb2-6d97082edce2
+  author: joe
+  timestamp: 2026-12-13T17:32:23.176483349Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
   branch: main
