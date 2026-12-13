@@ -9,12 +9,12 @@ description: |-
   - AC1: session-hygiene ignores git-ignored paths when it decides a seat clone has uncommitted work (tracked modifications and untracked non-ignored files still count).
   - AC2: Must-fail: a seat clone with only ignored files and HEAD on origin is not reported; a control with one untracked non-ignored file is still reported.
   Read-only check; no deletion or permission code.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:21:14.846000225Z
-modified_at: 2026-12-13T17:21:58.457830973Z
+modified_at: 2026-12-13T18:26:22.727659218Z
 req_type: Bug
 tags:
 - track:integration
@@ -45,6 +45,13 @@ history:
   - field_name: tags
     old_value: ''
     new_value: track:integration
+- id: 01a270a7-eb87-7a83-b2d5-fa1bb604022d
+  author: aida-session-start
+  timestamp: 2026-12-13T18:26:22.727656860Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
