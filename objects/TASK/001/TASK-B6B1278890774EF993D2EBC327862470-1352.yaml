@@ -40,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:9db38cf1
 - deferred-comment:finding-hash:a53b2663
 - deferred-comment:finding-hash:a8f4f6a7
+- deferred-comment:finding-hash:dfe2dfca
 - deferred-comment:finding-hash:e058ecda
 - deferred-comment:finding-hash:e3153cc9
 - deferred-comment:finding-hash:f6bf90eb
@@ -1277,6 +1278,18 @@ comments:
   modified_at: 2026-12-13T03:42:08.198810051Z
   session_id: 01a26d56ae7c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d8a-f2d0-7b20-9684-5f8f41ed2bb8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dfe2dfca
+
+    from-review:TASK-3870
+    Reviewed sha: 6c03fa174a011124b33b146fe8cdc7c80c9675db
+
+    resolve_requirement_in's not-found error still says 'multi-spec scopes are unsupported' (aida-cli-lib/src/native_publication.rs ~line 90). trailer_ids_in now reaches it for each ID of a multi-ID folded group, so if an ID passes pending_message_check but does not resolve there, the message contradicts the feature. Reword it to name the unresolved ID without the multi-spec claim.
+  created_at: 2026-12-13T03:55:52.400524555Z
+  modified_at: 2026-12-13T03:55:52.400524555Z
+  session_id: 01a26d884941
 - id: 01a26d8b-79d5-74c0-b47f-44c9c039cb15
   author: aida-publication-done
   content: Implementer push 6c03fa174a01 declared this spec complete for its scope; Done until it lands.
