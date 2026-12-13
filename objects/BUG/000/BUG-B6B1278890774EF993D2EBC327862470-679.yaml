@@ -8,8 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T02:02:37.297046274Z
+modified_at: 2026-12-13T02:06:00.102725454Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0919708e
+- deferred-comment:finding-hash:42b3b4d9
+- deferred-comment:finding-hash:96309502
+- deferred-comment:finding-hash:d31eb6d6
 comments:
 - id: 01a26bac-276c-7e53-8ac4-a0ee6071a372
   author: joe
@@ -173,6 +178,54 @@ comments:
   modified_at: 2026-12-13T02:02:37.297046274Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d26-59d9-7b92-a86f-1d7cd7189b6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96309502
+
+    from-review:PR-5910
+    Reviewed sha: 36b22af17036f86706936fdc7aea37ac112112a4
+
+    Readiness verdicts can be dropped and the claim thread blocks: claim_round (deputy/worker.rs) returns as soon as every worker slot is busy, after ready_scan has already stamped ready-scan.at, so that round's verdicts are discarded and the next try is 5 min later; while ready_scan runs forge_probe (15 s listing + 120 s check), the claim thread also stops claiming and sweeping cancellations. On a deputy kept saturated by long trains, a ready request can wait through many windows or reach its expiry. Fail-safe (it only delays), and the implementer named it as a residual risk. Follow-up: skip or defer the scan while all slots are busy, or keep the verdicts until the next free round.
+  created_at: 2026-12-13T02:05:59.641847864Z
+  modified_at: 2026-12-13T02:05:59.641847864Z
+  session_id: 01a26d22be2d
+- id: 01a26d26-5a76-7d22-9f7d-eb7315345a87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0919708e
+
+    from-review:PR-5910
+    Reviewed sha: 36b22af17036f86706936fdc7aea37ac112112a4
+
+    forge_probe (deputy/ready.rs) calls pr_train::collect_report, which is not side-effect free: on a refusing mandate cover, LiveChecks (pr_train.rs ~3200-3224) records a gate-held event and a mandate ship-refused row (BUG-2214 parity). Because the deputy repeats this every 5 minutes for each waiting PR, a request that the mandate refuses writes up to ~72 refused-ship rows into the mandate log over a 6-hour wait. The doc comment and docs/cli call the check read-only. Follow-up: suppress the recording for the deputy probe (the base's new LiveChecks.dry_run/record_ship_refused is a natural hook) or fail the waiting job at the first mandate refusal.
+  created_at: 2026-12-13T02:05:59.798531366Z
+  modified_at: 2026-12-13T02:05:59.798531366Z
+  session_id: 01a26d22be2d
+- id: 01a26d26-5b0c-7123-b254-b03d8771aa8c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42b3b4d9
+
+    from-review:PR-5910
+    Reviewed sha: 36b22af17036f86706936fdc7aea37ac112112a4
+
+    No test covers the production reader forge_probe: how it maps the open listing to open/head and the check row to eligible = row.eligible && evidence == Read, with the head override. The worker tests (T2-T8) inject a stub ReadyProbe. A wrong mapping (for example accepting an Unavailable/NotChecked row) would only claim early, and the train then re-runs every gate with --expect-head, so no authority path depends on it. Follow-up: a unit test that uses the check's TEST_CHECK_ROWS seam.
+  created_at: 2026-12-13T02:05:59.948627811Z
+  modified_at: 2026-12-13T02:05:59.948627811Z
+  session_id: 01a26d22be2d
+- id: 01a26d26-5ba6-7af3-855f-42e2a37417de
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d31eb6d6
+
+    from-review:PR-5910
+    Reviewed sha: 36b22af17036f86706936fdc7aea37ac112112a4
+
+    The ReadyProbe doc comment in deputy/ready.rs says 'A PR missing from the answer is unknown, and its job keeps waiting', but forge_probe answers every requested PR and marks one that is absent from the complete open listing as open=false, which fails the job as 'closed'. The behaviour is right, since the listing refuses to truncate, but the comment describes the stub contract, not the production reader. Reword it.
+  created_at: 2026-12-13T02:06:00.102720839Z
+  modified_at: 2026-12-13T02:06:00.102720839Z
+  session_id: 01a26d22be2d
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
