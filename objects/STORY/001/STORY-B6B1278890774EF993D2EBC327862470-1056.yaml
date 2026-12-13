@@ -404,6 +404,13 @@ comments:
   created_at: 2026-12-13T13:14:32.276813680Z
   modified_at: 2026-12-13T13:14:32.276813680Z
   session_id: 01a26f85e452
+- id: 01a26f8b-279c-7713-b968-6c2b4b9181fb
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 06:20 MST (#5955 S1'''' @c81bfbed, first review): ONE fix round (r1), then land or close; there is no S1''''''. Not clean after r1 = STORY-4100 PARKED for Joe with the design question ''should launch admission probe origin at all, or rely on local evidence plus the operator''s push step'', because every round since #5939 has found new regressions that come from the remote probe. Same branch, one commit, codex (claude-opus-5-5 if the cyber filter refuses), LIGHT. All five are blocking; each breaks main or bypasses authority: F1 preview paths (--no-exec, --show-context, --show-prompt, compete previews) use LOCAL posture resolution and never contact origin; test with a transport that fails if invoked. F2 a reachable origin with no HEAD rows (empty bare) is PROOF of unpublished -> refuse; keep ''lookup failed/unreadable'' distinct (admit with note, per my 02:18 ruling); must-fail with an empty bare origin. F3 a dangling origin/HEAD symref whose tracking ref is missing falls back to the same-name local branch with no network, as on main; fix the statusline test so it doesn''t delete origin/HEAD first. F4 the probe sets BatchMode for ssh (as forge.rs:6989-6992 does) and kills the whole process group on timeout; the test must wait past the helper''s write delay before asserting no marker. F5 GIT_NO_LAZY_FETCH is scoped to the new admission reader only; read_config_at_sha_for_merge and landing_policy keep their current behaviour; test a promisor checkout. The three p2 deferrals stay deferred.'
+  created_at: 2026-12-13T13:15:20.130286319Z
+  modified_at: 2026-12-13T13:15:20.130286319Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
