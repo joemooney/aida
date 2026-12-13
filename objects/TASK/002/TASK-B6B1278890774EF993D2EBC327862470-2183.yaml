@@ -276,6 +276,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a271d1-a57b-7041-9674-60f461d8a55d
+  author: joe
+  timestamp: 2026-12-13T23:51:34.523884934Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 - id: 01a271d3-3b69-7900-a3f0-3ba3baf06f86
   author: dirtlab
   timestamp: 2026-12-13T23:53:18.441713841Z
