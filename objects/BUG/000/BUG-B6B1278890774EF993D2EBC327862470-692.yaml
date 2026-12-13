@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T21:14:10.727142273Z
+modified_at: 2026-12-13T21:14:34.256519490Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -118,6 +118,13 @@ comments:
   created_at: 2026-12-13T21:14:11.351894337Z
   modified_at: 2026-12-13T21:14:11.351894337Z
   session_id: 01a2713e0c9c
+- id: 01a27141-e88a-79a0-986f-f05e24942346
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 14:36): promotion 172 #5977 lands on this ruling (Joe 12-06/12-07 rules), not on a review approval. The codex review at b9a80166 found a transient upgrade gap, not an AC miss or a lasting regression. runaway_seats.rs:870 changes the peer-message key while the scanner resumes version-1 state at saved offsets, so for up to one hour after the upgrade the old and new buckets split one loop''s count (35+35 < 61). FOLLOW-UPS: (1) bump the scanner state version, or rebuild the recent aggregates from transcripts when the hash scheme changes, without double-counting wakes; add an old-state-to-new-state incremental fixture. (2) Put trace:BUG-…-692.AC1 on the tests at runaway_seats.rs:2660 and :2701.'
+  created_at: 2026-12-13T21:14:34.256519490Z
+  modified_at: 2026-12-13T21:14:34.256519490Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
   author: joe
