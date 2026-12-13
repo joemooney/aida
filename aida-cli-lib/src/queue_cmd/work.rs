@@ -6222,6 +6222,10 @@ pub(crate) fn handle_queue_work(
                 selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
                 change_state: &|key| pickup_findings_state(&project_root, key),
                 spec_comments: &spec_comments,
+                // trace:TASK-4399 | ai:codex
+                advisor_author: &|author| {
+                    crate::gate::seat_authority::roster_allows(&project_root, author, "advisor")
+                },
                 spec_description: &spec_description,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),

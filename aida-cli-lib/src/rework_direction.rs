@@ -148,9 +148,13 @@ impl AdvisorDirection<'_> {
 pub(crate) fn resolve_direction<'a>(
     comments: &'a [aida_core::Comment],
     review_findings: Option<&str>,
+    advisor_author: &dyn Fn(&str) -> bool,
 ) -> AdvisorDirection<'a> {
-    let ruling = latest_matching(comments, crate::queue_cmd::is_ruling_comment);
-    let brief = latest_matching(comments, is_brief_comment).map(|b| {
+    // trace:TASK-4399 | ai:codex
+    let brief = latest_matching(comments, |body| {
+        !is_pickup_ruling(body) && is_brief_comment(body)
+    })
+    .map(|b| {
         // trace:BUG-2509 | ai:codex
         let verdict_at = last_verdict_at(review_findings, comments);
         let standing = if review_findings.is_none() && verdict_at.is_none() {
@@ -163,7 +167,21 @@ pub(crate) fn resolve_direction<'a>(
         };
         (b, standing)
     });
+    let fresh = review_findings.is_none() && brief.is_none();
+    let ruling = flatten(comments)
+        .into_iter()
+        .filter(|c| is_pickup_ruling(&c.content) || crate::queue_cmd::is_ruling_comment(&c.content))
+        .filter(|c| advisor_author(&c.author))
+        .max_by_key(|c| (fresh && is_pickup_ruling(&c.content), c.created_at));
     AdvisorDirection { brief, ruling }
+}
+
+// trace:TASK-4399 | ai:codex
+fn is_pickup_ruling(body: &str) -> bool {
+    let first = lead_line(body);
+    ["advisor ruling", "advisor disposition", "advisor addendum"]
+        .iter()
+        .any(|prefix| first.starts_with(prefix))
 }
 
 /// A rework PR whose branch does not merge cleanly into main.
@@ -526,6 +544,7 @@ pub(crate) struct PickupInputs<'a> {
     pub change_state: &'a dyn Fn(ChangeKey) -> Option<ChangeState>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
+    pub advisor_author: &'a dyn Fn(&str) -> bool,
     pub spec_description: &'a str,
     /// The rework PR's conflict with main, if any.
     pub conflict: Option<&'a MainConflict>,
@@ -608,7 +627,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
-        let mut direction = resolve_direction(comments, review_findings);
+        let mut direction = resolve_direction(comments, review_findings, inputs.advisor_author);
         // A local clearance also retires the historical verdict timestamp.
         if matches!(inputs.review_findings, ReviewResult::ClearedByApproval) {
             if let Some((_, standing)) = &mut direction.brief {
@@ -647,16 +666,21 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         Some(section) => format!("{}\n\n{prompt}", section.trim_end()),
         None => prompt,
     };
-    // trace:TASK-HOME-2188 | ai:codex
-    let pickup_ruling = direction.ruling.filter(|_| {
-        review_findings.is_none() && direction.brief.is_none() && inputs.conflict.is_none()
+    // trace:TASK-4399 | ai:codex
+    let pickup_ruling = direction.ruling.filter(|ruling| {
+        review_findings.is_none()
+            && direction.brief.is_none()
+            && inputs.conflict.is_none()
+            && is_pickup_ruling(&ruling.content)
     });
     let prompt = if let Some(ruling) = pickup_ruling {
-        format!(
-            "{prompt}\n\n{}\n\n{}",
-            inputs.spec_description.trim(),
-            ruling_block(ruling)
-        )
+        let text = inputs.spec_description.trim();
+        let mut description: String = text.chars().take(8000).collect();
+        if description.len() < text.len() {
+            let id = aida_core::node_alias::display_spec_id(&inputs.plan.anchor_display);
+            description.push_str(&format!("\n[description truncated; run aida show {id}]"));
+        }
+        format!("{prompt}\n\n{description}\n\n{}", ruling_block(ruling))
     } else if implementer_item {
         lead_rework_prompt(
             prompt,
