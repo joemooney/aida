@@ -465,6 +465,7 @@ pub(crate) fn collect_mail_identity_facts_in(
         })
         .unwrap_or_default();
     MailIdentityFacts::observed(binding, &catalog, env)
+        .with_verified_session(project_root.and_then(crate::agent_handle::mail_sender_session))
 }
 
 /// The set of identities a mailbox recipient can legitimately resolve to: the

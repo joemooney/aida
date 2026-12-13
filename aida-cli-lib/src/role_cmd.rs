@@ -646,12 +646,16 @@ fn pick_role_interactively(
     pick_role_with_header(project_root, &header, None, None)
 }
 
-fn handle_role_add(
+pub(crate) fn handle_role_add(
     project_root: &std::path::Path,
     name: &str,
     purpose: Option<&str>,
     global: bool,
 ) -> Result<()> {
+    // trace:BUG-2839 | ai:claude
+    if aida_core::mailbox::is_session_key(name) {
+        anyhow::bail!("role name '{name}' is reserved: `session:` followed by 64 hex digits is a session's private mail address");
+    }
     if let Ok((existing, path)) = load_role(project_root, name) {
         // trace:TASK-667 — emit the wrapper-correct enter form.
         anyhow::bail!(
