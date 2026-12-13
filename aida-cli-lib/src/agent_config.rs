@@ -690,15 +690,39 @@ pub(crate) fn contained_vendor_in_trusted_body(
 /// there, or any other value yields `None`; an unreadable or ambiguous config
 /// is an error, so the caller refuses.
 // trace:STORY-HOME-1053 | ai:claude
-#[allow(dead_code)] // The interactive launch reads it in the next slice.
 pub(crate) fn trusted_agy_uncontained_consent(
     root: &std::path::Path,
 ) -> Result<Option<crate::events::ConfigConsent>> {
-    use crate::trusted_config::{origin_default_branch_sha, read_config_at_sha_for_merge};
-    let Some(commit) = origin_default_branch_sha(root) else {
+    agy_uncontained_consent(root, true)
+}
+
+/// The same reading from local refs only, for diagnostics.
+// trace:STORY-4076 | ai:claude
+pub(crate) fn local_agy_uncontained_consent(
+    root: &std::path::Path,
+) -> Result<Option<crate::events::ConfigConsent>> {
+    agy_uncontained_consent(root, false)
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static STORY_4076_AFTER_LOOKUP: std::cell::Cell<Option<fn()>> = const { std::cell::Cell::new(None) };
+}
+
+fn agy_uncontained_consent(
+    root: &std::path::Path,
+    ask_origin: bool,
+) -> Result<Option<crate::events::ConfigConsent>> {
+    use crate::trusted_config::{consent_config_at_sha, consent_default_branch_sha};
+    let Some(commit) = consent_default_branch_sha(root, ask_origin) else {
         return Ok(None);
     };
-    let body = read_config_at_sha_for_merge(root, &commit).map_err(anyhow::Error::msg)?;
+    // A test seam after the lookup. trace:STORY-4076 | ai:claude
+    #[cfg(test)]
+    if let Some(hook) = STORY_4076_AFTER_LOOKUP.take() {
+        hook();
+    }
+    let body = consent_config_at_sha(root, &commit).map_err(anyhow::Error::msg)?;
     let vendor = crate::vendors::agy_policy::KEYS[0];
     let setting = contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
     if setting.as_deref() != Some(crate::vendors::agy_policy::UNCONTAINED) {

@@ -413,11 +413,19 @@ fn probe_with_runners(
         // and the both-keys refusal. trace:STORY-HOME-1053 | ai:claude
         let posture = crate::agent_config::contained_vendor_in_trusted_body(Some(&body), vendor)
             .map_err(|e| anyhow::anyhow!("trusted vendor policy refused: {e}"))?;
-        report.configured_posture = posture.map(|v| match v.as_str() {
-            "native" => ConfiguredPosture::Native,
-            "aida" => ConfiguredPosture::Aida,
-            _ => ConfiguredPosture::Uncontained,
-        });
+        // "none" grants only through the launch's own reader, which reads the
+        // pushed origin commit, never the local branch. trace:STORY-HOME-1053 | ai:claude
+        // Diagnostics read local refs only and never ask origin.
+        // trace:STORY-4076 | ai:claude
+        let granted = || crate::agent_config::local_agy_uncontained_consent(root);
+        report.configured_posture = match posture.as_deref() {
+            Some("native") => Some(ConfiguredPosture::Native),
+            Some("aida") => Some(ConfiguredPosture::Aida),
+            Some(_) => granted()
+                .map_err(|e| anyhow::anyhow!("trusted vendor policy refused: {e}"))?
+                .map(|_| ConfiguredPosture::Uncontained),
+            None => None,
+        };
         report.stage = ProbeStage::FilesystemSupervisor;
         filesystem(&mut report.isolation)
     };
