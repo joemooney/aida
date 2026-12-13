@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T02:18:59.239545484Z
-modified_at: 2026-12-13T03:08:10.147006267Z
+modified_at: 2026-12-13T03:08:23.012754530Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:602f3a7e
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2956-gh-log-escape-sequences` at head `4fbb57425a029c30c0e269400842bf77e9e73a76`.'
   created_at: 2026-12-13T03:07:44.594764684Z
   modified_at: 2026-12-13T03:07:44.594764684Z
+  session_id: 01a26d35047c
+- id: 01a26d5f-7864-7c80-b1fd-2f4b8befd084
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2956-gh-log-escape-sequences` at head `unavailable`.'
+  created_at: 2026-12-13T03:08:23.012751250Z
+  modified_at: 2026-12-13T03:08:23.012751250Z
   session_id: 01a26d35047c
 history:
 - id: 01a26d32-7861-77b3-9788-4033049e6378
