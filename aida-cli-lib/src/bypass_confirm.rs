@@ -26,16 +26,37 @@ pub(crate) enum Decision {
 }
 
 pub(crate) fn load(project_root: &Path) -> ConfirmBypass {
+    // trace:STORY-4100 | ai:codex
+    use crate::trusted_config::{local_policy_default_sha, read_local_policy_at_sha};
+    load_with(
+        project_root,
+        local_policy_default_sha,
+        read_local_policy_at_sha,
+    )
+}
+
+pub(crate) fn load_for_bypass(project_root: &Path) -> ConfirmBypass {
+    use crate::trusted_config::{read_config_at_sha_for_merge, trusted_default_branch_sha};
+    load_with(
+        project_root,
+        trusted_default_branch_sha,
+        read_config_at_sha_for_merge,
+    )
+}
+
+fn load_with(
+    project_root: &Path,
+    resolve_sha: impl FnOnce(&Path) -> Option<String>,
+    read: impl FnOnce(&Path, &str) -> Result<Option<String>, String>,
+) -> ConfirmBypass {
     let user_path = crate::aida_home_dir().map(|h| h.join(".aida/config.toml"));
     let user_value = user_path.as_deref().and_then(read_value);
     // trace:TASK-HOME-2162 trace:TASK-4369 | ai:codex
-    let project_text = match crate::trusted_config::trusted_default_branch_sha(project_root) {
-        Some(sha) => {
-            match crate::trusted_config::read_config_at_sha_for_merge(project_root, &sha) {
-                Ok(body) => body,
-                Err(_) => return require_confirmation("trusted project config is unreadable"),
-            }
-        }
+    let project_text = match resolve_sha(project_root) {
+        Some(sha) => match read(project_root, &sha) {
+            Ok(body) => body,
+            Err(_) => return require_confirmation("trusted project config is unreadable"),
+        },
         None => {
             return require_confirmation("the trusted default-branch commit could not be resolved")
         }

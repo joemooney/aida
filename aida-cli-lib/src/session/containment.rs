@@ -351,9 +351,11 @@ pub(crate) fn containment_admission_in(
     // The others keep their default posture. trace:TASK-4366 | ai:claude
     let needs_setting = vendor == crate::vendors::native_setup::KEY;
     let setting = if needs_setting {
-        let pin = crate::trusted_config::trusted_default_branch_pin(root);
-        let body = pin.as_ref()
-            .map(|pin| crate::trusted_config::read_config_at_sha_for_merge(root, &pin.sha))
+        // trace:STORY-4100 | ai:codex
+        let branch = crate::trusted_config::local_default_branch_name(root);
+        let body = branch.as_deref()
+            .and_then(|branch| crate::trusted_config::default_branch_sha(root, branch))
+            .map(|sha| crate::trusted_config::read_local_policy_at_sha(root, &sha))
             .transpose()
             .map_err(|why| {
                 anyhow::anyhow!(
@@ -363,12 +365,8 @@ pub(crate) fn containment_admission_in(
             })?
             .flatten();
         let setting = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
-        // trace:STORY-HOME-1056 | ai:codex
-        if let (Some("native"), Some(branch)) =
-            (setting.as_deref(), pin.and_then(|pin| pin.local_branch))
-        {
-            if aida_core::git_ops::probe_remote(root, "origin")? {
-                let hint = crate::vendors::native_setup::publish_hint(&branch);
+        if setting.is_none() {
+            if let Some(hint) = branch.and_then(|branch| crate::vendors::native_setup::unpublished_hint(root, &branch)) {
                 anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
             }
         }
@@ -376,12 +374,6 @@ pub(crate) fn containment_admission_in(
     } else {
         crate::agent_config::load_contained_vendor(root, vendor)?
     };
-    if setting.is_none() && needs_setting {
-        let branch = crate::forge::default_branch_of(root);
-        if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &branch) {
-            anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
-        }
-    }
     Ok(vendor_containment_posture(vendor, setting.as_deref()))
 }
 

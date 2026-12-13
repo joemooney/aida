@@ -165,7 +165,15 @@ pub(crate) fn refuse_unwired_aida_posture_with(
     // answer (no policy can select `aida`); "the trusted sha cannot be
     // resolved" (a non-repo root, no default branch) is no answer at all, so it
     // refuses unless the child's own stamp proves a non-AIDA posture.
-    let Some(sha) = crate::trusted_config::trusted_default_branch_sha(&root) else {
+    // trace:STORY-4100 | ai:codex
+    use crate::trusted_config;
+    let native = stamp == Some("native");
+    let sha = if native {
+        trusted_config::local_policy_default_sha(&root)
+    } else {
+        trusted_config::trusted_default_branch_sha(&root)
+    };
+    let Some(sha) = sha else {
         anyhow::ensure!(
             matches!(stamp, Some("native" | "none")),
             "{UNWIRED_AIDA_POSTURE}: the trusted default branch of {} cannot be resolved, so \
@@ -175,7 +183,12 @@ pub(crate) fn refuse_unwired_aida_posture_with(
         return Ok(());
     };
     // trace:TASK-HOME-2162 | ai:codex
-    let body = crate::trusted_config::read_config_at_sha_for_merge(&root, &sha).map_err(|why| {
+    let body = if native {
+        trusted_config::read_local_policy_at_sha(&root, &sha)
+    } else {
+        trusted_config::read_config_at_sha_for_merge(&root, &sha)
+    }
+    .map_err(|why| {
         anyhow::anyhow!(
             "{UNWIRED_AIDA_POSTURE}: the trusted Codex containment policy could not be read; \
              refusing to launch Codex: {why}"

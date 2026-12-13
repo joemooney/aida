@@ -44,29 +44,17 @@ pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 /// Preserve the committed local default as the bootstrap fallback.
 // trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
-    trusted_default_branch_pin(project_root).map(|pin| pin.sha)
+    default_branch_sha(project_root, &trusted_default_branch_name(project_root)?)
 }
 
-/// Keep the name of the local default branch when its commit supplied the pin.
-// trace:STORY-HOME-1056 | ai:codex
-pub(crate) struct TrustedDefaultBranchPin {
-    pub sha: String,
-    pub local_branch: Option<String>,
+// trace:STORY-4100 | ai:codex
+pub(crate) fn default_branch_sha(project_root: &Path, branch: &str) -> Option<String> {
+    exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
+        .or_else(|| exact_commit(project_root, &format!("refs/heads/{branch}")))
 }
 
-pub(crate) fn trusted_default_branch_pin(project_root: &Path) -> Option<TrustedDefaultBranchPin> {
-    let branch = trusted_default_branch_name(project_root)?;
-    if let Some(sha) = exact_commit(project_root, &format!("refs/remotes/origin/{branch}")) {
-        return Some(TrustedDefaultBranchPin {
-            sha,
-            local_branch: None,
-        });
-    }
-    let sha = exact_commit(project_root, &format!("refs/heads/{branch}"))?;
-    Some(TrustedDefaultBranchPin {
-        sha,
-        local_branch: Some(branch),
-    })
+pub(crate) fn local_policy_default_sha(root: &Path) -> Option<String> {
+    default_branch_sha(root, &local_default_branch_name(root)?)
 }
 
 fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
@@ -320,7 +308,7 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // Use exact lookup before peeling. Revision lookup alone can also expand a
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
-fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
+pub(crate) fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
     let mut cmd = Command::new("git");
     cmd.arg("-C")
         .arg(project_root)
@@ -350,9 +338,49 @@ pub(crate) fn read_config_at_sha_for_merge(
     project_root: &Path,
     sha: &str,
 ) -> Result<Option<String>, String> {
+    read_config_at_sha_with_transport(project_root, sha, true)
+}
+
+// trace:STORY-4100 | ai:codex
+pub(crate) fn read_local_policy_at_sha(
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    read_config_at_sha_with_transport(project_root, sha, false)
+}
+
+// A negative ancestry result must come from local history, even in a partial clone.
+pub(crate) fn local_policy_commit_is_unpublished(root: &Path, local: &str, tracking: &str) -> bool {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(root)
+        .env("GIT_GRAFT_FILE", "/dev/null")
+        .args(["-c", "advice.graftFileDeprecated=false"])
+        .args(["--no-replace-objects", "--shallow-file", ""])
+        .args(["merge-base", "--is-ancestor", local, tracking]);
+    scoped_output(no_policy_transport(cmd))
+        .is_some_and(|out| out.status.code() == Some(1) && out.stderr.is_empty())
+}
+
+fn no_policy_transport(mut cmd: Command) -> Command {
+    cmd.env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_ALLOW_PROTOCOL", "");
+    cmd
+}
+
+fn read_config_at_sha_with_transport(
+    project_root: &Path,
+    sha: &str,
+    allow_transport: bool,
+) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
         let mut cmd = Command::new("git");
         cmd.arg("-C").arg(project_root).args(args);
+        let cmd = if allow_transport {
+            cmd
+        } else {
+            no_policy_transport(cmd)
+        };
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
         if out.status.success() {

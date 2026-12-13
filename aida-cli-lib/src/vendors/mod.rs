@@ -536,16 +536,20 @@ pub(crate) mod native_setup {
     pub const FIX: &str = "aida init --agent codex (interactive opt-in for missing policy), or edit .aida/config.toml to set and commit [contained.vendors] codex = \"native\" on the trusted default branch and publish it if the project has a remote";
     // Diagnostic only. The caller has already observed a missing trusted policy.
     pub fn unpublished_hint(root: &std::path::Path, branch: &str) -> Option<String> {
-        use crate::trusted_config::{read_config_at_sha, rev_parse_commit};
-        rev_parse_commit(root, &format!("refs/remotes/origin/{branch}"))?;
-        let local = rev_parse_commit(root, &format!("refs/heads/{branch}"))?;
-        let body = read_config_at_sha(root, &local)?;
+        use crate::trusted_config::{self, exact_commit};
+        let tracking = exact_commit(root, &format!("refs/remotes/origin/{branch}"))?;
+        let local = exact_commit(root, &format!("refs/heads/{branch}"))?;
+        let body = trusted_config::read_local_policy_at_sha(root, &local)
+            .ok()
+            .flatten()?;
         let policy =
             crate::agent_config::contained_vendor_in_trusted_body(Some(&body), KEY).ok()?;
-        (policy.as_deref() == Some("native")).then(|| publish_hint(branch))
+        (policy.as_deref() == Some("native")
+            && trusted_config::local_policy_commit_is_unpublished(root, &local, &tracking))
+        .then(|| publish_hint(branch))
     }
 
-    pub fn publish_hint(branch: &str) -> String {
+    fn publish_hint(branch: &str) -> String {
         let branch = crate::cast_recording::shell_quote(branch);
         format!(
             "policy committed locally but not pushed: run `git push origin {branch}` (or your remote), or land the commit through your protected-branch workflow"

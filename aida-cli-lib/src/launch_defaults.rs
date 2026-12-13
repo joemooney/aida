@@ -57,9 +57,6 @@ pub(crate) fn offer_missing_native_policy(
     match posture {
         Err(error) if error.is::<session::MissingCodexPolicy>() => match offer() {
             Ok(false) => Err(error),
-            Ok(true) if aida_core::git_ops::probe_remote(root, "origin")? => {
-                anyhow::bail!("Rerun `aida agent new {vendor} ...` after pushing the policy.")
-            }
             Ok(true) => session::containment_posture_in(root, vendor, true),
             Err(cause) => anyhow::bail!(
                 "{error}\nNative sandbox opt-in skipped: {cause:#}\nFor AIDA containment, use --vendor claude."
@@ -364,7 +361,9 @@ pub(crate) fn gate_agent_bypass(
     explicit: bool,
 ) -> Result<()> {
     use bypass_confirm::{BypassSource, Decision};
-    let has_bypass = bypass_confirm::args_have_bypass(args);
+    if !bypass_confirm::args_have_bypass(args) {
+        return Ok(());
+    }
     let source = if background {
         BypassSource::Background
     } else if explicit {
@@ -372,14 +371,12 @@ pub(crate) fn gate_agent_bypass(
     } else {
         BypassSource::Configured
     };
-    let setting = bypass_confirm::load(root);
-    if has_bypass {
-        if let Some(cause) = setting.project_config_error {
-            eprintln!("  bypass confirmation required: {cause}");
-        }
+    let setting = bypass_confirm::load_for_bypass(root);
+    if let Some(cause) = setting.project_config_error {
+        eprintln!("  bypass confirmation required: {cause}");
     }
     let tty = authority_stdin_is_terminal() && authority_stdout_is_terminal();
-    match bypass_confirm::decide(has_bypass, source, setting.on, tty) {
+    match bypass_confirm::decide(true, source, setting.on, tty) {
         Decision::Proceed => Ok(()),
         Decision::Prompt if bypass_confirm::prompt(agent) => {
             eprintln!("  bypass confirmed at prompt");

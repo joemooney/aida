@@ -148,20 +148,37 @@ def exercise(root, aida):
     assert git("rev-parse", "HEAD").strip() == unpublished_base
 
     remote = root / "origin.git"
-    git("init", "-q", "--bare", str(remote))
-    git("remote", "add", "origin", str(remote))
-    result = terminal(*foreground, status=1)
-    assert_policy_report(result)
-    assert "git push origin refs/heads/main:refs/heads/main" in result, result
-    assert "Rerun `aida agent new codex ...` after pushing the policy." in result, result
-    local_commit = git("rev-parse", "HEAD")
-    retry = terminal(*foreground, status=1)
-    assert "policy committed locally but not pushed: run `git push origin main`" in retry, retry
-    assert prompt not in retry and not recording.exists(), retry
-    assert git("rev-parse", "HEAD") == local_commit and not git("ls-remote", "origin")
-    git("push", "origin", "refs/heads/main:refs/heads/main")
-    result = terminal(*foreground)
-    assert prompt not in result and b"--sandbox\nworkspace-write\n" in recording.read_bytes(), result
+
+    def story_4100_s1_local_offer_retry_and_push():
+        git("init", "-q", "--bare", str(remote))
+        git("remote", "add", "origin", "ssh://example.invalid/repo")
+        git("remote", "set-url", "--push", "origin", str(remote))
+        git("push", "origin", "main")
+        ssh, marker = root / "ssh", root / "ssh.called"
+        ssh.write_text('#!/bin/sh\ntouch "$0.called"\nexit 97\n')
+        ssh.chmod(0o755)
+        env["GIT_SSH_COMMAND"] = shlex.quote(str(ssh))
+
+        result = terminal(*foreground, status=1)
+        assert_policy_report(result)
+        assert "git push origin refs/heads/main:refs/heads/main" in result, result
+        local_commit = git("rev-parse", "HEAD")
+        for extra in ((), ("--no-exec",)):
+            retry = terminal(*foreground, *extra, status=1)
+            assert "policy committed locally but not pushed: run `git push origin main`" in retry, retry
+            assert prompt not in retry and not recording.exists(), retry
+        assert git("rev-parse", "HEAD") == local_commit
+        assert git("rev-parse", "origin/main").strip() == unpublished_base
+        git("push", "origin", "main")
+        for preview in ("--no-exec", "--show-context", "--show-prompt"):
+            result = terminal(*foreground, preview)
+            assert prompt not in result and not recording.exists(), result
+            assert not marker.exists(), f"{preview} invoked SSH"
+        result = terminal(*foreground)
+        assert prompt not in result and b"--sandbox\nworkspace-write\n" in recording.read_bytes(), result
+        assert not marker.exists(), "launch or preview invoked SSH"
+
+    story_4100_s1_local_offer_retry_and_push()
 
 
 with tempfile.TemporaryDirectory() as directory:

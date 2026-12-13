@@ -719,7 +719,57 @@ fn story_home_1056_preconditions_and_existing_policy() {
 }
 
 #[test]
-fn story_home_1056_origin_requires_operator_push() {
+fn story_4100_s1_local_published_policy_with_narrow_refspec_is_admitted() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = \"native\"");
+    let root = repo.path();
+    let remote = tempfile::tempdir().unwrap();
+    git(remote.path(), &["init", "-q", "--bare"]);
+    git(
+        root,
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    git(root, &["push", "-q", "origin", "main"]);
+    git(
+        root,
+        &[
+            "config",
+            "remote.origin.fetch",
+            "+refs/heads/topic:refs/remotes/origin/topic",
+        ],
+    );
+    git(
+        root,
+        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+    );
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+
+    let ssh = remote.path().join("ssh");
+    let marker = ssh.with_extension("called");
+    crate::test_exec::write_executable(&ssh, "#!/bin/sh\ntouch \"$0.called\"\nexit 97\n");
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("GIT_SSH_COMMAND", ssh.to_str()),
+        ("AIDA_CONTAINED", None),
+        ("AIDA_CONTAINMENT_POSTURE", None),
+    ]);
+    git(
+        root,
+        &["remote", "set-url", "origin", "ssh://example.invalid/repo"],
+    );
+    let admission = story_home_1056_launch_policy(root, || panic!("policy already committed"));
+    assert_eq!(admission.unwrap(), ContainmentPosture::Native);
+    assert!(
+        crate::statusline_cmd::native_containment_statusline_segment(root, Some("codex"))
+            .unwrap()
+            .contains(ContainmentPosture::Native.label())
+    );
+    assert!(!marker.exists(), "admission invoked SSH");
+}
+
+#[test]
+fn story_4100_s1_local_origin_without_tracking_ref_bootstraps() {
     let repo = story_home_1056_repo("");
     let root = repo.path();
     let remote = tempfile::tempdir().unwrap();
@@ -730,16 +780,13 @@ fn story_home_1056_origin_requires_operator_push() {
         story_home_1056_launch_policy(root, || {
             setup_init_native_policy_with_consent(root, true, || Ok(true))
         })
-        .unwrap_err()
-        .to_string(),
-        "Rerun `aida agent new codex ...` after pushing the policy."
+        .unwrap(),
+        ContainmentPosture::Native
     );
-    let retry = story_home_1056_launch_policy(root, || panic!("local opt-in already committed"))
-        .unwrap_err()
-        .to_string();
-    assert!(
-        retry.contains("policy committed locally but not pushed: run `git push origin main`"),
-        "{retry}"
+    assert!(crate::trusted_config::rev_parse_commit(root, "refs/remotes/origin/main").is_none());
+    assert_eq!(
+        story_home_1056_launch_policy(root, || panic!("local opt-in already committed")).unwrap(),
+        ContainmentPosture::Native
     );
     assert!(crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main").is_none());
 }
