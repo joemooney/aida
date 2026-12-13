@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T21:48:24.221747816Z
+modified_at: 2026-12-13T22:05:10.789961914Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1864768e
@@ -467,6 +467,18 @@ comments:
   modified_at: 2026-12-13T21:48:24.221747816Z
   session_id: 01a2713cbf89
   harness_version: codex-cli 0.167.0
+- id: 01a2716f-b5c4-7f31-833c-8b34c996f300
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-s1-settle-outside-admission` at head `6a72ecb9e7017d4a030139cec30b45921cea2029`.'
+  created_at: 2026-12-13T22:04:36.164276799Z
+  modified_at: 2026-12-13T22:04:36.164276799Z
+  session_id: 01a2713cbf89
+- id: 01a27170-3d05-78a1-a7da-0fe9f8cb5b1e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-s1-settle-outside-admission` at head `unavailable`.'
+  created_at: 2026-12-13T22:05:10.789958448Z
+  modified_at: 2026-12-13T22:05:10.789958448Z
+  session_id: 01a2713cbf89
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
