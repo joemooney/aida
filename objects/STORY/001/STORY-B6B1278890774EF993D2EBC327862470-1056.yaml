@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T09:17:07.947021276Z
+modified_at: 2026-12-13T09:45:56.915370088Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -192,6 +192,26 @@ comments:
   modified_at: 2026-12-13T09:13:18.254428356Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ecb-740a-78b3-8b35-3f95811d8763
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5025ebc50d881e8b846c66d041f30d07f3e92a49 with the pending native-seat patch. Reviewed the full merge-base diff against origin/main, the pending working-tree diff, and the untracked-file list.
+
+    S1′ [evidence: behavioral-test] The narrow-refspec fixture admits at equal tips and when the pinned policy is an ancestor of a later published tip. The bare-origin fixture with a local-only policy refuses with the original publish hint. Cases with unreachable origin and a locally missing remote tip admit and emit one diagnostic. The tracking-ref control admits quietly. Evidence is in aida-cli-lib/src/tests/task_2631_containment_tests.rs:771, :787, :830, and :867.
+
+    Cross-reference and format probes checked the exact branch ref, the validated remote SHA, and the commit pin used to read the trusted policy. The existing helper rejects ambiguous remote output. The new ancestry check disables replacements, grafts, shallow cutoffs, and lazy fetch. A shell probe on a shallow repository confirmed that Git can exit 1 with a missing-parent diagnostic, so only a quiet negative exit counts as proof.
+
+    Authority probe followed the launch admission entry point in aida-cli-lib/src/session/containment.rs:346. The proof requires an existing trusted native policy and applies to the local pin when origin is configured. Git failure and incomplete history yield the explicitly required admission note. The local-only test failed when the refusal was deliberately bypassed in a frozen build. The publication check is read-only and uses the existing native policy decision and credential-aware Git helper.
+
+    The optional fetch is omitted. S2, alternate remote names, and commit SHA reporting are outside this slice.
+
+    The final targeted run reported 21 passed. The fmt check, structural-test suite, and ratchet manifest check passed.
+  created_at: 2026-12-13T09:45:56.915370088Z
+  modified_at: 2026-12-13T09:45:56.915370088Z
+  session_id: 01a26eb0cca6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
