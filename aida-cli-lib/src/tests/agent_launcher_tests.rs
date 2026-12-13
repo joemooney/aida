@@ -5816,6 +5816,11 @@ macro_rules! bug_2908_case {
                 if $declines > 0 {
                     assert!(!stderr.contains("no --role given"), "{stderr}");
                 }
+                // trace:STORY-HOME-1053 | ai:claude
+                let warned = stderr.contains("warning: running without AIDA containment");
+                if stringify!($test).ends_with("_start") {
+                    assert!(warned, "{stderr}");
+                }
                 return;
             }
             task_4292_launch_fixture(Some(stringify!($test)));
@@ -5832,6 +5837,46 @@ bug_2908_case!(bug_2908_refusals, 0, 0, 0);
 // trace:BUG-2953 | ai:claude
 bug_2908_case!(bug_2953_aida_ancestor_named, 0, 0, 0);
 bug_2908_case!(bug_2953_aida_ancestor_still_refused, 0, 0, 0);
+// trace:STORY-HOME-1053 | ai:claude
+bug_2908_case!(story_home_1053_config_start, 0, 0, 1);
+bug_2908_case!(story_home_1053_config_refusals, 0, 0, 0);
+bug_2908_case!(story_home_1053_menu_start, 0, 0, 1);
+bug_2908_case!(story_home_1053_unreadable_policy, 1, 0, 1);
+// trace:STORY-4076 | ai:claude
+bug_2908_case!(story_4076_empty_marker_question, 1, 0, 1);
+bug_2908_case!(story_4076_stale_marker_question, 1, 0, 1);
+bug_2908_case!(story_home_1053_foreground_lost_mid_lookup, 0, 0, 0);
+/// Publish `antigravity = "none"` on origin/main and return that commit.
+fn story_home_1053_publish(root: &std::path::Path) -> String {
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@localhost"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    };
+    let config = root.join(".aida/config.toml");
+    let body = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(
+        &config,
+        format!("{body}[contained.vendors]\nantigravity = \"none\"\n"),
+    )
+    .unwrap();
+    git(&["add", ".aida/config.toml"]);
+    git(&["commit", "-q", "--no-verify", "-m", "operator choice"]);
+    git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(&["remote", "add", "origin", "/nonexistent/aida-origin"]);
+    git(&[
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/main",
+    ]);
+    git(&["rev-parse", "refs/remotes/origin/main"])
+}
 fn task_4292_launch_fixture(failure: Option<&str>) {
     use crate::agent_launch::{handle_agent_command, AgentArgs};
     use crate::gate::seat_authority::{GRANT_ENV, TASK_4292_TERMINAL};
@@ -5839,7 +5884,11 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let bug = failure.filter(|case| case.starts_with("bug_2908_") || case.starts_with("bug_2953_"));
+    let bug = failure.filter(|case| {
+        ["bug_2908_", "bug_2953_", "story_home_1053_", "story_4076_"]
+            .iter()
+            .any(|prefix| case.starts_with(prefix))
+    });
     let failure = failure.filter(|_| bug.is_none());
     let tmp = TempDir::new().unwrap();
     let root = tmp.path().join("project");
@@ -5848,6 +5897,40 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     crate::test_env::write_project_config_fixture(&root, "store_path = \".aida-store\"\n");
     fs::write(&config, knob).unwrap();
     crate::test_git::commit_fixture(&root);
+    if bug
+        .is_some_and(|case| case.starts_with("story_home_1053_") || case.starts_with("story_4076_"))
+    {
+        let origin = story_home_1053_publish(&root);
+        // The published policy blob is gone: the strict read fails.
+        // trace:STORY-HOME-1053 | ai:claude
+        if bug == Some("story_home_1053_unreadable_policy") {
+            let git = |args: &[&str]| {
+                let out = crate::test_git::git_command()
+                    .arg("-C")
+                    .arg(&root)
+                    .args(args)
+                    .output();
+                String::from_utf8(out.unwrap().stdout).unwrap()
+            };
+            // Local HEAD moves on, so only the published blob goes missing.
+            let local = root.join(".aida/config.toml");
+            let body = fs::read_to_string(&local).unwrap();
+            fs::write(&local, format!("{body}# local\n")).unwrap();
+            git(&[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@localhost",
+                "commit",
+                "-qam",
+                "local",
+            ]);
+            let blob = git(&["rev-parse", &format!("{origin}:.aida/config.toml")]);
+            let (dir, file) = blob.trim().split_at(2);
+            fs::remove_file(root.join(".git/objects").join(dir).join(file)).unwrap();
+            assert!(crate::agent_config::trusted_agy_uncontained_consent(&root).is_err());
+        }
+    }
     std::env::set_current_dir(&root).unwrap();
     let store_path = root.join(".aida-store");
     let storage = crate::test_env::home_fixture_storage(&store_path);
@@ -6130,6 +6213,127 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                 }
                 return;
             }
+            // The committed choice in a terminal the operator check refuses.
+            // trace:STORY-HOME-1053 | ai:claude
+            "story_home_1053_config_start"
+            | "story_home_1053_config_refusals"
+            | "story_home_1053_menu_start" => {
+                fn herdr(pid: u32) -> Option<ObservedProcess> {
+                    match pid {
+                        6 => Some(process(7, "aida-herdr", "aida-herdr server")),
+                        _ => plain(pid),
+                    }
+                }
+                // An explicit --uncontained still needs the operator check, pid namespace included.
+                terminal(plain, Some("uncontained"));
+                crate::gate::review_authority::with_pid_namespace(Some("42"), || {
+                    refused(&opt_in, "plain terminal");
+                });
+                terminal(herdr, Some("uncontained"));
+                if case == "story_home_1053_config_refusals" {
+                    use crate::gate::seat_authority::{
+                        interactive_operator_context, standing_consent_context, GRANT_FILE_ENV,
+                    };
+                    let env = aida_core::exec_context::Environment::capture;
+                    assert!(standing_consent_context(&env(), false).is_ok());
+                    // Terminal fds outside the terminal's foreground process
+                    // group, or under no session leader, carry no standing
+                    // consent. trace:STORY-4076 | ai:claude
+                    for (leader, foreground) in [(3, false), (1, true)] {
+                        TASK_4292_TERMINAL.set(Some((leader, foreground, herdr, None)));
+                        assert!(standing_consent_context(&env(), false).is_err());
+                        refused(&[], "--vendor claude");
+                    }
+                    terminal(herdr, Some("uncontained"));
+                    // A herdr-ancestry marked lane is refused the committed
+                    // choice, which it would otherwise use; only the marker
+                    // input refuses it. trace:STORY-4076 | ai:claude
+                    for marker in ["", "stale-lease"] {
+                        let lane = crate::headless_background::LANE_MARKER_ENV;
+                        ambient.set_key(lane, marker);
+                        assert!(standing_consent_context(&env(), false).is_ok());
+                        assert!(standing_consent_context(&env(), true).is_err());
+                        refused(&[], "--vendor claude");
+                        ambient.unset_key(lane);
+                    }
+                    for (key, needle) in [
+                        (GRANT_FILE_ENV, "--vendor claude"),
+                        ("AIDA_HEADLESS", "--vendor claude"),
+                        (crate::deputy::JOB_ENV, "--vendor claude"),
+                        (crate::deputy_shell::JOB_ENV, "--vendor claude"),
+                        ("AIDA_AGENT_NAME", "--vendor claude"),
+                        ("AIDA_CONTAINED", "this session is contained"),
+                        (GRANT_ENV, "without an AIDA seat"),
+                    ] {
+                        ambient.set_key(key, "1");
+                        assert!(standing_consent_context(&env(), false).is_err(), "{key}");
+                        assert!(interactive_operator_context(&env()).is_err(), "{key}");
+                        refused(&[], needle);
+                        ambient.unset_key(key);
+                    }
+                    ambient.set_terminal(false);
+                    refused(&[], "--vendor claude");
+                    ambient.set_terminal(true);
+                    refused(&["--bg"], "background launch is unsupported");
+                    // The choice only in the user config and on the local
+                    // branch (origin unpublished) stands in for nothing.
+                    let home = crate::aida_home_dir().unwrap().join(".aida");
+                    fs::create_dir_all(&home).unwrap();
+                    let none = "[contained.vendors]\nantigravity = \"none\"\n";
+                    fs::write(home.join("config.toml"), none).unwrap();
+                    for args in [
+                        ["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+                        ["update-ref", "-d", "refs/remotes/origin/main"],
+                    ] {
+                        let git = crate::test_git::git_command()
+                            .arg("-C")
+                            .arg(&root)
+                            .args(args)
+                            .status();
+                        assert!(git.unwrap().success());
+                    }
+                    assert!(crate::trusted_config::trusted_default_branch_sha(&root).is_some());
+                    assert!(interactive_operator_context(&env()).is_ok());
+                    refused(&[], "--vendor claude");
+                    nothing_started();
+                    return;
+                }
+                // The menu entry: a bare `agent new` that resolves to Antigravity.
+                let menu = ["vendor = \"antigravity\"\n", ""]
+                    [usize::from(case != "story_home_1053_menu_start")];
+                fs::write(&config, format!("{knob}{menu}{table}")).unwrap();
+            }
+            // An unreadable published policy grants nothing, but the
+            // per-launch question is still asked at a plain terminal.
+            // trace:STORY-HOME-1053 | ai:claude
+            "story_home_1053_unreadable_policy" => {
+                terminal(plain, Some("uncontained"));
+                fs::write(&config, format!("{knob}{table}")).unwrap();
+            }
+            // A plain operator terminal with an empty or stale lane marker:
+            // the published choice is not used and the question is asked.
+            // trace:STORY-4076 | ai:claude
+            "story_4076_empty_marker_question" | "story_4076_stale_marker_question" => {
+                let marker = ["", "stale-lease"][usize::from(case.contains("stale"))];
+                ambient.set_key(crate::headless_background::LANE_MARKER_ENV, marker);
+                terminal(plain, Some("uncontained"));
+                fs::write(&config, format!("{knob}{table}")).unwrap();
+            }
+            // The foreground is lost while the published choice is looked
+            // up: it grants nothing, and the question path then refuses.
+            // trace:STORY-4076 | ai:claude
+            "story_home_1053_foreground_lost_mid_lookup" => {
+                terminal(plain, Some("uncontained"));
+                fs::write(&config, format!("{knob}{table}")).unwrap();
+                let hook = &crate::agent_config::STORY_4076_AFTER_LOOKUP;
+                hook.set(Some(|| {
+                    TASK_4292_TERMINAL.set(Some((3, false, plain, Some("uncontained"))));
+                }));
+                refused(&[], "--vendor claude");
+                assert!(hook.take().is_none(), "the lookup ran");
+                nothing_started();
+                return;
+            }
             "bug_2908_home_flags" => {
                 let home = crate::aida_home_dir().unwrap().join(".aida");
                 fs::create_dir_all(&home).unwrap();
@@ -6143,7 +6347,30 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
             _ => unreachable!(),
         }
         assert!(!crate::agent_rotation::rotation_supported(vendor)); // The loop must never renew consent.
-        launch(&opt_in[..usize::from(case == "bug_2908_explicit")]).unwrap();
+        if case == "story_home_1053_menu_start" {
+            // The menu's Antigravity entry, as a bare `agent new` resolves it.
+            let cli = crate::TEST_CLI
+                .try_parse_from(["aida", "agent", "new"])
+                .unwrap();
+            let mut args = cli.command.registered::<AgentArgs>();
+            let AgentCommand::New { command, .. } = &mut args.inner else {
+                unreachable!();
+            };
+            let mut menu = crate::agent_launch::agent_new_command_for_type("antigravity");
+            let Some(AgentNewCommand::Antigravity {
+                common,
+                uncontained: false,
+            }) = &mut menu
+            else {
+                panic!("the menu's Antigravity entry asks for no --uncontained");
+            };
+            common.role = Some("implementer".into());
+            common.spec = Some("TASK-4292".into());
+            *command = menu;
+            handle_agent_command(&args.inner).unwrap();
+        } else {
+            launch(&opt_in[..usize::from(case == "bug_2908_explicit")]).unwrap();
+        }
         let args = fs::read_to_string(&ran).unwrap();
         assert_eq!(args.lines().filter(|arg| *arg == "launch").count(), 1);
         assert_eq!(args.lines().any(|arg| arg == "verified"), !native);
@@ -6154,6 +6381,36 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
             .iter()
             .filter(|e| matches!(e.kind, crate::events::EventKind::UncontainedLaunch { .. }));
         assert_eq!(audited.count(), usize::from(!native));
+        if case.starts_with("story_4076_") {
+            let row = events.iter().find_map(|event| match &event.kind {
+                crate::events::EventKind::UncontainedLaunch {
+                    operator_shell_name,
+                    consent_source,
+                    ..
+                } => Some((operator_shell_name.as_str(), consent_source.is_some())),
+                _ => None,
+            });
+            assert_eq!(row, Some(("operator", false)));
+        }
+        if case.ends_with("_start") && case.starts_with("story_home_1053_") {
+            let origin =
+                crate::trusted_config::rev_parse_commit(&root, "refs/remotes/origin/main").unwrap();
+            let row = events.iter().find_map(|event| match &event.kind {
+                crate::events::EventKind::UncontainedLaunch {
+                    operator_shell_name,
+                    consent_source,
+                    ..
+                } => Some((operator_shell_name, consent_source)),
+                _ => None,
+            });
+            let (name, source) = row.unwrap();
+            assert_eq!(name, "trusted-config");
+            let source = source.as_ref().unwrap();
+            assert_eq!(
+                (source.path.as_str(), &source.commit),
+                (".aida/config.toml", &origin)
+            );
+        }
         return;
     }
     let sink = failure.filter(|reason| *reason != "failed to spawn");
@@ -6214,9 +6471,20 @@ fn task_4292_child_gate() {
     let vendor = env.var("AIDA_AGENT_TYPE").unwrap();
     let cwd = std::env::current_dir().unwrap();
     let event = crate::events::read_all(&root).pop().unwrap();
+    // A committed choice is named as such; otherwise the terminal operator is.
+    // trace:STORY-HOME-1053 | ai:claude
+    // trace:STORY-4076 | ai:claude
+    let committed = crate::agent_config::trusted_agy_uncontained_consent(&root)
+        .ok()
+        .flatten()
+        .filter(|_| {
+            env.get(crate::headless_background::LANE_MARKER_ENV)
+                .is_none()
+        });
+    let operator = ["operator", "trusted-config"][usize::from(committed.is_some())];
     assert!(
-        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None, consent_source: None }
-        if name == vendor && operator_shell_name == "operator" && containment_debt == "TASK-3048" && dir == &cwd)
+        matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None, consent_source }
+        if name == vendor && operator_shell_name == operator && containment_debt == "TASK-3048" && dir == &cwd && consent_source == &committed)
     );
     assert_eq!(env.var("AIDA_CONTAINMENT_POSTURE").unwrap(), "none");
     let grant = crate::gate::seat_authority::current_grant(&root).unwrap();

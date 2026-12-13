@@ -1748,7 +1748,11 @@ fn review_prepare(
         return Err(UnreviewedFilesExit(unreviewed_message(&unreviewed)).into());
     }
     // After every gate above, so `--fail-on` (exit 1) wins. trace:STORY-3120 | ai:claude
-    if let Some(cause) = bundle.adversarial.and_then(|a| a.challenger_unavailable) {
+    if let Some(cause) = bundle
+        .adversarial
+        .filter(|a| !a.unchallenged.is_empty())
+        .and_then(|a| a.challenger_unavailable)
+    {
         return Err(PartialReviewExit(cause).into());
     }
 
@@ -5240,10 +5244,7 @@ fn collect_challenger_evidence_for_findings(
 /// returned ledger keeps only files the runner reports `reviewed`, so a skip
 /// or silence leaves the file unaccounted when the caller verifies coverage.
 /// With a `challenger`, each batch's findings must then be reproduced (kept)
-/// or refuted (returned apart) by it. A challenger that fails or answers
-/// unparsably is not asked again: its cause and every finding from that batch
-/// on come back unchallenged, so the finder's work is never discarded. A
-/// challenger paired with a cause is never asked at all.
+/// or refuted (returned apart) by it. An unusable verdict leaves its rows unchallenged.
 ///
 /// Finder passes execute in bounded parallel chunks of up to 4 concurrent
 /// batches (`std::thread::scope`) inside the S3a deadline/caps, joining in
@@ -5496,6 +5497,8 @@ fn review_batches_from(
     const MAX_CONCURRENT_BATCHES: usize = 4;
     let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
     let (challenge, cause) = challenge.map_or((None, None), |(p, c)| (Some(p), c));
+    // trace:BUG-2960 | ai:codex
+    let mut challenger_blocked = cause.is_some();
     let mut unchallenged = Unchallenged {
         cause,
         ..Default::default()
@@ -5941,7 +5944,7 @@ fn review_batches_from(
                 });
             }
             match challenge {
-                Some(_) if unchallenged.cause.is_some() => {
+                Some(_) if challenger_blocked => {
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
@@ -6045,7 +6048,7 @@ fn review_batches_from(
                                     spoke_envelope,
                                 ))
                             });
-                        let (res, spoke_envelope) = match res {
+                        let (res, spoke_envelope, runner_error) = match res {
                             // trace:BUG-2904 | ai:claude
                             // Every chunk, a split half too, gets one repair before it is
                             // split again; an unusable verdict still leaves it unchallenged.
@@ -6063,17 +6066,26 @@ fn review_batches_from(
                                     .context("runner output rejected")
                                     .map(|v| (v, prog)),
                                 spoke_envelope,
+                                None,
                             ),
-                            Err(err) => (Err(err), false),
+                            Err(err) => {
+                                let terminal =
+                                    err.is::<AuthRequired>() || err.is::<QuotaExceeded>();
+                                (Err(err), false, Some(terminal))
+                            }
                         };
-                        results.push((rows.to_vec(), res.map_err(fail), spoke_envelope));
+                        let res = res.map_err(fail);
+                        results.push((rows.to_vec(), res, spoke_envelope, runner_error));
                     }
                     results
                 };
 
-                let (probe, rest) = pending_challenges.split_at(usize::from(!challenger_verified));
-                let mut waves = probe.chunks(1).chain(rest.chunks(MAX_CONCURRENT_BATCHES));
-                while let Some(rest_chunk) = waves.next() {
+                let mut remaining = pending_challenges.as_slice();
+                while let Some(&(batch_index, _, _)) = remaining.first() {
+                    let limit = remaining.len().min(MAX_CONCURRENT_BATCHES);
+                    let width = if challenger_verified { limit } else { 1 };
+                    let (rest_chunk, rest) = remaining.split_at(width);
+                    remaining = rest;
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<_> = std::thread::scope(|s| {
                         // trace:BUG-2904 | ai:codex
@@ -6090,19 +6102,24 @@ fn review_batches_from(
                             .collect();
                         handles
                             .into_iter()
-                            .flat_map(|h| {
+                            .zip(rest_chunk)
+                            .flat_map(|(h, (_, rows, _))| {
                                 h.join().unwrap_or_else(|_| {
                                     vec![(
-                                        Vec::new(),
+                                        rows.clone(),
                                         Err(anyhow::anyhow!("challenge batch thread panicked")),
                                         false,
+                                        None,
                                     )]
                                 })
                             })
                             .collect()
                     });
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    for (orig_rows, res, spoke_envelope) in chall_results {
+                    let mut runner_failed = false;
+                    for (orig_rows, res, spoke_envelope, runner_error) in chall_results {
+                        runner_failed |= runner_error.is_some();
+                        challenger_blocked |= runner_error == Some(true);
                         if spoke_envelope {
                             challenger_verified = true;
                         }
@@ -6122,11 +6139,14 @@ fn review_batches_from(
                             }
                         }
                     }
-                    if !challenger_verified {
-                        for (_, rows, _) in waves.flatten() {
+                    challenger_blocked |= runner_failed && !challenger_verified;
+                    if challenger_blocked || !challenger_verified {
+                        let skip = remaining
+                            .partition_point(|(i, _, _)| challenger_blocked || *i == batch_index);
+                        for (_, rows, _) in &remaining[..skip] {
                             unchallenged.rows.extend_from_slice(rows);
                         }
-                        break;
+                        remaining = &remaining[skip..];
                     }
                 }
             }
@@ -17511,4 +17531,95 @@ pub fn label() -> &'static str {
         let p2 = std::fs::read_to_string(&plog).unwrap();
         assert!(!p2.contains("<<<BEGIN_REPO_PATH_CHECK>>>"), "{p2}");
     }
+}
+
+// trace:BUG-2960 | ai:codex
+#[cfg(test)]
+#[test]
+fn bug_2960_no_verdict_only_leaves_its_batch_unchallenged() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let (root, runner) = (temp.path().join("repo"), temp.path().join("runner"));
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+    let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+    let store = Storage::new(root.join("requirements.yaml"));
+    git_text(&root, &["init", "-q"]).unwrap();
+    std::fs::write(
+        root.join(".aida/review-rules.toml"),
+        "max_files_per_batch = 1\n",
+    )
+    .unwrap();
+    for value in [0, 1] {
+        for file in ["a", "b", "c", "d"] {
+            std::fs::write(
+                root.join(format!("{file}.rs")),
+                format!("fn {file}() -> u8 {{ {value} }}\n"),
+            )
+            .unwrap();
+        }
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+    }
+    let calls = temp.path().join("challenges");
+    crate::test_exec::write_executable(
+        &runner,
+        &format!(
+            r#"#!/bin/sh
+prompt=$(cat)
+case "$prompt" in
+  *'File: `a.rs`'*) f=a.rs;;
+  *'File: `b.rs`'*) f=b.rs;;
+  *'File: `c.rs`'*) f=c.rs;;
+  *'File: `d.rs`'*) f=d.rs;;
+  *) exit 1;;
+esac
+if [ "$AIDA_REVIEW_PASS" = challenger ]; then
+    printf '%s\n' "$f" >> '{}'
+    if [ "$f" = b.rs ]; then
+        printf 'No verdict\n'
+    else
+        printf '%s\n' '{{"verdicts":[{{"index":0,"verdict":"reproduced"}}]}}'
+    fi
+else
+    printf '{{"findings":[{{"path":"%s","severity":"low","category":"bug","message":"finding %s"}}],"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$f" "$f" "$f"
+fi
+"#,
+            calls.display(),
+        ),
+    );
+    let args = ReviewPrepareArgs {
+        from: Some(
+            git_text(&root, &["rev-parse", "HEAD~1"])
+                .unwrap()
+                .trim()
+                .into(),
+        ),
+        run_review: true,
+        adversarial: true,
+        // Dual Finder dispatches in pairs, so batches 3 and 4 are in the next wave.
+        second_finder: Some("claude".into()),
+        json: true,
+        write: Some("out.json".into()),
+        ..Default::default()
+    };
+    let err = handle_review_prepare(&args, &store).unwrap_err();
+    assert_eq!(crate::exit_code_for_error(&err), 4, "{err:#}");
+    let calls = std::fs::read_to_string(&calls).unwrap();
+    let mut calls: Vec<_> = calls.lines().collect();
+    calls.sort_unstable();
+    assert_eq!(calls, ["a.rs", "b.rs", "b.rs", "c.rs", "d.rs"]);
+
+    let report = std::fs::read_to_string(root.join("out.json")).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    let adv = &report["adversarial"];
+    let unchallenged = adv["unchallenged"].as_array().unwrap();
+    assert_eq!(unchallenged.len(), 1);
+    assert_eq!(unchallenged[0]["path"], "b.rs");
+    assert!(adv["challenger_unavailable"]
+        .as_str()
+        .unwrap()
+        .contains("challenge batch 2"));
 }

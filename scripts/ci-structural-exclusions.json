@@ -164,6 +164,7 @@
   "aida-cli-lib/src/regression_tests.rs::existing_mr35_story_is_recognized_without_github_collision": "Queue/forge behavior regression over a fixture store; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/regression_tests.rs::only_confirmed_queue_ownership_allows_completion": "Queue/forge behavior regression over a fixture store; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/regression_tests.rs::reviewer_pickup_commands_parse_for_both_forges": "Queue/forge behavior regression over a fixture store; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
+  "aida-cli-lib/src/review_prepare.rs::bug_2960_no_verdict_only_leaves_its_batch_unchallenged": "Review behavior regression over a Git fixture and scripted runners; remains FULL.",
   "aida-cli-lib/src/scaffold_refresh.rs::agents_md_block_enabled_defaults_and_opt_out": "Scaffold refresh behavior test over a fixture pack; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/scaffold_refresh.rs::apply_refresh_prune_leave_non_aida_skill_dir_byte_identical": "Scaffold refresh behavior test over a fixture pack; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/scaffold_refresh.rs::apply_writes_one_manifest_per_pack_and_reapply_respects_deletion": "Scaffold refresh behavior test over a fixture pack; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
