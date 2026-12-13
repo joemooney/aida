@@ -318,6 +318,61 @@ fn review_gated_ci(
     ))
 }
 
+/// The project CI run that decides readiness at `head`: the newest one that
+/// ran. A newer run that only answered a label and skipped every job is no
+/// evidence and is looked past; any other newest run must have succeeded.
+/// The whole listing must be this workflow at this head, or nothing is read.
+// trace:TASK-3879 | ai:claude
+pub(super) fn select_ci_run(
+    workflow: &serde_json::Value,
+    listing: &serde_json::Value,
+    head: &str,
+) -> Result<(String, String, u64)> {
+    const PATH: &str = ".github/workflows/ci.yml";
+    anyhow::ensure!(workflow["path"] == PATH, "unexpected CI workflow path");
+    let id = workflow["id"].as_u64().context("missing CI workflow ID")?;
+    let runs = listing["workflow_runs"]
+        .as_array()
+        .context("missing CI runs")?;
+    anyhow::ensure!(
+        listing["total_count"].as_u64() == Some(runs.len() as u64),
+        "incomplete CI run listing"
+    );
+    let mut ordered = Vec::new();
+    for run in runs {
+        anyhow::ensure!(
+            run["workflow_id"].as_u64() == Some(id)
+                && run["head_sha"] == head
+                && run["path"] == PATH,
+            "CI run listing holds another workflow or head"
+        );
+        let number = run["run_number"].as_u64().context("missing run number")?;
+        ordered.push(((number, run["id"].as_u64().context("missing run ID")?), run));
+    }
+    ordered.sort_by(|a, b| b.0.cmp(&a.0));
+    let label_only = |run: &serde_json::Value| {
+        run["event"] == "pull_request"
+            && run["status"] == "completed"
+            && run["conclusion"] == "skipped"
+    };
+    let ((_, run_id), run) = ordered
+        .into_iter()
+        .find(|(_, run)| !label_only(run))
+        .context("no project CI run executed on the head")?;
+    anyhow::ensure!(
+        run["status"] == "completed" && run["conclusion"] == "success",
+        "latest project CI run is unsettled or unsuccessful"
+    );
+    Ok((
+        id.to_string(),
+        run_id.to_string(),
+        run["run_attempt"]
+            .as_u64()
+            .filter(|n| *n > 0)
+            .context("missing run attempt")?,
+    ))
+}
+
 fn short(sha: &str) -> &str {
     sha.get(..12).unwrap_or(sha)
 }
@@ -436,37 +491,21 @@ impl Evidence for Live<'_> {
         let path = format!("repos/{project}/actions/workflows/ci.yml");
         let body = crate::forge::landing_ci_api(self.root, self.repo, &path)?;
         let workflow: serde_json::Value = serde_json::from_slice(&body)?;
-        anyhow::ensure!(
-            workflow["path"] == ".github/workflows/ci.yml",
-            "unexpected CI workflow path"
-        );
         // TODO(BUG-2723): share latest_runs_at when available on the protected base.
         anyhow::ensure!(valid_sha(head), "invalid CI head");
         let id = workflow["id"].as_u64().context("missing CI workflow ID")?;
+        // trace:TASK-3879 | ai:claude
         let path =
-            format!("repos/{project}/actions/workflows/{id}/runs?head_sha={head}&per_page=1");
+            format!("repos/{project}/actions/workflows/{id}/runs?head_sha={head}&per_page=100");
         let body = crate::forge::landing_ci_api(self.root, self.repo, &path)?;
-        let listing: serde_json::Value = serde_json::from_slice(&body)?;
-        let run = &listing["workflow_runs"][0];
-        anyhow::ensure!(
-            run["workflow_id"].as_u64() == Some(id)
-                && run["head_sha"] == head
-                && run["path"] == ".github/workflows/ci.yml"
-                && run["status"] == "completed"
-                && run["conclusion"] == "success",
-            "latest project CI run is missing, unsettled or unsuccessful"
-        );
-        Ok((
-            id.to_string(),
-            run["id"].as_u64().context("missing run ID")?.to_string(),
-            run["run_attempt"]
-                .as_u64()
-                .filter(|n| *n > 0)
-                .context("missing run attempt")?,
-        ))
+        select_ci_run(&workflow, &serde_json::from_slice(&body)?, head)
     }
+    // An invalid mode falls back to ci-gated, so it alone never enables
+    // the clean-merge train. trace:TASK-3879 | ai:claude
     fn clean_merge_train(&self) -> bool {
-        crate::landing_policy::load(self.root).clean_merge_train()
+        let policy = crate::landing_policy::load(self.root);
+        policy.origin("mode") != crate::landing_policy::Origin::Invalid
+            && policy.clean_merge_train()
     }
     fn approval(&self, change: &forge::Change) -> std::result::Result<Approval, String> {
         live_approval(self.root, change)
