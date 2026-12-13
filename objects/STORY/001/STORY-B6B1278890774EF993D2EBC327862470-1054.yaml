@@ -427,6 +427,12 @@ comments:
   created_at: 2026-12-13T10:09:38.386991975Z
   modified_at: 2026-12-13T10:09:38.386991975Z
   session_id: 01a26e8d91ff
+- id: 01a26ee1-a420-7522-9430-ca050b457c8f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-1054-s1a1-relay-identity` at head `unavailable`.'
+  created_at: 2026-12-13T10:10:11.104152095Z
+  modified_at: 2026-12-13T10:10:11.104152095Z
+  session_id: 01a26e8d91ff
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
