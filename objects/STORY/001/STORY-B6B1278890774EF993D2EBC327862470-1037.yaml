@@ -736,6 +736,13 @@ comments:
   created_at: 2026-12-13T16:16:04.982036918Z
   modified_at: 2026-12-13T16:16:04.982036918Z
   session_id: 01a26fff5c1c
+- id: 01a27032-06f1-7633-af5c-43ad75f72d63
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 09:20 MST (#5956 V3a @8f236a82, final head of r1): r1 is spent and one blocker remains. collect_secret_tokens_from_bytes (review_runner.rs:1509) stages every JSON string of 8+ bytes in the auth file, so ordinary metadata (e.g. ''severity'') is redacted out of Finder replies, which breaks AC5 ''same results as before''. Under the 12-06 rule (land, shrink or close) this is a SHRINK, not a close: REMOVE reviewer success-text redaction entirely (withdraw my 07:16 addition 6 and its 08:14 narrowing), keeping the shared vendor_run start step (start under guard, staged secrets for the CHILD, no process-wide state). Reviewer success text is then byte-identical to main, which is exactly what AC5 asks. The shrink deletes code and adds a test only (success reply with a staged secret passes through unchanged, as on main). Same branch, one commit, Claude, cap 40 lines net; delta review of the shrink only. Reviewer output redaction becomes a follow-up (V3c) that collects only known credential fields (access_token, refresh_token, id_token, api_key), filed as a note on this spec.'
+  created_at: 2026-12-13T16:17:36.289536331Z
+  modified_at: 2026-12-13T16:17:36.289536331Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
