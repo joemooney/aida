@@ -9,12 +9,12 @@ description: |
   1. When the push does not complete the spec (Refs subject or outstanding slice plan), an unconfirmed store push is reported as an owed store push ("earlier status writes are not yet on the shared store; retried on the next landing scan or implementer push"), never as "could not mark ... Done".
   2. When the push completes the spec and the Done write's push is unconfirmed, the existing Done wording stays.
   3. A test covers both branches by their printed line.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T10:11:20.495402107Z
-modified_at: 2026-12-13T10:27:27.994442198Z
+modified_at: 2026-12-13T10:44:38.530940349Z
 req_type: Bug
 tags:
 - track:integration
@@ -42,6 +42,12 @@ comments:
   modified_at: 2026-12-13T10:27:27.994442198Z
   session_id: 01a26eec8984
   harness_version: codex-cli 0.167.0
+- id: 01a26f01-3002-76d1-8238-da0db2d1b962
+  author: aida-publication-done
+  content: Implementer push 61a8522a5140 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T10:44:38.530939747Z
+  modified_at: 2026-12-13T10:44:38.530939747Z
+  session_id: 01a26eec8984
 history:
 - id: 01a26ee3-33d6-78f2-91b6-38b81aab13d4
   author: joe
@@ -68,6 +74,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26f01-3002-76d1-8238-d9f9769679d5
+  author: aida-publication-done
+  timestamp: 2026-12-13T10:44:38.530938229Z
+  session_id: 01a26eec8984
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
