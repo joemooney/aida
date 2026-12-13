@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-13T04:22:57.400988427Z
+modified_at: 2026-12-13T04:23:29.448964049Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -622,6 +622,19 @@ comments:
   content: Commit c6cae244ba2 references this requirement
   created_at: 2026-12-13T04:22:57.400988427Z
   modified_at: 2026-12-13T04:22:57.400988427Z
+  session_id: 01a26d64d331
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26da4-3ba8-7151-b835-e386cdaa28ce
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c6cae244ba2a (PR 5924, base main).
+    Acceptance evidence: AC1 and AC2 come from the salvaged test bug_2826_review_record_takes_the_title_spec_over_the_branch_spec. It was red on the unfixed code ('…-140 … does not cover (it claims …-138)') and is now green. Further must-fails, each red with its guard removed and green when restored: no_trailer_falls_back_to_branch (fallback removed), multi_id_trailer_outside_spec_refused (accept any), unparseable_trailer_refuses (falls back to the branch), subjects_from_other_head_refused (head binding dropped).
+    Probe findings fixed: (1) the first parser used pr_ship/pr_lookup helpers outside the frozen gate inventory, which story_1888 flagged; it was replaced by an in-gate reader over the already-allowed extract_spec_ids_from_text, so orchestrator_leaves.rs is untouched. (2) '(utf-8)'-style prose groups no longer count as malformed trailers: only IDs under a prefix the store uses count.
+    Residual risks: a lease scope on the branch still admits the branch spec (kept per ruling); empty or unreadable subjects fall back to the branch (as today); IDs whose prefix the store does not use, and trailers followed by '[promotion N]' or a period, read as no trailer. Size is over the cap: about 100 code lines and 159 test lines.
+    Gates: targeted 108 passed; aida-ci-guards 56 passed; fmt, ratchets --only-set and structural guards OK; make check-ci-fast rc 0 (48 gates).
+  created_at: 2026-12-13T04:23:29.448964049Z
+  modified_at: 2026-12-13T04:23:29.448964049Z
   session_id: 01a26d64d331
   harness_version: 2.1.337 (Claude Code)
 history:
