@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T04:24:47.885006197Z
+modified_at: 2026-12-13T04:32:42.407768616Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -310,6 +310,12 @@ comments:
   modified_at: 2026-12-13T04:24:47.885006197Z
   session_id: 01a26d83f690
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26dac-aba7-7f60-a9d6-89cb12d3881b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2952-s3-ready-scan-hardening` at head `8a96f97d32684428355a04205dc0c94ce0f49bad`.'
+  created_at: 2026-12-13T04:32:42.407765044Z
+  modified_at: 2026-12-13T04:32:42.407765044Z
+  session_id: 01a26d83f690
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
