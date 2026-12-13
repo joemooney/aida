@@ -1,0 +1,34 @@
+id: 01a26d7f-3d89-7190-b542-82f127a3b626
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-393
+title: 'Review PR-5918: [AI:claude] feat(dev): a provisional live binary is refused when its change touches authority code, unless the operator overrides with a recorded reason (Refs STORY-3148)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26d49`) for branch `story-3148-s4-diff-class-refusal`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5918>
+  - Branch: `story-3148-s4-diff-class-refusal` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3148
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5918` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T03:43:05.097836713Z
+modified_at: 2026-12-13T03:43:05.097836713Z
+req_type: Story
+filed_at:
+  code_sha: e6f629ae5ef0f9955fe95b99466fe62f4dff4c04
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e6f629ae5ef
+  session: 01a26d4945ab
