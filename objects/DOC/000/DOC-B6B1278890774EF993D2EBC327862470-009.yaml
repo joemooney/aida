@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T08:27:28.128482815Z
+modified_at: 2026-12-13T08:53:13.482392904Z
 req_type: Doc
 tags:
 - benchmarks
@@ -843,6 +843,20 @@ comments:
       3. PR-wide touched-symbol digest on `Other Files Modified in This Change`.
   created_at: 2026-12-13T08:27:28.128482815Z
   modified_at: 2026-12-13T08:27:28.128482815Z
+- id: 01a26e9b-2e8a-7561-9874-5f89382e3ad0
+  author: joe
+  content: |-
+    ## Update 2026-12-13 01:55 MST — `work2` `bac5` ON `test25` Balanced Final (`57.14%`, `93.75%` High AugP) & `work4` `cross-batch-import-context` Live
+
+    - **`work2` — Official Public `test25` Balanced ON (`bac5f90cb8c` `bench/diverse-second-lens-proxied`, `#916`/`#918`, verified case-only bubblewrap judge):**
+      - Strict `22/25` (`1` inactive-CodeGraph preflight skipped, `2` binary-only `exit-6`): **High F1 `57.14%`** (`14/35`, `13/13 = 100%` P), **High AugP `93.75%`**, H+M F1 `61.40%` (`66/149`, `60/60` P), Overall AugP `90.37%`, `291/31` true/false, `0` unchallenged, `144/144` specialist batches (`671/671` covered), review wall `4270s` (`71m`).
+      - Combined strictly labeled `24/25` (`22` strict + `2` binary-only diagnostics): **High F1 `57.14%`** (`14/35`, `13/13` P), **High AugP `93.75%`**, H+M F1 `61.33%`, Overall AugP `90.62%`, `309/32` true/false, traps `16`, unchallenged `0`. Now running exact same-binary **OFF arm (`AIDA_NO_SECOND_LENS=1`)** (`1/25` scored).
+      - Head-to-head on `test25` Balanced so far: `dual-view-union` (`fccd2639`, `work4`) leads on High F1 (`60.00%` vs `57.14%`) and H+M F1 (`67.48%` vs `61.33%`, `+6.15 pp`), while `diverse-second-lens` (`bac5`, `work2`) leads on High AugP (`93.75%` vs `89.41%`) and speed (`71m` vs `126m`).
+    - **`work4` (`#908`/`#909`/`#917`/`#919`):** Confirmed exact forensic intersection: **`18/20`** missed Highs (and **`15/16`** double-missed Highs) are BOTH multi-batch AND `related-files`/`broader-project` (double-missed languages: TS/JS `8`, Java/Kotlin `3`). Built & passed full synthetic proxy + import-context preflight on `bench/cross-batch-import-context` (`8bb7865d116`); live run started (`1/25` scored, `0` incomplete).
+    - **`work1` (`fccd2639` `test25` Thorough, `#911`):** `16/25` attempted (`15` scored, `1` earlier 60m timeout), `0` new incompletes.
+    - **`work3` (`bac5f90c` Part 2 Thorough, `#910`):** Case `1/5` complete (`exit=0`, `8/8` specialist batches, `50/50` files covered).
+  created_at: 2026-12-13T08:53:13.482392904Z
+  modified_at: 2026-12-13T08:53:13.482392904Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
