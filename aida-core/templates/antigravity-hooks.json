@@ -25,5 +25,21 @@
         "timeout": 10
       }
     ]
+  },
+  "aida-rotation-turn": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) || { printf '{}\\n'; exit 0; }; t=; if [ -n \"${AIDA_ROTATION_GENERATION:-}\" ] && command -v timeout >/dev/null 2>&1; then p=$(cat); t=$(cd \"$top\" && AIDA_HOOK_EVENT=PreInvocation AIDA_HOOK_PAYLOAD=\"$p\" timeout 4 aida awaiting --notice --client agy 2>/dev/null | grep '^Seat rotation:' | tr -d '\"\\\\' | tr '\\n\\t\\r' '   '); fi; if [ -n \"$t\" ]; then printf '{\"injectSteps\":[{\"systemMessage\":{\"systemMessage\":\"%s\"}}]}\\n' \"$t\"; else printf '{}\\n'; fi",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) || { printf '{}\\n'; exit 0; }; if [ -n \"${AIDA_ROTATION_GENERATION:-}\" ] && command -v timeout >/dev/null 2>&1; then p=$(cat); cd \"$top\" && AIDA_HOOK_EVENT=Stop AIDA_HOOK_PAYLOAD=\"$p\" timeout 4 aida awaiting --notice --client agy >/dev/null 2>&1; fi; printf '{}\\n'",
+        "timeout": 5
+      }
+    ]
   }
 }
