@@ -16,10 +16,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T19:37:49.128790034Z
+modified_at: 2026-12-13T19:42:34.458584143Z
 req_type: Bug
 tags:
 - agent-ergonomics
+- deferred-comment:finding-hash:7682280d
 - integration-feeder
 - track:integration
 relationships:
@@ -68,6 +69,18 @@ comments:
   created_at: 2026-12-13T19:37:49.128780930Z
   modified_at: 2026-12-13T19:37:49.128780930Z
   session_id: 01a270c1f2cc
+- id: 01a270ed-adda-71c3-a4e6-6234acafa0da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7682280d
+
+    from-review:BUG-2964
+    Reviewed sha: 518ee669ee231cf9447c7d8029fa728605d35159
+
+    Deferred follow-up: aida-cli-lib/src/review_git_evidence.rs:713–731 adds both BUG-2964 behavioral fixtures without AC1 test trace comments, so the supplied criteria row still has no machine-readable test link. Add the criterion trace to both fixtures.
+  created_at: 2026-12-13T19:42:34.458580562Z
+  modified_at: 2026-12-13T19:42:34.458580562Z
+  session_id: 01a270eb1a02
 history:
 - id: 01a270ad-6da0-7b23-9420-9674be8b8fb7
   author: joe
