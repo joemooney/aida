@@ -230,6 +230,7 @@ impl MailboxContext {
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ResolvedAudience {
+    own_session: Option<String>,
     // Shared-inbox action assertions require more than an unbound role hint.
     // trace:TASK-3074 | ai:codex
     verified_binding: bool,
@@ -264,6 +265,7 @@ impl ResolvedAudience {
         // Callers of this constructor name roles only; `from_facts` splits
         // the vendor group out.
         Ok(Self {
+            own_session: None,
             verified_binding: false,
             private,
             human,
@@ -306,6 +308,7 @@ impl ResolvedAudience {
         human.extend(personal);
         let mut audience = Self::from_identity_policy(private, human, shared)
             .expect("every key was checked as a bounded mailbox identity");
+        audience.own_session = facts.own_session().map(str::to_string);
         audience.verified_binding = facts.own_handle().is_some();
         audience.recipient = facts.own_recipient().cloned();
         let role = facts
@@ -327,14 +330,39 @@ impl ResolvedAudience {
         self.recipient.as_ref()
     }
 
+    pub fn permits_session_key(&self, key: &str) -> bool {
+        permits_session_key(key, self.own_session.as_deref())
+    }
+
+    pub fn permits_session_mail(&self, message: &Message) -> bool {
+        permits_session_mail(message, self.own_session.as_deref())
+    }
+
+    /// `merge_dedup` of two replica sets, keeping an ID only when every
+    /// replica of it permits this audience: a session key named by any one
+    /// replica binds the message, whichever replica would win the merge.
+    // trace:BUG-2839 | ai:claude
+    pub fn owned_merge(&self, local: &[Message], canonical: &[Message]) -> Vec<Message> {
+        let denied: std::collections::HashSet<&str> = local
+            .iter()
+            .chain(canonical)
+            .filter(|m| !self.permits_session_mail(m))
+            .map(|m| m.id.as_str())
+            .collect();
+        let mut merged = crate::mailbox::merge_dedup(local, canonical);
+        merged.retain(|m| !denied.contains(m.id.as_str()));
+        merged
+    }
+
     /// Whether `key` is an ACK key this audience holds: one of its keys, or
     /// its recipient UUID's receipt key.
     pub fn holds_key(&self, key: &str) -> bool {
-        self.keys().any(|k| k == key)
-            || self
-                .recipient
-                .as_ref()
-                .is_some_and(|r| r.receipt_key() == key)
+        self.permits_session_key(key)
+            && (self.keys().any(|k| k == key)
+                || self
+                    .recipient
+                    .as_ref()
+                    .is_some_and(|r| r.receipt_key() == key))
     }
 
     /// This session's own handle/names (or an unbound user).
@@ -365,12 +393,16 @@ impl ResolvedAudience {
             .chain(&self.human)
             .chain(&self.shared)
             .map(String::as_str)
+            .chain(self.own_session.as_deref())
     }
 
     /// This audience restricted to the one key spelled `key`
     /// (case-insensitively), or `None` when `key` is not one of its keys: a
     /// selector can only narrow the authority the facts granted.
     pub fn narrowed_to(&self, key: &str) -> Option<Self> {
+        if !self.permits_session_key(key) {
+            return None;
+        }
         let pick = |keys: &[String]| -> Vec<String> {
             keys.iter()
                 .filter(|k| k.eq_ignore_ascii_case(key.trim()))
@@ -379,6 +411,11 @@ impl ResolvedAudience {
                 .collect()
         };
         let narrowed = Self {
+            own_session: self
+                .own_session
+                .as_ref()
+                .filter(|s| s.as_str() == key)
+                .cloned(),
             verified_binding: self.verified_binding,
             private: pick(&self.private),
             human: pick(&self.human),
@@ -398,7 +435,19 @@ impl ResolvedAudience {
     /// Audience keys this message is addressed to: direct or broadcast,
     /// never the key's own sent mail, never a deleted message.
     pub fn matching_keys(&self, m: &Message) -> Vec<&str> {
-        self.keys().filter(|key| m.addressed_to(key)).collect()
+        PolicySubject::own(self).matching_keys(m)
+    }
+}
+
+// trace:BUG-2839 | ai:codex
+fn permits_session_key(key: &str, own_session: Option<&str>) -> bool {
+    !crate::mailbox::is_session_key(key) || own_session == Some(key)
+}
+
+fn permits_session_mail(message: &Message, own_session: Option<&str>) -> bool {
+    match &message.to {
+        Recipient::Agent(key) => permits_session_key(key, own_session),
+        Recipient::Broadcast => true,
     }
 }
 
@@ -406,6 +455,7 @@ impl ResolvedAudience {
 // Private policy input shared by own-reader and diagnostic paths. This type
 // cannot be passed to ACK, binding, or any identity constructor.
 struct PolicySubject<'a> {
+    own_session: Option<&'a str>,
     inspect_all_seat_sidecars: bool,
     private: &'a [String],
     human: &'a [String],
@@ -416,6 +466,7 @@ struct PolicySubject<'a> {
 impl<'a> PolicySubject<'a> {
     fn own(a: &'a ResolvedAudience) -> Self {
         Self {
+            own_session: a.own_session.as_deref(),
             inspect_all_seat_sidecars: false,
             private: &a.private,
             human: &a.human,
@@ -424,14 +475,15 @@ impl<'a> PolicySubject<'a> {
             recipient: a.recipient(),
         }
     }
-    fn keys(&self) -> impl Iterator<Item = &str> {
+    fn keys(&self) -> impl Iterator<Item = &'a str> {
         self.private
             .iter()
             .chain(self.human)
             .chain(self.shared)
             .map(String::as_str)
+            .chain(self.own_session)
     }
-    fn matching_keys(&self, m: &Message) -> Vec<&str> {
+    fn matching_keys(&self, m: &Message) -> Vec<&'a str> {
         self.keys().filter(|k| m.addressed_to(k)).collect()
     }
     fn sent_by_own(&self, m: &Message) -> bool {
@@ -494,6 +546,7 @@ pub fn inspect_seat_sidecars(
     limits: &ReadLimits,
 ) -> (bool, Vec<SeatSidecarIssue>) {
     let policy = PolicySubject {
+        own_session: None,
         inspect_all_seat_sidecars: true,
         private: &[],
         human: &[],
@@ -520,6 +573,7 @@ pub fn inspect_mail(
 ) -> MailInspection {
     let private = vec![subject.handle.clone()];
     let policy = PolicySubject {
+        own_session: None,
         inspect_all_seat_sidecars: false,
         private: &private,
         human: &[],
@@ -3194,8 +3248,9 @@ fn reconcile(
             .is_none_or(|gate| matches!(gate, DeliveryGate::Owned(..)))
     };
     let reaches = |m: &Message| {
-        (!audience.matching_keys(m).is_empty() && owned(m))
-            || (include_own_sent && audience.sent_by_own(m))
+        permits_session_mail(m, audience.own_session)
+            && ((!audience.matching_keys(m).is_empty() && owned(m))
+                || (include_own_sent && audience.sent_by_own(m)))
     };
     let mut by_id: BTreeMap<&str, Vec<(usize, &ObservedMessage)>> = BTreeMap::new();
     for (index, source) in observed.iter().enumerate() {

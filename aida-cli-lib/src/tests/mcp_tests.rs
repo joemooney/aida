@@ -2295,6 +2295,150 @@ fn mcp_mailbox_send_with_subject_then_read_inbox_roundtrip() {
     );
 }
 
+#[test]
+fn bug_2839_ac2a_mcp() {
+    let dir = tempdir().unwrap();
+    let key = format!("session:{}", "a".repeat(64));
+    let msg = crate::mailbox_view::tests::mail("private-message", &key, 10, false);
+    crate::mailbox_store::write_message(dir.path(), &msg).unwrap();
+    let server = mk_server(dir.path());
+    let delivered = |args| server.read_inbox_delivered(args);
+    let own: Value = serde_json::from_str(&delivered(json!({"mark_seen": true}))).unwrap();
+    assert_eq!(own["count"], 0);
+    for mark_seen in [false, true] {
+        let error = delivered(json!({"agent": key, "mark_seen": mark_seen}));
+        assert!(error.contains("is not this session's inbox"), "{error}");
+    }
+    assert!(!crate::mailbox_store::ReadEvidence::load(dir.path())
+        .unwrap()
+        .read_by(&key, &msg));
+}
+
+// `r1-conflict`: local replica to session A, merge-winning canonical one to
+// `bob`. Non-owner B is refused (CLI and MCP); an operator, not an agent, sees
+// A's row without a receipt; A's own MCP read is attributed. trace:BUG-2839 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2839_ac2a_r1_session_owner_across_replicas() {
+    use crate::gate::{kernel_deps as k, seat_authority as s};
+    use crate::mailbox_cmd::{handle_mailbox_command, MailboxCaller, MailboxTarget};
+    use crate::mailbox_view::tests::{mail, mail_repo, put_canonical};
+    use crate::MailboxCommand;
+    use std::os::unix::process::CommandExt;
+    let run = |root: &Path, sid: &str| {
+        let out = std::process::Command::new("bash")
+            .arg0("claude")
+            .args(["-c", r#""$@"; exit $?"#, "claude"])
+            .arg(crate::aida_bin::current_executable_path().unwrap())
+            .args(["bug_2839_ac2a_r1_session_owner", "--nocapture"])
+            .current_dir(root)
+            .envs([("AIDA_AGENT_TYPE", "claude"), ("AIDA_AGENT_NAME", sid)])
+            .env_remove(crate::agent_handle::HANDLE_ENV)
+            .env("CLAUDE_CODE_SESSION_ID", sid)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let env = aida_core::exec_context::Environment::capture();
+    let sid = env.var("CLAUDE_CODE_SESSION_ID").unwrap_or_default();
+    if !matches!(sid, "bug-2839-r1-a" | "bug-2839-r1-b") {
+        return drop(run(&mail_repo().main, "bug-2839-r1-a"));
+    }
+    let root = std::env::current_dir().unwrap();
+    let binary = crate::agent_registry::AgentBinaryIdentity::new("f".into(), "f".into());
+    let store = root.join(".aida-store");
+    crate::agent_registry::touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
+    let own = crate::agent_handle::mail_sender_session(&root).unwrap();
+    let own = own.address();
+    let server = mk_server(&root);
+    let delivered = |args| server.read_inbox_delivered(args);
+    let unread = || delivered(json!({"unread": true})).contains("body of r1-owned");
+    if sid == "bug-2839-r1-a" {
+        let owned = mail("r1-owned", own, 10, false);
+        crate::mailbox_store::write_message(&root, &owned).unwrap();
+        crate::mailbox_store::write_message(&root, &mail("r1-conflict", own, 20, false)).unwrap();
+        put_canonical(&store, &mail("r1-conflict", "bob", 20, false));
+        let stdout = run(&root, "bug-2839-r1-b");
+        let (agent, operator) = stdout.split_once("R1-OPERATOR").expect(&stdout);
+        let shown = !agent.contains("body of r1-") && operator.contains("body of r1-owned");
+        let local = crate::mailbox_store::read_local_messages(&root).unwrap();
+        // Still unread for A: neither B nor the operator acknowledged it.
+        assert!(
+            shown && unread() && local.iter().all(|m| !m.archived),
+            "{stdout}"
+        );
+        // A conflict makes the view partial (no ACK); drop it for the positive.
+        let conflict = crate::mailbox_store::canonical_dir(&store).join("r1-conflict.json");
+        std::fs::remove_file(conflict).unwrap();
+        let ack = delivered(json!({"mark_seen": true}));
+        let requested = ack.contains(r#""ack": "requested""#);
+        assert!(ack.contains("body of r1-owned") && requested, "{ack}");
+        return assert!(!unread(), "A's own read is acknowledged for A");
+    }
+    let exec = |cmd| handle_mailbox_command(&cmd, MailboxTarget(&store, MailboxCaller::Cli));
+    let inbox = |agent: Option<&str>, all| MailboxCommand::Inbox {
+        agent: agent.map(str::to_string),
+        all,
+        archived: false,
+        peek: true,
+        unread: false,
+        recent_read_tail: 0,
+    };
+    let id = || "r1-conflict".to_string();
+    let read = MailboxCommand::Read {
+        message_id: id(),
+        json: true,
+    };
+    let archive = MailboxCommand::Archive {
+        message_id: Some(id()),
+        older_than: None,
+        read_only: false,
+        agent: None,
+    };
+    for cmd in [read, MailboxCommand::Thread { thread_id: id() }, archive] {
+        assert!(exec(cmd).is_err());
+    }
+    exec(inbox(Some("bob"), false)).unwrap();
+    for args in [json!({"agent": "bob"}), json!({"mark_seen": true})] {
+        assert!(!delivered(args).contains("body of r1-"));
+    }
+    let mut guard = crate::test_env::AmbientGuard::hermetic(&root, None);
+    let (grant, deputy, shell) = (
+        s::GRANT_FILE_ENV,
+        k::DEPUTY_JOB_ENV,
+        k::DEPUTY_SHELL_JOB_ENV,
+    );
+    for key in [
+        "AIDA_AGENT_TYPE",
+        "AIDA_HEADLESS",
+        "AIDA_CONTAINED",
+        grant,
+        deputy,
+        shell,
+    ] {
+        guard.unset_key(key);
+    }
+    guard.set_key("USER", "operator");
+    guard.set_terminal(true);
+    fn plain(pid: u32) -> Option<(u32, String, Vec<String>, Option<String>)> {
+        let chain = [
+            (4, 3, "aida"),
+            (3, 7, "bash"),
+            (7, 1, "terminal -x"),
+            (1, 0, "init"),
+        ];
+        let (_, parent, cmd) = chain.into_iter().find(|(p, ..)| *p == pid)?;
+        let argv: Vec<String> = cmd.split_whitespace().map(str::to_owned).collect();
+        Some((parent, argv[0].clone(), argv, None))
+    }
+    s::TASK_4292_TERMINAL.set(Some((3, true, plain as fn(u32) -> _, None)));
+    exec(inbox(None, true)).unwrap(); // still an agent: AIDA_AGENT_NAME is set
+    println!("R1-OPERATOR");
+    guard.unset_key("AIDA_AGENT_NAME");
+    exec(inbox(None, true)).unwrap();
+}
+
 /// STORY-1843 F5: MCP `read_inbox` on the shared actual-Git matrix. A
 /// sibling-only message is in the peek, the unread slice and the
 /// `mark_seen` ack (a receipt in this checkout); afterwards it reads as
