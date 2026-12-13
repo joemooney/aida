@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T11:35:04.713306298Z
+modified_at: 2026-12-13T11:39:10.241456360Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -939,6 +939,18 @@ comments:
     Also check that the re-applied #5553 cases are still covered; the lane shortened them from 231 to 147 lines. Cap: +80 code / 150 tests. (Refs TASK-4350). It needs a clean review before any promotion.
   created_at: 2026-12-13T11:35:04.713306298Z
   modified_at: 2026-12-13T11:35:04.713306298Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26f33-1b9e-77a1-b525-67f951fe4db7
+  author: joe
+  content: |-
+    Advisor ruling 04:38, #5950 (S3c', integration) r1 CR at 87cf81a8. ONE codex fix round on the same branch.
+    BLOCKING (upgrade regressions against main): a journal row written before the upgrade (no opened_at) must keep main's behaviour.
+    (F1) A legacy red_end with no opened_at is selected by main's sole-committed-end rule and verified on its own green proof. The stale-backup refusal still applies to rows that do carry opened_at. Upgrade fixture: Known(0) plus one legacy end with a green SHA gives fix_item_cleared.
+    (F2) An open episode whose red_start has no opened_at is matched as the current start (main's skip-recount path), with no journal error. Upgrade fixture: an intact pre-upgrade journal with an active episode reports success.
+    Also check that the re-applied #5553 cases are still covered; the lane shortened them from 231 to 147 lines. Cap: +80 code / 150 tests. (Refs TASK-4350). It needs a clean review before any promotion.
+  created_at: 2026-12-13T11:39:10.110951805Z
+  modified_at: 2026-12-13T11:39:10.110951805Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
