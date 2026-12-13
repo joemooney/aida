@@ -129,15 +129,24 @@ pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, part
 /// D2: the subject with its trailing `(ID)` / `(Refs ID)` group replaced by
 /// the trailer `completes` derives.
 pub(crate) fn derive_trailer(subject: &str, spec: &str, completes: bool) -> Result<String> {
+    derive_group(subject, &[(spec.to_string(), completes)])
+}
+
+/// [`derive_trailer`] for a group of IDs, each with whether it completes:
+/// `(A B)`, `(A Refs B)` or `(Refs A B)`. trace:TASK-3870 | ai:claude
+pub(crate) fn derive_group(subject: &str, ids: &[(String, bool)]) -> Result<String> {
     let prefix = subject
         .trim_end()
         .rsplit_once('(')
         .map(|(head, _)| head)
         .ok_or_else(|| anyhow::anyhow!("publication subject has no trailer"))?;
-    Ok(format!(
-        "{prefix}({}{spec})",
-        if completes { "" } else { "Refs " }
-    ))
+    let (done, refs): (Vec<_>, Vec<_>) = ids.iter().partition(|(_, completes)| *completes);
+    let mut group: Vec<&str> = done.iter().map(|(id, _)| id.as_str()).collect();
+    if !refs.is_empty() {
+        group.push("Refs");
+        group.extend(refs.iter().map(|(id, _)| id.as_str()));
+    }
+    Ok(format!("{prefix}({})", group.join(" ")))
 }
 
 /// Whether a commit subject's trailing group completes the spec `target`
