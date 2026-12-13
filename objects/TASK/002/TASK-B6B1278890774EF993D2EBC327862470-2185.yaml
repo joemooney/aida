@@ -9,12 +9,12 @@ description: |
   AC1: The advisor role text that AIDA installs for an adopted project (the role/discipline template the SessionStart hook injects) says in two or three sentences how work gets built: queue the spec for the implementer seat (`aida queue add <SPEC> --for implementer`) and have it launched with `aida queue work <SPEC> --vendor <vendor>`, which gives the implementer its own worktree. It also says the advisor never implements. A template test pins the text. `make sync-templates` and `make check-templates` pass.
 
   Scope: template text and its test only.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T19:33:24.949298359Z
+modified_at: 2026-12-13T19:53:10.263226308Z
 req_type: Task
 tags:
 - adopter
@@ -63,6 +63,13 @@ history:
   - field_name: tags
     old_value: adopter-experience, onboarding, seats
     new_value: adopter, integration-feeder, track:integration
+- id: 01a270f7-6177-7f50-a8fb-85e28f006846
+  author: aida-session-start
+  timestamp: 2026-12-13T19:53:10.263223611Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
