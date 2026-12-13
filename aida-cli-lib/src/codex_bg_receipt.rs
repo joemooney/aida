@@ -1184,3 +1184,8 @@ pub(crate) fn dispatcher_still_owns(
 #[cfg(test)]
 #[path = "tests/story_2254_codex_bg_receipt_tests.rs"]
 mod story_2254_codex_bg_receipt_tests;
+
+// trace:TASK-3901 | ai:claude
+#[cfg(test)]
+#[path = "tests/task_3901_receipt_review_debt_tests.rs"]
+mod task_3901_receipt_review_debt_tests;
