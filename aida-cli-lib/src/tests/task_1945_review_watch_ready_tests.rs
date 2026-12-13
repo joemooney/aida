@@ -9,6 +9,7 @@ use crate::forge::{CheckOutcome, CommitCheck, CommitChecks, CI_AGGREGATOR_CHECK}
 use std::os::unix::fs::PermissionsExt;
 
 const HEAD: u64 = 0xb;
+const CI_WORKFLOW: u64 = 210963026;
 
 fn fixture() -> (tempfile::TempDir, Store) {
     let temp = tempfile::tempdir().unwrap();
@@ -35,7 +36,7 @@ fn check(name: &str, outcome: CheckOutcome) -> CommitCheck {
         name: name.into(),
         outcome,
         run_id: None,
-        workflow_id: Some("ci".to_string()),
+        workflow_id: Some(CI_WORKFLOW.to_string()),
         cancelled: false,
         job_id: None,
         run_attempt: None,
@@ -72,6 +73,16 @@ struct Fake {
     hold: std::result::Result<Option<String>, String>,
     ci: std::result::Result<CommitChecks, String>,
     head: std::result::Result<String, String>,
+    runs: Vec<serde_json::Value>,
+}
+
+/// A project CI run at the head, as the Actions runs listing reports it.
+// trace:TASK-3879 | ai:claude
+fn ci_run(id: u64, number: u64, conclusion: &str) -> serde_json::Value {
+    serde_json::json!({"id": id, "run_number": number, "run_attempt": 1,
+        "workflow_id": CI_WORKFLOW, "head_sha": format!("{HEAD:040x}"),
+        "path": ".github/workflows/ci.yml", "event": "pull_request",
+        "status": "completed", "conclusion": conclusion})
 }
 
 impl Fake {
@@ -86,6 +97,7 @@ impl Fake {
             hold: Ok(None),
             ci: Ok(green(&head)),
             head: Ok(head),
+            runs: vec![ci_run(23, 1, "success")],
         }
     }
 }
@@ -97,8 +109,11 @@ impl Evidence for Fake {
     fn red_main_episode(&self) -> Option<(String, Vec<String>)> {
         self.episode.clone()
     }
-    fn latest_ci_run(&self, _: &str) -> Result<(String, String, u64)> {
-        Ok(("ci".into(), "23".into(), 1))
+    fn latest_ci_run(&self, head: &str) -> Result<(String, String, u64)> {
+        let workflow = serde_json::json!({"id": CI_WORKFLOW, "path": ".github/workflows/ci.yml"});
+        let listing =
+            serde_json::json!({"total_count": self.runs.len(), "workflow_runs": self.runs});
+        ready::select_ci_run(&workflow, &listing, head)
     }
     fn clean_merge_train(&self) -> bool {
         self.landing.clean_merge_train()
@@ -1302,7 +1317,8 @@ fn story2691_auto_train_requires_covered_head_green_ci_and_no_hold() {
         .unwrap()
         .checks
         .push(check("informational", CheckOutcome::Failed));
-    assert!(train::eligible(&c, &f).is_ok());
+    // Admission follows readiness now (narrowed). trace:TASK-3879 | ai:claude
+    assert!(train::eligible(&c, &f).is_err());
     f = Fake::ready();
     f.ci.as_mut().unwrap().checks.clear();
     assert!(train::eligible(&c, &f).is_err());
@@ -1854,7 +1870,9 @@ fn bug_2725_ready_only_with_clean_merge_and_full_head_ci() {
     }
     assert!(not_ready_with(&evidence, &c).contains("full-tier"));
     let rows = &mut evidence.ci.as_mut().unwrap().checks;
-    rows.retain(|row| row.workflow_id.as_deref() == Some("ci") && row.name != "ci-tier: fast");
+    rows.retain(|row| {
+        row.workflow_id == Some(CI_WORKFLOW.to_string()) && row.name != "ci-tier: fast"
+    });
     rows.push(check("ci-tier: full", CheckOutcome::Passed));
     for row in rows {
         row.run_id = Some("23".into());
@@ -1901,4 +1919,131 @@ fn story_2897_s1b_covered_red_requires_fresh_base() {
     f.ci.as_mut().unwrap().checks.pop();
     f.ci.as_mut().unwrap().checks[0].outcome = CheckOutcome::Pending;
     assert!(not_ready(&f, &change(0, false)).contains("has not reported success"));
+}
+
+/// A behind change, clean merge, green FULL run 23: ready for the train.
+// trace:TASK-3879 | ai:claude
+fn train_ready() -> (Fake, forge::Change) {
+    let mut f = Fake::ready();
+    f.landing.ci_base_freshness = crate::landing_policy::CiBaseFreshness::CleanMerge;
+    let rows = &mut f.ci.as_mut().unwrap().checks;
+    rows.push(check("ci-tier: full", CheckOutcome::Passed));
+    for row in rows.iter_mut() {
+        row.run_id = Some("23".into());
+        row.run_attempt = Some(1);
+    }
+    let mut c = change(2, true);
+    c.conflict = Some(false);
+    c.head_branch = Some("feature/example".into());
+    assert_eq!(ready::evaluate(&c, &f).0, Readiness::ReadyForTrain);
+    (f, c)
+}
+
+// AC2 (1): newer label-only runs are looked past; any other newer run decides.
+// trace:TASK-3879 | ai:claude
+#[test]
+fn task_3879_ac2_readiness_looks_past_newer_label_only_runs() {
+    let (mut f, c) = train_ready();
+    f.runs
+        .extend([ci_run(25, 3, "skipped"), ci_run(24, 2, "skipped")]);
+    assert_eq!(ready::evaluate(&c, &f).0, Readiness::ReadyForTrain);
+    let mut push = ci_run(26, 4, "skipped");
+    push["event"] = "push".into();
+    for newer in [ci_run(26, 4, "failure"), ci_run(26, 4, "success"), push] {
+        f.runs.push(newer);
+        assert!(not_ready(&f, &c).contains("CI"));
+        f.runs.pop();
+    }
+}
+
+// AC2 (3): the fake's run listing goes through the production selector.
+// trace:TASK-3879 | ai:claude
+#[test]
+fn task_3879_ac2_readiness_tests_drive_the_real_ci_run_selector() {
+    let (mut f, c) = train_ready();
+    let mut foreign = ci_run(24, 2, "success");
+    foreign["workflow_id"] = serde_json::json!(1);
+    f.runs.push(foreign);
+    assert!(not_ready(&f, &c).contains("another workflow or head"));
+    let (mut f, c) = train_ready();
+    f.runs[0]["run_attempt"] = serde_json::json!(2);
+    assert!(not_ready(&f, &c).contains("attempt is unsettled"));
+}
+
+// AC2 (2): admission needs the readiness verdict; every row where admission
+// refused and the report admits still refuses.
+// trace:TASK-3879 | ai:claude
+#[test]
+fn task_3879_ac2_auto_train_admission_follows_readiness_and_never_widens() {
+    use crate::pr_train::MemberGateError::Refused;
+    let refused = |c: &forge::Change, f: &Fake, why: &str| match train::eligible(c, f) {
+        Err(Refused(r)) => assert!(r.contains(why), "{why}: {r}"),
+        other => panic!("{why}: {other:?}"),
+    };
+    let (f, c) = train_ready();
+    assert!(train::eligible(&c, &f).is_ok());
+    // Narrowed: admission never read the base or the FULL run.
+    let mut conflict = c.clone();
+    conflict.conflict = Some(true);
+    refused(&conflict, &f, "conflict");
+    let mut strict = train_ready().0;
+    strict.landing = Default::default();
+    refused(&c, &strict, "overlapping paths");
+    let mut red_full = train_ready().0;
+    red_full.runs.push(ci_run(24, 2, "failure"));
+    refused(&c, &red_full, "FULL CI");
+    // Kept: the report says ready, admission still refuses.
+    let mut up_to_date = change(0, false);
+    let ready_now = |c: &forge::Change, f: &Fake| ready::evaluate(c, f).0 == Readiness::Ready;
+    for branch in [None, Some("train/existing".to_string())] {
+        up_to_date.head_branch = branch;
+        assert!(ready_now(&up_to_date, &Fake::ready()));
+        refused(&up_to_date, &Fake::ready(), "branch");
+    }
+    up_to_date.head_branch = Some("feature/example".into());
+    let mut old = Fake::ready();
+    old.approval.as_mut().unwrap().reviewed = "old-head".into();
+    assert!(ready_now(&up_to_date, &old));
+    refused(&up_to_date, &old, "cover the head");
+    let mut covered_red = Fake::ready();
+    covered_red.landing.mode = crate::landing_policy::LandingMode::ReviewGated;
+    covered_red.ci.as_mut().unwrap().checks = vec![
+        check(crate::landing_policy::MERGE_HOLD_GATE, CheckOutcome::Passed),
+        check(CI_AGGREGATOR_CHECK, CheckOutcome::Failed),
+    ];
+    covered_red.episode = Some((format!("{HEAD:040x}"), vec![CI_AGGREGATOR_CHECK.into()]));
+    assert!(ready_now(&up_to_date, &covered_red));
+    refused(&up_to_date, &covered_red, "not green");
+}
+
+// AC2 (4): an invalid default-branch mode never enables the clean-merge train.
+// trace:TASK-3879 | ai:claude
+#[test]
+fn task_3879_ac2_invalid_landing_mode_never_enables_clean_merge() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let git = |args: &str| {
+        let mut git = crate::test_git::git_command();
+        assert!(git
+            .current_dir(root)
+            .args(args.split(' '))
+            .status()
+            .unwrap()
+            .success());
+    };
+    git("init -q -b main");
+    git("remote add origin https://github.com/owner/repo.git");
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let repo = forge::Repository::load(root).unwrap();
+    let live = ready::Live { root, repo: &repo };
+    for (mode, enabled) in [("yolo", false), ("ci-gated", true), ("", false)] {
+        std::fs::write(
+            root.join(".aida/config.toml"),
+            format!("[landing]\nmode = \"{mode}\"\nci_base_freshness = \"clean-merge\"\n"),
+        )
+        .unwrap();
+        git("add .aida/config.toml");
+        git("-c user.name=f -c user.email=f@test commit -q -m policy");
+        assert_eq!(live.clean_merge_train(), enabled, "mode {mode:?}");
+    }
 }
