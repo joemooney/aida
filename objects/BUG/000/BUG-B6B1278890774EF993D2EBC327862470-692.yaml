@@ -14,11 +14,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T18:27:41.786210693Z
+modified_at: 2026-12-13T18:28:39.850721335Z
 req_type: Bug
 tags:
 - agent-ergonomics
 - integration-feeder
+comments:
+- id: 01a270aa-0414-73b2-858c-3d16361b8439
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 11:31 MST: APPROVED, drain, track:integration, codex LIGHT, WITH A CONSTRAINT: do NOT exempt cross-session messages from the count. Hash the message payload inside the shared wrapper (sender plus body) instead of the wrapper, so distinct peer messages stop colliding while a peer that sends the SAME message repeatedly still trips. Tests: N distinct peer messages do not trip; N identical ones still do. Thresholds unchanged.'
+  created_at: 2026-12-13T18:28:39.850721335Z
+  modified_at: 2026-12-13T18:28:39.850721335Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
   branch: main
