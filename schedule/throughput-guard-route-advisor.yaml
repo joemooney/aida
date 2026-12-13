@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-13T21:20:34.279962340Z
+last_run: 2026-12-13T23:20:37.612752760Z
 last_by:
   seat: advisor
-  session: 01a270f7-a95f-7c03-95df-99f263a0303a
+  session: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 5976, 5973.
-
-  route rework of #5980 to a lane (#5980 has changes requested at 6a72ecb9 (round 1) and no lane or session on it for 43 min)
-  route rework of #5981 to a lane (#5981 has changes requested at 5a1dd9de (round 1) and no lane or session on it for 35 min)
-due_since: 2026-12-13T22:55:38.896678447Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T22:55:38Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 5976, 5973.
-
-    route rework of #5980 to a lane (#5980 has changes requested at 6a72ecb9 (round 1) and no lane or session on it for 43 min)
-    route rework of #5981 to a lane (#5981 has changes requested at 5a1dd9de (round 1) and no lane or session on it for 35 min)
