@@ -14,9 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T18:23:44.056633629Z
+modified_at: 2026-12-13T18:31:34.193485256Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:16bd9c44
+- deferred-comment:finding-hash:c0c9f015
 - track:integration
 relationships:
 - rel_type:
@@ -50,6 +52,30 @@ comments:
   created_at: 2026-12-13T18:23:44.056626920Z
   modified_at: 2026-12-13T18:23:44.056626920Z
   session_id: 01a2708b8b75
+- id: 01a270ac-ab97-7172-911f-a7e3efba0182
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0c9f015
+
+    from-review:BUG-2961
+    Reviewed sha: e63363a029b3c97de0e97175a92ed899bd0b9dad
+
+    BUG-2961 (bug protocol) is missing. The only changed file is scripts/check-ci-gates.py. Add a traced regression test that checks the actual no-build plan and listing use the Python command from the workflow (AC1), then exercises the Make target with an unselected structural test and expects a nonzero exit (AC2). tests/test_bug_2782_ccf_no_build.py currently checks the Cargo omission but would still pass if the Python command were dropped. The existing structural fixtures test selection logic without driving make check-ci-fast.
+  created_at: 2026-12-13T18:31:34.039621668Z
+  modified_at: 2026-12-13T18:31:34.039621668Z
+  session_id: 01a270aa8267
+- id: 01a270ac-ac31-7f83-a24b-7738f546b1df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:16bd9c44
+
+    from-review:BUG-2961
+    Reviewed sha: e63363a029b3c97de0e97175a92ed899bd0b9dad
+
+    Add the inline BUG-2961 trace to the structural source extraction in scripts/check-ci-gates.py near line 688 so the production change can be found from its spec.
+  created_at: 2026-12-13T18:31:34.193481551Z
+  modified_at: 2026-12-13T18:31:34.193481551Z
+  session_id: 01a270aa8267
 history:
 - id: 01a2706c-c585-7980-a167-724e76057985
   author: joe
