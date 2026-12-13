@@ -20,9 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T15:11:38.088703767Z
+modified_at: 2026-12-13T15:48:23.438178572Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:13068f2f
 - deferred-comment:finding-hash:15ccb38b
 - deferred-comment:finding-hash:1ae837ee
 - deferred-comment:finding-hash:2ed5706e
@@ -30,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:3ec7db00
 - deferred-comment:finding-hash:3fd3797e
 - deferred-comment:finding-hash:436835a0
+- deferred-comment:finding-hash:49a98b0d
 - deferred-comment:finding-hash:5f9cbd1e
 - deferred-comment:finding-hash:666a48f7
 - deferred-comment:finding-hash:73e7154e
@@ -40,6 +42,8 @@ tags:
 - deferred-comment:finding-hash:d0b58bd5
 - deferred-comment:finding-hash:d43097e8
 - deferred-comment:finding-hash:df8d1aee
+- deferred-comment:finding-hash:e19eba2d
+- deferred-comment:finding-hash:f3d01d25
 relationships:
 - rel_type:
     custom: implemented-by
@@ -675,6 +679,54 @@ comments:
   modified_at: 2026-12-13T15:03:52.228600335Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27017-4570-70f3-b7c8-2421374a3cac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13068f2f
+
+    from-review:PR-5953
+    Reviewed sha: f8462d21a8a31aeab131703dddae804081c15c2a
+
+    Deferred follow-up already recorded on STORY-4076: in a partial clone, normal Git object reads can hydrate a missing advertised policy commit or its blob through a promisor remote. The F1 ordinary-clone fixture covers the missing-object refusal but cannot verify local availability in a partial clone.
+  created_at: 2026-12-13T15:48:23.024779207Z
+  modified_at: 2026-12-13T15:48:23.024779207Z
+  session_id: 01a2701469c3
+- id: 01a27017-45fa-7361-bcc5-a4abf3241bb7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e19eba2d
+
+    from-review:PR-5953
+    Reviewed sha: f8462d21a8a31aeab131703dddae804081c15c2a
+
+    Deferred follow-up already recorded on STORY-4076: the menu fixture injects the Antigravity subcommand and exercises dispatch and audit; cover selection through the bare-agent-new picker as well.
+  created_at: 2026-12-13T15:48:23.162214413Z
+  modified_at: 2026-12-13T15:48:23.162214413Z
+  session_id: 01a2701469c3
+- id: 01a27017-4683-7cf0-859c-eac4b5ed8490
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49a98b0d
+
+    from-review:PR-5953
+    Reviewed sha: f8462d21a8a31aeab131703dddae804081c15c2a
+
+    Deferred F3 already recorded on STORY-4076: ac1abd96 requires the same warning and TASK-4292 audit event. With the published choice present and containment defaults disabled, the launcher skips the consent path and emits neither, matching pinned main in that mode.
+  created_at: 2026-12-13T15:48:23.299780076Z
+  modified_at: 2026-12-13T15:48:23.299780076Z
+  session_id: 01a2701469c3
+- id: 01a27017-470e-7ec2-8a6b-4e1bd164377c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f3d01d25
+
+    from-review:PR-5953
+    Reviewed sha: f8462d21a8a31aeab131703dddae804081c15c2a
+
+    Deferred F5 already recorded on STORY-4076: the containment diagnostic reports a SHA from its first local policy lookup and derives consent posture from its second lookup. A ref move can pair the reported SHA with a different policy's posture. Use one local snapshot.
+  created_at: 2026-12-13T15:48:23.438175168Z
+  modified_at: 2026-12-13T15:48:23.438175168Z
+  session_id: 01a2701469c3
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
