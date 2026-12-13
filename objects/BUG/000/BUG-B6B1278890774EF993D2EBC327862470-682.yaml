@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T00:08:27.924898591Z
-modified_at: 2026-12-13T00:56:19.286449661Z
+modified_at: 2026-12-13T00:57:05.273445512Z
 req_type: Bug
 comments:
 - id: 01a26cbc-5d51-7441-976f-d3bb070bdf73
@@ -38,6 +38,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2955-notify-quiet-hours-clock` at head `ca3f480760073516198e456ac47d934f3817e830`.'
   created_at: 2026-12-13T00:56:19.286446424Z
   modified_at: 2026-12-13T00:56:19.286446424Z
+  session_id: 01a26cbed330
+- id: 01a26ce7-43f9-79d3-8b2b-be685a23931f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2955-notify-quiet-hours-clock` at head `unavailable`.'
+  created_at: 2026-12-13T00:57:05.273441447Z
+  modified_at: 2026-12-13T00:57:05.273441447Z
   session_id: 01a26cbed330
 history:
 - id: 01a26cbc-52c1-7963-80e1-c285dc7c07d4
