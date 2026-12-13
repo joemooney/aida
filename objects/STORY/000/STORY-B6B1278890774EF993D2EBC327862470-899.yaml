@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T08:45:00.364576633Z
+modified_at: 2026-12-13T08:45:27.187712212Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -369,6 +369,13 @@ comments:
   created_at: 2026-12-13T08:45:00.364573274Z
   modified_at: 2026-12-13T08:45:00.364573274Z
   session_id: 01a26e91099f
+- id: 01a26e94-11d5-7c41-8b1c-b8c54733eb47
+  author: joe
+  content: 'ADVISOR RULING 01:50 MST: my 00:40 land-on-ruling for #5933 is WITHDRAWN. The independent promotion review (#5941 @23f58bc1) found regressions vs main that my ruling did not see: the probe''s shared flock on run.lock can make a real train driver fail with TrainJournalBusy; generic deputy jobs with an equal argv (status queries) are refused; a rejected car is reported as riding; the duplicate drop is skipped under capacity or serial admission; and the unrelated-holder orphan case. Promotion 167 is closed. The integration seat REVERTS c55e314b980 on integration (constituent reverted out, not fixed forward). Re-slice S3 with a sketch first: an observational probe that takes no lock (read the holder pid/journal without flock), liveness bound to the holder''s own journal, active membership (not rejected), and dedup limited to ''aida pr train N'' requests and decided before capacity and serial admission.'
+  created_at: 2026-12-13T08:45:27.187712212Z
+  modified_at: 2026-12-13T08:45:27.187712212Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
