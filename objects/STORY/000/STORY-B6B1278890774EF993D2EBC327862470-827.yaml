@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-11-24T17:38:15.066647486Z
+modified_at: 2026-12-13T06:27:08.404864650Z
 req_type: Story
 tags:
 - advisor
@@ -30,6 +30,13 @@ comments:
   content: 'Related: BUG-2752 (codex-only aida init doesn''t set codex=native; the advisor launch refuses). Reported by Joe 2026-11-24 from the work environment.'
   created_at: 2026-11-24T17:38:15.066647486Z
   modified_at: 2026-11-24T17:38:15.066647486Z
+- id: 01a26e15-70d1-76c1-861a-26d305c13c0d
+  author: joe
+  content: 'ADVISOR 2026-12-12 23:28 MST: review-watch launched claude reviewers after Joe''s 22:52 codex order because the primary''s local .aida/agents.toml still had [agents] vendor="claude" from the 12-10 03:40 codex-budget override. Set back to codex (backup at .aida/agents.toml.bak-1212-2328). Lesson: a vendor ruling must flip agents.toml, not only the launcher flags.'
+  created_at: 2026-12-13T06:27:08.404864650Z
+  modified_at: 2026-12-13T06:27:08.404864650Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
   author: joe
