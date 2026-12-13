@@ -553,7 +553,8 @@ impl Message {
         }
         match &self.to {
             Recipient::Agent(a) => a == agent,
-            Recipient::Broadcast => !agent.starts_with("person:"),
+            // trace:BUG-2839 | ai:codex
+            Recipient::Broadcast => !agent.starts_with("person:") && !agent.starts_with("session:"),
         }
     }
 }

@@ -454,7 +454,7 @@ impl SessionBindingFacts {
         )
         .or_else(|| {
             by_ancestry
-                .then(|| capture_ancestor_identity(&parsed))
+                .then(|| capture_registry_identity(&parsed))
                 .flatten()
         })
         .ok_or(BindingRefusal::NotLive)?;
@@ -626,18 +626,26 @@ fn is_self_or_ancestor(row: &RegistryRow) -> bool {
         row.pid,
         row.pid_start.as_deref(),
         chain.iter().map(|p| p.identity.pid),
-        |_, _| capture_ancestor_identity(row).is_some(),
+        |_, _| capture_registry_identity(row).is_some(),
     )
 }
 
 // trace:BUG-2839 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedSenderSession(String);
+
+impl VerifiedSenderSession {
+    pub fn into_address(self) -> String {
+        self.0
+    }
+}
+
 pub fn verified_sender_session(
     path: &Path,
     (pid, vendor): (u32, &str),
     handle: &str,
     env: &IdentityEnv,
-) -> Option<String> {
-    use sha2::{Digest, Sha256};
+) -> Option<VerifiedSenderSession> {
     let row: RegistryRow = toml::from_str(&read_bounded_regular(path)?).ok()?;
     if path.file_stem()?.to_str()? != row.id
         || row.ended_at.is_some()
@@ -648,21 +656,50 @@ pub fn verified_sender_session(
     {
         return None;
     }
-    let sid = [row.claude_session_id, row.native_session_id]
+    session_stamp(&row, |sid| env.owns_session(vendor, sid)).map(VerifiedSenderSession)
+}
+
+/// Whether this address names a live registry row in the project.
+pub fn live_sender_session(project: &Path, address: &str) -> bool {
+    address.starts_with("session:")
+        && std::fs::read_dir(registry_dir_for(project)).is_ok_and(|entries| {
+            entries.flatten().any(|entry| {
+                let path = entry.path();
+                path.extension().is_some_and(|ext| ext == "toml")
+                    && matches_live_session(&path, address)
+            })
+        })
+}
+
+fn matches_live_session(path: &Path, address: &str) -> bool {
+    let Some(row): Option<RegistryRow> =
+        read_bounded_regular(path).and_then(|body| toml::from_str(&body).ok())
+    else {
+        return false;
+    };
+    path.file_stem().and_then(|stem| stem.to_str()) == Some(row.id.as_str())
+        && row.ended_at.is_none()
+        && session_stamp(&row, |_| true).as_deref() == Some(address)
+        && capture_registry_identity(&row).is_some()
+}
+
+fn session_stamp(row: &RegistryRow, accept: impl FnOnce(&str) -> bool) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let sid = [&row.claude_session_id, &row.native_session_id]
         .into_iter()
         .flatten()
         .find(|sid| !sid.trim().is_empty())
-        .filter(|sid| env.owns_session(vendor, sid))?;
-    let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
+        .filter(|sid| accept(sid))?;
+    let (id, namespace, start) = (&row.id, row.pid_namespace, row.pid_start.as_deref()?);
     let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
     Some(format!("session:{digest:x}"))
 }
 
-// Positively capture only a self/ancestor selected by the local process chain.
+// Positively capture the local process recorded by the row.
 // Both legacy ticks and boot-qualified starts must match; a foreign namespace
 // or a missing/unknown start can never borrow the current numeric PID.
 // trace:TASK-3366 | ai:codex
-fn capture_ancestor_identity(row: &RegistryRow) -> Option<crate::proc_identity::ProcIdentity> {
+fn capture_registry_identity(row: &RegistryRow) -> Option<crate::proc_identity::ProcIdentity> {
     let id = crate::proc_identity::ProcIdentity::capture(row.pid).ok()?;
     if row.pid_namespace.is_some_and(|ns| ns != id.pidns_inode) {
         return None;
@@ -782,6 +819,7 @@ impl SessionBinding {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MailIdentityFacts {
     own_handle: Option<String>,
+    own_session: Option<VerifiedSenderSession>,
     own_recipient: Option<RecipientUuid>,
     own_vendor: Option<String>,
     watched: bool,
@@ -829,6 +867,7 @@ impl MailIdentityFacts {
                 .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
             && catalog.contains(&env.user);
         Self {
+            own_session: None,
             own_handle,
             own_recipient,
             own_vendor,
@@ -841,6 +880,11 @@ impl MailIdentityFacts {
             env_vendor: env.vendor,
             unverified,
         }
+    }
+
+    pub fn with_verified_session(mut self, session: Option<VerifiedSenderSession>) -> Self {
+        self.own_session = session;
+        self
     }
 
     /// The facts a mail-wake watcher reads for the session the registry row
@@ -893,6 +937,7 @@ impl MailIdentityFacts {
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
             own_handle: Some(handle.clone()),
+            own_session: None,
             own_recipient,
             own_vendor: None,
             watched: true,
@@ -965,6 +1010,7 @@ impl MailIdentityFacts {
     ) -> Self {
         Self {
             own_handle: own_handle.map(str::to_string),
+            own_session: None,
             own_recipient: None,
             own_vendor: own_vendor.map(str::to_string),
             watched: false,
@@ -1004,7 +1050,9 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     let user = &facts.user;
     let mut ids: Vec<(String, IdentityClass)> = Vec::new();
     let mut push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
-        if !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
+        if !id.trim().to_ascii_lowercase().starts_with("session:")
+            && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id))
+        {
             ids.push((id, class));
         }
     };
@@ -1042,6 +1090,9 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     }
     if let Some(handle) = own_handle {
         push(&mut ids, handle.to_string(), IdentityClass::Private);
+    }
+    if let Some(session) = &facts.own_session {
+        ids.push((session.0.clone(), IdentityClass::Private));
     }
     ids
 }

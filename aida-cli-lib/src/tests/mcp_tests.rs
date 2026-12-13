@@ -2196,7 +2196,7 @@ fn story2767_mcp_sender_seat_absent_without_a_row_in_the_served_project() {
         .unwrap();
     let sent = crate::mailbox_store::read_local_messages(&repo.main).unwrap();
     assert_eq!(sent[0].from_seat, None);
-    assert_eq!(crate::mailbox_cmd::reply_candidates(&sent[0]), ["visitor"]);
+    assert!(crate::mailbox_cmd::reply_candidates(&sent[0]).is_empty());
 }
 
 /// TASK-1928 / TASK-1918: MCP `send_message` trims `to` and stores a

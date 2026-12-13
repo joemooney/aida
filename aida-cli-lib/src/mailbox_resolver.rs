@@ -369,6 +369,18 @@ impl RecipientDirectory {
         self.resolve_with_context(target, false, queue_for_role, true)
     }
 
+    // trace:BUG-2839 | ai:codex
+    pub(crate) fn resolve_session(&self, address: &str) -> Option<ResolvedRecipient> {
+        aida_core::mailbox_identity::live_sender_session(&self.project, address).then(|| {
+            ResolvedRecipient {
+                address: address.into(),
+                reader_notice: None,
+                cohort: None,
+                relay_run: None,
+            }
+        })
+    }
+
     pub(crate) fn resolve_mention(&self, target: &str) -> Result<ResolvedRecipient> {
         self.resolve_with_context(target, true, false, false)
     }
@@ -1962,7 +1974,7 @@ mod tests {
 
     // trace:STORY-2745 | ai:claude
     #[test]
-    fn story2745_reply_goes_to_the_sender_seat_then_role_then_id() {
+    fn story_2745_reply_goes_to_the_sender_seat() {
         let message =
             |from_seat: Option<&str>, from_role: Option<&str>| aida_core::mailbox::Message {
                 id: "m1".into(),
@@ -1990,15 +2002,15 @@ mod tests {
                 Some("Integration"),
                 Some("implementer")
             )),
-            ["seat:integration", "implementer", "integ-7"]
+            ["seat:integration"]
         );
         assert_eq!(
             crate::mailbox_cmd::reply_candidates(&message(None, Some("implementer"))),
-            ["implementer", "integ-7"]
+            Vec::<String>::new()
         );
         assert_eq!(
             crate::mailbox_cmd::reply_candidates(&message(Some("bad seat"), None)),
-            ["integ-7"]
+            Vec::<String>::new()
         );
         // The rotated sender's seat still resolves through its new holder.
         let tmp = tempfile::tempdir().unwrap();
@@ -2024,7 +2036,7 @@ mod tests {
     // the sender's role cohort.
     // trace:STORY-2745 | ai:claude
     #[test]
-    fn story2745_reply_to_an_unheld_seat_queues_for_the_seat_not_the_role_cohort() {
+    fn story_2745_reply_to_an_unheld_seat_queues_for_the_seat_not_the_role_cohort() {
         let parent = aida_core::mailbox::Message {
             id: "m1".into(),
             thread_id: "m1".into(),

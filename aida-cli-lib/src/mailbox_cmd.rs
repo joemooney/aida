@@ -434,10 +434,13 @@ pub(crate) fn handle_mailbox_command<'a>(
             let resolution = if *broadcast {
                 None
             } else {
-                let directory = crate::mailbox_resolver::RecipientDirectory::load_for_send(
-                    project_root,
-                    store_root,
-                );
+                use crate::mailbox_resolver::RecipientDirectory;
+                let implicit_reply = to.is_none() && in_reply_to.is_some();
+                let directory = if implicit_reply {
+                    RecipientDirectory::load(project_root, store_root)
+                } else {
+                    RecipientDirectory::load_for_send(project_root, store_root)
+                };
                 if let Ok(directory) = &directory {
                     for warning in directory.warnings() {
                         eprintln!("{warning}");
@@ -465,10 +468,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                         )
                     }
                     (Some(target), _) => Some(directory?.resolve_send(target, *queue_for_role)?),
-                    // A reply without --to goes back to the parent's sender:
-                    // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
+                    // trace:BUG-2839 | ai:codex
                     (None, Some(reply_target)) => {
-                        let directory = directory?;
                         let merged = crate::mailbox_view::addressable(project_root, store_root)
                             .messages()
                             .to_vec();
@@ -476,6 +477,13 @@ pub(crate) fn handle_mailbox_command<'a>(
                             .with_context(|| {
                                 format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
                             })?;
+                        let directory = directory.map_err(|err| {
+                            if reply_candidates(parent).is_empty() {
+                                reply_session_refusal(parent)
+                            } else {
+                                err
+                            }
+                        })?;
                         let (target, resolved) =
                             resolve_reply_recipient(&directory, parent, *queue_for_role)?;
                         eprintln!("replying to {target}");
@@ -630,7 +638,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 from_source,
                 from_role,
                 from_seat,
-                from_session: crate::agent_handle::mail_sender_session(project_root),
+                from_session: crate::agent_handle::mail_sender_session(project_root)
+                    .map(aida_core::mailbox_identity::VerifiedSenderSession::into_address),
                 from_vendor: crate::resolve_mail_sender_vendor_in(project_root), // trace:STORY-2767 | ai:claude
                 relayed_from,
             };
@@ -707,9 +716,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                 let canonical = mailbox_store::read_canonical_messages(store_root)?;
                 Ok(merge_dedup(&local, &canonical))
             };
+            let own = crate::mailbox_view::own_audience();
             if *all {
                 let merged = source_local()?;
-                let mut msgs: Vec<&Message> = merged.iter().filter(|m| !m.deleted).collect();
+                let mut msgs: Vec<&Message> = merged.iter().filter(|m| {
+                    !m.deleted && !matches!(&m.to, Recipient::Agent(key) if key.starts_with("session:") && !own.holds_key(key))
+                }).collect();
                 msgs.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
                 if msgs.is_empty() {
                     println!(
@@ -737,11 +749,13 @@ pub(crate) fn handle_mailbox_command<'a>(
             // `--agent` can only narrow it to one of its own inboxes; naming
             // anyone else's inbox is a read-only operator inspection.
             // trace:BUG-555 trace:STORY-1843 | ai:claude
-            let own = crate::mailbox_view::own_audience();
             let audience = match agent {
                 None => own,
                 Some(a) => match own.narrowed_to(a) {
                     Some(narrowed) => narrowed,
+                    None if a.trim().to_ascii_lowercase().starts_with("session:") => {
+                        anyhow::bail!("`{a}` is not this session's inbox");
+                    }
                     None => {
                         return inspect_inbox(
                             &source_local()?,
@@ -1979,8 +1993,8 @@ fn inspect_inbox(
 /// seat is answered to that seat and nowhere else: its live holder, else
 /// queued for the seat's next holder. It never falls through to the
 /// sender's role, which would fan the reply out to the whole role cohort.
-/// A parent with no sender seat goes to its sender's role, else its id, the
-/// first that resolves. Returns the address used and its resolution.
+/// A seatless parent's reply goes to its verified session.
+// trace:BUG-2839 | ai:codex
 // trace:STORY-2745 | ai:claude
 pub(crate) fn resolve_reply_recipient(
     directory: &crate::mailbox_resolver::RecipientDirectory,
@@ -1998,40 +2012,32 @@ pub(crate) fn resolve_reply_recipient(
         };
         return Ok((seat.clone(), resolved));
     }
-    let mut refusals = Vec::new();
-    for target in candidates {
-        match directory.resolve_send(&target, queue_for_role) {
-            Ok(resolved) => return Ok((target, resolved)),
-            Err(e) => refusals.push(format!("{target}: {e:#}")),
-        }
+    let resolved = parent
+        .from_session
+        .as_deref()
+        .and_then(|address| directory.resolve_session(address))
+        .ok_or_else(|| reply_session_refusal(parent))?;
+    if queue_for_role {
+        anyhow::bail!("send refused: --queue-for-role requires a role or seat recipient");
     }
-    anyhow::bail!(
-        "reply refused: the sender of {} is not reachable ({}); pass --to",
+    Ok((resolved.address.clone(), resolved))
+}
+
+fn reply_session_refusal(parent: &aida_core::mailbox::Message) -> anyhow::Error {
+    anyhow::anyhow!(
+        "reply refused: the sender of {} has no live verified session; reply with --to <address> (sender: {:?})",
         parent.id,
-        refusals.join("; ")
+        parent.from_role.as_deref().unwrap_or(&parent.from)
     )
 }
 
-/// PURE: the reply addresses for `parent`, in order: its sender's seat, its
-/// sender's role, its sender id.
-// trace:STORY-2745 | ai:claude
 pub(crate) fn reply_candidates(parent: &aida_core::mailbox::Message) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let seat = parent
+    parent
         .from_seat
         .as_deref()
-        .and_then(aida_core::mailbox_identity::seat_address);
-    for target in [seat, parent.from_role.clone(), Some(parent.from.clone())]
+        .and_then(aida_core::mailbox_identity::seat_address)
         .into_iter()
-        .flatten()
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty())
-    {
-        if !out.iter().any(|o| o.eq_ignore_ascii_case(&target)) {
-            out.push(target);
-        }
-    }
-    out
+        .collect()
 }
 
 #[cfg(test)]
@@ -2562,6 +2568,108 @@ mod tests {
         );
     }
 
+    // trace:BUG-2839 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bug_2839_ac2_replies() {
+        use crate::agent_registry::{touch_session_start_agent, write_entry, AgentBinaryIdentity};
+        use std::os::unix::process::CommandExt;
+        const REPLY: &str = "private reply fixture";
+        let child = |root: &std::path::Path, sid, case| {
+            let output = std::process::Command::new("bash")
+                .arg0("claude")
+                .args(["-c", r#""$@"; exit $?"#, "claude"])
+                .arg(crate::aida_bin::current_executable_path().unwrap())
+                .args(["bug_2839_ac2_replies", "--nocapture"])
+                .current_dir(root)
+                .envs([
+                    ("AIDA_AGENT_TYPE", "claude"),
+                    ("AIDA_USER", "alice"),
+                    ("AIDA_SESSION_ROLE", "implementer"),
+                    ("CLAUDE_CODE_SESSION_ID", &format!("{sid}:{case}")),
+                ])
+                .env_remove("AIDA_ROTATION_SEAT")
+                .env_remove(crate::agent_handle::HANDLE_ENV)
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{case}: {stdout}{stderr}");
+            stdout
+        };
+        let env = aida_core::exec_context::Environment::capture();
+        let session = env
+            .get("CLAUDE_CODE_SESSION_ID")
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let Some((sid, case)) = session
+            .split_once(':')
+            .filter(|_| session.starts_with("bug-2839-"))
+        else {
+            for case in ["delivery", "missing", "ended", "other"] {
+                let project = tempfile::tempdir().unwrap();
+                std::fs::create_dir(project.path().join(".aida")).unwrap();
+                std::fs::write(project.path().join(".aida/config.toml"), "").unwrap();
+                let output = child(project.path(), "bug-2839-a", case);
+                if case == "delivery" {
+                    assert_eq!(output.matches(REPLY).count(), 2, "{output}");
+                }
+            }
+            return;
+        };
+        let root = std::env::current_dir().unwrap();
+        let store = root.join(".aida-store");
+        let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
+        let mut row = touch_session_start_agent(&root, &root, Some(&session), &binary).unwrap();
+        if sid == "bug-2839-a" {
+            seed_send_recipients(&store);
+            handle_mailbox_command(&send_command("parent fixture"), &store).unwrap();
+            if case == "other" {
+                let output = child(&root, "bug-2839-b", case);
+                assert!(!output.contains(REPLY), "{output}");
+                return;
+            }
+        }
+        let mut parent = mailbox_store::read_local_messages(&root).unwrap().remove(0);
+        assert_eq!(parent.from_role.as_deref(), Some("implementer"));
+        assert!(parent.from_seat.is_none());
+        let address = parent.from_session.take().unwrap();
+        if case == "missing" {
+            mailbox_store::write_message(&root, &parent).unwrap();
+        } else if case == "ended" {
+            row.ended_at = Some(chrono::Utc::now());
+            write_entry(&root, &row).unwrap();
+        }
+        let run = |args: &[&str]| {
+            let cli = crate::TEST_CLI
+                .try_parse_from(["aida", "mailbox"].into_iter().chain(args.iter().copied()))
+                .unwrap();
+            handle_mailbox_command(&cli.command.registered::<MailboxArgs>().inner, &store)
+        };
+        let result = run(&[
+            "send",
+            "--in-reply-to",
+            &parent.id[..8],
+            "--from=bob",
+            REPLY,
+        ]);
+        let messages = mailbox_store::read_local_messages(&root).unwrap();
+        if matches!(case, "missing" | "ended") {
+            assert_eq!(messages.len(), 1, "{case} wrote a reply");
+            let error = result.unwrap_err().to_string();
+            let hint = "has no live verified session; reply with --to";
+            assert!(error.contains(hint), "{error}");
+            return;
+        }
+        result.unwrap();
+        if case == "delivery" {
+            let reply = messages.iter().find(|m| m.body == REPLY).unwrap();
+            assert_eq!(reply.to, Recipient::Agent(address));
+        }
+        run(&["inbox", "--peek"]).unwrap();
+        run(&["notice"]).unwrap();
+    }
+
     // trace:BUG-1297 | ai:codex
     #[cfg(target_os = "linux")]
     #[test]
@@ -2589,7 +2697,7 @@ mod tests {
         }
         let mut original = message("abcd1234-3333", "thread-c");
         let command = MailboxCommand::Send {
-            to: None,
+            to: Some("alice".into()),
             broadcast: false,
             body: Some("reply".into()),
             subject: None,

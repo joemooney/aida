@@ -250,7 +250,7 @@ fn binding_verifies_only_rows_this_process_owns() {
     assert_eq!(stamp(pid, &session), None);
     session.payload_session = Some("first".into());
     let address = stamp(pid, &session).unwrap();
-    assert_eq!(address.strip_prefix("session:").unwrap().len(), 64);
+    assert_eq!(address.0.strip_prefix("session:").unwrap().len(), 64);
     assert_eq!(stamp(pid + 1, &session), None);
     session.payload_session = Some("second".into());
     assert_eq!(stamp(pid, &session), None);
