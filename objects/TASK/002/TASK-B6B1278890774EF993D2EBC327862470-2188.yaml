@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T22:46:15.851437296Z
+modified_at: 2026-12-13T23:16:32.011623828Z
 req_type: Task
 tags:
 - adopter
@@ -264,6 +264,11 @@ comments:
   modified_at: 2026-12-13T22:46:15.640641936Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271b1-908b-7ba2-a3fb-d5e2188a8ecf
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-home-2188-ruling-in-pickup` at head `a05c1ff24f176391c62cac9319e3c375481d56dd`.'
+  created_at: 2026-12-13T23:16:32.011619220Z
+  modified_at: 2026-12-13T23:16:32.011619220Z
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
