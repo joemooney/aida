@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-12T23:54:15.303673211Z
+modified_at: 2026-12-13T00:26:01.883861536Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -273,6 +273,19 @@ comments:
   modified_at: 2026-12-12T23:45:00.968264730Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26cca-d51b-7130-aab1-c52ff5fa51c8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fda2bc0e39e (branch story-3148-s3-squash-landed-playbook).
+    AC4 [evidence: behavioral-test]: run_tick now counts a provisional as landed when its head is an ancestor of the chosen green main OR main already holds its change: new AutopromoteSteps::change_contained runs `git merge-tree --write-tree <green> <head>` and compares the result tree with green's tree (clean merge that changes nothing = squash/train-merged). Covers branch-only markers too (content rule, no PR-number evidence). Tests: story_3148_a_provisional_squash_landed_on_main_is_replaced_by_green_main (fake steps; red with plain is-ancestor, observed Skipped(Provisional ...)), story_3148_change_contained_sees_a_squash_and_not_an_unrelated_main (real git in a scratch repo: squash + later commit -> true, unrelated main -> false, unknown head -> not landed). Existing young-unlanded hold test unchanged and green.
+    AC6 [evidence: documentation-inspection]: docs/operator-setup.md 'Outage playbook: provisional live', linked from docs/cli/11-dev.md.
+    Probe findings: merge-tree exits 1 both for conflicts and for an unknown object -> Ok(false), fail closed; other errors -> Err -> not landed (TTL applies). SHAs are hex-guarded before reaching git (no option injection).
+    Residual risks: a PR changed after the provisional head (extra commits, or main later edited the same lines) is not seen as landed and waits for the 24h limit; that is the fail-closed direction. The playbook documents the current gaps honestly: no --override flag or diff-class refusal (AC2) and no automatic service rebind (AC3) exist on main yet, so the doc tells the operator to judge fail-closed themselves and restart services by hand.
+  created_at: 2026-12-13T00:26:01.883861536Z
+  modified_at: 2026-12-13T00:26:01.883861536Z
+  session_id: 01a26cad7e15
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
