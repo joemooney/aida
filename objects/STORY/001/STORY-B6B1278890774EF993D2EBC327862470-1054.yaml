@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T22:09:10.182778358Z
+modified_at: 2026-12-13T22:36:53.529370048Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -828,6 +828,34 @@ comments:
     A reference merge (commit 765f93de0d14, `(Refs STORY-4089)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T22:00:59.579637369Z
   modified_at: 2026-12-13T22:00:59.579637369Z
+- id: 01a2718d-45f3-7a83-9877-c9806b1eed04
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    S1a-3 review of HEAD `87d977612cc1ddef293a183e9f1f736389362310` against origin/main and the pending native-seat diff SHA-256 `cf5cf6248cee3aff1fa451f371976ead1132b8aaed009dd87fd4389a306ab4de`.
+
+    - (a) [evidence: behavioral-test] The real supervisor launches two generations. Both bind the same conversation. Removing the generation filter let the first handoff trigger a third spawn. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:627.
+    - (b) [evidence: behavioral-test] The scaffolded SessionStart shell fixture asserts the exact awaiting arguments, including the client selector. See aida-core/src/scaffolding/codex_hooks.rs:951.
+    - (c) [evidence: behavioral-test] The Stop relay returns after a different ID is refused. The fixture reads the refusal from the seat log and verifies that the subsequent handoff carries the original conversation. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:679.
+    - (d) [evidence: behavioral-test] The supervisor fixture retains a readable old-run binding and old-run handoff. It separately tries a current-run handoff with no current binding and a current-run binding with no current handoff. Both exit after one spawn. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:642.
+    - (e) [evidence: behavioral-test] In the config-free linked checkout, the Stop relay and real session handoff command write to the primary root. The supervisor relaunches from that record and passes the primary-root handoff path to the second child. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:679.
+
+    Probe 1. The supervisor supplies the relay run UUID. The writer parses it to the same type for binding filenames and JSONL records. Both callers already used the primary-worktree resolver, and the Antigravity supervisor now uses it for rotation state.
+
+    Probe 2. The existing conversation validator remains authoritative. The refusal log uses JSON serialization and the same seat log format. Both appenders now serialize a complete row before writing it, and the linked-checkout fixture quotes the child executable path for the shell.
+
+    Probe 3. Missing current ownership produces an exit even when old data is still readable. A second hook for the same conversation is idempotent, and a different ID records a refusal. The tests retain the earlier unbound-generation and Codex sibling coverage.
+
+    Probe 4. An old hook can leave its UUID-scoped binding readable after its child exits. The new supervisor filters both the run and generation and clears only its own binding. A read-only or unavailable log can still prevent refusal diagnostics from being persisted.
+
+    Probe 5. The new run identifier scopes rotation evidence. Existing relay validation and launch authorization remain in force. The stale-state and rebind tests exercise the refusal paths. The writer inventory records the changed local log sinks.
+
+    The generation-filter mutation failed with three spawns instead of two. The restored filter passed all 79 selected CLI-library tests and the scaffolded SessionStart test. The fast tier passed all 49 gates. The standalone CI guard initially found a raw executable lookup in the linked fixture. The fixture now uses AIDA’s existing lookup wrapper and the guard rerun is queued.
+  created_at: 2026-12-13T22:36:53.529370048Z
+  modified_at: 2026-12-13T22:36:53.529370048Z
+  session_id: 01a271739b23
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
