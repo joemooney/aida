@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-12T22:51:25.001973040Z
+modified_at: 2026-12-13T00:02:30.798944923Z
 req_type: Doc
 tags:
 - benchmarks
@@ -666,6 +666,31 @@ comments:
     - **Diagnosis:** Running a second zero-tool pass over the same static diff context unlocked `+2` `0/6` persistent misses on Panel 1 (`88.89% -> 92.86%`), but on `test25` (`20/21` missed/flaky Highs need untouched `diff+related` / `broader-project` files) a second zero-tool pass cannot fetch missing untouched files. Next experiment for `work1`: **`bench/finder-driven-lookup`** — zero-tool `bwrap` preserved, Pass 1 untouched, optional Finder-requested `"need_context"` (`files`/`grep`) fulfilled by AIDA's screened host broker for 1 targeted follow-up Finder turn before Challenger.
   created_at: 2026-12-12T22:51:25.001973040Z
   modified_at: 2026-12-12T22:51:25.001973040Z
+- id: 01a26cb5-4d0e-7f40-9ab0-646ab49b1586
+  author: joe
+  content: |-
+    ## Update 2026-12-12 17:04 MST — `bench/diverse-second-lens` (`a2d55dcb293`) ALSO Jumps Panel 1 Thorough by **+6.57 pp** (`84.00% -> 90.57%`, `90.91%` full 16/16) (`work2` #705)
+
+    Confined bubblewrap judge on Panel 1 `--profile thorough` (`16/16`, `0` primary incompletes, `0` unchallenged, `0` logged specialist failures, binary `a2d55dcb293` SHA-256 `5b3ed4a5...`):
+
+    ### 1. Matched `15/15` vs Confined `b4ce` Thorough (`work2` #705)
+    - **High Grounded F1:** `84.00%` (`21/29` R, `19/19 = 100%` P) -> **`90.57%` (`24/29` R, `20/20 = 100%` P, `+6.57 pp`!)**
+    - **Per-annotation diff:** **`21` shared, `0` baseline-only (`0` lost!), `+3` candidate-only**
+    - **High AugP:** `100.00% -> 96.43%`
+    - **H+M Grounded F1:** `72.10% -> 71.57%`
+    - **Overall AugP:** `95.12%` -> **`96.11%` (`+0.99 pp`)** (`156/8` -> **`173/7`, `+17` true & `-1` FP!**), traps `7 -> 7`
+    - **Cost:** review wall `3133.2s -> 4801.5s (+53.3%)`, combined bytes `+41.3%`.
+
+    ### 2. Full `16/16` Pareto Frontier: Same-Binary Diverse Balanced vs Diverse Thorough
+    | Arm (Same Binary `5b3ed4a5...`, `16/16` Confined) | High F1 (R, P) | High AugP | H+M F1 | Overall AugP | True/False | Traps | Review Wall |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | **Balanced OFF (`AIDA_NO_SECOND_LENS=1`)** | 88.89% (24/30, 100%) | **97.56%** | 69.46% | 94.16% | 145 / 9 | 9 | 1804.1s |
+    | **Balanced ON (`diverse-second-lens`)** | **92.86% (26/30, 100%)** | 93.48% | **74.14%** | 94.80% | 164 / 9 | **7** | **2786.5s** |
+    | **Thorough ON (`diverse-second-lens`)** | **90.91% (25/30, 100%)** | 96.61% | 71.05% | **95.26%** | **181 / 9** | 9 | 5140.6s |
+
+    **Headline Takeaway:** `Balanced + diverse-second-lens` (`high/high`, `92.86%` High F1, `74.14%` H+M F1 in `2786.5s`) **strictly dominates** both single-pass Thorough (`84.00%` in `3133s`) AND Thorough + `diverse-second-lens` (`90.91%` in `5140s`) on High F1, H+M F1, traps, and latency! Meanwhile `work2` is `10/17` through confined-judging our 17 saved Claude Fable 5.2 `diverse-second-lens` reviews (`#707`).
+  created_at: 2026-12-13T00:02:30.798944923Z
+  modified_at: 2026-12-13T00:02:30.798944923Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
