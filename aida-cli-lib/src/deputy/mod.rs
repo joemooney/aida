@@ -27,11 +27,15 @@
 pub(crate) mod hooks;
 pub(crate) mod policy;
 pub(crate) mod progress;
+pub(crate) mod ready;
 #[cfg(unix)]
 pub(crate) mod worker;
 
 #[cfg(test)]
 mod tests;
+// trace:BUG-2952 | ai:claude
+#[cfg(all(test, unix))]
+mod when_ready_tests;
 
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
@@ -155,12 +159,27 @@ pub(crate) struct JobRecord {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-155 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegation: Option<serde_json::Value>,
+    /// Leave the job queued until its PR could ride a train at `head`
+    /// (`aida pr train-request --when-ready`); see [`ready`].
+    // trace:BUG-2952 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_until_ready: Option<WaitUntilReady>,
     /// Every top-level field outside the ones above. The fields above are the
     /// allow-list: anything else (`capability`, `grant`, a tty policy, …) is
     /// refused at claim ([`hooks::unknown_fields`]), never silently dropped.
     // trace:STORY-B6B1278890774EF993D2EBC327862470-155 | ai:claude
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+/// The head a waiting train request is bound to, and when it gives up.
+/// Unknown inner fields refuse the whole record (fail closed).
+// trace:BUG-2952 | ai:claude
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct WaitUntilReady {
+    pub head: String,
+    pub expires_at: DateTime<Utc>,
 }
 
 /// A finished job's result.
