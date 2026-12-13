@@ -1,5 +1,6 @@
 id: 01a26dbc-e3eb-7e33-98d9-1c2c3ae7b452
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-397
+agreed_id: STORY-4096
 title: 'Review PR-5926: [AI:claude] fix(train): auto-train admission uses the readiness report''s predicate without widening it, and readiness looks past label-only CI runs (Refs TASK-3879)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26d7b`) for branch `task-3879-ac2-readiness-admission`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T04:50:37.415481952Z
   session_id: 01a26d7b97c8
+  changes: []
+- id: 01a26de2-7e0f-79e2-b065-416a2091bc53
+  author: joe
+  timestamp: 2026-12-13T05:31:29.679079351Z
   changes: []
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
