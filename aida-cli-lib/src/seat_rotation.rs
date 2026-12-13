@@ -248,12 +248,31 @@ impl HandoffWriter {
                 .map(|v| v.trim().to_string())
                 .filter(|v| !v.is_empty())
         };
+        let handle = var(crate::agent_handle::HANDLE_ENV)
+            .or_else(|| var("AIDA_AGENT_NAME"))
+            .or_else(|| var("AIDA_USER"));
+        let generation: Option<u64> =
+            var(crate::agent_rotation::GENERATION_ENV).and_then(|g| g.parse().ok());
+        // A supervised Antigravity generation's id is only the conversation
+        // its first hook bound: never a payload or env guess.
+        // trace:STORY-4089 | ai:claude
+        let agy = crate::vendors::agy_rotation::is_agy(&crate::agent_registry::detect_agent_type());
+        let native_session_id = match (agy, generation, handle.as_deref()) {
+            (true, Some(g), Some(h)) => crate::find_project_root().ok().and_then(|root| {
+                crate::agent_rotation::bound_conversation(
+                    &crate::main_worktree_root_from(&root),
+                    &crate::session_misc::resolve_handoff_seat(None).ok()?,
+                    h,
+                    g,
+                )
+            }),
+            (true, Some(_), None) => None,
+            _ => crate::agent_handle::current_native_session_id(),
+        };
         Self {
-            handle: var(crate::agent_handle::HANDLE_ENV)
-                .or_else(|| var("AIDA_AGENT_NAME"))
-                .or_else(|| var("AIDA_USER")),
-            native_session_id: crate::agent_handle::current_native_session_id(),
-            generation: var(crate::agent_rotation::GENERATION_ENV).and_then(|g| g.parse().ok()),
+            handle,
+            native_session_id,
+            generation,
             final_,
             snapshot_owner: None,
         }

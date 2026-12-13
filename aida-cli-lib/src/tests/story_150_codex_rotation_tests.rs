@@ -537,3 +537,123 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         assert!(out.status.success(), "{case}: {} {output:?}", out.status);
     }
 }
+
+// STORY-HOME-1054 S1a-2 r1: run_rotating_agent's Antigravity branch, with a
+// real `sh` child standing in for agy. `bind` writes the binding the
+// generation's first hook records; `handoff` logs a note of this generation.
+// trace:STORY-4089 | ai:claude
+const AGY: &str = r#"#!/bin/sh
+case "$1" in --version) echo "agy 1.0.0"; exit 0;; esac
+gen="$AIDA_ROTATION_GENERATION"
+d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
+mkdir -p "$d"
+echo "gen=$gen" >> "$AIDA_PROJECT_ROOT/generations.log"
+bind() { printf %s "$1" > "$d/.rotation-$AIDA_AGENT_NAME-$gen.conversation"; }
+handoff() {
+  ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  printf '<!-- seat handoff: seat=%s written=%s handle=%s -->\nx\n' "$AIDA_ROTATION_SEAT" "$ts" "$AIDA_AGENT_NAME" > "$d/gen$gen.md"
+  sid=""
+  [ -n "$1" ] && sid=$(printf ',"native_session_id":"%s"' "$1")
+  printf '{"ts":"%s","seat":"%s","event":"handoff","path":".aida/handoff/%s/gen%s.md","handle":"%s","generation":%s%s}\n' \
+    "$ts" "$AIDA_ROTATION_SEAT" "$AIDA_ROTATION_SEAT" "$gen" "$AIDA_AGENT_NAME" "$gen" "$sid" >> "$d/log.jsonl"
+}
+A=966fe5a3-3e60-4e79-9ab6-77be144878a2
+"#;
+
+fn supervise_agy(fx: &Fixture, body: &str) -> usize {
+    crate::test_exec::write_executable(&fx.binary, &format!("{AGY}{body}"));
+    let plan = AgentLaunchPlan {
+        seat: Some("advisor".into()),
+        native_session_id: None,
+        ..plan(&fx.project, None)
+    };
+    let config = AgentLaunchConfig {
+        agent_type: "antigravity",
+        binary: "agy",
+        default_args: Vec::new(),
+        ..codex_config()
+    };
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let supervision = Supervision {
+        policy: quick(),
+        on_gap: &mut |_| {},
+        tick: &mut || panic!("unexpected relaunch wait"),
+    };
+    run_rotating_agent(
+        &fx.binary,
+        &config,
+        &plan,
+        None,
+        &[],
+        None,
+        false,
+        false,
+        None,
+        supervision,
+        || {},
+    )
+    .unwrap();
+    generations(fx).len()
+}
+
+/// Generation 1 binds and relaunches. Generation 2 stays unbound even
+/// though it writes a handoff after spawn, so it must exit without relaunching.
+// trace:STORY-4089 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_home_1054_s1a2_agy_relaunches_only_from_its_own_generation() {
+    let fx = fixture("");
+    let body = r#"
+case "$gen" in
+  1) bind "$A"; handoff "$A" ;;
+  2)
+    # The handoff fixture timestamps to whole seconds. Cross that boundary
+    # so the generic rotation decision would match this generation's note.
+    sleep 1
+    handoff ''
+    ;;
+esac
+exit 0
+"#;
+    assert_eq!(supervise_agy(&fx, body), 2, "{:?}", generations(&fx));
+}
+
+/// A binding and note left by an earlier run's generation 1 are cleared
+/// before the spawn: a generation that binds nothing exits.
+#[cfg(unix)]
+#[test]
+fn story_home_1054_s1a2_agy_stale_binding_is_reset_before_the_spawn() {
+    let fx = fixture("");
+    let stale = "0123abcd-0000-4000-8000-000000000000";
+    let dir = fx.project.join(".aida/handoff/advisor");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join(format!(".rotation-{HANDLE}-1.conversation")),
+        stale,
+    )
+    .unwrap();
+    let writer = crate::seat_rotation::HandoffWriter {
+        handle: Some(HANDLE.into()),
+        native_session_id: Some(stale.into()),
+        generation: Some(1),
+        ..Default::default()
+    };
+    let earlier = chrono::Utc::now() - chrono::Duration::minutes(5);
+    crate::seat_rotation::write_handoff_by(&fx.project, "advisor", "old", earlier, &writer)
+        .unwrap();
+    assert_eq!(supervise_agy(&fx, "exit 0\n"), 1, "{:?}", generations(&fx));
+}
+
+/// Another vendor's rotation leaves a conversation sibling alone.
+#[cfg(unix)]
+#[test]
+fn story_home_1054_s1a2_codex_rotation_keeps_conversation_siblings() {
+    let fx = fixture("exit 0\n");
+    let sibling = fx.project.join(format!(
+        ".aida/handoff/codex/.rotation-{HANDLE}-1.conversation"
+    ));
+    std::fs::create_dir_all(sibling.parent().unwrap()).unwrap();
+    std::fs::write(&sibling, "not-agy").unwrap();
+    supervise(&fx, plan(&fx.project, None), &mut |_| {});
+    assert_eq!(std::fs::read_to_string(&sibling).unwrap(), "not-agy");
+}
