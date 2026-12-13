@@ -14,10 +14,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T23:19:15.125625854Z
+modified_at: 2026-12-13T23:22:57.418359784Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:32c1588a
 - deferred-comment:finding-hash:bace0314
 - deferred-comment:finding-hash:cc669e4d
 - deferred-comment:finding-hash:e7f48df3
@@ -159,6 +160,18 @@ comments:
   created_at: 2026-12-13T23:19:15.125620499Z
   modified_at: 2026-12-13T23:19:15.125620499Z
   session_id: 01a2718cc0f1
+- id: 01a271b7-720a-7f33-b9bd-34925899138d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32c1588a
+
+    from-review:TASK-4394
+    Reviewed sha: e80a303df0dece8c97fd446b66a4722ad4d43d88
+
+    Clarify who runs the launch command in the advisor guidance and the two-seat adopter guide (TASK-4398). In an advisor shell, queue add <SPEC> --for implementer writes to role:implementer (aida-cli-lib/src/queue_cmd/add.rs:278 and aida-cli-lib/src/queue_role_fallback.rs:97). A subsequent queue work <SPEC> --vendor <vendor> in that same shell looks for advisor-routed entries and may synthesize an advisor pickup for an Approved spec (aida-cli-lib/src/queue_cmd/work.rs:1369 and :1449). The documented launch works from an unseated operator shell, which defaults to the implementer queue. Name that handoff explicitly.
+  created_at: 2026-12-13T23:22:57.418353521Z
+  modified_at: 2026-12-13T23:22:57.418353521Z
+  session_id: 01a271b5660b
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
