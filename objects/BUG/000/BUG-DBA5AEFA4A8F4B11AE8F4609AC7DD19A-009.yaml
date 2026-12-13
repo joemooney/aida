@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T09:31:37.124060400Z
+modified_at: 2026-12-13T10:19:12.568253516Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2822,6 +2822,28 @@ comments:
   modified_at: 2026-12-13T09:18:38.094146348Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ee9-e78d-7df3-84c2-44ce0f5ccce6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 47907b3f396925179194360cfb96b6c3415cb4df
+    Native worktree diff SHA-256: c6a177aaaeaabdad9bca27848469b61a4c96ef54096c91222d0c6fa0fb9a7476
+
+    AC1: [evidence: behavioral-test] The lease-bound published-head slice resumes after real clone teardown stops. The queue-work test checks the reclaim journal and verifies that pickup creates a new lease. The stale-retry test verifies the successor directory's target, pin and lease survive.
+    AC2: [evidence: manual-inspection] Deferred for this round. The existing removal and remaining messages are outside the signed slice.
+    AC3: [evidence: behavioral-test] Negative controls refuse a foreign InPr handoff, a redirected recorded target and publication that cannot be verified. This round uses the signed published-head evidence. Salvage-only recovery and ancestry against advertised OIDs are outside the slice.
+    AC4: [evidence: behavioral-test] Test-only interruptions stop ordinary session end after the folder, target and pin removals. The retry also verifies that session activity reaches the project role before the per-session file disappears.
+
+    I reviewed the merge-base diff, the pending worktree diff and untracked paths. Both end routes use the same confirmation policy. Recovery, ordinary clone end and clone creation coordinate through a per-seat flock. The recovery re-reads the exact lease and ownership record under that lock and compare-deletes the pin by OID. A local Git probe refused deletion of a replacement pin at the old expected OID. An unreadable or busy cargo target stops the recovery before the pin and lease steps. The activity merge calls the ordinary end helper before the existing lease release function.
+
+    Deferred findings 5, 6, 9 and 10 cover sibling MCP-claim cleanup, advertised-OID ancestry, removal messages and the shell unset handoff. The slice remains Refs-only.
+
+    Validation on the final patch recorded all six BUG-2868 regressions passing. The combined run returned 41 passed and 1 failed because the existing linked-worktree mail-retention scan could not inspect a host writer. That is the brief's sandbox exception. Both CI guard commands passed (56 and 81 tests). All 48 fast-tier gates, formatting, the 418-test ratchet selection and all 11 structural guard tests passed. Mutation removed the recovery lock, activity aggregation and queue reclaim journal, and loosened the handoff and target checks. It produced all five expected reds. The two negative controls reached the later strict holder check and failed their required early diagnostic. The source was restored byte-for-byte and the final guard run passed.
+  created_at: 2026-12-13T10:19:12.568253516Z
+  modified_at: 2026-12-13T10:19:12.568253516Z
+  session_id: 01a26ebde49b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
