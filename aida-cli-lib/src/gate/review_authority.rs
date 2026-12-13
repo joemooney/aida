@@ -719,11 +719,22 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
 }
 
 // trace:TASK-4292 | ai:codex
+#[cfg(test)]
 pub(super) fn plain_terminal_ancestry(
-    mut pid: u32,
+    pid: u32,
     leader: u32,
     observe: impl Fn(u32) -> Option<super::kernel_deps::ProcessObservation>,
 ) -> bool {
+    plain_terminal_ancestry_why(pid, leader, observe).is_ok()
+}
+
+// Same walk; the error names an AIDA program in the ancestry when that is why.
+// trace:BUG-2953 | ai:claude
+pub(super) fn plain_terminal_ancestry_why(
+    mut pid: u32,
+    leader: u32,
+    observe: impl Fn(u32) -> Option<super::kernel_deps::ProcessObservation>,
+) -> Result<(), Option<String>> {
     let mut found = false;
     let mut seen = std::collections::HashSet::from([pid]);
     while let Some((parent, name, cmd, exe)) = observe(pid) {
@@ -732,7 +743,7 @@ pub(super) fn plain_terminal_ancestry(
             bare == "aida" || bare.starts_with("aida-") || bare.starts_with("aida_")
         };
         let Some(program) = cmd.first().filter(|arg| !arg.is_empty()) else {
-            return false;
+            return Err(None);
         };
         let parents = [program.as_str(), name.trim_end()];
         let exe = exe.as_deref();
@@ -746,18 +757,24 @@ pub(super) fn plain_terminal_ancestry(
                     .chain(exe_name)
                     .any(|name| runner(name) || !plain_parent_args(name, &cmd[1..], runner)))
         {
-            return false;
+            let mut names = parents.into_iter().chain(exe_name);
+            let aida = names.find(|name| seen.len() > 1 && runner(name));
+            return Err(aida.map(str::to_owned));
         }
         if pid == 1 {
-            return found && parent == 0;
+            return if found && parent == 0 {
+                Ok(())
+            } else {
+                Err(None)
+            };
         }
         if parent == 0 || seen.len() >= 256 || !seen.insert(parent) {
-            return false;
+            return Err(None);
         }
         found |= parent == leader;
         pid = parent;
     }
-    false
+    Err(None)
 }
 
 fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bool) -> bool {
