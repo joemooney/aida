@@ -14,10 +14,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T20:13:42.129465407Z
+modified_at: 2026-12-13T20:18:37.489161446Z
 req_type: Task
 tags:
 - adopter
+- deferred-comment:finding-hash:7b3bc9a9
+- deferred-comment:finding-hash:af1ad25b
+- deferred-comment:finding-hash:c6395b09
+- deferred-comment:finding-hash:c82e4892
 - integration-feeder
 - track:integration
 relationships:
@@ -71,6 +75,54 @@ comments:
   created_at: 2026-12-13T20:13:42.129458600Z
   modified_at: 2026-12-13T20:13:42.129458600Z
   session_id: 01a270ea56fc
+- id: 01a2710e-ad8c-7592-9cdd-fcef4103fe2e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c82e4892
+
+    from-review:TASK-4399
+    Reviewed sha: 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f
+
+    TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 requires the ruling to be included ‘after the spec text.’ For an ordinary implementer item with a genuine ADVISOR RULING and active review findings (or a historical advisor brief), the new predicate at aida-cli-lib/src/rework_direction.rs:651-666 bypasses the only branch that includes the description. The existing fallback emits the ruling ahead of the pickup body or as background, with no spec description in that prompt. The expected order is spec text followed by the ruling, with existing authority and findings precedence maintained. A pending brief can still lead under its established policy.
+  created_at: 2026-12-13T20:18:37.068143646Z
+  modified_at: 2026-12-13T20:18:37.068143646Z
+  session_id: 01a2710be590
+- id: 01a2710e-ae18-70b0-aeb9-844128066f25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6395b09
+
+    from-review:TASK-4399
+    Reviewed sha: 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f
+
+    TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 says ‘The newest ruling wins when there are several.’ The advisor disposition on TASK-4399 specifies ADVISOR RULING, ADVISOR DISPOSITION and ADVISOR ADDENDUM by an advisor author. The new pickup branch at aida-cli-lib/src/rework_direction.rs:651 relies on the old content-only selector at lines 64-72 and 148-153 and the marker list at aida-cli-lib/src/queue_cmd/work.rs:3035-3044. With the actual ADVISOR DISPOSITION form alone, it is treated as a brief, so it leads without the spec text and bypasses the ruling length bound. With an older advisor ruling and a newer implementer comment headed ADVISOR RULING, the implementer comment wins and is called binding. Select the newest eligible advisor ruling using the specified forms and author evidence, with tests for both scenarios. The underlying matcher predates the PR and the finding concerns its use in the new pickup behavior.
+  created_at: 2026-12-13T20:18:37.208333255Z
+  modified_at: 2026-12-13T20:18:37.208333255Z
+  session_id: 01a2710be590
+- id: 01a2710e-aea4-7f93-b738-ef86381d7a52
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af1ad25b
+
+    from-review:TASK-4399
+    Reviewed sha: 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f
+
+    TASK-b6b1278890774ef993d2ebc327862470-2188.AC1 requires ‘A test queues a spec with such a comment and asserts the pickup prompt contains it.’ The supplied untraced-criteria list names this row. The new tests at aida-cli-lib/src/tests/rework_direction_tests.rs:111-147 call the assembler with an empty-entry synthetic plan and injected description/comments. They can all pass if queue work fails to load or pass the queued spec's comments. Add a criterion-traced fixture that persists and queues a spec with rulings and captures the prompt produced by queue work or its production store-to-prompt path. Keep the current formatter assertions as focused coverage.
+  created_at: 2026-12-13T20:18:37.348111480Z
+  modified_at: 2026-12-13T20:18:37.348111480Z
+  session_id: 01a2710be590
+- id: 01a2710e-af31-7910-a2f5-6de87716f6bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b3bc9a9
+
+    from-review:TASK-4399
+    Reviewed sha: 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f
+
+    Deferred follow-up for the advisor. aida show TASK-4399 reports Done. If this PR is changed to Refs while AC1 remains unmet, set TASK-4399 to In Progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs allows a Refs landing to complete a spec already marked Done.
+  created_at: 2026-12-13T20:18:37.489149Z
+  modified_at: 2026-12-13T20:18:37.489149Z
+  session_id: 01a2710be590
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
