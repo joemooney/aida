@@ -1,0 +1,27 @@
+id: 01a26ee2-b32f-7580-b72b-1815f3074311
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-686
+agreed_id: BUG-2959
+title: A Refs push whose store push is unconfirmed is reported as a failed Done mark, though nothing was marked Done
+description: |
+  Observed 2026-12-13 03:05 MST on dell1 (lane for STORY-4089, PR 5943, a "(Refs ...)" push): the lane log printed "warning: could not mark STORY-4089 Done after the push: status recorded locally, but the shared-store push was not confirmed". The spec was never marked Done: for a Refs subject, push_completion_with (aida-cli-lib/src/publication_completion.rs ~266) writes nothing and only retries an earlier unconfirmed store push, but mark_done_after_push_reported (~421) reports any unconfirmed push as a failed Done mark. Operators and seats read it as a Done mark on an open spec and act on it (the advisor and product both checked the store and prepared a status repair).
+
+  ## Acceptance
+  1. When the push does not complete the spec (Refs subject or outstanding slice plan), an unconfirmed store push is reported as an owed store push ("earlier status writes are not yet on the shared store; retried on the next landing scan or implementer push"), never as "could not mark ... Done".
+  2. When the push completes the spec and the Done write's push is unconfirmed, the existing Done wording stays.
+  3. A test covers both branches by their printed line.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T10:11:20.495402107Z
+modified_at: 2026-12-13T10:11:20.495402107Z
+req_type: Bug
+filed_at:
+  code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5322f8f0db2
+  vendor: claude
+  session: 01a26e91-1c49-7df2-8fc8-478decbe6b28
+  harness_version: 2.1.346 (Claude Code)
