@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T04:24:39.958352521Z
+modified_at: 2026-12-13T04:32:28.843391231Z
 req_type: Doc
 tags:
 - benchmarks
@@ -763,6 +763,22 @@ comments:
     - **Verdict:** **DROPPED** and stopped `work1`/`work3`/`work4`. Next clean 100% zero-tool experiment across all 4 workers: **`bench/dual-view-union`** (Pass 1 `8/12k` `PROMPT_HEAD` -> Challenger in `8/12k` context + Pass 2 `16/24k` reversed-order `PROMPT_HEAD` -> Challenger in `16/24k` context, merged post-Challenger).
   created_at: 2026-12-13T04:24:39.958352521Z
   modified_at: 2026-12-13T04:24:39.958352521Z
+- id: 01a26dac-76ab-7250-9293-579ca00f64c0
+  author: joe
+  content: |-
+    ## Update 2026-12-12 21:34 MST — `bench/dual-view-union` (`f019c118c4b`) Dispatched Across All 4 Remote Workers + RO-Tool Final Stop Audit
+
+    - **`bench/ro-tool-finder` (`4f91dac86d7`) final boundary stops & confound note:**
+      - `work1` `#832/#834`: stopped at 2 attempted (`1` scored, `1` Challenger exit-4 with `"no verdict"` / `34` unchallenged; no proxy/TLS/timeout/cap error).
+      - `work4` `#833`: stopped cleanly at `4/25` scored, `0` incomplete.
+      - `work2` `#835` methodological note: `4f91` also disabled Pass-0 and differed in binary/revision from controls, so the mechanism (read-only tool access vs Pass-0 disablement) remains confounded even though dropping the branch is the clear practical decision.
+    - **Dispatched `bench/dual-view-union` @ `f019c118c4beddbc27127287e799e28f26f6c264` (`#174`–`#177`, 1 file `review_prepare.rs` +66/-2, zero Cargo/sandbox changes, `AIDA_NO_DUAL_VIEW=1` same-binary toggle):**
+      - `work2`: Panel 1 Balanced (`16/16`)
+      - `work3`: Unseen Large PRs Part 2 (`5` PRs) + Part 1 (`3` huge PRs) Thorough
+      - `work1`: Official public `test25` Thorough (`25/25`)
+      - `work4`: Official public `test25` Balanced (`25/25`, isolated `work4-bench` workspace)
+  created_at: 2026-12-13T04:32:28.843391231Z
+  modified_at: 2026-12-13T04:32:28.843391231Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
