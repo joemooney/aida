@@ -1,5 +1,6 @@
 id: 01a26f89-d9b0-7040-8661-786b353afc5a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-415
+agreed_id: STORY-4121
 title: 'Review PR-5954: [AI:claude] fix(mailbox): mail addressed to a session key can only be read, threaded, archived or collected by that session (Refs BUG-2839)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26f60`) for branch `bug-2839-ac2a-session-owner`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T13:14:19.064452467Z
   session_id: 01a26f602c1c
+  changes: []
+- id: 01a26f8d-7f02-70c1-90ae-c57034adfb94
+  author: joe
+  timestamp: 2026-12-13T13:17:53.794853104Z
+  session_id: 01a26f0d-fb75-76e0-9143-1015cdb75f5f
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 58c20e0549d2452344b1536d0eec081b84cef873
