@@ -1,0 +1,30 @@
+id: 01a270e0-88d2-7b83-8258-d6438bab53ab
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2188
+title: 'STORY-HOME-1062 S4: the advisor''s ruling for a spec reaches the implementer''s pickup prompt'
+description: |
+  Slice of STORY-HOME-1062 (AC4). The advisor wrote extra rules for a spec (for example "no release, ship-held" and an environment detail). AIDA's pickup prompt for the implementer did not include them, so the operator had to paste them into the implementer by hand.
+
+  ## Acceptance criteria
+  AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
+
+  Scope: pickup prompt assembly only.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:28:13.010391275Z
+modified_at: 2026-12-13T19:28:13.010391275Z
+req_type: Task
+tags:
+- adopter-experience
+- onboarding
+- seats
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
