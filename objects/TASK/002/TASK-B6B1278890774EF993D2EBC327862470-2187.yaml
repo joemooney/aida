@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T19:33:40.602522872Z
+modified_at: 2026-12-13T19:33:44.136963239Z
 req_type: Task
 tags:
 - adopter-experience
@@ -23,6 +23,14 @@ relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
   created_at: 2026-12-13T19:27:30.750709359Z
+comments:
+- id: 01a270e5-972d-7e11-90ce-4df1f257c266
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 12:44 MST: APPROVED, SUPERVISED (mode left unset): it changes contained-seat git write permissions. Claude (claude-opus-5-5) STRICT, with a fresh codex reviewer, sketch FIRST (the write set: which .git paths and refs a contained implementer may write, and how the up-front refusal names the missing permission). No code before my signoff.'
+  created_at: 2026-12-13T19:33:44.136963239Z
+  modified_at: 2026-12-13T19:33:44.136963239Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe
