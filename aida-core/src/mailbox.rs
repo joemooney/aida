@@ -540,6 +540,16 @@ fn decode_session_stamp<'de, D: serde::Deserializer<'de>>(
     Ok(valid.then_some(stamp))
 }
 
+// Only the verified shape is reserved, so a custom role such as `session:ops`
+// stays an ordinary address. trace:BUG-2839 | ai:claude
+pub fn is_session_key(key: &str) -> bool {
+    let key = key.trim();
+    key.get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("session:"))
+        && key[8..].len() == 64
+        && key[8..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 impl Message {
     /// Is this message visible in `agent`'s inbox? Addressed to it directly or
     /// broadcast — but not its own sent messages (an agent doesn't inbox what
@@ -553,7 +563,7 @@ impl Message {
         }
         match &self.to {
             Recipient::Agent(a) => a == agent,
-            Recipient::Broadcast => !agent.starts_with("person:"),
+            Recipient::Broadcast => !agent.starts_with("person:") && !is_session_key(agent),
         }
     }
 }
