@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T15:09:33.326705299Z
+modified_at: 2026-12-13T15:10:23.223182522Z
 req_type: Story
 tags:
 - architecture
@@ -674,6 +674,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-3966-v3a-reviewer-path` at head `35de24be5efe8cd118500e2c341ea30cf4e1f430`.'
   created_at: 2026-12-13T15:09:33.326701645Z
   modified_at: 2026-12-13T15:09:33.326701645Z
+  session_id: 01a26fc47b6f
+- id: 01a26ff4-7bf7-7523-84fa-51d09a168251
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3966-v3a-reviewer-path` at head `unavailable`.'
+  created_at: 2026-12-13T15:10:23.223179190Z
+  modified_at: 2026-12-13T15:10:23.223179190Z
   session_id: 01a26fc47b6f
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
