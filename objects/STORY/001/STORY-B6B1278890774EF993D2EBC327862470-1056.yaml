@@ -22,17 +22,21 @@ tags:
 - deferred-comment:finding-hash:154f813b
 - deferred-comment:finding-hash:2466443b
 - deferred-comment:finding-hash:38bf5724
+- deferred-comment:finding-hash:428d10e1
 - deferred-comment:finding-hash:47f13ae2
+- deferred-comment:finding-hash:56991e3a
 - deferred-comment:finding-hash:576dc3dd
 - deferred-comment:finding-hash:607e41b7
 - deferred-comment:finding-hash:7682dce5
 - deferred-comment:finding-hash:793ee9c8
 - deferred-comment:finding-hash:7dd5bdb7
 - deferred-comment:finding-hash:920cec7d
+- deferred-comment:finding-hash:94a9ae89
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
 - deferred-comment:finding-hash:dbf56713
+- deferred-comment:finding-hash:e140237f
 - deferred-comment:finding-hash:ed92b5de
 - deferred-comment:finding-hash:ef9f44b8
 comments:
@@ -577,6 +581,54 @@ comments:
   created_at: 2026-12-13T16:27:47.112063399Z
   modified_at: 2026-12-13T16:27:47.112063399Z
   session_id: 01a26ff789e3
+- id: 01a27041-9424-7ee3-8c82-b8a3b57a6487
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94a9ae89
+
+    from-review:PR-5958
+    Reviewed sha: 986e8c4137f1ae56b979a23731b9f412c5c71eb8
+
+    Deferred follow-up under the project tier policy. The signed AC2 slice says "no remote query anywhere" in native policy resolution, but the exact ref/commit probes are outside no_policy_transport. A local tracking ref targeting a missing promised commit reaches git show-ref --verify --hash through exact_commit at trusted_config.rs:311–317, including from the supposedly local preview or statusline. Git 2.43 show-ref checks object availability through has_object_file, which can invoke the promisor fetch. Pinned main could already use transport in this case. Apply the transport denial to ref object validation and peeling as well as blob and ancestry reads, and cover this case with a transport sentinel. Git source: https://github.com/git/git/blob/v2.43.0/builtin/show-ref.c and https://github.com/git/git/blob/v2.43.0/object-file.c.
+  created_at: 2026-12-13T16:34:35.684182583Z
+  modified_at: 2026-12-13T16:34:35.684182583Z
+  session_id: 01a2703da40e
+- id: 01a27041-94ad-7852-b0aa-6c7090a91245
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:428d10e1
+
+    from-review:PR-5958
+    Reviewed sha: 986e8c4137f1ae56b979a23731b9f412c5c71eb8
+
+    Deferred follow-up F4, explicitly deferred by the signed slice. AC1 requires the output to say exactly what changed. config_cmd.rs:1866–1878 reads HEAD after the successful policy commit, so an intervening commit can be reported as the policy commit. Bind the report to the commit returned by the write operation. Pinned main did not print a commit SHA.
+  created_at: 2026-12-13T16:34:35.821024704Z
+  modified_at: 2026-12-13T16:34:35.821024704Z
+  session_id: 01a2703da40e
+- id: 01a27041-9536-7e21-a06b-9a903f06145c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56991e3a
+
+    from-review:PR-5958
+    Reviewed sha: 986e8c4137f1ae56b979a23731b9f412c5c71eb8
+
+    Deferred follow-up for alternate remote names, explicitly deferred by the signed slice. The signed AC2 remote behavior calls for a publication instruction. A clean checkout with only an upstream remote can accept the inline offer and get no publication command, because config_cmd.rs:1879 looks only for origin. Add explicit handling for the selected alternate remote in the follow-up. Pinned main had no inline write flow.
+  created_at: 2026-12-13T16:34:35.958518324Z
+  modified_at: 2026-12-13T16:34:35.958518324Z
+  session_id: 01a2703da40e
+- id: 01a27041-95be-7852-a122-c5a282e66adb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e140237f
+
+    from-review:PR-5958
+    Reviewed sha: 986e8c4137f1ae56b979a23731b9f412c5c71eb8
+
+    Deferred follow-up for advisor scope review. The S1-local signoff caps production changes at 50 lines. Relative to the designated starting head 5025ebc50d8, the production diff is +127/-63, as the PR body discloses, and the 112 changed test lines are within the 120-line test cap. Reconcile the production overage with the advisor or reduce the spread before the next review.
+  created_at: 2026-12-13T16:34:36.094690466Z
+  modified_at: 2026-12-13T16:34:36.094690466Z
+  session_id: 01a2703da40e
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
