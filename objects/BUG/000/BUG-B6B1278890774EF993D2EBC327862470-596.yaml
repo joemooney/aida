@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T16:18:31.196832490Z
+modified_at: 2026-12-13T17:14:00.264638838Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1164,6 +1164,19 @@ comments:
     A reference merge (commit 0fc9b3cb7d92, `(Refs BUG-2839)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T16:01:24.427209396Z
   modified_at: 2026-12-13T16:01:24.427209396Z
+- id: 01a27065-a8c8-7080-9692-8a82dd7151b8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 951b4e5f76a (branch bug-2839-ac2b-reply-route, AC2-b, one commit, Refs).
+    Acceptance evidence [behavioral-test]: (1) send --in-reply-to resolves the parent once (one addressable snapshot feeds route and thread). A seatless parent routes only to its sender session stamp, reconciled across the local and canonical copies and the snapshot record (reply_sender_session). Distinct stamps, or a snapshot record whose stamp reconciliation cleared, refuse; no stamp refuses; there is no role or id fallback. Test: mailbox_cmd::tests::bug_2839_ac2b_disagreeing_parent_replicas_refuse_the_reply. (2) A seated parent never reads the stamp and keeps load_for_send plus the unchanged seat route (story_2745 tests and the MCP D1 seat reply stay green). (3) watched_with derives own_session from the armed row through the same registry_session digest verified_sender_session uses. Test: mailbox_identity::tests::bug_2839_ac2b_watched_row_sees_its_own_session_mail; task_home_2146 now expects the row's session key as the third audience key. (4) mcp::tests::bug_2839_ac2b_reply_reaches_only_the_sender_session uses three harness sessions; B and C are both implementers. B sends with the real CLI and A replies with the real CLI. The reply's to is B's session key. C cannot read it, archive it, see it in thread or inbox --all, or MCP-read it (read_inbox_delivered with the key refused). Main red with the route reverted: reply to=Agent("implementer"); disagreeing replicas reply to Agent("alice"); the watched audience matching_keys is [].
+    Probe findings: a canonical-store read error now refuses a seatless reply (fail closed). The seat route is exempt so it does not regress. A malformed stamp is dropped on deserialize, so it refuses as 'no verified session'. Stamps compare exactly, consistent with permits_session_key.
+    Fixes during review: the stamp check was moved off the seat route.
+    Residual risks (deferred per brief): there is no reachability check on the destination session, so a reply to an ended session is written and unread. The MCP reply route still resolves to/broadcast first. Sibling-only replicas are covered only through the snapshot's cleared stamp (AC2-a2). mailbox_reply_resolves_prefix_and_records_full_parent_id now names --to alice, since an id fallback is no longer allowed.
+  created_at: 2026-12-13T17:14:00.264638838Z
+  modified_at: 2026-12-13T17:14:00.264638838Z
+  session_id: 01a27032a207
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
