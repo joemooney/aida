@@ -12,12 +12,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T04:49:59.696072179Z
+modified_at: 2026-12-13T06:25:14.204311423Z
 req_type: Task
 tags:
 - review-debt
@@ -145,6 +145,20 @@ history:
   timestamp: 2026-12-13T02:33:07.891785896Z
   session_id: 01a26cf30643
   changes: []
+- id: 01a26e13-b1bf-7422-bd94-429e9317b547
+  author: aida-auto-bump
+  timestamp: 2026-12-13T06:25:14.175659383Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26e13-b1dc-7b81-b3b9-9b0d434611e9
+  timestamp: 2026-12-13T06:25:14.204303818Z
+  agent: aida
+  commit_sha: da9bb3cd7a1a64f5a49f308eb1065ccd458d462a
+  summary: 'APPROVED at e7e32351 (round 1; 6 commits behind main, no finding depends on base drift; CI pending at review time — fast compile/gates running, merge-hold-gate green). Tests-only diff (new tests/task_3901_receipt_review_debt_tests.rs + #[cfg(test)] mount in codex_bg_receipt.rs); no production change, so no regression vs main e6f629ae. TASK-3901 AC1 (''each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies'') — verified per item: (1) TASK-3384 closed with evidence: guidance already conditions retirement on complete attribution + clear scan and keeps the attempt-specific launch-status command at codex_bg_receipt.rs:852, agent_codex_background.rs:2069 and :2192 (read at head). (2) TASK-3386 closed with evidence + test: test_env.rs:176-179 holder thread releases after a 2s bound; task_3901_blocking_lock_regression_fails_the_fixture_within_a_bound drives assert_lock_timeout with a blocking lock_exclusive and asserts the fixture panics (not hangs) within 10s. (3) TASK-3388 closed with evidence + test: admission calls attempt_occupancy(..., recovery=false) at codex_bg_receipt.rs:848, and environ is read only under probe.recovery (:269), so unreadable environ cannot block admission; task_3901_unrelated_unreadable_environ_does_not_block_scopeless_admission (fake /proc via admit_in) shows an unrelated same-user process with unreadable environ admits, while argv naming the attempt, the worker''s pgrp, and unreadable argv still refuse; fake stat layout checked (pgrp/session at fields 2/3, starttime 100 at field 19 >= not_before 10, so the predates exemption does not mask the holders). The no-birth-bound corrupt receipt is pinned as blocking (Attribution parse fails -> Unknown, before any process read), consistent with BUG-2748 fail-closed; the implementer documents this divergence on the spec. Commit/PR title use a completing (TASK-3901) trailer, correct since AC1 is met. Observations (not findings): the ''fix(launch)'' title overstates a tests-only change; fake pids 500-503 would be skipped only if equal to the test process''s own pid (negligible).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -153,3 +167,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-13T06:25:14.175651152Z
+  completion_sha: da9bb3cd7a1a64f5a49f308eb1065ccd458d462a
