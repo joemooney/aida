@@ -205,6 +205,8 @@ fn report_protected_target(target: &Path, explicit: bool, error: anyhow::Error) 
 thread_local! {
     pub(crate) static BEFORE_RECHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
         const { std::cell::RefCell::new(None) };
+    pub(crate) static BEFORE_DISMISS_LEASE_RELEASE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
     /// Root reads every folder, so a test running as root injects the error.
     pub(crate) static DENY_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -350,6 +352,14 @@ fn dismiss_seat_clone(
     recheck: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     eprintln!("Dismissing seat clone: {}", target.display());
+    // Keep the seat name reserved through lease release, even once its folder is gone.
+    // trace:BUG-2868 | ai:codex
+    ensure!(
+        crate::seat_clone::is_seat_clone_location(project_root, target),
+        "not a seat clone of {}",
+        project_root.display()
+    );
+    let mutation = crate::seat_clone::lock_mutation(project_root, target)?;
     if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(target) {
         eprintln!(
             "  Skipping: {}. Stop those processes, then re-run.",
@@ -378,6 +388,10 @@ fn dismiss_seat_clone(
         eprintln!("  Salvaged unshipped work to {}", path.display());
     }
     eprintln!("  Removed the clone and released its base pin");
+    #[cfg(test)]
+    if let Some(hook) = BEFORE_DISMISS_LEASE_RELEASE.with(|hook| hook.borrow_mut().take()) {
+        hook();
+    }
     let leases: Vec<_> = crate::list_leases(project_root)
         .into_iter()
         .filter(|lease| {
@@ -393,6 +407,7 @@ fn dismiss_seat_clone(
         crate::session_reap::release_lease_files(project_root, &lease.id);
         eprintln!("  Released lease {}", lease.id);
     }
+    drop(mutation);
     let ledger_line = serde_json::json!({
         "timestamp": now,
         "actor": actor,

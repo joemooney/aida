@@ -1062,11 +1062,15 @@ fn write_end_lease(main: &Path, lease: &SessionLease) {
 }
 
 fn end_missing_fixture(lease: &SessionLease) -> anyhow::Result<()> {
+    end_missing_with_confirmation(lease, true)
+}
+
+fn end_missing_with_confirmation(lease: &SessionLease, yes: bool) -> anyhow::Result<()> {
     crate::session_end::session_end(
         Some(&lease.id),
         None,
         None,
-        true,
+        yes,
         false,
         false,
         false,
@@ -1076,6 +1080,110 @@ fn end_missing_fixture(lease: &SessionLease) -> anyhow::Result<()> {
         false,
         false,
     )
+}
+
+#[test]
+fn bug_2868_rem3_dismiss_serializes_recovery_and_keeps_successor() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    crate::seat_clone::failpoint::BEFORE_RECOVERY_LOCK.set(Some(|main, old| {
+        let pending = old.clone();
+        crate::worktree_dismiss::BEFORE_DISMISS_LEASE_RELEASE.with(|hook| {
+            hook.replace(Some(Box::new(move || {
+                let error = end_missing_fixture(&pending).unwrap_err();
+                assert!(error.to_string().contains("teardown lock unavailable"));
+            })));
+        });
+        crate::worktree_dismiss::handle_dismiss(old.worktree_path.to_str(), None).unwrap();
+        assert!(!crate::lease_path(main, &old.id).exists());
+        let mut successor = old.clone();
+        successor.id = "successor-lease".into();
+        crate::seat_clone::create(main, &successor.worktree_path, "next", "main").unwrap();
+        std::fs::create_dir_all(successor.cargo_target_dir.as_ref().unwrap()).unwrap();
+        write_end_lease(main, &successor);
+    }));
+    let error = end_missing_fixture(&lease).unwrap_err();
+    assert!(error.to_string().contains("changed during recovery"));
+    let mut successor = lease;
+    successor.id = "successor-lease".into();
+    assert!(successor.worktree_path.is_dir());
+    assert_recovery_resources(
+        &fx.main,
+        &successor,
+        &pin,
+        &target,
+        &git(&fx.main, &["rev-parse", "main"]),
+    );
+}
+
+#[test]
+fn bug_2868_rem3_non_tty_without_confirmation_keeps_resources() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    use std::io::IsTerminal;
+    assert!(!std::io::stdin().is_terminal());
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    let oid = git(&fx.main, &["rev-parse", &pin]);
+    let error = end_missing_with_confirmation(&lease, false).unwrap_err();
+    assert!(error.to_string().contains("stdin is not a terminal"));
+    assert_recovery_resources(&fx.main, &lease, &pin, &target, &oid);
+}
+
+#[test]
+fn bug_2868_rem3_live_target_holder_keeps_resources() {
+    if aida_testkit::test_env::run_pid_isolated_test() {
+        return;
+    }
+    let fx = shipped_lane();
+    let _ambient = missing_clone_ambient(&fx);
+    let (lease, pin, target) = missing_clone_fixture(&fx, true, false);
+    let oid = git(&fx.main, &["rev-parse", &pin]);
+    let mut worker = std::process::Command::new("sleep")
+        .arg("60")
+        .current_dir(&target)
+        .spawn()
+        .unwrap();
+    let pid = worker.id();
+    let result = end_missing_fixture(&lease);
+    let _ = worker.kill();
+    worker.wait().unwrap();
+
+    assert_ne!(lease.active_pid, Some(pid));
+    let error = result.unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("cargo target holder check refused"));
+    let holders = error
+        .downcast_ref::<aida_core::worktree_holders::WorktreeInUse>()
+        .unwrap();
+    assert!(holders.holders.iter().any(|holder| {
+        holder.pid == pid && holder.hold == aida_core::worktree_holders::HoldKind::Cwd
+    }));
+    assert_recovery_resources(&fx.main, &lease, &pin, &target, &oid);
+}
+
+fn assert_recovery_resources(
+    main: &std::path::Path,
+    lease: &SessionLease,
+    pin: &str,
+    target: &std::path::Path,
+    oid: &str,
+) {
+    assert!(target.is_dir());
+    assert_eq!(git(main, &["rev-parse", pin]), oid);
+    assert_eq!(
+        crate::leases::read_exact_lease(main, &lease.id)
+            .unwrap()
+            .as_ref(),
+        Some(lease)
+    );
 }
 
 fn interrupt_end(lease: &SessionLease, step: u8) {
