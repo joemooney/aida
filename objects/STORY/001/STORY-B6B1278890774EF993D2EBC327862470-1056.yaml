@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T11:26:56.334171591Z
+modified_at: 2026-12-13T11:27:18.672978679Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -325,6 +325,18 @@ comments:
   created_at: 2026-12-13T11:26:56.334168020Z
   modified_at: 2026-12-13T11:26:56.334168020Z
   session_id: 01a26f24e9c5
+- id: 01a26f28-4161-7363-8739-92dcaf7edbb0
+  author: joe
+  content: |-
+    Advisor ruling 04:29, #5945 after its fix round (CR at bcc7fc2b). Two P1 regressions against main remain and the one round is spent, so #5945 is CLOSED and branch story-home-1056-s1p-published-policy is KEPT. Correction to my 03:25 ruling: comparing the whole .aida/config.toml blob was wrong, because an unrelated edit to the file changes the blob.
+    NARROW SLICE S1'' (STORY-4100), cut from the kept head bcc7fc2b, exactly two items:
+    (a) Compare the parsed policy value ([contained.vendors] codex, the posture that admission reads) at HEAD against the same parsed value at the remote default tip, not file blobs. Must-fail: a local comment or unrelated setting change in config.toml, with the published policy unchanged, is admitted. Control: a locally changed codex value is still refused.
+    (b) The remote publication probe runs only on the launch-admission path. statusline (and any other non-launch posture read) stays local-only and quiet, as on main. Must-fail: statusline --client codex with an offline origin makes no remote lookup and prints nothing to stderr.
+    DEFERRED: the push-command target under a stale local origin/HEAD (use the advertised target), plus F4 and F5 as already tracked. Commit (Refs STORY-4100), codex, cap 60 code / 120 tests; it needs a clean review.
+  created_at: 2026-12-13T11:27:18.672978679Z
+  modified_at: 2026-12-13T11:27:18.672978679Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
