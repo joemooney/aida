@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:17:53.612000100Z
-modified_at: 2026-12-13T19:07:31.058503820Z
+modified_at: 2026-12-13T19:07:44.307756953Z
 req_type: Story
 tags:
 - area:review-engine
@@ -35,6 +35,13 @@ comments:
   modified_at: 2026-12-11T11:47:29.750222287Z
   session_id: 01a264d1-fb4a-7b92-90cc-199cc4c88f7a
   harness_version: 2.1.345 (Claude Code)
+- id: 01a270cd-c9f4-7502-bd2a-163536468e2e
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:14 MST: my 11:50 drain mode was a grooming error; it is cleared. advisor-125''s 12-11 hold stands (measurement lost a real High finding / no quality gain).'
+  created_at: 2026-12-13T19:07:44.307756953Z
+  modified_at: 2026-12-13T19:07:44.307756953Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a262af-28f4-7362-8618-530162bc5d91
   author: joe
