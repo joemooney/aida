@@ -56,12 +56,97 @@ fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
         .or_else(|| local_default_branch_name(project_root))
 }
 
-/// The pushed default-branch commit only: no local-branch fallback, so a
-/// commit nobody has published cannot carry an operator's standing choice.
+/// The pushed default-branch commit for the operator's standing consent, from
+/// this repository alone: its origin/HEAD, else the commit origin itself
+/// advertises for HEAD, when this object store holds it.
+/// No forge probe and no local-branch fallback; unresolved means no consent.
+/// Without a configured origin remote nothing is discovered, so `ls-remote`
+/// never reads a path named `origin` as the remote.
 // trace:STORY-HOME-1053 | ai:claude
-pub(crate) fn origin_default_branch_sha(project_root: &Path) -> Option<String> {
-    let branch = trusted_default_branch_name(project_root)?;
-    exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
+// trace:STORY-4076 | ai:claude
+/// With `ask_origin` false (diagnostics), only local refs are read.
+pub(crate) fn consent_default_branch_sha(project_root: &Path, ask_origin: bool) -> Option<String> {
+    let mut remote = consent_git(project_root);
+    remote.args(["remote", "get-url", "origin"]);
+    let url = scoped_output(remote).filter(|out| out.status.success())?;
+    if url.stdout.trim_ascii().is_empty() {
+        return None;
+    }
+    if let Some(head) = origin_head_ref_in(consent_git, project_root) {
+        let branch = branch_name(&head)?;
+        let tracking = format!("refs/remotes/origin/{branch}");
+        return exact_commit_in(consent_git, project_root, &tracking);
+    }
+    if !ask_origin {
+        return None;
+    }
+    let mut cmd = consent_git(project_root);
+    cmd.env("GIT_TERMINAL_PROMPT", "0");
+    cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
+    let budget = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT);
+    let out = crate::command_output_with_timeout(cmd, budget.ok()?)?;
+    let out = Some(out).filter(|out| out.status.success())?;
+    let text = std::str::from_utf8(&out.stdout).ok()?;
+    crate::forge::parse_ls_remote_symref_head(text)?;
+    // Only the object origin advertises for HEAD, never the local tracking
+    // ref; a commit absent from this object store yields no consent.
+    // trace:STORY-4076 | ai:claude
+    let mut oids = text.lines().filter_map(|line| match line.split_once('\t') {
+        Some((oid, "HEAD")) if !oid.starts_with("ref: ") => Some(oid),
+        _ => None,
+    });
+    let oid = oids.next().filter(|_| oids.next().is_none())?;
+    let hex = matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit());
+    rev_parse_commit_in(consent_git, project_root, hex.then_some(oid)?)
+        .filter(|sha| sha.eq_ignore_ascii_case(oid))
+}
+
+/// The consent config at `sha`, decoded as strict UTF-8: a malformed byte is
+/// a read failure, never a lossy guess.
+// trace:STORY-4076 | ai:claude
+pub(crate) fn consent_config_at_sha(
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<String>, String> {
+    let body = config_bytes_at_sha(consent_git, project_root, sha)?;
+    let utf8 = body.map(String::from_utf8).transpose();
+    utf8.map_err(|e| format!("{CONFIG_RELPATH} at {sha} is not valid UTF-8: {e}"))
+}
+
+type Git = fn(&Path) -> Command;
+
+fn plain_git(project_root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(project_root);
+    cmd
+}
+
+/// A git command that only this repository answers, from its own refs and
+/// object store: no inherited repository selector, no `refs/replace/*`
+/// substitution (environment and command-line config both, so repository
+/// config cannot re-enable it). Config variables such as GIT_CONFIG_GLOBAL
+/// stay, so `safe.directory` still applies.
+// trace:STORY-HOME-1053 | ai:claude
+fn consent_git(project_root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
+    // trace:STORY-4076 | ai:claude
+    for key in [
+        "GIT_DIR",
+        "GIT_COMMON_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_NAMESPACE",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_GRAFT_FILE",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd.arg("-C").arg(project_root);
+    cmd.args(["--no-replace-objects", "-c", "core.useReplaceRefs=false"]);
+    cmd
 }
 
 /// A local git read; a scoped read deadline (`train --check --timeout`)
@@ -74,16 +159,18 @@ fn scoped_output(cmd: Command) -> Option<std::process::Output> {
 /// `git rev-parse --verify --quiet <refname>^{commit}` → the resolved SHA, or
 /// `None` if the ref doesn't exist / doesn't point at a commit.
 pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args([
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            crate::git_arg_guard::END_OF_OPTIONS,
-        ]) // trace:BUG-1622 | ai:claude
-        .arg(format!("{refname}^{{commit}}"));
+    rev_parse_commit_in(plain_git, project_root, refname)
+}
+
+fn rev_parse_commit_in(git: Git, project_root: &Path, refname: &str) -> Option<String> {
+    let mut cmd = git(project_root);
+    cmd.args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        crate::git_arg_guard::END_OF_OPTIONS,
+    ]) // trace:BUG-1622 | ai:claude
+    .arg(format!("{refname}^{{commit}}"));
     let out = scoped_output(cmd)?;
     if !out.status.success() {
         return None;
@@ -279,10 +366,12 @@ fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Optio
 }
 
 fn origin_head_ref(project_root: &Path) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
+    origin_head_ref_in(plain_git, project_root)
+}
+
+fn origin_head_ref_in(git: Git, project_root: &Path) -> Option<String> {
+    let mut cmd = git(project_root);
+    cmd.args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     let target = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
     target
@@ -301,12 +390,15 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
 fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["show-ref", "--verify", "--hash", refname]);
+    exact_commit_in(plain_git, project_root, refname)
+}
+
+fn exact_commit_in(git: Git, project_root: &Path, refname: &str) -> Option<String> {
+    let mut cmd = git(project_root);
+    cmd.args(["show-ref", "--verify", "--hash", refname]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
-    rev_parse_commit(project_root, std::str::from_utf8(&out.stdout).ok()?.trim())
+    let sha = std::str::from_utf8(&out.stdout).ok()?.trim();
+    rev_parse_commit_in(git, project_root, sha)
 }
 
 /// `git show <sha>:.aida/config.toml`. `None` on any non-zero exit (file
@@ -330,9 +422,18 @@ pub(crate) fn read_config_at_sha_for_merge(
     project_root: &Path,
     sha: &str,
 ) -> Result<Option<String>, String> {
+    let body = config_bytes_at_sha(plain_git, project_root, sha)?;
+    Ok(body.map(|body| String::from_utf8_lossy(&body).into_owned()))
+}
+
+fn config_bytes_at_sha(
+    git: Git,
+    project_root: &Path,
+    sha: &str,
+) -> Result<Option<Vec<u8>>, String> {
     let git = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(project_root).args(args);
+        let mut cmd = git(project_root);
+        cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
         if out.status.success() {
@@ -347,7 +448,7 @@ pub(crate) fn read_config_at_sha_for_merge(
         }
     };
     let why = match git(&["show", &format!("{sha}:{CONFIG_RELPATH}")]) {
-        Ok(body) => return Ok(Some(String::from_utf8_lossy(&body).into_owned())),
+        Ok(body) => return Ok(Some(body)),
         Err(why) => why,
     };
     // Match git show's repository-root path even when invoked in a subfolder.
@@ -517,6 +618,45 @@ mod tests {
         );
         assert!(trusted_default_branch_sha(r.path()).is_none());
         assert!(read_trusted_config_toml(r.path()).is_none());
+    }
+
+    /// Another repository's published consent, selected by an inherited
+    /// GIT_DIR or GIT_COMMON_DIR, never grants consent for this one. The
+    /// variable is set only inside the one-test child process.
+    // trace:STORY-4076 | ai:claude
+    #[test]
+    fn story_home_1053_inherited_git_selector_cannot_supply_consent() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let consent = crate::agent_config::trusted_agy_uncontained_consent;
+        let publish = |r: &Repo, body: &str| {
+            r.write_config(body);
+            r.git(&["add", "-A"]);
+            r.git(&["commit", "-qm", "policy"]);
+            r.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            r.git(&["remote", "add", "origin", "/nonexistent/aida-origin"]);
+            let origin_head = "refs/remotes/origin/HEAD";
+            r.git(&["symbolic-ref", origin_head, "refs/remotes/origin/main"]);
+            rev_parse_commit(r.path(), "HEAD").unwrap()
+        };
+        let this = Repo::new();
+        let this_sha = publish(&this, "[contained.vendors]\n");
+        let other = Repo::new();
+        let other_sha = publish(&other, "[contained.vendors]\nantigravity = \"none\"\n");
+        // Control: today's answers without an inherited selector.
+        assert!(consent(this.path()).unwrap().is_none());
+        let granted = consent(other.path()).unwrap().expect("other repo consents");
+        assert_eq!(granted.commit, other_sha);
+        let other_git = other.path().join(".git");
+        for key in ["GIT_DIR", "GIT_COMMON_DIR"] {
+            let _env = crate::test_env::EnvVarsGuard::set(&[(key, other_git.to_str().unwrap())]);
+            let got = consent(this.path()).unwrap();
+            assert!(got.is_none(), "{key} granted consent from {other_git:?}");
+            let sha = consent_default_branch_sha(this.path(), true);
+            assert_eq!(sha.as_deref(), Some(this_sha.as_str()), "{key}");
+        }
+        assert!(consent(this.path()).unwrap().is_none());
     }
 
     #[test]
