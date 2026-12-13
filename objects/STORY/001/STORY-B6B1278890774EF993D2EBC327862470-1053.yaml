@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T07:35:33.584867236Z
+modified_at: 2026-12-13T07:37:11.486883560Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -276,6 +276,12 @@ comments:
   content: Implementer push 8c834a28c7db declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T07:36:22.938814415Z
   modified_at: 2026-12-13T07:36:22.938814415Z
+  session_id: 01a26df4249f
+- id: 01a26e55-923e-73a0-801f-f6af2e814685
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-1053-s2b-agy-consent-launch` at head `8c834a28c7dbb7588f1db70cfa18034dec23c0c7`.'
+  created_at: 2026-12-13T07:37:11.486878671Z
+  modified_at: 2026-12-13T07:37:11.486878671Z
   session_id: 01a26df4249f
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
