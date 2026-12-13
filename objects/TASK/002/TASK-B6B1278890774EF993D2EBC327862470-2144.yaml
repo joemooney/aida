@@ -993,6 +993,15 @@ comments:
   created_at: 2026-12-13T12:24:30.486574762Z
   modified_at: 2026-12-13T12:24:30.486574762Z
   session_id: 01a26f374cec
+- id: 01a26f5f-7e58-7cf0-bb2d-4e421f5045cd
+  author: joe
+  content: |-
+    Advisor ruling 05:30, #5950 (S3c' r1, integration) after its fix round (CR at 5a160a65, lane ended). Two new P1 regressions against main: (F1) a fully journaled second close on the same red SHA is stranded when every row predates opened_at (main selects the second end by index); (F2) an unreadable journal lets the report run after an unrelated watch error, before the ordinary watch saves. The round is spent. #5950 is CLOSED and branch task-4350-s3cp-episode-bound-end is KEPT. Integration already equals main, so nothing needs reverting.
+    PARKED (needs-attention): this is the third failing review of the journal-loss report (#5553, then S3c' r0 and r1), and every round surfaces new episode-matching edge cases in a report that is OFF by default and set nowhere. More slices aren't converging. Next step, when someone picks it up: a SKETCH first, for one episode identity written by the ordinary watch (opening id on start and end) with a one-time journal migration, and the report reading only that, never running on a pass that already errored. Advisor signoff before any code. Nothing is lost: main never had the change, and the branches keep the work.
+  created_at: 2026-12-13T12:27:38.773596212Z
+  modified_at: 2026-12-13T12:27:38.773596212Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
