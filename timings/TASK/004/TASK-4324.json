@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4324",
+  "publishes": [
+    {
+      "at": "2026-12-13T00:33:28.355432297Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T22:44:02.483509308Z",
+      "spec": "TASK-4324",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR #5273 round 1 at 7f9578b5794577803ae0fdb59004aaefcef0d525. Reviewed the full landed diff for tree f03fbd5cca8fe352140ce929eaa364c169293727 against protected main 727e1e905117ca63e520fb648685d32ea4782715.\n\nAcceptance worksheet\n\n- TASK-b6b1278890774ef993d2ebc327862470-2119.acdf8d63 — unverified\n- TASK-b6b1278890774ef993d2ebc327862470-2119.acc4b827 — unverified\n\nReport evidence. The source and the new gc_cmd::dry_run_preserves_worktrees_and_leases fixture cover section counts, a dirty row, an ordinary reapable lease and preservation of its directory and lease bytes. Budget deferrals lose item identities and unreadable directories can produce a numeric subtotal. The real CLI can write usage telemetry, and an ended reviewer lease can cause a repository fetch. Existing implementer smoke evidence reports matching basic human and JSON output and stable legacy worktree output. It does not resolve these scenarios. Both supplied untraced criterion IDs are retained as coverage findings.\n\nExact-head GitHub FAST gates, compile and Build passed. Full test shards were skipped. No Cargo, local tests or builds were run in this review. The reviewed head is three commits behind the protected base. Comparison with the merge base b0403408691dcd5515cb391d76f39333efc9891f attributes these findings to the new GC surface, and none depends on code changed by those three base commits.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2119 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T21:50:22.846313409Z",
+      "spec": "TASK-4324",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5893,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d9bc5aca48e4161b09905899ccac0c8ba236524a"
+      }
+    },
+    {
+      "ts": "2026-12-12T21:50:57.530611662Z",
+      "spec": "TASK-4324",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR 5893 @d9bc5aca48e4 (slice b of TASK-4324, completing trailer; base main 043a841e, head 1 commit behind, no finding depends on the newer base commit). CI pending at review time. Reap-condition drift: none. scan_reapable, scan_reapable_with, lease_scanner, classify_session_reap, review_pr_terminal_gate and the aida session reap path are unchanged; the new scan_reapable_preview only swaps the PR-terminal lookup for one that answers unknown (so the fetching forge_confirmation base_tip path is never reached) and calls collect_unshipped_work_items with emit_detected_events=false. Other calls reachable from the scan are read-only (git for-each-ref/status/ancestry, gh merged-PR lookup, which the advisor accepted on 12-12). Binding H holds: the relabel uses the same parse_pr_scope as review_lease_pr, and the T-H fixture (ended reviewer lease, branch within the PR head) proves the lookup was asked and the row reads 'PR state unknown (no fetch in preview)'. AC1: partly met. Verified: sessions section with reapable/releasable counts, kept rows with reasons, unshipped work, unavailable fallback, and --json from the same Value (gc_cmd_sessions_section_counts_and_explains_and_changes_nothing, gc_cmd_sessions_unavailable_keeps_worktree_section). Not met: the session section reports no reclaimable bytes, not even 'unknown', which the criterion requires for every collector section. AC2: verified for this slice. The same test compares every file under the fixture, including .git refs, packed-refs, FETCH_HEAD and worktrees, apart from git index files (the advisor accepted that exclusion). It checks that all three trees survive. The 'aida worktree gc unchanged' clause belongs to slice a (#5882) and is not touched here. Verdict: request changes. The completing trailer closes TASK-4324 while AC1's bytes clause is unmet for sessions. Fix either way: add a reclaimable-bytes field to the sessions section ('unknown' in text, null in JSON, or the sum of the reapable worktree sizes) with a test assertion, or retitle and recommit as (Refs TASK-4324). Spec status is done, which is correct only if the bytes field is added. Deferred follow-ups: the PR-number relabel granularity and the missing render test for unshipped rows.",
+        "recovery_hint": "address the review findings, move TASK-4324 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-12T21:53:03.925806219Z",
+      "spec": "TASK-4324",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-12T22:28:55.217185459Z",
+      "spec": "TASK-4324",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5893,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f81124bde0c8bd164010569c610993753c645ca6"
+      }
+    },
+    {
+      "ts": "2026-12-13T00:29:48.631837921Z",
+      "spec": "TASK-4324",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5893
+      }
+    },
+    {
+      "ts": "2026-12-13T00:33:28.024808377Z",
+      "spec": "TASK-4324",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "512546cfee1b2bda679f2ba4fe776a92b153bdb1",
+        "pr": 5893,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
