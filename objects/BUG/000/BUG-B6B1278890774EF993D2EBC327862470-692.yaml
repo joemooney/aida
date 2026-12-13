@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:01:51.884667688Z
+modified_at: 2026-12-13T19:40:00.236210461Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -28,6 +28,22 @@ comments:
   modified_at: 2026-12-13T18:28:39.850721335Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270eb-53c4-7382-8e52-5b65b36be69e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: aab6cc765e34c789af4b926b57435888d5dcca29 with pending patch 08ff5a6d288d056a7699f86da342964a2474a18d (Git hash of the binary diff). The seat's Git metadata is read-only.
+
+    AC1: [evidence: behavioral-test] The integration baseline test reported 70 different bodies as one repeated prompt (#5ffc61e5). The payload digest in aida-cli-lib/src/runaway_seats.rs:870–904 preserves sender identity, hashes the full body, and ignores presentational wrapper attributes. The transcript tests at lines 2660–2706 cover distinct bodies, distinct senders, identical peer messages, changing metadata, and identical cron prompts. The repeated-peer test checks that sender and body are absent from the finding.
+
+    I compared the opening and closing delimiters and sender attributes with the installed emitter. The parser preserves body bytes and uses the sender field before other attributes. I checked absent or malformed framing, empty sender, body changes beyond the old cutoff, and zero, one, or repeated observations through the existing aggregation. A malformed envelope falls back to the legacy hash. The change has no authority or state schema changes. Existing watchdog buckets with old peer keys age out on the current window.
+
+    Validation exited 0 for the targeted scanner tests (47), the CLI guard filters (81), the CI guards crate (56), format check, the ratchet manifest, the structural unittest (11), and make check-ci-fast.
+  created_at: 2026-12-13T19:40:00.236210461Z
+  modified_at: 2026-12-13T19:40:00.236210461Z
+  session_id: 01a270c7e05b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
   author: joe
