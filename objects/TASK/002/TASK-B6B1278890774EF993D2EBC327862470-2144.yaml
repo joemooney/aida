@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T11:39:17.633016740Z
+modified_at: 2026-12-13T11:39:20.798711793Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -951,6 +951,21 @@ comments:
     Also check that the re-applied #5553 cases are still covered; the lane shortened them from 231 to 147 lines. Cap: +80 code / 150 tests. (Refs TASK-4350). It needs a clean review before any promotion.
   created_at: 2026-12-13T11:39:10.110951805Z
   modified_at: 2026-12-13T11:39:10.110951805Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26f33-4499-7081-87b8-1a3c57743857
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5950):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 87cf81a82aa8
+    Recorded: 2026-12-13T11:34:09.012660158+00:00
+    Findings:
+    1. F1. An upgrade strands an already-journaled close. At aida-cli-lib/src/main_watch_fix_report.rs:376-389, the new lookup requires opened_at on every candidate. With a saved Known(0) report episode, a single ordinary-watch red_end written before upgrading, and its closing SHA still green, pinned main 5322f8f0db2db161295d2359dd806679c163cc44 selects that end at lines 374-384 and writes fix_item_cleared. This head decodes the same row with opened_at absent, refuses it on every retry, and never checks its green proof. Preserve or migrate provable legacy closes while retaining the stale-backup refusal. Add an upgrade fixture that leaves the historical red_end field absent. The updated unknown/legacy-count test creates its end with the new writer, so it covers legacy report state only.
+    2. F2. A healthy episode already open at upgrade emits a journal error on every report pass. Given the same active episode in watch and report state, a persisted Known(0), and an intact pre-upgrade journal containing its red_start without opened_at, pinned main 5322f8f0db2db161295d2359dd806679c163cc44 skips recounting and returns success when the report evidence reads succeed. This head recounts at aida-cli-lib/src/main_watch_fix_report.rs:315-345, and prior_ends at lines 570-582 cannot match the existing start. It preserves Known(0) but still returns the count error and reports that the journal lacks the start. Recognize or migrate a valid legacy active start, or preserve the saved count without raising a false journal failure solely for the absence of the optional field. Exercise an intact pre-upgrade opening across repeated passes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T11:39:20.601945778Z
+  modified_at: 2026-12-13T11:39:20.601945778Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
