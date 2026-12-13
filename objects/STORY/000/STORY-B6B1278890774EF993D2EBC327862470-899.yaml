@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T06:44:04.806418763Z
+modified_at: 2026-12-13T06:44:11.899628578Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -301,6 +301,13 @@ comments:
   content: 'PR-5933 CR at fea906f7: p1 orphaned train counted as live'
   created_at: 2026-12-13T06:44:04.560480856Z
   modified_at: 2026-12-13T06:44:04.560480856Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e25-0ebd-7210-9f4e-4d9db0216076
+  author: joe
+  content: 'FOLLOW-UP (advisor 23:45, from the PR-5933 review, non-blocking p3): the deputy''s duplicate-argv drop applies to every deputy job, not only ''aida pr train N'' (e.g. a ''--status --wait'' poller). A later slice should narrow it to train requests or to a declared idempotent-job class.'
+  created_at: 2026-12-13T06:44:11.899628578Z
+  modified_at: 2026-12-13T06:44:11.899628578Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
