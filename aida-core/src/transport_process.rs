@@ -7,6 +7,12 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+/// How long output may still arrive after the group leader exits. Past this,
+/// a pipe still held open (by a helper the leader left behind) makes the read
+/// incomplete and the whole group is killed.
+// trace:BUG-2881 | ai:claude
+const EXIT_OUTPUT_GRACE: Duration = Duration::from_millis(250);
+
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 #[derive(Debug, thiserror::Error)]
 #[error("Transport Git process unavailable")]
@@ -147,6 +153,7 @@ fn bounded_capture(
         });
     }
     let mut output = None;
+    let mut exited_at: Option<Instant> = None;
     loop {
         if let Ok(result) = rx.try_recv() {
             output = Some(result);
@@ -181,11 +188,29 @@ fn bounded_capture(
                 .unwrap_or_default();
             bail!("Transport graph read limit or deadline exceeded: {detail}");
         }
-        // A leader that exited may leave its output in flight (a slow reader
-        // thread, or a helper still holding the pipe): keep polling until the
-        // readers finish or the deadline above kills the group.
+        // After the leader exits, its output may still be in flight (a reader
+        // thread not yet scheduled). Wait for it only within a short grace
+        // window, never until the caller's deadline: a helper still holding
+        // the pipe past that window makes the read incomplete, and the group
+        // is killed (STORY-1742).
         // trace:BUG-2881 | ai:claude
-        if output.is_some() && (err_rx.is_none() || errors.is_some()) && group.exited() {
+        let complete = output.is_some() && (err_rx.is_none() || errors.is_some());
+        if exited_at.is_none() && group.exited() {
+            exited_at = Some(Instant::now());
+        }
+        let Some(exited) = exited_at else {
+            std::thread::sleep(Duration::from_millis(2));
+            continue;
+        };
+        if !complete && exited.elapsed() >= EXIT_OUTPUT_GRACE {
+            group.signal(libc::SIGKILL);
+            group.reap()?;
+            if output.is_none() {
+                bail!("Transport graph output incomplete");
+            }
+            bail!("Transport diagnostics incomplete");
+        }
+        if complete {
             let bytes = output
                 .unwrap()
                 .map_err(|_| anyhow::anyhow!("Transport graph output unreadable"))?;
