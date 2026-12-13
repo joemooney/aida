@@ -25,16 +25,22 @@ tags:
 - deferred-comment:finding-hash:57855cb7
 - deferred-comment:finding-hash:5fade1ee
 - deferred-comment:finding-hash:6252cdbb
+- deferred-comment:finding-hash:6480af70
 - deferred-comment:finding-hash:74960ba4
 - deferred-comment:finding-hash:7761152e
 - deferred-comment:finding-hash:78259670
 - deferred-comment:finding-hash:862e27f2
 - deferred-comment:finding-hash:8a053a64
 - deferred-comment:finding-hash:9db9cf72
+- deferred-comment:finding-hash:9f54ef23
+- deferred-comment:finding-hash:a960565d
 - deferred-comment:finding-hash:aa71749e
+- deferred-comment:finding-hash:b1e904ea
+- deferred-comment:finding-hash:b575e7d5
 - deferred-comment:finding-hash:bc5d5b59
 - deferred-comment:finding-hash:c41df60e
 - deferred-comment:finding-hash:de524692
+- deferred-comment:finding-hash:df838b46
 - deferred-comment:finding-hash:f7651355
 - deferred-comment:finding-hash:fd86f276
 - fast-lane
@@ -1177,6 +1183,78 @@ comments:
   modified_at: 2026-12-13T17:14:00.264638838Z
   session_id: 01a27032a207
   harness_version: 2.1.337 (Claude Code)
+- id: 01a27073-87f2-7a00-85b4-873280897fdf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b1e904ea
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    Use recorded sender-seat metadata for the seat exception. The slice claims 'A seatless parent's reply goes only to its from_session.' The new check at mailbox_cmd.rs:498–507 and the check at :2015–2024 treat the first string from reply_candidates as a seat when it starts with seat:. That list includes the sender's display ID and role after from_seat (:2083–2097). A seatless parent with a verified stamp and a seat-shaped sender display ID is therefore sent or queued to a seat instead of the verified sender session. The seat-shaped fallback existed on pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54; this is a concrete miss of the new seatless-routing claim. Derive the exception only from a valid from_seat and add a control with a seat-shaped display ID.
+  created_at: 2026-12-13T17:29:09.362215846Z
+  modified_at: 2026-12-13T17:29:09.362215846Z
+  session_id: 01a2706fb6b5
+- id: 01a27073-887c-7370-8e45-315556b95bfb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6480af70
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    Refuse a malformed sender stamp even when a second copy contains a valid stamp. The signed slice says 'A replica disagreement on the parent REFUSES', and mailbox_cmd.rs:2046–2048 also promises malformed-stamp refusal. With one malformed stamp and one valid stamp on otherwise agreeing replicas, decode_session_stamp (mailbox.rs:531–540) turns the malformed value into None. Both the snapshot reconciliation and the new reply_sender_session at mailbox_cmd.rs:2056–2072 ignore None, so the valid copy wins and a reply is written. Pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54 did not consume sender stamps for reply routing. Preserve the distinction between absent legacy metadata and invalid recorded metadata for the routing decision, and cover the mixed case alongside the existing two-invalid case.
+  created_at: 2026-12-13T17:29:09.500741495Z
+  modified_at: 2026-12-13T17:29:09.500741495Z
+  session_id: 01a2706fb6b5
+- id: 01a27073-8908-7dc0-bfea-e142d3b10e06
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df838b46
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    Honor the claimed refusal on canonical read errors. A valid local parent with an unreadable or undecodable canonical copy can still receive an implicit reply. The new mailbox_cmd.rs:2056–2057 calls the tolerant inbox readers, which skip per-file read and parse failures (mailbox_store.rs:139–158), so the question mark catches directory errors but the reply still trusts the surviving local copy. This contradicts the PR body's claim 'A canonical read error also refuses (fail closed).' Pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54 used the tolerant inbox projection with no canonical stamp check. Distinguish failed evidence from an absent replica at the reply decision and add coverage for a failed canonical read.
+  created_at: 2026-12-13T17:29:09.640161671Z
+  modified_at: 2026-12-13T17:29:09.640161671Z
+  session_id: 01a2706fb6b5
+- id: 01a27073-8993-78d0-918a-a5a7add23801
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b575e7d5
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    Honor observed parent conflicts before routing. The signed slice says 'A replica disagreement on the parent REFUSES.' At mailbox_cmd.rs:2066–2068 only an existing snapshot record with a cleared stamp signals disagreement. When the logical snapshot rejects the parent as a conflicting record, for example because an observed replica also disagrees on the immutable payload, Addressable can still project a local fallback at mailbox_view.rs:759–773. The new route then finds no snapshot record and accepts the local stamp as certain. Propagate observed parent conflict evidence into the reply decision instead of treating a missing snapshot record as consent. The fallback was already present on pinned main 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54; the defect is the new route's interpretation of it. The separate AC2-a2 coverage of sibling recipient ownership remains deferred.
+  created_at: 2026-12-13T17:29:09.779773767Z
+  modified_at: 2026-12-13T17:29:09.779773767Z
+  session_id: 01a2706fb6b5
+- id: 01a27073-8a1e-7e30-9db8-63726477ab4a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f54ef23
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    Update send --help and the integration standing order after the routing change. mailbox_cmd_args.rs:135–138 and .aida/discipline/standing-orders/integration.md:29–31 still promise shared-role fallback. That wording describes pinned main. This slice removes the fallback for seatless senders and asks callers to supply an explicit address when there is no usable stamp.
+  created_at: 2026-12-13T17:29:09.918411022Z
+  modified_at: 2026-12-13T17:29:09.918411022Z
+  session_id: 01a2706fb6b5
+- id: 01a27073-8aa8-73f2-a29b-09085fe32440
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a960565d
+
+    from-review:PR-5959
+    Reviewed sha: 951b4e5f76a48fca2a6f991185a247b318421437
+
+    If refusal is meant to leave the mailbox untouched, validate the seatless route before load_for_send. At mailbox_cmd.rs:461–464, load_for_send can close a dead relay and enqueue its notices before reply_sender_session refuses at :502–507. The refusal writes no reply envelope, but the test covers only reply envelopes and does not substantiate a broader no-write guarantee. This reconciliation ordering is inherited from main.
+  created_at: 2026-12-13T17:29:10.056824006Z
+  modified_at: 2026-12-13T17:29:10.056824006Z
+  session_id: 01a2706fb6b5
 - id: 01a27074-77b8-78b1-ab96-4dd0e41c7970
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2839-ac2b-reply-route` at head `951b4e5f76a48fca2a6f991185a247b318421437`.'
