@@ -14,10 +14,18 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T17:21:14.846000225Z
-modified_at: 2026-12-13T17:21:49.944879605Z
+modified_at: 2026-12-13T17:21:58.457830973Z
 req_type: Bug
 tags:
 - track:integration
+comments:
+- id: 01a2706c-f586-7450-984c-78c0df737491
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 10:24 MST: APPROVED, drain, track:integration. Small and off-machinery (no train, deputy, gate, delete, permission or credential code), so it goes to the integration seat; codex lane, LIGHT.'
+  created_at: 2026-12-13T17:21:58.457830973Z
+  modified_at: 2026-12-13T17:21:58.457830973Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2706c-d285-7f23-a977-ecbb8593c2a2
   author: joe
