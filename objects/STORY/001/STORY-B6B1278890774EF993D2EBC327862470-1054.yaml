@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:35:53.506160603Z
+modified_at: 2026-12-13T05:46:35.470681427Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -90,6 +90,19 @@ comments:
   modified_at: 2026-12-13T04:20:40.458089495Z
   session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26df0-504e-7b62-b771-ea3af1b1d68a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ce2eba350cb (branch story-home-1054-s1-agy-rotate, S1 = AC1+AC3, Refs).
+    Acceptance evidence: AC1 [evidence: behavioral-test] story_home_1054_* (7 tests) + task_4292_scoped_launch_and_refusals + agent_rotation/seat_rotation suites: 56 passed, 0 failed. AC3 [evidence: behavioral-test] story_home_1054_rotate_not_in_agy_ignore_table. Must-fails red: (A) parser off + snake_case-only + --rotate back in table -> all 7 red; (C) charset check off -> exactly dotdot + separator red, refused by the confinement reason instead.
+    Probe findings applied (PROBE RESULT 21:25): camelCase conversationId/hookEventName/transcriptPath; context = input_tokens + cache_read_tokens of the latest PLANNER_RESPONSE; no compaction override (Q2).
+    Fixes found in self-test: (1) agy dispatch never passed --rotate into its options (.rotating missing) — plumbed; (2) agy's per-turn hook runs mailbox notice, not awaiting --notice, so nothing armed rotation — added a supervised-only PreInvocation relay that takes a rotation-only branch (no presence/turn-clock stamp); (3) the BUG-2908 'loop never renews consent' invariant kept by refusing --rotate with --uncontained (clap) and before the containment-consent question.
+    Residual risks: transcript canonical check then later open is a TOCTOU window inside agy's own data dir; a relaunched agy generation does not auto-load the matched handoff at SessionStart (the relaunch prompt points at --show --rotated); hook relays are inline in antigravity-hooks.json because templates/hooks/aida-mail-notice.sh is read-only in this lane; size over the brief cap (~190 code / ~250 test).
+  created_at: 2026-12-13T05:46:35.470681427Z
+  modified_at: 2026-12-13T05:46:35.470681427Z
+  session_id: 01a26daed215
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
