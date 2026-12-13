@@ -725,6 +725,13 @@ comments:
   created_at: 2026-12-13T04:34:24.845732739Z
   modified_at: 2026-12-13T04:34:24.845732739Z
   session_id: 01a26da9d36e
+- id: 01a26dae-b8f3-7231-893d-b34e8f4ee72c
+  author: joe
+  content: 'ADVISOR RULING 21:37 (round 2, the only fix round): BLOCKING, fix now: add must-fail tests in gate/tests/trailer_coverage_tests.rs for (a) the unresolvable-trailer-id refusal (removing it must turn the test red; today that path fails open via for_pr_ranked returning None) and (b) the second new refusal or parser branch the reviewer named. Tests plus at most a few lines of code; no new scope. DEFERRED (spec notes, not this round): ship/train coverage still branch-first; head binding only when subjects were read; stale local origin/main widens the trailer set; parser divergence from pr_ship. Gate: the targeted trailer_coverage tests, plus check-ci-fast and the CI guards. It ships through a deputy (TTY) after a delta review.'
+  created_at: 2026-12-13T04:34:56.883101317Z
+  modified_at: 2026-12-13T04:34:56.883101317Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
