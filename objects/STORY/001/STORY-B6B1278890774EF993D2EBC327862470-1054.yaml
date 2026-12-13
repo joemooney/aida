@@ -694,6 +694,13 @@ comments:
   created_at: 2026-12-13T18:36:30.088509872Z
   modified_at: 2026-12-13T18:36:30.088509872Z
   session_id: 01a27064e8c8
+- id: 01a270b2-e549-7a01-8813-89186f518be7
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 11:41 MST (#5957 r1 FINAL @f050c949): REVIEW AS IS, and the separate fixup round is CANCELLED. The r1 commit already carries 10:53/11:14 items (1) the store-writers row, (2) the cfg on the sh test, and (4) the hermetic PATH. The reviewer checks item (3) against the 11:14 wording: an UNBOUND generation with a matching current-generation handoff stamped after spawn exits once under the bound decision, and the test must go red if run_rotating_agent swaps in the generic rotation_decision (agent_launch.rs ~7819). If story_home_1054_s1a2_agy_relaunches_only_from_its_own_generation does not kill that mutant, it is the ONE remaining fix (tests only, then land). The tests cap overrun (+170 vs 120) is accepted: tests only, no code growth. The task_1283:86 rc=101 is claimed sandbox-only: the exact-head CI result decides, and a red there blocks. Blocking tier: lost work, security, or breaking main only.'
+  created_at: 2026-12-13T18:38:21.805668981Z
+  modified_at: 2026-12-13T18:38:21.805668981Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
