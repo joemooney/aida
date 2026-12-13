@@ -22,6 +22,10 @@ feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
 modified_at: 2026-12-13T00:47:38.385585653Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:3ec7db00
+- deferred-comment:finding-hash:666a48f7
+- deferred-comment:finding-hash:d0b58bd5
 comments:
 - id: 01a26ca5-2e57-7b72-9eaf-7c0a4f759df7
   author: joe
@@ -95,6 +99,42 @@ comments:
   modified_at: 2026-12-13T00:37:47.058955415Z
   session_id: 01a26cb0bfcb
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26cdb-28d3-7a90-95d0-c46a2cac83e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:666a48f7
+
+    from-review:PR-5903
+    Reviewed sha: 28db9f25a9488498624cc1e36a8517340f909f9f
+
+    docs/internal/monitor-contract.md still says `Current version: 1.13.0` and has no 1.14.0 migration note, although the doc's own rule requires one with each minor bump to monitor_contract::VERSION (monitor_contract.rs:26 is now 1.14.0). Add the note for the additive UncontainedLaunch.consent_source field and update the header.
+  created_at: 2026-12-13T00:43:51.891232530Z
+  modified_at: 2026-12-13T00:43:51.891232530Z
+  session_id: 01a26cd906ec
+- id: 01a26cdb-295a-7202-8937-c7a2b252d025
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0b58bd5
+
+    from-review:PR-5903
+    Reviewed sha: 28db9f25a9488498624cc1e36a8517340f909f9f
+
+    watch.rs describe() now renders `(allowed by <path> at <commit>)` for an UncontainedLaunch row with consent_source, but no test exercises that branch. Today nothing constructs Some(consent_source) (S2 wires it). Add a describe() unit test with S2. This is reporting code, not gate code.
+  created_at: 2026-12-13T00:43:52.026854763Z
+  modified_at: 2026-12-13T00:43:52.026854763Z
+  session_id: 01a26cd906ec
+- id: 01a26cdb-29e2-7c21-8b2f-b6055f31e699
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ec7db00
+
+    from-review:PR-5903
+    Reviewed sha: 28db9f25a9488498624cc1e36a8517340f909f9f
+
+    The doctor containment tracer (containment/mod.rs:418-423) keeps its own [contained.vendors] parser. It reads only the literal vendor key and reports `antigravity = "none"` or `agy = "none"` as 'trusted vendor policy must be aida or native'. It also misses the both-keys ambiguity rule. This is diagnostic only and already named in the implementer's residual risks. Route it through contained_vendor_in_trusted_body in S2.
+  created_at: 2026-12-13T00:43:52.162500248Z
+  modified_at: 2026-12-13T00:43:52.162500248Z
+  session_id: 01a26cd906ec
 - id: 01a26cde-1c8f-7171-b25a-84a017a60aa6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1053-s1-trusted-agy-consent` at head `28db9f25a9488498624cc1e36a8517340f909f9f`.'
