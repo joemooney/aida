@@ -53,7 +53,25 @@ impl TrailerCoverage {
         lease_scopes: &[String],
         pr: Option<u64>,
     ) -> Option<Self> {
-        let mut claim_ids = crate::pr_ship::extract_spec_ids_from_text(branch);
+        Self::for_pr_ranked(store, &[], branch, lease_scopes, pr)
+    }
+
+    /// [`Self::for_pr`] with the PR's commit-trailer ids ranked first: the
+    /// trailer is the claim its author made, so the branch name counts only
+    /// when `trailer_ids` is empty. Lease scopes are added either way.
+    // trace:BUG-2826 | ai:claude
+    pub(crate) fn for_pr_ranked(
+        store: &RequirementsStore,
+        trailer_ids: &[String],
+        branch: &str,
+        lease_scopes: &[String],
+        pr: Option<u64>,
+    ) -> Option<Self> {
+        let mut claim_ids = if trailer_ids.is_empty() {
+            crate::pr_ship::extract_spec_ids_from_text(branch)
+        } else {
+            trailer_ids.to_vec()
+        };
         for scope in lease_scopes {
             claim_ids.extend(crate::pr_ship::extract_spec_ids_from_text(scope));
         }
@@ -272,16 +290,97 @@ pub(crate) fn admits(
 }
 
 /// `aida review record <spec> --pr <n>` against PR `n`'s head `branch`: the
-/// refusal when the PR does not cover `spec`.
+/// refusal when the PR does not cover `spec`. The claim is the trailer of
+/// `subjects` (PR `n`'s commit subjects, read at `subjects_head`); the branch
+/// name counts only when no subject carries one. Fails closed: subjects not
+/// read at `reviewed_head`, a malformed trailer, or a trailer id that does not
+/// resolve to one spec refuse rather than fall back to the branch.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
+// trace:BUG-2826 | ai:claude
 pub(crate) fn review_record_refusal(
     project_root: &Path,
     branch: &str,
     pr: u64,
     spec: &str,
+    subjects: &[String],
+    subjects_head: &str,
+    reviewed_head: &str,
 ) -> Option<String> {
     let store = crate::load_store_for_lookup(project_root)?;
-    pr_trailer_coverage(project_root, &store, branch, Some(pr))?.record_refusal(&store, spec, pr)
+    let refuse = |why: String| {
+        Some(format!(
+            "refused: review record for PR-{pr}: {why} — nothing was recorded"
+        ))
+    };
+    if !subjects.is_empty()
+        && !crate::gate::review_verdict::same_reviewed_sha(subjects_head, reviewed_head)
+    {
+        return refuse(format!(
+            "its commit subjects were read at `{subjects_head}`, not at the reviewed head \
+             `{reviewed_head}`, so the spec they claim cannot be bound to this verdict; review \
+             the PR's current head and retry"
+        ));
+    }
+    let mut trailer_ids = Vec::new();
+    for subject in subjects {
+        let Some(ids) = subject_trailer_ids(&store, subject) else {
+            return refuse(format!(
+                "commit \"{}\" ends in a spec trailer AIDA cannot parse, so the spec it claims is \
+                 unknown; reword it to `(SPEC-ID)` or `(Refs SPEC-ID)`",
+                parse::short_title(subject)
+            ));
+        };
+        trailer_ids.extend(ids);
+    }
+    if let Some(id) = trailer_ids
+        .iter()
+        .find(|id| !matches!(store.get_requirement_unambiguous(id), Ok(Some(_))))
+    {
+        return refuse(format!(
+            "its commit trailer names `{id}`, which does not resolve to exactly one spec"
+        ));
+    }
+    let scopes = parse::lease_scopes_for_branch(project_root, branch);
+    TrailerCoverage::for_pr_ranked(&store, &trailer_ids, branch, &scopes, Some(pr))?
+        .record_refusal(&store, spec, pr)
+}
+
+/// The spec ids `subject`'s trailing `(ID …)` / `(Refs ID …)` groups name,
+/// right to left, skipping a `(#N)` group. A group with no id under a prefix
+/// this store uses (`(utf-8)`, `(scope)`) is prose and ends the walk; `None`
+/// when a group mixes such an id with other text (a malformed trailer).
+// trace:BUG-2826 | ai:claude
+fn subject_trailer_ids(store: &RequirementsStore, subject: &str) -> Option<Vec<String>> {
+    let prefix = |id: &str| id.split('-').next().unwrap_or("").to_ascii_uppercase();
+    let known = |id: &str| {
+        let p = prefix(id);
+        (store.requirements.iter()).any(|r| r.spec_id.as_deref().is_some_and(|s| prefix(s) == p))
+    };
+    let mut ids = Vec::new();
+    let mut rest = subject.trim();
+    while let Some((head, group)) = rest.strip_suffix(')').and_then(|s| s.rsplit_once('(')) {
+        rest = head.trim_end();
+        let tokens: Vec<&str> = group
+            .split(|c: char| matches!(c, ',' | '/' | ':') || c.is_whitespace())
+            .filter(|t| !t.is_empty() && !matches!(t.to_ascii_lowercase().as_str(), "refs" | "ref"))
+            .collect();
+        if matches!(tokens.as_slice(), [t] if t.starts_with('#')) {
+            continue;
+        }
+        let parsed: Vec<_> = tokens
+            .iter()
+            .map(|t| crate::pr_ship::extract_spec_ids_from_text(t))
+            .collect();
+        if !parsed.iter().flatten().any(|id| known(id)) {
+            break;
+        }
+        let whole = |(t, p): (&&str, &Vec<String>)| matches!(p.as_slice(), [id] if id.eq_ignore_ascii_case(t));
+        if !tokens.iter().zip(&parsed).all(whole) {
+            return None;
+        }
+        ids.extend(parsed.into_iter().flatten());
+    }
+    Some(ids)
 }
 
 /// The refusal for a rebase/merge ship of PR `pr` whose branch commits
