@@ -20,9 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T07:27:50.531635848Z
+modified_at: 2026-12-13T07:35:33.584867236Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:15ccb38b
 - deferred-comment:finding-hash:3ec7db00
 - deferred-comment:finding-hash:666a48f7
 - deferred-comment:finding-hash:d0b58bd5
@@ -258,6 +259,18 @@ comments:
   modified_at: 2026-12-13T07:27:50.531635848Z
   session_id: 01a26df4249f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26e54-13d0-7030-95c5-97d5ef9ada0a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15ccb38b
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-1053
+    Reviewed sha: 8c834a28c7dbb7588f1db70cfa18034dec23c0c7
+
+    ac1abd96 requires the committed choice to start the session with “the same warning line and the same TASK-4292 audit event”. With only antigravity = "none" committed on origin/main and no separate containment defaults enabled, plain aida agent new agy (or AGY from the menu) launches as it already does on 7f99cc961785. configured_containment returns Ok(None posture), the new reader is skipped, and no warning or audit row is emitted. The positive fixture sets [agents] contained = true, which hides this case. Exercise the published setting with containment defaults off and route the eligible committed start through audit and warning.
+  created_at: 2026-12-13T07:35:33.584863316Z
+  modified_at: 2026-12-13T07:35:33.584863316Z
+  session_id: 01a26e50d75a
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
