@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T09:07:05.449486175Z
+modified_at: 2026-12-13T09:08:43.091946610Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -884,6 +884,13 @@ comments:
   content: 'ADVISOR 02:14 MST: SIGNED, the AC2-only slice for slot 4. When the parent message carries the verified sender session (Part A, #5513), a reply without --to goes to that session''s own inbox and NEVER falls back to the shared role inbox. If the parent has no verified session, or that session has ended, refuse with ''reply with --to <seat|role|id>'' and write nothing. Must-fail: a seatless sender''s reply never lands in the role inbox (red on main). Touches no grants or leases: it reads only the recorded sender session. Codex, drive, LIGHT, Refs (AC1 ''mailbox whoami'' needs a sketch and stays open).'
   created_at: 2026-12-13T09:07:05.449486175Z
   modified_at: 2026-12-13T09:07:05.449486175Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ea9-5e99-7fc2-9104-6eb4ec28a46f
+  author: joe
+  content: 'ADVISOR 02:16 MST: CONFIRMED both of the product''s readings. (1) A parent with a sender SEAT keeps seat routing; only the role and bare-id fallbacks are removed. (2) The reading side is in scope: inbox_identities includes the reader''s OWN verified session address (via mail_sender_session) and never any other session''s. Must-fail: session B cannot read a reply addressed to session A.'
+  created_at: 2026-12-13T09:08:43.091946610Z
+  modified_at: 2026-12-13T09:08:43.091946610Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
