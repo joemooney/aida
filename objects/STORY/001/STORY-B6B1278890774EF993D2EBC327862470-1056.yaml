@@ -10,12 +10,12 @@ description: |
   AC3: `--permission-mode bypassPermissions` for Codex maps to Codex's own no-approval posture through the same bypass consent checks Claude uses (bypass_confirm / gate_agent_bypass), or is refused with a reason; it is never silently ignored. Other values are refused unless they have a documented Codex equivalent.
   AC4: A Codex seat started with --rotate in a fresh project rotates at its context ceiling with no extra setup (verify end to end).
   Related: STORY-HOME-1054 (same fixes for Antigravity), team roster setup friction (aida team allow-seat, handled as an extension).
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T06:11:29.609873514Z
+modified_at: 2026-12-13T06:16:21.538928932Z
 req_type: Story
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
@@ -73,6 +73,13 @@ history:
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26e0b-9122-7f90-a4b1-e8e68eaa7f6c
+  author: aida-session-start
+  timestamp: 2026-12-13T06:16:21.538926907Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: guided
 filed_at:
   code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
