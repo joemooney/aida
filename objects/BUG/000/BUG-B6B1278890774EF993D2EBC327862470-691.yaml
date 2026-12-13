@@ -11,12 +11,12 @@ description: |
   AC1: When the boundary cannot be found and the walked range has a single-parent commit whose subject has no PR number, the error names the first such commit: its short sha and subject. It also says that a promotion constituent's subject must end in "(#N)". When there is no such commit, the message stays as it is. A unit test with a fixture history covers both cases.
 
   Scope: error text only. Boundary detection, LIMIT and the result for a successful walk do not change.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T20:07:30.094669160Z
+modified_at: 2026-12-13T20:30:26.672105573Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -144,6 +144,12 @@ comments:
   modified_at: 2026-12-13T20:07:30.094669160Z
   session_id: 01a270fc5e6b
   harness_version: codex-cli 0.167.0
+- id: 01a27119-8170-7ba3-9aba-817a62b82d80
+  author: aida-publication-done
+  content: Implementer push db9bde5bd122 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T20:30:26.672104961Z
+  modified_at: 2026-12-13T20:30:26.672104961Z
+  session_id: 01a270fc5e6b
 history:
 - id: 01a270ad-6da0-7b23-9420-9674be8b8fb7
   author: joe
@@ -207,6 +213,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27119-8170-7ba3-9aba-816699437a00
+  author: aida-publication-done
+  timestamp: 2026-12-13T20:30:26.672101004Z
+  session_id: 01a270fc5e6b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
