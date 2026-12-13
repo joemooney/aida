@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T23:16:32.011623828Z
+modified_at: 2026-12-13T23:21:45.752743925Z
 req_type: Task
 tags:
 - adopter
@@ -269,6 +269,13 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `task-home-2188-ruling-in-pickup` at head `a05c1ff24f176391c62cac9319e3c375481d56dd`.'
   created_at: 2026-12-13T23:16:32.011619220Z
   modified_at: 2026-12-13T23:16:32.011619220Z
+- id: 01a271b6-5afd-7ba2-b3e3-ccb238546bd4
+  author: joe
+  content: 'Product 16:16: seat lease 01a2715c ended with --force (advisor ruling 16:14). The seat HEAD a05c1ff is an ancestor of the kept branch task-home-2188-ruling-in-pickup (6f0ca0cb). The dirty 4-file diff matched ~/salvage/TASK-4399-r1-seat.diff on dell1 byte for byte (sha256 fcd55149...), and that salvage file is kept. --discard-unpushed alone refused.'
+  created_at: 2026-12-13T23:21:45.752743925Z
+  modified_at: 2026-12-13T23:21:45.752743925Z
+  session_id: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
