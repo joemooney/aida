@@ -3374,36 +3374,35 @@ mod tests {
         PathBuf::from(String::from_utf8(out).unwrap().trim())
     }
 
-    /// Every directory below `dir` gets `mode`, so that Git can or cannot add objects.
-    fn bug_2902_dirs_mode(dir: &Path, mode: u32) {
-        use std::os::unix::fs::PermissionsExt;
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let entry = entry.unwrap();
-            if entry.file_type().unwrap().is_dir() {
-                bug_2902_dirs_mode(&entry.path(), mode);
-            }
-        }
-        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode)).unwrap();
-    }
-
     // trace:BUG-2902 | ai:claude
+    // The commit fails through the injected step, not a read-only objects dir
+    // (a runner can still write there). The chmod changes the ctime, so once
+    // a second has passed since the commit, `diff-files` reports the claim
+    // stat-dirty and the removal stops early as Changed. Refreshing the index
+    // keeps the claim clean.
+    // trace:BUG-2958 | ai:claude
     #[test]
     fn bug_2902_local_removal_refused_commit_keeps_claim_exactly() {
         use std::os::unix::fs::PermissionsExt;
         let (dir, store, holder) = bug_2902_fixture();
         let (review, path, rel) = bug_2902_unpublished_review(&store, &holder);
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        bug_2902_git(&store, &["update-index", "-q", "--refresh"]);
         let before = bug_2902_claim_state(dir.path(), &store, &path, &rel);
-        let objects = bug_2902_git_dir(&store).join("objects");
-        bug_2902_dirs_mode(&objects, 0o555);
-        let result = remove_local_only_claim(
+        let mut committed = false;
+        let result = remove_local_only_claim_with(
             &store,
             &path,
             &rel,
             &review,
             &store_checkout(&store).unwrap(),
+            |_msg| {
+                committed = true;
+                assert!(!path.exists(), "the claim is removed before the commit");
+                anyhow::bail!("commit refused")
+            },
         );
-        bug_2902_dirs_mode(&objects, 0o755);
+        assert!(committed, "the removal reached its commit step: {result:?}");
         let error = result.unwrap_err();
         assert!(
             format!("{error:#}").contains("the claim was not removed"),

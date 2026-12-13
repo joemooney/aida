@@ -108,6 +108,47 @@ pub(crate) fn is_failed_test_line(line: &str) -> bool {
         .any(|p| line.starts_with(p))
 }
 
+/// Read a job log through `fetch`, which gets the extra `gh api` arguments:
+/// first the flag that lets gh print the log's colour codes, then, when this
+/// gh does not know that flag, none. The text comes back without them.
+// trace:BUG-2956 | ai:claude
+pub(crate) fn read_job_log<E: std::fmt::Display>(
+    mut fetch: impl FnMut(&[&str]) -> Result<String, E>,
+) -> Result<String, E> {
+    let log = match fetch(&["--allow-escape-sequences"]) {
+        Err(e) if e.to_string().contains("unknown flag") => fetch(&[]),
+        read => read,
+    }?;
+    Ok(strip_escapes(&log))
+}
+
+/// `log` without terminal escape sequences: CSI (`ESC [ … final byte`) and
+/// OSC (`ESC ] … BEL` or `ESC \`).
+// trace:BUG-2956 | ai:claude
+pub(crate) fn strip_escapes(log: &str) -> String {
+    let mut out = String::with_capacity(log.len());
+    let mut chars = log.chars().peekable();
+    while let Some(c) = chars.next() {
+        match (c, chars.peek()) {
+            ('\x1b', Some('[')) => {
+                chars.next();
+                while chars.next_if(|c| ('\x20'..='\x3f').contains(c)).is_some() {}
+                chars.next_if(|c| ('\x40'..='\x7e').contains(c));
+            }
+            // An unterminated one ends with its line, never eats the log.
+            ('\x1b', Some(']')) => {
+                while let Some(c) = chars.next_if(|c| *c != '\n') {
+                    if c == '\x07' || (c == '\x1b' && chars.next_if_eq(&'\\').is_some()) {
+                        break;
+                    }
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// The failing test names, panic lines (each with the message line that
 /// follows it), `error: test failed` lines and the first `##[error]` from a
 /// job log, de-duplicated and capped. Gate self-test output (`stray/`, `leak`
@@ -504,3 +545,7 @@ esac
         assert!(!section.contains("fmt"), "{section}");
     }
 }
+
+#[cfg(test)]
+#[path = "tests/bug_2956_gh_log_escape_tests.rs"]
+mod bug_2956_gh_log_escape_tests;

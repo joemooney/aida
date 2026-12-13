@@ -25,6 +25,10 @@ pub(crate) enum ProbeStatus {
 enum ConfiguredPosture {
     Aida,
     Native,
+    // The operator's committed choice to start Antigravity without
+    // containment. trace:STORY-HOME-1053 | ai:claude
+    #[serde(rename = "none")]
+    Uncontained,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -401,28 +405,19 @@ fn probe_with_runners(
             .ok_or_else(|| anyhow::anyhow!("trusted policy unreadable at pinned commit"))?;
         let cfg: toml::Value = toml::from_str(&body)
             .map_err(|_| anyhow::anyhow!("trusted containment policy is malformed TOML"))?;
-        let contained = cfg
-            .get("contained")
-            .map(|v| {
-                v.as_table()
-                    .ok_or_else(|| anyhow::anyhow!("trusted contained policy must be a table"))
-            })
-            .transpose()?;
-        let posture = contained
-            .and_then(|c| c.get("vendors"))
-            .map(|v| {
-                v.as_table()
-                    .ok_or_else(|| anyhow::anyhow!("trusted vendor policy must be a table"))
-            })
-            .transpose()?
-            .and_then(|v| v.get(vendor))
-            .map(|v| match v.as_str() {
-                Some("native") => Ok(ConfiguredPosture::Native),
-                Some("aida") => Ok(ConfiguredPosture::Aida),
-                _ => anyhow::bail!("trusted vendor policy must be aida or native"),
-            })
-            .transpose()?;
-        report.configured_posture = posture;
+        anyhow::ensure!(
+            cfg.get("contained").is_none_or(toml::Value::is_table),
+            "trusted contained policy must be a table"
+        );
+        // Read the value the launch reads: both Antigravity keys, its "none",
+        // and the both-keys refusal. trace:STORY-HOME-1053 | ai:claude
+        let posture = crate::agent_config::contained_vendor_in_trusted_body(Some(&body), vendor)
+            .map_err(|e| anyhow::anyhow!("trusted vendor policy refused: {e}"))?;
+        report.configured_posture = posture.map(|v| match v.as_str() {
+            "native" => ConfiguredPosture::Native,
+            "aida" => ConfiguredPosture::Aida,
+            _ => ConfiguredPosture::Uncontained,
+        });
         report.stage = ProbeStage::FilesystemSupervisor;
         filesystem(&mut report.isolation)
     };

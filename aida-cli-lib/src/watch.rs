@@ -1332,3 +1332,41 @@ fn story_2893_historical_hold_clear_wake_identifies_prior_verdict() {
         "{notice}"
     );
 }
+
+// An uncontained launch allowed by the committed config names that config on
+// the watch line; an operator-terminal start keeps its old text.
+// trace:STORY-HOME-1053 | ai:claude
+#[cfg(test)]
+#[test]
+fn story_home_1053_watch_line_names_the_consent_source() {
+    let allowed = Some(crate::events::ConfigConsent {
+        path: ".aida/config.toml".into(),
+        commit: "abc1234".into(),
+    });
+    let starting = "starting (allowed by .aida/config.toml at abc1234)";
+    for (consent_source, hint) in [(allowed, starting), (None, "starting")] {
+        let kind = EventKind::UncontainedLaunch {
+            vendor: "v".into(),
+            operator_shell_name: "o".into(),
+            containment_debt: "d".into(),
+            cwd: "/w".into(),
+            failure: None,
+            consent_source,
+        };
+        assert_eq!(describe(&kind), ("uncontained-launch", hint.to_owned()));
+        let raw = serde_json::to_string(&Event::new(None, "run-1", kind)).unwrap();
+        let line = render_one(
+            &raw,
+            Feed {
+                all: true,
+                json: false,
+                verbose: false,
+            },
+        )
+        .unwrap();
+        assert!(
+            line.ends_with(&format!("uncontained-launch — {hint}")),
+            "{line}"
+        );
+    }
+}

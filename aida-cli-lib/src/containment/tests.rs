@@ -274,7 +274,7 @@ fn task_2705_policy_and_partial_backend_remain_closed() {
     trusted_fixture(root.path(), "[contained.vendors]\ncodex = \"invalid\"\n");
     let report = probe(root.path(), "codex");
     assert_eq!(report.status, ProbeStatus::Refused);
-    assert!(report.cause.contains("aida or native"));
+    assert!(report.cause.contains(r#""aida" or "native""#));
     // An uncommitted self-widening edit cannot replace the pinned policy.
     std::fs::write(
         root.path().join(".aida/config.toml"),
@@ -283,7 +283,7 @@ fn task_2705_policy_and_partial_backend_remain_closed() {
     .unwrap();
     let report = probe(root.path(), "codex");
     assert_eq!(report.status, ProbeStatus::Refused);
-    assert!(report.cause.contains("aida or native"));
+    assert!(report.cause.contains(r#""aida" or "native""#));
     assert!(!root.path().join("NEVER").exists());
     assert!(!report.aida_containment_applied);
     assert!(!report.ordinary_launch_supported);
@@ -557,4 +557,60 @@ fn task_2706_slice_b_refusal_preserves_only_slice_a_credit() {
     assert_eq!(report.isolation.state, IsolationState::Available);
     assert!(!report.aida_containment_applied);
     assert!(!report.ordinary_launch_supported);
+}
+
+// The doctor reads the trusted value the launch reads: Antigravity's committed
+// "none" is a valid choice under either key, Codex's is not, and setting both
+// Antigravity keys is refused. trace:STORY-HOME-1053 | ai:claude
+#[cfg(test)]
+fn story_home_1053_trace(vendors: &str, vendor: &str) -> ProbeReport {
+    let root = tempfile::tempdir().unwrap();
+    trusted_fixture(root.path(), &format!("[contained.vendors]\n{vendors}\n"));
+    // Stop at the filesystem stage: the policy read is what is under test.
+    probe_with_runners(
+        root.path(),
+        vendor,
+        |_| anyhow::bail!("filesystem stage reached"),
+        || unreachable!(),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn story_home_1053_doctor_accepts_committed_agy_none() {
+    for key in ["agy", "antigravity"] {
+        let report = story_home_1053_trace(&format!("{key} = \"none\""), "agy");
+        assert_eq!(report.cause, "filesystem stage reached", "{key}");
+        assert!(matches!(report.stage, ProbeStage::FilesystemSupervisor));
+        assert_eq!(
+            report.configured_posture,
+            Some(ConfiguredPosture::Uncontained)
+        );
+        let json = serde_json::to_value(&report).unwrap();
+        assert_eq!(json["configured_posture"], "none");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn story_home_1053_doctor_refuses_codex_none_and_both_agy_keys() {
+    let codex = story_home_1053_trace("codex = \"none\"", "codex");
+    assert!(
+        codex
+            .cause
+            .contains(r#"codex in trusted config must be "aida" or "native""#),
+        "{}",
+        codex.cause
+    );
+    let both = story_home_1053_trace("agy = \"none\"\nantigravity = \"none\"", "agy");
+    assert!(
+        both.cause.contains("sets both agy and antigravity"),
+        "{}",
+        both.cause
+    );
+    for report in [codex, both] {
+        assert_eq!(report.status, ProbeStatus::Refused);
+        assert!(matches!(report.stage, ProbeStage::TrustedPolicy));
+        assert_eq!(report.configured_posture, None);
+    }
 }
