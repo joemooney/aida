@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T19:11:37.444851740Z
+modified_at: 2026-12-13T19:12:41.099605213Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -61,6 +61,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2963-io-pressure-text` at head `3da4d9729aac083472349eb796fef345b3875661`.'
   created_at: 2026-12-13T19:11:37.444847446Z
   modified_at: 2026-12-13T19:11:37.444847446Z
+  session_id: 01a270b3917f
+- id: 01a270d2-508b-78e0-925c-5652ed7c8caf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2963-io-pressure-text` at head `unavailable`.'
+  created_at: 2026-12-13T19:12:41.099599178Z
+  modified_at: 2026-12-13T19:12:41.099599178Z
   session_id: 01a270b3917f
 history:
 - id: 01a270ad-5fef-75b2-aa8f-9d3639adef1d
