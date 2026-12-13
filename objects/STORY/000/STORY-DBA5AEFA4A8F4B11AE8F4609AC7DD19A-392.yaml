@@ -1,0 +1,32 @@
+id: 01a26d79-21a3-75c0-9f58-c2e59ffe4b63
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-392
+title: 'Review PR-5917: [AI:claude] feat(review): a spec that reaches a set rework round gets one advisory full-branch review with the earlier refusal reasons, at most once per round (TASK-4277)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a26d4c`) for branch `task-4277-ac2-rework-round-sweep`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5917>
+  - Branch: `task-4277-ac2-rework-round-sweep` → `main`
+
+  ## Covers
+
+  - TASK-4277
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5917` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T03:36:24.739818093Z
+modified_at: 2026-12-13T03:36:24.739818093Z
+req_type: Story
+filed_at:
+  code_sha: e6f629ae5ef0f9955fe95b99466fe62f4dff4c04
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e6f629ae5ef
+  session: 01a26d4cb067
