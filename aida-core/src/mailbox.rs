@@ -540,6 +540,12 @@ fn decode_session_stamp<'de, D: serde::Deserializer<'de>>(
     Ok(valid.then_some(stamp))
 }
 
+pub fn is_session_key(key: &str) -> bool {
+    key.trim()
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("session:"))
+}
+
 impl Message {
     /// Is this message visible in `agent`'s inbox? Addressed to it directly or
     /// broadcast — but not its own sent messages (an agent doesn't inbox what
@@ -553,7 +559,7 @@ impl Message {
         }
         match &self.to {
             Recipient::Agent(a) => a == agent,
-            Recipient::Broadcast => !agent.starts_with("person:"),
+            Recipient::Broadcast => !agent.starts_with("person:") && !is_session_key(agent),
         }
     }
 }

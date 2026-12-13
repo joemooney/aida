@@ -762,7 +762,7 @@ pub fn addressable_for(
     let canonical = crate::mailbox_store::read_canonical_messages(store_root).unwrap_or_default();
     let mut messages: Vec<Message> = view.records.iter().map(|r| r.message.clone()).collect();
     for m in aida_core::mailbox::merge_dedup(&local, &canonical) {
-        if !holders.contains_key(&m.id) {
+        if !holders.contains_key(&m.id) && audience.permits_session_mail(&m) {
             messages.push(m);
         }
     }

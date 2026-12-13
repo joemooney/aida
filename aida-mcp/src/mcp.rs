@@ -3174,6 +3174,9 @@ impl<'a> McpServer<'a> {
         let own = aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root());
         let requested = args.get("agent").and_then(|v| v.as_str());
         let audience = match requested {
+            Some(agent) if !own.permits_session_key(agent) => {
+                return Err(format!("`{agent}` is not this session's inbox"));
+            }
             None => own,
             Some(agent) => match own.narrowed_to(agent) {
                 Some(narrowed) => narrowed,

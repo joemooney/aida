@@ -630,7 +630,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 from_source,
                 from_role,
                 from_seat,
-                from_session: crate::agent_handle::mail_sender_session(project_root),
+                from_session: crate::agent_handle::mail_sender_session(project_root)
+                    .map(|session| session.into_address()),
                 from_vendor: crate::resolve_mail_sender_vendor_in(project_root), // trace:STORY-2767 | ai:claude
                 relayed_from,
             };
@@ -707,9 +708,15 @@ pub(crate) fn handle_mailbox_command<'a>(
                 let canonical = mailbox_store::read_canonical_messages(store_root)?;
                 Ok(merge_dedup(&local, &canonical))
             };
+            let own = crate::mailbox_view::own_audience_in(checkout_root);
             if *all {
+                let operator = matches!(caller, MailboxCaller::Cli)
+                    && crate::gate::seat_authority::terminal_operator(None).is_ok();
                 let merged = source_local()?;
-                let mut msgs: Vec<&Message> = merged.iter().filter(|m| !m.deleted).collect();
+                let mut msgs: Vec<&Message> = merged
+                    .iter()
+                    .filter(|m| !m.deleted && (own.permits_session_mail(m) || operator))
+                    .collect();
                 msgs.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
                 if msgs.is_empty() {
                     println!(
@@ -737,8 +744,10 @@ pub(crate) fn handle_mailbox_command<'a>(
             // `--agent` can only narrow it to one of its own inboxes; naming
             // anyone else's inbox is a read-only operator inspection.
             // trace:BUG-555 trace:STORY-1843 | ai:claude
-            let own = crate::mailbox_view::own_audience();
             let audience = match agent {
+                Some(a) if !own.permits_session_key(a) => {
+                    anyhow::bail!("`{a}` is not this session's inbox");
+                }
                 None => own,
                 Some(a) => match own.narrowed_to(a) {
                     Some(narrowed) => narrowed,
@@ -899,7 +908,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 store_root,
                 plan,
                 &shown,
-                crate::mailbox_view::own_audience,
+                || crate::mailbox_view::own_audience_in(checkout_root),
             )? {
                 println!(
                     "  {}",
@@ -1634,6 +1643,7 @@ pub(crate) fn archive_phantom_inboxes_for(
     use anyhow::Context as _;
 
     let project_root = store_root.parent().unwrap_or(store_root);
+    let own = crate::mailbox_view::own_audience_in(project_root);
     let local = mailbox_store::read_local_messages(project_root)?;
     let canonical = mailbox_store::read_canonical_messages(store_root)?;
     let merged = merge_dedup(&local, &canonical);
@@ -1641,7 +1651,7 @@ pub(crate) fn archive_phantom_inboxes_for(
 
     let mut report = PhantomGcReport::default();
     for msg in merged {
-        if msg.deleted || msg.archived {
+        if msg.deleted || msg.archived || !own.permits_session_mail(&msg) {
             continue;
         }
         let Recipient::Agent(ref r) = msg.to else {
@@ -1734,9 +1744,13 @@ fn archive_mailbox_older_than(
     let local = mailbox_store::read_local_messages(project_root)?;
     let canonical = mailbox_store::read_canonical_messages(store_root)?;
     let merged = merge_dedup(&local, &canonical);
+    let own = crate::mailbox_view::own_audience_in(store_root.parent().unwrap_or(project_root));
     let who_list: Vec<String> = match agent {
+        Some(a) if !own.permits_session_key(a) => {
+            anyhow::bail!("`{a}` is not this session's inbox")
+        }
         Some(a) => vec![a.to_string()],
-        None => inbox_identities(),
+        None => own.keys().map(str::to_string).collect(),
     };
 
     // Receipts are listed once for every identity, not once per message.
@@ -1746,7 +1760,11 @@ fn archive_mailbox_older_than(
         // Every message counts as a candidate by age; whether it was read
         // (receipt or watermark) is checked per selected identity below.
         for m in archive_candidates(inbox_for(who, &merged), Some(i64::MAX), cutoff) {
-            if !message_read_by_all_selected_visible_identities(m, &merged, &evidence, &who_list) {
+            if !own.permits_session_mail(m)
+                || !message_read_by_all_selected_visible_identities(
+                    m, &merged, &evidence, &who_list,
+                )
+            {
                 continue;
             }
             by_id.entry(m.id.clone()).or_insert_with(|| m.clone());
@@ -2125,6 +2143,134 @@ mod tests {
             from_vendor: None,
             relayed_from: None,
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bug_2839_ac2a_cli() {
+        use crate::agent_registry::{touch_session_start_agent, AgentBinaryIdentity};
+        use aida_core::mailbox::Message;
+        use std::os::unix::process::CommandExt;
+        let run = |root: &std::path::Path, sid: &str| {
+            std::process::Command::new("bash")
+                .arg0("claude")
+                .args(["-c", r#""$@"; exit $?"#, "claude"])
+                .arg(crate::aida_bin::current_executable_path().unwrap())
+                .args(["bug_2839_ac2a_cli", "--nocapture"])
+                .current_dir(root)
+                .env("AIDA_AGENT_TYPE", "claude")
+                .env("AIDA_AGENT_NAME", sid)
+                .env_remove(crate::agent_handle::HANDLE_ENV)
+                .env("CLAUDE_CODE_SESSION_ID", sid)
+                .output()
+                .unwrap()
+        };
+        let env = aida_core::exec_context::Environment::capture();
+        let sid = env.var("CLAUDE_CODE_SESSION_ID").unwrap_or_default();
+        let root = std::env::current_dir().unwrap();
+        let store = root.join(".aida-store");
+        let messages = || mailbox_store::read_local_messages(&root).unwrap();
+        let read_by = |key: &str, msg: &Message| {
+            mailbox_store::ReadEvidence::load(&root)
+                .unwrap()
+                .read_by(key, msg)
+        };
+        let exec = |cmd| handle_mailbox_command(&cmd, MailboxTarget(&store, MailboxCaller::Cli));
+        let inbox = |agent, all| MailboxCommand::Inbox {
+            agent,
+            all,
+            archived: false,
+            peek: false,
+            unread: true,
+            recent_read_tail: 0,
+        };
+        const BODY: &str = "You were mentioned on a private fixture";
+        const ID: &str = "private-message";
+        if !matches!(sid, "bug-2839-a" | "bug-2839-b") {
+            let repo = crate::mailbox_view::tests::mail_repo();
+            let output = run(&repo.main, "bug-2839-a");
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stdout).contains(BODY));
+            return;
+        }
+        let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
+        touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
+        if sid == "bug-2839-a" {
+            let key = crate::agent_handle::mail_sender_session(&root)
+                .unwrap()
+                .into_address();
+            let mut msg = message(ID, "private-thread");
+            msg.timestamp = 1_700_000_000_000;
+            msg.to = Recipient::Agent(key.clone());
+            msg.body = BODY.into();
+            mailbox_store::write_message(&root, &msg).unwrap();
+            let output = run(&root, "bug-2839-b");
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(!String::from_utf8_lossy(&output.stdout).contains(BODY));
+            assert_eq!(messages(), vec![msg.clone()]);
+            assert!(!read_by(&key, &msg));
+            exec(inbox(Some(key.clone()), false)).unwrap();
+            assert!(read_by(&key, &msg));
+            return;
+        }
+
+        let msg = messages().remove(0);
+        let Recipient::Agent(key) = msg.to.clone() else {
+            panic!("expected direct mail")
+        };
+        let own = crate::agent_handle::mail_sender_session(&root).unwrap();
+        assert_ne!(own.address(), key);
+        for all in [false, true] {
+            exec(inbox(None, all)).unwrap();
+        }
+        let refused = exec(inbox(Some(key.clone()), false));
+        let thread = exec(MailboxCommand::Thread {
+            thread_id: msg.thread_id.clone(),
+        });
+        let read = exec(MailboxCommand::Read {
+            message_id: ID.into(),
+            json: true,
+        });
+        assert!(!read_by(&key, &msg));
+        exec(MailboxCommand::Gc {
+            older_than: "1d".into(),
+            agent: None,
+            phantoms: true,
+        })
+        .unwrap();
+        let phantom_kept = messages() == vec![msg.clone()];
+        if !phantom_kept {
+            mailbox_store::write_message(&root, &msg).unwrap();
+        }
+        mailbox_store::record_seen(&root, &key, &[ID]).unwrap();
+        let archive = exec(MailboxCommand::Archive {
+            message_id: Some(ID.into()),
+            older_than: None,
+            read_only: false,
+            agent: Some(key.clone()),
+        });
+        let gc = exec(MailboxCommand::Gc {
+            older_than: "1d".into(),
+            agent: Some(key),
+            phantoms: false,
+        });
+        std::fs::remove_dir_all(root.join(".aida/mailbox/.read-receipts")).unwrap();
+        assert!(
+            refused.as_ref().is_err_and(|e| e.to_string().contains("is not this session's inbox"))
+                && thread.is_err() && read.is_err() && archive.is_err() && gc.is_err()
+                && phantom_kept && messages() == vec![msg],
+            "explicit inbox={refused:?}, thread={thread:?}, read={read:?}, archive={archive:?}, gc={gc:?}, phantom kept={phantom_kept}"
+        );
     }
 
     // trace:BUG-1465 | ai:codex

@@ -2295,6 +2295,25 @@ fn mcp_mailbox_send_with_subject_then_read_inbox_roundtrip() {
     );
 }
 
+#[test]
+fn bug_2839_ac2a_mcp() {
+    let dir = tempdir().unwrap();
+    let key = format!("session:{}", "a".repeat(64));
+    let msg = crate::mailbox_view::tests::mail("private-message", &key, 10, false);
+    crate::mailbox_store::write_message(dir.path(), &msg).unwrap();
+    let server = mk_server(dir.path());
+    let delivered = |args| server.read_inbox_delivered(args);
+    let own: Value = serde_json::from_str(&delivered(json!({"mark_seen": true}))).unwrap();
+    assert_eq!(own["count"], 0);
+    for mark_seen in [false, true] {
+        let error = delivered(json!({"agent": key, "mark_seen": mark_seen}));
+        assert!(error.contains("is not this session's inbox"), "{error}");
+    }
+    assert!(!crate::mailbox_store::ReadEvidence::load(dir.path())
+        .unwrap()
+        .read_by(&key, &msg));
+}
+
 /// STORY-1843 F5: MCP `read_inbox` on the shared actual-Git matrix. A
 /// sibling-only message is in the peek, the unread slice and the
 /// `mark_seen` ack (a receipt in this checkout); afterwards it reads as
