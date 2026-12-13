@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a270c6-66b5-7d00-a222-30be331d7a70
+  position: -2309000
+  added_by: role:implementer
+  note: 'r1 CR: discovery bypasses the guarded bounded git runner'
+  added_at: 2026-12-13T21:09:44.383851873Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a270c4-87af-7983-936b-90d29cf64f52
   position: -2308000
   added_by: role:implementer
