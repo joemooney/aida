@@ -13,12 +13,12 @@ description: |
   - AC5: `aida dev rollback` restores the previous pair and clears the PROVISIONAL marker.
   - AC6: an operator doc section, "Outage playbook: provisional live" (when to use it, the fail-closed rule, how to roll back), in the operator docs.
   - AC7: tests for the refusal rules (non-operator; permissive diff without override), autobuild skip, auto-revert on landing, and rollback clearing the marker.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T01:07:57.369142267Z
+modified_at: 2026-12-13T02:26:26.283304343Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -331,6 +331,11 @@ comments:
   created_at: 2026-12-13T01:07:57.369138526Z
   modified_at: 2026-12-13T01:07:57.369138526Z
   session_id: 01a26cad7e15
+- id: 01a26d39-116b-78b2-a433-eea642e5c1fa
+  author: lane-recovery
+  content: Reference merge `310de9382ef92e0c56c88f5454a44ae04e0a6a34` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T02:26:26.283296912Z
+  modified_at: 2026-12-13T02:26:26.283296912Z
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
@@ -414,6 +419,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26d39-116b-78b2-a433-eeb4eb6319ed
+  author: lane-recovery
+  timestamp: 2026-12-13T02:26:26.283304283Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 68ecbd824098731929e8aeec11fb3525bc342558
