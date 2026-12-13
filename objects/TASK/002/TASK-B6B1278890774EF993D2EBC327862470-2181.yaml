@@ -9,12 +9,12 @@ description: |
   AC1: A structural guard counts 'origin/main' occurrences per non-test .rs file under aida-cli-lib/src, with comment-only lines excluded. It compares the counts with a checked-in baseline (one file, path -> count). It fails when a file's count rises or a new file appears, and the message names the file and points at crate::default_branch. A file whose count falls passes, and the message suggests lowering its baseline. It runs in the fast CI tier, with no build. Tests: a fixture tree where one file rises fails; a fixture tree where one file falls passes.
 
   Scope: the guard, its baseline and its tests. No production .rs changes. Off-machinery.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T19:08:04.057141735Z
+modified_at: 2026-12-13T20:30:31.888895918Z
 req_type: Task
 tags:
 - integration-feeder
@@ -62,6 +62,13 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a27119-95d0-71f0-bacd-ff5aece906bd
+  author: aida-session-start
+  timestamp: 2026-12-13T20:30:31.888890212Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
