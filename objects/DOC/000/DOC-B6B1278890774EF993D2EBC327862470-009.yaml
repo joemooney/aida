@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T18:10:25.067111621Z
+modified_at: 2026-12-13T18:46:51.275544311Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1135,6 +1135,13 @@ history:
   session_id: 01a266ca-1f88-7932-aea1-658a4c9cba23
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a270ba-abd3-7311-b5f3-3485fd90ed86
+  author: joe
+  timestamp: 2026-12-13T18:46:51.603227778Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+execution_mode: drain
 filed_at:
   code_sha: 2db7d8c785180d98a23930941e7841e451eb62f6
   branch: main
