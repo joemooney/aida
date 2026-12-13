@@ -1,0 +1,30 @@
+id: 01a270dd-1424-7643-92c4-3a999dba981a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2186
+title: 'STORY-HOME-1062 S2: work an advisor queues for the implementer reaches the implementer seat'
+description: |
+  Slice of STORY-HOME-1062 (AC2). Queue entries an advisor seat made for the implementer were addressed to the operator's personal identity (user:<name>), so the implementer seat never saw them and stayed idle.
+
+  ## Acceptance criteria
+  AC1: When a session holding the advisor seat queues a spec for the implementer (`aida queue add <SPEC> --for implementer` or the routing it uses), the entry is addressed to the implementer role or seat, not to the caller's personal identity. An implementer session's `aida queue` lists it. A test makes a queue entry from an advisor-seat session and asserts the addressee and that the implementer's queue view shows it.
+
+  Scope: queue addressing only. No change to who may queue or claim.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:24:26.532834019Z
+modified_at: 2026-12-13T19:24:26.532834019Z
+req_type: Task
+tags:
+- adopter-experience
+- onboarding
+- seats
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
