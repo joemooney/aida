@@ -3104,11 +3104,13 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         }
     }
     let mut released = 0usize;
+    let mut accepting_hubs = std::collections::BTreeSet::new();
     let mut failed = 0usize;
     for (c, reason) in &stale {
         match coordination::release_stale_foreign_claim(&store_root, c) {
-            Ok(StaleClaim::Released) => {
+            Ok(StaleClaim::Released(hub)) => {
                 released += 1;
+                accepting_hubs.insert(hub);
                 println!(
                     "  {} released cross-clone {} — {}",
                     "✓".green(),
@@ -3161,7 +3163,7 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
     }
 
     if released > 0 {
-        println!("Released claims are gone on origin. The next aida pull updates this clone.");
+        println!("{}", released_claims_line(&accepting_hubs));
     }
     println!();
     println!(
@@ -3176,6 +3178,19 @@ pub(crate) fn session_leases_prune_stale(yes: bool) -> Result<()> {
         "could not release {failed} cross-clone lease claim(s)"
     );
     Ok(())
+}
+
+/// Name each hub that accepted a removal. A hub other than origin passes
+/// the removal on to origin through the hub bridge.
+// trace:BUG-2902 | ai:claude
+pub(crate) fn released_claims_line(hubs: &std::collections::BTreeSet<String>) -> String {
+    let names = hubs.iter().cloned().collect::<Vec<_>>().join(", ");
+    let bridge = if hubs.contains("origin") {
+        ""
+    } else {
+        " Origin gets the removal through the hub bridge."
+    };
+    format!("Released claims are gone on {names}.{bridge} The next aida pull updates this clone.")
 }
 
 /// BUG-2010: classify a list of session leases with live agent overlay.

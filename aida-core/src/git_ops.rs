@@ -1761,7 +1761,7 @@ pub fn store_push_route(repo: &Path, remote: &str, target: &str) -> StorePushRou
 /// this clone's writes through the hub bridge, so a rebase onto origin
 /// could miss commits already on the hub and get the next push rejected.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
-fn store_pull_remote(repo: &Path, remote: &str, branch: &str) -> String {
+pub fn store_pull_remote(repo: &Path, remote: &str, branch: &str) -> String {
     pull_remote_for_route(store_push_route(repo, remote, branch), remote)
 }
 
@@ -2050,6 +2050,14 @@ pub fn push_exact_to_remote(
 #[derive(Debug, thiserror::Error)]
 #[error(transparent)]
 pub(crate) struct PushStarted(anyhow::Error);
+
+/// Did git start the push that failed with `e`? False for an error raised
+/// before any push ran (a refusal, a bad argument, a spawn failure).
+// trace:BUG-2902 | ai:claude
+#[cfg(feature = "native")]
+pub fn push_was_started(e: &anyhow::Error) -> bool {
+    e.is::<PushStarted>()
+}
 
 #[cfg(feature = "native")]
 fn push_exact_with_route(
