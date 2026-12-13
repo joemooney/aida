@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T11:27:52.213843683Z
+modified_at: 2026-12-13T12:11:43.852459795Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2915,6 +2915,31 @@ comments:
   modified_at: 2026-12-13T10:36:16.865017165Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f50-ebe1-76a1-8ede-41e05d84bb72
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7734bd68b2772608e8a77379c2147833972ba755
+    Native worktree diff SHA-256: efdb8f093c25775a5a218bae2b5e2d15894d3c48ecb05046c3bdca0450eb966f
+
+    AC1: [evidence: behavioral-test] The rem3 contention test at aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs:1086 reaches the production dismiss and recovery paths. Recovery refuses while dismiss holds the lock after filesystem teardown and before lease release. The stale attempt then retains the successor's target, pin, and exact lease record.
+
+    AC2: [evidence: manual-inspection] The advisor deferred removal and remaining-resource reporting for this round.
+
+    AC3: [evidence: behavioral-test] The tests at story_2315_pr_lease_takeover_tests.rs:1124 and :1140 retain the published missing seat's target, pin OID, and exact lease record. They cover non-terminal stdin with neither confirmation flag and a dead lease holder with a different live process in the Cargo target. The confirmation-only mutant removed all three resources. The holder mutant also removed all three in the explicit-confirmation case.
+
+    AC4: [evidence: behavioral-test] The retained interruption test covers resumption after each teardown step. The new contention test verifies the lock remains owned after target and pin removal and while the lease is still present.
+
+    I reviewed the merge-base and pending diffs and checked for untracked additions. The dismissal path at aida-cli-lib/src/worktree_dismiss.rs:352 validates seat placement before acquiring the same per-name lock used by recovery. It rechecks the selected directory under that lock and runs every matched lease release before dropping it. The existing checkout identity check catches a replacement directory or symlink between selection and the locked recheck. A failed lock attempt refuses before teardown. The lock serializes the existing dismissal and lease-release path. The inventory entry records the existing helper call and its evidence. Existing test cases and assertions were preserved.
+
+    The signed slice defers sibling MCP-claim cleanup, ancestry checks against advertised OIDs, removal reporting, and the shell unset handoff.
+
+    The targeted run passed all nine BUG-2868 tests and returned 101 overall with 44 passed and one existing linked-worktree mail-retention failure. The sandbox could not inspect a host writer's executable, matching the brief's exception. Both supplemental CI guard runs passed (56 and 81 tests). Formatting, the 418-test ratchet selection, all 11 structural checks, and all 48 fast-tier gates passed.
+  created_at: 2026-12-13T12:11:43.852459795Z
+  modified_at: 2026-12-13T12:11:43.852459795Z
+  session_id: 01a26f288a32
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe

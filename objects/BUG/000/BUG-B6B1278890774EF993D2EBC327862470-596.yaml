@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T11:24:59.317661487Z
+modified_at: 2026-12-13T12:11:10.415223949Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1018,6 +1018,34 @@ comments:
   modified_at: 2026-12-13T10:28:47.928622221Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f50-6940-70d1-a460-f5b85f58f234
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 5322f8f0db2db161295d2359dd806679c163cc44 and the 300-line native worktree diff. The merge-base diff is empty at this pre-publication HEAD. The worktree contains only the eleven tracked changes.
+
+    AC2-a: [evidence: behavioral-test] The CLI and MCP regressions are in aida-cli-lib/src/mailbox_cmd.rs:2150 and aida-cli-lib/src/tests/mcp_tests.rs:2299. The CLI fixture registers distinct sessions, seeds a direct envelope, checks the selected readers and mutators and exercises the owner's receipt. The MCP fixture exercises delivery with and without mark_seen. The mutation shows CLI all and explicit inspection, thread, read-by-ID, archive, phantom GC and MCP regress when the shared predicate is bypassed. Default inbox selection still excludes the fixture when session B has a distinct verified key.
+
+    1. The shared predicate is in aida-core/src/mailbox_logical.rs:427. Case and padding are recognized for the reserved prefix. The ownership comparison requires the canonical verified address. Ordinary identity aliases cannot contribute a reserved key.
+    2. The envelope schema stays the same. The verified registry stamp is typed in memory and converted back to its original string for serialization.
+    3. The logical snapshot filters sessions before own-sent visibility can widen thread and ID access. The source-local inspection fallback applies the recipient check separately. The inbox and GC loops check each candidate independently.
+    4. Without a verified stamp the session-key check fails closed. A session address contributes direct delivery without adding another broadcast audience.
+    5. The sole operator exception is CLI inbox --all after terminal_operator(None). Its read-only branch plans no ACK. CLI and MCP explicit selectors refuse unowned keys before inspection. ACK commit checks the refreshed audience. Targeted archive and both GC forms apply ownership before marking mail.
+
+    The CLI inbox selector is the existing positional [AGENT]. AC2-b and the recipient metadata and help follow-ups are outside this slice. The separate advisor-dispatched review remains pending after publication.
+
+    Validation in the native lane
+
+    - Targeted CLI-library Cargo run, including the MCP handler fixture, exited 0. `test result: ok. 2 passed; 0 failed`.
+    - The aida-ci-guards suite exited 0 with 56 passed. Both CLI guard modules exited 0 with 81 passed.
+    - Formatting, the 418-test ratchet manifest, the structural unit tests, the ExecContext ledger and the store-writer inventory check passed.
+    - The store-writer inventory update covers the operator-check caller and cli:mailbox mapping only. The final fast-gate rerun is active in lane job j20261213T120844315-2-0-08173f01e57f.
+    - Automated behavioral tests use consistent recipient evidence and noninteractive sessions. I inspected the existing plain-terminal operator check and its read-only entry point.
+  created_at: 2026-12-13T12:11:10.415223949Z
+  modified_at: 2026-12-13T12:11:10.415223949Z
+  session_id: 01a26f25e4f7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
