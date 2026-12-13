@@ -3,15 +3,13 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-684
 agreed_id: BUG-2957
 title: 'Flaky live-bwrap test: task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease fails when the submodule clone scan deadline elapses before the slow unpushed-count probe'
 description: 'Train #5916 (members #5906 and #5912, neither of which touches seat_clone) failed CI (gates), Live bwrap OS-wrap confinement gate, run 49061242491, 2026-12-13 03:41Z. At task_2053_seat_clone_lifecycle_tests.rs:4537 the end_session error was ''state could not be read (submodule evidence: the clone scan deadline elapsed)'' instead of naming ''unpushed commit count''. Under CI load the submodule scan reaches the shared deadline before the deliberately slow count probe does, so the reason that gets reported depends on timing. Fix: in the test, make only the count probe slow (give the submodule scan its own budget or stub it), or have the assertion accept either unknown-evidence reason, provided the lease and clone are kept (the real invariant). Related: BUG-2895.'
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T03:51:32.881423025Z
-modified_at: 2026-12-13T07:16:22.709697930Z
+modified_at: 2026-12-13T08:27:36.348945032Z
 req_type: Bug
-tags:
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -87,6 +85,11 @@ comments:
   modified_at: 2026-12-13T05:49:02.605626793Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e83-b9ef-7833-8a57-66857c4ee86b
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2957 was In Progress when merge ad94d15b266cc05aaaac9529628c5296a96687df completed it; verify that no active round remains.'
+  created_at: 2026-12-13T08:27:36.303764661Z
+  modified_at: 2026-12-13T08:27:36.303764661Z
 history:
 - id: 01a26d87-5803-77b1-b6a5-edc86b28e96c
   author: joe
@@ -131,6 +134,20 @@ history:
   session_id: 01a26a26-fa9b-7ad1-b36b-8a2602fc1582
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26e83-b9ef-7833-8a57-6690e91f8632
+  author: aida-auto-bump
+  timestamp: 2026-12-13T08:27:36.303770179Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a26e83-ba1c-7e93-b131-c74ea0d6d9d0
+  timestamp: 2026-12-13T08:27:36.348940810Z
+  agent: aida
+  commit_sha: ad94d15b266cc05aaaac9529628c5296a96687df
+  summary: 'Round 1 — APPROVED. Reviewed the entire landing diff for PR 5937 against protected main 7f99cc961785243096be281018714492b769db18. The reviewed head 5d82ed581727d343802854b00204c4945fa6fdcb has the pinned landed tree fc3cbbc78add684e62c4b11b5c0205794103e065. No actionable findings. BUG-2957 completes. The generated worksheet has no formal Acceptance or Verify section, so the rows below cover the title, description, and advisor brief. - Accept the earlier submodule timeout as unknown, alongside the slow unpushed count — verified by source inspection of the predicate at task_2053_seat_clone_lifecycle_tests.rs:4538–4548 and both production diagnostics. The train #5916 failure text contains both ''could not be read'' and ''deadline elapsed''. Pinned main required ''unpushed commit count'' in both paths. The unchanged sibling test still checks the exact count reason and both launches. - Keep the seat, clone directory, and pinned ref after the GC destroy attempt — verified by the retained Destroyed::Kept match and clone/pin assertions at task_2053_seat_clone_lifecycle_tests.rs:4530–4534 and 4547. - Refuse ordinary session end, name the clone path, and preserve the lease, clone, and pin — verified by the retained unwrap_err, clone-path check, lease check, and final clone/pin assertions at task_2053_seat_clone_lifecycle_tests.rs:4548–4552, plus the Probe::Unknown refusal in session_end.rs:1198–1206. - Keep the fix test-only and link it to BUG-2957 — verified by the complete single-file landing diff and its trace comment. The PR title and sole commit subject carry the completing ID. - Repeat the focused regression under available load — verified by PR 5929''s reported five successful runs of cargo test --profile agent -p aida-cli-lib --lib -- task_2053_bwrap_task_4023 under ambient load (load average 10–12 on 20 cores, stress unavailable). The changed file is identical to the tested PR 5929 head, and the landing patch ID matches its integration squash. These are implementer-reported runs. CI pending at review time. The exact-head FULL run 49080942090 had no failed jobs and its live bwrap gate was pending at inspection. No local tests were run under reviewer policy. The launch already had a live review claim. The attempt to refresh it was refused because its storage is read-only in this seat.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: a2f6d1b2616f3e8bf1e464947051e59a2ad82490
@@ -141,3 +158,7 @@ filed_at:
   vendor: claude
   session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-13T08:27:36.303745521Z
+  completion_sha: ad94d15b266cc05aaaac9529628c5296a96687df
