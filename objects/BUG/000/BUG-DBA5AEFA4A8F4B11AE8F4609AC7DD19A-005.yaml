@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T19:40:07.813654845Z
+modified_at: 2026-12-13T19:40:11.363751476Z
 req_type: Bug
 tags:
 - locking
@@ -296,6 +296,13 @@ comments:
     SLICES as sketched: slice 1 (W1, review_watch.rs plus the reconcile_reviews/tick_with caller, the 2 must-fail tests with the unmodified-main red pasted) then slice 2 (W2 deferral plus the W3 deadline, 2 tests). Each <=300 lines. Both touch the deputy supervisor path, so they are SUPERVISED: Joe merges, STRICT fresh-reviewer review, codex implementer (Claude if codex refuses). No gate/ edits; slice 2 only CALLS update_grant_until. Slice 1 first; slice 2 after slice 1 lands.
   created_at: 2026-12-13T19:39:00.591996243Z
   modified_at: 2026-12-13T19:39:00.591996243Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270eb-7fed-7cb2-b63c-b9592fd22d7f
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:56 MST: slice 1 (W1) brief 40f54a5dd95f SIGNED. Mode CLEARED (supervised): my 11:50 drain setting is withdrawn, because both slices touch the deputy supervisor path and Joe merges. Auto-train must not land them.'
+  created_at: 2026-12-13T19:40:11.363751476Z
+  modified_at: 2026-12-13T19:40:11.363751476Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
