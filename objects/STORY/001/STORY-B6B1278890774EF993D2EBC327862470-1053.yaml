@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-12T23:50:34.535609769Z
+modified_at: 2026-12-13T00:37:47.058955415Z
 req_type: Story
 comments:
 - id: 01a26ca5-2e57-7b72-9eaf-7c0a4f759df7
@@ -83,6 +83,18 @@ comments:
   modified_at: 2026-12-12T23:50:34.535609769Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26cd5-97b2-7711-b739-9b49d7295525
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 28db9f25a94 (S1, Refs only; launch wiring is S2).
+    Acceptance evidence: AC1 parse [evidence: behavioral-test] story_home_1053_parser_accepts_none_only_for_antigravity + story_home_1053_both_antigravity_keys_refuse; D1/Q5 origin-only read story_home_1053_worktree_and_local_ref_are_ignored + story_home_1053_consent_names_the_origin_commit (path + the same origin sha); AC4 headless preflight story_home_1053_headless_preflight_still_refuses_with_setting; audit field back-compat story_home_1053_old_uncontained_launch_row_deserializes. Must-fail: four mutants (drop Antigravity-only guard, let one key win, local-ref fallback, map none to Ok in vendor_containment_posture) turned 5 of 6 tests red; restored, 18/18 green with task_2631.
+    Probes: (1) both spellings are read for every Antigravity call site now, so antigravity="bogus" (formerly ignored) refuses — fail-closed direction. (2) TOML value compare is exact and case-sensitive ("None" refuses). (3) multiplicity: both keys -> Err even with equal values. (5) authority: the only new grant path is trusted_agy_uncontained_consent, unwired (allow(dead_code)) until S2; the containment path refuses (agy,"none") before the agy conformance return.
+    Residual risks: branch-name resolution reuses the trusted reader's chain (origin HEAD, forge probe, local name) but only refs/remotes/origin/<branch> is read; the doctor containment tracer (containment/mod.rs) still reports "none" as not aida/native for agy — diagnostic only, S2 may want to name it. Code diff is ~90 non-comment lines and tests 155, slightly over the brief caps.
+  created_at: 2026-12-13T00:37:47.058955415Z
+  modified_at: 2026-12-13T00:37:47.058955415Z
+  session_id: 01a26cb0bfcb
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
