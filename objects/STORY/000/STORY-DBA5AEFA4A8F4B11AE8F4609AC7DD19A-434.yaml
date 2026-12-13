@@ -1,0 +1,34 @@
+id: 01a2716e-2a20-7150-a037-95febe8ef8a2
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-434
+title: 'Review PR-5980: [AI:codex] fix(review): review-watch finishes a confirmed review after releasing admission.lock and records it in a second short hold (Refs BUG-2863)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2713c`) for branch `bug-2863-s1-settle-outside-admission`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5980>
+  - Branch: `bug-2863-s1-settle-outside-admission` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2863
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5980` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T22:02:54.880968160Z
+modified_at: 2026-12-13T22:02:54.880968160Z
+req_type: Story
+filed_at:
+  code_sha: 765f93de0d142a0a6edad0b39b65a845070d6512
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 765f93de0d1
+  session: 01a2713cbf89
