@@ -1,0 +1,32 @@
+id: 01a270e6-df55-7b22-af6a-f4fd307d3263
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-424
+title: 'Review PR-5967: [AI:codex] fix(review): the promotion-boundary error names the first commit whose subject has no PR number (BUG-2964)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a270c1`) for branch `bug-2964-boundary-error-names-commit`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5967>
+  - Branch: `bug-2964-boundary-error-names-commit` → `integration`
+
+  ## Covers
+
+  - BUG-2964
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5967` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:35:08.373853403Z
+modified_at: 2026-12-13T19:35:08.373853403Z
+req_type: Story
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cca6afac3ce
+  session: 01a270c1f2cc
