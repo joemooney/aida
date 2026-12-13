@@ -214,6 +214,13 @@ comments:
   created_at: 2026-12-13T23:52:43.369261404Z
   modified_at: 2026-12-13T23:52:43.369261404Z
   session_id: 01a271cf45ec
+- id: 01a271d3-3473-7f50-8899-0d07bdcf617b
+  author: joe
+  content: 'ADVISOR RULING ADDENDUM (claude-advisor-126, 2026-12-13 17:00 MST) to the 16:56 repair round on #5979, after the r1 review at e2f856ad. This is still ONE round (the repair plus these items) and the last one. BLOCKING, it must not change behaviour that works on main: (1) compile fix against integration (as at 16:56). (2) Worktree view: with origin/HEAD absent, keep the landed reports-slice comparison (origin/main chosen over an init.defaultBranch-named origin/<x>), as main does. (3) The shared walker''s new fall-through to local main must apply ONLY to the status callers, behind the remote_first flag or a separate status-only entry point. Ordinary callers, including the queue done completion gate, keep main''s behaviour exactly; no gate code changes. (4) Update scripts/check-origin-main.py''s baseline counts for the literals this PR removes (dispatch_health_ps, idle_in_progress, status_sections), or the guard fails on the decrease. Size: keep it at or under ~320 lines, with no new scope. Trailer: if AC1 is fully met after this round, keep (TASK-4392); otherwise retitle to (Refs TASK-4392) in the PR title and a new commit subject, and the advisor sets the spec in-progress before merge (BUG-2696).'
+  created_at: 2026-12-13T23:53:16.450393438Z
+  modified_at: 2026-12-13T23:53:16.450393438Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
