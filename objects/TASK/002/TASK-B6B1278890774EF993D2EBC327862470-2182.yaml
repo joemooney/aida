@@ -218,6 +218,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2713e-5158-73c3-8c1c-01f09a3d3615
+  author: dirtlab
+  timestamp: 2026-12-13T21:10:39.192770571Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 - id: 01a2713e-7553-79f2-8976-f2d2d3d7f1b5
   author: joe
   timestamp: 2026-12-13T21:10:48.403067064Z
@@ -227,6 +234,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2713f-1e34-77c0-ae3d-4caf2c51215e
+  author: aida-pull-merge
+  timestamp: 2026-12-13T21:11:31.636207990Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"reopened_at_sha":"8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf"}'
+    new_value: 'null'
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
