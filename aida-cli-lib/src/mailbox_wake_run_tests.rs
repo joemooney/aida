@@ -569,9 +569,12 @@ fn check_running_watcher_delivery(stub: Option<&str>) {
         Some((&lock, &path)),
     )
     .unwrap();
-    assert_eq!(
-        audience.keys().collect::<Vec<_>>(),
-        vec!["codex-agent-02", "implementer"]
+    // ...and the session that row stamps on its sends. trace:BUG-2839 | ai:claude
+    let keys = audience.keys().collect::<Vec<_>>();
+    assert_eq!(keys[..2], ["codex-agent-02", "implementer"]);
+    assert!(
+        keys.len() == 3 && aida_core::mailbox::is_session_key(keys[2]),
+        "{keys:?}"
     );
 
     std::fs::write(

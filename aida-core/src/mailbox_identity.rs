@@ -650,7 +650,6 @@ pub fn verified_sender_session(
     handle: &str,
     env: &IdentityEnv,
 ) -> Option<VerifiedSenderSession> {
-    use sha2::{Digest, Sha256};
     let row: RegistryRow = toml::from_str(&read_bounded_regular(path)?).ok()?;
     if path.file_stem()?.to_str()? != row.id
         || row.ended_at.is_some()
@@ -661,12 +660,23 @@ pub fn verified_sender_session(
     {
         return None;
     }
-    let sid = [row.claude_session_id, row.native_session_id]
+    registry_session(&row, |sid| env.owns_session(vendor, sid))
+}
+
+/// The session address a registry row stamps, when `owns` accepts its
+/// session id.
+// trace:BUG-2839 | ai:claude
+fn registry_session(
+    row: &RegistryRow,
+    owns: impl FnOnce(&str) -> bool,
+) -> Option<VerifiedSenderSession> {
+    use sha2::{Digest, Sha256};
+    let sid = [&row.claude_session_id, &row.native_session_id]
         .into_iter()
         .flatten()
         .find(|sid| !sid.trim().is_empty())
-        .filter(|sid| env.owns_session(vendor, sid))?;
-    let (id, namespace, start) = (row.id, row.pid_namespace, row.pid_start?);
+        .filter(|sid| owns(sid))?;
+    let (id, namespace, start) = (&row.id, row.pid_namespace, row.pid_start.as_deref()?);
     let digest = Sha256::digest(format!("registry:{id}:{namespace:?}:{start}:{sid}"));
     Some(VerifiedSenderSession(format!("session:{digest:x}")))
 }
@@ -918,7 +928,10 @@ impl MailIdentityFacts {
             .parent()
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
-            own_session: None,
+            // The armed, live row is the watcher's authority, so the wake
+            // sees mail to the session this row stamps on its sends.
+            // trace:BUG-2839 | ai:claude
+            own_session: registry_session(&parsed, |_| true),
             own_handle: Some(handle.clone()),
             own_recipient,
             own_vendor: None,

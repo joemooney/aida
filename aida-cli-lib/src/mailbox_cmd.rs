@@ -431,6 +431,29 @@ pub(crate) fn handle_mailbox_command<'a>(
             // Resolve before any message write; historical registry rows are not readers.
             // trace:STORY-1843 | ai:codex
             let mut seat_fallback = None;
+            // STORY-1843: a reply target or thread reference resolves
+            // against the same logical snapshot the inbox lists. The reply
+            // target is resolved once, for both its route and its thread.
+            // trace:STORY-1843 | ai:claude
+            // trace:BUG-2839 | ai:claude
+            let view = (thread.is_some() || in_reply_to.is_some())
+                .then(|| crate::mailbox_view::addressable(project_root, store_root));
+            let merged = view
+                .as_ref()
+                .map(|v| v.messages().to_vec())
+                .unwrap_or_default();
+            // Keep the typed resolution failure in the anyhow chain. Besides
+            // preserving the not-found/ambiguous distinction for callers and
+            // tests, the ambiguous variant tells the operator how to recover.
+            // trace:BUG-1465 | ai:codex
+            let parent = in_reply_to
+                .as_deref()
+                .map(|reply_target| {
+                    resolve_mailbox_message(&merged, reply_target).with_context(|| {
+                        format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
+                    })
+                })
+                .transpose()?;
             let resolution = if *broadcast {
                 None
             } else {
@@ -443,7 +466,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                         eprintln!("{warning}");
                     }
                 }
-                match (to.as_deref(), in_reply_to.as_deref()) {
+                match (to.as_deref(), parent) {
                     // trace:TASK-3978 | ai:codex
                     (Some(seat), None)
                         if matches!(
@@ -466,18 +489,25 @@ pub(crate) fn handle_mailbox_command<'a>(
                     }
                     (Some(target), _) => Some(directory?.resolve_send(target, *queue_for_role)?),
                     // A reply without --to goes back to the parent's sender:
-                    // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
-                    (None, Some(reply_target)) => {
+                    // its seat, else its verified session. trace:STORY-2745 | ai:claude
+                    (None, Some(parent)) => {
                         let directory = directory?;
-                        let merged = crate::mailbox_view::addressable(project_root, store_root)
-                            .messages()
-                            .to_vec();
-                        let parent = resolve_mailbox_message(&merged, reply_target)
-                            .with_context(|| {
-                                format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
-                            })?;
+                        let mut parent = parent.clone();
+                        // A seat reply keeps main's route; only a seatless
+                        // one reads the stamp. trace:BUG-2839 | ai:claude
+                        if !reply_candidates(&parent)
+                            .first()
+                            .is_some_and(|t| t.starts_with("seat:"))
+                        {
+                            parent.from_session = reply_sender_session(
+                                view.as_ref(),
+                                &parent,
+                                project_root,
+                                store_root,
+                            )?;
+                        }
                         let (target, resolved) =
-                            resolve_reply_recipient(&directory, parent, *queue_for_role)?;
+                            resolve_reply_recipient(&directory, &parent, *queue_for_role)?;
                         eprintln!("replying to {target}");
                         Some(resolved)
                     }
@@ -547,29 +577,8 @@ pub(crate) fn handle_mailbox_command<'a>(
             // ambiguous reply id landed unvalidated. Threading still prefers an
             // explicit --thread; validation no longer depends on which branch
             // wins. trace:BUG-1297 | ai:claude
-            // STORY-1843: a reply target or thread reference resolves
-            // against the same logical snapshot the inbox lists.
-            // trace:STORY-1843 | ai:claude
-            let merged = if thread.is_some() || in_reply_to.is_some() {
-                crate::mailbox_view::addressable(project_root, store_root)
-                    .messages()
-                    .to_vec()
-            } else {
-                Vec::new()
-            };
-            let mut resolved_reply_id = None;
-            let mut reply_target_thread = None;
-            if let Some(reply_target) = in_reply_to.as_deref() {
-                // Keep the typed resolution failure in the anyhow chain. Besides
-                // preserving the not-found/ambiguous distinction for callers and
-                // tests, the ambiguous variant tells the operator how to recover.
-                // trace:BUG-1465 | ai:codex
-                let target = resolve_mailbox_message(&merged, reply_target).with_context(|| {
-                    format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
-                })?;
-                resolved_reply_id = Some(target.id.clone());
-                reply_target_thread = Some(target.thread_id.clone());
-            }
+            let resolved_reply_id = parent.map(|p| p.id.clone());
+            let reply_target_thread = parent.map(|p| p.thread_id.clone());
             // BUG-1534: a second-person body that more than one seat reads
             // credits each reader with the other's claim. Refuse it at the
             // send — a prose rule failed on its own adopter within forty
@@ -1994,8 +2003,9 @@ fn inspect_inbox(
 /// seat is answered to that seat and nowhere else: its live holder, else
 /// queued for the seat's next holder. It never falls through to the
 /// sender's role, which would fan the reply out to the whole role cohort.
-/// A parent with no sender seat goes to its sender's role, else its id, the
-/// first that resolves. Returns the address used and its resolution.
+/// A parent with no sender seat goes only to its sender's verified session,
+/// never to a role or id other sessions can read. Returns the address used
+/// and its resolution.
 // trace:STORY-2745 | ai:claude
 pub(crate) fn resolve_reply_recipient(
     directory: &crate::mailbox_resolver::RecipientDirectory,
@@ -2013,18 +2023,58 @@ pub(crate) fn resolve_reply_recipient(
         };
         return Ok((seat.clone(), resolved));
     }
-    let mut refusals = Vec::new();
-    for target in candidates {
-        match directory.resolve_send(&target, queue_for_role) {
-            Ok(resolved) => return Ok((target, resolved)),
-            Err(e) => refusals.push(format!("{target}: {e:#}")),
-        }
+    // trace:BUG-2839 | ai:claude
+    let Some(address) = parent.from_session.clone() else {
+        anyhow::bail!(
+            "reply refused: the sender of {} has no verified session, and a reply is never sent \
+             to a shared role; reply with --to <address>",
+            parent.id
+        )
+    };
+    if queue_for_role {
+        anyhow::bail!("send refused: --queue-for-role requires a role or seat recipient");
     }
-    anyhow::bail!(
-        "reply refused: the sender of {} is not reachable ({}); pass --to",
-        parent.id,
-        refusals.join("; ")
-    )
+    let resolved = crate::mailbox_resolver::ResolvedRecipient {
+        address: address.clone(),
+        reader_notice: None,
+        cohort: None,
+        relay_run: None,
+    };
+    Ok((address, resolved))
+}
+
+/// The parent's sender session, reconciled across its local and canonical
+/// copies and the logical snapshot. Copies naming different sessions, or a
+/// malformed stamp, refuse: the reply never falls back to a role.
+// trace:BUG-2839 | ai:claude
+fn reply_sender_session(
+    view: Option<&crate::mailbox_view::Addressable>,
+    parent: &aida_core::mailbox::Message,
+    project_root: &std::path::Path,
+    store_root: &std::path::Path,
+) -> Result<Option<String>> {
+    let local = mailbox_store::read_local_messages(project_root)?;
+    let canonical = mailbox_store::read_canonical_messages(store_root)?;
+    let stamps: std::collections::BTreeSet<&str> = local
+        .iter()
+        .chain(&canonical)
+        .filter(|m| m.id == parent.id)
+        .chain([parent])
+        .filter_map(|m| m.from_session.as_deref())
+        .collect();
+    // The snapshot clears a stamp its replicas (siblings included) disagree on.
+    let cleared = view
+        .and_then(|v| v.record(&parent.id))
+        .is_some_and(|r| r.message.from_session.is_none());
+    match stamps.into_iter().collect::<Vec<_>>().as_slice() {
+        [] => Ok(None),
+        [one] if !cleared && aida_core::mailbox::is_session_key(one) => Ok(Some(one.to_string())),
+        _ => anyhow::bail!(
+            "reply refused: the copies of {} do not agree on one valid sender session; \
+             reply with --to <address>",
+            parent.id
+        ),
+    }
 }
 
 /// PURE: the reply addresses for `parent`, in order: its sender's seat, its
@@ -2268,6 +2318,56 @@ mod tests {
                 && phantom_kept && messages() == vec![msg],
             "explicit inbox={refused:?}, thread={thread:?}, read={read:?}, archive={archive:?}, gc={gc:?}, phantom kept={phantom_kept}"
         );
+    }
+
+    // A parent whose local and canonical copies name different sender
+    // sessions, or carry a malformed stamp, refuses the reply and writes
+    // nothing; agreeing copies route it to that session. trace:BUG-2839 | ai:claude
+    #[test]
+    fn bug_2839_ac2b_disagreeing_parent_replicas_refuse_the_reply() {
+        let project = tempfile::tempdir().unwrap();
+        let store = project.path().join(".aida-store");
+        seed_send_recipients(&store);
+        let key = |c: &str| format!("session:{}", c.repeat(64));
+        let (a, b, bad) = (key("a"), key("b"), "session:zz".to_string());
+        for (id, local, canonical) in [
+            ("p-agree", &a, &a),
+            ("p-split", &a, &b),
+            ("p-bad", &bad, &bad),
+        ] {
+            let mut parent = message(id, id);
+            parent.from_session = Some(local.clone());
+            mailbox_store::write_message(project.path(), &parent).unwrap();
+            parent.from_session = Some(canonical.clone());
+            crate::mailbox_view::tests::put_canonical(&store, &parent);
+            let mut send = send_command("reply");
+            if let MailboxCommand::Send {
+                to, in_reply_to, ..
+            } = &mut send
+            {
+                (*to, *in_reply_to) = (None, Some(id.into()));
+            }
+            let result = handle_mailbox_command(&send, &store);
+            let replies: Vec<_> = mailbox_store::read_local_messages(project.path())
+                .unwrap()
+                .into_iter()
+                .filter(|m| m.in_reply_to.as_deref() == Some(id))
+                .collect();
+            if id == "p-agree" {
+                result.unwrap();
+                assert_eq!(replies[0].to, Recipient::Agent(a.clone()));
+            } else {
+                let error = result.unwrap_err().to_string();
+                // A malformed stamp is already dropped on read: no session.
+                let why = if id == "p-split" {
+                    "do not agree"
+                } else {
+                    "no verified session"
+                };
+                assert!(error.contains(why), "{error}");
+                assert!(replies.is_empty(), "{id}: {replies:?}");
+            }
+        }
     }
 
     // trace:BUG-1465 | ai:codex
@@ -2731,8 +2831,10 @@ mod tests {
             return;
         }
         let mut original = message("abcd1234-3333", "thread-c");
+        // A reply never goes to a sender id other sessions can read; the
+        // prefix and thread checks name the destination. trace:BUG-2839 | ai:claude
         let command = MailboxCommand::Send {
-            to: None,
+            to: Some("alice".into()),
             broadcast: false,
             body: Some("reply".into()),
             subject: None,

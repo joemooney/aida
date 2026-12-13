@@ -1134,3 +1134,27 @@ fn bug_2839_ac2a_r1_session_named_role_and_replica_conflict() {
         assert_eq!(reader(who).owned_merge(&local, &canonical).len(), kept);
     }
 }
+
+// The mail-wake watcher of an armed row sees mail to the session that row
+// stamps on its sends, and no other session's. trace:BUG-2839 | ai:claude
+#[test]
+fn bug_2839_ac2b_watched_row_sees_its_own_session_mail() {
+    let dir = tempfile::tempdir().unwrap();
+    let pid = std::process::id();
+    let mut env = IdentityEnv::fixture("u", &[], None);
+    env.payload_session = Some("w".into());
+    let extra = "claude_session_id = 'w'\nmail_wake = \"armed\"\n";
+    let path = row(dir.path(), "own", &row_body("own", pid, extra));
+    let stamp = verified_sender_session(&path, (pid, "claude"), "seat-a", &env).unwrap();
+    let facts = MailIdentityFacts::watched_with(&path, |_, _, _| true).unwrap();
+    let audience = ResolvedAudience::from_facts(&facts);
+    let to = |key: &str| -> crate::mailbox::Message {
+        let to = serde_json::json!({"kind": "agent", "agent": key});
+        let m = serde_json::json!({"id": "r", "thread_id": "r", "from": "s", "to": to, "timestamp": 1, "body": ""});
+        serde_json::from_value(m).unwrap()
+    };
+    let own = stamp.address();
+    assert_eq!(audience.matching_keys(&to(own)), [own]);
+    let other = format!("session:{}", "b".repeat(64));
+    assert!(audience.matching_keys(&to(&other)).is_empty());
+}

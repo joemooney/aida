@@ -2439,6 +2439,87 @@ fn bug_2839_ac2a_r1_session_owner_across_replicas() {
     exec(inbox(None, true)).unwrap();
 }
 
+// Sessions A, B and C; B and C share a role. B sends to A and A answers with
+// --in-reply-to: the reply reaches B's verified session, and C cannot read,
+// thread, archive or MCP-read it. trace:BUG-2839 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2839_ac2b_reply_reaches_only_the_sender_session() {
+    use crate::mailbox_cmd::{handle_mailbox_command, MailboxArgs, MailboxCaller, MailboxTarget};
+    use aida_core::mailbox::Recipient;
+    use std::os::unix::process::CommandExt;
+    const REPLY: &str = "ac2b private reply";
+    let run = |root: &Path, sid: &str| {
+        let out = std::process::Command::new("bash")
+            .arg0("claude")
+            .args(["-c", r#""$@"; exit $?"#, "claude"])
+            .arg(crate::aida_bin::current_executable_path().unwrap())
+            .args(["bug_2839_ac2b_reply_reaches", "--nocapture"])
+            .current_dir(root)
+            .envs([("AIDA_AGENT_TYPE", "claude"), ("AIDA_AGENT_NAME", sid)])
+            .envs([
+                ("CLAUDE_CODE_SESSION_ID", sid),
+                ("AIDA_SESSION_ROLE", "implementer"),
+            ])
+            .env_remove(crate::agent_handle::HANDLE_ENV)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{sid}: {out:?}");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let env = aida_core::exec_context::Environment::capture();
+    let sid = env.var("CLAUDE_CODE_SESSION_ID").unwrap_or_default();
+    if !matches!(sid, "ac2b-a" | "ac2b-b" | "ac2b-c") {
+        let repo = crate::mailbox_view::tests::mail_repo();
+        return assert!(run(&repo.main, "ac2b-b").contains(REPLY));
+    }
+    let root = std::env::current_dir().unwrap();
+    let store = root.join(".aida-store");
+    let exec = |args: &[&str]| {
+        let argv = ["aida", "mailbox"].into_iter().chain(args.iter().copied());
+        let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
+        let MailboxArgs { inner } = cli.command.registered::<MailboxArgs>();
+        handle_mailbox_command(&inner, MailboxTarget(&store, MailboxCaller::Cli))
+    };
+    let messages = || crate::mailbox_store::read_local_messages(&root).unwrap();
+    if sid == "ac2b-a" {
+        let parent = messages().remove(0);
+        return exec(&["send", "--in-reply-to", &parent.id, REPLY]).unwrap();
+    }
+    let binary = crate::agent_registry::AgentBinaryIdentity::new("f".into(), "f".into());
+    crate::agent_registry::touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
+    let own = crate::agent_handle::mail_sender_session(&root).unwrap();
+    let own = own.into_address();
+    let reply = || messages().into_iter().find(|m| m.body == REPLY).unwrap();
+    if sid == "ac2b-c" {
+        let reply = reply();
+        let Recipient::Agent(key) = &reply.to else {
+            panic!("expected direct mail")
+        };
+        assert!(exec(&["read", &reply.id, "--json"]).is_err());
+        assert!(exec(&["archive", &reply.id]).is_err());
+        drop(exec(&["thread", &reply.thread_id]));
+        exec(&["inbox", "--all"]).unwrap();
+        let server = mk_server(&root);
+        let mcp = server.read_inbox_delivered(json!({"mark_seen": true}));
+        let named = server.read_inbox_delivered(json!({"agent": key}));
+        assert!(!mcp.contains(REPLY), "{mcp}");
+        return assert!(named.contains("is not this session's inbox"), "{named}");
+    }
+    std::fs::create_dir_all(store.join("registry")).unwrap();
+    std::fs::write(store.join("registry/team.toml"), "[members]\nbob = []\n").unwrap();
+    exec(&["send", "--to", "bob", "ac2b parent"]).unwrap();
+    assert_eq!(messages()[0].from_session.as_deref(), Some(own.as_str()));
+    run(&root, "ac2b-a");
+    assert_eq!(reply().to, Recipient::Agent(own.clone()));
+    let c = run(&root, "ac2b-c");
+    assert!(!c.contains(REPLY), "{c}");
+    assert!(!crate::mailbox_store::ReadEvidence::load(&root)
+        .unwrap()
+        .read_by(&own, &reply()));
+    exec(&["inbox"]).unwrap();
+}
+
 /// STORY-1843 F5: MCP `read_inbox` on the shared actual-Git matrix. A
 /// sibling-only message is in the peek, the unread slice and the
 /// `mark_seen` ack (a receipt in this checkout); afterwards it reads as
