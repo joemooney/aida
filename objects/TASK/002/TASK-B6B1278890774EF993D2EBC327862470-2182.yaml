@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T23:03:44.738045236Z
+modified_at: 2026-12-13T23:13:46.998734354Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -186,6 +186,13 @@ comments:
   created_at: 2026-12-13T23:03:45.093842483Z
   modified_at: 2026-12-13T23:03:45.093842483Z
   session_id: 01a271a3acf1
+- id: 01a271af-0cb9-7100-a158-571dce29d30d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 16:18 MST) on PR #5976 r2 CR at 53c29f40: LAND ON RULING as a partial (Refs) slice, no further round. The only open finding (F4: a local TAG named origin/main pointing at a blob shadows the short ref) needs a hand-made pathological ref, and it only affects a read-only doctor/lane-binary report. It does not delete files, control permissions or credentials, or break a normal repo. MINOR under the 12-06/12-07 rules. Follow-up (parent comment, not a spec): resolve through the fully qualified refs/remotes/origin/<branch> in default_branch.rs:176-187 and lane_binaries.rs:186-200. Because AC1 is partial: the PR title becomes (Refs TASK-4391), the integration seat squash-merges with that title, and TASK-4391 moves to in-progress before the merge (BUG-2696).'
+  created_at: 2026-12-13T23:13:46.998734354Z
+  modified_at: 2026-12-13T23:13:46.998734354Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c7-6e35-77e1-8462-175fc34c1670
   author: joe
