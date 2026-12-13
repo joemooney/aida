@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T09:12:15.325070435Z
+modified_at: 2026-12-13T09:13:18.254428356Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -183,6 +183,13 @@ comments:
   content: 'ADVISOR RULING 02:16 MST: #5939 CLOSED with the branch kept (story-home-1056-s1-codex-inline-opt-in @5025ebc5; the F1-F3 fixes are good). Round 2 blocker: admission refuses an already-published policy when the clone lacks the origin/main tracking ref (narrow refspec), a regression vs main in permission-adjacent code. RE-SLICE S1'' from the kept branch: the publication check must PROVE unpublished before it refuses, by comparing against the remote''s default-branch SHA when the tracking ref is missing (ls-remote, bounded), and admit when the published policy is verified. Must-fail: a published policy plus a missing tracking ref is admitted; a local-only commit is still refused. Deferred follow-ups: a non-origin remote name (upstream) and binding the reported SHA to the policy commit (F4). Codex, LIGHT, fresh PR; it counts as a new slice with one fix round.'
   created_at: 2026-12-13T09:10:35.467026141Z
   modified_at: 2026-12-13T09:10:35.467026141Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ead-917d-7c01-acc1-6a4c31e69c64
+  author: joe
+  content: 'ADVISOR 02:18 MST: the product''s S1'' binding is ACCEPTED. When the remote tip cannot be proven either way (not local even after one bounded fetch, or origin unreachable), admit with a visible note, the same as main does today. Refuse only on proof: the remote is reachable, its default-branch tip is known, and it lacks the policy commit. Must-fail for each of the three outcomes.'
+  created_at: 2026-12-13T09:13:18.254428356Z
+  modified_at: 2026-12-13T09:13:18.254428356Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
