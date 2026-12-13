@@ -1516,7 +1516,7 @@ fn arm_launch_mail_wake(
 /// must never read stdin: scripted callers may attach an open pipe whose writer
 /// outlives this process. Missing or malformed hook metadata simply renders the
 /// time line with no session key. Fail-open throughout.
-pub(crate) fn emit_notice_time_line() {
+pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation::RelayClient>) {
     // trace:STORY-2653 | ai:codex — a Stop relay is not human input and
     // must not refresh presence, turn clocks, mandate activity or notices.
     let event = std::env::var("AIDA_HOOK_EVENT").ok();
@@ -1524,6 +1524,14 @@ pub(crate) fn emit_notice_time_line() {
         .var("AIDA_HOOK_PAYLOAD")
         .unwrap_or_default()
         .to_string();
+    // Rotation's vendor comes from the hook line, judged on the payload as
+    // delivered; a refusal means no rotation work in this call, and its line
+    // shows only in a supervised generation. trace:STORY-HOME-1054 | ai:claude
+    let rotation = crate::vendors::agy_rotation::rotation_gate(client, &hook_payload);
+    let supervised = aida_core::exec_context::Environment::capture()
+        .get(crate::agent_rotation::GENERATION_ENV)
+        .is_some();
+    let refusal = crate::vendors::agy_rotation::refusal_line(&rotation, supervised);
     // The managed Stop relay names its event even on harness versions that
     // omit hook_event_name from the payload.
     if event.as_deref() == Some("Stop") {
@@ -1544,7 +1552,8 @@ pub(crate) fn emit_notice_time_line() {
         .as_deref()
         == Some("Stop")
     {
-        if let (Ok(root), Ok(seat)) = (
+        if let (true, Ok(root), Ok(seat)) = (
+            rotation.is_ok(),
             find_project_root(),
             crate::session_misc::resolve_handoff_seat(None),
         ) {
@@ -1555,6 +1564,16 @@ pub(crate) fn emit_notice_time_line() {
                 false,
                 &seat_rotation::HandoffWriter::from_env(false),
             );
+        }
+        return;
+    }
+    // An Antigravity model call is not human input: it only arms or disarms
+    // rotation. trace:STORY-HOME-1054 | ai:claude
+    if crate::vendors::agy_rotation::rotation_only_event(client, event.as_deref()) {
+        if let Some(line) = refusal {
+            println!("{line}");
+        } else if rotation.is_ok() {
+            notice_rotation_turn(&hook_payload);
         }
         return;
     }
@@ -1579,30 +1598,11 @@ pub(crate) fn emit_notice_time_line() {
     if let Some(warning) = seat_warning {
         println!("{warning}");
     }
-    // STORY-1464: seat rotation signal — when this session's latest model call
-    // crossed the context ceiling, tell the seat to hand off and restart.
-    // Tail-read of the hook's transcript only; silent below the ceiling.
-    // trace:STORY-1464 | ai:claude
-    if !hook_payload.is_empty() {
-        let payload = &hook_payload;
-        // The same seat resolver the handoff commands use, so a rotation
-        // supervisor's seat wins. trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-        let seat = crate::session_misc::resolve_handoff_seat(None)
-            .unwrap_or_else(|_| "<seat>".to_string());
-        let line = seat_rotation::notice_from_hook_payload(&payload, &seat);
-        // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
-        if let Ok(root) = find_project_root() {
-            let _ = crate::agent_rotation::hook_turn(
-                &main_worktree_root_from(&root),
-                &seat,
-                &payload,
-                line.is_some(),
-                &seat_rotation::HandoffWriter::from_env(false),
-            );
-        }
-        if let Some(line) = line {
-            println!("{line}");
-        }
+    if let Some(line) = refusal {
+        println!("{line}");
+    }
+    if rotation.is_ok() {
+        notice_rotation_turn(&hook_payload);
     }
     // STORY-1700: the mandate line, every turn for every seat, plus one line
     // per seat when it expires or is stopped. The grant's turn stamp lets the
@@ -1612,6 +1612,34 @@ pub(crate) fn emit_notice_time_line() {
     crate::mandate_drive::stamp_grant_turn(grant.as_deref(), now.with_timezone(&chrono::Utc));
     if let Some(line) = mandate_notice_line(now.with_timezone(&chrono::Utc), session_id.as_deref())
     {
+        println!("{line}");
+    }
+}
+
+/// STORY-1464: seat rotation signal — when this session's latest model call
+/// crossed the context ceiling, tell the seat to hand off and restart.
+/// Tail-read of the hook's transcript only; silent below the ceiling.
+// trace:STORY-1464 | ai:claude
+fn notice_rotation_turn(payload: &str) {
+    if payload.is_empty() {
+        return;
+    }
+    // The same seat resolver the handoff commands use, so a rotation
+    // supervisor's seat wins. trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
+    let seat =
+        crate::session_misc::resolve_handoff_seat(None).unwrap_or_else(|_| "<seat>".to_string());
+    let line = seat_rotation::notice_from_hook_payload(payload, &seat);
+    // trace:STORY-2653 | ai:codex — only supervised generations stamp rotation state.
+    if let Ok(root) = find_project_root() {
+        let _ = crate::agent_rotation::hook_turn(
+            &main_worktree_root_from(&root),
+            &seat,
+            payload,
+            line.is_some(),
+            &seat_rotation::HandoffWriter::from_env(false),
+        );
+    }
+    if let Some(line) = line {
         println!("{line}");
     }
 }
@@ -4089,6 +4117,12 @@ pub(crate) struct AwaitingArgs {
     // trace:STORY-741 | ai:claude
     #[clap(long)]
     pub no_ci: bool,
+    /// The vendor whose installed hook line runs this relay. Rotation takes
+    /// its vendor from this, never from the hook payload. Used with `--notice`.
+    // trace:STORY-HOME-1054 | ai:claude
+    #[clap(long, value_name = "VENDOR", requires = "notice",
+        value_parser = crate::vendors::agy_rotation::RelayClient::parse)]
+    pub client: Option<crate::vendors::agy_rotation::RelayClient>,
 }
 
 fn run_awaiting(
@@ -4120,7 +4154,7 @@ fn run_awaiting(
                 // registration and the turn-clock stamp are intentionally fail-open,
                 // but can still stall on a contended filesystem.
                 arm_notice_deadline();
-                emit_notice_time_line();
+                emit_notice_time_line(args.client);
             }
             Ok(crate::cmdkit::Flow::Continue)
         }
@@ -4142,6 +4176,7 @@ fn run_awaiting(
                     json,
                     verbose,
                     no_ci,
+                    client: _,
                 } => {
                     // trace:BUG-1289 | ai:claude
                     return crate::cmdkit::returned(handle_awaiting_command(
