@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T21:22:10.144681471Z
+modified_at: 2026-12-13T21:23:57.307755225Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2d54009f
@@ -130,6 +130,21 @@ comments:
   modified_at: 2026-12-13T21:07:09.107241752Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2714a-7f62-7121-819b-a84c101f0839
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b8387ba6660 with the pending fix-round worktree diff.
+
+    AC1: [evidence: behavioral-test] The unconditional `mod test_runner;` fixture at tests/test_origin_main_guard.py:66 reproduced the false pass. It now exits 1 and names the module and `crate::default_branch`. The traced rise and fall tests at lines 28 and 39 pass. The structural guard suite also passes.
+
+    The exclusion check at scripts/check-origin-main.py:35 matches case-sensitive path components, suffixes and exact repo-relative JSON entries. The fixtures exercise empty baselines, multiple files, a fall alongside a rise, and unlisted and explicitly excluded paths. I checked that the two listed paths are declared behind `#[cfg(test)]`. The structural FAST workflow still invokes the fixture suite. The branch history includes the launcher’s integration merge and the previously published completing subject. Pending edits stay within the round’s guard, baseline and test scope.
+
+    The explicit exclusions rely on the listed modules remaining test-only if their declarations change later.
+  created_at: 2026-12-13T21:23:57.307755225Z
+  modified_at: 2026-12-13T21:23:57.307755225Z
+  session_id: 01a2714891a6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270c6-19cf-76e1-8512-05c8c221203b
   author: joe
