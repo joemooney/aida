@@ -15,8 +15,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T06:06:20.167523481Z
+modified_at: 2026-12-13T06:06:24.030617228Z
 req_type: Story
+comments:
+- id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-12 23:08 MST (claude-advisor-127): APPROVED, mode guided, STRICT. Reason: AC3 maps bypassPermissions onto codex''s no-approval posture, which is permission code, so it needs a sketch with advisor signoff before any code and a clean independent review. The sketch must say where the committed codex posture lives (config.toml, the same place as the antigravity=none choice from STORY-HOME-1053 S2b, and reusing that path), and confirm that headless stays refuse-only. Slice it: S1 = AC1+AC2 (init and inline TTY offer), S2 = AC3 (bypass mapping or refusal, never ignored), with AC4 as S2''s end-to-end must-pass. Vendor: codex first. If codex''s cyber filter refuses the permission slice, it moves to Claude (claude-opus-5-5).'
+  created_at: 2026-12-13T06:06:24.030617228Z
+  modified_at: 2026-12-13T06:06:24.030617228Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
