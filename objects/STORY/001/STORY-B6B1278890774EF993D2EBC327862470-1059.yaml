@@ -1,5 +1,6 @@
 id: 01a26ef1-3a4a-7131-b043-6c8a868452fa
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1059
+agreed_id: STORY-4114
 title: 'Review PR-5946: [AI:claude] chore(integration): the red-main report works without a readable watch journal (still off by default) [promotion 168] (Refs TASK-4350)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-168`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-13T10:27:29.744932077Z
   session_id: 01a26e84-91cc-75c1-abdb-f612beb353d7
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26ef2-e160-73e0-bd42-f56aa8341faa
+  author: joe
+  timestamp: 2026-12-13T10:29:00.896397972Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
