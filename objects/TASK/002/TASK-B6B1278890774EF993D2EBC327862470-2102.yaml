@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-11T19:54:58.880932685Z
+modified_at: 2026-12-13T02:39:49.569379659Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:6fd9aa25
@@ -229,6 +229,13 @@ comments:
     A reference merge (commit af0eab121fc7, `(Refs TASK-4277)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-11T19:54:58.880927043Z
   modified_at: 2026-12-11T19:54:58.880927043Z
+- id: 01a26d45-5401-71d1-99c0-10455777a149
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-12 19:47): AC2 slice signed. drive, LIGHT, Claude lane, cap ~80 code / 120 tests. The title COMPLETES the spec only if the lane confirms AC1 on main (af0eab121fc) with its tag-trigger test; else Refs. Binding: the escalation sweep is ADVISORY. It never changes a verdict, never blocks a ship and never spends a reviewer slot beyond the cap. The cap counts per spec per rework round and is fail-closed: an unreadable round or counter runs NO extra sweep and says so. Tests: round below N runs no sweep; round >= N runs one sweep with the prior refusal reasons; a second trigger in the same round is capped; an unreadable counter runs no sweep. Off gate/.'
+  created_at: 2026-12-13T02:39:49.569379659Z
+  modified_at: 2026-12-13T02:39:49.569379659Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
