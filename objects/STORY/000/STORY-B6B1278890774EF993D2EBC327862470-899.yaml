@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T07:32:03.772735787Z
+modified_at: 2026-12-13T07:33:56.788716791Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -344,6 +344,13 @@ comments:
   created_at: 2026-12-13T07:32:03.772731458Z
   modified_at: 2026-12-13T07:32:03.772731458Z
   session_id: 01a26e4e9068
+- id: 01a26e52-9a91-70b3-96d9-22bf91adea28
+  author: joe
+  content: 'ADVISOR RULING 00:40 MST on PR-5933 @2705e526 (round 2 CHANGES REQUESTED): LAND ON RULING, not on an approval (Joe 2026-12-07 06:09 ruling 1; one-fix-round rule of 12-06). The remaining finding: while an UNRELATED train holds run.lock, an orphaned journal that lists N makes train-request refuse a head-bound request that main would queue. Judged MINOR: it fails closed (a refusal, never a wrong landing), lasts only while another train runs, loses no work, and a retry after that train ends succeeds. Part B passed. Not deletion, permission or credential code. FOLLOW-UPS: (a) key the ''live'' check to the lock holder''s own journal identity, not the global run.lock; (b) the earlier deferred deputy-wide argv-dedup scope. The integration seat may merge #5933 into integration on green CI at 2705e526. The PR note must say it lands on this ruling and name the finding. The promotion that carries it still needs its own review.'
+  created_at: 2026-12-13T07:33:56.788716791Z
+  modified_at: 2026-12-13T07:33:56.788716791Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
