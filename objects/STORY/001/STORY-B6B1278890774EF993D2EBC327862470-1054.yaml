@@ -20,6 +20,10 @@ feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
 modified_at: 2026-12-13T06:02:28.440592694Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:4324e4c4
+- deferred-comment:finding-hash:56d6d5a5
+- deferred-comment:finding-hash:92c3abdd
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
   author: joe
@@ -103,6 +107,42 @@ comments:
   modified_at: 2026-12-13T05:46:35.470681427Z
   session_id: 01a26daed215
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26dfd-f3a2-77a2-b4e0-38933ff4a686
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4324e4c4
+
+    from-review:PR-5932
+    Reviewed sha: ce2eba350cb319761352be554edc4829f1366813
+
+    AC1 relaunch never fires for Antigravity, and no test covers it. A supervised agy generation's handoff can never match its own session. `aida session handoff` runs from agy's tool shell, so HandoffWriter::from_env (seat_rotation.rs:264) calls current_native_session_id(). With no AIDA_HOOK_PAYLOAD in that shell and native_session_env_keys(antigravity) == [] (agent_handle.rs:1170-1176: 'Agy exports no session variable'), the handoff record has native_session_id = None. Meanwhile the PR's normalised hook payload gives the session the conversationId. (1) In the Stop relay, agent_rotation::hook_turn (agent_rotation.rs:340-347) builds GenerationRun{native_session_id: Some(conversationId)}, and fresh_handoff's `(Some(_), None) => false` arm rejects the record. So `boundary` is never stamped and TurnMonitor (agent_rotation.rs:586-607) never ends the child at the turn boundary. (2) At exit, agent_launch.rs:7807-7816 uses generation_session_id(seeded=None, learned=row.native_session_id). The agy SessionStart mail-notice hook writes conversationId to the row (presence.rs:1184-1190 -> touch_session_start_agent), so freshness again requires a matching id, the decision is Exit, and nothing is relaunched. Scenario: `aida agent new agy --rotate --role advisor` in a project where containment is off. At the ceiling the agent gets the supervised notice ('finish your response. The launcher ends this session at the Stop boundary and relaunches you as <handle>'). It writes the handoff and finishes, then sits idle; when the operator quits it, the supervisor reports a plain exit. Expected per AC1: 'a handoff is written and the seat is relaunched under the same handle, lease and worktree'. The story_home_1054 tests stop at arming (state file written); none runs hook_turn Stop or rotation_decision with an agy-written handoff. Fix: make the agy handoff carry the conversation id (for example, resolve it from the caller's registry row/handle when the vendor exports none, or record it from the PreInvocation relay where `session handoff` can read it). Add a test that drives the Stop boundary and rotation_decision == Relaunch for an agy generation whose row learned its conversationId and whose handoff came from a payload-less shell.
+  created_at: 2026-12-13T06:01:29.250453309Z
+  modified_at: 2026-12-13T06:01:29.250453309Z
+  session_id: 01a26dfa0c02
+- id: 01a26dfd-f43e-7a23-a718-8ad493e6f6ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92c3abdd
+
+    from-review:PR-5932
+    Reviewed sha: ce2eba350cb319761352be554edc4829f1366813
+
+    Config-default rotation is dropped silently on the Antigravity uncontained-consent start. With `[agents.antigravity] rotate = true` at a terminal in a project whose containment admission refuses agy (`ask` true), agent_new_antigravity (agent_launch.rs:3134-3170) only refuses an explicit --rotate (flag_options.rotate). It then sets flag_options.use_config_defaults = false, so config_rotate in agent_new_with_config_wake (agent_launch.rs:3325-3327) becomes false. The session starts unsupervised with no line saying rotation is off: the 'Left out of this start' line lists only agents.toml flags. AC1 covers the config default at a terminal and requires a refusal or reason, not a silent start; AC3 says no silent ignore. Fix: when the config default would have rotated, say rotation is off for this start (or refuse as for --rotate), and add a test.
+  created_at: 2026-12-13T06:01:29.406666037Z
+  modified_at: 2026-12-13T06:01:29.406666037Z
+  session_id: 01a26dfa0c02
+- id: 01a26dfd-f4e1-7c60-97cd-730a00b343d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56d6d5a5
+
+    from-review:PR-5932
+    Reviewed sha: ce2eba350cb319761352be554edc4829f1366813
+
+    The rotation refusal line also reaches unsupervised Antigravity sessions. emit_notice_time_line (status_awaiting.rs:1527-1536, 1604-1606) normalises every payload and prints 'Seat rotation: off for this session: ...' on the agy SessionStart mail-notice path whether or not the session is supervised (AIDA_ROTATION_GENERATION unset). That happens, for example, when agy's transcriptPath is outside ~/.gemini/antigravity-cli/brain/<id>/ (a relocated data dir) or the id is not hex. An unsupervised seat then gets an injected system message about a rotation it never asked for. Gate the refusal line on a supervised generation, as the PreInvocation relay already is.
+  created_at: 2026-12-13T06:01:29.569327061Z
+  modified_at: 2026-12-13T06:01:29.569327061Z
+  session_id: 01a26dfa0c02
 - id: 01a26dfe-2951-7cf1-a397-1dc5eae5da01
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1054-s1-agy-rotate` at head `ce2eba350cb319761352be554edc4829f1366813`.'
