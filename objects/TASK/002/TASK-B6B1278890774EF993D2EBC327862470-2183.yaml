@@ -14,9 +14,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-13T21:41:38.498954981Z
+modified_at: 2026-12-13T21:47:12.245886533Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:02c910ea
+- deferred-comment:finding-hash:4bac7e70
+- deferred-comment:finding-hash:eeb6970f
 - integration-feeder
 - track:integration
 relationships:
@@ -58,6 +61,42 @@ comments:
   created_at: 2026-12-13T21:41:38.498949239Z
   modified_at: 2026-12-13T21:41:38.498949239Z
   session_id: 01a271314b2d
+- id: 01a2715f-c6de-7180-b1e9-8ed783b23e4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02c910ea
+
+    from-review:TASK-4392
+    Reviewed sha: f44783d083f7200105722fd1dab30319288c9ac2
+
+    TASK-b6b1278890774ef993d2ebc327862470-2183.AC1 says “Messages say the default branch or name the resolved ref.” The changed worktree collection at status_sections.rs:455,463 passes the resolved base to the count, yet the formatter at :268-273 still appends main. When the resolved base is origin/trunk and a linked worktree is one commit ahead, the row labels that count as relative to main. Render the resolved ref or the default branch for linked worktrees and keep the clone row label accurate for its own comparison.
+  created_at: 2026-12-13T21:47:11.966450748Z
+  modified_at: 2026-12-13T21:47:11.966450748Z
+  session_id: 01a2715c4fe6
+- id: 01a2715f-c769-7ec1-9493-4af831c93a3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4bac7e70
+
+    from-review:TASK-4392
+    Reviewed sha: f44783d083f7200105722fd1dab30319288c9ac2
+
+    The supplied untraced list names TASK-b6b1278890774ef993d2ebc327862470-2183.AC1. The four fixtures exercise the happy-path computations or stored stack parent, but none carries a criterion-level trace. The new status fixture at status_sections.rs:372 checks collect_branch_facts only. It never exercises the changed worktree collection or its user-visible label. Add criterion-level traces and exercise a linked worktree that is ahead of origin/trunk with a distinct origin/main, asserting both the count and the displayed comparison.
+  created_at: 2026-12-13T21:47:12.105318263Z
+  modified_at: 2026-12-13T21:47:12.105318263Z
+  session_id: 01a2715c4fe6
+- id: 01a2715f-c7f5-7743-a886-6f944ac1de16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eeb6970f
+
+    from-review:TASK-4392
+    Reviewed sha: f44783d083f7200105722fd1dab30319288c9ac2
+
+    TASK-4392 is Done. If the slice proceeds with Refs while AC1 remains unmet, the advisor should return it to In Progress before landing. BUG-2696 reconciliation can complete a Done spec from a same-spec Refs commit.
+  created_at: 2026-12-13T21:47:12.245882962Z
+  modified_at: 2026-12-13T21:47:12.245882962Z
+  session_id: 01a2715c4fe6
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
