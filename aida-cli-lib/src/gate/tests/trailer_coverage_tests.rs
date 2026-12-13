@@ -782,3 +782,59 @@ fn bug_2826_subjects_from_other_head_refused() {
     );
     assert!(err.contains("not at the reviewed head"), "{err}");
 }
+
+/// BUG-2826: a trailer id under a known prefix that resolves to no spec
+/// refuses every record, the branch's own spec and an unrelated one alike;
+/// it never fails open by dropping the unresolved id.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_unresolvable_trailer_id_refuses() {
+    let (root, head) = incident_project();
+    let subject = "fix(x): slice (TASK-999999)";
+    for spec in [NODE_140, NODE_138] {
+        let err = format!(
+            "{:#}",
+            record_subjects(root.path(), &head, spec, &[subject], None)
+                .expect_err("an unresolvable trailer id must refuse")
+        );
+        assert!(
+            err.contains("`TASK-999999`, which does not resolve to exactly one spec"),
+            "{spec}: {err}"
+        );
+        assert!(crate::gate::review_verdict::read_recorded_verdict(root.path(), spec).is_none());
+    }
+}
+
+/// BUG-2826: a trailer followed by the forge's `(#N)` group is still the
+/// claim; the branch does not stand in for it.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_trailer_before_pr_number_is_read() {
+    let (root, head) = incident_project();
+    let subject = format!("fix: x ({NODE_140}) (#5905)");
+    let err = record_subjects(root.path(), &head, NODE_138, &[&subject], None)
+        .expect_err("the branch's spec is outside the trailer");
+    assert!(format!("{err:#}").starts_with("refused:"), "{err:#}");
+    record_subjects(root.path(), &head, NODE_140, &[&subject], None)
+        .expect("the trailer's spec records");
+}
+
+/// BUG-2826: a trailing prose group (`(utf-8)`, `(scope)`) is not a trailer:
+/// the branch claim applies and nothing refuses as malformed or unresolved.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_trailing_prose_group_is_not_a_trailer() {
+    let store = incident_store();
+    for subject in ["docs: note the encoding (utf-8)", "fix: tidy (scope)"] {
+        assert_eq!(
+            subject_trailer_ids(&store, subject),
+            Some(vec![]),
+            "{subject}"
+        );
+        let (root, head) = incident_project();
+        record_subjects(root.path(), &head, NODE_138, &[subject], None)
+            .unwrap_or_else(|e| panic!("{subject}: the branch's spec records: {e:#}"));
+        record_subjects(root.path(), &head, NODE_140, &[subject], None)
+            .expect_err("the branch still bounds the claim");
+    }
+}
