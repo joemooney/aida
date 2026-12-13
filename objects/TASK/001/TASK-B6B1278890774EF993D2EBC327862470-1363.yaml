@@ -13,11 +13,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-11-24T17:20:11.189946065Z
+modified_at: 2026-12-13T01:02:02.125920133Z
 req_type: Task
 tags:
 - ci
 - train
+comments:
+- id: 01a26ceb-cc77-7e82-88de-d35f652e7b45
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-12 18:04): AC1 slice signed. drive, LIGHT, Claude lane, Refs TASK-3879, cap ~80 code / 120 tests. Scope forge_tier_runs.rs only: (a) a job-less cancelled run no longer aborts selection; (b) a rerun of failed jobs keeps the earlier successful prerequisites; (c) failed/cancelled untiered checks with a known run are annotated. One must-fail test per item. Binding: stay FAIL-CLOSED: none of (a)-(c) may make a run with a real failed or cancelled required job count as green; add one must-fail proving a genuinely red tiered job still refuses. AC2 (readiness/admission edges) is a later slice.'
+  created_at: 2026-12-13T01:02:02.125920133Z
+  modified_at: 2026-12-13T01:02:02.125920133Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
