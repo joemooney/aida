@@ -1,0 +1,22 @@
+{
+  "id": "cb2424ed-15cf-4dfe-849b-05687b605415",
+  "thread_id": "cb2424ed-15cf-4dfe-849b-05687b605415",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797181558823,
+  "body": "pushed: #5953 @0a359fc4405 (STORY-4076 sync): merge of main a0a6bae4eb8 (clean) + one commit store-writers.toml +1/-2. Ready for delta review -> Joe merges. 4100 r1 started slot 4 10:05.\n",
+  "subject": "pushed #5953 sync",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}

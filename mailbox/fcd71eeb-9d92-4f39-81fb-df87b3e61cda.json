@@ -1,0 +1,22 @@
+{
+  "id": "fcd71eeb-9d92-4f39-81fb-df87b3e61cda",
+  "thread_id": "fcd71eeb-9d92-4f39-81fb-df87b3e61cda",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797181936404,
+  "body": "pushed: #5956 @664d58e9d3c (3966 shrink): merge 003ce1eff4f + one commit review_runner +13/-139, vendor_run +10/-31, ratchet +1/-2 (net -148). rc=0. Delta review.\n",
+  "subject": "pushed #5956 shrink",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}
