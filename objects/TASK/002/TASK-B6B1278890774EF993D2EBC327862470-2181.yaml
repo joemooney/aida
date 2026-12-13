@@ -9,12 +9,12 @@ description: |
   AC1: A structural guard counts 'origin/main' occurrences per non-test .rs file under aida-cli-lib/src, with comment-only lines excluded. It compares the counts with a checked-in baseline (one file, path -> count). It fails when a file's count rises or a new file appears, and the message names the file and points at crate::default_branch. A file whose count falls passes, and the message suggests lowering its baseline. It runs in the fast CI tier, with no build. Tests: a fixture tree where one file rises fails; a fixture tree where one file falls passes.
 
   Scope: the guard, its baseline and its tests. No production .rs changes. Off-machinery.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T21:23:57.307755225Z
+modified_at: 2026-12-13T21:41:27.320025299Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2d54009f
@@ -145,6 +145,12 @@ comments:
   modified_at: 2026-12-13T21:23:57.307755225Z
   session_id: 01a2714891a6
   harness_version: codex-cli 0.167.0
+- id: 01a2715a-8498-7a71-ae97-74c3f5f9df7c
+  author: aida-publication-done
+  content: Implementer push df8e20afbf59 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T21:41:27.320024407Z
+  modified_at: 2026-12-13T21:41:27.320024407Z
+  session_id: 01a2714891a6
 history:
 - id: 01a270c6-19cf-76e1-8512-05c8c221203b
   author: joe
@@ -245,6 +251,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2715a-8498-7a71-ae97-74bcc3806c76
+  author: aida-publication-done
+  timestamp: 2026-12-13T21:41:27.320021865Z
+  session_id: 01a2714891a6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
