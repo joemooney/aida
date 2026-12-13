@@ -376,6 +376,9 @@ pub(crate) trait AutopromoteSteps {
     fn first_parent(&mut self, repo: &Path, tip: &str, max: usize) -> Result<Vec<String>>;
     /// `git merge-base --is-ancestor ancestor descendant`.
     fn is_ancestor(&mut self, repo: &Path, ancestor: &str, descendant: &str) -> Result<bool>;
+    /// Whether `into` already holds `head`'s change: merging `head` into it
+    /// is clean and leaves its tree unchanged (a squash or train merge).
+    fn change_contained(&mut self, repo: &Path, head: &str, into: &str) -> Result<bool>;
     /// The judged CI on `sha`, with the forge's required checks.
     fn commit_ci(&mut self, repo: &Path, sha: &str) -> Result<crate::forge::CommitCi>;
     /// The live-wave guard on `binary`, never waiting.
@@ -625,7 +628,7 @@ fn settle_previous(
 /// PURE: what the scheduled build does with a provisional live binary.
 /// `Err` holds it with the loud notice; `Ok` replaces it with green main,
 /// with the notice saying why. `landed`: its head is an ancestor of (or is)
-/// the green commit. An unreadable promote time counts as expired.
+/// the green commit, or its change is already on it. An unreadable promote time counts as expired.
 // trace:STORY-3148 | ai:claude
 pub(crate) fn provisional_verdict(
     m: &crate::dev_provisional::ProvisionalMarker,
@@ -791,8 +794,14 @@ pub(crate) fn run_tick(
     // trace:STORY-3148 | ai:claude — hold, or replace through this same path.
     let mut notice = None;
     if let Some(m) = &marker {
-        // An unanswered ancestry check is not landed: the TTL still applies.
-        let landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false);
+        // An unanswered check is not landed: the TTL still applies. Main
+        // lands by squash or train merge, so the head itself is rarely an
+        // ancestor; its change being on main counts too.
+        // trace:STORY-3148 | ai:claude
+        let landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false)
+            || steps
+                .change_contained(repo, &m.head, &chosen)
+                .unwrap_or(false);
         match provisional_verdict(m, landed, at) {
             Ok(why) => notice = Some(why),
             Err(hold) => return skipped(Skip::Provisional(hold)),
@@ -1181,6 +1190,35 @@ impl AutopromoteSteps for RealAutopromoteSteps {
                 String::from_utf8_lossy(&out.stderr).trim()
             ),
         }
+    }
+
+    // trace:STORY-3148 | ai:claude
+    fn change_contained(&mut self, repo: &Path, head: &str, into: &str) -> Result<bool> {
+        anyhow::ensure!(
+            [head, into]
+                .iter()
+                .all(|s| crate::git_arg_guard::is_hex_sha(s)),
+            "the containment check needs commit SHAs"
+        );
+        let mut cmd = git(repo);
+        cmd.args(["merge-tree", "--write-tree", "--no-messages", into, head]);
+        let out = crate::command_output_with_timeout(cmd, IS_ANCESTOR_TIMEOUT)
+            .context("`git merge-tree` timed out")?;
+        match out.status.code() {
+            Some(0) => {}
+            // Conflicts: main does not hold this change as it stands.
+            Some(1) => return Ok(false),
+            _ => bail!(
+                "`git merge-tree` failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ),
+        }
+        let merged = String::from_utf8_lossy(&out.stdout);
+        let merged = merged.lines().next().unwrap_or("").trim();
+        let mut cmd = git(repo);
+        cmd.args(["rev-parse", "--verify", "-q", &format!("{into}^{{tree}}")]);
+        let tree = git_ok(cmd, "git rev-parse", REV_PARSE_TIMEOUT)?;
+        Ok(crate::git_arg_guard::is_hex_sha(merged) && merged == tree)
     }
 
     fn commit_ci(&mut self, repo: &Path, sha: &str) -> Result<crate::forge::CommitCi> {
