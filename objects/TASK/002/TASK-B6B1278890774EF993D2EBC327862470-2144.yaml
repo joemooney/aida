@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T10:33:48.983023605Z
+modified_at: 2026-12-13T10:34:19.290870356Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -882,6 +882,15 @@ comments:
   created_at: 2026-12-13T10:33:48.983020151Z
   modified_at: 2026-12-13T10:33:48.983020151Z
   session_id: 01a26ef48e22
+- id: 01a26ef7-bdd8-7962-9098-fd9daa037c5b
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-13 03:36, promotion 168 (#5946 @fa689b7f), CR. A P1 regression against main: a fully journaled close whose SHA reopens before the reporter sees it is stranded for good (main_watch_fix_report.rs 383-395 rejects it because the latest event is the reopen; after R2 closes, the sole-end condition fails forever). fix_item=report is off and unset in tracked config, so nothing in use breaks today. But this is landing machinery with a CR after its fix round, so it is not landed on a ruling. Per the promotion rule (a breaking constituent is reverted out, not fixed forward): #5946 is CLOSED; the integration seat reverts b7c9bc15d9c (#5553) on integration so integration == main again.
+    RE-SLICE TASK-4350 S3c' on a fresh branch from main, re-applying #5553 plus: (a) bind the selected end to its own episode (start/end pairing by opening id), so an earlier fully journaled close is verified on its own green proof even after a reopen; must-fail: journal [start(R1), end(R1,G1), start(R2)] with G1 green clears R1; (b) F1: keep Known(n) opening evidence through journal loss and refuse a restored stale backup's prior end for a later episode; must-fail with the stale-backup regression. Integration track, codex, ≤300 lines, Refs TASK-4350. It needs a clean review before any promotion carries it.
+  created_at: 2026-12-13T10:34:19.290870356Z
+  modified_at: 2026-12-13T10:34:19.290870356Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
