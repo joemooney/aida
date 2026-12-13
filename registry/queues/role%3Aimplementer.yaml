@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a270c7-c2f1-7631-918e-20ff957fde0f
-  position: -2317000
+  position: -2318000
   added_by: role:implementer
-  note: '#5979 semantic conflict with #5976'
-  added_at: 2026-12-13T23:51:38.387107526Z
+  note: '#5979 repair + r1 findings'
+  added_at: 2026-12-13T23:53:43.172779303Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
