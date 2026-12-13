@@ -1081,6 +1081,13 @@ comments:
   created_at: 2026-12-13T13:14:29.898752861Z
   modified_at: 2026-12-13T13:14:29.898752861Z
   session_id: 01a26f602c1c
+- id: 01a26f8a-bf57-7102-ab5e-33d6861c4300
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 06:16 MST (#5954 @b3665b51, AC2-a final head; lane published): ONE fix round (r1), Claude claude-opus-5-5 (codex cyber filter refused this area), LIGHT, one commit on bug-2839-ac2a-session-owner. BLOCKING: F1 (P1, breaks main): a registered custom role named session:* is still accepted by role add and RecipientDirectory::resolve_address but dropped from the reader''s audience (mailbox_identity.rs:1035) and refused at explicit inspection (mailbox_cmd.rs:748), so delivered mail vanishes. Make admission and the reserved namespace agree: either refuse such a role at role add and resolve time with a clear error, or keep its role key in the audience. Add a test: existing session:ops role mail stays readable. F2 (P1, authority): when local and canonical replicas of one message ID disagree on session vs ordinary recipient, merge_dedup''s winner is authorized after the other address is discarded (mailbox_view.rs:761-766; mailbox_cmd.rs:706-718, 1647-1655, 1744-1764). Apply session ownership if ANY replica names a session recipient, before fallback reads, thread/ID resolve and archive. Must-fail test with a conflicting pair. FOLDED IN (not blockers by themselves, cheap in this round): F3 an operator-override success test plus an ineligible-caller denial through the mailbox boundary; F4 MCP verified-owner positive and verified non-owner controls incl. receipt attribution. Not clean after r1: shrink (land what is clean with Refs) or close with the branch kept; AC2-b still follows AC2-a.'
+  created_at: 2026-12-13T13:14:53.460570130Z
+  modified_at: 2026-12-13T13:14:53.460570130Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
