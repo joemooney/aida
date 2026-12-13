@@ -1,0 +1,34 @@
+id: 01a27074-b1a2-7ed0-bc51-bea8cdd01f9f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-419
+title: 'Review PR-5959: [AI:claude] fix(mailbox): a reply goes to the verified session of the message it answers, so no other reader of the role can take it (Refs BUG-2839)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27032`) for branch `bug-2839-ac2b-reply-route`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5959>
+  - Branch: `bug-2839-ac2b-reply-route` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2839
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5959` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T17:30:25.570594967Z
+modified_at: 2026-12-13T17:30:25.570594967Z
+req_type: Story
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  session: 01a27032a207
