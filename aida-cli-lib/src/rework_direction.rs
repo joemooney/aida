@@ -294,11 +294,16 @@ fn bug_2679_host_conflict_contract_distinguishes_git_ownership() {
 }
 
 fn comment_block(label: &str, comment: &aida_core::Comment, scope: &str) -> String {
+    // trace:TASK-HOME-2188 | ai:codex
+    let content = comment.content.trim();
+    let (body, suffix) = match content.char_indices().nth(4000) {
+        Some((end, _)) if label == "ADVISOR RULING" => (&content[..end], "\n[ruling truncated]"),
+        _ => (content, ""),
+    };
     format!(
-        "{label} ({} by {}) — {scope}:\n{}",
+        "{label} ({} by {}) — {scope}:\n{body}{suffix}",
         comment.created_at.format("%Y-%m-%d %H:%M UTC"),
         comment.author,
-        comment.content.trim()
     )
 }
 
@@ -521,6 +526,7 @@ pub(crate) struct PickupInputs<'a> {
     pub change_state: &'a dyn Fn(ChangeKey) -> Option<ChangeState>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
+    pub spec_description: &'a str,
     /// The rework PR's conflict with main, if any.
     pub conflict: Option<&'a MainConflict>,
     /// The PR head's failing CI tests (BUG-2380), when the spec is in rework.
@@ -641,7 +647,17 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         Some(section) => format!("{}\n\n{prompt}", section.trim_end()),
         None => prompt,
     };
-    let prompt = if implementer_item {
+    // trace:TASK-HOME-2188 | ai:codex
+    let pickup_ruling = direction.ruling.filter(|_| {
+        review_findings.is_none() && direction.brief.is_none() && inputs.conflict.is_none()
+    });
+    let prompt = if let Some(ruling) = pickup_ruling {
+        format!(
+            "{prompt}\n\n{}\n\n{}",
+            inputs.spec_description.trim(),
+            ruling_block(ruling)
+        )
+    } else if implementer_item {
         lead_rework_prompt(
             prompt,
             &direction,

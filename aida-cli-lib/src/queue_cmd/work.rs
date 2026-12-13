@@ -6165,7 +6165,7 @@ pub(crate) fn handle_queue_work(
             && !plan_only
             && !guided
             && plan.mode == QueueWorkMode::Item;
-        let spec_comments = if review_findings.findings().is_some() || implementer_item {
+        let spec_context = if review_findings.findings().is_some() || implementer_item {
             let spec_id = plan
                 .entries
                 .first()
@@ -6179,12 +6179,13 @@ pub(crate) fn handle_queue_work(
                         .requirements
                         .iter()
                         .find(|r| spec_matches(r, spec_id))
-                        .map(|r| r.comments.clone())
+                        .map(|r| (r.description.clone(), r.comments.clone()))
                 })
                 .unwrap_or_default()
         } else {
-            Vec::new()
+            (String::new(), Vec::new())
         };
+        let (spec_description, spec_comments) = spec_context;
         // A rework lane is contained and cannot download CI logs, so the launcher
         // leads its prompt with the PR head's failing tests and panic lines.
         // trace:BUG-2380 | ai:claude
@@ -6221,6 +6222,7 @@ pub(crate) fn handle_queue_work(
                 selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
                 change_state: &|key| pickup_findings_state(&project_root, key),
                 spec_comments: &spec_comments,
+                spec_description: &spec_description,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
                 brief_leads,

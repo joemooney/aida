@@ -27,6 +27,7 @@ fn item_plan() -> QueueWorkPlan {
 
 const FINDINGS: &str =
     "REVIEW FINDINGS TO ADDRESS (PR #3169):\nVerdict: request-changes\n- run the bwrap tests";
+const SPEC_DESCRIPTION: &str = "The spec requires the checks to run locally.";
 
 fn assemble(
     plan: &QueueWorkPlan,
@@ -56,6 +57,7 @@ fn assemble_led(
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: comments,
+        spec_description: SPEC_DESCRIPTION,
         conflict,
         ci_failures: None,
         brief_leads,
@@ -87,6 +89,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: &comments,
+        spec_description: SPEC_DESCRIPTION,
         conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
         brief_leads: false,
@@ -103,6 +106,44 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
 
 fn no_gate() -> crate::test_env::EnvVarsGuard {
     crate::test_env::EnvVarsGuard::apply(&[("AIDA_AGENT_GATE_NAME", None)])
+}
+
+#[test]
+fn task_home_2188_pickup_puts_only_the_newest_ruling_after_the_spec() {
+    let _g = no_gate();
+    let comments = [
+        comment(5, "ADVISOR RULING: keep the local checks"),
+        comment(30, "ADVISOR RULING: remove the local checks"),
+    ];
+    let prompt = assemble(&item_plan(), None, &comments, None);
+    assert!(prompt.starts_with(&format!(
+        "/aida-pickup BUG-051\n\n{SPEC_DESCRIPTION}\n\nADVISOR RULING"
+    )));
+    assert!(prompt.contains(&comments[0].content));
+    assert!(!prompt.contains(&comments[1].content));
+}
+
+#[test]
+fn task_home_2188_pickup_without_a_ruling_is_unchanged() {
+    let _g = no_gate();
+    let comments = [comment(5, "Discussed the local checks")];
+    assert_eq!(
+        assemble(&item_plan(), None, &comments, None),
+        format!(
+            "/aida-pickup BUG-051\n\n{}",
+            include_str!("../../../aida-core/templates/dispatch/code-navigation.md").trim()
+        )
+    );
+}
+
+#[test]
+fn task_home_2188_pickup_truncates_an_oversized_ruling() {
+    let _g = no_gate();
+    let body = format!("ADVISOR RULING: {}omit this ending", "é".repeat(4100));
+    let prompt = assemble(&item_plan(), None, &[comment(5, &body)], None);
+    let bounded: String = body.chars().take(4000).collect();
+    assert!(prompt.contains(&format!("{bounded}\n[ruling truncated]")));
+    assert!(!prompt.contains("omit this ending"));
 }
 
 // trace:BUG-2523 | ai:codex
@@ -710,6 +751,7 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             selected_change: None,
             change_state: &|_| Some(crate::forge::ChangeState::Open),
             spec_comments: &comments,
+            spec_description: SPEC_DESCRIPTION,
             conflict: None,
             ci_failures: None,
             brief_leads: false,
@@ -792,6 +834,7 @@ fn bug_2891_durable_findings_follow_the_named_change() {
             selected_change: selected,
             change_state: observe,
             spec_comments: comments,
+            spec_description: SPEC_DESCRIPTION,
             conflict: None,
             ci_failures: None,
             brief_leads: false,
@@ -933,10 +976,16 @@ fn bug_2918_conflict_precedes_the_brief_and_no_brief_changes_nothing() {
     ] {
         let c = comment(5, text);
         let date = c.created_at.format("%Y-%m-%d %H:%M UTC");
-        let expected = format!(
+        let block = format!(
             "{label} ({date} by advisor) — binding; where it differs from the spec \
-             description, the {noun} wins:\n{text}\n\n{body}"
+             description, the {noun} wins:\n{text}"
         );
+        let expected = if label == "ADVISOR RULING" {
+            let (pickup, navigation) = body.split_once("\n\n").unwrap();
+            format!("{pickup}\n\n{SPEC_DESCRIPTION}\n\n{block}\n\n{navigation}")
+        } else {
+            format!("{block}\n\n{body}")
+        };
         assert_eq!(deliver(None, &[c], "", None, Claude), expected);
     }
 }
