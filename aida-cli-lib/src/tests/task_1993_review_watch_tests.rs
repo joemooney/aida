@@ -1960,8 +1960,8 @@ pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLeas
         })
         .unwrap();
     std::fs::write(&lease_path, original).unwrap();
-    let mut state = store.load().unwrap();
-    store.reconcile_lost_dispatchers(&mut state);
+    store.reconcile().unwrap();
+    let state = store.load().unwrap();
     assert_eq!(state.entries[&c.key()].attempts[0].phase, Phase::Exited);
     assert!(crate::ownership::reader::review_lease_ended(root, lease));
     // The supersession path can consume the same valid receipt idempotently.
@@ -3801,7 +3801,7 @@ fn bug2518_local_preclaim_exits_preserve_started_attempt_budget() {
                             let mut dead = Identity::current()?;
                             dead.boot = "previous-boot".into();
                             a.dispatcher = Some(dead);
-                            store.reconcile_lost_dispatchers(state);
+                            store.reconcile_lost_dispatchers(state, &mut Vec::new());
                             Ok(())
                         })
                         .unwrap();
@@ -3841,7 +3841,7 @@ fn bug2518_local_recovery_retains_live_and_ambiguous_process_gates() {
                     3 => a.worker = Some(Identity::current()?),
                     _ => a.reviewer = Some(Identity::current()?),
                 }
-                store.reconcile_lost_dispatchers(state);
+                store.reconcile_lost_dispatchers(state, &mut Vec::new());
                 Ok(())
             })
             .unwrap();
@@ -7247,4 +7247,111 @@ mod task3883_capped_pickup {
         let f = observe(vec![capped()], approved);
         assert_eq!(classify(f).state, PrState::ReadyForTrain);
     }
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_settlement_fixture<F: FnOnce(&Store) + Send>(prepare: impl FnOnce(&Store) -> F) {
+    use crate::{
+        ownership::{dual, reader},
+        test_env::AmbientGuard,
+    };
+    use std::time::{Duration, Instant};
+
+    let (temp, store) = fixture();
+    let root = temp.path();
+    let _env = AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor", "reviewer"]);
+    forge::git(root, &["init"]).unwrap();
+    let change = change(1, 1, false);
+    let reserved = dispatch(select(&store, &change, None, 1).unwrap());
+    let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+    let dead = Identity::child(&child).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let lease: crate::SessionLease = serde_json::from_value(serde_json::json!({
+        "id": "abcdef123456", "scope": "PR-1", "slug": "pr-1", "owner": "reviewer",
+        "worktree_path": root, "branch": "pr-1", "started_at": chrono::Utc::now(),
+        "hostname": "fixture", "review_verb": true, "pr_head_sha": change.head,
+    }))
+    .unwrap();
+    let snapshot = toml::to_string(&lease).unwrap();
+    let lease_path = crate::lease_path(root, &lease.id);
+    let sessions = lease_path.parent().unwrap();
+    std::fs::create_dir_all(sessions).unwrap();
+    std::fs::write(&lease_path, &snapshot).unwrap();
+    dual::enable_for_test();
+    dual::lease_written(root, &lease);
+    store
+        .transaction("PR-1", |state| {
+            let attempt = attempt_mut(state, "PR-1", &reserved.token).unwrap();
+            attempt.phase = Phase::Running;
+            attempt.dispatcher = Some(dead.clone());
+            attempt.identity = Some(dead);
+            attempt.review_lease = Some(snapshot.clone());
+            Ok(())
+        })
+        .unwrap();
+    crate::admission_drain::fixture_drain(root, "operator", "maintenance", 600, chrono::Utc::now())
+        .unwrap();
+
+    let settle = prepare(&store);
+    let lock_path = sessions.join(crate::session::LEASE_WRITE_LOCK);
+    let lease_lock = File::create(&lock_path).unwrap();
+    lease_lock.lock_exclusive().unwrap();
+    let observed = std::thread::scope(|scope| {
+        let lease_lock = lease_lock;
+        let worker = scope.spawn(|| settle(&store));
+        // The worker opens a separate descriptor on the existing lease lock
+        // before attempting flock, and retains it while blocked.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let lease_writer_open = || {
+            std::fs::read_dir("/proc/self/fd")
+                .unwrap()
+                .flatten()
+                .filter(|fd| std::fs::read_link(fd.path()).is_ok_and(|p| p == lock_path))
+                .nth(1)
+                .is_some()
+        };
+        while !lease_writer_open() && !worker.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(
+            lease_writer_open(),
+            "settlement did not reach the lease-write lock"
+        );
+        let waiter = store.dir.file("admission.lock", true).unwrap();
+        let acquired = crate::gate::kernel_deps::lock_exclusive_until(
+            &waiter,
+            Instant::now() + Duration::from_secs(2),
+        );
+        let observed = acquired.map(|()| store.load().unwrap().entries["PR-1"].attempts[0].clone());
+        drop(waiter);
+        drop(lease_lock);
+        worker.join().unwrap();
+        let observed = observed.expect("waiter did not acquire within bound");
+        assert_eq!(observed.phase, Phase::Running);
+        assert_eq!(observed.review_lease.as_ref(), Some(&snapshot));
+        observed
+    });
+    let terminal = &store.load().unwrap().entries["PR-1"].attempts[0];
+    assert_eq!(terminal.phase, Phase::Exited);
+    assert!(terminal.review_lease.is_none());
+    let record = reader::lease_record(root, &lease).unwrap().unwrap();
+    assert!(record.holder.is_none());
+    finish_confirmed_review(root, &observed).unwrap();
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_drained_settlement_does_not_hold_admission_across_lease_lock() {
+    bug2863_settlement_fixture(|_| |store| settle_while_yielded(store).unwrap());
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_supervisor_tick_does_not_hold_admission_across_lease_lock() {
+    bug2863_settlement_fixture(service::bug2863_tick_fixture);
 }

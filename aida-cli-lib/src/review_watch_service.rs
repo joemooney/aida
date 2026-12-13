@@ -1413,7 +1413,7 @@ mod tests {
             replacement.is_none(),
             "a live prior controller must block replacement"
         );
-        reconcile_reviews(root, &dir).unwrap();
+        reconcile_reviews(root, &dir, &mut None).unwrap();
         assert!(rebind(root, "default", &first)
             .unwrap_err()
             .to_string()
@@ -1461,7 +1461,7 @@ mod tests {
         assert!(rebound.child_grant.is_none());
         assert_eq!(rebound.retired_grants, vec![child.id.clone()]);
         assert!(controller.is_none(), "restart observes ordinary backoff");
-        reconcile_reviews(root, &dir).unwrap();
+        reconcile_reviews(root, &dir, &mut None).unwrap();
         assert_eq!(std::fs::read(dir.path().join(STATE)).unwrap(), reservations);
         let mut reviews = store.load().unwrap();
         reviews.entries.get_mut("PR-1").unwrap().attempts[0].phase = Phase::Exited;

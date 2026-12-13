@@ -886,7 +886,8 @@ impl Store {
         let _global = self.dir.admission_lock("review-watch pruning state")?;
         let mut state = self.load()?;
         let bytes = serde_json::to_vec(&state)?;
-        self.reconcile_lost_dispatchers(&mut state);
+        let mut settlements = Vec::new();
+        self.reconcile_lost_dispatchers(&mut state, &mut settlements);
         let before = state.entries.len();
         state.entries.retain(|key, entry| {
             open.is_none_or(|open| open.contains(key))
@@ -895,7 +896,8 @@ impl Store {
                     // Keep live/unknown descendants and distributed claims: a
                     // local discovery result cannot cancel hub authority.
                     // trace:BUG-2640 | ai:codex
-                    (active(attempt) && attempt.admission_hub.is_some())
+                    (active(attempt)
+                        && (attempt.admission_hub.is_some() || attempt.review_lease.is_some()))
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -911,6 +913,8 @@ impl Store {
             self.dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
         }
         self.prune_logs(&state);
+        drop(_global);
+        self.finish_settlements(settlements)?;
         Ok(removed)
     }
     /// Remove dispatcher logs no recorded attempt names any more (its change
@@ -968,7 +972,7 @@ impl Store {
     /// a claimed review whose terminal receipt was lost (a crash, or a lock
     /// that stayed busy past the deadline). Callers hold the global lock.
     // trace:TASK-1993 | ai:claude
-    fn reconcile_lost_dispatchers(&self, state: &mut State) {
+    fn reconcile_lost_dispatchers(&self, state: &mut State, settlements: &mut Vec<Settlement>) {
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
@@ -984,7 +988,10 @@ impl Store {
                     }
                     _ => continue,
                 };
-                if process.alive() || (attempt.pgid.is_some() && confirm(attempt).is_err()) {
+                if process.alive()
+                    || ((attempt.pgid.is_some() || attempt.review_lease.is_some())
+                        && confirm(attempt).is_err())
+                {
                     // A dead leader does not prove its process group exited.
                     // Preserve capacity until descendants are confirmed gone.
                     // trace:BUG-2640 | ai:codex
@@ -996,31 +1003,47 @@ impl Store {
                     process.pid,
                     tail.as_deref().unwrap_or("no log output")
                 ));
-                // A lost supervisor still owes its captured lease completion.
-                // Confirm the whole attempt before publishing that evidence.
-                // trace:TASK-3777 | ai:codex
-                let diagnostic = if attempt.phase == Phase::Running {
-                    match confirm(attempt).map_err(anyhow::Error::msg)
-                        .and_then(|()| finish_confirmed_review(&self.root, attempt)) {
-                        Ok(()) => diagnostic,
-                        Err(error) => bounded_diagnostic(&format!(
-                            "{diagnostic}; review completion receipt refused; retained checkout requires recovery: {error:#}"
-                        )),
-                    }
-                } else {
-                    diagnostic
-                };
                 // Local recovery can prove no review started. A distributed
                 // claim still requires its owner's explicit cancellation.
                 // trace:BUG-2518 | ai:codex
-                attempt.phase = if attempt.admission_hub.is_none() {
+                let phase = if attempt.admission_hub.is_none() {
                     attempt.unclaimed_exit_phase()
                 } else {
                     Phase::Exited
                 };
-                attempt.diagnostic = Some(diagnostic);
+                Settlement::collect(settlements, key, attempt, phase, Some(diagnostic));
             }
         }
+    }
+    fn finish_settlements(&self, settlements: Vec<Settlement>) -> Result<()> {
+        for mut settlement in settlements {
+            let before = &settlement.attempt;
+            if let Err(error) = finish_confirmed_review(&self.root, before) {
+                let snapshot = before.review_lease.as_deref().unwrap_or_default();
+                // A concurrent pass may have closed this lease while we waited.
+                if !toml::from_str(snapshot).is_ok_and(|lease| {
+                    crate::ownership::reader::review_lease_ended(&self.root, &lease)
+                }) {
+                    settlement.diagnostic = Some(bounded_diagnostic(&format!(
+                        "{}; review completion receipt refused; retained checkout requires recovery: {error:#}",
+                        settlement.diagnostic.as_deref().unwrap_or("confirmed exit")
+                    )));
+                }
+            }
+            let _lock = self.dir.admission_lock("settling review")?;
+            let mut state = self.load()?;
+            let Some(attempt) = attempt_mut(&mut state, &settlement.key, &before.token)
+                .filter(|a| a.phase == before.phase && a.review_lease == before.review_lease)
+            else {
+                continue;
+            };
+            attempt.phase = settlement.terminal;
+            attempt.review_lease = None;
+            attempt.diagnostic = settlement.diagnostic.or(attempt.diagnostic.take());
+            validate_state(&state, &self.repository)?;
+            self.dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
+        }
+        Ok(())
     }
     /// Blocking review identities this watcher has observed, kept per change
     /// outside state.json so pruning (a draft toggle, close and reopen) can
@@ -2042,6 +2065,7 @@ fn select_with_probes(
             (a.token.clone(), result)
         });
     let mut outcome = Admission::Settled;
+    let mut settlements = Vec::new();
     let action = store.transaction(&key, |state| {
         // trace:STORY-2571 | ai:codex
         service::check_controller_locked(&store.root, &store.dir)?;
@@ -2060,7 +2084,10 @@ fn select_with_probes(
         if let Some(reason) = reviewer_marker_block(store, change) {
             return Ok(Action::Skip(reason));
         }
-        store.reconcile_lost_dispatchers(state);
+        store.reconcile_lost_dispatchers(state, &mut settlements);
+        if !settlements.is_empty() {
+            return Ok(Action::Skip("confirmed reviews settling; retry next pass".into()));
+        }
         let total = state.entries.values().flat_map(|e| &e.attempts).filter(|a| active(a)).count();
         // Apply this watcher's limit under the admission lock. Existing reviews
         // count against a changed cap without needing to drain first.
@@ -2229,6 +2256,7 @@ fn select_with_probes(
         entry.attempts.push(attempt.clone());
         Ok(Action::Dispatch(attempt))
     })?;
+    store.finish_settlements(settlements)?;
     Ok((action, outcome))
 }
 
@@ -2747,6 +2775,7 @@ fn supersede(
 fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let key = key.to_string();
     // Confirm, or claim the next signal; never signal under the lock.
+    let mut settlements = Vec::new();
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
         else {
@@ -2758,15 +2787,7 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
                 // ownership evidence cannot be recorded. Pickup still requires
                 // a valid receipt before retiring the retained checkout.
                 // trace:BUG-2498 | ai:codex
-                if let Err(error) = finish_confirmed_review(&store.root, a) {
-                    let diagnostic = bounded_diagnostic(&format!(
-                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
-                    ));
-                    eprintln!("{key}: {diagnostic}");
-                    a.diagnostic = Some(diagnostic);
-                }
-                a.review_lease = None;
-                a.phase = Phase::Superseded;
+                Settlement::collect(&mut settlements, &key, a, Phase::Superseded, None);
                 return Ok(None);
             }
             Err(cause) => cause,
@@ -2793,6 +2814,7 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         };
         Ok(Some((signal, cause, killed, a.clone())))
     })?;
+    store.finish_settlements(settlements)?;
     let Some((signal, cause, killed, attempt)) = claim else {
         return Ok(None);
     };
@@ -2824,6 +2846,37 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         .and_then(|e| e.attempts.iter().find(|a| a.token == token))
         .filter(|a| a.phase == Phase::Superseding)
         .map(|a| hold_cause(&key, a)))
+}
+
+// A review with a captured lease stays active until its receipt is attempted.
+// trace:BUG-2863 | ai:codex
+struct Settlement {
+    key: String,
+    attempt: Attempt,
+    terminal: Phase,
+    diagnostic: Option<String>,
+}
+
+impl Settlement {
+    fn collect(
+        pending: &mut Vec<Self>,
+        key: &str,
+        attempt: &mut Attempt,
+        terminal: Phase,
+        diagnostic: Option<String>,
+    ) {
+        if attempt.review_lease.is_some() {
+            pending.push(Self {
+                key: key.into(),
+                attempt: attempt.clone(),
+                terminal,
+                diagnostic,
+            });
+        } else {
+            attempt.phase = terminal;
+            attempt.diagnostic = diagnostic.or(attempt.diagnostic.take());
+        }
+    }
 }
 
 // A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
