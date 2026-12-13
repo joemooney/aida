@@ -2806,12 +2806,50 @@ fn typed_gate_member_with(
     })
 }
 
-/// Why the automatic train refuses a supervised PR, read from the default
-/// branch's committed `[landing]` only (never a worktree edit). An
-/// unreadable policy is the default: off, so it refuses.
-// trace:STORY-3181 | ai:claude
-pub(crate) fn auto_train_supervised_refusal(main_worktree: &Path) -> Option<String> {
-    crate::landing_policy::load(main_worktree).auto_train_supervised_refusal()
+/// Limit the automatic mandate lane to named drive specs and unprotected paths.
+// trace:STORY-3181 | ai:codex
+fn drive_lane_refusal(
+    policy: &crate::landing_policy::LandingPolicy,
+    ids: &[String],
+    store: Option<&aida_core::RequirementsStore>,
+    gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
+) -> std::result::Result<(), MemberGateError> {
+    use aida_core::ExecutionMode;
+
+    let refuse = |cause| {
+        MemberGateError::Refused(format!(
+            "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
+        ))
+    };
+    if let Some(why) = policy.auto_train_supervised_refusal() {
+        return Err(MemberGateError::Refused(why));
+    }
+    if ids.is_empty() {
+        return Err(refuse("the PR ships no specs".to_string()));
+    }
+    let store = store.ok_or_else(|| {
+        MemberGateError::Unavailable(
+            "the spec store could not be read to check each spec's mode; failing closed".into(),
+        )
+    })?;
+    for id in ids {
+        let req = store
+            .get_requirement_unambiguous(id)
+            .map_err(|error| refuse(error.to_string()))?
+            .ok_or_else(|| refuse(format!("{id} is not in the spec store")))?;
+        let mode = crate::gate::ship::gating_execution_mode(&store.requirements, req);
+        if mode != Some(ExecutionMode::Drive) {
+            let label = mode.map_or_else(|| "unset (supervised)".to_string(), |m| m.to_string());
+            return Err(refuse(format!("{} is {label}", req.friendly_id())));
+        }
+    }
+    if let Some(hit) = gate_match {
+        return Err(refuse(format!(
+            "it changes the protected path {}",
+            hit.path
+        )));
+    }
+    Ok(())
 }
 
 /// [`MemberChecks`] against the project's forge, store and main clone.
@@ -3147,16 +3185,27 @@ impl MemberChecks for LiveChecks<'_> {
         head_ref: &str,
         head: &str,
     ) -> std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>> {
-        // The automatic pass (and its read-only pre-scan) lands no supervised
-        // PR unless the default branch's `[landing]` allows it; the refusal
-        // comes before any mandate read. Manual trains are unchanged.
-        // trace:STORY-3181 | ai:claude
-        if ADVISOR_LOOP.with(std::cell::Cell::get) {
-            if let Some(why) = auto_train_supervised_refusal(self.main_worktree) {
+        // Both automatic judgments use one policy and mode snapshot per cover.
+        // trace:STORY-3181 | ai:codex
+        let automatic = ADVISOR_LOOP.with(std::cell::Cell::get);
+        let policy = automatic.then(|| crate::landing_policy::load(self.main_worktree));
+        let store = policy
+            .as_ref()
+            .filter(|policy| policy.auto_train_supervised_under_mandate)
+            .and_then(|_| crate::load_store_for_lookup(self.project_root));
+        if let Some(policy) = &policy {
+            drive_lane_refusal(policy, ids, store.as_ref(), None).map_err(|error| {
                 at_gate(Gate::Mandate);
-                return Err(Some(MemberGateError::Refused(why)));
-            }
+                Some(error)
+            })?;
         }
+        let check_paths = |cover: crate::gate::mandate_ship::MandateCover| {
+            if let Some(policy) = &policy {
+                drive_lane_refusal(policy, ids, store.as_ref(), cover.gate_match.as_ref())
+                    .map_err(Some)?;
+            }
+            Ok(cover)
+        };
         // trace:STORY-2824 | ai:claude
         if self.read_only {
             if !self.mandate_active() {
@@ -3190,7 +3239,8 @@ impl MemberChecks for LiveChecks<'_> {
                     probe.mandate_refusal = Some(refusal);
                 }
                 Some(error)
-            });
+            })
+            .and_then(check_paths);
         }
         if let Some(member) = self.released_member {
             if member.pr != pr || member.head != head {
@@ -3211,7 +3261,8 @@ impl MemberChecks for LiveChecks<'_> {
                 ids,
                 head_ref,
             )
-            .map_err(|r| Some(r.message(pr).into()));
+            .map_err(|r| Some(r.message(pr).into()))
+            .and_then(check_paths);
         }
         let hold_root = crate::pr_cmd::pr_ship_hold_root(self.project_root);
         crate::gate::mandate_ship::mandate_ship_cover_for_ship(
@@ -3242,6 +3293,7 @@ impl MemberChecks for LiveChecks<'_> {
                 Some(message.into())
             }
         })
+        .and_then(check_paths)
     }
     fn rechecking_release(&self) -> bool {
         self.released_member.is_some()
@@ -6892,11 +6944,6 @@ impl AutomaticPrescan {
     }
 }
 
-// trace:STORY-3181 | ai:claude
-#[cfg(test)]
-#[path = "tests/story_3181_auto_train_knob_tests.rs"]
-mod story_3181_auto_train_knob_tests;
-
 // trace:STORY-2905 | ai:claude
 #[cfg(test)]
 #[path = "tests/story_2905_train_pin_claim_tests.rs"]
@@ -6907,3 +6954,8 @@ mod story_2905_train_pin_claim_tests;
 #[cfg(test)]
 #[path = "tests/bug_2745_verdict_release_tests.rs"]
 mod bug_2745_verdict_release_tests;
+
+// trace:STORY-3181 | ai:codex
+#[cfg(test)]
+#[path = "tests/story_3181_drive_lane_tests.rs"]
+mod story_3181_drive_lane_tests;

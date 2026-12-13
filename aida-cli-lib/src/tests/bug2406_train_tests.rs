@@ -3154,3 +3154,7 @@ fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
         );
     }
 }
+
+// trace:STORY-3181 | ai:codex
+#[path = "story_3181_auto_train_knob_tests.rs"]
+mod story_3181_auto_train_knob_tests;
