@@ -7347,6 +7347,10 @@ mod story_1689_commit_ci_status_tests;
 #[path = "tests/forge_tests_inline_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "tests/task_3874_risk_resolver_deadline_tests.rs"]
+mod task_3874_risk_resolver_deadline_tests;
+
 // trace:STORY-2640 | ai:codex
 /// Preserve the existing PR body, with the marker bound to the forge head.
 pub(crate) fn annotate_fast_gate(
@@ -7778,8 +7782,22 @@ pub(crate) fn read_pr_batch(
 // trace:BUG-2737 | ai:codex
 // `url` is origin read through the admitted checkout (TASK-3874), not ambient Git.
 pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -> Option<String> {
+    review_risk_pr_base_within(root, url, pr, head, std::time::Duration::from_secs(15))
+}
+
+// One deadline covers finding `gh` (its `--version` probes) and the PR read.
+// trace:TASK-3874 | ai:claude
+fn review_risk_pr_base_within(
+    root: &Path,
+    url: &str,
+    pr: u64,
+    head: &str,
+    limit: std::time::Duration,
+) -> Option<String> {
+    let deadline = std::time::Instant::now() + limit;
     let (host, project) = pr_state_remote(url).ok()?;
-    let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
+    let gh = crate::kernel::resolve_gh_binary_for_probe_before(deadline)?;
+    let mut cmd = forge_read_command(&gh);
     pr_state_pin(&mut cmd, root, &host);
     cmd.args([
         "pr",
@@ -7790,7 +7808,8 @@ pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -
         "--json",
         "headRefOid,baseRefOid",
     ]);
-    let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))?;
+    let remaining = deadline.checked_duration_since(std::time::Instant::now())?;
+    let out = crate::command_output_with_timeout(cmd, remaining)?;
     if !out.status.success() {
         return None;
     }
