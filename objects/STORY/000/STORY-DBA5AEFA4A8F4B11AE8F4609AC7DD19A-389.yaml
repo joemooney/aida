@@ -1,5 +1,6 @@
 id: 01a26d3e-a11d-7a22-973c-ee8eb624645a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-389
+agreed_id: STORY-4086
 title: 'Review PR-5912: [AI:claude] fix(launch): detached-launch receipt guidance, bounded lock-contention tests and corrupt-receipt admission (TASK-3901)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26cf3`) for branch `task-3901-receipt-review-debt`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T02:32:52.613893499Z
   session_id: 01a26cf30643
+  changes: []
+- id: 01a26d68-61fb-7f71-9a46-8a870fbe9fb4
+  author: joe
+  timestamp: 2026-12-13T03:18:07.099624354Z
   changes: []
 filed_at:
   code_sha: a90f874e39d62419fe06018bf31e491fa865e3ae

@@ -1,5 +1,6 @@
 id: 01a26d5f-10cd-7473-97d9-42c5e6971e54
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-391
+agreed_id: STORY-4088
 title: 'Review PR-5915: [AI:claude] fix(ci): CI job logs are read again now that gh refuses escape sequences by default, and test names are matched without colour codes (BUG-2956)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26d35`) for branch `bug-2956-gh-log-escape-sequences`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T03:08:07.610385093Z
   session_id: 01a26d35047c
+  changes: []
+- id: 01a26d68-62ce-7980-b4f2-c891c7d3fce2
+  author: joe
+  timestamp: 2026-12-13T03:18:07.310131030Z
   changes: []
 filed_at:
   code_sha: e6f629ae5ef0f9955fe95b99466fe62f4dff4c04
