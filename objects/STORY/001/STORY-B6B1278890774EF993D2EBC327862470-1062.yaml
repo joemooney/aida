@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:04:10.095653474Z
-modified_at: 2026-12-13T19:08:35.232259618Z
+modified_at: 2026-12-13T19:32:41.472600198Z
 req_type: Story
 tags:
 - adopter-experience
@@ -51,6 +51,13 @@ comments:
   created_at: 2026-12-13T19:08:35.232259618Z
   modified_at: 2026-12-13T19:08:35.232259618Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270e4-a29e-7b30-8c81-036462c19e62
+  author: joe
+  content: 'Product 2026-12-13 12:33: slices filed: S1 TASK-HOME-2185 (advisor role text), S2 TASK-HOME-2186 / TASK-4395 (queue addressing), S3 TASK-HOME-2187 (sandbox git metadata, supervised), S4 TASK-HOME-2188 (ruling reaches pickup prompt), S5 TASK-HOME-2189 (adopter guide page). Extra observation from Joe at 12:25: `aida queue work <SPEC> --vendor codex` in the new project hit Codex''s folder-trust prompt for the fresh worktree. Every new implementer worktree will ask again. Candidate follow-up: one trust grant covers a project''s worktree parent for each vendor (cf. TASK-1563 for Claude).'
+  created_at: 2026-12-13T19:32:41.472600198Z
+  modified_at: 2026-12-13T19:32:41.472600198Z
+  session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270ce-84af-79d3-b424-1acc530258a1
