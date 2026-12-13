@@ -1,0 +1,22 @@
+{
+  "id": "2ad397e7-ce67-4fce-8624-f13460123fa5",
+  "thread_id": "2ad397e7-ce67-4fce-8624-f13460123fa5",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797188138643,
+  "body": "pushed: #5959 @2077ea6853e (BUG-2839 r1; code +34/-5, tests +69/-9, within caps). JOE 11:55: YES auto_train_supervised_under_mandate for drive only (advisor applies config); YES 5th dell1 lane, drain only.",
+  "subject": "pushed #5959 @2077ea6853e; Joe YES: drive autotrain + 5th drain lane",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:95f4cb2caf9378b48ed3b4b22a0900de0304adfd6aed4051f20f1ba0d6fc8586",
+  "from_vendor": "claude"
+}
