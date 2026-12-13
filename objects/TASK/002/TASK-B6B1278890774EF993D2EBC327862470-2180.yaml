@@ -1,0 +1,39 @@
+id: 01a26f40-1c0b-76c2-8705-47a11fab3982
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2180
+title: The train admits a PR the advisor ruled to land despite a non-blocking request-changes verdict, recorded as a head-bound landing ruling, not an approval
+description: |
+  ## Problem
+  Under the 2026-12-06 landing rules, the advisor may rule that a PR lands even though its latest review asked for changes: one fix round is spent, the remaining findings are non-blocking and become follow-ups. `aida pr train` only admits a head that has an approval, so such a PR is refused ("no approval at its head"). Today the advisor works around it with a hand-written deputy direct-land job that re-implements the train's guards: no train running, full CI green at the pinned head, no hold, main has not changed the PR's files. Then it squash-merges pinned to that head. Seen 2026-12-13 on PR 5943 (STORY-4089 S1a-1), deputy job 01a26f3f.
+
+  The workaround duplicates landing logic outside the train. It skips the train's serialisation and post-merge bookkeeping, and nothing in the store says the PR landed on a ruling rather than an approval. Recording a fake approval to get past the gate is not acceptable.
+
+  ## Proposal
+  A distinct, recorded landing ruling bound to one head SHA (for example `aida review rule --land PR --head SHA --reason ... --follow-up SPEC`, next to the existing `--fix-first` from TASK-3923). The train admits a head that carries either an approval or such a ruling. Every train status, PR state and merge message shows "landed on advisor ruling" with the ruling's author and the follow-up IDs, never "approved".
+
+  ## Acceptance criteria
+  AC1: The advisor seat can record a landing ruling for a PR head. It is bound to that exact SHA; any new push invalidates it, as an approval is invalidated. It names at least one follow-up spec or deferred-finding comment. Only the advisor role may write it (an implementer or product seat is refused).
+  AC2: `aida pr train N` admits a PR whose head carries a valid landing ruling, with full CI green and no hold, under the same guards as an approved head. The merge message and `aida pr state N` say it landed on a ruling, not an approval. Must-fail: the same PR with the ruling removed is refused with today's message.
+  AC3: A ruling cannot override a review that blocks on lost work, a security finding, an authority bypass, or a change to delete/permission code (the 12-06 clean-review rule). PRs touching landing machinery or gate/ keep today's rule (close and re-slice; see the advisor memory on land-on-ruling for landing machinery). Must-fail: a ruling on a PR whose latest verdict carries a security-class finding is refused.
+
+  ## Out of scope
+  Changing who may merge; auto-creating the follow-up specs.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T11:53:22.187814719Z
+modified_at: 2026-12-13T11:53:22.187814719Z
+req_type: Task
+tags:
+- landing
+- process-gap
+- train
+filed_at:
+  code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5322f8f0db2
+  vendor: claude
+  session: 01a26f0d-fb75-76e0-9143-1015cdb75f5f
+  harness_version: 2.1.346 (Claude Code)
