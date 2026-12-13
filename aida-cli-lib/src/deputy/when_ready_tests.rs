@@ -2,7 +2,7 @@
 //! it named: the worker's side (scan, claim, fail).
 // trace:BUG-2952 | ai:claude
 
-use super::ready::{Live, ReadyProbe};
+use super::ready::{self, Live, ReadyProbe};
 use super::worker::{self, GrantState, WorkerConfig};
 use super::*;
 use chrono::Duration as CDuration;
@@ -245,4 +245,132 @@ fn bug_2952_malformed_waiting_job_is_refused_and_never_run() {
         assert!(sp.read_result(&j.id).unwrap().started_at.is_none());
     }
     assert!(calls.lock().unwrap().is_empty());
+}
+
+/// (A) Every worker slot busy: no readiness read and no `ready-scan.at`
+/// stamp; the next round with a free slot reads and claims.
+#[test]
+fn bug_2952_saturated_slots_neither_scan_nor_stamp_and_lose_no_verdict() {
+    let j = waiting(7, SHA, 6);
+    let (dir, sp) = setup(&[&j]);
+    let calls = Calls::default();
+    let c = cfg(&dir, probe(|_| Some(live(true, SHA, true)), &calls));
+    worker::claim_once_with_running(&sp, &c, c.workers);
+    assert!(calls.lock().unwrap().is_empty());
+    assert!(!sp.root.join("ready-scan.at").exists());
+    assert_eq!(state_of(&sp, &j.id), "incoming");
+    worker::claim_once(&sp, &c);
+    assert_eq!(*calls.lock().unwrap(), vec![vec![7]]);
+    assert_eq!(state_of(&sp, &j.id), "done");
+}
+
+fn check_row(pr: u64, eligible: bool, evidence: crate::pr_train::Evidence) -> crate::pr_train::Row {
+    crate::pr_train::Row {
+        pr,
+        eligible,
+        head: eligible.then(|| SHA.to_string()),
+        gate: None,
+        reason: None,
+        remedy: None,
+        evidence,
+    }
+}
+
+/// (C) The production mapping over the check's own rows: an unreadable or
+/// unchecked row is not eligible, a read eligible row is, and a PR absent
+/// from the complete open listing is closed and never checked.
+#[test]
+fn bug_2952_forge_probe_maps_check_rows_and_the_open_listing() {
+    use crate::pr_train::Evidence::{NotChecked, Read, Unavailable};
+    let listing: Vec<serde_json::Value> = [1u64, 2, 3, 4]
+        .iter()
+        .map(|n| serde_json::json!({"number": n, "headRefOid": SHA}))
+        .collect();
+    crate::pr_train::set_test_check_rows(
+        Some("main".into()),
+        vec![
+            check_row(1, true, Unavailable),
+            check_row(2, true, NotChecked),
+            check_row(3, true, Read),
+            check_row(4, false, Read),
+        ],
+    );
+    let asked = Mutex::new(Vec::new());
+    let root = std::path::PathBuf::from("/nonexistent");
+    let live = ready::read_live(&[1, 2, 3, 4, 9], &listing, |open| {
+        asked.lock().unwrap().extend_from_slice(open);
+        let opts = crate::pr_train::CheckOptions {
+            prs: open,
+            all_open: false,
+            json: false,
+            skip_full_check: false,
+            timeout: Duration::from_secs(1),
+        };
+        crate::pr_train::collect_report(&opts, || Ok((root.clone(), root.clone())))
+            .map(|(_, rows)| rows)
+    })
+    .unwrap();
+    assert_eq!(*asked.lock().unwrap(), vec![1, 2, 3, 4]);
+    let eligible: Vec<(u64, bool, bool)> = live
+        .iter()
+        .map(|(pr, l)| (*pr, l.open, l.eligible))
+        .collect();
+    assert_eq!(
+        eligible,
+        vec![
+            (1, true, false),
+            (2, true, false),
+            (3, true, true),
+            (4, true, false),
+            (9, false, false),
+        ]
+    );
+    assert_eq!(
+        ready::step(
+            SHA,
+            Utc::now() + CDuration::hours(1),
+            Utc::now(),
+            live.get(&9)
+        ),
+        ready::Step::Fail("refused:when-ready closed".into())
+    );
+}
+
+/// (E) A waiting request lists and reports as waiting, with its PR and
+/// expiry, not as an ordinary queued job.
+#[test]
+fn bug_2952_list_and_status_show_a_waiting_request_as_waiting() {
+    let j = waiting(7, SHA, 6);
+    let (_dir, sp) = setup(&[&j]);
+    let expiry = j
+        .wait_until_ready
+        .as_ref()
+        .unwrap()
+        .expires_at
+        .format("%Y-%m-%d %H:%M UTC")
+        .to_string();
+    let want = format!("waiting for PR #7 at {}, expires {expiry}", &SHA[..12]);
+    let mut listing = Vec::new();
+    let ls = crate::deputy_cmd::DeputyListArgs {
+        name: "test".into(),
+        state: None,
+        limit: 5,
+    };
+    crate::deputy_cmd::list(&sp, &ls, &mut listing).unwrap();
+    let listing = String::from_utf8(listing).unwrap();
+    assert!(
+        listing.contains(&format!("{}  {want}  aida pr train 7", j.id)),
+        "{listing}"
+    );
+    let mut status = Vec::new();
+    let id = crate::deputy_cmd::DeputyIdArgs {
+        id: j.id.clone(),
+        name: "test".into(),
+    };
+    crate::deputy_cmd::status(&sp, &id, &mut status).unwrap();
+    let status = String::from_utf8(status).unwrap();
+    assert!(
+        status.starts_with(&format!("job {}: {want}\n", j.id)),
+        "{status}"
+    );
 }
