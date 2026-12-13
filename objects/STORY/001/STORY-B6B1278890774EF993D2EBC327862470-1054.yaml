@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T08:38:46.074336203Z
+modified_at: 2026-12-13T10:08:28.343202113Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -29,7 +29,10 @@ tags:
 - deferred-comment:finding-hash:79ad2962
 - deferred-comment:finding-hash:7a36b603
 - deferred-comment:finding-hash:92c3abdd
+- deferred-comment:finding-hash:aeffc2e1
 - deferred-comment:finding-hash:c5647fe2
+- deferred-comment:finding-hash:e8632225
+- deferred-comment:finding-hash:eeb53295
 - deferred-comment:finding-hash:f8b7f928
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -343,6 +346,42 @@ comments:
   modified_at: 2026-12-13T08:17:22.601713310Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ee0-11a6-7693-bd08-d72dcbb425c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eeb53295
+
+    from-review:PR-5943
+    Reviewed sha: 5eb8e4ee2fa602dffed674c8f519df92294cf5c2
+
+    Installed SessionStart never delivers the authoritative vendor flag. The signed slice says 'relay vendor from the installed hook line (--client agy)' and the PR claims strict Antigravity validation on SessionStart. antigravity-hooks.json:15 passes --client agy to aida-mail-notice.sh, but aida-core/templates/hooks/aida-mail-notice.sh:124-130 invokes awaiting --notice without it, so the changed status_awaiting.rs:1530 always sees None for this installed path. A newly scaffolded supervised SessionStart with the checked-in valid fixture is told its hooks predate vendor identification. Route the existing shell selector through to awaiting on Antigravity SessionStart while preserving registration. Main 5322f8f0db2d has the same shell hop and no Rust selector or upgrade warning.
+  created_at: 2026-12-13T10:08:28.070349558Z
+  modified_at: 2026-12-13T10:08:28.070349558Z
+  session_id: 01a26edc9a96
+- id: 01a26ee0-122e-74c0-a0f2-9adae938736a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aeffc2e1
+
+    from-review:PR-5943
+    Reviewed sha: 5eb8e4ee2fa602dffed674c8f519df92294cf5c2
+
+    The old-install guard cannot distinguish a malformed legacy Antigravity SessionStart from the generic relay. The signed requirement says 'An old install without --client never starts rotation work and reports the missing prerequisite.' agy_rotation.rs:63 recognizes only the presence of conversationId, even though the installed legacy Antigravity script supplies vendor and event context out of band. A snake-shaped SessionStart missing conversationId returns Ok and reaches the generic transcript and turn-state readers in status_awaiting.rs:1604-1605 and 1631-1639. Preserve an explicit legacy Antigravity relay signal or disable rotation on that channel until upgraded. Do not infer vendor authority from payload fields. Main 5322f8f0db2d already used the generic path in this case. This is an unmet new fail-closed claim.
+  created_at: 2026-12-13T10:08:28.206554378Z
+  modified_at: 2026-12-13T10:08:28.206554378Z
+  session_id: 01a26edc9a96
+- id: 01a26ee0-12b7-7f53-8831-38a4393131d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e8632225
+
+    from-review:PR-5943
+    Reviewed sha: 5eb8e4ee2fa602dffed674c8f519df92294cf5c2
+
+    The recognized old-install Stop path drops the required upgrade hint. The PR says an untagged payload with conversationId 'gives one line' when supervised, and its helper test includes the Stop fixture. At the CLI boundary a supervised untagged Stop with that fixture and a named Stop event computes the hint at status_awaiting.rs:1534 but returns at line 1568 before printing it. A mixed PreInvocation rejected by the gate also loses its refusal when its snake_case event is Stop, because payload dispatch runs before the explicit PreInvocation branch. Resolve event and diagnostic ordering at the relay, and verify the supervised legacy Stop result through the actual CLI. Main 5322f8f0db2d has no upgrade diagnostic, so the legacy case misses a new claim.
+  created_at: 2026-12-13T10:08:28.343198510Z
+  modified_at: 2026-12-13T10:08:28.343198510Z
+  session_id: 01a26edc9a96
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
