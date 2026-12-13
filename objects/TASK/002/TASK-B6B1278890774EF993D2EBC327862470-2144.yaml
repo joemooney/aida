@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T10:38:04.634418689Z
+modified_at: 2026-12-13T10:38:06.739546785Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -889,6 +889,13 @@ comments:
     RE-SLICE TASK-4350 S3c' on a fresh branch from main, re-applying #5553 plus: (a) bind the selected end to its own episode (start/end pairing by opening id), so an earlier fully journaled close is verified on its own green proof even after a reopen; must-fail: journal [start(R1), end(R1,G1), start(R2)] with G1 green clears R1; (b) F1: keep Known(n) opening evidence through journal loss and refuse a restored stale backup's prior end for a later episode; must-fail with the stale-backup regression. Integration track, codex, ≤300 lines, Refs TASK-4350. It needs a clean review before any promotion carries it.
   created_at: 2026-12-13T10:34:19.290870356Z
   modified_at: 2026-12-13T10:34:19.290870356Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26efb-365b-7ed3-8b3a-4bafb96010f4
+  author: joe
+  content: 'Advisor 03:39: execution_mode set to drive so the S3c'' promotion can ride the train. The clean-review gate is unchanged, and landing machinery is never landed on a ruling over a CR.'
+  created_at: 2026-12-13T10:38:06.739546785Z
+  modified_at: 2026-12-13T10:38:06.739546785Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
