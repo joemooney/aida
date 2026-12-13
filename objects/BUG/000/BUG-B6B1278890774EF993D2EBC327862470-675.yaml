@@ -7,12 +7,12 @@ description: |-
 
   AC1: `aida pr train N --dry-run` (and `--check`) records no ship attempt in the mandate log and takes no admission slot; if it logs anything, the entry is marked as a dry run.
   AC2: a real `aida pr train N` is still logged as a ship attempt, as today (a test covers both cases).
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:11:04.399230849Z
-modified_at: 2026-12-12T23:40:37.242554811Z
+modified_at: 2026-12-13T01:14:03.599391303Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -102,6 +102,20 @@ history:
   timestamp: 2026-12-12T23:40:20.426327170Z
   session_id: 01a26c756aca
   changes: []
+- id: 01a26cf6-cdab-7000-9e63-516e5ea85c7a
+  author: aida-auto-bump
+  timestamp: 2026-12-13T01:14:03.563122819Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a26cf6-cdcf-7291-9b7d-16e2535e232c
+  timestamp: 2026-12-13T01:14:03.599386854Z
+  agent: aida
+  commit_sha: 0f29f371ba2916e062c27e64484b04208ed9366d
+  summary: 'BUG-2948 (completing, title and single commit end in (BUG-2948)). AC1 verified: the --dry-run train path builds LiveChecks with dry_run=opts.dry_run (pr_train.rs:6339). A refusing mandate cover now goes through LiveChecks::record_ship_refused (pr_train.rs:2824), which skips mandate_drive::ship_refused on a dry run, so no mandate ship row is written. --check uses read_only LiveChecks (pr_train_check.rs:824) and returns through preview_ship_cover (pr_train.rs:3118) before that row can be written. Admission is still skipped on a dry run (pr_train.rs:6192, untouched). The only other train ship-row writer, record_member_landed (pr_train.rs:4429), is reached only when a member lands, which a dry run never does. AC2 verified: every other LiveChecks site passes dry_run=false, so real trains, re-checks and the verified gate still write the row. The tests bug_2948_a_dry_run_writes_no_ship_attempt_row and bug_2948_a_real_train_still_writes_its_ship_row cover both cases, and the PR body reports a must-fail run. Bug protocol checklist: ''the PR touches at least one test file'' is met (new bug_2948_dry_run_ship_row_tests.rs). The tests call record_ship_refused directly; the one-line wiring from opts.dry_run is checked by inspection only. A dry run still writes record_gate_held to the events log. That is outside the mandate log and inside the advisor''s ruling. Not under gate/. The head is 2 commits behind main; no finding depends on base changes. CI pending at review time (fast compile and fast gates running; merge-hold-gate green). No defects found.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 545f9cbf7782d693d8d7f997d4bdab6ad4353dbb
@@ -112,3 +126,7 @@ filed_at:
   vendor: claude
   session: 01a2695b-1716-7b33-87e3-e6deea15f0f8
   harness_version: 2.1.346 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-13T01:14:03.563116069Z
+  completion_sha: 0f29f371ba2916e062c27e64484b04208ed9366d
