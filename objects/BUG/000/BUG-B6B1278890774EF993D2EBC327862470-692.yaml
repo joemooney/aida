@@ -9,12 +9,12 @@ description: |
   AC1: A message from a peer session counts as a wake, but not as a repeated injected prompt. This holds whether the check excludes such messages or hashes the text inside the wrapper. A unit test feeds about 70 peer messages with different bodies in one hour and gets no repeated-prompt finding. A second test with 70 identical injected cron prompts still gets the finding.
 
   Scope: runaway_seats.rs counting only. The thresholds, the other rules (wake-rate, token-rate, mailbox polling) and the finding text do not change.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T18:32:27.504316568Z
+modified_at: 2026-12-13T19:01:51.884667688Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -47,6 +47,13 @@ history:
   - field_name: tags
     old_value: agent-ergonomics, integration-feeder
     new_value: agent-ergonomics, integration-feeder, track:integration
+- id: 01a270c8-688c-78b3-8a9c-4a613db5514e
+  author: aida-session-start
+  timestamp: 2026-12-13T19:01:51.884666851Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
