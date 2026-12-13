@@ -16,14 +16,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T11:20:59.324953085Z
+modified_at: 2026-12-13T11:26:56.334171591Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
 - deferred-comment:finding-hash:607e41b7
+- deferred-comment:finding-hash:7682dce5
+- deferred-comment:finding-hash:920cec7d
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
+- deferred-comment:finding-hash:dbf56713
 - deferred-comment:finding-hash:ef9f44b8
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
@@ -286,6 +289,42 @@ comments:
   created_at: 2026-12-13T11:20:59.324949883Z
   modified_at: 2026-12-13T11:20:59.324949883Z
   session_id: 01a26efa8eec
+- id: 01a26f27-e83a-79e1-9d30-c7f4e9f1e01e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7682dce5
+
+    from-review:PR-5945
+    Reviewed sha: bcc7fc2be9d7b3d3c83456266b42ba010997adc6
+
+    Deferred follow-up for AC2's signed remote exception ‘With a remote, print the push command and stop’. When stale local origin/HEAD selects local old-default (native configured, no tracking ref) while advertised HEAD points to main (locally available tip without a native policy), the new check correctly looks at main but session/containment.rs:385 tells the operator to push old-default. Publishing old-default will leave the checked main policy unchanged and a rerun still refuses. Keep and use the advertised target for the recovery diagnostic, or direct the operator to the protected-default workflow without a wrong branch command.
+  created_at: 2026-12-13T11:26:56.058942111Z
+  modified_at: 2026-12-13T11:26:56.058942111Z
+  session_id: 01a26f24e9c5
+- id: 01a26f27-e8c4-7da1-a9bc-f46ddb2cbff4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dbf56713
+
+    from-review:PR-5945
+    Reviewed sha: bcc7fc2be9d7b3d3c83456266b42ba010997adc6
+
+    Deferred F4, already tracked on STORY-4100. AC1 says the command ‘says exactly what it changed’. At config_cmd.rs:1857–1869 the SHA is read from HEAD after the policy commit returns. A concurrent unrelated commit in that interval makes the success report name the later SHA. Tie the report to the commit created by the policy write. Pinned main did not report a SHA.
+  created_at: 2026-12-13T11:26:56.196746465Z
+  modified_at: 2026-12-13T11:26:56.196746465Z
+  session_id: 01a26f24e9c5
+- id: 01a26f27-e94e-70d0-b5f6-3365d8fc6d24
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:920cec7d
+
+    from-review:PR-5945
+    Reviewed sha: bcc7fc2be9d7b3d3c83456266b42ba010997adc6
+
+    Deferred F5, already tracked on STORY-4100 and excluded from S1′ by the advisor. For AC2's signed remote exception, a clean default checkout with only an upstream remote should stop after committing the inline opt-in and show the applicable push command. config_cmd.rs:1870, launch_defaults.rs:60 and session/containment.rs:375 recognize only origin, so an accepted inline offer launches as if the project were local-only. Pinned main had no inline offer.
+  created_at: 2026-12-13T11:26:56.334168020Z
+  modified_at: 2026-12-13T11:26:56.334168020Z
+  session_id: 01a26f24e9c5
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
