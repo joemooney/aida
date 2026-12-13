@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2477d-0c0c-7c43-bb4d-20ad0b8afcf6
+  position: -2293000
+  added_by: role:implementer
+  note: 'PR-5933 CR at fea906f7: p1 orphaned train counted as live'
+  added_at: 2026-12-13T06:44:06.622415790Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24535-19f3-7bd3-b772-e627bd8223e2
   position: -2292000
   added_by: role:implementer
