@@ -16,10 +16,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T19:44:18.930404983Z
+modified_at: 2026-12-13T20:39:35.863388341Z
 req_type: Bug
 tags:
 - agent-ergonomics
+- deferred-comment:finding-hash:2278cc27
+- deferred-comment:finding-hash:493e691f
+- deferred-comment:finding-hash:527f0184
+- deferred-comment:finding-hash:aaf353e3
+- deferred-comment:finding-hash:b76a65eb
+- deferred-comment:finding-hash:f9cfc991
 - integration-feeder
 - track:integration
 relationships:
@@ -73,6 +79,78 @@ comments:
   created_at: 2026-12-13T19:12:41.099599178Z
   modified_at: 2026-12-13T19:12:41.099599178Z
   session_id: 01a270b3917f
+- id: 01a27121-e2b7-77e0-a3f2-0bc828d3345e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:527f0184
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    BUG-2960 AC1 says “a Challenger failure on one batch does not prevent the Challenger running on later batches”. If batch 1 reports no findings, batch 2 is the first probe. Let its runner exit successfully with “No verdict” just as the shared chunk budget expires, and let batches 3 and 4 have findings with valid scripted verdicts. At review_prepare.rs:6026–6028 the repair is refused locally before runner invocation. The changed code at 6071–6074 classifies that local budget refusal as a runner failure and 6142–6149 blocks later dispatch. Batches 3 and 4 should receive fresh Challenger calls but are counted as unchallenged without one. Pinned main 8d35e76fff98 already stops later dispatch here, so this is residual claimed acceptance. Distinguish an exhausted repair allowance after a successful runner reply from failure to start the initial probe, and extend the four-batch fixture to cover the distinction.
+  created_at: 2026-12-13T20:39:35.863217888Z
+  modified_at: 2026-12-13T20:39:35.863217888Z
+  session_id: 01a2711e20a6
+- id: 01a27121-e2b7-77e0-a3f2-0bd5e733c171
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aaf353e3
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    Deferred follow-up for the advisor if the PR lands as a slice. `aida show BUG-2960` reports Done, so a Refs commit can still complete it under BUG-2696. Move BUG-2960 back to In Progress before a partial PR lands.
+  created_at: 2026-12-13T20:39:35.863258798Z
+  modified_at: 2026-12-13T20:39:35.863258798Z
+  session_id: 01a2711e20a6
+- id: 01a27121-e2b7-77e0-a3f2-0be5d4a528ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b76a65eb
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    Deferred follow-up. At review_prepare.rs:6135–6148, a later typed AuthRequired or QuotaExceeded can stop dispatch after an earlier parse error, but the first-cause slot keeps only the parse error. The report and exit omit why remaining batches were skipped and the actionable auth or quota guidance. The same skip path leaves queued chunks dropped after an unverified probe without an explicit reason. Keep the local error and separately report why dispatch stopped and which rows were skipped.
+  created_at: 2026-12-13T20:39:35.863289094Z
+  modified_at: 2026-12-13T20:39:35.863289094Z
+  session_id: 01a2711e20a6
+- id: 01a27121-e2b7-77e0-a3f2-0bf956eeb3d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2278cc27
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    Deferred follow-up. docs/review-process.md:359–361 still says an unparseable reply always stops later batches and that an unavailable Challenger causes exit 4. Document continuation, the retained stop conditions, and exit 4 when rows remain unchallenged.
+  created_at: 2026-12-13T20:39:35.863325552Z
+  modified_at: 2026-12-13T20:39:35.863325552Z
+  session_id: 01a2711e20a6
+- id: 01a27121-e2b7-77e0-a3f2-0c0c6c2cacc3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9cfc991
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    Deferred follow-up. At review_prepare.rs:1751–1757, the added exit guard has no focused zero-row test. Cover a failed Challenger preflight with a Finder that reports full file coverage and zero findings. Assert the retained diagnostic, empty unchallenged list and success absent other failing gates.
+  created_at: 2026-12-13T20:39:35.863358393Z
+  modified_at: 2026-12-13T20:39:35.863358393Z
+  session_id: 01a2711e20a6
+- id: 01a27121-e2b7-77e0-a3f2-0c137eecdd05
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:493e691f
+
+    from-review:BUG-2963
+    Reviewed sha: 7ef852fb9194574d7b4f33fa78c554a17cdcc699
+
+    Deferred follow-up. The module introduction in io_pressure.rs:6–8 still describes the high-pressure wait notice as saying “the disk is saturated” for every qualifying PSI reading. Update the module documentation to describe the state-D condition for that wording.
+  created_at: 2026-12-13T20:39:35.863387435Z
+  modified_at: 2026-12-13T20:39:35.863387435Z
+  session_id: 01a2711e20a6
 history:
 - id: 01a270ad-5fef-75b2-aa8f-9d3639adef1d
   author: joe
