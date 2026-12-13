@@ -18,20 +18,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T20:05:42.603991977Z
+modified_at: 2026-12-13T20:36:55.168268113Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
 - deferred-comment:finding-hash:2b3a9b23
 - deferred-comment:finding-hash:397b92fd
 - deferred-comment:finding-hash:41177c05
+- deferred-comment:finding-hash:42585ad9
 - deferred-comment:finding-hash:42ed970c
 - deferred-comment:finding-hash:4324e4c4
 - deferred-comment:finding-hash:56d6d5a5
 - deferred-comment:finding-hash:60dbaf38
 - deferred-comment:finding-hash:68ad52de
+- deferred-comment:finding-hash:6add9a82
 - deferred-comment:finding-hash:79ad2962
 - deferred-comment:finding-hash:7a36b603
+- deferred-comment:finding-hash:8a766621
 - deferred-comment:finding-hash:8d8b035c
 - deferred-comment:finding-hash:92c3abdd
 - deferred-comment:finding-hash:94684cba
@@ -41,6 +44,7 @@ tags:
 - deferred-comment:finding-hash:c5647fe2
 - deferred-comment:finding-hash:c8566ede
 - deferred-comment:finding-hash:d6857abd
+- deferred-comment:finding-hash:ded47867
 - deferred-comment:finding-hash:e4f7187d
 - deferred-comment:finding-hash:e8632225
 - deferred-comment:finding-hash:eeb53295
@@ -757,6 +761,54 @@ comments:
   created_at: 2026-12-13T20:05:42.603988896Z
   modified_at: 2026-12-13T20:05:42.603988896Z
   session_id: 01a270de5bc9
+- id: 01a2711f-6f00-7a62-93a9-7133c7e138f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6add9a82
+
+    from-review:PR-5957
+    Reviewed sha: 9f40d9a4ab83d420d68ddec195e78ba53236ba8c
+
+    Deferred follow-up on STORY-4089. The earlier signed fix-round criterion says installed SessionStart “must pass the client selector so rotation_gate binds the real camelCase payload.” The installed command supplies --client agy to aida-core/templates/hooks/aida-mail-notice.sh, but notice() at lines 121–136 invokes awaiting --notice without it. The changed status_awaiting.rs binding path therefore receives an untagged camelCase payload and a handoff before tagged PreInvocation or Stop has no bound ID. Forward the selector and cover the installed relay. Pinned main had no Antigravity binding.
+  created_at: 2026-12-13T20:36:55.168170007Z
+  modified_at: 2026-12-13T20:36:55.168170007Z
+  session_id: 01a2711c13c1
+- id: 01a2711f-6f00-7a62-93a9-714a464694be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42585ad9
+
+    from-review:PR-5957
+    Reviewed sha: 9f40d9a4ab83d420d68ddec195e78ba53236ba8c
+
+    Deferred follow-up on STORY-4089. The slice claims a later hook with a different conversation ID is “refused and logged.” For an installed PreInvocation or Stop with a different valid ID, bind_agy_conversation emits the refusal only to stderr, which antigravity-hooks.json discards. The binding remains intact, but the relay exposes no diagnostic. Route the refusal to a visible or durable sink and verify through an installed hook. Pinned main had no Antigravity binding diagnostic.
+  created_at: 2026-12-13T20:36:55.168209194Z
+  modified_at: 2026-12-13T20:36:55.168209194Z
+  session_id: 01a2711c13c1
+- id: 01a2711f-6f00-7a62-93a9-715b4e41497b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ded47867
+
+    from-review:PR-5957
+    Reviewed sha: 9f40d9a4ab83d420d68ddec195e78ba53236ba8c
+
+    Deferred follow-up on STORY-4089. The slice claims a new run cannot inherit an old binding and needs its own handoff. run_rotating_agent restarts its counter at 1 and clear_binding suppresses unlink errors. A readable stale binding can survive failed cleanup or be republished by a prior hook. Even after successful cleanup, a fresh generation 1 binding the same conversation can match an old generation-1 handoff because the filter checks the counter and the bound matcher ignores spawn time. Fence binding and handoff ownership by supervisor run identity and cover stale readable state. Pinned main had no Antigravity admission to this path.
+  created_at: 2026-12-13T20:36:55.168238889Z
+  modified_at: 2026-12-13T20:36:55.168238889Z
+  session_id: 01a2711c13c1
+- id: 01a2711f-6f00-7a62-93a9-716c45e60bc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a766621
+
+    from-review:PR-5957
+    Reviewed sha: 9f40d9a4ab83d420d68ddec195e78ba53236ba8c
+
+    Deferred follow-up on STORY-4089. The slice claims the writer and supervisor use the same binding. For an initialized linked checkout whose main checkout lacks .aida/config.toml, agent_launch_project_root_from can use the linked checkout while the hook and HandoffWriter use main_worktree_root_from. The supervisor therefore sees no binding and exits even after a successful hook and handoff. Use one resolved state root across these callers and cover a linked checkout. Pinned main had no Antigravity binding.
+  created_at: 2026-12-13T20:36:55.168267109Z
+  modified_at: 2026-12-13T20:36:55.168267109Z
+  session_id: 01a2711c13c1
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
