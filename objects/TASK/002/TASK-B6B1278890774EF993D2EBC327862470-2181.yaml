@@ -14,11 +14,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T23:45:30.675286082Z
+modified_at: 2026-12-13T23:55:09.064141359Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:07e2f4d4
 - deferred-comment:finding-hash:2d54009f
 - deferred-comment:finding-hash:6dc6a93c
+- deferred-comment:finding-hash:82ef443a
+- deferred-comment:finding-hash:992b9557
 - deferred-comment:finding-hash:d0152c3b
 - integration-feeder
 - track:integration
@@ -162,6 +165,42 @@ comments:
   created_at: 2026-12-13T21:44:00.737387699Z
   modified_at: 2026-12-13T21:44:00.737387699Z
   session_id: 01a2714891a6
+- id: 01a271d4-eb88-7b33-9269-24b3eeb5b8cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:992b9557
+
+    from-review:TASK-4390
+    Reviewed sha: ce73e640d7ac603f479a87d2fb3c4cff8bca91c6
+
+    TASK-4390: tighten the combined-tree ceilings in scripts/origin-main-baseline.json:23–25. The baseline still budgets three origin/main occurrences in doctor/lane_binaries.rs and two in doctor/remote.rs after this promotion leaves zero countable occurrences in each. doctor/worktrees.rs falls from three to one because the new fixture still contains the string. As a result, reintroducing one hard-coded ref in any of these files passes the new guard, even with the guard and baseline unmodified. Lower each ceiling to the observed landed count, removing zero-count rows. The acceptance expressly allows decreases, so this is a follow-up to keep the ratchet effective after a demonstrated decrease.
+  created_at: 2026-12-13T23:55:09.064074283Z
+  modified_at: 2026-12-13T23:55:09.064074283Z
+  session_id: 01a271d10ad9
+- id: 01a271d4-eb88-7b33-9269-24cf3d83a4b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82ef443a
+
+    from-review:TASK-4390
+    Reviewed sha: ce73e640d7ac603f479a87d2fb3c4cff8bca91c6
+
+    TASK-4390: scripts/check-origin-main.py:35–39 trusts test directory and _tests.rs naming conventions independently of compilation. An unconditionally included production module such as mod connectivity_tests; can add its first origin/main literal and still bypass the guard. The current test_runner fixture checks prefix names only, and the advisor explicitly accepted the repository's test-directory and suffix conventions for this slice. As follow-up hardening, require test-only evidence for skipped files or keep exclusions explicit, and cover an unconditional module with a test-like suffix.
+  created_at: 2026-12-13T23:55:09.064111174Z
+  modified_at: 2026-12-13T23:55:09.064111174Z
+  session_id: 01a271d10ad9
+- id: 01a271d4-eb88-7b33-9269-24dfa1c78b79
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07e2f4d4
+
+    from-review:TASK-4390
+    Reviewed sha: ce73e640d7ac603f479a87d2fb3c4cff8bca91c6
+
+    TASK-4394 / TASK-4398: the added advisor copy at aida-cli-lib/src/role.rs:1161 and aida-core/templates/hooks/aida-role-context.sh:284 leaves the launch actor implicit. In the same advisor shell, queue add --for implementer writes to role:implementer, while unqualified queue work reads advisor routing and can synthesize an advisor-queued entry for an Approved spec (aida-cli-lib/src/queue_cmd/work.rs:1369–1387 and :1449–1489). The ordinary operator path with an unseated shell reads the implementer route. Name that handoff explicitly in both copies and update their pinned wording. Already deferred on PR #5973 under finding-hash:32c1588a and retained here.
+  created_at: 2026-12-13T23:55:09.064138603Z
+  modified_at: 2026-12-13T23:55:09.064138603Z
+  session_id: 01a271d10ad9
 history:
 - id: 01a270c6-19cf-76e1-8512-05c8c221203b
   author: joe
