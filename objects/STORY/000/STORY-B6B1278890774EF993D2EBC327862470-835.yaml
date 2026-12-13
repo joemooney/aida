@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T19:22:21.296016380Z
+modified_at: 2026-12-13T19:28:31.869096497Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -354,6 +354,13 @@ comments:
     ORDER: S0 is a SKETCH first, on this spec plus docs/plans/2026-12-13-story-3181-drive-auto-train-sketch.md. It covers: where the refusal at landing_policy.rs:466 is decided and the one place the drive-only predicate goes; how the mode is resolved per member spec (all specs named in the PR); interaction with merge-hold and the train journal; at most 2 code slices of <=300 lines; and must-fail tests (a drive PR lands with the knob on; guided, unset or gate/ is refused with the knob on; knob off refuses everything as today). Claude (claude-opus-5-5) lane, STRICT review by a fresh codex reviewer. No code before my signoff on the sketch.
   created_at: 2026-12-13T19:22:21.296016380Z
   modified_at: 2026-12-13T19:22:21.296016380Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270e0-d440-7153-aa78-77cb37181c26
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:35 MST: S0 sketch brief (product queue brief-STORY-3181-sketch.md) SIGNED as written.'
+  created_at: 2026-12-13T19:28:31.869096497Z
+  modified_at: 2026-12-13T19:28:31.869096497Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
