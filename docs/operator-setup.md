@@ -82,6 +82,20 @@ min_job_memory_headroom_gib = 8   # unset: no check
 
 The startup limits and their slot release rules are described in the [setup reference](cli/07-project-setup.md). To exceed the launch limits once, set `AIDA_OVER_HOST_LIMIT="<reason>"` in the launching command's environment; the reason is recorded. `aida doctor --lane-host` checks the machine before you run automated lanes.
 
+## Outage playbook: provisional live
+
+<!-- trace:STORY-3148 | ai:claude -->
+
+Use a provisional live binary only when an outage in landing or tooling blocks work and a fix for it already waits in a reviewed pull request. The fix must fail closed: it may only make AIDA refuse more, never let something through that was refused before. A fix that widens a gate, an approval or a permission is not a candidate, however urgent the outage; land it through normal review instead. The command does not yet inspect the diff for this, and it has no override flag, so the judgment is yours. Write it into `--reason`, which is recorded with the binary.
+
+1. From an interactive terminal (or an operator deputy job), run `aida dev provisional <PR> --expect-head <SHA> --reason "<outage and why the fix is safe>"`. `--expect-head` is the full commit you reviewed; the command refuses if the pull request has moved since. It builds and smoke-tests that head in its own worktree, then swaps it in as live and keeps the previous build.
+2. Run `aida dev status`. The first line should say PROVISIONAL and name the pull request, its head, you and your reason.
+3. Restart the long-running services (review watch, train and advisor loops, deputy runners, relays) so they pick up the new binary. The command does not restart them for you yet.
+
+The pull request goes on through review and the merge train as usual. When it lands on main as reviewed, whether squashed, merged or carried by the train, the next scheduled build of green main replaces the provisional binary and clears the marker. Until then the scheduled build leaves it alone and says so in its log. If the change has not landed after 24 hours, the scheduled build reverts to green main and says why.
+
+If the provisional binary misbehaves, run `aida dev rollback`. It restores the previous build at once and takes the PROVISIONAL marker off live. Restart the services again afterwards.
+
 ## Setup that `aida init` does not do yet
 
 `aida init` scaffolds the roles, the two-seat protocol, advisor and integration standing orders, scheduled guard jobs, merge trains and the mailbox. Three pieces of the reference multi-seat deployment are still configured by the operator.
