@@ -14,11 +14,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T18:52:46.209445320Z
+modified_at: 2026-12-13T19:01:11.096681524Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:16bd9c44
 - deferred-comment:finding-hash:c0c9f015
+- deferred-comment:finding-hash:de865008
 - track:integration
 relationships:
 - rel_type:
@@ -81,6 +82,18 @@ comments:
   created_at: 2026-12-13T18:31:34.193481551Z
   modified_at: 2026-12-13T18:31:34.193481551Z
   session_id: 01a270aa8267
+- id: 01a270c7-c938-7770-ae28-5f1dbf519195
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de865008
+
+    from-review:BUG-2961
+    Reviewed sha: 9a4a2aaca35a41a7e9e4f4f96b4b586b021902d1
+
+    Deferred follow-up for BUG-2961 in scripts/check-ci-gates.py:688–699. Add a trace for BUG-2961 at the structural command extraction so the implementation is discoverable from the spec. See existing BUG-2961 finding 16bd9c44.
+  created_at: 2026-12-13T19:01:11.096676633Z
+  modified_at: 2026-12-13T19:01:11.096676633Z
+  session_id: 01a270c43d1a
 history:
 - id: 01a2706c-c585-7980-a167-724e76057985
   author: joe
