@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T10:32:12.300333096Z
+modified_at: 2026-12-13T10:34:57.788452478Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -43,7 +43,9 @@ tags:
 - deferred-comment:finding-hash:1bd8de56
 - deferred-comment:finding-hash:1e447f6b
 - deferred-comment:finding-hash:24b4ef0d
+- deferred-comment:finding-hash:3130c43f
 - deferred-comment:finding-hash:3535cecd
+- deferred-comment:finding-hash:497532e6
 - deferred-comment:finding-hash:51257320
 - deferred-comment:finding-hash:58040c48
 - deferred-comment:finding-hash:6015eaa3
@@ -60,10 +62,12 @@ tags:
 - deferred-comment:finding-hash:9859fc05
 - deferred-comment:finding-hash:998807fe
 - deferred-comment:finding-hash:a1bf8f6d
+- deferred-comment:finding-hash:a9b41305
 - deferred-comment:finding-hash:aee5ce13
 - deferred-comment:finding-hash:af3cfb2f
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
+- deferred-comment:finding-hash:c133abd6
 - deferred-comment:finding-hash:c1b6b800
 - deferred-comment:finding-hash:d291244b
 - deferred-comment:finding-hash:dacb8756
@@ -2850,6 +2854,54 @@ comments:
   created_at: 2026-12-13T10:32:12.300327072Z
   modified_at: 2026-12-13T10:32:12.300327072Z
   session_id: 01a26ebde49b
+- id: 01a26ef8-51df-7d11-bdd0-ff3a504bdbb7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9b41305
+
+    from-review:PR-5942
+    Reviewed sha: 7734bd68b2772608e8a77379c2147833972ba755
+
+    Deferred per advisor ruling. BUG-2868 AC1 (“An interrupted end can be resumed, by the next launch or the next session end”). A qualifying missing clone with an older sibling mcp-claim file can lose its real lease at session_end.rs:2901–2907, then fail the repeated scope-conflict loop at queue_cmd/work.rs:6712 because the remaining MCP claim has no matching holder. Pinned main refused the missing clone earlier. Preserve exact sibling-claim cleanup in the recovery path.
+  created_at: 2026-12-13T10:34:57.375044582Z
+  modified_at: 2026-12-13T10:34:57.375044582Z
+  session_id: 01a26ef4c6a7
+- id: 01a26ef8-5267-7a32-a3dc-01c68c38dd7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c133abd6
+
+    from-review:PR-5942
+    Reviewed sha: 7734bd68b2772608e8a77379c2147833972ba755
+
+    Deferred per advisor ruling. BUG-2868 AC1 (“It finishes the remaining steps (cargo target, pin, lease) without --discard-unpushed”). If origin advertises T containing H and T exists in the host object database but no local ref points directly to T, seat_clone.rs:1848–1858 refuses coverage despite the available ancestry proof. Pinned main had no missing-folder recovery. Check ancestry against advertised OIDs directly.
+  created_at: 2026-12-13T10:34:57.511857625Z
+  modified_at: 2026-12-13T10:34:57.511857625Z
+  session_id: 01a26ef4c6a7
+- id: 01a26ef8-52f2-7220-9ec9-13000bb7684e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3130c43f
+
+    from-review:PR-5942
+    Reviewed sha: 7734bd68b2772608e8a77379c2147833972ba755
+
+    Deferred per advisor ruling. BUG-2868 AC2 (“The messages report what was actually removed and what remains”). The recovery error for a folder that reappears still ends with “Seat folder absent” at session_end.rs:2894–2914. The same report omits claims retained after the release call. Pinned main had no missing-folder success report and its ordinary end reports retained claims. Report observed folder state and preserve retained-claim notices.
+  created_at: 2026-12-13T10:34:57.650442386Z
+  modified_at: 2026-12-13T10:34:57.650442386Z
+  session_id: 01a26ef4c6a7
+- id: 01a26ef8-537c-7062-965f-bb7ccdec5597
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:497532e6
+
+    from-review:PR-5942
+    Reviewed sha: 7734bd68b2772608e8a77379c2147833972ba755
+
+    Deferred per advisor ruling. BUG-2868 successful recovery returns at session_end.rs:1172 before the ordinary shell handoff. A shell pointing AIDA_SESSION_ID at the ended lease receives no unset. Pinned main ordinarily emits the unset after a successful wrapped end but cannot complete a missing-folder end. Preserve the wrapped shell update for recovery.
+  created_at: 2026-12-13T10:34:57.788448731Z
+  modified_at: 2026-12-13T10:34:57.788448731Z
+  session_id: 01a26ef4c6a7
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
