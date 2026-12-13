@@ -25,13 +25,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-13T02:10:31.450643499Z
+modified_at: 2026-12-13T02:32:25.997515832Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
+- deferred-comment:finding-hash:380eb389
 - deferred-comment:finding-hash:3849e4a0
+- deferred-comment:finding-hash:631b8cc3
 - deferred-comment:finding-hash:8e22d66a
 - deferred-comment:finding-hash:9000d4e6
+- deferred-comment:finding-hash:d84a57ac
 - intent
 comments:
 - id: 01a24ef0-0885-7240-9fa4-d7c20e2bfeb3
@@ -389,6 +392,42 @@ comments:
   modified_at: 2026-12-13T02:10:31.450643499Z
   session_id: 01a26d1de993
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d3e-8d75-76b1-a19d-42e8ab13b80d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d84a57ac
+
+    from-review:PR-5906
+    Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
+
+    AC4 ("a finished child's complete output is read on a busy machine too, within the command's own time limit") rests on a fixed 250 ms post-exit grace window (aida-core/src/transport_process.rs EXIT_OUTPUT_GRACE). This improves on main's 100 ms recv_timeout (e6f629ae5ef), but at load ~30, a reader thread that goes unscheduled for more than 250 ms still produces 'Transport graph output incomplete' for a child that exited cleanly. No test exercises scheduler delay, and BUG-2881 stays open under Refs. Follow-up: tell a slow reader apart from a helper that still holds the pipe, for example by polling the pipe fd for POLLHUP after the leader exits, instead of using a fixed window.
+  created_at: 2026-12-13T02:32:25.717834241Z
+  modified_at: 2026-12-13T02:32:25.717834241Z
+  session_id: 01a26d3cc0a7
+- id: 01a26d3e-8e02-76b3-8cb6-c1af0baefa01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:631b8cc3
+
+    from-review:PR-5906
+    Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
+
+    The busy-store bail in aida-cli-lib/src/intent_intake.rs fires on found.is_err() && store_busy(stderr). Its comment says 'the scan after it found no write', but is_err() means the evidence scan could not finish (lock still busy, an ambiguous match, an invalid object or a store mismatch). In rare cases the message 'nothing was written' is therefore wrong. One example is an 'Ambiguous intake operation evidence' state. Another is a lock time-out in a post-write step of the writer while the unlocked scan fails. The journal is kept and a re-run uses the same marker, so no double write follows. Only the wording is at stake. Follow-up: limit the bail to the error from the lock-bounded scan (for example a typed error), or fix the comment.
+  created_at: 2026-12-13T02:32:25.858296518Z
+  modified_at: 2026-12-13T02:32:25.858296518Z
+  session_id: 01a26d3cc0a7
+- id: 01a26d3e-8e8d-75e0-af13-497e71f8b158
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:380eb389
+
+    from-review:PR-5906
+    Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
+
+    The timing-sensitive unit tests in aida-core/src/tests/task_3096_writer_process_tests.rs could flake on a loaded CI runner. bug_2881_output_arriving_within_the_exit_grace_window_is_read needs `sleep 0.05` plus two printf calls in a background subshell to finish within the 250 ms grace. bug_2881_helper_holding_stdout_past_the_grace_window asserts elapsed < 900 ms. Follow-up: widen the margins, or make the grace window injectable for tests.
+  created_at: 2026-12-13T02:32:25.997511686Z
+  modified_at: 2026-12-13T02:32:25.997511686Z
+  session_id: 01a26d3cc0a7
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
