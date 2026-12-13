@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T08:05:16.388194702Z
+modified_at: 2026-12-13T08:17:08.640866328Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -295,6 +295,46 @@ comments:
   created_at: 2026-12-13T08:05:16.388194702Z
   modified_at: 2026-12-13T08:05:16.388194702Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e7a-26e9-7a20-a43f-a7ae3c4376b5
+  author: joe
+  content: |-
+    SKETCH S1a (product, 2026-12-13 01:25 MST) for advisor signoff, per ADVISOR RULING 01:08. Code read at the kept branch story-home-1054-s1-agy-rotate @60b3a7e6 and main 7f99cc96178. Claude lane (trust boundary), STRICT, guided, Refs STORY-HOME-1054 (agreed STORY-4089), fresh branch from origin/main. The kept branch's probe fixtures (fixtures/story_home_1054/*) and the agy_rotation.rs pure helpers are reused by cherry-picking files, never by rebasing the closed PR. S1b (transcript read) and S1c (config default, relay readiness, Stop semantics) are NOT in S1a.
+
+    PROBLEMS S1a FIXES
+    - AC1: the relaunch never fires. Agy exports no session variable, so a handoff written from agy's tool shell records native_session_id None (agent_handle.rs current_native_session_id_for ~1158). fresh_handoff (agent_rotation.rs ~147) then sees (Some(own), None) and rejects it; the exit relaunch (agent_launch.rs ~7807-7827) needs the same id.
+    - SEC2: normalise_hook_payload (vendors/agy_rotation.rs) decides "is this Antigravity?" from the payload's shape. A payload that carries session_id returns Ok(false) and skips every agy check, so a mixed camelCase+snake_case payload reaches rotation with an unchecked session key and transcript_path. The Err path is advisory only.
+    - REG: the "Seat rotation: off ..." line is injected into UNSUPERVISED agy sessions.
+
+    DESIGN
+    1. Payload-independent relay identity. The agy hook template (aida-core/templates/antigravity-hooks.json) invokes the relay with an explicit vendor argument (e.g. `aida hook <event> --client agy`), written by the scaffolder. The relay takes its vendor from that argument (the installed hook line), never from the payload. For --client agy, validation is AUTHORITATIVE:
+       - camelCase keys only. Any snake_case key (session_id, transcript_path, hook_event_name), or a conversationId that fails checked_conversation_id, is a refusal: NO rotation work at all for that call (no token read, no handoff, no session key). The call exits 0 with nothing written, so a bad payload can't break the user's agy session.
+       - An Err is terminal for the rotation path. Nothing downstream falls back to the generic Claude/Codex reader.
+       Claude and Codex relays keep today's path byte-identical.
+       Old installs whose hook line has no --client: S1a treats a camelCase-only payload as agy with the same strict validation, and refuses a mixed one. S1c adds the readiness check and the doctor/upgrade message.
+    2. Generation-bound handoff identity. The supervisor already exports AIDA_ROTATION_GENERATION (agent_rotation.rs ~23) to the child, and agy's hooks and tool shell inherit it.
+       a. On SessionStart (or the first hook) of a supervised agy generation, the relay records ONE binding: generation token -> conversationId, in the seat's rotation state. It is first-writer-wins. A later hook of the same generation with a DIFFERENT conversationId is refused, and nothing is rebound.
+       b. When `aida session handoff` runs in agy's tool shell with GENERATION_ENV set and no native session variable, it fills native_session_id from that binding (only from the binding: no env guessing, no payload). With no binding it writes None as today, and the supervisor treats it as a real exit, not a relaunch.
+       c. The supervisor's GenerationRun for agy gets native_session_id from the same binding, read at decision time, so fresh_handoff's (Some, Some) arm matches. With no binding at decision time the generation is NOT relaunched (Exit), never matched by timestamp alone.
+    3. Notices only for supervised sessions. The relay emits rotation notices, including the "off" line, ONLY when GENERATION_ENV is set and the binding (2a) matches this conversation. An unsupervised agy session gets no rotation text at all (REG fix).
+
+    MUST-FAILS (each red when its guard is removed)
+    - A mixed payload (session_id + conversationId), a snake-only payload and a bad conversationId on --client agy each do no rotation work and write nothing.
+    - Generic relay: the Claude/Codex behaviour is byte-identical (fixtures).
+    - Bound generation: a handoff written from the agy shell carries the bound conversationId, and rotation_decision returns Relaunch (fails on main's code: the AC1 regression test).
+    - Rebinding the same generation to a different conversationId is refused.
+    - No binding -> handoff native id None -> decision Exit, never Relaunch.
+    - An unsupervised agy SessionStart (no GENERATION_ENV) prints no rotation line (fails on the kept branch).
+    - A token from another generation can't read or write this generation's binding.
+
+    SIZE: ~140 code / ~220 tests, over the 100/150 S-cap. Alternative split, if you prefer: S1a-1 = relay identity + authoritative validation + notice gating (1, 3); S1a-2 = generation binding + handoff/decision (2).
+    QUESTIONS
+    Q1: the binding store. Recommend the seat's existing rotation state file next to the handoff log, written with an atomic replace and first-writer-wins compare. Alternative: the agent_handle reservation row (it already carries native_session_id, but its lifecycle is the launcher's).
+    Q2: old installs without --client. Recommend strict agy validation for camelCase-only payloads and refusing mixed ones (above). Alternative: no rotation until the hooks are re-scaffolded.
+    Q3: one slice or the split above?
+  created_at: 2026-12-13T08:17:08.640866328Z
+  modified_at: 2026-12-13T08:17:08.640866328Z
+  session_id: 01a26e02-a2b3-7763-91bd-91e50e6aa30d
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
