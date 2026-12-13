@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-13T00:05:41.631254389Z
+modified_at: 2026-12-13T00:08:33.173458449Z
 req_type: Bug
 tags:
 - coordination
@@ -1975,6 +1975,12 @@ comments:
   created_at: 2026-12-13T00:05:41.631250808Z
   modified_at: 2026-12-13T00:05:41.631250808Z
   session_id: 01a26cb6b6c6
+- id: 01a26cba-d495-78a0-a1f1-2a92a6b8edd9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2902-prune-hub-wording` at head `0dfdee62d2496f9e2bacbdb256406a02cfd9fd3f`.'
+  created_at: 2026-12-13T00:08:33.173453596Z
+  modified_at: 2026-12-13T00:08:33.173453596Z
+  session_id: 01a26c9531f6
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
