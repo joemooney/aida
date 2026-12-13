@@ -15,12 +15,12 @@ description: |-
   - Regression: a supervising worker in a drain with a stalled read, plus a waiter: the waiter acquires the lock within its bound.
 
   First step: confirm on main which code holds the lock and for how long, and record file:line evidence here. If the fix needs a design choice, post a sketch for advisor signoff before any code.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T18:45:55.823454296Z
+modified_at: 2026-12-13T19:13:30.766788099Z
 req_type: Bug
 tags:
 - locking
@@ -69,6 +69,13 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a270d3-128e-7b83-b231-d57b06a3fb0b
+  author: aida-session-start
+  timestamp: 2026-12-13T19:13:30.766783220Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
