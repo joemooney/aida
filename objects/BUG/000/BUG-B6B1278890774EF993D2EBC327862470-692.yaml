@@ -1,0 +1,30 @@
+id: 01a270a9-205a-7952-817c-0a7a92a2b4dd
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-692
+agreed_id: BUG-2965
+title: Peer session messages do not count as repeated injected prompts in the runaway-seats check
+description: |
+  The runaway-seats doctor check counts a prompt as "repeated" from a hash of its first 80 collapsed characters (aida-cli-lib/src/runaway_seats.rs, prompt_hash, plus the injected-prompt counting around line 1086). Every message a peer session sends arrives with the same leading wrapper (a cross-session-message tag with the sender's address). So an advisor seat that answers many peer messages trips "repeated-prompt" more than 60 times an hour with no loop involved (STORY-2822 friction item, 2026-12-09).
+
+  ## Acceptance criteria
+  AC1: A message from a peer session counts as a wake, but not as a repeated injected prompt. This holds whether the check excludes such messages or hashes the text inside the wrapper. A unit test feeds about 70 peer messages with different bodies in one hour and gets no repeated-prompt finding. A second test with 70 identical injected cron prompts still gets the finding.
+
+  Scope: runaway_seats.rs counting only. The thresholds, the other rules (wake-rate, token-rate, mailbox polling) and the finding text do not change.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T18:27:41.786210693Z
+modified_at: 2026-12-13T18:27:41.786210693Z
+req_type: Bug
+tags:
+- agent-ergonomics
+- integration-feeder
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
