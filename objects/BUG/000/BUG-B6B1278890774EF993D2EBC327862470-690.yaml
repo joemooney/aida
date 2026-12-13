@@ -11,12 +11,12 @@ description: |
   AC1: When the lock holder is not in state D, or is not visible, the message reports high IO pressure and its percentage. It does not say the disk is saturated. It still says the wait is not a stale lock. When the holder is in state D, the message may keep naming the disk. A unit test covers both texts through describe(). The existing cache_lock.rs test that matches "disk is saturated (IO pressure 85%" is updated to the case it actually builds.
 
   Scope: message text and its tests only. The saturation threshold, the healer decision and every lock behaviour stay as they are.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:15.423615249Z
-modified_at: 2026-12-13T18:48:23.562619387Z
+modified_at: 2026-12-13T19:08:44.202921060Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-13T18:48:23.562619387Z
   session_id: 01a270b3917f
   harness_version: codex-cli 0.167.0
+- id: 01a270ce-b32a-7f92-a255-39a21128dc50
+  author: aida-publication-done
+  content: Implementer push 3da4d9729aac declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T19:08:44.202920359Z
+  modified_at: 2026-12-13T19:08:44.202920359Z
+  session_id: 01a270b3917f
 history:
 - id: 01a270ad-5fef-75b2-aa8f-9d3639adef1d
   author: joe
@@ -70,6 +76,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a270ce-b32a-7f92-a255-399100bb9c1f
+  author: aida-publication-done
+  timestamp: 2026-12-13T19:08:44.202917667Z
+  session_id: 01a270b3917f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
