@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T21:00:09.619183149Z
+modified_at: 2026-12-13T21:06:18.826284489Z
 req_type: Task
 tags:
 - adopter-experience
@@ -192,6 +192,19 @@ comments:
     6. Which fallback did the adopter actually hit (no origin, posture, or the hand start)? S5 and a doctor check may cover it.
   created_at: 2026-12-13T21:00:09.619183149Z
   modified_at: 2026-12-13T21:00:09.619183149Z
+  session_id: 01a2712e5dac
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2713a-584a-7a92-aee0-904b865767b1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 21c47727d537a76d8a1631e71c752bdb057833f0 (PR #5978). The diff is one docs file of 155 lines, under the cap, with no code, tests or other docs.
+    Acceptance evidence [documentation-inspection]: the sketch answers brief items 1-7. I re-checked its file:line citations against main@5cb2620: contained.rs:1193-1206 and 1267-1298, 350-363, 1691; containment.rs:927-1047, 1244, 1073; codex_native_sandbox.rs:34-46, 106; seat_clone.rs:74-116, 287-292; session_start.rs:2508-2530 and 2994-3066; vendors.toml raw_git_writes.
+    Probes: the files-backend lock-in-parent-dir behavior means a single branch file cannot be granted, so the sketch uses a per-lane ref directory. Packed-ref shadowing rules out a flat refs/heads grant. A writable common objects dir could replace existing objects, hence the private object dir and the re-hashing import. Reftable cannot be scoped, so it refuses.
+    Gate: make check-ci-fast rc=0 (49 gates passed, fast tier).
+    Residual risks, all now open questions for the advisor: whether the Claude sandbox can allow paths under the BUG-1982 .git deny; whether a failed tracking-ref update after push changes the exit status; push credentials inside the boundary; and which fallback the adopter actually hit. The claim that a reflog-append failure fails the ref update is from git internals and should be confirmed by test 5.2.
+  created_at: 2026-12-13T21:06:18.826284489Z
+  modified_at: 2026-12-13T21:06:18.826284489Z
   session_id: 01a2712e5dac
   harness_version: 2.1.337 (Claude Code)
 history:
