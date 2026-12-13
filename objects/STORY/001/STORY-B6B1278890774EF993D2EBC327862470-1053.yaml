@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T00:47:38.385585653Z
+modified_at: 2026-12-13T00:50:29.202635222Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:3ec7db00
@@ -147,6 +147,13 @@ comments:
   created_at: 2026-12-13T00:47:38.385582121Z
   modified_at: 2026-12-13T00:47:38.385582121Z
   session_id: 01a26cb0bfcb
+- id: 01a26ce1-399f-7b11-b860-4894971ac548
+  author: joe
+  content: 'ADVISOR RULING (2026-12-12 17:51) on #5903 S1 review findings 666a48f7, d0b58bd5, 3ec7db00: all non-blocking (doc note, untested reporting branch that S1 never reaches, diagnostic-only tracer). S1 lands on its clean approval at 28db9f25. All three are IN S2 SCOPE, not follow-up specs: S2 adds the monitor-contract.md 1.14.0 note and header, a describe() unit test for consent_source, and routes the doctor containment tracer through contained_vendor_in_trusted_body (both-keys rule included). S1 size overage (~90/155 vs 80/150) accepted: the extra is the origin-only branch helper the Q5 ruling required.'
+  created_at: 2026-12-13T00:50:29.202635222Z
+  modified_at: 2026-12-13T00:50:29.202635222Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
