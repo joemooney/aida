@@ -53,9 +53,11 @@ mod overlap;
 // trace:STORY-2823 | ai:claude
 #[path = "pr_train_status.rs"]
 mod status;
+#[cfg(test)]
+pub(crate) use status::write_test_journal;
 pub(crate) use status::{
-    lock_driver, train_ci_live, train_status, LockEvidence, TrainStatusExit, NO_TRAIN_EXIT_CODE,
-    ORPHANED_EXIT_CODE,
+    live_train_listing, lock_driver, train_ci_live, train_status, LockEvidence, TrainStatusExit,
+    NO_TRAIN_EXIT_CODE, ORPHANED_EXIT_CODE,
 };
 #[path = "pr_train_promotion.rs"]
 pub(crate) mod promotion;

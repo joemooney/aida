@@ -42,8 +42,8 @@ pub(crate) struct TrainRequestArgs {
 pub(crate) fn run(args: &TrainRequestArgs) -> Result<()> {
     let spool = deputy::current_spool(&args.name)?;
     let requester = deputy::current_requester(args.spec.clone());
+    let root = crate::worktree_gc::find_main_worktree_root()?;
     let open_prs = || -> Result<Vec<(u64, Option<String>)>> {
-        let root = crate::worktree_gc::find_main_worktree_root()?;
         let rows = crate::forge::pr_state_batch(&root, std::time::Duration::from_secs(15))?;
         let head = |r: &serde_json::Value| r["headRefOid"].as_str().map(str::to_string);
         Ok(rows
@@ -57,6 +57,7 @@ pub(crate) fn run(args: &TrainRequestArgs) -> Result<()> {
         args,
         requester,
         &open_prs,
+        &root.join(".aida/train"),
         &mut out,
         &mut std::io::stderr(),
     )?;
@@ -121,12 +122,14 @@ fn blocking_job(spool: &Spool, pr: u64, err: &mut dyn Write) -> Option<(String, 
 }
 
 /// Check N, read the open PRs once (any error refuses), refuse a live
-/// duplicate, then submit through the same path as `aida deputy submit`.
+/// duplicate or a PR riding a live train (journaled under `train_dir`), then
+/// submit through the same path as `aida deputy submit`.
 pub(crate) fn request(
     spool: &Spool,
     a: &TrainRequestArgs,
     requester: deputy::Requester,
     open_prs: &dyn Fn() -> Result<Vec<(u64, Option<String>)>>,
+    train_dir: &std::path::Path,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Result<i32> {
@@ -158,6 +161,13 @@ pub(crate) fn request(
     };
     if let Some((id, state)) = blocking_job(spool, pr, err) {
         bail!("PR {pr} already has a train request {state} as job {id}; see `aida deputy status {id}`");
+    }
+    // A journal that cannot be read refuses: the PR may be riding it.
+    // trace:STORY-3512 | ai:claude
+    match crate::pr_train::live_train_listing(train_dir, pr) {
+        Ok(None) => {}
+        Ok(Some(train)) => bail!("PR {pr} is already riding the live train {train}; nothing was queued (see `aida pr train --status`)"),
+        Err(e) => bail!("PR {pr} may be riding a live train ({e:#}); nothing was queued (see `aida pr train --status`)"),
     }
     let sub = crate::deputy_cmd::DeputySubmitArgs {
         name: a.name.clone(),
@@ -226,9 +236,23 @@ mod tests {
             Ok(open.into_iter().map(|n| (n, Some(head_of(n)))).collect())
         };
         let (mut out, mut err) = (Vec::new(), Vec::new());
-        let r = request(sp, a, Default::default(), &reader, &mut out, &mut err);
+        let train = train_dir(sp);
+        let r = request(
+            sp,
+            a,
+            Default::default(),
+            &reader,
+            &train,
+            &mut out,
+            &mut err,
+        );
         let s = |v: Vec<u8>| String::from_utf8(v).unwrap().trim().to_string();
         (r, s(out), s(err), reads.get())
+    }
+
+    /// Where these tests journal trains.
+    fn train_dir(sp: &Spool) -> std::path::PathBuf {
+        sp.root.join("train-journals")
     }
 
     fn spool() -> (tempfile::TempDir, Spool) {
@@ -341,5 +365,32 @@ mod tests {
             assert!(e.contains(&format!("as job {id}")), "{e}");
         }
         assert_eq!(sp.list_ids("incoming"), [id]);
+    }
+
+    /// A PR listed by an unfinished train journal is refused, naming the
+    /// train; a finished journal or another PR's train allows the request;
+    /// an unparseable journal refuses as unknown.
+    // trace:STORY-3512 | ai:claude
+    #[test]
+    fn story_3512_live_train_member_refused_finished_allowed_unparseable_unknown() {
+        let (_dir, sp) = spool();
+        let dir = train_dir(&sp);
+        crate::pr_train::write_test_journal(&dir, "train/live-1", &[7, 4242], false);
+        let e = go(&sp, "4242", Ok(vec![4242])).0.unwrap_err().to_string();
+        assert!(
+            e.contains("riding the live train train/live-1 (train PR 901)"),
+            "{e}"
+        );
+        assert!(sp.list_ids("incoming").is_empty());
+        // Finished trains and trains without the PR do not block.
+        crate::pr_train::write_test_journal(&dir, "train/live-1", &[7, 4242], true);
+        crate::pr_train::write_test_journal(&dir, "train/other-1", &[7], false);
+        let (r, _, err, _) = go(&sp, "4242", Ok(vec![4242]));
+        assert_eq!(r.unwrap(), 0, "{err}");
+        // An unreadable journal: unknown, refused.
+        std::fs::write(dir.join("broken-1.json"), "{not json").unwrap();
+        let e = go(&sp, "5", Ok(vec![5])).0.unwrap_err().to_string();
+        assert!(e.contains("PR 5 may be riding a live train"), "{e}");
+        assert_eq!(sp.list_ids("incoming").len(), 1);
     }
 }

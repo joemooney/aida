@@ -212,6 +212,59 @@ pub(crate) fn lock_driver(
     )
 }
 
+/// The live train that lists PR `pr`, named by branch and train PR, from the
+/// unfinished journals under `dir`. A missing or unlistable directory is no
+/// live train; a journal that cannot be read or parsed is an error, so a
+/// caller refusing on it fails closed.
+// trace:STORY-3512 | ai:claude
+pub(crate) fn live_train_listing(dir: &Path, pr: u64) -> Result<Option<String>> {
+    if std::fs::read_dir(dir).is_err() {
+        return Ok(None);
+    }
+    let journals = journal::peek(dir).context("a train journal could not be read")?;
+    Ok(journals
+        .iter()
+        .find(|(_, e)| e.train.cars.iter().any(|c| c.member.pr == pr))
+        .map(|(_, e)| match e.change_id {
+            Some(n) => format!("{} (train PR {n})", e.branch),
+            None => e.branch.clone(),
+        }))
+}
+
+/// Tests outside the train: journal a train of `prs` on `branch` under `dir`.
+// trace:STORY-3512 | ai:claude
+#[cfg(test)]
+pub(crate) fn write_test_journal(dir: &Path, branch: &str, prs: &[u64], done: bool) {
+    let cars = prs
+        .iter()
+        .map(|&pr| Car {
+            member: Member {
+                pr,
+                head: format!("head{pr}"),
+                ..Default::default()
+            },
+            commit: format!("car{pr}"),
+            patch_id: format!("pid{pr}"),
+            row_merged: Vec::new(),
+        })
+        .collect();
+    let train = Built {
+        base: "main".into(),
+        tip: "tip".into(),
+        cars,
+        dropped: Vec::new(),
+        regen: None,
+        regen_refused: None,
+    };
+    let mut entry = journal::Entry::new(train, branch.into());
+    entry.change_id = Some(901);
+    if done {
+        entry.step = journal::Step::Done;
+    }
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(entry.path(dir), serde_json::to_string(&entry).unwrap()).unwrap();
+}
+
 /// Whether the train PR still has CI jobs pending; `None` when unreadable.
 // trace:STORY-3131 | ai:claude
 pub(crate) fn train_ci_live(root: &Path, pr: u64) -> Option<bool> {
