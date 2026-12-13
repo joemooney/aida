@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T12:17:18.388124846Z
+modified_at: 2026-12-13T12:18:37.410284778Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -474,6 +474,19 @@ comments:
   created_at: 2026-12-13T12:17:18.388121604Z
   modified_at: 2026-12-13T12:17:18.388121604Z
   session_id: 01a26f53ac78
+- id: 01a26f57-3ba9-78e2-96d2-a9f0849e866e
+  author: joe
+  content: |-
+    Advisor ruling 05:20, #5949 (S2b') after its fix round (CR at 8117dca7; CI red on gate-boundary tests). The round is spent and this is gate/ authority code, so #5949 is CLOSED and branch story-home-1053-s2bp-git-scrub is KEPT. Of the r1 items, (2) strict UTF-8 and (4) the selector-only scrub are accepted as fixed.
+    FINAL NARROW SLICE S2b'' (STORY-4076), cut from the kept head 8117dca7, Claude opus, STRICT, exactly three items:
+    (a) The gate kernel must not reference crate::headless_background::LANE_MARKER_ENV. The launcher observes the marker outside the gate and passes it in as an input to the standing-consent check through the supported facade or a listed leaf. Both gate-boundary tests (gate_dispatch_reaches_outside_only_through_the_facade_or_listed_leaves, gate_kernels_reach_outside_only_through_listed_leaves) must pass.
+    (b) Default-branch discovery runs only when the project has a configured remote named origin (git remote get-url origin succeeds under the scrub). Otherwise there is NO standing consent and the launcher falls back to the operator question. Must-fail: no origin configured plus a local repository at ./origin gives no consent.
+    (c) Run agent new through a plain operator terminal with an empty and with a stale lane marker. The operator question appears in both, and standing consent is not used. A herdr-ancestry marked lane is still refused standing consent.
+    F3 and F5 stay deferred. (Refs STORY-4076). Cap 60 code / 140 tests. If S2b'' does not come back clean, STORY-4076 is PARKED as needs-attention for Joe (4 attempts) rather than sliced again.
+  created_at: 2026-12-13T12:18:37.410284778Z
+  modified_at: 2026-12-13T12:18:37.410284778Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
