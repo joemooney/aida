@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T14:55:57.803187059Z
+modified_at: 2026-12-13T15:47:14.537813821Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1035,6 +1035,23 @@ comments:
     - **Dispatched `work3`:** `bench/pr-wide-synthesis` (`819092f7146`, `XCTX v1 ON + PR-SYNTHESIS ON + DSL OFF`, single-pass + 1 holistic PR-wide call) on Part 2 → Part 1 Thorough (`8` Unseen Large PRs).
   created_at: 2026-12-13T14:55:57.803187059Z
   modified_at: 2026-12-13T14:55:57.803187059Z
+- id: 01a27016-39e9-7d40-9bf6-7281b40d6298
+  author: joe
+  content: |-
+    ## Update 2026-12-13 08:48 MST — 🔥 BREAKTHROUGH: `bench/pr-wide-synthesis` (`819092f7146`) Hits `75.68%` High F1 (`+19.43 pp` vs OFF, `+3.46 pp` vs `XCTX`!) at `10/25` with `+0.92%` Bytes (`work2` `#1026`/`#1030`)
+
+    - **`work2` — `bench/pr-wide-synthesis` (`819092f7146`, `XCTX v1 ON + PR-SYNTHESIS ON + DSL OFF`, `test25` Balanced `high/high`, `#1026`/`#1030`):**
+      - **`10/25` matched strict (`0` incomplete, `0` unchallenged):**
+        - **High Grounded F1:** **`75.68%`** (`R 14/23`, **`P 14/14 = 100.0%`**!!):
+          - **`+19.43 pp`** vs `bac5` OFF (`56.25%`, `9/23`, `9` kept / `+5` gained / `0` lost!)
+          - **`+3.46 pp`** vs `8bb` `XCTX`-only (`72.22%`, `13/23`, `12` kept / `+2` gained / `1` lost!)
+        - **H+M Grounded F1:** **`70.59%`** (`+1.10 pp` vs `XCTX`-only `69.49%`, `+2.21 pp` vs OFF `68.38%`), Overall AugP `90.13%`.
+        - **Cost:** Review wall `2,013s` (`+20.1%` vs `XCTX` `1,677s`, still `27%` faster than `DSL` `2,749s`!), **Finder+Challenger bytes `+0.92%` (`18.17M → 18.34M`!)**.
+      - Already at **`16/25` matched strict** (`#1030`): `12` `status=ok` synthesis runs, **`proposed=6`, `novel=4`, `confirmed=4`, `added=4`, `refuted=0` (`100%` Challenger confirmation on novel synthesis findings!)**; full `25/25` imminent!
+    - **`work4` (`8bb7865d` single-pass `XCTX` Thorough, `#1031`):** `10/25` scored, `0` incomplete; High F1 `64.71%` (`11/23`, `11/11` P), **High AugP `93.55%`**, **H+M F1 `72.73%`**, **Overall AugP `92.39%`**, `255/21` true/false.
+    - **`work3` (`819092f7146` `pr-wide-synthesis` Part 2 Thorough, `#1027`):** Case 1 `exit=0`, `files=41/50`, `status=ok`, `12` cross-context events.
+  created_at: 2026-12-13T15:47:14.537813821Z
+  modified_at: 2026-12-13T15:47:14.537813821Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
