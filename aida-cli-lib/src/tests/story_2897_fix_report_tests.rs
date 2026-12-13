@@ -513,14 +513,21 @@ fn task_4350_same_red_uses_its_own_journaled_end() {
         }
         let mut watch = state(root);
         reopened.opened_at += Duration::minutes(10);
+        let opened_at = Some(reopened.opened_at);
+        let start = Event {
+            opened_at,
+            ..event(reopened.opened_at, "red_start", &sha(2))
+        };
         watch.episode = Some(reopened);
         watch.pending = vec![journal(root).pop().unwrap()]; // Same ID in both files.
+        append_to(&land, JOURNAL_FILE, &start).unwrap();
         write_state_file(&land, STATE_FILE, &watch).unwrap();
         assert_eq!(step(root, &policy(true), &mut fake).is_err(), delay_first);
         fake.watch.push(4, "green second", green("400"));
         watch.episode = None;
         let mut second = event(t0(), "red_end", &sha(2));
         second.id = "second-end".into();
+        second.opened_at = opened_at;
         second.sha = Some(sha(4));
         watch.pending = vec![second.clone()];
         write_state_file(&land, STATE_FILE, &watch).unwrap();
@@ -574,6 +581,7 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
         if journaled == 2 {
             let mut other = event(t0(), "red_end", &sha(2));
             other.id = "other-end".into();
+            other.opened_at = end.opened_at;
             append_to(&land, JOURNAL_FILE, &other).unwrap();
         } else if journaled == 0 {
             let mut watch = state(root);
@@ -585,7 +593,11 @@ fn task_4350_closing_with_unknown_known_or_legacy_count() {
         if journaled != 1 {
             let error = result.unwrap_err();
             if count == "unknown" {
-                assert!(format!("{error:#}").contains("opening end count is unknown"));
+                assert!(format!("{error:#}").contains(if journaled == 2 {
+                    "ambiguous red_end"
+                } else {
+                    "opening end count is unknown"
+                }));
                 assert_eq!(report_state(root)["closing"][0]["ends_seen"], "unknown");
             }
             assert!(report_events(root).is_empty());
@@ -618,6 +630,7 @@ fn task_4350_rotates_unproven_closes_and_evicts_by_opening_time() {
     write_state_file(&land, "fix-report.json", &legacy).unwrap();
     let end = Event {
         sha: Some(sha(1)),
+        opened_at: Some(t0()),
         ..event(t0(), "red_end", &sha(21))
     };
     append_to(&land, JOURNAL_FILE, &end).unwrap();
@@ -655,6 +668,7 @@ fn task_4350_branch_exit_needs_independent_proof() {
         write_state_file(&land, STATE_FILE, &watch).unwrap();
         let mut end = event(t0(), "red_end", &sha(2));
         end.id = "cursor-left".into();
+        end.opened_at = Some(t0());
         append_to(&land, JOURNAL_FILE, &end).unwrap();
         fake.reachability_error = case == "git error";
         if case == "unreachable" {
@@ -1036,6 +1050,11 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
                 )
                 .unwrap();
             }
+            let mut original = std::fs::read_to_string(&journal).unwrap();
+            if legacy {
+                let end = serde_json::to_string(&event(t0(), "red_end", &sha(2))).unwrap();
+                original = format!("{end}\n{original}");
+            }
             std::fs::remove_file(&journal).unwrap();
             match corruption {
                 "directory" => std::fs::create_dir(&journal).unwrap(),
@@ -1057,13 +1076,131 @@ fn task_4350_current_red_survives_unreadable_watch_journal() {
             if corruption == "directory" {
                 std::fs::remove_dir(&journal).unwrap();
             }
-            std::fs::write(&journal, []).unwrap();
-            if legacy {
-                append_to(&land, JOURNAL_FILE, &event(t0(), "red_end", &sha(2))).unwrap();
-            }
+            std::fs::write(&journal, original).unwrap();
             step(root, &policy(true), &mut fake).unwrap();
             assert_eq!(report_state(root)["ends_seen"], usize::from(legacy));
             assert_eq!(report_events(root).len(), 1);
         }
     }
+}
+
+fn reopen_for_report(land: &Path, mut watch: State, episode: Episode) {
+    let start = Event {
+        opened_at: Some(episode.opened_at),
+        ..event(t0(), "red_start", &episode.red_sha)
+    };
+    append_to(land, JOURNAL_FILE, &start).unwrap();
+    watch.episode = Some(episode);
+    write_state_file(land, STATE_FILE, &watch).unwrap();
+}
+
+#[test]
+fn task_4350_restored_journal_uses_the_second_end() {
+    for (stale, second_green) in [(true, false), (false, false), (false, true)] {
+        let (dir, mut fake) = fixture();
+        let root = dir.path();
+        let land = root.join(".aida/land");
+        let path = land.join(JOURNAL_FILE);
+        let mut reopened = state(root).episode.unwrap();
+        fake.watch.push(3, "first green", green("300"));
+        run(root, &mut fake.watch);
+        let backup = std::fs::read(&path).unwrap();
+        fake.watch.at(10);
+        reopened.opened_at = fake.watch.now();
+        reopen_for_report(&land, state(root), reopened);
+        let original = std::fs::read(&path).unwrap();
+        step(root, &policy(true), &mut fake).unwrap();
+        assert_eq!(report_state(root)["ends_seen"], 1);
+        std::fs::remove_file(&path).unwrap();
+        let result = step(root, &policy(true), &mut fake);
+        assert!(report_note(result.unwrap_err()).contains(JOURNAL_FILE));
+        std::fs::write(&path, original).unwrap();
+        fake.watch.at(20);
+        fake.watch.push(4, "second green", green("400"));
+        run(root, &mut fake.watch);
+        if stale {
+            std::fs::write(&path, backup).unwrap();
+        }
+        fake.watch
+            .checks
+            .insert(sha(if second_green { 3 } else { 4 }), pending("500"));
+        let proven = !stale && second_green;
+        assert_eq!(
+            step(root, &policy(true), &mut fake).is_ok(),
+            proven,
+            "stale={stale}, second_green={second_green}"
+        );
+        assert_eq!(report_events(root).len(), usize::from(proven));
+        if !proven {
+            assert_eq!(report_state(root)["closing"][0]["ends_seen"], 1);
+        }
+    }
+}
+
+#[test]
+fn task_4350_journaled_close_survives_same_sha_reopening() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    let land = root.join(".aida/land");
+    let mut reopened = state(root).episode.unwrap();
+    step(root, &policy(true), &mut fake).unwrap();
+    let mut saved = report_state(root);
+    saved["ends_seen"] = serde_json::json!("unknown");
+    write_state_file(&land, "fix-report.json", &saved).unwrap();
+    fake.watch.push(3, "green first", green("300"));
+    run(root, &mut fake.watch);
+    reopened.opened_at += Duration::minutes(10);
+    reopen_for_report(&land, state(root), reopened);
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(report_events(root)[0].event, "fix_item_cleared");
+}
+
+#[test]
+fn task_4350_whole_pass_reports_despite_unreadable_journal() {
+    for enabled in [false, true] {
+        let (dir, mut fake) = fixture();
+        let root = dir.path();
+        std::fs::write(root.join(".aida/land").join(JOURNAL_FILE), "{\n").unwrap();
+        fake.watch.push(3, "second red", red("300", 1));
+        for _ in 0..2 {
+            let error =
+                pass_with_report(root, &policy(enabled), &mut fake, |p| &mut p.watch).unwrap_err();
+            assert!(error.is::<serde_json::Error>());
+            assert_eq!(state(root).pending[0].event, "red_merge");
+            assert_eq!(report_events(root).len(), usize::from(enabled));
+        }
+        assert_eq!(fake.reads > 0, enabled);
+    }
+}
+
+#[test]
+fn task_4350_branch_exit_duration_uses_first_notice() {
+    let (dir, mut fake) = fixture();
+    let root = dir.path();
+    fake.watch.push(3, "second red", red("300", 1));
+    step(root, &policy(true), &mut fake).unwrap();
+    fake.watch.commits.truncate(1);
+    fake.watch.at(10);
+    run(root, &mut fake.watch);
+    assert!(journal(root).last().unwrap().sha.is_none());
+    fake.watch.at(20);
+    step(root, &policy(true), &mut fake).unwrap();
+    assert_eq!(
+        report_events(root)[1].reason.as_deref(),
+        Some("fix item was due for 1200 seconds")
+    );
+}
+
+#[test]
+fn task_4350_save_failure_preserves_evidence_result() {
+    let (dir, mut fake) = fixture();
+    fake.watch.push(3, "second red", red("300", 1));
+    fail_at(Some("journal"));
+    let result = step(dir.path(), &policy(true), &mut fake);
+    fail_at(None);
+    let note = report_note(result.unwrap_err());
+    assert!(
+        note.contains("is due") && note.contains("saving the report's entry failed"),
+        "{note}"
+    );
 }

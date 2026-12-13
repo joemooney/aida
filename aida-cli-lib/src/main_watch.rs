@@ -231,6 +231,9 @@ pub(crate) struct Event {
     /// `red_start`, `red_merge`, `confirmed`, `revert_recommended` or `red_end`.
     pub event: String,
     pub red_sha: String,
+    /// The opening id, together with red_sha. Older journal lines omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opened_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha: Option<String>,
     /// `red_end`: `flake`, `cleared`, `recovered`, `reverted` or
@@ -679,6 +682,7 @@ pub(crate) fn event(at: DateTime<Utc>, kind: &str, red_sha: &str) -> Event {
         at,
         event: kind.into(),
         red_sha: red_sha.into(),
+        opened_at: None,
         sha: None,
         outcome: None,
         reason: None,
@@ -892,6 +896,7 @@ fn scan_history(
         state.tip = None;
         if let Some(episode) = state.episode.take() {
             let mut end = event(now, "red_end", &episode.red_sha);
+            end.opened_at = Some(episode.opened_at);
             end.outcome = Some("unattributed".into());
             record(land, state, end)?;
         } else {
@@ -1240,7 +1245,8 @@ fn open(
         short(&episode.red_sha),
         names(&episode.failed)
     ));
-    let start = event(commit.at, "red_start", &episode.red_sha);
+    let mut start = event(commit.at, "red_start", &episode.red_sha);
+    start.opened_at = Some(episode.opened_at);
     state.episode = Some(episode);
     record(land, state, start)
 }
@@ -1449,6 +1455,7 @@ fn close(
         "red_end",
         &episode.red_sha,
     );
+    e.opened_at = Some(episode.opened_at);
     e.sha = Some(green.sha.clone());
     e.outcome = Some(outcome.into());
     record(land, state, e)?;
@@ -1847,17 +1854,37 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
             pinned_tip: None,
             call_timeout: CALL_TIMEOUT,
         };
-        let mut notes = pass(
-            root,
-            &policy.ci_gated_checks,
-            policy.red_main_fix_window,
-            &mut ports,
-        )?;
-        if let Err(error) = crate::main_watch_fix_report::step(root, &policy, &mut ports) {
-            notes.push(crate::main_watch_fix_report::report_note(error));
-        }
-        Ok(notes)
+        pass_with_report(root, &policy, &mut ports, |ports| ports)
     })
+}
+
+// trace:TASK-4350 | ai:codex
+fn pass_with_report<P: crate::main_watch_fix_report::ReportPorts>(
+    root: &Path,
+    policy: &crate::landing_policy::LandingPolicy,
+    ports: &mut P,
+    watch_ports: impl FnOnce(&mut P) -> &mut dyn Ports,
+) -> Result<Vec<String>> {
+    use crate::main_watch_fix_report::{report_note, step};
+    let mut result = pass(
+        root,
+        &policy.ci_gated_checks,
+        policy.red_main_fix_window,
+        watch_ports(ports),
+    );
+    if result.is_err()
+        && (!policy.report_fix_item || pass_budget_spent() || read_journal(root).is_ok())
+    {
+        return result;
+    }
+    if let Err(error) = step(root, policy, ports) {
+        let note = report_note(error);
+        match &mut result {
+            Ok(notes) => notes.push(note),
+            Err(_) => eprintln!("{note}"),
+        }
+    }
+    result
 }
 
 #[cfg(test)]
