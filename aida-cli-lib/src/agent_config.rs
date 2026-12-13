@@ -690,7 +690,6 @@ pub(crate) fn contained_vendor_in_trusted_body(
 /// there, or any other value yields `None`; an unreadable or ambiguous config
 /// is an error, so the caller refuses.
 // trace:STORY-HOME-1053 | ai:claude
-#[allow(dead_code)] // The interactive launch reads it in the next slice.
 pub(crate) fn trusted_agy_uncontained_consent(
     root: &std::path::Path,
 ) -> Result<Option<crate::events::ConfigConsent>> {

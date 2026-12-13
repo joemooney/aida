@@ -64,6 +64,27 @@ pub(crate) fn origin_default_branch_sha(project_root: &Path) -> Option<String> {
     exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
 }
 
+/// A git command whose object reads only this repository's own object store
+/// answers: no `refs/replace/*` substitution (environment and command-line
+/// config both, so repository config cannot re-enable it) and no redirected
+/// or alternate object directory from the caller's environment.
+// trace:STORY-HOME-1053 | ai:claude
+fn pinned_git(project_root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
+    for key in [
+        "GIT_REPLACE_REF_BASE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_GRAFT_FILE",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd.arg("-C").arg(project_root);
+    cmd.args(["--no-replace-objects", "-c", "core.useReplaceRefs=false"]);
+    cmd
+}
+
 /// A local git read; a scoped read deadline (`train --check --timeout`)
 /// bounds it, and one it cut off reads as unavailable (`None`).
 // trace:TASK-3792 | ai:claude
@@ -74,16 +95,14 @@ fn scoped_output(cmd: Command) -> Option<std::process::Output> {
 /// `git rev-parse --verify --quiet <refname>^{commit}` → the resolved SHA, or
 /// `None` if the ref doesn't exist / doesn't point at a commit.
 pub(crate) fn rev_parse_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args([
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            crate::git_arg_guard::END_OF_OPTIONS,
-        ]) // trace:BUG-1622 | ai:claude
-        .arg(format!("{refname}^{{commit}}"));
+    let mut cmd = pinned_git(project_root);
+    cmd.args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        crate::git_arg_guard::END_OF_OPTIONS,
+    ]) // trace:BUG-1622 | ai:claude
+    .arg(format!("{refname}^{{commit}}"));
     let out = scoped_output(cmd)?;
     if !out.status.success() {
         return None;
@@ -279,10 +298,8 @@ fn findings_symref(project_root: &Path, reference: &str) -> anyhow::Result<Optio
 }
 
 fn origin_head_ref(project_root: &Path) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
+    let mut cmd = pinned_git(project_root);
+    cmd.args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     let target = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
     target
@@ -301,10 +318,8 @@ fn conventional_default_ref(project_root: &Path) -> Option<String> {
 // missing full refname under refs/heads/.
 // trace:BUG-2800 | ai:codex
 fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["show-ref", "--verify", "--hash", refname]);
+    let mut cmd = pinned_git(project_root);
+    cmd.args(["show-ref", "--verify", "--hash", refname]);
     let out = scoped_output(cmd).filter(|out| out.status.success())?;
     rev_parse_commit(project_root, std::str::from_utf8(&out.stdout).ok()?.trim())
 }
@@ -331,8 +346,8 @@ pub(crate) fn read_config_at_sha_for_merge(
     sha: &str,
 ) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
-        let mut cmd = Command::new("git");
-        cmd.arg("-C").arg(project_root).args(args);
+        let mut cmd = pinned_git(project_root);
+        cmd.args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;
         if out.status.success() {

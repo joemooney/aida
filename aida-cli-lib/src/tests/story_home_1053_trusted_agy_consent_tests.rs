@@ -126,6 +126,47 @@ fn story_home_1053_worktree_and_local_ref_are_ignored() {
     assert_eq!(trusted_agy_uncontained_consent(dir.path()).unwrap(), None);
 }
 
+// A replace ref that swaps in "none" for the published commit or its config
+// blob leaves the origin ref and the audited SHA unchanged, and still grants
+// nothing, even when the repository asks git to honour replacements.
+#[test]
+fn story_home_1053_replace_refs_cannot_grant() {
+    for target in ["commit", "blob"] {
+        let dir = repo("agy = \"aida\"", true);
+        let root = dir.path();
+        let origin = git(root, &["rev-parse", "refs/remotes/origin/main"]);
+        let blob = git(
+            root,
+            &["rev-parse", "refs/remotes/origin/main:.aida/config.toml"],
+        );
+        std::fs::write(
+            root.join(".aida/config.toml"),
+            "[contained.vendors]\nagy = \"none\"\n",
+        )
+        .unwrap();
+        git(root, &["commit", "-qam", "local swap"]);
+        let (old, new) = match target {
+            "commit" => (origin.clone(), git(root, &["rev-parse", "HEAD"])),
+            _ => (blob, git(root, &["rev-parse", "HEAD:.aida/config.toml"])),
+        };
+        git(root, &["reset", "-q", "--hard", &origin]);
+        git(root, &["replace", &old, &new]);
+        git(root, &["config", "core.useReplaceRefs", "true"]);
+        // The fixture is live: plain git now reads "none" at the origin commit.
+        let swapped = git(root, &["show", &format!("{origin}:.aida/config.toml")]);
+        assert!(swapped.contains("\"none\""), "{target}: {swapped}");
+        assert_eq!(
+            git(root, &["rev-parse", "refs/remotes/origin/main"]),
+            origin
+        );
+        assert_eq!(
+            trusted_agy_uncontained_consent(root).unwrap(),
+            None,
+            "{target}"
+        );
+    }
+}
+
 // T7: the setting never admits a contained (headless) Antigravity launch.
 #[test]
 fn story_home_1053_headless_preflight_still_refuses_with_setting() {

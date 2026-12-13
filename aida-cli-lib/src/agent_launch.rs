@@ -3066,6 +3066,14 @@ pub(crate) fn agent_new_codex_wake(
     )
 }
 
+/// Who allowed an uncontained start: the operator at a plain terminal, or the
+/// operator's committed default-branch config.
+// trace:STORY-HOME-1053 | ai:claude
+pub(crate) enum UncontainedConsent {
+    Terminal(String),
+    TrustedConfig(crate::events::ConfigConsent),
+}
+
 // trace:STORY-434 | ai:codex
 // why: command-dispatch fn whose params mirror distinct CLI flags; bundling into a struct adds indirection without clarifying the call sites.
 #[allow(clippy::too_many_arguments)]
@@ -3093,6 +3101,7 @@ pub(crate) fn agent_new_antigravity(
     let mut operator = uncontained
         .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
         .transpose()
+        .map(|name| name.map(UncontainedConsent::Terminal))
         .map_err(|check| {
             let error = uncontained_seat_hint(anyhow::anyhow!("{check:#}"));
             crate::launch_defaults::with_consent_reason(error, &check)
@@ -3130,10 +3139,30 @@ pub(crate) fn agent_new_antigravity(
             .map(std::path::PathBuf::from)
             .unwrap_or(std::env::current_dir()?);
         let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
-        let ask = may_ask
-            && configured_containment(&root, vendor.launch_name, bypass_sandbox)?.is_err()
+        let refused =
+            may_ask && configured_containment(&root, vendor.launch_name, bypass_sandbox)?.is_err();
+        // The operator's committed choice stands in for the question, but only
+        // in an interactive human shell (never a lane), checked before the
+        // read; TASK-1781 has already refused above. An unreadable choice
+        // grants nothing and leaves the per-launch question.
+        // trace:STORY-HOME-1053 | ai:claude
+        let env = aida_core::exec_context::Environment::capture();
+        let interactive = crate::gate::seat_authority::interactive_operator_context(&env).is_ok();
+        let committed = if refused && interactive {
+            crate::agent_config::trusted_agy_uncontained_consent(&root).unwrap_or_else(|error| {
+                eprintln!("Your committed choice to start without containment could not be read, so it does not apply here: {error:#}");
+                None
+            })
+        } else {
+            None
+        };
+        let ask = refused
+            && committed.is_none()
             && crate::gate::seat_authority::terminal_operator(None).is_ok();
-        if ask || uncontained {
+        if let Some(consent) = committed {
+            operator = Some(UncontainedConsent::TrustedConfig(consent));
+        }
+        if ask || uncontained || operator.is_some() {
             let flags = if flag_options.use_config_defaults {
                 crate::agent_config::load_agent_default_flags(&root, vendor.launch_name)?
             } else {
@@ -3150,7 +3179,7 @@ pub(crate) fn agent_new_antigravity(
             }
             if ask {
                 match crate::gate::seat_authority::terminal_operator(Some("uncontained")) {
-                    Ok(value) => operator = Some(value),
+                    Ok(value) => operator = Some(UncontainedConsent::Terminal(value)),
                     Err(error)
                         if error.to_string() == "confirmation must be typed at a terminal" =>
                     {
@@ -3286,7 +3315,7 @@ pub(crate) fn agent_new_with_config_wake(
     description: Option<String>,
     explicit_permission: bool,
     no_mail_wake: bool,
-    operator: Option<String>,
+    operator: Option<UncontainedConsent>,
 ) -> Result<()> {
     let base = cwd
         .map(std::path::PathBuf::from)
@@ -3661,13 +3690,19 @@ pub(crate) fn agent_new_with_config_wake(
         let Some((operator, cwd, attempt)) = &audit else {
             return Ok(());
         };
+        let (operator_shell_name, consent_source) = match operator {
+            UncontainedConsent::Terminal(name) => (name.clone(), None),
+            UncontainedConsent::TrustedConfig(consent) => {
+                ("trusted-config".into(), Some(consent.clone()))
+            }
+        };
         let kind = crate::events::EventKind::UncontainedLaunch {
             vendor: config.agent_type.into(),
-            operator_shell_name: operator.clone(),
+            operator_shell_name,
             containment_debt: "TASK-3048".into(),
             cwd: cwd.clone(),
             failure,
-            consent_source: None,
+            consent_source,
         };
         let event = crate::events::Event::new(plan.current_spec.clone(), attempt, kind);
         crate::events::emit_recorded(&plan.project_root, &event)

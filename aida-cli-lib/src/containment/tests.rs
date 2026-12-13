@@ -614,3 +614,33 @@ fn story_home_1053_doctor_refuses_codex_none_and_both_agy_keys() {
         assert_eq!(report.configured_posture, None);
     }
 }
+
+// A setting committed only on local main is not the operator's pushed choice,
+// so the doctor reports it as not granting. trace:STORY-HOME-1053 | ai:claude
+#[cfg(test)]
+#[test]
+fn story_home_1053_doctor_local_only_setting_not_granting() {
+    let root = tempfile::tempdir().unwrap();
+    trusted_fixture(root.path(), "[contained.vendors]\nagy = \"none\"\n");
+    for args in [
+        ["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+        ["update-ref", "-d", "refs/remotes/origin/main"],
+    ] {
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(root.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
+    let report = probe_with_runners(
+        root.path(),
+        "agy",
+        |_| anyhow::bail!("filesystem stage reached"),
+        || unreachable!(),
+    );
+    assert_eq!(report.cause, "filesystem stage reached");
+    assert!(report.policy_sha.is_some());
+    assert_eq!(report.configured_posture, None);
+}

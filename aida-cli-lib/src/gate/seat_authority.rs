@@ -1883,6 +1883,30 @@ pub(crate) fn require_direct_human() -> Result<()> {
     Ok(())
 }
 
+/// A human at a real terminal in an interactive shell: no role grant, not
+/// headless, not a deputy job, not contained. The operator-terminal check
+/// adds its own pid-namespace, principal and ancestry checks on top; the
+/// committed-config Antigravity start relies on this alone. A headless lane
+/// is never the operator, even with a terminal attached; any lane marker
+/// value, empty included, refuses.
+// trace:STORY-HOME-1053 | ai:claude
+pub(crate) fn interactive_operator_context(
+    env: &aida_core::exec_context::Environment,
+) -> Result<()> {
+    anyhow::ensure!(
+        env.get("AIDA_HEADLESS_LANE").is_none()
+            && require_direct_human().is_ok()
+            && current_grant_selector().is_none()
+            && env.get(GRANT_FILE_ENV).is_none()
+            && env.get("AIDA_HEADLESS").unwrap_or_default().is_empty()
+            && env.get(super::kernel_deps::DEPUTY_JOB_ENV).is_none()
+            && env.get(super::kernel_deps::DEPUTY_SHELL_JOB_ENV).is_none()
+            && !super::ledger::contained(),
+        "operator consent requires a plain terminal"
+    );
+    Ok(())
+}
+
 // trace:TASK-4292 | ai:codex
 pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
     use super::kernel_deps::observe_parent;
@@ -1894,13 +1918,7 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
     let refusal = "operator consent requires a plain terminal";
     let operator = super::kernel_deps::operator_principal_from(&env);
     anyhow::ensure!(
-        require_direct_human().is_ok()
-            && current_grant_selector().is_none()
-            && env.get(GRANT_FILE_ENV).is_none()
-            && env.get("AIDA_HEADLESS").unwrap_or_default().is_empty()
-            && env.get(super::kernel_deps::DEPUTY_JOB_ENV).is_none()
-            && env.get(super::kernel_deps::DEPUTY_SHELL_JOB_ENV).is_none()
-            && !super::ledger::contained()
+        interactive_operator_context(&env).is_ok()
             && origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE)
             && !operator.is_empty(),
         "{refusal}"
