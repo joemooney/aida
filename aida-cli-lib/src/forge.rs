@@ -3811,14 +3811,7 @@ impl Forge for GitHubForge {
             github_watch_job("{owner}/{repo}", run_id, attempt, job_id, job, &mut api)?;
         // Only the tail is kept while the log streams: the errors are at
         // its end, and a large log never fills this process.
-        let log = commit_ci_api_tail(
-            &gh,
-            &self.project_root,
-            &format!("repos/{{owner}}/{{repo}}/actions/jobs/{job_id}/logs"),
-            JOB_LOG_TAIL,
-        )
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-        .map_err(|e| format!("{e:#}"));
+        let log = job_log_tail(&gh, &self.project_root, job_id).map_err(|e| format!("{e:#}"));
         Ok(RunJobReport {
             link,
             failed_steps,
@@ -6312,6 +6305,16 @@ fn forge_read_command(cli: &Path) -> Command {
 // trace:STORY-2897 | ai:claude
 pub(crate) const JOB_LOG_TAIL: usize = 1024 * 1024;
 
+/// The tail of CI job `job_id`'s log, read as [`crate::ci_failures::read_job_log`] reads one.
+// trace:BUG-2956 | ai:claude
+pub(crate) fn job_log_tail(cli: &Path, root: &Path, job_id: u64) -> Result<String> {
+    let endpoint = format!("repos/{{owner}}/{{repo}}/actions/jobs/{job_id}/logs");
+    crate::ci_failures::read_job_log(|flag| {
+        commit_ci_api_tail(cli, root, flag, &endpoint, JOB_LOG_TAIL)
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    })
+}
+
 /// `<cli> api -X GET <endpoint>` keeping only the last `keep` bytes of its
 /// output as it streams, bounded by the same timeout (and scoped deadline)
 /// as [`commit_ci_api`]. A timeout kills the child and is an `Err`.
@@ -6319,18 +6322,23 @@ pub(crate) const JOB_LOG_TAIL: usize = 1024 * 1024;
 pub(crate) fn commit_ci_api_tail(
     cli: &Path,
     root: &Path,
+    flags: &[&str],
     endpoint: &str,
     keep: usize,
 ) -> Result<Vec<u8>> {
-    use std::io::Read;
+    use std::io::{Read, Seek};
     crate::pr_train::before_train_forge_call("commit CI API read")?;
+    // A file, not a pipe: gh's refusal is read after it exits. trace:BUG-2956 | ai:claude
+    let mut stderr = tempfile::tempfile().context("no file for gh's errors")?;
     let mut command = forge_read_command(cli);
     command
-        .args(["api", "-X", "GET", endpoint])
+        .args(["api", "-X", "GET"])
+        .args(flags)
+        .arg(endpoint)
         .current_dir(root)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null());
+        .stderr(stderr.try_clone()?);
     let timeout = match crate::forge_lookup::forge_lookup_deadline() {
         Some(deadline) => {
             COMMIT_CI_API_TIMEOUT.min(deadline.saturating_duration_since(std::time::Instant::now()))
@@ -6391,11 +6399,16 @@ pub(crate) fn commit_ci_api_tail(
         std::thread::sleep(std::time::Duration::from_millis(5));
     };
     let tail = tail.context("incomplete job log")?;
-    anyhow::ensure!(
-        status.success(),
-        "`{} api {endpoint}` failed ({status})",
-        cli.display()
-    );
+    if !status.success() {
+        let mut said = String::new();
+        stderr.rewind()?;
+        let _ = stderr.take(4096).read_to_string(&mut said);
+        let said = said.lines().next().unwrap_or_default();
+        anyhow::bail!(
+            "`{} api {endpoint}` failed ({status}): {said}",
+            cli.display()
+        );
+    }
     Ok(tail)
 }
 

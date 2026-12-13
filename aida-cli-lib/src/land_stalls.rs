@@ -1231,8 +1231,11 @@ impl CiReads for Gh<'_> {
         timeout: std::time::Duration,
     ) -> std::result::Result<Vec<String>, String> {
         let path = format!("repos/{{owner}}/{{repo}}/actions/jobs/{job}/logs");
-        self.text(&["api", &path], timeout)
-            .map(|log| test_names(&crate::ci_failures::extract_failure_lines(&log)))
+        // trace:BUG-2956 | ai:claude
+        crate::ci_failures::read_job_log(|flag| {
+            self.text(&[&["api"], flag, &[&path]].concat(), timeout)
+        })
+        .map(|log| test_names(&crate::ci_failures::extract_failure_lines(&log)))
     }
 }
 

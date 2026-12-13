@@ -1,7 +1,7 @@
 # AIDA monitor contract
 
 Contract name: `aida-monitor`  
-Current version: `1.13.0`
+Current version: `1.14.0`
 
 This is a versioned, **read-only** interface for external dashboards. It grants
 no write or dispatch capability. Consumers must never parse human output and
@@ -74,6 +74,12 @@ with `AIDA_BIN` pointing to a binary built from the updated tree.
 
 ## Migration notes
 
+- `1.14.0` adds the optional `consent_source` field to `UncontainedLaunch`
+  (`path` and `commit`). It names the committed default-branch config whose
+  standing choice allowed the launch; it is `null` or absent when the operator
+  allowed the launch at the terminal, and on every row written before this
+  version. `aida watch` shows it as `(allowed by <path> at <commit>)`. Additive
+  only. <!-- trace:STORY-HOME-1053 | ai:claude -->
 - `1.13.0` adds the silent `UncontainedLaunch` event with the operator’s shell-supplied name,
   containment debt, vendor and launch directory after binary resolution. A subsequent startup failure
   adds a row with the same `run_uuid` and a failure detail.
