@@ -5845,6 +5845,7 @@ bug_2908_case!(story_home_1053_unreadable_policy, 1, 0, 1);
 // trace:STORY-4076 | ai:claude
 bug_2908_case!(story_4076_empty_marker_question, 1, 0, 1);
 bug_2908_case!(story_4076_stale_marker_question, 1, 0, 1);
+bug_2908_case!(story_home_1053_foreground_lost_mid_lookup, 0, 0, 0);
 /// Publish `antigravity = "none"` on origin/main and return that commit.
 fn story_home_1053_publish(root: &std::path::Path) -> String {
     let git = |args: &[&str]| {
@@ -6317,6 +6318,21 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                 ambient.set_key(crate::headless_background::LANE_MARKER_ENV, marker);
                 terminal(plain, Some("uncontained"));
                 fs::write(&config, format!("{knob}{table}")).unwrap();
+            }
+            // The foreground is lost while the published choice is looked
+            // up: it grants nothing, and the question path then refuses.
+            // trace:STORY-4076 | ai:claude
+            "story_home_1053_foreground_lost_mid_lookup" => {
+                terminal(plain, Some("uncontained"));
+                fs::write(&config, format!("{knob}{table}")).unwrap();
+                let hook = &crate::agent_config::STORY_4076_AFTER_LOOKUP;
+                hook.set(Some(|| {
+                    TASK_4292_TERMINAL.set(Some((3, false, plain, Some("uncontained"))));
+                }));
+                refused(&[], "--vendor claude");
+                assert!(hook.take().is_none(), "the lookup ran");
+                nothing_started();
+                return;
             }
             "bug_2908_home_flags" => {
                 let home = crate::aida_home_dir().unwrap().join(".aida");

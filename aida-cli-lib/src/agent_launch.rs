@@ -3160,6 +3160,10 @@ pub(crate) fn agent_new_antigravity(
         } else {
             None
         };
+        // The same foreground check again, after the lookup and right before
+        // consent is granted. trace:STORY-4076 | ai:claude
+        let committed = committed
+            .filter(|_| crate::gate::seat_authority::standing_consent_context(&env, lane).is_ok());
         let ask = refused
             && committed.is_none()
             && crate::gate::seat_authority::terminal_operator(None).is_ok();

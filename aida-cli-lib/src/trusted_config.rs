@@ -64,7 +64,8 @@ fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
 /// never reads a path named `origin` as the remote.
 // trace:STORY-HOME-1053 | ai:claude
 // trace:STORY-4076 | ai:claude
-pub(crate) fn consent_default_branch_sha(project_root: &Path) -> Option<String> {
+/// With `ask_origin` false (diagnostics), only local refs are read.
+pub(crate) fn consent_default_branch_sha(project_root: &Path, ask_origin: bool) -> Option<String> {
     let mut remote = consent_git(project_root);
     remote.args(["remote", "get-url", "origin"]);
     let url = scoped_output(remote).filter(|out| out.status.success())?;
@@ -75,6 +76,9 @@ pub(crate) fn consent_default_branch_sha(project_root: &Path) -> Option<String> 
         let branch = branch_name(&head)?;
         let tracking = format!("refs/remotes/origin/{branch}");
         return exact_commit_in(consent_git, project_root, &tracking);
+    }
+    if !ask_origin {
+        return None;
     }
     let mut cmd = consent_git(project_root);
     cmd.env("GIT_TERMINAL_PROMPT", "0");
@@ -649,7 +653,7 @@ mod tests {
             let _env = crate::test_env::EnvVarsGuard::set(&[(key, other_git.to_str().unwrap())]);
             let got = consent(this.path()).unwrap();
             assert!(got.is_none(), "{key} granted consent from {other_git:?}");
-            let sha = consent_default_branch_sha(this.path());
+            let sha = consent_default_branch_sha(this.path(), true);
             assert_eq!(sha.as_deref(), Some(this_sha.as_str()), "{key}");
         }
         assert!(consent(this.path()).unwrap().is_none());

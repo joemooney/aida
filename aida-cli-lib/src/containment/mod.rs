@@ -415,7 +415,9 @@ fn probe_with_runners(
             .map_err(|e| anyhow::anyhow!("trusted vendor policy refused: {e}"))?;
         // "none" grants only through the launch's own reader, which reads the
         // pushed origin commit, never the local branch. trace:STORY-HOME-1053 | ai:claude
-        let granted = || crate::agent_config::trusted_agy_uncontained_consent(root);
+        // Diagnostics read local refs only and never ask origin.
+        // trace:STORY-4076 | ai:claude
+        let granted = || crate::agent_config::local_agy_uncontained_consent(root);
         report.configured_posture = match posture.as_deref() {
             Some("native") => Some(ConfiguredPosture::Native),
             Some("aida") => Some(ConfiguredPosture::Aida),
