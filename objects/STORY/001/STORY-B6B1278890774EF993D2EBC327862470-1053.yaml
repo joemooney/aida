@@ -647,6 +647,13 @@ comments:
   created_at: 2026-12-13T14:06:33.683180269Z
   modified_at: 2026-12-13T14:06:33.683180269Z
   session_id: 01a26f8b2147
+- id: 01a26fbb-c3c2-7750-8cc8-603bed4caa8d
+  author: joe
+  content: 'ADVISOR 2026-12-13 07:10 MST: STORY-4076 PARKED FOR JOE (final slice S2b'''' not clean, per my 06:12 ruling). #5953 @17d7fe2c stays OPEN under its rework hold, so it is not closed (GitHub refused to reopen #5949 after a close). F1 and F2 from round 1 are fixed, but the S2b'''' review records two blocking findings: (1) authority: standing_consent_context checks foreground ownership before the committed-policy lookup (agent_launch.rs:3154) and does not revalidate after it (3166-3167); main re-checks the foreground process group right before reading consent (gate/seat_authority.rs:1969-1972). Fix: revalidate foreground after the lookup, with a regression test for losing the foreground mid-lookup. (2) Regression: the diagnostic containment probe (line 418 -> trusted_config.rs:79-84) now starts git remote discovery where main read one local commit. Fix: keep diagnostic inspection local-only. Both are small. Joe''s choice: authorize one more narrow round for (1)+(2) on #5953, or close and leave the operator-consent design as is. Deferred (not blocking): partial-clone lazy fetch in consent object reads, the picker-entry test, F3 and F5.'
+  created_at: 2026-12-13T14:08:25.814436792Z
+  modified_at: 2026-12-13T14:08:25.814436792Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
