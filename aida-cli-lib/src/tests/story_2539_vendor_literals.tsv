@@ -38,8 +38,6 @@ aida-cli-lib/src/agent_codex_background.rs|recover_launch_at|literal:codex	1
 aida-cli-lib/src/agent_codex_background.rs|resolve_native_posture|literal:codex	1
 aida-cli-lib/src/agent_codex_background.rs|supervise_attempt|literal:codex	2
 aida-cli-lib/src/agent_codex_background.rs|supervise_until_exit|literal:codex	1
-aida-cli-lib/src/agent_config.rs|contained_vendor_in_trusted_body|literal:agy	1
-aida-cli-lib/src/agent_config.rs|contained_vendor_in_trusted_body|literal:antigravity	1
 aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:agy	1
 aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:antigravity	1
 aida-cli-lib/src/agent_handle.rs|VENDOR_ALIASES|literal:claude	1
