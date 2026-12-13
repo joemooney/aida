@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T02:38:06.558502734Z
+modified_at: 2026-12-13T04:49:59.696072179Z
 req_type: Task
 tags:
 - review-debt
@@ -90,6 +90,13 @@ comments:
   created_at: 2026-12-13T02:38:06.558502734Z
   modified_at: 2026-12-13T02:38:06.558502734Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26dbc-8059-7d61-a427-9f2332830789
+  author: joe
+  content: 'ADVISOR 21:51 MST: #5912 @e7e32351 was ejected red from train #5922 on coordination::tests::bug_2902_local_removal_refused_commit_keeps_claim_exactly (CI lib-0 run 49066033562, red on nextest''s retry and on a rerun of the failed jobs). #5912 touches only codex_bg_receipt.rs and its test, and that test has been on main since 12-09, so this is a flake unrelated to #5912, filed as BUG-2958. #5912 is re-trained by name at the same approved head (an explicit name clears the culprit mark), queued last on deputy 2.'
+  created_at: 2026-12-13T04:49:59.696072179Z
+  modified_at: 2026-12-13T04:49:59.696072179Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2119f-8780-7fb2-a46e-d4f365034a84
