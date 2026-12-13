@@ -18,12 +18,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T07:56:45.106937022Z
+modified_at: 2026-12-13T08:04:34.301227157Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:41177c05
 - deferred-comment:finding-hash:4324e4c4
 - deferred-comment:finding-hash:56d6d5a5
+- deferred-comment:finding-hash:60dbaf38
+- deferred-comment:finding-hash:68ad52de
+- deferred-comment:finding-hash:79ad2962
+- deferred-comment:finding-hash:7a36b603
 - deferred-comment:finding-hash:92c3abdd
+- deferred-comment:finding-hash:c5647fe2
+- deferred-comment:finding-hash:f8b7f928
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
   author: joe
@@ -198,6 +205,90 @@ comments:
   created_at: 2026-12-13T07:56:45.106930631Z
   modified_at: 2026-12-13T07:56:45.106930631Z
   session_id: 01a26e4b4300
+- id: 01a26e6e-a048-7493-baa9-43d4f18977d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41177c05
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    AC1 requires that ‘a handoff is written and the seat is relaunched under the same handle, lease and worktree’. With containment disabled by policy, start an Antigravity seat with --rotate, cross the ceiling, and write the requested handoff from the agent's tool shell. The writer at seat_rotation.rs:264 gets no native ID from that shell (agent_handle.rs:1150–1177). The new Stop relay supplies a conversation ID and hook_turn requires a handoff with that ID, so it never stamps the boundary. If the operator quits after SessionStart successfully registered its conversation ID, agent_launch.rs:7807–7827 also requires that ID and exits without relaunching. Pinned main offered no Antigravity supervision, so this is a failure of the new AC rather than a regression of that baseline behavior. Bind the handoff writer to the verified current generation's conversation and cover a payload-less tool-shell handoff through Stop and a same-handle, same-lease relaunch.
+  created_at: 2026-12-13T08:04:33.480377015Z
+  modified_at: 2026-12-13T08:04:33.480377015Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a0d5-7461-9802-94f4aa13754d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60dbaf38
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    AC1 explicitly covers ‘[agents.antigravity] rotate = true at a terminal’, and the claimed AC3 slice says ‘no silent ignore remains’. On a terminal launch with that setting and the one-session uncontained confirmation, agent_new_antigravity (lines 3134–3173) refuses only explicit --rotate. Accepting the prompt disables config defaults before the shared rotation lookup. The session starts unsupervised and the message about omitted agents.toml flags never mentions the omitted rotation setting. Pinned main offered no Antigravity supervision, and the one-session boundary should stay intact. Surface a specific refusal or rotation-off explanation and test the config-default route. The new refusal fixture covers the explicit flag only.
+  created_at: 2026-12-13T08:04:33.621182614Z
+  modified_at: 2026-12-13T08:04:33.621182614Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a15d-7ad3-87db-c6e3aa60ae60
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8b7f928
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    AC1 requires an actual relaunch or an explicit refusal when the launch lacks a rotation signal. Take an existing Antigravity project initialized before aida-rotation-turn was added and start it with --rotate under a policy that allows launch. The new dispatch starts the supervisor without checking that the command's worktree has both relays. Only init installs them. There is no PreInvocation arming or Stop signal and the launcher still reports rotation on. Both new relays are also silent when timeout is missing from PATH. Pinned main offered no Antigravity supervision. Establish relay readiness before supervision or report the missing prerequisite, and cover an old or hook-disabled install and runtime helper availability.
+  created_at: 2026-12-13T08:04:33.757889839Z
+  modified_at: 2026-12-13T08:04:33.757889839Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a1e6-77d0-9d63-299650ab0be6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c5647fe2
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    The new Antigravity Stop path can feed the child-termination monitor, but tests only exercise normalization and arming. The probe fixture includes fullyIdle=true and continuationActive=false. The relay and hook_turn ignore both fields and have no test establishing the boundary on a continuing or non-idle Stop. At pinned main 85771f27f0a9851c16aa650aee3cab75315a3f3a no managed Antigravity event could signal this monitor. Establish which Stop values guarantee the child is safe to end, then add positive and negative generation-bound tests covering boundary publication and the monitor's termination decision.
+  created_at: 2026-12-13T08:04:33.894054213Z
+  modified_at: 2026-12-13T08:04:33.894054213Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a26e-7512-8c6c-a3839a580716
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68ad52de
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    SessionStart now emits rotation output even when no Antigravity generation is supervised. For example, a normal Antigravity launch with a transcript path outside the default home data directory will inject ‘Seat rotation: off for this session’ into model context through the existing mail relay. Pinned main registered the raw conversationId and emitted no such line. Keep registration on the original SessionStart path and restrict the Antigravity rotation read and notice to supervised launches.
+  created_at: 2026-12-13T08:04:34.030128041Z
+  modified_at: 2026-12-13T08:04:34.030128041Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a2f6-7223-8042-3d208b38702e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7a36b603
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    A malformed Antigravity PLANNER_RESPONSE record can overflow the new unchecked u64 addition in record_context_tokens (lines 73–79). The hook can panic with overflow checks enabled or wrap to a false usage value with checks disabled. Pinned main ignored this record shape. Treat an invalid sum as missing usage and add a boundary test.
+  created_at: 2026-12-13T08:04:34.166305297Z
+  modified_at: 2026-12-13T08:04:34.166305297Z
+  session_id: 01a26e6a8b19
+- id: 01a26e6e-a37d-74e2-b3d2-f5421b5b626c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79ad2962
+
+    from-review:PR-5932
+    Reviewed sha: 60b3a7e60a01dab54d964944eaac0891b6759582
+
+    The generic relaunch prompt at agent_launch.rs:7663–7670 tells Antigravity its matched handoff was already loaded at SessionStart and treats --show --rotated as a reread. The Antigravity hook layout has no matched-handoff loader, and pinned main did not send this prompt to Antigravity. While automatic loading remains deferred by the advisor, tell Antigravity to read the matched handoff before continuing.
+  created_at: 2026-12-13T08:04:34.301223518Z
+  modified_at: 2026-12-13T08:04:34.301223518Z
+  session_id: 01a26e6a8b19
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
