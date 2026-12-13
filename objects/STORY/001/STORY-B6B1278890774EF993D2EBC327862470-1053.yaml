@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T13:15:45.805859545Z
+modified_at: 2026-12-13T13:43:22.416501008Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -566,6 +566,22 @@ comments:
   created_at: 2026-12-13T13:10:26.488470961Z
   modified_at: 2026-12-13T13:10:26.488470961Z
   session_id: 01a26f34ca4a
+- id: 01a26fa4-d230-7cf0-863a-1d3808d148b2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 04e2654b259 (S2b'' = F1 + F2 only; one commit on story-home-1053-s2bp-git-scrub, PR 5953).
+
+    F1 [evidence: behavioral-test]: trusted_config::consent_default_branch_sha, when origin/HEAD is absent, now takes the one object ID origin advertises for HEAD from ls-remote --symref (still run under consent_git's selector/replace scrub). It accepts that ID only if it is 40 or 64 hex characters and appears exactly once, resolves it with rev-parse <oid>^{commit} in this object store, and requires the resolved SHA to equal it. A missing object, a tag or a mismatch gives None, so there is no standing consent and the per-launch question applies. The local refs/remotes/origin/<branch> is no longer read on this path. Test story_4076_default_branch_only_from_this_repository: the mismatched-upstream fixture is now a refusal control (local origin/release carries agy=none, origin advertises a different commit, so None). Positive control: after a fetch, consent names the advertised SHA even with the local ref left elsewhere. Red with the binding removed: line 215, left Some(ConfigConsent{commit f583960f...}) right None.
+
+    F2 [evidence: behavioral-test]: the /dev/tty controlling-terminal + tcgetsid==getsid + tcgetpgrp==getpgrp + leader>1 check was taken out of terminal_operator into gate::seat_authority::foreground_session_leader, with the same test seam (TASK_4292_TERMINAL). terminal_operator and standing_consent_context both call it. The ancestry check is not added, so herdr ancestry stays allowed. Test story_home_1053_config_refusals: (leader 3, not foreground) and (leader 1, foreground) are refused by standing_consent_context, and the launch refuses with the question path. The herdr foreground positive control is still the is_ok assert plus story_home_1053_config_start. Red with the check removed: agent_launcher_tests.rs:6243 standing_consent_context(..).is_err().
+
+    Probes: 1) the ls-remote 'ref: ...<TAB>HEAD' line is excluded from OID parsing. 2) SHA-256 64-hex is accepted. 3) 0 or multiple advertised HEAD OIDs give None. 4) a peeled tag OID mismatches and gives None. 5) fail-closed: every error path returns None/Err, so no standing consent. No existing test was weakened. gate/ reaches nothing new outside gate (std/libc only); story_1888_gate_paths_tests pass.
+    Residual: when origin/HEAD is present locally, it still selects the local tracking ref (outside F1's scope as briefed). Lane-sandbox-only failures: bug_2209_roster_leak_tests x2 (ReadOnlyFilesystem creating <checkout>/target).
+  created_at: 2026-12-13T13:43:22.416501008Z
+  modified_at: 2026-12-13T13:43:22.416501008Z
+  session_id: 01a26f8b2147
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
