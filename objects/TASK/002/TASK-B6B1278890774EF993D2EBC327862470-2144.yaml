@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T11:44:30.587609694Z
+modified_at: 2026-12-13T12:05:28.115703357Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -968,6 +968,25 @@ comments:
   modified_at: 2026-12-13T11:39:20.601945778Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f4b-3032-7fd1-9f2f-dd423c15dbf1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `c61b3315a010b7988c01b2f6b9391657d41a32f0`, including the launcher merge of integration. Reviewed `git diff origin/main...HEAD`, the pending diff against HEAD and the untracked paths. The pending diff contains the report reader and its test module. The origin/main comparison also includes the ordinary watch's episode writer and the already landed integration change for BUG-2959.
+
+    - F1: [evidence: behavioral-test] At `aida-cli-lib/src/main_watch_fix_report.rs:562`, the reader accepts a sole committed legacy end and passes its closing SHA to the existing proof check. At `aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1108`, the saved count is zero, a pending closing check writes no clearance, and a green closing check writes `fix_item_cleared`.
+    - F2: [evidence: behavioral-test] At `aida-cli-lib/src/main_watch_fix_report.rs:608`, the reader matches the latest same-SHA legacy start using its source timestamp when recorded. The fixture at `aida-cli-lib/src/tests/story_2897_fix_report_tests.rs:1125` removes `opened_at` from the journal and succeeds twice with the saved count.
+    - C: [evidence: behavioral-test] The stale-backup test, the same-SHA reopen test and the two independent closing proofs remain green. Exact opening identities are compared as timestamps and never enter the legacy fallback.
+    - D: [evidence: behavioral-test] The comparison with `b7c9bc15d9c` restored tests for pending-only starts, missing and empty journals, unknown counts with a later opening, ordinary watch failures, and both save fault points. Report-only defaults to off in `aida-cli-lib/src/landing_policy.rs:190`.
+
+    The cross-reference and format probes compared the writer's commit timestamp and optional opening identity against the report's two lookup paths. Multiplicity probes covered zero, one and duplicate committed ends and deduplicated pending transitions. The adversarial pass checked stale typed ends, an unbound older end before a later start, absent or malformed evidence, and a proof that changes between retries. Pre-upgrade rows still lack exact episode identity, so the legacy close requires the sole committed row. The report still verifies the pinned watch state and closing proof before saving. No grant, lease, gate, mandate or transport code changed.
+
+    Both upgrade fixtures failed on the reviewed implementation at `87cf81a82aa` with the expected missing-end and missing-start diagnostics. The corrected targeted run passed all 20 tests. Formatting, structural tests and the manifest check passed. This comment records implementer evidence for the Refs slice.
+  created_at: 2026-12-13T12:05:28.115703357Z
+  modified_at: 2026-12-13T12:05:28.115703357Z
+  session_id: 01a26f374cec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
