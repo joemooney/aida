@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T00:26:01.883861536Z
+modified_at: 2026-12-13T00:58:37.637858149Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -284,6 +284,13 @@ comments:
     Residual risks: a PR changed after the provisional head (extra commits, or main later edited the same lines) is not seen as landed and waits for the 24h limit; that is the fail-closed direction. The playbook documents the current gaps honestly: no --override flag or diff-class refusal (AC2) and no automatic service rebind (AC3) exist on main yet, so the doc tells the operator to judge fail-closed themselves and restart services by hand.
   created_at: 2026-12-13T00:26:01.883861536Z
   modified_at: 2026-12-13T00:26:01.883861536Z
+  session_id: 01a26cad7e15
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26ce8-acc5-7b32-af3f-4f6c9f29f2de
+  author: dirtlab
+  content: 'Self-review update: final head 5604d97599c (PR 5907). Since fda2bc0 only the test helper changed (scratch git now goes through test_git::git_command for the maintenance ratchet) and the showcase was regenerated. story_3148 5/5, ci-guards 56/56, check-ci-fast rc=0 at this head.'
+  created_at: 2026-12-13T00:58:37.637858149Z
+  modified_at: 2026-12-13T00:58:37.637858149Z
   session_id: 01a26cad7e15
   harness_version: 2.1.337 (Claude Code)
 history:
