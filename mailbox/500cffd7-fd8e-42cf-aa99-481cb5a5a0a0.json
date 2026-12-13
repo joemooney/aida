@@ -1,0 +1,21 @@
+{
+  "id": "500cffd7-fd8e-42cf-aa99-481cb5a5a0a0",
+  "thread_id": "500cffd7-fd8e-42cf-aa99-481cb5a5a0a0",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797193867525,
+  "body": "pushed: #5973 @eb3ca127cdb (TASK-HOME-2185 / TASK-4394). The lane has ended and the diff matches the brief (advisor role-hook text + test; one store-writers entry for a <SPEC> placeholder false positive). Please dispatch the review.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer",
+  "from_session": "session:748146fd7106dbd3ec9977d6f8137c046d958bc39d7bdbe1e15dd3bc614e2508",
+  "from_vendor": "claude"
+}
