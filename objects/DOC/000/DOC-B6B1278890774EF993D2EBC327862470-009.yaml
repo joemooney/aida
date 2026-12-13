@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T12:53:04.619783267Z
+modified_at: 2026-12-13T13:18:44.579341180Z
 req_type: Doc
 tags:
 - benchmarks
@@ -977,6 +977,17 @@ comments:
     - **`work1` — `8bb7865d` `v1` (`test25` Thorough `10/25` interim `#981`):** `9/9` matched strict: **High F1 `70.97%`** vs `b4ce` `66.67%` (`+4.30 pp`), **H+M F1 `74.58%`** vs `70.18%` (`+4.40 pp`; `+2.17 pp` above `fccd` Thorough `72.41%`!), `88` import-context events.
   created_at: 2026-12-13T12:53:04.619783267Z
   modified_at: 2026-12-13T12:53:04.619783267Z
+- id: 01a26f8e-4563-78a3-a37e-99fe4b817cd3
+  author: joe
+  content: |-
+    ## Update 2026-12-13 06:19 MST — `work4` `v2` (`addda91ee52`) Primary `test25` Balanced Complete (`62.75%` High F1, Record `69.96%` H+M F1) & `work2` Panel 1 Both-ON Midpoint
+
+    - **`work4` — `bench/cross-batch-import-context-v2` (`addda91ee52`, `test25` Balanced primary `#989`, `21` strict scored, `4` pending labeled recoveries):**
+      - **Strict High F1:** `62.75%` (`16/35`, `14/14 = 100%` P), **High AugP `92.77%`** (`+1.63 pp` vs v1 `91.14%`), **H+M F1 `69.96%`** (new `test25` Balanced record, `+1.18 pp` vs v1 `68.78%`, `+4.19 pp` vs OFF `65.77%`!), Overall AugP `90.99%`, `323/32` true/false (`+13` true vs v1), `0` unchallenged, wall `1h 54m`.
+      - **Key v1 vs v2 finding:** `v2` emitted `2.7×` more attachments (`1,105` vs `414`, incl. `372` stem-grep reverse consumers), lifting H+M F1 (`69.96%`) and High AugP (`92.77%`), while tighter `v1` (`8bb7865d`) stayed higher on High F1 (`65.38%` DSL ON / **`66.51%`** DSL OFF).
+    - **`work2` (`8bb7865d`, Panel 1 Balanced `DSL ON + XCTX ON`, `#985`–`#988`):** Zero-LLM audit of the 2 `XCTX`-only Panel-1 misses showed `0` Challenger refutations and `0` equivalent Medium/Low findings. Both-ON run is **`8/16` strictly scored, `0` incomplete**, `18/18` specialist batches succeeded (`51/51` covered) — final `16/16` imminent!
+  created_at: 2026-12-13T13:18:44.579341180Z
+  modified_at: 2026-12-13T13:18:44.579341180Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
