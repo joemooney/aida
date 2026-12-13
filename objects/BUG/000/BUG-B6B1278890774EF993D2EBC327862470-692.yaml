@@ -9,12 +9,12 @@ description: |
   AC1: A message from a peer session counts as a wake, but not as a repeated injected prompt. This holds whether the check excludes such messages or hashes the text inside the wrapper. A unit test feeds about 70 peer messages with different bodies in one hour and gets no repeated-prompt finding. A second test with 70 identical injected cron prompts still gets the finding.
 
   Scope: runaway_seats.rs counting only. The thresholds, the other rules (wake-rate, token-rate, mailbox polling) and the finding text do not change.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:40:00.236210461Z
+modified_at: 2026-12-13T19:48:32.588862153Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-13T19:40:00.236210461Z
   session_id: 01a270c7e05b
   harness_version: codex-cli 0.167.0
+- id: 01a270f3-24cc-74c1-88f9-e1c95656b025
+  author: aida-publication-done
+  content: Implementer push 69d81a272f2c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T19:48:32.588861560Z
+  modified_at: 2026-12-13T19:48:32.588861560Z
+  session_id: 01a270c7e05b
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
   author: joe
@@ -70,6 +76,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a270f3-24cc-74c1-88f9-e1b62d6151f6
+  author: aida-publication-done
+  timestamp: 2026-12-13T19:48:32.588859108Z
+  session_id: 01a270c7e05b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
