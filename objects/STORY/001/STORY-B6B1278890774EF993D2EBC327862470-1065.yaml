@@ -1,0 +1,35 @@
+id: 01a27139-20ba-7d13-b78b-56d7bdcafb07
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1065
+title: 'Review PR-5977: [AI:claude] chore(integration): promote BUG-2965 and BUG-2964 to main (BUG-2965 BUG-2964)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-172`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5977>
+  - Branch: `promote/integration-172` → `main`
+
+  ## Covers
+
+  - BUG-2965
+  - BUG-2964
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5977` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T21:04:59.066906694Z
+modified_at: 2026-12-13T21:04:59.066906694Z
+req_type: Story
+filed_at:
+  code_sha: c19716736bf1dbd2517ca45de4daada2665359ff
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8d35e76fff9
+  vendor: claude
+  session: 01a270d0-e316-79b2-a34e-80bebbfa2c87
+  harness_version: 2.1.346 (Claude Code)
