@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T13:28:56.283858607Z
+modified_at: 2026-12-13T14:16:01.097930235Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
@@ -411,6 +411,46 @@ comments:
   modified_at: 2026-12-13T13:15:20.130286319Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26fc2-b5a5-72d1-b2aa-8714645d549b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `8cde73bf9bcef016c7fb3713a0c7aaaef352c029`, the committed merge-base diff, and pending native-seat diff SHA-256 `537603c039fab3dac89f5a41eb7227aebbe651d563b11c5c68974ff7e51b0e5b`. The round covers the five findings in PR 5955 and keeps STORY-4100 open.
+
+    - F1 [evidence: behavioral-test] `aida-cli-lib/src/tests/task_2631_containment_tests.rs:868`. The offline-origin fixture exercises the three agent preview flags through the command handler and exercises compete preflight and argv composition. Foreground and background previews select local policy. The first focused run exposed separate trusted reads in the prompt and consent summary when origin/HEAD was absent. The preview scope now covers those reads and restores ordinary trusted selection on exit. Actual launches retain admission and foreground consent routing.
+    - F2 [evidence: behavioral-test] `aida-cli-lib/src/tests/task_2631_containment_tests.rs:829`. A successful empty-origin advertisement refuses with `git push origin main`. Transport failure, timeout, and an unreadable remote tip still admit with the publication note.
+    - F3 [evidence: behavioral-test] `aida-cli-lib/src/tests/task_2631_containment_tests.rs:936`. The statusline fixture leaves the dangling origin/HEAD symref in place, resolves the exact same-name local branch and displays the native label without invoking the transport.
+    - F4 [evidence: behavioral-test] `aida-cli-lib/src/tests/task_2631_containment_tests.rs:989`. The SSH fixture records that BatchMode reached the helper. Its delayed marker remains absent after the helper's scheduled write time. The probe shares the existing bounded process-group runner and retains configured SSH identity options.
+    - F5 [evidence: behavioral-test] `aida-cli-lib/src/tests/task_2631_containment_tests.rs:845`. A missing promisor blob fails the local containment read and is then fetched by the normal landing policy reader. A missing promisor commit also leaves the preview transport untouched.
+
+    The response parser requires one HEAD symref and one full object ID for a positive remote tip. Duplicate or malformed HEAD evidence is unknown. The ref lookup keeps exact names, including a nonconventional default branch advertised by the local symref. Empty advertisements, valid advertisements and errors follow separate admission outcomes. Existing grant and lease checks still govern actual launches.
+
+    The earlier stale push-target, commit-report SHA, non-origin remote, and inline-offer deferrals are outside this round. The implementation and test diffs exceed the round caps. Independent review follows host publication.
+
+    ## Validation
+
+    ```text
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- home_1056 task_2631 statusline (exit 101, lane sandbox exception)
+    test result: FAILED. 330 passed; 1 failed; 0 ignored; 0 measured; 16167 filtered out; finished in 8.04s
+    Only failure: regen::score::report::cache::tests::warm_statusline_and_historical_digest_use_no_git_and_misses_batch_once requires writable /var/tmp.
+    umask 022; make check-ci-fast (exit 0)
+    check-ci-gates: 48 gate(s) passed (fast tier).
+    cargo test --profile agent -p aida-ci-guards --lib (exit 0)
+    test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests (exit 0)
+    test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16417 filtered out; finished in 3.78s
+    cargo fmt --all -- --check (exit 0)
+    python3 scripts/check-ratchets.py --only-set (exit 0)
+    ratchets: --only-set: the manifest matches the 418 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py (exit 0)
+    Ran 11 tests
+    OK
+    ```
+  created_at: 2026-12-13T14:16:01.097930235Z
+  modified_at: 2026-12-13T14:16:01.097930235Z
+  session_id: 01a26f975455
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
