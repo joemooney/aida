@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T02:04:15.805940835Z
+modified_at: 2026-12-13T02:07:53.628051728Z
 req_type: Task
 tags:
 - ci
@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-13T02:04:15.805935999Z
   modified_at: 2026-12-13T02:04:15.805935999Z
   session_id: 01a26cef0297
+- id: 01a26d28-17e3-7472-9225-05369be29244
+  author: joe
+  content: 'ADVISOR (2026-12-12 19:07): #5909''s deviation is accepted. On reruns it keeps the most recent earlier result of any outcome, not only successes, so a red job that was never re-run still refuses. That is stricter and fail-closed, and in the spirit of binding (D). ci:full added at approved head 45480dcd.'
+  created_at: 2026-12-13T02:07:53.628051728Z
+  modified_at: 2026-12-13T02:07:53.628051728Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
