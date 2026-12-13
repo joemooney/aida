@@ -1,0 +1,34 @@
+id: 01a26ea7-d68b-76f3-8006-53e7dc561d03
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-405
+title: 'Review PR-5942: [AI:codex] fix(session): an end interrupted after the seat folder was removed is finished by the next end or launch instead of stranding the lease (Refs BUG-2868)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a26e7e`) for branch `bug-2868-rem2-published-head`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5942>
+  - Branch: `bug-2868-rem2-published-head` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2868
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5942` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T09:07:02.923374789Z
+modified_at: 2026-12-13T09:07:02.923374789Z
+req_type: Story
+filed_at:
+  code_sha: 5322f8f0db2db161295d2359dd806679c163cc44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5322f8f0db2
+  session: 01a26e7e0066
