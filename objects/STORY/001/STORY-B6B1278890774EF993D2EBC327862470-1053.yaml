@@ -20,19 +20,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T12:59:48.706386884Z
+modified_at: 2026-12-13T13:07:35.084880806Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
 - deferred-comment:finding-hash:2ed5706e
 - deferred-comment:finding-hash:3ec7db00
+- deferred-comment:finding-hash:3fd3797e
 - deferred-comment:finding-hash:436835a0
 - deferred-comment:finding-hash:666a48f7
+- deferred-comment:finding-hash:73e7154e
 - deferred-comment:finding-hash:7b14ed5f
 - deferred-comment:finding-hash:7c1b2c4b
 - deferred-comment:finding-hash:8334ff33
 - deferred-comment:finding-hash:c6e84daf
 - deferred-comment:finding-hash:d0b58bd5
+- deferred-comment:finding-hash:d43097e8
 relationships:
 - rel_type:
     custom: implemented-by
@@ -514,6 +517,42 @@ comments:
   modified_at: 2026-12-13T12:59:48.706386884Z
   session_id: 01a26f34ca4a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26f84-0d15-7300-adc0-f9ee067c23d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d43097e8
+
+    from-review:PR-5953
+    Reviewed sha: ac9c8889508e10888d251f3fdc4d6ddb0fb6762f
+
+    Deferred follow-up — aida-cli-lib/src/tests/agent_launcher_tests.rs:6325-6345 inserts an explicit Antigravity command into the parsed bare agent-new request. This verifies the shared dispatch and audit, while skipping vendor resolution and the picker branch at agent_launch.rs:419-462. Add a fixture that selects Antigravity via bare agent new and verifies the standing-consent warning and audit through that entry point. The picker routing itself is unchanged from pinned main.
+  created_at: 2026-12-13T13:07:34.805722709Z
+  modified_at: 2026-12-13T13:07:34.805722709Z
+  session_id: 01a26f80be9d
+- id: 01a26f84-0da1-7190-9cd0-24153677fc94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fd3797e
+
+    from-review:PR-5953
+    Reviewed sha: ac9c8889508e10888d251f3fdc4d6ddb0fb6762f
+
+    Deferred follow-up F3 already on STORY-4076 — ac1abd96 calls for the same warning and TASK-4292 audit event. With containment defaults off, aida-cli-lib/src/agent_launch.rs:3142-3155 skips the consent reader and starts without either. Pinned main 58c20e0549d2452344b1536d0eec081b84cef873 starts without either under those defaults. The advisor explicitly deferred this case.
+  created_at: 2026-12-13T13:07:34.945757248Z
+  modified_at: 2026-12-13T13:07:34.945757248Z
+  session_id: 01a26f80be9d
+- id: 01a26f84-0e2c-7cd3-9f42-03b1d37c542b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73e7154e
+
+    from-review:PR-5953
+    Reviewed sha: ac9c8889508e10888d251f3fdc4d6ddb0fb6762f
+
+    Deferred follow-up F5 already on STORY-4076 — aida-cli-lib/src/containment/mod.rs:401-425 reports the SHA from its first lookup and obtains the consent posture from a second lookup. Different local/remote resolution or a ref change can pair the reported SHA with a different policy's decision. The advisor deferred using one local evidence snapshot and reporting unresolved origin policy. This output is diagnostic.
+  created_at: 2026-12-13T13:07:35.084876993Z
+  modified_at: 2026-12-13T13:07:35.084876993Z
+  session_id: 01a26f80be9d
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
