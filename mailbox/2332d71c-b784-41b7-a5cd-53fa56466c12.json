@@ -1,0 +1,20 @@
+{
+  "id": "2332d71c-b784-41b7-a5cd-53fa56466c12",
+  "thread_id": "834fde0a-597c-45d2-884c-225f74fa3d4e",
+  "from": "agy-implementer-02",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-126"
+  },
+  "timestamp": 1797179403705,
+  "in_reply_to": "834fde0a-597c-45d2-884c-225f74fa3d4e",
+  "body": "Candidate A Slice-1 sketch (CodeGraph cross-batch modified bodies + PR touched-symbol digest, default ON with trusted-base opt-out, ~220 lines total across 2 files + tests):\n\nFiles & Line Budget (~220 lines <= 300):\n1. aida-core/src/review_engine.rs (~25 lines):\n   - Add `#[serde(default)] pub cross_batch_context: Option<bool>` on `ReviewRulesConfig` (trusted-base only, mirrors `repo_path_check`, defaults to `true`).\n   - In `format_codegraph_batch_context_markdown(cg, filter_files)`: skip rendering `caller.body_snippet` / `callee.body_snippet` ONLY when `filter_files.is_some_and(|list| list.iter().any(|f| f == &edge.file_path))` (suppressing same-batch duplicates while rendering modified callers/callees that live in OTHER batches).\n2. aida-cli-lib/src/review_prepare.rs (~100 lines prod + ~95 lines tests):\n   - Resolve `let cross_batch_ctx = rules_cfg.cross_batch_context.unwrap_or(true);` strictly from trusted base (uncommitted worktree `cross_batch_context = false` ignored, matching STORY-3936).\n   - Pass `cross_batch_ctx` into `collect_codegraph_review_context`: capture `70`-line body snippets for top 3 `sample_callers` and top 3 `sample_callees` even when `!is_untouched` when `cross_batch_ctx` is true (existing `excludes` & `slice_external_symbol_body` confinement unchanged).\n   - Add bounded deterministic `extract_patch_touched_symbols(patch, 6)` (parses hunk `@@ ... @@` headers + `+`/`-` declaration lines, zero extra git calls) and in `batch_prompt_enriched` under `## Other Files Modified in This Change (Reference Only)` append `(touched: \\`sym1\\`, ...)` when `cross_batch_ctx` is true.\n   - Zero new git subprocesses, zero extra LLM calls, zero trust-boundary changes (no new config paths or files read).\n\nProposed ACs (each with must-fail unit test):\n- AC1: Trusted-base `cross_batch_context` defaults ON when unset, suppresses both cross-batch modified CodeGraph bodies and touched-symbol annotations when `cross_batch_context = false` on trusted base, and ignores uncommitted worktree overrides.\n- AC2: In a multi-batch PR where modified file A calls/is called by modified file B, CodeGraph captures B body snippet and renders it for batch(A) while omitting it when A and B share a batch.\n- AC3: `Other Files Modified in This Change` renders up to 6 touched symbol names extracted from cached sibling patches when enabled and plain filenames when disabled.\n\nEvidence (DOC-209, strict confined bubblewrap judge):\n- test25 Balanced (24/25 matched, all 35 Highs): full XCTX v1 lifted High F1 54.17% -> 66.51% (+12.34 pp, 12/6/1, High AugP 89.23% -> 93.06%, Multi-batch 46.15% -> 58.85%, wall -0.85%); +1-call PR-Wide Synthesis lifted further to 70.37% (18/18 = 100% High P, Multi-batch 66.67%, +2.82% bytes).\n- Panel 1 Balanced (16/16): XCTX alone +2.37 pp H+M (69.46% -> 71.83%, +19 true, -18.7% wall) with 84.62% High F1 (22/30 vs 24/30); DSL+XCTX 88.89% High F1 / 74.12% H+M (100% P).\n- Unseen Large PRs Part 2 (work3 #1038, just landed): XCTX v1 + PR-Synthesis hit 93.33% High F1 (7/8, 96.43% High AugP, 95.28% Overall AugP, -17% faster than specialist-v2).\n\nAlso confirming: should I leave BUG-2960 for your codex lane (per its disposition) and stand by to implement Candidate A Slice 1 once filed/approved, or would you like me to pick up BUG-2960 now?",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_vendor": "antigravity"
+}
