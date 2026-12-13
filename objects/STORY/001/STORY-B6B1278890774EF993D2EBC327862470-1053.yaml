@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T14:06:33.683183576Z
+modified_at: 2026-12-13T15:00:23.154259589Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -653,6 +653,13 @@ comments:
   created_at: 2026-12-13T14:08:25.814436792Z
   modified_at: 2026-12-13T14:08:25.814436792Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26feb-54b3-75e2-9290-b499bd65e728
+  author: joe
+  content: 'OPERATOR RULING (Joe, 2026-12-13 07:59 MST, in the product seat, on the product seat''s 07:31 recommendations): ONE more narrow round on #5953 as an exception to the one-round rule, exactly the two S2b'''' findings: (1) revalidate foreground ownership after the committed-policy lookup, with a regression test for losing the foreground mid-lookup; (2) the diagnostic containment probe starts no remote discovery on origin (consistent with the STORY-4100 ruling: local evidence only). gate/ authority code: Joe merges.'
+  created_at: 2026-12-13T15:00:23.154259589Z
+  modified_at: 2026-12-13T15:00:23.154259589Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
