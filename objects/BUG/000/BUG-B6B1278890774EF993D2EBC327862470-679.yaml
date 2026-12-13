@@ -226,6 +226,12 @@ comments:
   created_at: 2026-12-13T02:06:00.102720839Z
   modified_at: 2026-12-13T02:06:00.102720839Z
   session_id: 01a26d22be2d
+- id: 01a26d27-d1a5-72e2-8427-13aebcf0f117
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2952-s2-train-request-when-ready` at head `36b22af17036f86706936fdc7aea37ac112112a4`.'
+  created_at: 2026-12-13T02:07:35.845735355Z
+  modified_at: 2026-12-13T02:07:35.845735355Z
+  session_id: 01a26ce06b5e
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
