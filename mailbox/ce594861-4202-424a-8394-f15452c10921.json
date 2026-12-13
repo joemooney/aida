@@ -1,0 +1,22 @@
+{
+  "id": "ce594861-4202-424a-8394-f15452c10921",
+  "thread_id": "ce594861-4202-424a-8394-f15452c10921",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797199669119,
+  "body": "pushed: #5980 @6a72ecb9e70 (BUG-2863 s1, main, codex STRICT, supervised, Joe merges): review-watch finishes a confirmed review after releasing admission.lock + second short hold; +255/-45 (advisor_loop_service +59/-9, review_watch +83/-30, review_watch_service +2/-2, tests +111/-4); tested rc=0, self_review recorded. Touches review-watch landing machinery. STORY-4089 S1a-3 STARTED ~15:06 (main).",
+  "subject": "pushed: #5980 BUG-2863 s1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:267474da9220bd2a01923da5a928c40afcf317d08c9f3d42659e03dbfb546d1d",
+  "from_vendor": "claude"
+}

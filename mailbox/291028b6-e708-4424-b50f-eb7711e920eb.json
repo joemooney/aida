@@ -1,0 +1,22 @@
+{
+  "id": "291028b6-e708-4424-b50f-eb7711e920eb",
+  "thread_id": "291028b6-e708-4424-b50f-eb7711e920eb",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797201752781,
+  "body": "pushed: #5983 @c8ffa659141 (TASK-HOME-2190 = STORY-HOME-1066 S1, integ, no cargo): +186/-0 | ci.yml +6/-0, check-review-imports.py +71/-0, ci-gate-tiers.toml +1/-0, review-imports-baseline.json +34/-0, test_review_imports_guard.py +74/-0; self_review recorded. Product is ROTATING now (context ceiling); the next session continues.",
+  "subject": "pushed: #5983",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:267474da9220bd2a01923da5a928c40afcf317d08c9f3d42659e03dbfb546d1d",
+  "from_vendor": "claude"
+}

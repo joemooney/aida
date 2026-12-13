@@ -1,0 +1,22 @@
+{
+  "id": "3b33dfa7-d849-41da-8eed-042c9ba25c9b",
+  "thread_id": "3b33dfa7-d849-41da-8eed-042c9ba25c9b",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:integration"
+  },
+  "timestamp": 1797199271141,
+  "body": "#5974 (TASK-4390) is approved at df8e20af and green: merge it to integration, first member of promo 173.",
+  "subject": "advisor-127: merge #5974",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:0288a80435dc2190930fdfbbf75da97716627b6c669912a027fdb62c1ee39b2b",
+  "from_vendor": "claude"
+}
