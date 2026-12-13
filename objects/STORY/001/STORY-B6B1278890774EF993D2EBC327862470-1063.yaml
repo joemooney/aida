@@ -1,0 +1,58 @@
+id: 01a270ce-2ff0-7a91-a644-d8499f5cbb55
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1063
+title: Configurable mailbox store sync ([mailbox] sync_to_store = local-only | durable-only | all)
+description: |
+  **Recommendation (operator review, 2026-12-13):** Joe agrees with this recommendation unless advisor or product disagree — if either seat disagrees or sees a subtle dependency we missed, surface the disagreement to Joe before changing course.
+
+  ## Context & Problem
+  Under the hybrid mailbox design (STORY-493), `aida mailbox sync` and scheduled/auto digests mirror local `.aida/mailbox/*.json` files into `.aida-store/mailbox/*.json` and push them to `origin/aida-store`.
+
+  Measured on `~/ai/aida` (`origin/aida-store` on public GitHub): **14,153** `mailbox/*.json` files are currently committed and published on `origin/aida-store`.
+
+  This creates three issues when enabled unconditionally by default:
+  1. **Store bloat & churn:** Thousands of ephemeral IPC records (`schedule-due-*`, `hello` handshakes, routine `lane_result` pings) inflate every clone, fetch, repack, and cache rebuild.
+  2. **Accidental public exposure:** Humans and agents treat mailbox as ephemeral intra-host IPC and can unintentionally include local paths, hostnames, or work context that then gets pushed to a public GitHub `aida-store` branch.
+  3. **Unnecessary for single-host coordination:** Worktrees and seat clones on the same host already share `.aida/mailbox/` directly on disk (`SeatPrimary` in `mailbox_store.rs`), and cross-machine private messaging already has `aida msg` (in a dedicated private repo).
+
+  ## Proposed Shape
+  Add a `[mailbox]` policy setting in `.aida/config.toml`:
+
+  ```toml
+  [mailbox]
+  sync_to_store = "local-only"   # "local-only" | "durable-only" | "all"
+  ```
+
+  - **`local-only`** *(recommended default, especially for public repos)*: Keep mailbox messages in gitignored `.aida/mailbox/` on disk; `aida mailbox sync` and auto-digest hooks become no-ops (printing a clear message when invoked manually) unless overridden or configured otherwise. Zero `aida-store` bloat and zero accidental public publication.
+  - **`durable-only`** *(recommended for private multi-machine team repos)*: Sync only explicit human/agent conversation messages (`send`, `disposition`, replies), excluding ephemeral runtime traffic (`hello`, `schedule-due-*`, routine `lane_result` notices).
+  - **`all`** *(legacy/opt-in)*: Preserve current full-mirror behavior for projects that explicitly want every IPC record replayed in `aida-store`.
+
+  ## Open Questions for Advisor / Product
+  - Does any cross-machine lane (`dell1` ↔ `imac`), `aida awaiting`, `aida mailbox wake-run`, or `aida review` flow currently *require* `mailbox/` to be synced via `origin/aida-store` when seats run on different hosts? If so, should `durable-only` be the default on multi-node repos or should cross-host lanes explicitly opt into `durable-only`/`all`?
+  - Should existing historical `mailbox/*.json` files in `origin/aida-store` stay untouched (no history rewrite), with a clean retention/archive pass optionally pruning the working tree?
+
+  ## Acceptance
+  - [ ] `.aida/config.toml` supports `[mailbox] sync_to_store` with values `local-only`, `durable-only`, and `all` (validated with clear error on unknown values).
+  - [ ] In `local-only` mode, `aida mailbox sync`, auto-digests, and `aida schedule tick` never stage or commit `.aida/mailbox/*.json` into `.aida-store/mailbox/`, while local intra-host delivery across worktrees and seat clones continues working unchanged.
+  - [ ] In `durable-only` mode, ephemeral system traffic (`hello`, `schedule-due-*`, routine automated pings) is excluded from store sync while explicit human/agent mail syncs normally.
+  - [ ] In `all` mode, existing full sync behavior is preserved for backward compatibility.
+  - [ ] `aida doctor` / `aida mailbox status` (or `aida mailbox sync`) clearly reports the active `sync_to_store` mode and warns if a public GitHub repo is configured to publish all mailbox traffic.
+  - [ ] Unit and integration tests cover all three modes and verify zero unintended store commits in `local-only` mode.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:08:10.608024291Z
+modified_at: 2026-12-13T19:08:10.608024291Z
+req_type: Story
+tags:
+- config
+- mailbox
+- privacy
+- recommendation
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: antigravity
