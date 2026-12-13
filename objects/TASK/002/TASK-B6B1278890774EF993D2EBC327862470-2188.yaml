@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T21:44:18.439492238Z
+modified_at: 2026-12-13T22:11:29.111234357Z
 req_type: Task
 tags:
 - adopter
@@ -169,6 +169,22 @@ comments:
   modified_at: 2026-12-13T20:19:55.031876059Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27176-046a-7fe2-bb2a-5f6b5e69a278
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a05c1ff24f176391c62cac9319e3c375481d56dd and the native seat's pending diff against the origin/main merge base. The launcher merge and both of its parents were inspected separately from the round's changes.
+
+    AC1: [evidence: behavioral-test] F0 exercises a 140 KiB description with a Unicode character at the 8,000-character boundary and a short description. F2 covers an advisor disposition following the description, the 4,000-character ruling cap, and a newer implementer impersonation both with and without an eligible older advisor ruling. See aida-cli-lib/src/tests/rework_direction_tests.rs:166, :188 and :202. F1 (rework/brief ordering) and F3 (store-to-launch fixture) remain deferred as directed.
+
+    The pickup matcher reuses the existing lead-line normalization and the project roster's advisor-seat lookup. Absent roster membership suppresses ruling text. Empty, single and multiple comment cases retain timestamp ordering for eligible rulings. The stored author name and current roster are the evidence used here. Comment records carry no signed seat assertion at write time. The description caps Unicode scalar values and the recovery command uses the existing friendly-ID renderer. No grant, lease, gate, mandate, train, deputy or transport files were changed.
+
+    Validation at review time: 31 pickup and rework tests passed on the earlier snapshot. The final snapshot adds the friendly-ID renderer to the truncation notice. Formatting, the 419-test ratchet inventory, all 11 structural checks, all 49 FAST gates, and the 56 CI guard library tests passed. The combined CLI guards and final-snapshot targeted run are submitted to the launcher.
+  created_at: 2026-12-13T22:11:29.111234357Z
+  modified_at: 2026-12-13T22:11:29.111234357Z
+  session_id: 01a2715ca3df
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
