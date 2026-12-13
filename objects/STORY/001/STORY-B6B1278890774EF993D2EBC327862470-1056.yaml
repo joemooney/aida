@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T10:37:45.278360920Z
+modified_at: 2026-12-13T10:53:01.193792593Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -264,6 +264,22 @@ comments:
   modified_at: 2026-12-13T10:24:15.445602597Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f08-dc02-71e1-99a8-157b85192bd9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `a15f0069adec3cadb8a547bd8ea0e3de473644fa` with the pending native-seat patch for PR 5945. Reviewed the full merge-base diff from `origin/main`, the working-tree diff, and the untracked-file list.
+
+    - F1 [evidence: behavioral-test] `home_1056_s1p_published_policy_under_local_commit` adds a documentation commit over the published policy and expects quiet admission. `home_1056_s1p_local_only_policy_refuses_with_publish_hint` checks the refusal when the config differs. Evidence at `aida-cli-lib/src/tests/task_2631_containment_tests.rs:790` and `:859`.
+    - F2 [evidence: behavioral-test] `home_1056_s1p_ignores_stale_origin_head_for_publication` points the local symref at an earlier branch that still exists on origin with different config. The one deadline-scoped query takes the tip of the branch advertised by remote HEAD. Evidence at `aida-cli-lib/src/tests/task_2631_containment_tests.rs:804` and `aida-core/src/git_ops.rs:5711`.
+    - F3 [evidence: behavioral-test] `home_1056_s1p_lookup_timeout_admits_with_visible_note` verifies that a remote helper starts, the deadline interrupts it, and admission emits one note. Evidence at `aida-cli-lib/src/tests/task_2631_containment_tests.rs:828`.
+
+    The parsing probes covered exact HEAD records, SHA-1 and SHA-256 object ID widths, and extra matching refs such as `topic/HEAD`. ASCII tokenization preserves non-ASCII characters within a Git ref. A shell probe against real repositories reproduced the old negative ancestry answers for F1 and F2 and verified the new object comparisons. In the launch path, only an existing trusted native setting with a local default-branch pin reaches the check. An unavailable advertisement or tree leaves publication unknown and emits the required note. The lookup adds no grants or flags, and the existing refusal and unknown-result fixtures remain active. A missing remote tip object still produces the note without a fetch. F4, F5 and S2 remain deferred.
+  created_at: 2026-12-13T10:53:01.193792593Z
+  modified_at: 2026-12-13T10:53:01.193792593Z
+  session_id: 01a26efa8eec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
