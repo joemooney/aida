@@ -2,25 +2,31 @@ id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-005
 agreed_id: BUG-2863
 title: Review-watch supervising worker holds admission.lock during a drain
-description: |-
-  Split out of BUG-2833 by decision D3 of its signed-off sketch (advisor, 2026-12-06 ~10:54). It comes from amendment 3 of the BUG-2833 round 4 ruling: "The review-watch supervising worker holding admission.lock during a drain is the same class."
+description: 'Split out of BUG-2833 by decision D3 of its signed-off sketch (advisor, 2026-12-06 ~10:54). It comes from amendment 3 of the BUG-2833 round 4 ruling: "The review-watch supervising worker holding admission.lock during a drain is the same class."
+
 
   This is a different lock from the train admission claim that BUG-2833 redesigns, so that work does not fix it.
 
+
   ## Acceptance
+
   1. While a drain is active, the review-watch supervising worker does not hold `admission.lock` across waits or slow reads; a waiting party acquires it within its wait bound.
+
   2. The lock still serializes the writes it protects today.
 
+
   ## Tests
+
   - Regression: a supervising worker in a drain with a stalled read, plus a waiter: the waiter acquires the lock within its bound.
 
-  First step: confirm on main which code holds the lock and for how long, and record file:line evidence here. If the fix needs a design choice, post a sketch for advisor signoff before any code.
+
+  First step: confirm on main which code holds the lock and for how long, and record file:line evidence here. If the fix needs a design choice, post a sketch for advisor signoff before any code.'
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-13T22:29:14.775626900Z
+created_at: 2026-12-06 17:57:35.933396+00:00
+modified_at: 2026-12-13 22:29:14.775626+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1864768e
@@ -38,494 +44,363 @@ tags:
 comments:
 - id: 01a24ed7-727a-7472-bf34-e04e360519f1
   author: joe
-  content: |-
-    INTEGRATION (claude-implementer-1087): taking over the open part of TASK-3809, which the advisor (2026-12-06 21:48) closes once this is here. TASK-3809 concerns the same file, review-watch/admission.lock, and also auto-train/admission.lock.
+  content: 'INTEGRATION (claude-implementer-1087): taking over the open part of TASK-3809, which the advisor (2026-12-06 21:48) closes once this is here. TASK-3809 concerns the same file, review-watch/admission.lock, and also auto-train/admission.lock.
+
 
     NOT PROVEN: that the holder seen in November is the supervising worker this bug describes. Confirm the holder on current main first, as this bug already asks.
 
+
     OPEN FINDINGS MOVED HERE (from the BUG-2621 review at b4f3971, via TASK-3809)
+
     1. Holder checks and alerts: record who holds the lock (PID, process start identity, purpose) in a small versioned receipt and read it only through the pinned safe-file boundary. A busy lock may be skipped as success only with a live, matching holder. Missing, malformed, dead, stale or mismatched evidence refuses with its reason. Refusals and failure alerts name the holder and its purpose. The kernel lock stays the only authority: never unlink, steal or kill because of a receipt.
+
     2. Recovery tests: a child process that held the lock and was abandoned does not stop the next service tick, for both services; stale receipts are refreshed only after the lock is acquired.
 
+
     EVIDENCE OF 2026-11-16, 18:28-18:43 MST (advisor-117, /proc/locks every 0.2 s, 613 samples while held)
+
     - 454 samples: the deputy shell supervisor (`deputy shell run`), holding both admission locks in repeated short bursts.
+
     - 148 samples: the auto-train worker, on its own lock as expected.
-    - 11 samples: reviewer processes holding review-watch's lock.
-    The raw log was in that session's scratchpad. Later reviews noted that it was not available to them and that the cause of the original 3122-failure episode was never established.
+
+    - 11 samples: reviewer processes holding review-watch''s lock.
+
+    The raw log was in that session''s scratchpad. Later reviews noted that it was not available to them and that the cause of the original 3122-failure episode was never established.
+
 
     DONE SINCE THEN: 826fa69184a (#4188) makes the lock guards unlock explicitly at scope exit. A lane reported that Rust already sets close-on-exec and that the supervisor shares the lock on purpose, for review reconciliation and controller binding checks. Removing or splitting that lock needs a design signoff (lock order, rechecking the binding).
-    Notes: docs/internal/testing/bug-2621-holder-investigation.md. Full history: the comments on TASK-3809.
-  created_at: 2026-12-07T04:49:35.433954460Z
-  modified_at: 2026-12-07T04:49:35.433954460Z
+
+    Notes: docs/internal/testing/bug-2621-holder-investigation.md. Full history: the comments on TASK-3809.'
+  created_at: 2026-12-07 04:49:35.433954+00:00
+  modified_at: 2026-12-07 04:49:35.433954+00:00
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 - id: 01a270d8-5fbe-7251-a463-d6320bb99a83
   author: dirtlab
-  content: |
-    # BUG-2863 sketch: who holds review-watch's admission.lock, and for how long
-
-    Design sketch for advisor signoff; no code. Citations: main `cca6afac3ce`,
-    paths under `aida-cli-lib/src/`.
-
-    ## Summary
-
-    - One helper takes the lock: `Directory::admission_lock` (`review_watch.rs:685`)
-      → `lock()` (`:710`): 50 tries 20 ms apart (about 1 s), then `WouldBlock`.
-      Auto-train's own `.aida/auto-train/admission.lock` uses the same helper via
-      `include!` (`review_watch_train_service.rs:5`); its review steps are no-ops
-      (`TRAIN` guards, `advisor_loop_service.rs:1438,1466,1491`).
-    - Verdict: **partly real**. The 2026-11-16 holders are not proven slow. But on
-      main three proven paths wait on another lock or the network while holding
-      admission.lock (W1-W3 below); W1 has no bound and runs during a drain.
-    - Smallest fix: run the completion receipt and the failure alert after the
-      guard drops, then recheck under a short second hold. The lock, its order
-      and the deputy's shared use stay.
-
-    ## 1. Every place that takes review-watch's admission.lock
-
-    "Slow" means a wait on another lock, network, a child process, or a sleep.
-
-    | # | Site | Process | Work under the lock | Waits inside? |
-    |---|---|---|---|---|
-    | A | `Store::transaction`, `review_watch.rs:838` | worker (review-watch) | load, closure, write state. `advance` passes a closure that calls `finish_confirmed_review` (`review_watch.rs:2761`) | **Yes, PROVEN** (see W1) |
-    | B | `Store::settle`, `review_watch.rs:886` (`prune`, `reconcile`) | worker; deputy supervisor via `recover_closed_reviews` (`advisor_loop_service.rs:1421`) | `reconcile_lost_dispatchers` (`review_watch.rs:971`), which calls `finish_confirmed_review` at `review_watch.rs:1004`; `confirm` /proc scans | **Yes, PROVEN** (W1) |
-    | C | `tick_with`, `advisor_loop_service.rs:1161` ("supervising worker") | deputy shell supervisor, every second (`advisor_loop_service.rs:961-990`) | see the list below | **Yes, PROVEN** (W1, W2, W3) |
-    | D | `check_controller`, `advisor_loop_service.rs:815` | worker, each pass and each 1 s idle slice (`advisor_loop_service.rs:1120`) | `check_controller_locked` (`:832`): read service.json, grant check, binding validate, inode compare (`launch/control.rs:52`) | No wait seen. Grant reads are local files. SUSPECTED quick |
-    | E | `worker` startup, `advisor_loop_service.rs:899` | worker | read service.json; sleeps 50 ms **after** the guard drops (`:906-914`) | No |
-    | F | `rebind`, `advisor_loop_service.rs:168` | deputy (socket request) | binding validate, grant ancestry reads, write | No wait seen. SUSPECTED quick |
-    | G | `advisor loops status`, `advisor_loop_service.rs:223` | operator CLI | read, `pass_health`, `review_blockers`, `retry_blockers` (history files) | No network. Reads history per entry: SUSPECTED slow on a large state |
-    | H | `rebind_after_launch_with`, `advisor_loop_service.rs:1582` | launcher | read service.json only; the socket request runs after the guard drops (`:1594`) | No |
-    | I | `admission_quiescent`, `review_watch.rs:6131` | land/ship (via `admission_owner.rs:461`) | read state, `confirm` | No. This is the **waiter** in the bug |
-    | J | `select_train_members`, `review_watch.rs:6213` | auto-train worker, manual train | read state, per-member `lock()` (each up to about 1 s), `confirm` | Bounded: up to about 1 s per contended member. PROVEN, short |
-
-    What site C does while holding the lock (`advisor_loop_service.rs:1165-1376`):
-    read and write service.json; `try_wait` or a `WNOHANG` reap
-    (`deputy_shell/runner.rs:276`); an inode compare (`:1088`); on worker exit,
-    **`record_failure` (`:1246`)**; when grants are retired,
-    **`reviews_finished` → `reconcile_reviews` (`:1265`, `:1490`)** and
-    **`revoke_by_id` (`:1267`)**; the drain check (`:1280`, a read plus a
-    non-blocking try-lock, `admission_drain.rs:230-262`). Outside a drain it also
-    does `reconcile_reviews` (`:1308`), grant mint and `spawn` (`:1311`, `:1351`).
-
-    ### The proven waits under the lock
-
-    - **W1. Review completion receipt.** `finish_confirmed_review`
-      (`review_watch.rs:2833`) calls `ownership::reader::review_finished`
-      (`ownership/reader.rs:550`). That takes the session lease-write lock with no
-      deadline. After 5 s it falls back to a plain blocking `lock_exclusive`
-      (`session/lease_lock.rs:63-71`). Inside, it takes the ownership-store lock
-      for up to 10 s (`ownership/store.rs:30`, `:279`). So admission.lock is held
-      for as long as any lease writer holds `.aida/sessions/.lease-write.lock`.
-      There is no upper bound. Reached from sites A, B and C.
-    - **W2. Failure alert.** `record_failure` → `record_outcome_with_push`
-      (`advisor_loop_service.rs:1627-1723`) takes `failures.lock` (about 1 s
-      bound), writes mail, and past the escalation threshold (default 100,
-      at most once per 10 min) calls `notify::send_direct_bounded` with a 10 s
-      network timeout (`:1638-1645`). PROVEN path; rare.
-    - **W3. Grant revocation.** `revoke_by_id` → `update_grant` takes the grant
-      record lock with a blocking `lock_exclusive` and no deadline
-      (`gate/seat_authority.rs:3549`, `:196-205`). PROVEN wait. Its holders are
-      short read-modify-writes, so a long hold is SUSPECTED unlikely.
-
-    No forge, `gh`, git or store pull runs under the lock: `recover_closed_reviews`
-    discovers first and locks only in `prune` (`advisor_loop_service.rs:1404-1422`).
-
-    ## 2. Is the bug real on current main?
-
-    **Partly.**
-
-    - Not proven: that the 2026-11-16 holders (deputy 454 samples, train worker
-      148, reviewers 11) were slow holds. That log had no durations, and drains
-      did not exist yet (they came with `aa567732958`, #4363, 2026-11-20).
-      `826fa69184a` (#4188) made guards unlock at scope exit
-      (`review_watch.rs:773-783`), which removes the inherited-descriptor
-      case for reviewers. The deputy shares the lock on purpose (sites C, B).
-    - Proven on current main: during a drain the worker yields but keeps
-      settling. `settle_while_yielded` (`review_watch.rs:3727`) calls
-      `store.reconcile()` (site B) and `advance` (site A) every pass. Both can run
-      W1 under the lock. The supervisor's tick runs W1 too, once a worker has
-      exited and its grant is retired (`:1250`, `:1265`). A waiter is
-      `admission_quiescent` (site I) inside a land/ship `acquire_waiting`, bound
-      default 180 s (`admission_owner.rs:839`, `:1096`). W1 has no bound, so a
-      stalled lease writer makes that waiter miss its bound.
-    - So AC1 fails for W1, and in a weaker form W2/W3. Keep the bug open.
-
-    ## 3. Smallest change
-
-    Rule: under admission.lock, local I/O and /proc probes only.
-
-    1. **Defer W1.** `reconcile_lost_dispatchers` and the `advance` closure stop
-       calling `finish_confirmed_review` inline. Under the lock they make the
-       same phase change as today and collect `(key, token, lease snapshot)` for
-       each confirmed attempt. They keep `attempt.review_lease` set. After the
-       guard drops, the caller runs `finish_confirmed_review` for each. Then it
-       takes admission.lock again, briefly, and clears `review_lease` (or records
-       the refusal diagnostic) only if the same key and token still hold the same
-       lease snapshot and phase; otherwise it changes nothing. `review_finished`
-       is idempotent: it skips an ended lease
-       (`review_watch.rs:2838-2841`) and checks the generation
-       (`ownership/reader.rs:586`). A crash in between leaves `review_lease`
-       set, so the next pass retries.
-    2. **Defer W2.** `tick_with` returns the failure reason instead of calling
-       `record_failure` at `:1246`. The supervisor loop records it after `tick`
-       returns, as it already does for other outcomes (`settle`, `:978`).
-       `failures.lock` is a separate file, so serialization of failures.json is
-       unchanged.
-    3. **W3**: keep `revoke_by_id` under the lock, because revoking before the
-       retired list is cleared must stay atomic with the service write
-       (`:1266-1273`). Pass a deadline instead (`update_grant_until` exists,
-       `gate/seat_authority.rs:179`), for example 1 s. A timeout fails the tick,
-       keeps the retired grant, and retries next tick. Advisor: accept, or defer.
-
-    **Lock order.** Today: admission.lock → lease-write → ownership store. After:
-    admission.lock is never held while taking those. No new nesting is added.
-    `<key>.lock` stays inside admission.lock (`review_watch.rs:836-841`).
-
-    **Controller binding.** Unchanged. `check_controller_locked` still compares
-    the binding under admission.lock (sites D, and through `transaction`). The
-    second, short hold in step 1 touches only `state.json`, not `service.json`,
-    so it needs no binding recheck. It must recheck the attempt itself (token,
-    phase, lease snapshot), as said above.
-
-    **Deputy supervisor.** Its shared use stays (sites B and C). After steps 1-3
-    its hold has only local I/O, /proc reads, a WNOHANG reap, a non-blocking
-    drain try-lock and a bounded grant lock. Outside a drain it still spawns the
-    worker under the lock (`:1351`): fork/exec, not a wait.
-
-    ## 4. Regression test
-
-    `bug2863_drained_settlement_does_not_hold_admission_across_lease_lock`, in
-    `tests/task_1993_review_watch_tests.rs` or the nearest review-watch module.
-
-    Setup:
-    1. Temp project. `Store::open`. Write a review-watch state with one entry
-       `PR-1`. Its attempt is `Phase::Running`, with a recorded identity and
-       dispatcher of an exited child (spawn `true`, reap it), no pgid, and a
-       `review_lease` snapshot of a real reviewer lease written under
-       `.aida/sessions` (use the existing TASK-3777 fixtures that make
-       `finish_confirmed_review` reach `review_finished`).
-    2. `admission_drain::fixture_drain(root, ...)` (`admission_drain.rs:380`).
-    3. The test opens `.aida/sessions/.lease-write.lock` itself and holds a flock
-       on it. This is the stalled read.
-    4. Thread S runs `settle_while_yielded(&store)`.
-    5. Wait until S is past the point of taking admission.lock (poll until the
-       `admission.lock` record names "pruning state", or until the lease lock
-       has a waiter in `/proc/locks`).
-    6. Main thread: `dir.admission_lock("bug2863 waiter")`, retried until a 2 s
-       bound (each try is about 1 s inside `lock()`).
-
-    Asserts:
-    - The waiter gets admission.lock within 2 s while the lease lock is still
-      held by the test.
-    - Then the test releases the lease lock. S finishes. The attempt is
-      terminal, `review_lease` is `None`, and the ownership record is released.
-
-    A second case for site C: same fixture, plus a service.json with one retired
-    grant and no live worker; run `tick_with_launcher` in thread S instead.
-
-    Must-fail: run both on unmodified main first. There S holds admission.lock
-    inside `with_lease_write_lock`, so the waiter sees `WouldBlock` until the 2 s
-    bound and both fail ("waiter did not acquire within bound"). Paste that run
-    in the PR body.
-
-    ## 5. Slices
-
-    - **Slice 1** (about 110 code + 80 test lines): step 1 in `review_watch.rs`
-      (`reconcile_lost_dispatchers`, `advance`, `settle`) and its caller in
-      `reconcile_reviews`/`tick_with`, plus the two W1 tests above. It changes the
-      deputy supervisor's path, so it is supervised and Joe merges.
-    - **Slice 2** (about 80 lines): steps 2 and 3 in `advisor_loop_service.rs`;
-      tests `bug2863_tick_failure_alert_runs_after_admission_release` (a blocking
-      injected `push`; another thread takes admission.lock meanwhile) and
-      `bug2863_revoke_deadline_keeps_retired_grant`. Deputy code: supervised.
-      Neither slice changes `gate/` (slice 2 calls `update_grant_until`) or `pr_train`.
-
-    ## 6. Rejected alternatives
-
-    - **A separate supervisor lock.** It removes the serialization that
-      `reconcile_reviews` and `check_controller_locked` rely on
-      (`docs/internal/testing/bug-2621-holder-investigation.md`, "Remaining
-      decision"). Needs a full lock-order design for no gain over step 1.
-    - **A longer waiter bound.** No bound covers an unbounded wait.
-    - **A deadline on the lease-write lock only.** Still holds admission.lock
-      for that deadline on every pass while a lease writer is busy.
-    - **Holder receipts (TASK-3809 finding 1).** Names holders; shortens nothing.
-
-    ## Open questions for the advisor
-
-    1. Pickup needs a valid receipt before it retires a retained checkout
-       (comment at `review_watch.rs:2757-2760`). Is a short window with a
-       terminal phase and `review_lease` still set safe for pickup? Slice 1
-       assumes pickup treats it as "not finished yet". Unverified.
-    2. W3: accept a 1 s grant-lock deadline under admission.lock, or move
-       revocation out with a two-phase retired list?
-    3. Do findings 1 and 2 moved from TASK-3809 (holder receipts, abandoned-child
-       recovery tests) stay on BUG-2863, or move to a new spec? This sketch does
-       not cover them.
-  created_at: 2026-12-13T19:19:18.206144274Z
-  modified_at: 2026-12-13T19:19:18.206144274Z
+  content: "# BUG-2863 sketch: who holds review-watch's admission.lock, and for how long\n\nDesign sketch for advisor signoff; no code. Citations: main `cca6afac3ce`,\npaths under `aida-cli-lib/src/`.\n\n## Summary\n\n- One helper takes the lock: `Directory::admission_lock` (`review_watch.rs:685`)\n  → `lock()` (`:710`): 50 tries 20 ms apart (about 1 s), then `WouldBlock`.\n  Auto-train's own `.aida/auto-train/admission.lock` uses the same helper via\n  `include!` (`review_watch_train_service.rs:5`); its review steps are no-ops\n  (`TRAIN` guards, `advisor_loop_service.rs:1438,1466,1491`).\n- Verdict: **partly real**. The 2026-11-16 holders are not proven slow. But on\n  main three proven paths wait on another lock or the network while holding\n  admission.lock (W1-W3 below); W1 has no bound and runs during a drain.\n- Smallest fix: run the completion receipt and the failure alert after the\n  guard drops, then recheck under a short second hold. The lock, its order\n  and the deputy's shared\
+    \ use stay.\n\n## 1. Every place that takes review-watch's admission.lock\n\n\"Slow\" means a wait on another lock, network, a child process, or a sleep.\n\n| # | Site | Process | Work under the lock | Waits inside? |\n|---|---|---|---|---|\n| A | `Store::transaction`, `review_watch.rs:838` | worker (review-watch) | load, closure, write state. `advance` passes a closure that calls `finish_confirmed_review` (`review_watch.rs:2761`) | **Yes, PROVEN** (see W1) |\n| B | `Store::settle`, `review_watch.rs:886` (`prune`, `reconcile`) | worker; deputy supervisor via `recover_closed_reviews` (`advisor_loop_service.rs:1421`) | `reconcile_lost_dispatchers` (`review_watch.rs:971`), which calls `finish_confirmed_review` at `review_watch.rs:1004`; `confirm` /proc scans | **Yes, PROVEN** (W1) |\n| C | `tick_with`, `advisor_loop_service.rs:1161` (\"supervising worker\") | deputy shell supervisor, every second (`advisor_loop_service.rs:961-990`) | see the list below | **Yes, PROVEN** (W1, W2, W3) |\n\
+    | D | `check_controller`, `advisor_loop_service.rs:815` | worker, each pass and each 1 s idle slice (`advisor_loop_service.rs:1120`) | `check_controller_locked` (`:832`): read service.json, grant check, binding validate, inode compare (`launch/control.rs:52`) | No wait seen. Grant reads are local files. SUSPECTED quick |\n| E | `worker` startup, `advisor_loop_service.rs:899` | worker | read service.json; sleeps 50 ms **after** the guard drops (`:906-914`) | No |\n| F | `rebind`, `advisor_loop_service.rs:168` | deputy (socket request) | binding validate, grant ancestry reads, write | No wait seen. SUSPECTED quick |\n| G | `advisor loops status`, `advisor_loop_service.rs:223` | operator CLI | read, `pass_health`, `review_blockers`, `retry_blockers` (history files) | No network. Reads history per entry: SUSPECTED slow on a large state |\n| H | `rebind_after_launch_with`, `advisor_loop_service.rs:1582` | launcher | read service.json only; the socket request runs after the guard drops (`:1594`)\
+    \ | No |\n| I | `admission_quiescent`, `review_watch.rs:6131` | land/ship (via `admission_owner.rs:461`) | read state, `confirm` | No. This is the **waiter** in the bug |\n| J | `select_train_members`, `review_watch.rs:6213` | auto-train worker, manual train | read state, per-member `lock()` (each up to about 1 s), `confirm` | Bounded: up to about 1 s per contended member. PROVEN, short |\n\nWhat site C does while holding the lock (`advisor_loop_service.rs:1165-1376`):\nread and write service.json; `try_wait` or a `WNOHANG` reap\n(`deputy_shell/runner.rs:276`); an inode compare (`:1088`); on worker exit,\n**`record_failure` (`:1246`)**; when grants are retired,\n**`reviews_finished` → `reconcile_reviews` (`:1265`, `:1490`)** and\n**`revoke_by_id` (`:1267`)**; the drain check (`:1280`, a read plus a\nnon-blocking try-lock, `admission_drain.rs:230-262`). Outside a drain it also\ndoes `reconcile_reviews` (`:1308`), grant mint and `spawn` (`:1311`, `:1351`).\n\n### The proven waits under\
+    \ the lock\n\n- **W1. Review completion receipt.** `finish_confirmed_review`\n  (`review_watch.rs:2833`) calls `ownership::reader::review_finished`\n  (`ownership/reader.rs:550`). That takes the session lease-write lock with no\n  deadline. After 5 s it falls back to a plain blocking `lock_exclusive`\n  (`session/lease_lock.rs:63-71`). Inside, it takes the ownership-store lock\n  for up to 10 s (`ownership/store.rs:30`, `:279`). So admission.lock is held\n  for as long as any lease writer holds `.aida/sessions/.lease-write.lock`.\n  There is no upper bound. Reached from sites A, B and C.\n- **W2. Failure alert.** `record_failure` → `record_outcome_with_push`\n  (`advisor_loop_service.rs:1627-1723`) takes `failures.lock` (about 1 s\n  bound), writes mail, and past the escalation threshold (default 100,\n  at most once per 10 min) calls `notify::send_direct_bounded` with a 10 s\n  network timeout (`:1638-1645`). PROVEN path; rare.\n- **W3. Grant revocation.** `revoke_by_id` → `update_grant`\
+    \ takes the grant\n  record lock with a blocking `lock_exclusive` and no deadline\n  (`gate/seat_authority.rs:3549`, `:196-205`). PROVEN wait. Its holders are\n  short read-modify-writes, so a long hold is SUSPECTED unlikely.\n\nNo forge, `gh`, git or store pull runs under the lock: `recover_closed_reviews`\ndiscovers first and locks only in `prune` (`advisor_loop_service.rs:1404-1422`).\n\n## 2. Is the bug real on current main?\n\n**Partly.**\n\n- Not proven: that the 2026-11-16 holders (deputy 454 samples, train worker\n  148, reviewers 11) were slow holds. That log had no durations, and drains\n  did not exist yet (they came with `aa567732958`, #4363, 2026-11-20).\n  `826fa69184a` (#4188) made guards unlock at scope exit\n  (`review_watch.rs:773-783`), which removes the inherited-descriptor\n  case for reviewers. The deputy shares the lock on purpose (sites C, B).\n- Proven on current main: during a drain the worker yields but keeps\n  settling. `settle_while_yielded` (`review_watch.rs:3727`)\
+    \ calls\n  `store.reconcile()` (site B) and `advance` (site A) every pass. Both can run\n  W1 under the lock. The supervisor's tick runs W1 too, once a worker has\n  exited and its grant is retired (`:1250`, `:1265`). A waiter is\n  `admission_quiescent` (site I) inside a land/ship `acquire_waiting`, bound\n  default 180 s (`admission_owner.rs:839`, `:1096`). W1 has no bound, so a\n  stalled lease writer makes that waiter miss its bound.\n- So AC1 fails for W1, and in a weaker form W2/W3. Keep the bug open.\n\n## 3. Smallest change\n\nRule: under admission.lock, local I/O and /proc probes only.\n\n1. **Defer W1.** `reconcile_lost_dispatchers` and the `advance` closure stop\n   calling `finish_confirmed_review` inline. Under the lock they make the\n   same phase change as today and collect `(key, token, lease snapshot)` for\n   each confirmed attempt. They keep `attempt.review_lease` set. After the\n   guard drops, the caller runs `finish_confirmed_review` for each. Then it\n   takes\
+    \ admission.lock again, briefly, and clears `review_lease` (or records\n   the refusal diagnostic) only if the same key and token still hold the same\n   lease snapshot and phase; otherwise it changes nothing. `review_finished`\n   is idempotent: it skips an ended lease\n   (`review_watch.rs:2838-2841`) and checks the generation\n   (`ownership/reader.rs:586`). A crash in between leaves `review_lease`\n   set, so the next pass retries.\n2. **Defer W2.** `tick_with` returns the failure reason instead of calling\n   `record_failure` at `:1246`. The supervisor loop records it after `tick`\n   returns, as it already does for other outcomes (`settle`, `:978`).\n   `failures.lock` is a separate file, so serialization of failures.json is\n   unchanged.\n3. **W3**: keep `revoke_by_id` under the lock, because revoking before the\n   retired list is cleared must stay atomic with the service write\n   (`:1266-1273`). Pass a deadline instead (`update_grant_until` exists,\n   `gate/seat_authority.rs:179`),\
+    \ for example 1 s. A timeout fails the tick,\n   keeps the retired grant, and retries next tick. Advisor: accept, or defer.\n\n**Lock order.** Today: admission.lock → lease-write → ownership store. After:\nadmission.lock is never held while taking those. No new nesting is added.\n`<key>.lock` stays inside admission.lock (`review_watch.rs:836-841`).\n\n**Controller binding.** Unchanged. `check_controller_locked` still compares\nthe binding under admission.lock (sites D, and through `transaction`). The\nsecond, short hold in step 1 touches only `state.json`, not `service.json`,\nso it needs no binding recheck. It must recheck the attempt itself (token,\nphase, lease snapshot), as said above.\n\n**Deputy supervisor.** Its shared use stays (sites B and C). After steps 1-3\nits hold has only local I/O, /proc reads, a WNOHANG reap, a non-blocking\ndrain try-lock and a bounded grant lock. Outside a drain it still spawns the\nworker under the lock (`:1351`): fork/exec, not a wait.\n\n## 4. Regression\
+    \ test\n\n`bug2863_drained_settlement_does_not_hold_admission_across_lease_lock`, in\n`tests/task_1993_review_watch_tests.rs` or the nearest review-watch module.\n\nSetup:\n1. Temp project. `Store::open`. Write a review-watch state with one entry\n   `PR-1`. Its attempt is `Phase::Running`, with a recorded identity and\n   dispatcher of an exited child (spawn `true`, reap it), no pgid, and a\n   `review_lease` snapshot of a real reviewer lease written under\n   `.aida/sessions` (use the existing TASK-3777 fixtures that make\n   `finish_confirmed_review` reach `review_finished`).\n2. `admission_drain::fixture_drain(root, ...)` (`admission_drain.rs:380`).\n3. The test opens `.aida/sessions/.lease-write.lock` itself and holds a flock\n   on it. This is the stalled read.\n4. Thread S runs `settle_while_yielded(&store)`.\n5. Wait until S is past the point of taking admission.lock (poll until the\n   `admission.lock` record names \"pruning state\", or until the lease lock\n   has a waiter\
+    \ in `/proc/locks`).\n6. Main thread: `dir.admission_lock(\"bug2863 waiter\")`, retried until a 2 s\n   bound (each try is about 1 s inside `lock()`).\n\nAsserts:\n- The waiter gets admission.lock within 2 s while the lease lock is still\n  held by the test.\n- Then the test releases the lease lock. S finishes. The attempt is\n  terminal, `review_lease` is `None`, and the ownership record is released.\n\nA second case for site C: same fixture, plus a service.json with one retired\ngrant and no live worker; run `tick_with_launcher` in thread S instead.\n\nMust-fail: run both on unmodified main first. There S holds admission.lock\ninside `with_lease_write_lock`, so the waiter sees `WouldBlock` until the 2 s\nbound and both fail (\"waiter did not acquire within bound\"). Paste that run\nin the PR body.\n\n## 5. Slices\n\n- **Slice 1** (about 110 code + 80 test lines): step 1 in `review_watch.rs`\n  (`reconcile_lost_dispatchers`, `advance`, `settle`) and its caller in\n  `reconcile_reviews`/`tick_with`,\
+    \ plus the two W1 tests above. It changes the\n  deputy supervisor's path, so it is supervised and Joe merges.\n- **Slice 2** (about 80 lines): steps 2 and 3 in `advisor_loop_service.rs`;\n  tests `bug2863_tick_failure_alert_runs_after_admission_release` (a blocking\n  injected `push`; another thread takes admission.lock meanwhile) and\n  `bug2863_revoke_deadline_keeps_retired_grant`. Deputy code: supervised.\n  Neither slice changes `gate/` (slice 2 calls `update_grant_until`) or `pr_train`.\n\n## 6. Rejected alternatives\n\n- **A separate supervisor lock.** It removes the serialization that\n  `reconcile_reviews` and `check_controller_locked` rely on\n  (`docs/internal/testing/bug-2621-holder-investigation.md`, \"Remaining\n  decision\"). Needs a full lock-order design for no gain over step 1.\n- **A longer waiter bound.** No bound covers an unbounded wait.\n- **A deadline on the lease-write lock only.** Still holds admission.lock\n  for that deadline on every pass while a lease writer\
+    \ is busy.\n- **Holder receipts (TASK-3809 finding 1).** Names holders; shortens nothing.\n\n## Open questions for the advisor\n\n1. Pickup needs a valid receipt before it retires a retained checkout\n   (comment at `review_watch.rs:2757-2760`). Is a short window with a\n   terminal phase and `review_lease` still set safe for pickup? Slice 1\n   assumes pickup treats it as \"not finished yet\". Unverified.\n2. W3: accept a 1 s grant-lock deadline under admission.lock, or move\n   revocation out with a two-phase retired list?\n3. Do findings 1 and 2 moved from TASK-3809 (holder receipts, abandoned-child\n   recovery tests) stay on BUG-2863, or move to a new spec? This sketch does\n   not cover them.\n"
+  created_at: 2026-12-13 19:19:18.206144+00:00
+  modified_at: 2026-12-13 19:19:18.206144+00:00
   session_id: 01a270d2be6d
   harness_version: 2.1.337 (Claude Code)
 - id: 01a270da-7796-7140-898d-470dbb9f7f95
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: a7fc6cec0491717addf4ac60a5a7c58300de0b4c (PR #5966). The diff is one docs file, docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md, 200 lines. No code.
+
 
     Acceptance evidence: this is a design sketch, so its evidence is documentation-inspection. AC1 and AC2 are not implemented here; the sketch proposes how to meet them. I re-checked the citations against main cca6afac3ce: review_watch.rs:685/710/838/886/1004/2761/2833/3727/6131/6213, advisor_loop_service.rs:1161/1246/1265/1267/1280/1404-1422, session/lease_lock.rs:63-71, ownership/store.rs:30/279, admission_owner.rs:461/839/1096, deputy_shell/runner.rs:276. They match.
 
+
     Probe findings:
+
     - One citation is off by a line: the `update_grant` call inside `revoke_by_id` is at gate/seat_authority.rs:3550, not 3549. I left it because amending would rewrite the pushed head.
+
     - Not verified: that the W1 path is the hold behind the original incident. The sketch marks it as proven possible on main, not as proven to be the incident.
+
     - The regression test fixture assumes the TASK-3777 lease fixtures can make finish_confirmed_review reach review_finished in a test. The implementer must confirm this.
 
+
     Residual risks: open questions 1-3 in the sketch (pickup safety while review_lease stays set, the W3 deadline, and where the TASK-3809 findings live).
-  created_at: 2026-12-13T19:21:35.382649963Z
-  modified_at: 2026-12-13T19:21:35.382649963Z
+
+    '
+  created_at: 2026-12-13 19:21:35.382649+00:00
+  modified_at: 2026-12-13 19:21:35.382649+00:00
   session_id: 01a270d2be6d
   harness_version: 2.1.337 (Claude Code)
 - id: 01a270e7-6814-7181-94f5-2f3b4e3ba4b8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-admission-lock-sketch` at head `a7fc6cec0491717addf4ac60a5a7c58300de0b4c`.'
-  created_at: 2026-12-13T19:35:43.380576854Z
-  modified_at: 2026-12-13T19:35:43.380576854Z
+  created_at: 2026-12-13 19:35:43.380576+00:00
+  modified_at: 2026-12-13 19:35:43.380576+00:00
   session_id: 01a270d2be6d
 - id: 01a270e8-1040-7f00-8df4-b4d068bd1404
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-admission-lock-sketch` at head `unavailable`.'
-  created_at: 2026-12-13T19:36:26.432034269Z
-  modified_at: 2026-12-13T19:36:26.432034269Z
+  created_at: 2026-12-13 19:36:26.432034+00:00
+  modified_at: 2026-12-13 19:36:26.432034+00:00
   session_id: 01a270d2be6d
 - id: 01a270ea-6bd2-7381-825e-a113e8d2efe3
   author: joe
-  content: |-
-    ADVISOR SIGNOFF 2026-12-13 12:52 MST on the S0 sketch (#5966 @a7fc6cec, docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md): SIGNED. Verdict 'partly real' is accepted: W1, the unbounded lease-write wait under admission.lock during a drain, is the bug. Rulings on the open questions:
-    (Q1) Close the pickup window instead of reasoning about it. Under the first hold, collect the confirmed attempts but LEAVE their phase unchanged. After the guard drops, run finish_confirmed_review. In the SECOND short hold, change the phase AND clear review_lease together, only if the key, token, lease snapshot and phase still match. That way pickup never sees a terminal phase with review_lease still set. A pass that re-collects the same attempt meanwhile is safe because review_finished is idempotent; the slice's test asserts that double-finish is harmless.
+  content: 'ADVISOR SIGNOFF 2026-12-13 12:52 MST on the S0 sketch (#5966 @a7fc6cec, docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md): SIGNED. Verdict ''partly real'' is accepted: W1, the unbounded lease-write wait under admission.lock during a drain, is the bug. Rulings on the open questions:
+
+    (Q1) Close the pickup window instead of reasoning about it. Under the first hold, collect the confirmed attempts but LEAVE their phase unchanged. After the guard drops, run finish_confirmed_review. In the SECOND short hold, change the phase AND clear review_lease together, only if the key, token, lease snapshot and phase still match. That way pickup never sees a terminal phase with review_lease still set. A pass that re-collects the same attempt meanwhile is safe because review_finished is idempotent; the slice''s test asserts that double-finish is harmless.
+
     (Q2) W3: ACCEPT the 1 s update_grant_until deadline under the lock. A timeout fails the tick, keeps the retired grant and retries next tick. No two-phase retired list.
+
     (Q3) The TASK-3809 findings (holder receipts, abandoned-child recovery tests) stay as deferred notes on BUG-2863. They are NOT in slices 1 or 2 and get no new spec now.
-    SLICES as sketched: slice 1 (W1, review_watch.rs plus the reconcile_reviews/tick_with caller, the 2 must-fail tests with the unmodified-main red pasted) then slice 2 (W2 deferral plus the W3 deadline, 2 tests). Each <=300 lines. Both touch the deputy supervisor path, so they are SUPERVISED: Joe merges, STRICT fresh-reviewer review, codex implementer (Claude if codex refuses). No gate/ edits; slice 2 only CALLS update_grant_until. Slice 1 first; slice 2 after slice 1 lands.
-  created_at: 2026-12-13T19:39:00.591996243Z
-  modified_at: 2026-12-13T19:39:00.591996243Z
+
+    SLICES as sketched: slice 1 (W1, review_watch.rs plus the reconcile_reviews/tick_with caller, the 2 must-fail tests with the unmodified-main red pasted) then slice 2 (W2 deferral plus the W3 deadline, 2 tests). Each <=300 lines. Both touch the deputy supervisor path, so they are SUPERVISED: Joe merges, STRICT fresh-reviewer review, codex implementer (Claude if codex refuses). No gate/ edits; slice 2 only CALLS update_grant_until. Slice 1 first; slice 2 after slice 1 lands.'
+  created_at: 2026-12-13 19:39:00.591996+00:00
+  modified_at: 2026-12-13 19:39:00.591996+00:00
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 - id: 01a270eb-7fed-7cb2-b63c-b9592fd22d7f
   author: joe
   content: 'ADVISOR 2026-12-13 12:56 MST: slice 1 (W1) brief 40f54a5dd95f SIGNED. Mode CLEARED (supervised): my 11:50 drain setting is withdrawn, because both slices touch the deputy supervisor path and Joe merges. Auto-train must not land them.'
-  created_at: 2026-12-13T19:40:11.363751476Z
-  modified_at: 2026-12-13T19:40:11.363751476Z
+  created_at: 2026-12-13 19:40:11.363751+00:00
+  modified_at: 2026-12-13 19:40:11.363751+00:00
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 - id: 01a270f0-2c7a-7bd1-8cd6-3f5db73bfe75
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:720de070
+  content: '## Deferred review finding — finding-hash:720de070
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:93. The published W1 sequence still writes a terminal phase before completing the lease receipt. Both advance and reconcile_lost_dispatchers select active phases, so if a process dies after that first write, retaining review_lease alone does not cause a retry. Reflect the advisor’s signed Q1 ruling in the sketch. Leave the phase unchanged until the receipt attempt finishes, then commit phase and snapshot together after revalidation. Replace the open question with the ruling. Cover the independent superseding shortcut in advisor_loop_service.rs:1520–1524 and preserve unsettled attempts across prune, which can currently drop a confirmed-dead attempt for a closed change at review_watch.rs:891–905.
-  created_at: 2026-12-13T19:45:17.946352390Z
-  modified_at: 2026-12-13T19:45:17.946352390Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:93. The published W1 sequence still writes a terminal phase before completing the lease receipt. Both advance and reconcile_lost_dispatchers select active phases, so if a process dies after that first write, retaining review_lease alone does not cause a retry. Reflect the advisor’s signed Q1 ruling in the sketch. Leave the phase unchanged until the receipt attempt finishes, then commit phase and snapshot together after revalidation. Replace the open question with the ruling. Cover the independent superseding shortcut in advisor_loop_service.rs:1520–1524 and preserve unsettled attempts across prune, which can currently drop a confirmed-dead attempt for a closed change at review_watch.rs:891–905.'
+  created_at: 2026-12-13 19:45:17.946352+00:00
+  modified_at: 2026-12-13 19:45:17.946352+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2d05-7d11-ae12-23cce13590c2
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:488e94c4
+  content: '## Deferred review finding — finding-hash:488e94c4
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:100. The proposed out-of-lock receipt path assumes concurrent calls are idempotent. Two callers can both pass the pre-lock review_lease_ended check at review_watch.rs:2838–2841, then serialize at the lease lock. The second review_finished observes a Closed ownership record and errors at ownership/reader.rs:576–587. Specify that the exact same lease-bound closure is accepted at the serialized boundary, or re-observed and treated as success after refusal, while mismatched generations still refuse. Add the advisor’s concurrent double-finish assertion.
-  created_at: 2026-12-13T19:45:18.085474179Z
-  modified_at: 2026-12-13T19:45:18.085474179Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:100. The proposed out-of-lock receipt path assumes concurrent calls are idempotent. Two callers can both pass the pre-lock review_lease_ended check at review_watch.rs:2838–2841, then serialize at the lease lock. The second review_finished observes a Closed ownership record and errors at ownership/reader.rs:576–587. Specify that the exact same lease-bound closure is accepted at the serialized boundary, or re-observed and treated as success after refusal, while mismatched generations still refuse. Add the advisor’s concurrent double-finish assertion.'
+  created_at: 2026-12-13 19:45:18.085474+00:00
+  modified_at: 2026-12-13 19:45:18.085474+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2d8f-7820-b515-bc66730d4d25
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:54a2b2ea
+  content: '## Deferred review finding — finding-hash:54a2b2ea
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:79. Distinguish acquiring the file lock from completing land/ship admission. With the signed Q1 order and a stalled lease writer, the waiter can acquire admission.lock and still gets AdmissionBusy from admission_quiescent for the retained Running or Superseding attempt (review_watch.rs:6146–6169). Also, the file-lock retry can run about one second inside the final acquire_waiting attempt, which can begin about 50 ms before the actual deadline (admission_owner.rs:1081–1154). Describe both limits and keep the 2 s raw-flock test distinct from any land/ship deadline or quiescence assertion.
-  created_at: 2026-12-13T19:45:18.223416449Z
-  modified_at: 2026-12-13T19:45:18.223416449Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:79. Distinguish acquiring the file lock from completing land/ship admission. With the signed Q1 order and a stalled lease writer, the waiter can acquire admission.lock and still gets AdmissionBusy from admission_quiescent for the retained Running or Superseding attempt (review_watch.rs:6146–6169). Also, the file-lock retry can run about one second inside the final acquire_waiting attempt, which can begin about 50 ms before the actual deadline (admission_owner.rs:1081–1154). Describe both limits and keep the 2 s raw-flock test distinct from any land/ship deadline or quiescence assertion.'
+  created_at: 2026-12-13 19:45:18.223416+00:00
+  modified_at: 2026-12-13 19:45:18.223416+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2e1d-7183-8baa-cbd27da7d061
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:409ffc8c
+  content: '## Deferred review finding — finding-hash:409ffc8c
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:26. Add the ordinary selection caller to the W1 inventory and the slice handoff. select_with_probes calls reconcile_lost_dispatchers within Store::transaction at review_watch.rs:2045–2063, so it can hold admission.lock on W1 even though this is a non-drain path. Include it when routing collected completions, or specify how it will leave the obligation for unlocked settlement.
-  created_at: 2026-12-13T19:45:18.365495279Z
-  modified_at: 2026-12-13T19:45:18.365495279Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:26. Add the ordinary selection caller to the W1 inventory and the slice handoff. select_with_probes calls reconcile_lost_dispatchers within Store::transaction at review_watch.rs:2045–2063, so it can hold admission.lock on W1 even though this is a non-drain path. Include it when routing collected completions, or specify how it will leave the obligation for unlocked settlement.'
+  created_at: 2026-12-13 19:45:18.365495+00:00
+  modified_at: 2026-12-13 19:45:18.365495+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2ea9-7051-866c-9a07fa76a5b4
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:3181e6c1
+  content: '## Deferred review finding — finding-hash:3181e6c1
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:32. Correct the under-lock subprocess inventory. For configured loops status, advisor_loop_service.rs:223 holds the guard through print_status_with_pass, which calls forge::main_root and starts a git root probe. status_value also invokes binary_sha_label, which runs the applicable AIDA binary with --version and collects output (dev_build.rs:2768). W1 also starts a Git root probe through OwnershipStore::for_project, ownership/store.rs:120–122 and seat_occupancy/store.rs:180–188. These paths contradict the blanket claim at line 66. Label remaining status reads and subprocess waits independently of closed-review forge discovery, which is correctly outside the guard.
-  created_at: 2026-12-13T19:45:18.505134730Z
-  modified_at: 2026-12-13T19:45:18.505134730Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:32. Correct the under-lock subprocess inventory. For configured loops status, advisor_loop_service.rs:223 holds the guard through print_status_with_pass, which calls forge::main_root and starts a git root probe. status_value also invokes binary_sha_label, which runs the applicable AIDA binary with --version and collects output (dev_build.rs:2768). W1 also starts a Git root probe through OwnershipStore::for_project, ownership/store.rs:120–122 and seat_occupancy/store.rs:180–188. These paths contradict the blanket claim at line 66. Label remaining status reads and subprocess waits independently of closed-review forge discovery, which is correctly outside the guard.'
+  created_at: 2026-12-13 19:45:18.505134+00:00
+  modified_at: 2026-12-13 19:45:18.505134+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2f32-7021-8f08-8d8ec496f17e
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:34672f27
+  content: '## Deferred review finding — finding-hash:34672f27
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:105. Specify that the deferred worker-exit notice survives both a later tick error and the final shutdown tick. Retirement, reconciliation and revocation can fail after tick_with detects an unsuccessful exit, and Supervisor::start currently discards the shutdown tick result at advisor_loop_service.rs:992. A single returned reason can lose the exit event on those paths. Preserve the separate tick outcome and exit notice through the after-unlock delivery path. Also describe the 10 s bound as the configured notification command timeout (notify.rs:889), which can include child-process work.
-  created_at: 2026-12-13T19:45:18.642852334Z
-  modified_at: 2026-12-13T19:45:18.642852334Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:105. Specify that the deferred worker-exit notice survives both a later tick error and the final shutdown tick. Retirement, reconciliation and revocation can fail after tick_with detects an unsuccessful exit, and Supervisor::start currently discards the shutdown tick result at advisor_loop_service.rs:992. A single returned reason can lose the exit event on those paths. Preserve the separate tick outcome and exit notice through the after-unlock delivery path. Also describe the 10 s bound as the configured notification command timeout (notify.rs:889), which can include child-process work.'
+  created_at: 2026-12-13 19:45:18.642852+00:00
+  modified_at: 2026-12-13 19:45:18.642852+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-2fbc-78f2-8cac-df0ffb2d3105
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:1864768e
+  content: '## Deferred review finding — finding-hash:1864768e
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:110. The W3 implementation seam conflicts with the no-gate-edits constraint. update_grant_until is private to gate/seat_authority.rs:179 and revoke_by_id at :3541–3567 has no deadline parameter. A sibling caller cannot call that helper, and raw record updates would omit revoke_by_id’s key invalidation and cleanup. Have the advisor resolve the API scope before Slice 2. Document the remaining unbounded cleanup revocations in advisor_loop_service.rs:1334 and :1365 and launch/grant.rs:127, which can occur outside drains. Use one deadline across the retired list if 1 s is intended as the total wait. The retired-list write follows revocations and may fail after a grant was already revoked. Describe serialization and retry instead of atomicity across files. The update_grant call cited at line 63 is at :3550.
-  created_at: 2026-12-13T19:45:18.780361346Z
-  modified_at: 2026-12-13T19:45:18.780361346Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:110. The W3 implementation seam conflicts with the no-gate-edits constraint. update_grant_until is private to gate/seat_authority.rs:179 and revoke_by_id at :3541–3567 has no deadline parameter. A sibling caller cannot call that helper, and raw record updates would omit revoke_by_id’s key invalidation and cleanup. Have the advisor resolve the API scope before Slice 2. Document the remaining unbounded cleanup revocations in advisor_loop_service.rs:1334 and :1365 and launch/grant.rs:127, which can occur outside drains. Use one deadline across the retired list if 1 s is intended as the total wait. The retired-list write follows revocations and may fail after a grant was already revoked. Describe serialization and retry instead of atomicity across files. The update_grant call cited at line 63 is at :3550.'
+  created_at: 2026-12-13 19:45:18.780361+00:00
+  modified_at: 2026-12-13 19:45:18.780361+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-3045-7b83-9d6b-bd8fd20e282b
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:ab0577f4
+  content: '## Deferred review finding — finding-hash:ab0577f4
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:147. Synchronize the contention tests at entry to the lease-write attempt. A short first hold can clear the activity record before the poll sees it (RuntimeLock::drop at review_watch.rs:773–783). The alternative kernel waiter only appears after the roughly five-second try-lock period, and the supervisor uses a different activity string. Capture a real child identity before reap, pin an ownership record that reaches review_finished, bound synchronization and the raw acquisition against absolute deadlines, and release the lease lock on failure before joining. This keeps the expected red result on main from being a fixture race or hang.
-  created_at: 2026-12-13T19:45:18.917736332Z
-  modified_at: 2026-12-13T19:45:18.917736332Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:147. Synchronize the contention tests at entry to the lease-write attempt. A short first hold can clear the activity record before the poll sees it (RuntimeLock::drop at review_watch.rs:773–783). The alternative kernel waiter only appears after the roughly five-second try-lock period, and the supervisor uses a different activity string. Capture a real child identity before reap, pin an ownership record that reaches review_finished, bound synchronization and the raw acquisition against absolute deadlines, and release the lease lock on failure before joining. This keeps the expected red result on main from being a fixture race or hang.'
+  created_at: 2026-12-13 19:45:18.917736+00:00
+  modified_at: 2026-12-13 19:45:18.917736+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-30ce-7351-8a8c-63b83574db70
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:64946acb
+  content: '## Deferred review finding — finding-hash:64946acb
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:133. The two proposed W1 fixtures both drive the lost Running dispatcher. Add a Superseding fixture through advance, and cover the supervisor superseding path if the implementation changes it. Otherwise leaving finish_confirmed_review inside the advance transaction would still freeze the yielded worker while both proposed Running tests passed.
-  created_at: 2026-12-13T19:45:19.054850876Z
-  modified_at: 2026-12-13T19:45:19.054850876Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:133. The two proposed W1 fixtures both drive the lost Running dispatcher. Add a Superseding fixture through advance, and cover the supervisor superseding path if the implementation changes it. Otherwise leaving finish_confirmed_review inside the advance transaction would still freeze the yielded worker while both proposed Running tests passed.'
+  created_at: 2026-12-13 19:45:19.054850+00:00
+  modified_at: 2026-12-13 19:45:19.054850+00:00
   session_id: 01a270eca2b1
 - id: 01a270f0-3158-7081-8d3c-573310de4b34
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:ad7d9d3e
+  content: '## Deferred review finding — finding-hash:ad7d9d3e
+
 
     from-review:PR-5966
+
     Reviewed sha: a7fc6cec0491717addf4ac60a5a7c58300de0b4c
 
-    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:131. BUG-2863 bug protocol is missing because the changed paths include only this Markdown sketch. Track executable regression evidence in the two named supervised implementation slices. This documentation-only PR changes no runtime or gate path that calls for an ADR-76 test.
-  created_at: 2026-12-13T19:45:19.192292426Z
-  modified_at: 2026-12-13T19:45:19.192292426Z
+
+    docs/plans/2026-12-13-bug-2863-admission-lock-sketch.md:131. BUG-2863 bug protocol is missing because the changed paths include only this Markdown sketch. Track executable regression evidence in the two named supervised implementation slices. This documentation-only PR changes no runtime or gate path that calls for an ADR-76 test.'
+  created_at: 2026-12-13 19:45:19.192292+00:00
+  modified_at: 2026-12-13 19:45:19.192292+00:00
   session_id: 01a270eca2b1
 - id: 01a27114-d02f-7652-a758-c8fb1b6c5e27
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] f506b22a215f
-    A reference merge (commit f506b22a215f, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-13T20:25:19.151555452Z
-  modified_at: 2026-12-13T20:25:19.151555452Z
+  content: '[aida:refs-landing] f506b22a215f
+
+    A reference merge (commit f506b22a215f, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-13 20:25:19.151555+00:00
+  modified_at: 2026-12-13 20:25:19.151555+00:00
 - id: 01a27115-a356-7f60-9222-ee5106fe73aa
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 8d35e76fff98
-    A reference merge (commit 8d35e76fff98, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-13T20:26:13.206152742Z
-  modified_at: 2026-12-13T20:26:13.206152742Z
+  content: '[aida:refs-landing] 8d35e76fff98
+
+    A reference merge (commit 8d35e76fff98, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-13 20:26:13.206152+00:00
+  modified_at: 2026-12-13 20:26:13.206152+00:00
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27160-e183-7171-b7fb-50e25d3e4c37
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed the pending native-seat diff against main at 5cb2620cf76619822a615e7beb8daf83ff5b933f. Git metadata is read-only in the seat, so the host will assign the commit SHA.
 
+
     - AC1 [evidence: behavioral-test] The drain-worker and supervisor fixtures block the session lease writer and exercise the same physical admission lock that production uses. Each checks that the waiter can acquire it within two seconds while the attempt still has its Running phase and exact lease snapshot.
+
     - AC2 [evidence: behavioral-test] After the held lease lock is released, both fixtures check for Exited, a cleared snapshot, released ownership, and a successful repeat of the completion helper. Both reproduced the waiter timeout on the unchanged main implementation.
+
     - Checked the changed call paths for stale or superseded state. The second write compares change key, token, phase and exact snapshot. Confirmed attempts with pending lease receipts survive a closed-change prune and retain capacity through the receipt attempt. The same comparison applies when multiple workers race to settle.
+
     - The supervisor resumes grant cleanup on its next tick after settlement. This Refs slice leaves the alert and revocation waits for slice 2.
-    - Validation on this diff: 383 targeted Rust tests and all 49 fast-tier gates passed. The formatting, ratchet-set and structural guard commands also passed.
-  created_at: 2026-12-13T21:48:24.221747816Z
-  modified_at: 2026-12-13T21:48:24.221747816Z
+
+    - Validation on this diff: 383 targeted Rust tests and all 49 fast-tier gates passed. The formatting, ratchet-set and structural guard commands also passed.'
+  created_at: 2026-12-13 21:48:24.221747+00:00
+  modified_at: 2026-12-13 21:48:24.221747+00:00
   session_id: 01a2713cbf89
   harness_version: codex-cli 0.167.0
 - id: 01a2716f-b5c4-7f31-833c-8b34c996f300
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-s1-settle-outside-admission` at head `6a72ecb9e7017d4a030139cec30b45921cea2029`.'
-  created_at: 2026-12-13T22:04:36.164276799Z
-  modified_at: 2026-12-13T22:04:36.164276799Z
+  created_at: 2026-12-13 22:04:36.164276+00:00
+  modified_at: 2026-12-13 22:04:36.164276+00:00
   session_id: 01a2713cbf89
 - id: 01a27170-3d05-78a1-a7da-0fe9f8cb5b1e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2863-s1-settle-outside-admission` at head `unavailable`.'
-  created_at: 2026-12-13T22:05:10.789958448Z
-  modified_at: 2026-12-13T22:05:10.789958448Z
+  created_at: 2026-12-13 22:05:10.789958+00:00
+  modified_at: 2026-12-13 22:05:10.789958+00:00
   session_id: 01a2713cbf89
 - id: 01a27185-e4df-7241-8e95-577fd9002efd
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5980 r1 CR at 6a72ecb9: ONE fix round, then land or shrink. All five findings are in scope; each touches the path this slice changes. BLOCKING F1: a confirmed Superseding attempt with a retained lease must not put an unbounded lease-write wait on the supervisor thread (advisor_loop_service.rs:1549/:1160). Keep main''s no-lease-lock path for a retired worker with no live reviewers, or use the bounded lease API and retry on the next pass. F2: restore the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic for a genuine refusal (review_watch.rs:2784). F3: a Superseding-attempt contention test in both callers, with a stalled lease writer, asserting the raw waiter gets admission.lock within its bound. F4: a two-finisher concurrency test (synchronize both before the lease lock releases; exactly one terminal write, the other refuses cleanly). F5: a closed-change prune test (snapshot and slot survive prune while the lease writer is stalled, then settlement finishes). Keep (Refs BUG-2863). LIGHT gate: cargo test -p aida-cli-lib --lib bug2863_ plus check-ci-fast. Supervised: Joe merges.'
-  created_at: 2026-12-13T22:28:49.786170283Z
-  modified_at: 2026-12-13T22:28:49.786170283Z
+  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5980 r1 CR at 6a72ecb9: ONE fix round, then land or shrink. All five findings are in scope; each touches the path this slice changes. BLOCKING F1: a confirmed Superseding attempt with a retained lease must not put an unbounded lease-write wait on the supervisor thread (advisor_loop_service.rs:1549/:1160). Keep main''s no-lease-lock path for a retired worker with no live reviewers, or use the bounded lease API and retry on the next pass. F2: restore the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic for a genuine refusal (review_watch.rs:2784). F3: a Superseding-attempt contention test in both callers, with a stalled lease writer, asserting the raw waiter gets admission.lock within its bound. F4: a two-finisher concurrency test (synchronize both before the lease lock releases; exactly one terminal write, the other refuses cleanly). F5: a closed-change prune test (snapshot
+    and slot survive prune while the lease writer is stalled, then settlement finishes). Keep (Refs BUG-2863). LIGHT gate: cargo test -p aida-cli-lib --lib bug2863_ plus check-ci-fast. Supervised: Joe merges.'
+  created_at: 2026-12-13 22:28:49.786170+00:00
+  modified_at: 2026-12-13 22:28:49.786170+00:00
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27186-0c82-7ed1-a62d-0760f0b7dbfd
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5980 r1 CR at 6a72ecb9: ONE fix round, then land or shrink. All five findings are in scope; each touches the path this slice changes. BLOCKING F1: a confirmed Superseding attempt with a retained lease must not put an unbounded lease-write wait on the supervisor thread (advisor_loop_service.rs:1549/:1160). Keep main''s no-lease-lock path for a retired worker with no live reviewers, or use the bounded lease API and retry on the next pass. F2: restore the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic for a genuine refusal (review_watch.rs:2784). F3: a Superseding-attempt contention test in both callers, with a stalled lease writer, asserting the raw waiter gets admission.lock within its bound. F4: a two-finisher concurrency test (synchronize both before the lease lock releases; exactly one terminal write, the other refuses cleanly). F5: a closed-change prune test (snapshot and slot survive prune while the lease writer is stalled, then settlement finishes). Keep (Refs BUG-2863). LIGHT gate: cargo test -p aida-cli-lib --lib bug2863_ plus check-ci-fast. Supervised: Joe merges.'
-  created_at: 2026-12-13T22:29:00.162274578Z
-  modified_at: 2026-12-13T22:29:00.162274578Z
+  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5980 r1 CR at 6a72ecb9: ONE fix round, then land or shrink. All five findings are in scope; each touches the path this slice changes. BLOCKING F1: a confirmed Superseding attempt with a retained lease must not put an unbounded lease-write wait on the supervisor thread (advisor_loop_service.rs:1549/:1160). Keep main''s no-lease-lock path for a retired worker with no live reviewers, or use the bounded lease API and retry on the next pass. F2: restore the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic for a genuine refusal (review_watch.rs:2784). F3: a Superseding-attempt contention test in both callers, with a stalled lease writer, asserting the raw waiter gets admission.lock within its bound. F4: a two-finisher concurrency test (synchronize both before the lease lock releases; exactly one terminal write, the other refuses cleanly). F5: a closed-change prune test (snapshot
+    and slot survive prune while the lease writer is stalled, then settlement finishes). Keep (Refs BUG-2863). LIGHT gate: cargo test -p aida-cli-lib --lib bug2863_ plus check-ci-fast. Supervised: Joe merges.'
+  created_at: 2026-12-13 22:29:00.162274+00:00
+  modified_at: 2026-12-13 22:29:00.162274+00:00
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27186-3e5c-7373-85bc-44fa2ad7d94e
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5980):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5980):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 6a72ecb9e701
+
     Recorded: 2026-12-13T22:11:45.703242920+00:00
+
     Findings:
+
     1. aida-cli-lib/src/advisor_loop_service.rs:1549 and :1160. A confirmed Superseding attempt with a retained lease now puts an unbounded lease-write wait on the supervisor thread. With a retired worker, no surviving review processes, and a paused lease writer, pinned main 87d977612cc1ddef293a183e9f1f736389362310 at :1520-1523 marks the attempt Superseded and can finish retiring the grant without taking the lease-write lock. This head collects the attempt and waits synchronously in finish_settlements, where review_finished uses the unbounded lease-lock API. The raw admission flock is available during the wait, but the supervisor stops heartbeats and reaping, and Supervisor::drop at :1029-1034 can wait indefinitely on shutdown. Bound or move the receipt wait off that thread while retaining the active attempt and its snapshot for retry.
-    2. aida-cli-lib/src/review_watch.rs:2784-2791 and :1021-1044. When a superseded review's lease generation has changed or the saved lease snapshot is malformed, pinned main 87d977612cc1ddef293a183e9f1f736389362310 advance at :2761-2766 immediately emits the PR-keyed 'completion receipt refused; retained checkout requires recovery' diagnostic. This head records it only on the terminal attempt and returns success. A later prune can remove the attempt, and the watcher log no longer tells the operator why the checkout still needs recovery. Restore the keyed diagnostic for the genuine refusal after unlocking, with the existing suppression for an already-settled receipt.
-    3. ADR-76, aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:7288 and :7348-7356. Both contention fixtures build a Running attempt, so they exercise lost-dispatcher settlement only. On pinned main 87d977612cc1ddef293a183e9f1f736389362310, the yielded worker's advance path does receipt I/O under admission.lock, and supervisor supersession recovery changes phase without publishing a receipt. This PR changes both paths for captured leases. Cover a confirmed Superseding attempt in both callers with a stalled lease writer. Assert the raw waiter acquires admission.lock while the attempt is still Superseding, then check that it settles and clears its lease snapshot after release. Existing BUG-2498 coverage checks the worker outcome without contention and cannot catch moving that wait back under admission.lock.
+
+    2. aida-cli-lib/src/review_watch.rs:2784-2791 and :1021-1044. When a superseded review''s lease generation has changed or the saved lease snapshot is malformed, pinned main 87d977612cc1ddef293a183e9f1f736389362310 advance at :2761-2766 immediately emits the PR-keyed ''completion receipt refused; retained checkout requires recovery'' diagnostic. This head records it only on the terminal attempt and returns success. A later prune can remove the attempt, and the watcher log no longer tells the operator why the checkout still needs recovery. Restore the keyed diagnostic for the genuine refusal after unlocking, with the existing suppression for an already-settled receipt.
+
+    3. ADR-76, aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:7288 and :7348-7356. Both contention fixtures build a Running attempt, so they exercise lost-dispatcher settlement only. On pinned main 87d977612cc1ddef293a183e9f1f736389362310, the yielded worker''s advance path does receipt I/O under admission.lock, and supervisor supersession recovery changes phase without publishing a receipt. This PR changes both paths for captured leases. Cover a confirmed Superseding attempt in both callers with a stalled lease writer. Assert the raw waiter acquires admission.lock while the attempt is still Superseding, then check that it settles and clears its lease snapshot after release. Existing BUG-2498 coverage checks the worker outcome without contention and cannot catch moving that wait back under admission.lock.
+
     4. ADR-76, aida-cli-lib/src/review_watch.rs:1018-1044 and aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:7342. Pinned main 87d977612cc1ddef293a183e9f1f736389362310 serialized receipt publication and the phase update under admission.lock. This head lets multiple passes collect the same attempt and reach the lease-write boundary before a terminal write. The fixture repeats finish_confirmed_review only after settlement returns, so it never exercises the new concurrent-refusal recovery or stale second-write comparison. Synchronize two finishers before releasing the lease lock and assert one valid receipt with no false refusal. Also change or replace the current attempt while an earlier collection is pending and verify the earlier finisher cannot overwrite it.
+
     5. ADR-76, aida-cli-lib/src/review_watch.rs:884-918. On pinned main 87d977612cc1ddef293a183e9f1f736389362310, prune reconciles a lost Running dispatcher and attempts its lease receipt before deciding whether to drop a closed change. This head defers the receipt, so preserving the active attempt through the closed-change prune depends on the new retain predicate. The yielded fixture calls reconcile with no open set and the supervisor fixture bypasses pruning. Add a closed-change test that checks the snapshot and slot survive prune while the lease writer is stalled and that settlement can finish. Without this assertion, removing the new retention branch can delete the attempt before the second state write.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-13T22:29:12.924757423Z
-  modified_at: 2026-12-13T22:29:12.924757423Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-13 22:29:12.924757+00:00
+  modified_at: 2026-12-13 22:29:12.924757+00:00
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 - id: 01a27186-447c-74d0-a484-abbcb3d6faaa
   author: joe
   content: 'PR #5980 r1 CR'
-  created_at: 2026-12-13T22:29:14.492924525Z
-  modified_at: 2026-12-13T22:29:14.492924525Z
+  created_at: 2026-12-13 22:29:14.492924+00:00
+  modified_at: 2026-12-13 22:29:14.492924+00:00
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
-  timestamp: 2026-12-06T18:54:00.946786156Z
+  timestamp: 2026-12-06 18:54:00.946786+00:00
   changes: []
 - id: 01a24cdc-e301-7732-aed2-64773e74c9c0
   author: joe
-  timestamp: 2026-12-06T19:37:54.177982781Z
+  timestamp: 2026-12-06 19:37:54.177982+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -534,42 +409,49 @@ history:
     new_value: Approved
 - id: 01a270b9-d42e-70d1-a463-7b5b2be0e993
   author: joe
-  timestamp: 2026-12-13T18:45:56.398751633Z
+  timestamp: 2026-12-13 18:45:56.398751+00:00
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a270d3-128e-7b83-b231-d57b06a3fb0b
   author: aida-session-start
-  timestamp: 2026-12-13T19:13:30.766783220Z
+  timestamp: 2026-12-13 19:13:30.766783+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a270eb-2ddf-7d30-befb-99f74052102a
   author: dirtlab
-  timestamp: 2026-12-13T19:39:50.623565456Z
+  timestamp: 2026-12-13 19:39:50.623565+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a270eb-72bb-7a32-9073-68a194008adf
   author: joe
-  timestamp: 2026-12-13T19:40:08.251063214Z
+  timestamp: 2026-12-13 19:40:08.251063+00:00
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a2713d-0fa9-74f1-9523-d67e8db1f761
   author: aida-session-start
-  timestamp: 2026-12-13T21:09:16.841725294Z
+  timestamp: 2026-12-13 21:09:16.841725+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a27186-3090-7fa1-a232-c08ba38a73fd
   author: joe
-  timestamp: 2026-12-13T22:29:09.392845640Z
+  timestamp: 2026-12-13 22:29:09.392845+00:00
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a27190-d558-7b42-8cfb-a8c58024d08c
+  author: dirtlab
+  timestamp: 2026-12-13 22:40:46.936680+00:00
   changes:
   - field_name: status
     old_value: InProgress
