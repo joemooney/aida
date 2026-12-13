@@ -15,12 +15,12 @@ description: |
   5. Tests: setting on main -> interactive start without the question plus the audit row; setting only in a branch-local file -> ignored; headless launch with the setting -> still refused; must-fail for each.
 
   Related: BUG-2953 part 2 (whether a herdr pane may count as an operator terminal) stays open as a separate option; the operator is changing herdr's own source and may later offer a herdr-side proof of human input.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T15:02:14.493238111Z
+modified_at: 2026-12-13T15:03:52.228611488Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -668,6 +668,13 @@ comments:
   modified_at: 2026-12-13T15:02:12.917578811Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26fee-84a4-7802-bc5d-7743733caaf7
+  author: joe
+  content: Returned from NeedsAttention to Approved via `aida edit --status`. No triage reason was given.
+  created_at: 2026-12-13T15:03:52.228600335Z
+  modified_at: 2026-12-13T15:03:52.228600335Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
@@ -842,6 +849,15 @@ history:
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26fee-84a4-7802-bc5d-77388c47831f
+  author: joe
+  timestamp: 2026-12-13T15:03:52.228594378Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 processing_record:
 - id: 01a26e55-f976-7d61-8503-fe34ac9863cb
   timestamp: 2026-12-13T07:37:37.910264873Z
