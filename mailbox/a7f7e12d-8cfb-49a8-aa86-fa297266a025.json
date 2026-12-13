@@ -1,0 +1,22 @@
+{
+  "id": "a7f7e12d-8cfb-49a8-aa86-fa297266a025",
+  "thread_id": "a7f7e12d-8cfb-49a8-aa86-fa297266a025",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797184529437,
+  "body": "pushed: #5958 @590cc74ee89 (4100 r1 LAST; code ~+28/-37 net excl reverts; bypass_confirm == main; codex_tool_env still +7/-1 vs main; tests +73/-1; tested). FRESH #5960 @5b548e5cd39 (2868 S4 Claude; code ~+141/-22 vs 80 OVER, 8 code files, no caller locks; tests +141; rc=0). 2961 started 10:54.\n",
+  "subject": "pushed #5958 r1, #5960",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:f634c0aeff08c57a78abb774cc8cb6a804f9578b4173952ea0563a6af5b9f996",
+  "from_vendor": "claude"
+}
