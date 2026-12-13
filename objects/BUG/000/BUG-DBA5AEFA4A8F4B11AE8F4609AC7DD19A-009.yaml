@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T14:08:10.398037369Z
+modified_at: 2026-12-13T15:00:20.430475222Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3133,6 +3133,13 @@ comments:
   created_at: 2026-12-13T14:10:37.892321221Z
   modified_at: 2026-12-13T14:10:37.892321221Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26feb-4a1e-7d43-8f17-c6eec7af7620
+  author: joe
+  content: 'OPERATOR RULING (Joe, 2026-12-13 07:59 MST, in the product seat, on the product seat''s 07:31 recommendations): #5952 is CLOSED (branch kept). REDESIGN approved: the seat mutation lock moves INTO destroy_retained/destroy_inner so every caller (session end, work, dismiss, missing-folder recovery, reap_one_clone, force_cleanup_lease) is covered by construction instead of caller by caller. One fresh small slice from main; deletion code, so it needs a clean independent review.'
+  created_at: 2026-12-13T15:00:20.430475222Z
+  modified_at: 2026-12-13T15:00:20.430475222Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
