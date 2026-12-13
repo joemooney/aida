@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T07:47:06.231582411Z
+modified_at: 2026-12-13T09:16:46.571466583Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -315,6 +315,19 @@ comments:
   modified_at: 2026-12-13T07:42:14.475922460Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26eb0-be6b-7d92-be2c-0771e7d6c079
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5ea85c6115829709e3cad7ce771adc467a5c44d1 (PR 5938, S2b round 1, Refs).
+    Acceptance evidence: F1 story_home_1053_replace_refs_cannot_grant [behavioral-test]; F2 story_home_1053_config_refusals lane case [behavioral-test]; F4 story_home_1053_unreadable_policy [behavioral-test]; F6 config_refusals grant-file + branch-local/user-config cases and story_home_1053_menu_start [behavioral-test]; F7 one commit, title Refs. Each new test was run red under a targeted mutation, then green.
+    Probe 5 (authority): the only grant path is agent_new_antigravity's committed branch. It needs a containment refusal, interactive_operator_context Ok (lane, agent name, TTY, grant, grant file, headless, deputy jobs and contained all excluded, checked before the read) and an origin-pinned read with replacement disabled. An error now fails closed for the grant and falls back to the per-launch question, which still needs terminal_operator. No existing test was weakened. task_4292_child_gate now treats a consent-read error as no consent, which is only reachable in the new unreadable fixture.
+    Fixes during self-review: gate/ imported headless_background (story_1888 ratchet), so it now uses the literal key. A user-facing message named the vendor, so it was reworded.
+    Residual risks: GIT_DIR/GIT_COMMON_DIR from the caller's env still select the repository (only the interactive operator reaches the grant). pinned_git also hardens the other trusted-config readers that share these helpers. Doctor still errors on an unreadable origin blob (F5 deferred). F3 deferred.
+  created_at: 2026-12-13T09:16:46.571466583Z
+  modified_at: 2026-12-13T09:16:46.571466583Z
+  session_id: 01a26e5e48ac
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
