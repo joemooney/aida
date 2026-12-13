@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T21:05:39.485922935Z
+modified_at: 2026-12-13T21:05:45.160789013Z
 req_type: Task
 tags:
 - adopter
@@ -113,6 +113,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1, request changes at 6185152ac47f74fdb394fbf44de9ab26f7d5be1c.. Triage reason: r1 CR: three queue-routing regressions vs main'
   created_at: 2026-12-13T21:05:39.485916877Z
   modified_at: 2026-12-13T21:05:39.485916877Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27139-ca7c-7680-8e68-7ac44a761965
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4395):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6185152ac47f
+    Recorded: 2026-12-13T21:04:32.430131274+00:00
+    Findings:
+    1. AC1 says “An implementer session's `aida queue` lists it.” An existing personal row for the same spec can hide the new implementer route. Use one operator identity across seats. From a valid advisor seat with AIDA_SESSION_ROLE unset, queue an approved spec for reviewer, then run `aida queue add <SPEC> --for implementer`. In main 5cb2620cf76619822a615e7beb8daf83ff5b933f and integration merge base 6a93195b37d6dd9ce2b3dddc221c58d6de245add, the second add upserts the personal row by requirement ID (git_backend.rs:3476–3482), so the same operator's implementer session lists the rerouted spec. At this head, add.rs:281–296 writes to role:implementer and leaves the reviewer row in place. queue_role_fallback.rs:138–153 discards the new role row because the personal file contains the same ID, then list.rs:800–809 discards the personal row because it has the wrong role. The spec disappears from the implementer list. Make the applicable route survive deduplication and cover existing rows in the regression test.
+    2. AC1 says “An implementer session's `aida queue` lists it.” With a fresh queue, run `aida queue add <SPEC> --for implementer` from an advisor grant without AIDA_SESSION_ROLE, then list under a valid implementer grant for the same operator identity, also without AIDA_SESSION_ROLE. Main 5cb2620cf76619822a615e7beb8daf83ff5b933f and integration merge base 6a93195b37d6dd9ce2b3dddc221c58d6de245add persist to the personal file in this case, which the implementer can list. At this head the add.rs:281–296 role-addressed write moves the row out of that file, but list.rs:347–350 and queue_role_fallback.rs:65–76,181–188 use only the display label for the default cross-queue read, so the valid implementer grant sees an empty queue. Resolve the default list routing for the validated implementer seat and exercise the actual list path. The new test supplies the implementer label at line 510 and reconstructs part of the read pipeline, so it misses this case.
+    3. A grant-only advisor loses the matching default controls for the work it just dispatched. From a valid advisor seat with no AIDA_SESSION_ROLE and a fresh queue, add an approved spec with `aida queue add <SPEC> --for implementer`, then try `aida queue move <SPEC> --top` or `aida queue remove <SPEC> --for implementer` with no --user. Both target the row on main 5cb2620cf76619822a615e7beb8daf83ff5b933f and integration merge base 6a93195b37d6dd9ce2b3dddc221c58d6de245add. At this head add.rs:281–296 targets role:implementer, while remove_move.rs:25,126–159,205–233 still consults the personal file. Move refuses because the spec is absent, and remove prints a success message while the implementer can still pick the spec up. Resolve the new destination for matching mutations under the existing dispatch gate and verify that a successful removal actually withdraws the route.
+    4. Deferred follow-up: The supplied untraced criterion TASK-b6b1278890774ef993d2ebc327862470-2186.AC1 now has a behavioral regression test for fresh queues, but the marker at line 473 is spec-level `trace:TASK-HOME-2186`. It has no .AC1 suffix for the criterion scanner. Add the criterion-qualified trace for the canonical worksheet ID so this test is discoverable as AC1 evidence.
+    5. TASK-4395 AC1 remains unmet. Both the PR title and the sole commit subject at 6185152ac47f end with the completing `(TASK-4395)` trailer. If publishing a partial slice, change both to `(Refs TASK-4395)` before it lands. Keep a completing trailer only at a head that satisfies AC1.
+    6. Deferred follow-up for a partial landing: `aida show TASK-4395` reports Done and the publication comment credits this exact head. Under the BUG-2696 Refs-on-Done rule in db_reconcile.rs, changing the trailers alone can still complete the spec. If the PR remains partial, the advisor should return it to In Progress before landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T21:05:42.524668021Z
+  modified_at: 2026-12-13T21:05:42.524668021Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
