@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T11:18:16.358412888Z
+modified_at: 2026-12-13T11:44:00.355975283Z
 req_type: Doc
 tags:
 - benchmarks
@@ -925,6 +925,22 @@ comments:
     - **Fleet active:** `work1` running `8bb7865d` Thorough on `test25` (`1/25` scored, `#957`), `work2` running `8bb7865d` `XCTX ON / DSL OFF` on `test25` (`5/25` attempted, `#958`), `work4` building `addda91ee52` (`v2`) for `test25` Balanced (`#954`).
   created_at: 2026-12-13T11:18:16.358412888Z
   modified_at: 2026-12-13T11:18:16.358412888Z
+- id: 01a26f37-8964-7e12-a37f-5bcfb96d332b
+  author: joe
+  content: |-
+    ## Update 2026-12-13 04:45 MST — 🔥 MASSIVE 2×2 FACTORIAL BREAKTHROUGH: Single-Pass `XCTX ON / DSL OFF` Hits `72.22%` (`+15.97 pp`!) at `10/25` in `+0.72%` Wall Time (`work2` `#963`/`#965`)
+
+    - **`work2` — `bench/cross-batch-import-context` (`8bb7865d116`) with `AIDA_NO_SECOND_LENS=1` (`XCTX ON / DSL OFF`, SINGLE-PASS ONLY, ZERO EXTRA LLM CALLS, `10/25` matched strict `#963`):**
+      - **Baseline `bac5` OFF → `XCTX ON / DSL OFF` (`10/25` exact matched cases, `1` labeled judge-only retry after role error, `0` review reruns):**
+        - **High Grounded F1:** **`56.25%` → `72.22%` (`+15.97 pp`!!)** (`R 9/23 → 13/23`, **`P 9/9 → 12/12 = 100.0%`**, **`9` kept / `+4` gained / `0` lost!!**)
+        - **High AugP:** **`91.67%` → `94.34%` (`+2.67 pp`)**
+        - **H+M Grounded F1:** **`68.38%` → `69.49%` (`+1.11 pp`)** (`40/77 → 41/77`, `39/39 = 100%` P)
+        - **Overall AugP:** **`91.75%` → `91.82%`** (`202/18` vs `189/17` true/false; `0` unchallenged)
+        - **Scored review wall time:** **`1,665s` → `1,677s` (`+12s` = `+0.72%` — practically zero overhead!!)**
+      - Already at **`15/25` matched strict scores** (`#965`); full `25/25` imminent!
+    - **Fleet live:** `work4` passed full v2 synthetic preflight (verified bidirectional modified links, >L65 symbol slicing, and reverse consumers) and is live on `test25` Balanced (`1/25` `#962`); `work3` built `v2` (`412ca21b...`), passed proxy probe, and started Part 2 (`#964`); `work1` running `8bb7865d` Thorough on `test25`.
+  created_at: 2026-12-13T11:44:00.355975283Z
+  modified_at: 2026-12-13T11:44:00.355975283Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
