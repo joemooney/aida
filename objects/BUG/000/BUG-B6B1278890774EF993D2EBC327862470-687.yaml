@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-13T20:41:34.125941035Z
+modified_at: 2026-12-13T20:41:37.172719469Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0d83abe1
@@ -213,6 +213,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5968, original head 7ef852fb9194574d7b4f33fa78c554a17cdcc699. Reviewed all four changed files as landed in 14d11cb1349274d6a3e020f040d3308fe2673537 on pinned main 8d35e76fff98c6c3fa9d5958fafc36dbd26bb5cf. The head is two commits behind main. Neither intervening commit changed the four reviewed files or introduced a dependency for the findings.. No triage reason was given.'
   created_at: 2026-12-13T20:41:34.125934835Z
   modified_at: 2026-12-13T20:41:34.125934835Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27123-bd7f-7583-8d9c-5080647b111c
+  author: joe
+  content: 'ADVISOR RULING (2026-12-13 13:47): promotion 171 #5968 lands on this ruling (Joe 12-06/12-07 rules), not on a review approval, as (Refs BUG-2960). The codex review at 7ef852fb found AC1 unmet in one edge case: when the first probe''s runner replies ''No verdict'' just as the shared chunk budget expires, the local repair refusal (review_prepare.rs:6026-6028) is classified as a runner failure (6071-6074), so later batches go unchallenged (6142-6149). Pinned main already stops later dispatch here, so nothing regresses; it is residual acceptance. BUG-2960 is back to In Progress for that residual. FOLLOW-UPS for the next slice: (1) distinguish an exhausted repair allowance after a successful runner reply from failure to start the probe, and extend the four-batch fixture; (2) keep a later AuthRequired/QuotaExceeded stop cause separate from an earlier parse error, and name the skipped rows; (3) docs/review-process.md:359-361 still says an unparseable reply stops later batches; (4) a zero-row test for the exit guard at review_prepare.rs:1751-1757; (5) the io_pressure.rs:6-8 module doc wording (BUG-2963 area).'
+  created_at: 2026-12-13T20:41:37.172719469Z
+  modified_at: 2026-12-13T20:41:37.172719469Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
