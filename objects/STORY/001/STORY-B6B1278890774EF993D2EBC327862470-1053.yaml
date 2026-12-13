@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T05:51:02.563131729Z
+modified_at: 2026-12-13T07:27:50.531635848Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:3ec7db00
@@ -245,6 +245,19 @@ comments:
     A reference merge (commit 2b8c286d167a, `(Refs STORY-4076)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T05:33:13.434413597Z
   modified_at: 2026-12-13T05:33:13.434413597Z
+- id: 01a26e4d-0303-7550-b779-14d361f6390d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8c834a28c7d (S2b, completing).
+    Acceptance evidence: AC1 [evidence: behavioral-test] S1 tests (story_home_1053_parser_accepts_none_only_for_antigravity, both_antigravity_keys_refuse). AC2 [evidence: behavioral-test] story_home_1053_config_start: setting on origin/main, aida-herdr in the terminal ancestry, no question, 'Left out of this start' line, warning line, one UncontainedLaunch row with operator_shell_name=trusted-config and consent_source={.aida/config.toml, origin/main sha}. AC3 [evidence: behavioral-test] existing bug_2908_* and bug_2953_* unchanged and green. AC4 [evidence: behavioral-test] story_home_1053_config_refusals: with the setting, AIDA_HEADLESS, deputy JOB_ENV, deputy-shell JOB_ENV, AIDA_AGENT_NAME, grant selector, no TTY, AIDA_CONTAINED (TASK-1781 message) and --bg all refuse; explicit --uncontained outside the initial pid namespace still refuses. AC5 [evidence: behavioral-test] the above plus S1's branch-local test and story_home_1053_doctor_local_only_setting_not_granting (advisor 19:58).
+    Must-fail (each built and run, red, restored): config branch removed -> config_start red; doctor granting on the local body -> doctor test red; pidns term dropped -> both config tests red; AIDA_HEADLESS, DEPUTY_JOB_ENV, DEPUTY_SHELL_JOB_ENV, grant selector, require_direct_human each dropped -> config_refusals red. T6: dropping the contained term AND the agy TASK-1781 call stayed GREEN because agent_new_with_config_wake re-runs refuse_uncontained_child_of_contained_parent (BUG-2151, agent_launch.rs ~3387); with that second call also disabled it went red. So a contained shell is refused three times over before it could use the config.
+    Probes: (1) doctor reads posture at the local trusted sha and consent at origin; both resolve to origin/HEAD whenever it exists, and the doctor shows 'none' only when the origin reader grants. (5) the only new allow path is committed = trusted_agy_uncontained_consent(root)? filtered by interactive_operator_context; reached only when may_ask and containment admission refused, after TASK-1781; reader errors are hard refusals (?), not fall-through. No existing test weakened: task_4292_child_gate now derives the expected operator/consent_source from the origin reader (None/operator in every pre-existing case).
+    Residual risks: GRANT_FILE_ENV term is shared but has no dedicated launch case. Code ~90 changed lines, tests ~141.
+  created_at: 2026-12-13T07:27:50.531635848Z
+  modified_at: 2026-12-13T07:27:50.531635848Z
+  session_id: 01a26df4249f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
