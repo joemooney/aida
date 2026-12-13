@@ -1,8 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-13T07:15:59.904060759Z
+last_run: 2026-12-13T07:17:36.134892462Z
 last_by:
   seat: advisor
   session: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   vendor: claude
 result: done
-note: 'advisor-127 00:18: trip was repeated-prompt on the advisor session itself (*/10 sweep cron). Sweep cut to a 30-min fallback heartbeat; the aida watch Monitor is the primary wake.'
+note: 'advisor-127 00:19: the re-fire came from the earlier repeated-prompt trip; runaway-seats check now shows no still_tripped seat after the sweep was cut to 30 min.'
