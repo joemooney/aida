@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor-127 00:19: the re-fire came from the earlier repeated-prompt trip; runaway-seats check now shows no still_tripped seat after the sweep was cut to 30 min.'
+due_since: 2026-12-13T18:08:23.483521288Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-13T17:58:07.868362957Z
+  job: watchdog
+  error: 'exit 1: '
