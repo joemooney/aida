@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T18:23:15.261964120Z
+modified_at: 2026-12-13T18:23:44.056633629Z
 req_type: Bug
 tags:
 - track:integration
@@ -43,6 +43,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2961-ci-fast-structural-guard` at head `e63363a029b3c97de0e97175a92ed899bd0b9dad`.'
   created_at: 2026-12-13T18:23:15.261960392Z
   modified_at: 2026-12-13T18:23:15.261960392Z
+  session_id: 01a2708b8b75
+- id: 01a270a5-7fb8-7703-a25a-4eecd98c2e9b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2961-ci-fast-structural-guard` at head `unavailable`.'
+  created_at: 2026-12-13T18:23:44.056626920Z
+  modified_at: 2026-12-13T18:23:44.056626920Z
   session_id: 01a2708b8b75
 history:
 - id: 01a2706c-c585-7980-a167-724e76057985
