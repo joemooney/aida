@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T11:41:18.800627946Z
+modified_at: 2026-12-13T12:17:18.388124846Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -28,6 +28,8 @@ tags:
 - deferred-comment:finding-hash:3ec7db00
 - deferred-comment:finding-hash:436835a0
 - deferred-comment:finding-hash:666a48f7
+- deferred-comment:finding-hash:7b14ed5f
+- deferred-comment:finding-hash:7c1b2c4b
 - deferred-comment:finding-hash:8334ff33
 - deferred-comment:finding-hash:c6e84daf
 - deferred-comment:finding-hash:d0b58bd5
@@ -448,6 +450,30 @@ comments:
   modified_at: 2026-12-13T11:35:02.573620233Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f56-05ab-70e3-a163-ef9341f49ede
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b14ed5f
+
+    from-review:PR-5949
+    Reviewed sha: 8117dca76ba54837336fb00f88f8b7d1c8379cdb
+
+    Deferred follow-up F3, already on STORY-4076. ac1abd96 calls for 'the same warning line and the same TASK-4292 audit event.' With published antigravity = none and containment defaults off, aida-cli-lib/src/agent_launch.rs:3143-3152 skips the committed-consent path and emits neither. Pinned main 5322f8f0db2d behaves the same under those defaults. The PR and implementation commits use Refs, and the spec is in-progress.
+  created_at: 2026-12-13T12:17:18.251414994Z
+  modified_at: 2026-12-13T12:17:18.251414994Z
+  session_id: 01a26f53ac78
+- id: 01a26f56-0634-7ad2-b485-84c12e4a6624
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7c1b2c4b
+
+    from-review:PR-5949
+    Reviewed sha: 8117dca76ba54837336fb00f88f8b7d1c8379cdb
+
+    Deferred follow-up F5, already on STORY-4076. aida-cli-lib/src/containment/mod.rs:401-424 reports a policy SHA from one lookup and obtains consent from a second lookup. A ref move can make the displayed SHA disagree with the consent decision. Use one local policy snapshot and report unresolved origin policy explicitly. This diagnostic does not authorize launches.
+  created_at: 2026-12-13T12:17:18.388121604Z
+  modified_at: 2026-12-13T12:17:18.388121604Z
+  session_id: 01a26f53ac78
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
