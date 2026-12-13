@@ -1,5 +1,6 @@
 id: 01a2718d-4cb2-78b0-a0e5-fd74e905e394
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-437
+agreed_id: STORY-4154
 title: 'Review PR-5983: [AI:codex] fix(ci): a fast-tier ratchet stops new store, launch and vendor imports into the review engine and prepare modules (TASK-4400)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2717b`) for branch `task-home-2190-review-import-ratchet`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T22:37:08.626731627Z
   session_id: 01a2717b5d0f
+  changes: []
+- id: 01a27198-bb27-7e60-b51c-2d9882e805f8
+  author: joe
+  timestamp: 2026-12-13T22:49:24.519987226Z
+  session_id: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 87d977612cc1ddef293a183e9f1f736389362310

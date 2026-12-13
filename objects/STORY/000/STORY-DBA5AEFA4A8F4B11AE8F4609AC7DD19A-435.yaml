@@ -1,5 +1,6 @@
 id: 01a27175-9bfe-7ca0-b6a5-686582d6c2d9
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-435
+agreed_id: STORY-4152
 title: 'Review PR-5981: [AI:codex] feat(train): with the knob on and a ship-held mandate live, the automatic train lands a PR whose specs are all drive; every other mode still refuses (Refs STORY-3181)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2713c`) for branch `story-3181-s1-drive-lane-predicate`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T22:11:15.954515177Z
   session_id: 01a2713cc3f4
+  changes: []
+- id: 01a27198-b8a7-7e62-848c-0be9201a39cb
+  author: joe
+  timestamp: 2026-12-13T22:49:23.879936222Z
+  session_id: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 765f93de0d142a0a6edad0b39b65a845070d6512

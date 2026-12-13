@@ -1,5 +1,6 @@
 id: 01a2716e-2a20-7150-a037-95febe8ef8a2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-434
+agreed_id: STORY-4153
 title: 'Review PR-5980: [AI:codex] fix(review): review-watch finishes a confirmed review after releasing admission.lock and records it in a second short hold (Refs BUG-2863)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2713c`) for branch `bug-2863-s1-settle-outside-admission`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T22:03:21.655453342Z
   session_id: 01a2713cbf89
+  changes: []
+- id: 01a27198-b965-7c12-b13c-6d20b418dda1
+  author: joe
+  timestamp: 2026-12-13T22:49:24.069205131Z
+  session_id: 01a27192-de1e-7b82-89d1-4bd7a8bc95e0
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 765f93de0d142a0a6edad0b39b65a845070d6512
