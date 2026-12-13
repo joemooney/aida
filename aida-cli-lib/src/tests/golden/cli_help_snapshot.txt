@@ -7158,6 +7158,10 @@ Options:
       --no-ci
           Skip the gh-backed PR lookup (offline / fast path). Implied by `--notice`
 
+      --client <VENDOR>
+          The vendor whose installed hook line runs this relay. Rotation takes its vendor from this,
+          never from the hook payload. Used with `--notice`
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -41179,6 +41183,11 @@ Working on aida itself
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "client",
+        "takes_value": true,
+        "help": "The vendor whose installed hook line runs this relay. Rotation takes its vendor from this, never from the hook payload. Used with `--notice`"
       },
       {
         "name": "format",
