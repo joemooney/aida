@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:35:07.148253374Z
-modified_at: 2026-12-13T06:46:21.170508852Z
+modified_at: 2026-12-13T07:10:31.837453962Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:066a8701
@@ -310,6 +310,21 @@ comments:
   modified_at: 2026-12-13T06:44:11.899628578Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e3d-2d82-79e1-b009-ef6b1df2b65e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD cdf5770a5b30f940e226fe8ea98b30109b77e791 and the pending native-seat diff for PR 5933.
+
+    - AC1 [evidence: behavioral-test] PASS for the advisor's round. The regression reproduced the false live-train refusal on the reviewed behavior, then passed with the patch. An unlocked run.lock and a retained matching journal queue the exact deputy argv and report the resume attempt. The held-lock fixture still refuses and names the train. Finished, unrelated, and malformed journals retain coverage in the same suite. Result: 6 passed.
+    - AC2 remains outside this round. The advisor deferred the deputy-wide argv dedup finding on STORY-3512.
+
+    The request reuses train status's lock occupancy probe and recovery's exact member-set comparison. The tests include a competing retained multi-PR journal and an unreadable-state refusal for malformed JSON. Selection is a snapshot, so the queued command still has to acquire the run lock and revalidate recovery. The targeted test process exited 0 and the lane runner reported an overlay-stale warning afterward. Publication is a Refs slice.
+  created_at: 2026-12-13T07:10:31.837453962Z
+  modified_at: 2026-12-13T07:10:31.837453962Z
+  session_id: 01a26e26a6d9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24781-aa13-7912-b685-6aec7ac3ad6a
   author: joe
