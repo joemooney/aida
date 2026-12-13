@@ -346,6 +346,19 @@ comments:
   modified_at: 2026-12-13T08:17:22.601713310Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ed3-60d0-7650-beca-b7883d9d7dd4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5eb8e4ee2fa (S1a-1, branch story-home-1054-s1a1-relay-identity).
+    Acceptance evidence: (A) awaiting --notice --client <vendor> (RelayClient in vendors/agy_rotation.rs; requires --notice); agy aida-rotation-turn PreInvocation/Stop hook lines pass --client agy; help golden updated (story_1728 help_surface_matches_golden_snapshot ok). (B) rotation_gate: for --client agy, a non-object payload, any of session_id/transcript_path/hook_event_name, or a missing or unsafe conversationId means no notice_from_hook_payload and no hook_turn on SessionStart, PreInvocation and Stop. (C) no --client plus a conversationId means no rotation work, with a one-line reason. (D) refusal_line only under AIDA_ROTATION_GENERATION. (E) Claude/Codex gate Ok, and the rotation block moved unchanged into notice_rotation_turn. Must-fails: two mutation runs, 5 red and 2 red, then 9/9 green.
+    Probes: P1 the vendor is parsed only through LaunchVendor::parse (aliases agy/antigravity); P3 a payload with 0 or 1 snake keys, or all 3, is refused; P4 '../x', 'a/b', '', 65 bytes and a non-string id are refused; P5 a refusal never turns into a write. The Stop tuple still evaluates find_project_root/resolve_handoff_seat, which are pure reads.
+    Fixes during self-review: the vendor type is wrapped in RelayClient (story_2539 ratchet); the generation presence check goes through Environment::capture().get (exec-context ratchet).
+    Residual risks: the mail-notice SessionStart line in aida-core/templates/hooks/aida-mail-notice.sh still lacks --client agy, because that path is read-only in this lane sandbox. It hits the old-install path, so no rotation work happens and nothing shows unless supervised. agy rotation is off, so it cannot be supervised yet. Follow-up in S1a-2. The diff is over the 100/170 size cap (see the PR body).
+  created_at: 2026-12-13T09:54:36.368457051Z
+  modified_at: 2026-12-13T09:54:36.368457051Z
+  session_id: 01a26e8d91ff
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a26ee0-11a6-7693-bd08-d72dcbb425c4
   author: joe
   content: |-
