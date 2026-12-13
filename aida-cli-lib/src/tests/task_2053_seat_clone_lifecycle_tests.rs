@@ -4531,10 +4531,24 @@ fn task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease() {
     let Destroyed::Kept { reason, .. } = kept else {
         panic!("GC removed a seat whose probe timed out");
     };
-    assert!(reason.contains("unpushed commit count"), "{reason}");
+    // BUG-2957: the injected 2 s per-try limit binds every probe step, so under
+    // load an earlier step (the submodule scan) can time out before the slow
+    // count. Any timed-out read is the unknown verdict under test.
+    // trace:BUG-2957 | ai:claude
+    let unknown = |text: &str| {
+        text.contains("could not be read")
+            && [
+                "unpushed commit count",
+                "deadline elapsed",
+                "did not finish within",
+            ]
+            .iter()
+            .any(|why| text.contains(why))
+    };
+    assert!(unknown(&reason), "{reason}");
     assert!(clone.is_dir() && ref_exists(&fx.main, &pin));
     let error = end_session(id, false).unwrap_err().to_string();
-    assert!(error.contains("unpushed commit count"), "{error}");
+    assert!(unknown(&error), "{error}");
     assert!(error.contains(&clone.display().to_string()), "{error}");
     assert!(crate::lease_path(&fx.main, id).exists());
     assert!(clone.is_dir() && ref_exists(&fx.main, &pin));
