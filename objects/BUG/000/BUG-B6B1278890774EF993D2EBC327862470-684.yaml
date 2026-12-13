@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T03:51:32.881423025Z
-modified_at: 2026-12-13T05:07:52.342256790Z
+modified_at: 2026-12-13T05:46:37.677261544Z
 req_type: Bug
 tags:
 - track:integration
@@ -62,6 +62,12 @@ comments:
   modified_at: 2026-12-13T05:07:52.342256790Z
   session_id: 01a26d905333
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26df0-58ed-77a3-b607-dfa21fb8abb7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2957-unknown-keeps-lease-flake` at head `1396b5414324fc2235d98b63a9b948e444a3bf1b`.'
+  created_at: 2026-12-13T05:46:37.677257134Z
+  modified_at: 2026-12-13T05:46:37.677257134Z
+  session_id: 01a26d905333
 history:
 - id: 01a26d87-5803-77b1-b6a5-edc86b28e96c
   author: joe
