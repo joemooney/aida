@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T22:20:13.522652342Z
+modified_at: 2026-12-13T22:29:20.072460851Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -707,6 +707,13 @@ comments:
   created_at: 2026-12-13T22:20:13.522648496Z
   modified_at: 2026-12-13T22:20:13.522648496Z
   session_id: 01a2717a8d8c
+- id: 01a27186-5b73-7db1-8631-3fb75cf36665
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:35 MST) on PR #5981 r1 CR at 5a1dd9de: ONE fix round. BLOCKING, all authority: F1: the automatic lane must require a live ship-held mandate WITH --include-supervised even when a human cleared the hold; a ClearedByHuman cover must not stand in for it on the auto path (pr_train.rs:3190-3207). F2: judge Drive eligibility on the same spec versions the mandate collection judged, one snapshot, not a store read before it; a Drive-to-Guided flip in between must refuse. F3: recheck the mandate is still active inside the final verified-merge authority step for auto-lane members (pr_train_verified.rs enforce); stopped mandate = refuse. F4: a live negative test that a protected-path diff is refused through the wired auto gate in BOTH preview and live paths (not the predicate alone). F5 (refusal wording) is a follow-up: do not do it in this round. Size: 388 changed lines is over the 300 cap, accepted because tests make up most of it; keep the round to these four. Keep (Refs STORY-3181). Guided: Joe merges.'
+  created_at: 2026-12-13T22:29:20.072460851Z
+  modified_at: 2026-12-13T22:29:20.072460851Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
