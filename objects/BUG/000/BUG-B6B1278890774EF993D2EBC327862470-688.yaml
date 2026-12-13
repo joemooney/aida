@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T19:01:41.110763467Z
+modified_at: 2026-12-13T19:05:48.263328792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:16bd9c44
@@ -100,6 +100,13 @@ comments:
   created_at: 2026-12-13T19:02:32.286099217Z
   modified_at: 2026-12-13T19:02:32.286099217Z
   session_id: 01a270c43d1a
+- id: 01a270cc-04b2-77d3-bab5-d0114fae18da
+  author: joe
+  content: 'ADVISOR 2026-12-13 12:08 MST: promotion 170 (#5963 @9a4a2aac) LANDS ON RULING. Its only review finding, a test gap (no permanent test for the Python command in the no-build plan and list output, and no make check-ci-fast fixture with an unselected Rust test), is a FOLLOW-UP for the next easy integration slot, not a blocker.'
+  created_at: 2026-12-13T19:05:48.263328792Z
+  modified_at: 2026-12-13T19:05:48.263328792Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2706c-c585-7980-a167-724e76057985
   author: joe
