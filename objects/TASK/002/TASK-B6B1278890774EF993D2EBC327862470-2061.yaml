@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ONE shared seat-probe helper with a bounded retry and a PER-COMMAND loaded-host budget (not capped at the old single-command ceiling) is used by EVERY sandboxed seat probe: the leased-branch reachability check (seat_clone.rs ~1786, ship_from_seat.rs ~724/~2233), the unpushed commit count, the session-end probes (session_end.rs ~1171/~1224/~1712), and the fast-gate inspection.
   - AC2: REAL-probe tests (a sandboxed command that is slow once and then completes; no injected results): each probe site retries and succeeds; a probe that always exceeds the budget still fails with a clear error naming the probe and the seat.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-12T22:39:54.551299180Z
+modified_at: 2026-12-13T00:32:37.654279546Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:88d53b03
@@ -427,6 +427,11 @@ comments:
   created_at: 2026-12-12T22:39:54.551295574Z
   modified_at: 2026-12-12T22:39:54.551295574Z
   session_id: 01a26c2ad633
+- id: 01a26cd0-df16-7842-ab3d-6512c382fa05
+  author: lane-recovery
+  content: Reference merge `e2b7fd620773e366ce1e8bf4197448545a3594dc` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T00:32:37.654272826Z
+  modified_at: 2026-12-13T00:32:37.654272826Z
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
@@ -571,6 +576,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26cd0-df16-7842-ab3d-6522194a1112
+  author: lane-recovery
+  timestamp: 2026-12-13T00:32:37.654279491Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
