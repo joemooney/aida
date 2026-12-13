@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T19:44:05.600328183Z
+modified_at: 2026-12-13T19:44:32.380121023Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -99,6 +99,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-13 13:00 MST on BUG-2964: sanitize the subject with the existing helper, add a control-character fixture plus AC1 traces; cap +30/+40.'
   created_at: 2026-12-13T19:43:46.475538541Z
   modified_at: 2026-12-13T19:43:46.475538541Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270ef-79e4-72f0-bfb4-25e865ca1ca0
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 13:00 MST on BUG-2964: sanitize the subject with the existing helper, add a control-character fixture plus AC1 traces; cap +30/+40.'
+  created_at: 2026-12-13T19:44:32.228527786Z
+  modified_at: 2026-12-13T19:44:32.228527786Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
