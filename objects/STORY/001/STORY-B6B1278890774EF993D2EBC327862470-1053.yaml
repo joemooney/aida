@@ -24,10 +24,12 @@ modified_at: 2026-12-13T11:29:46.563442672Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
+- deferred-comment:finding-hash:2ed5706e
 - deferred-comment:finding-hash:3ec7db00
 - deferred-comment:finding-hash:436835a0
 - deferred-comment:finding-hash:666a48f7
 - deferred-comment:finding-hash:8334ff33
+- deferred-comment:finding-hash:c6e84daf
 - deferred-comment:finding-hash:d0b58bd5
 relationships:
 - rel_type:
@@ -396,6 +398,30 @@ comments:
   modified_at: 2026-12-13T11:20:50.369599898Z
   session_id: 01a26ef7f057
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26f29-074e-7a02-9374-7a57e4f570b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6e84daf
+
+    from-review:PR-5949
+    Reviewed sha: 6ab901732b381ba93e5a2221282b6b63269fffe9
+
+    Deferred follow-up F3, previously recorded on STORY-4076. With containment defaults off, configured_containment succeeds with posture none and the committed choice is skipped, leaving the launch warning and TASK-4292 audit row absent. Pinned main behaves the same in that mode. Cover this in the next slice.
+  created_at: 2026-12-13T11:28:09.550016981Z
+  modified_at: 2026-12-13T11:28:09.550016981Z
+  session_id: 01a26f2615e9
+- id: 01a26f29-07d7-7141-a960-cee91b40f949
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2ed5706e
+
+    from-review:PR-5949
+    Reviewed sha: 6ab901732b381ba93e5a2221282b6b63269fffe9
+
+    Deferred follow-up F5, previously recorded on STORY-4076. The containment diagnostic resolves a local policy SHA and the origin consent separately, so a ref move can make the reported SHA disagree with the decision. Use one local policy snapshot and report unresolved origin policy explicitly. This path reports posture.
+  created_at: 2026-12-13T11:28:09.687190737Z
+  modified_at: 2026-12-13T11:28:09.687190737Z
+  session_id: 01a26f2615e9
 - id: 01a26f2a-03aa-7763-b662-c94e0c684021
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1053-s2bp-git-scrub` at head `6ab901732b381ba93e5a2221282b6b63269fffe9`.'
