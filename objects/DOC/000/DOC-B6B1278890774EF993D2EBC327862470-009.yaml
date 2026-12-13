@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T00:02:30.798944923Z
+modified_at: 2026-12-13T00:11:15.590692003Z
 req_type: Doc
 tags:
 - benchmarks
@@ -691,6 +691,30 @@ comments:
     **Headline Takeaway:** `Balanced + diverse-second-lens` (`high/high`, `92.86%` High F1, `74.14%` H+M F1 in `2786.5s`) **strictly dominates** both single-pass Thorough (`84.00%` in `3133s`) AND Thorough + `diverse-second-lens` (`90.91%` in `5140s`) on High F1, H+M F1, traps, and latency! Meanwhile `work2` is `10/17` through confined-judging our 17 saved Claude Fable 5.2 `diverse-second-lens` reviews (`#707`).
   created_at: 2026-12-13T00:02:30.798944923Z
   modified_at: 2026-12-13T00:02:30.798944923Z
+- id: 01a26cbd-4f06-75f0-a3e8-28b148152c9a
+  author: joe
+  content: |-
+    ## Update 2026-12-12 17:12 MST — `bench/diverse-second-lens` Wins Part 1 (+11.5 pp) & Pooled Large PRs (+4.5 pp) (`work3` #709–#710) + 17-Case Claude Fable Confined Results (`work2` #708/#711)
+
+    ### 1. Unseen Huge & Multi-Batch PRs (`work3` #709–#710, Confined Judge, GPT Thorough)
+    - **Part 1 (`3/3` clean `exit=0`, `100%` coverage, `0` unchallenged, `0` logged specialist failures, `>60`-file huge PRs):**
+      - **High Grounded F1:** `50.0%` (`3/9`, `3/3` P) -> **`61.5%` (`4/9`, `4/4 = 100%` P, `+11.5 pp`!)** (`3` kept / **`+1` gained / `0` lost**)
+      - **H+M Grounded F1:** `55.6%` -> **`63.2%` (`+7.6 pp`!)**
+      - **Overall AugP:** `87.5% -> 87.7%`, High AugP `91.7% -> 87.5%`, traps `1 -> 1`, wall `68m26s -> 103m33s`.
+    - **Pooled Part 1+2 (`8` unseen large PRs, diagnostic due to 1 pre-`BUG-2951` exit-4 with 16 unchallenged):**
+      - **High Grounded F1:** `74.1%` (`10/17`, `8/8` P) -> **`78.6%` (`11/17`, `9/9 = 100%` P, `+4.5 pp`!)** (`10` kept / **`+1` gained / `0` lost!**)
+      - **H+M Grounded F1:** `60.1%` -> **`67.2%` (`+7.1 pp`!)**
+      - **Overall True / Total:** `217/237 (91.6%) -> 232/254 (91.3%)`, traps `4 -> 4`.
+
+    ### 2. Claude Fable 5.2 (`bench/diverse-second-lens`, `high/high`, `17` High-bearing Showcase PRs, Confined Judge, `work2` #708/#711)
+    - **All `17` (`16` exit-0 + `1` binary-only exit-6, `0` unchallenged, `1` logged specialist JSON-parse skip in `case-22`):** High F1 **`80.70%`** (`23/34`, `21/21 = 100%` P), High AugP `88.57%`, H+M F1 `71.95%`, Overall AugP `88.59%`, true/false `132/17`. (Excluding `case-22`, `16` cases: `80.00%` High F1, `90.91%` High AugP, `89.63%` Overall AugP.)
+    - **Matched vs prior single-pass Claude Fable `xhigh/xhigh` (`b4ce`, `17` cases):** `84.75% -> 80.70%` (`25/34 -> 23/34`; `23` shared, `2` xhigh-only, `0` high-diverse-only; effort drop `xhigh -> high` outweighed lens on Fable, though Overall AugP rose `86.98% -> 88.59%`).
+    - **Same-sandbox Panel 1 overlap (`14` cases) — GPT Balanced `diverse-second-lens` vs Fable `diverse-second-lens` `high`:** **`92.31%` (`24/28`) vs `80.85%` (`19/28`)** — **High golden union `24/28` (`19` shared, `5` GPT-only, `0` Fable-only)**!
+
+    ### 3. Dispatched `bench/finder-driven-lookup` (`4046e0ae8f2`, fresh `main` + `BUG-2951`) to `work2` & `work3`
+    - Now running across all 3 remote workers (`work1` `test25` Thorough, `work2` Panel 1 Balanced, `work3` Part 2 + Part 1 Thorough).
+  created_at: 2026-12-13T00:11:15.590692003Z
+  modified_at: 2026-12-13T00:11:15.590692003Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
