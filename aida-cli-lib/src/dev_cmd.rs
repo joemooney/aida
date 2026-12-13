@@ -70,7 +70,13 @@ pub(crate) fn handle_dev_command(cmd: &DevCommand) -> Result<()> {
             target,
             reason,
             expect_head,
-        } => crate::dev_provisional::handle(target, reason, expect_head.as_deref()),
+            override_reason,
+        } => crate::dev_provisional::handle(
+            target,
+            reason,
+            expect_head.as_deref(),
+            override_reason.as_deref(),
+        ),
         DevCommand::BuildGuard {
             profile,
             after_wave,
