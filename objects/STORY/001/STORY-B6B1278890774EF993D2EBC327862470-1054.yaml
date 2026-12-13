@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T06:54:29.591433107Z
+modified_at: 2026-12-13T06:55:14.645286952Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4324e4c4
@@ -167,6 +167,13 @@ comments:
   content: 'ADVISOR 23:57 MST: #5932 @ce2eba35 full CI RED on its own change (run 49076181439, CI (rest), lib-1, Build). Failing: scaffolding::codex_hooks story_2539_hook_layout_matches_embedded_fixtures, story_2539_hook_writers_skip_live_and_dangling_links_per_file, agy_session_start_hook_reaches_the_notice_session_start_path, antigravity_scaffolding_adds_missing_mail_notice_key_without_force, antigravity_scaffolding_leaves_invalid_or_non_object_hooks_json_untouched_even_with_force (and lib-1). Likely the embedded fixtures and the hook-layout expectations were not updated for the new PreInvocation hook in antigravity-hooks.json. Merge hold placed. Rework round 1: codex, update the fixtures and expectations, or the template if the hook layout is wrong, then run those tests by name.'
   created_at: 2026-12-13T06:54:29.591433107Z
   modified_at: 2026-12-13T06:54:29.591433107Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26e2f-2a4a-7571-9adf-c09e1d3cbf76
+  author: joe
+  content: 'Advisor ruling: ADVISOR 23:58 MST, round 1 of 1. #5932 @ce2eba35 full CI run 49076181439 is red on the PR''s own change: aida-core scaffolding::codex_hooks story_2539_hook_layout_matches_embedded_fixtures and story_2539_hook_writers_skip_live_and_dangling_links_per_file, agy_session_start_hook_reaches_the_notice_session_start_path, the antigravity_scaffolding tests, and lib-1 init_cmd task_631 fresh_init_scaffolds_antigravity_hooks_only_when_selected_and_hooks_enabled / reinit_repairs_missing_antigravity_hook_handlers_without_force. Likely cause: the PreInvocation hook added to antigravity-hooks.json changed the hook layout, but the embedded fixtures and init expectations were not updated. Fix the fixtures and expectations, or the template if the layout itself is wrong; no behaviour change beyond that. Run each failing test by name plus make check-ci-fast. Codex. Push to the same PR.'
+  created_at: 2026-12-13T06:55:14.506560341Z
+  modified_at: 2026-12-13T06:55:14.506560341Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
 history:
