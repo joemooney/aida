@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-682
 agreed_id: BUG-2955
 title: notify test bug2689_alert_fans_out_to_notify_and_push_channels_once fails during the 23:59 UTC minute
 description: 'The test sets quiet_hours = "00:00-23:59", so at 23:59 the notify command is not deferred and the ''desktop'' file exists; notify.rs:1370 asserts it does not. Seen on PR #5900 full CI lib-0 at 2026-12-12T23:59:11Z (job 150848798888), unrelated to that PR''s train-only diff. Fix: inject the clock or use a window that cannot exclude the current minute (e.g. a whole-day form the parser accepts). Easy, off-machinery.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T00:08:27.924898591Z
-modified_at: 2026-12-13T00:47:52.646733126Z
+modified_at: 2026-12-13T00:55:25.768741278Z
 req_type: Bug
 comments:
 - id: 01a26cbc-5d51-7441-976f-d3bb070bdf73
@@ -27,6 +27,12 @@ comments:
   modified_at: 2026-12-13T00:47:52.646733126Z
   session_id: 01a26cbed330
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26ce5-bf48-7d20-9ce3-de42e87e1dc5
+  author: aida-publication-done
+  content: Implementer push ca3f48076007 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T00:55:25.768740554Z
+  modified_at: 2026-12-13T00:55:25.768740554Z
+  session_id: 01a26cbed330
 history:
 - id: 01a26cbc-52c1-7963-80e1-c285dc7c07d4
   author: joe
@@ -47,6 +53,14 @@ history:
   session_id: 01a26cbed330
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a26ce5-bf48-7d20-9ce3-de3cdcd24db6
+  author: aida-publication-done
+  timestamp: 2026-12-13T00:55:25.768737954Z
+  session_id: 01a26cbed330
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: af8faf2aba13ea0971d6bc8847fd77e71e95b713
