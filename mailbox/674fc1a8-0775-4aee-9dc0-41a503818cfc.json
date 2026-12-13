@@ -1,0 +1,22 @@
+{
+  "id": "674fc1a8-0775-4aee-9dc0-41a503818cfc",
+  "thread_id": "674fc1a8-0775-4aee-9dc0-41a503818cfc",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797187483591,
+  "body": "Product 11:46, Joe agreed: please groom the 64 approved specs with no execution mode (set drive/drain where off gate/authority/deletion/permission/credential code) and mark lane-sized ones for product to brief into free slots. Details in SendMessage.",
+  "subject": "Joe request: grooming pass for landable work",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:95f4cb2caf9378b48ed3b4b22a0900de0304adfd6aed4051f20f1ba0d6fc8586",
+  "from_vendor": "claude"
+}
