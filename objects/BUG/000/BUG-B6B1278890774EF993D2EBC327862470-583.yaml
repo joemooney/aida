@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-13T04:43:21.857996500Z
+modified_at: 2026-12-13T05:20:23.707627151Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:04330eef
@@ -22,8 +22,10 @@ tags:
 - deferred-comment:finding-hash:3deaeab8
 - deferred-comment:finding-hash:6335bafd
 - deferred-comment:finding-hash:66bcad0a
+- deferred-comment:finding-hash:686e37a1
 - deferred-comment:finding-hash:a746b857
 - deferred-comment:finding-hash:cedce517
+- deferred-comment:finding-hash:f0a18bb2
 relationships:
 - rel_type:
     custom: implemented-by
@@ -758,6 +760,30 @@ comments:
   modified_at: 2026-12-13T04:35:08.167394913Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26dd8-540b-7281-8f16-c3aa01952c68
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0a18bb2
+
+    from-review:BUG-2826
+    Reviewed sha: 0fd8e4478117b48fb9e504f3fd737f41503a672d
+
+    Deferred follow-up (BUG-2826): review_record_refusal reads its trailer claim from commit subjects computed locally as git log origin/<base>..<forge head_oid> (review_pr_subject_from_forge_transport). When the local origin/main ref is behind a main merge already in the PR branch, already-landed main commits enter that range. Their trailers then widen the claim set (e.g. a main commit '(Refs BUG-2881) (#5906)' admits a record under BUG-2881 for this PR), or refuse the record outright when one carries a non-conforming or unresolvable trailer. The refusal is fail-closed rather than a bypass, and the ship gate still filters by coverage. Suggested fix: read subjects from the forge's PR commit list, or from merge-base(base, head)..head after a fetch.
+  created_at: 2026-12-13T05:20:23.563012769Z
+  modified_at: 2026-12-13T05:20:23.563012769Z
+  session_id: 01a26dd654e0
+- id: 01a26dd8-549b-7471-8d07-0dbfc7b69cb0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:686e37a1
+
+    from-review:BUG-2826
+    Reviewed sha: 0fd8e4478117b48fb9e504f3fd737f41503a672d
+
+    Deferred follow-up (BUG-2826): `review record` now ranks the commit-trailer claim over the branch (for_pr_ranked), but covered_gate_ids and the other ship/train/merge paths still go through pr_trailer_coverage -> TrailerCoverage::for_pr, which is branch-only. On a parent-named branch carrying a slice trailer, the two surfaces disagree on which spec the PR claims. The review story's '## Covers' implements-links usually bridge the difference, so this PR does not make ship worse than main. Still, the claim ranking should be shared by every gate path.
+  created_at: 2026-12-13T05:20:23.707623039Z
+  modified_at: 2026-12-13T05:20:23.707623039Z
+  session_id: 01a26dd654e0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
