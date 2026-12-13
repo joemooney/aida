@@ -824,6 +824,7 @@ fn collect_before_deadline(
                 read_only: true,
                 actor_probe: observe_actors.then(ActorProbe::default),
                 request_full: false,
+                dry_run: false,
                 released_member: None,
             };
             let row = check_one(&mut checks, &base, pr, rider);
