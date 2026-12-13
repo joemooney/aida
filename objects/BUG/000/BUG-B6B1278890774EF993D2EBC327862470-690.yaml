@@ -1,0 +1,32 @@
+id: 01a270a8-b95f-7ab3-b43d-1b6c4faf399f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-690
+agreed_id: BUG-2963
+title: Lock wait messages report high IO pressure without claiming the disk is saturated
+description: |
+  When a store or cache lock wait sees high IO pressure, the wait message says "the disk is saturated (IO pressure N% ...)". It says this from /proc/pressure/io alone. On 2026-12-07 the message appeared while iostat showed the busiest disk at 5% use and no process waiting on the disk (STORY-2822 friction item). So the message blames the disk with no evidence.
+
+  Code: aida-core/src/io_pressure.rs, DiskSaturation::describe (around line 90).
+
+  ## Acceptance criteria
+  AC1: When the lock holder is not in state D, or is not visible, the message reports high IO pressure and its percentage. It does not say the disk is saturated. It still says the wait is not a stale lock. When the holder is in state D, the message may keep naming the disk. A unit test covers both texts through describe(). The existing cache_lock.rs test that matches "disk is saturated (IO pressure 85%" is updated to the case it actually builds.
+
+  Scope: message text and its tests only. The saturation threshold, the healer decision and every lock behaviour stay as they are.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T18:27:15.423615249Z
+modified_at: 2026-12-13T18:27:15.423615249Z
+req_type: Bug
+tags:
+- agent-ergonomics
+- integration-feeder
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
