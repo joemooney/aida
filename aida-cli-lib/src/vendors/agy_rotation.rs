@@ -67,10 +67,11 @@ pub(crate) fn rotation_gate(client: Option<RelayClient>, payload: &str) -> Resul
     }
 }
 
-/// PURE: an Antigravity model call is not human input, so its relay only
-/// arms or disarms rotation and stamps no presence.
+/// PURE: an installed Stop or Antigravity model-call relay only handles rotation.
+// trace:STORY-4089 | ai:codex
 pub(crate) fn rotation_only_event(client: Option<RelayClient>, event: Option<&str>) -> bool {
-    client == Some(RelayClient(LaunchVendor::Agy)) && event == Some("PreInvocation")
+    event == Some("Stop")
+        || (client == Some(RelayClient(LaunchVendor::Agy)) && event == Some("PreInvocation"))
 }
 
 /// PURE: the refusal line to print. Only a supervised generation (one with

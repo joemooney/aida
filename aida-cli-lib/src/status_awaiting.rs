@@ -1514,12 +1514,14 @@ fn arm_launch_mail_wake(
 /// The UserPromptSubmit / SessionStart hook relay passes its JSON payload in
 /// `AIDA_HOOK_PAYLOAD` (`session_id`, `hook_event_name`). The command itself
 /// must never read stdin: scripted callers may attach an open pipe whose writer
-/// outlives this process. Missing or malformed hook metadata simply renders the
-/// time line with no session key. Fail-open throughout.
-pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation::RelayClient>) {
+/// outlives this process. An ordinary notice with malformed metadata renders
+/// the time line with no session key. Rotation relays omit the time line.
+fn emit_notice_time_line(
+    client: Option<crate::vendors::agy_rotation::RelayClient>,
+    event: Option<&str>,
+) {
     // trace:STORY-2653 | ai:codex — a Stop relay is not human input and
     // must not refresh presence, turn clocks, mandate activity or notices.
-    let event = std::env::var("AIDA_HOOK_EVENT").ok();
     let mut hook_payload = aida_core::exec_context::Environment::capture()
         .var("AIDA_HOOK_PAYLOAD")
         .unwrap_or_default()
@@ -1534,7 +1536,8 @@ pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation:
     let refusal = crate::vendors::agy_rotation::refusal_line(&rotation, supervised);
     // The managed Stop relay names its event even on harness versions that
     // omit hook_event_name from the payload.
-    if event.as_deref() == Some("Stop") {
+    let named_stop = event == Some("Stop");
+    if named_stop {
         if let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&hook_payload) {
             if let Some(object) = value.as_object_mut() {
                 object.insert("hook_event_name".into(), serde_json::json!("Stop"));
@@ -1542,16 +1545,15 @@ pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation:
             }
         }
     }
-    if serde_json::from_str::<serde_json::Value>(&hook_payload)
-        .ok()
-        .and_then(|v| {
-            v.get("hook_event_name")
-                .and_then(|e| e.as_str())
-                .map(str::to_string)
-        })
-        .as_deref()
-        == Some("Stop")
-    {
+    // The installed event takes precedence over payload event keys.
+    // trace:STORY-4089 | ai:codex
+    let rotation_only = crate::vendors::agy_rotation::rotation_only_event(client, event);
+    let payload_stop = serde_json::from_str::<serde_json::Value>(&hook_payload)
+        .is_ok_and(|value| value["hook_event_name"].as_str() == Some("Stop"));
+    if named_stop || (!rotation_only && payload_stop) {
+        if let Some(line) = refusal.filter(|_| named_stop && client.is_some()) {
+            println!("{line}");
+        }
         if let (true, Ok(root), Ok(seat)) = (
             rotation.is_ok(),
             find_project_root(),
@@ -1569,7 +1571,7 @@ pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation:
     }
     // An Antigravity model call is not human input: it only arms or disarms
     // rotation. trace:STORY-HOME-1054 | ai:claude
-    if crate::vendors::agy_rotation::rotation_only_event(client, event.as_deref()) {
+    if rotation_only {
         if let Some(line) = refusal {
             println!("{line}");
         } else if rotation.is_ok() {
@@ -1582,7 +1584,7 @@ pub(crate) fn emit_notice_time_line(client: Option<crate::vendors::agy_rotation:
     let mut seat_warning = None;
     let (session_id, is_session_start) = notice_hook_session(
         &hook_payload,
-        event.as_deref(),
+        event,
         std::env::current_dir().ok().as_deref(),
         |warning| seat_warning = Some(warning),
     );
@@ -4129,10 +4131,7 @@ fn run_awaiting(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
 ) -> anyhow::Result<crate::cmdkit::Flow> {
-    use crate::{
-        arm_notice_deadline, emit_notice_time_line, handle_awaiting_command, output_format_is_json,
-        AwaitingArgs,
-    };
+    use crate::vendors::agy_rotation::rotation_only_event;
     let args = <AwaitingArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     match &ctx.store {
         None => {
@@ -4144,17 +4143,21 @@ fn run_awaiting(
             // presence oracle is stamped every turn. The compact "Awaiting you" line
             // still prints later from `handle_awaiting_command`; this only prepends the
             // always-on time line. trace:STORY-769 | ai:claude
-            if let AwaitingArgs {
-                notice: true,
-                json: false,
-                ..
-            } = &args
-            {
+            if args.notice {
+                let environment = aida_core::exec_context::Environment::capture();
+                let event = environment.var("AIDA_HOOK_EVENT").ok();
+                let rotation_only = rotation_only_event(args.client, event);
                 // Arm before any notice-specific filesystem work. Session-start
                 // registration and the turn-clock stamp are intentionally fail-open,
                 // but can still stall on a contended filesystem.
-                arm_notice_deadline();
-                emit_notice_time_line(args.client);
+                if rotation_only || !args.json {
+                    arm_notice_deadline();
+                    emit_notice_time_line(args.client, event);
+                }
+                // trace:STORY-4089 | ai:codex — rotation relays cannot claim mail.
+                if rotation_only {
+                    return Ok(crate::cmdkit::Flow::Return);
+                }
             }
             Ok(crate::cmdkit::Flow::Continue)
         }
