@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T19:04:10.709753198Z
+modified_at: 2026-12-13T19:06:41.006794562Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -714,6 +714,13 @@ comments:
   created_at: 2026-12-13T19:04:10.709749548Z
   modified_at: 2026-12-13T19:04:10.709749548Z
   session_id: 01a270c6cb51
+- id: 01a270cc-d2bb-7790-88ce-afe58dcd6040
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 12:12 MST (#5957 @f050c949, codex CR, final): the 11:41 ''one remaining fix'' applies. ONE TEST-ONLY round. Make the Antigravity rotation test kill the mutant that swaps the bound decision for the generic rotation_decision at agent_launch.rs:7819-7823. Generation 2 must be UNBOUND (no $A bind) and get a current-generation handoff stamped AFTER spawn: under the bound decision it exits once with no relaunch, under the generic decision it would relaunch. Assert the spawn count. Paste the red (mutant applied) and the green into the PR body. No production code change (cap: 0 code, +60 tests). Then land if clean.'
+  created_at: 2026-12-13T19:06:41.006794562Z
+  modified_at: 2026-12-13T19:06:41.006794562Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
