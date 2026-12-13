@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T17:30:10.744597500Z
+modified_at: 2026-12-13T17:30:47.986387701Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1182,6 +1182,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2839-ac2b-reply-route` at head `951b4e5f76a48fca2a6f991185a247b318421437`.'
   created_at: 2026-12-13T17:30:10.744593314Z
   modified_at: 2026-12-13T17:30:10.744593314Z
+  session_id: 01a27032a207
+- id: 01a27075-0932-75e0-a385-948c29c1c156
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2839-ac2b-reply-route` at head `unavailable`.'
+  created_at: 2026-12-13T17:30:47.986382481Z
+  modified_at: 2026-12-13T17:30:47.986382481Z
   session_id: 01a27032a207
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
