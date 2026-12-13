@@ -1103,3 +1103,34 @@ fn bug_2615_process_backed_peers_require_live_local_holder_identity() {
         );
     }
 }
+
+// A custom role named `session:ops` keeps its mail; only the verified
+// `session:<64 hex>` shape is reserved. A conflicting replica pair binds
+// its ID to the session named by either replica. trace:BUG-2839 | ai:claude
+#[test]
+fn bug_2839_ac2a_r1_session_named_role_and_replica_conflict() {
+    use crate::mailbox::{is_session_key, Message};
+    let facts =
+        MailIdentityFacts::fixture(None, None, "joe", false, &[], Some("session:ops"), None);
+    assert!(inbox_identities(&facts).contains(&"session:ops".to_string()));
+    let audience = ResolvedAudience::from_facts(&facts);
+    let to = |id: &str, key: &str| -> Message {
+        let to = serde_json::json!({"kind": "agent", "agent": key});
+        let m = serde_json::json!({"id": id, "thread_id": id, "from": "s", "to": to, "timestamp": 1, "body": ""});
+        serde_json::from_value(m).unwrap()
+    };
+    let role_mail = to("ops", "session:ops");
+    assert!(audience.permits_session_mail(&role_mail));
+    assert_eq!(audience.matching_keys(&role_mail), ["session:ops"]);
+    assert!(audience.narrowed_to("session:ops").is_some());
+    let key = |c: &str| format!("session:{}", c.repeat(64));
+    let (a, b) = (key("a"), key("b"));
+    assert!(!is_session_key("session:ops") && is_session_key(&a.to_uppercase()));
+    let local = [to("x", &a)];
+    let canonical = [to("x", "bob"), role_mail];
+    let session = |s: &str| VerifiedSenderSession(s.into());
+    let reader = |s| ResolvedAudience::from_facts(&unbound("bob").with_verified_session(s));
+    for (who, kept) in [(None, 1), (Some(session(&b)), 1), (Some(session(&a)), 2)] {
+        assert_eq!(reader(who).owned_merge(&local, &canonical).len(), kept);
+    }
+}

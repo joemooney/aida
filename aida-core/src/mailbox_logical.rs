@@ -338,6 +338,22 @@ impl ResolvedAudience {
         permits_session_mail(message, self.own_session.as_deref())
     }
 
+    /// `merge_dedup` of two replica sets, keeping an ID only when every
+    /// replica of it permits this audience: a session key named by any one
+    /// replica binds the message, whichever replica would win the merge.
+    // trace:BUG-2839 | ai:claude
+    pub fn owned_merge(&self, local: &[Message], canonical: &[Message]) -> Vec<Message> {
+        let denied: std::collections::HashSet<&str> = local
+            .iter()
+            .chain(canonical)
+            .filter(|m| !self.permits_session_mail(m))
+            .map(|m| m.id.as_str())
+            .collect();
+        let mut merged = crate::mailbox::merge_dedup(local, canonical);
+        merged.retain(|m| !denied.contains(m.id.as_str()));
+        merged
+    }
+
     /// Whether `key` is an ACK key this audience holds: one of its keys, or
     /// its recipient UUID's receipt key.
     pub fn holds_key(&self, key: &str) -> bool {

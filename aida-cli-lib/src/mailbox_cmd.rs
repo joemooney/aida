@@ -703,20 +703,21 @@ pub(crate) fn handle_mailbox_command<'a>(
             // It and an inspection of another inbox read this checkout and
             // the store directly; the own-audience path below reads only the
             // budgeted logical snapshot. trace:STORY-1843 | ai:claude
-            let source_local = || -> Result<Vec<Message>> {
+            let own = crate::mailbox_view::own_audience_in(checkout_root);
+            // trace:BUG-2839 | ai:claude
+            let source_local = |operator: bool| -> Result<Vec<Message>> {
                 let local = mailbox_store::read_local_messages(project_root)?;
                 let canonical = mailbox_store::read_canonical_messages(store_root)?;
-                Ok(merge_dedup(&local, &canonical))
+                Ok(match operator {
+                    true => merge_dedup(&local, &canonical),
+                    false => own.owned_merge(&local, &canonical),
+                })
             };
-            let own = crate::mailbox_view::own_audience_in(checkout_root);
             if *all {
                 let operator = matches!(caller, MailboxCaller::Cli)
                     && crate::gate::seat_authority::terminal_operator(None).is_ok();
-                let merged = source_local()?;
-                let mut msgs: Vec<&Message> = merged
-                    .iter()
-                    .filter(|m| !m.deleted && (own.permits_session_mail(m) || operator))
-                    .collect();
+                let merged = source_local(operator)?;
+                let mut msgs: Vec<&Message> = merged.iter().filter(|m| !m.deleted).collect();
                 msgs.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
                 if msgs.is_empty() {
                     println!(
@@ -748,12 +749,12 @@ pub(crate) fn handle_mailbox_command<'a>(
                 Some(a) if !own.permits_session_key(a) => {
                     anyhow::bail!("`{a}` is not this session's inbox");
                 }
-                None => own,
+                None => own.clone(),
                 Some(a) => match own.narrowed_to(a) {
                     Some(narrowed) => narrowed,
                     None => {
                         return inspect_inbox(
-                            &source_local()?,
+                            &source_local(false)?,
                             a,
                             *archived,
                             *unread,
@@ -1646,12 +1647,12 @@ pub(crate) fn archive_phantom_inboxes_for(
     let own = crate::mailbox_view::own_audience_in(project_root);
     let local = mailbox_store::read_local_messages(project_root)?;
     let canonical = mailbox_store::read_canonical_messages(store_root)?;
-    let merged = merge_dedup(&local, &canonical);
+    let merged = own.owned_merge(&local, &canonical); // trace:BUG-2839 | ai:claude
     let known = crate::known_mailbox_recipients(store_root);
 
     let mut report = PhantomGcReport::default();
     for msg in merged {
-        if msg.deleted || msg.archived || !own.permits_session_mail(&msg) {
+        if msg.deleted || msg.archived {
             continue;
         }
         let Recipient::Agent(ref r) = msg.to else {
@@ -1743,8 +1744,8 @@ fn archive_mailbox_older_than(
     let cutoff = (chrono::Utc::now() - age).timestamp_millis();
     let local = mailbox_store::read_local_messages(project_root)?;
     let canonical = mailbox_store::read_canonical_messages(store_root)?;
-    let merged = merge_dedup(&local, &canonical);
     let own = crate::mailbox_view::own_audience_in(store_root.parent().unwrap_or(project_root));
+    let merged = own.owned_merge(&local, &canonical); // trace:BUG-2839 | ai:claude
     let who_list: Vec<String> = match agent {
         Some(a) if !own.permits_session_key(a) => {
             anyhow::bail!("`{a}` is not this session's inbox")
@@ -1760,11 +1761,7 @@ fn archive_mailbox_older_than(
         // Every message counts as a candidate by age; whether it was read
         // (receipt or watermark) is checked per selected identity below.
         for m in archive_candidates(inbox_for(who, &merged), Some(i64::MAX), cutoff) {
-            if !own.permits_session_mail(m)
-                || !message_read_by_all_selected_visible_identities(
-                    m, &merged, &evidence, &who_list,
-                )
-            {
+            if !message_read_by_all_selected_visible_identities(m, &merged, &evidence, &who_list) {
                 continue;
             }
             by_id.entry(m.id.clone()).or_insert_with(|| m.clone());

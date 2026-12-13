@@ -3296,7 +3296,9 @@ impl<'a> McpServer<'a> {
         let store_root = self.mailbox_root().join(".aida-store");
         let canonical =
             aida_cli_lib::mailbox_store::read_canonical_messages(&store_root).unwrap_or_default();
-        let all = aida_core::mailbox::merge_dedup(&local, &canonical);
+        // trace:BUG-2839 | ai:claude
+        let all = aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root())
+            .owned_merge(&local, &canonical);
         // trace:STORY-1843 | ai:claude — a receipt in any worktree is a read.
         let evidence = aida_cli_lib::mailbox_store::ReadEvidence::load(&self.mailbox_root())
             .map_err(|e| e.to_string())?;

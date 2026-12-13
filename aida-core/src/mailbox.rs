@@ -540,10 +540,14 @@ fn decode_session_stamp<'de, D: serde::Deserializer<'de>>(
     Ok(valid.then_some(stamp))
 }
 
+// Only the verified shape is reserved, so a custom role such as `session:ops`
+// stays an ordinary address. trace:BUG-2839 | ai:claude
 pub fn is_session_key(key: &str) -> bool {
-    key.trim()
-        .get(..8)
+    let key = key.trim();
+    key.get(..8)
         .is_some_and(|prefix| prefix.eq_ignore_ascii_case("session:"))
+        && key[8..].len() == 64
+        && key[8..].bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 impl Message {
