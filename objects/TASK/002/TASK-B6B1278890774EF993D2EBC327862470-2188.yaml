@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T22:20:00.710827646Z
+modified_at: 2026-12-13T22:21:03.663785802Z
 req_type: Task
 tags:
 - adopter
@@ -185,6 +185,12 @@ comments:
   modified_at: 2026-12-13T22:11:29.111234357Z
   session_id: 01a2715ca3df
   harness_version: codex-cli 0.167.0
+- id: 01a2717e-c72f-7271-bda6-a914f3e510a1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2188-ruling-in-pickup` at head `a05c1ff24f176391c62cac9319e3c375481d56dd`.'
+  created_at: 2026-12-13T22:21:03.663782531Z
+  modified_at: 2026-12-13T22:21:03.663782531Z
+  session_id: 01a2715ca3df
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
