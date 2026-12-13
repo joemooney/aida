@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:11:48.483687867Z
-modified_at: 2026-12-13T03:19:54.204041715Z
+modified_at: 2026-12-13T03:45:51.821284974Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0919708e
@@ -257,6 +257,46 @@ comments:
     A reference merge (commit a2f6d1b2616f, `(Refs BUG-2952)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T03:19:54.204033702Z
   modified_at: 2026-12-13T03:19:54.204033702Z
+- id: 01a26d81-c991-7382-85b0-1c1650d62bea
+  author: joe
+  content: |-
+    ADVISOR BRIEF BUG-2952 s3 (advisor, 2026-12-12 20:50 MST). Track: main. Base: main. Vendor: claude-opus-5-5. Mode: drive. Branch: bug-2952-s3-ready-scan-hardening. Cap: ~120 code / ~150 tests. LIGHT gate.
+    Scope (s2 #5910 is on main; this slice closes its deferred findings and (D)):
+    (A) finding 96309502: in deputy/worker.rs claim_round, do not run ready_scan (and do not stamp ready-scan.at) when every worker slot is busy; scan on the next round with a free slot. Test: saturated slots -> no stamp, verdict not lost on the next free round.
+    (B) finding 0919708e: the deputy readiness probe (deputy/ready.rs forge_probe -> pr_train::collect_report) must record nothing: no gate-held event, no mandate ship-refused row. Use the existing LiveChecks dry-run/record_ship_refused hook; do not add a new authority path. Test: a refusing mandate cover probed N times writes 0 mandate-log rows.
+    (C) finding 42b3b4d9: a unit test of forge_probe's mapping via the check's TEST_CHECK_ROWS seam: Unavailable/NotChecked row -> not eligible; Read+eligible -> eligible; absent from the complete open listing -> open=false.
+    (D) finding d31eb6d6: reword the ReadyProbe doc comment to describe the production reader (absent from a complete listing = closed).
+    (E) `aida deputy shell list` shows a waiting --when-ready job as `waiting` (with its PR and expiry), not `queued`.
+    Out of scope: anything under gate/, grants, leases, mandate writes. If (B) needs gate/ code, STOP and punt with the reason.
+    Title: "... (Refs BUG-2952)" unless all of (A)-(E) land, then "(BUG-2952)".
+    Trace: `// trace:<THIS SPEC ID> | ai:<your vendor>` beside the implementation.
+    Do NOT touch aida-cli-lib/src/gate/ or any grant, lease, mandate or transport code. If the spec turns out to need it, STOP and punt with the exact reason.
+
+    GATES (binding; a TIMEOUT IS A FAIL, do NOT publish on rc=124): a targeted `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p <crate> --lib -- <your new tests' filter>` rc=0 with "test result: ok" (add the integration test target if your tests live under aida-cli/tests); `cargo fmt --all -- --check`; `python3 scripts/check-ratchets.py --only-set` (update the manifest count if you add #[test]s in a ratchet-set module); `make check-ci-fast` rc=0. Paste outputs.
+    If an unrelated test fails ONLY because of the lane sandbox (read-only filesystem, /var/tmp unwritable, the mail-retention writer scan cannot read a host process, bash trap tests under bwrap, bug_2381's workspace-start check, a fixture needs AIDA_TEST_BIN), note it and still publish; CI's full tier is the gate.
+    NEVER PUNT FOR SIZE: if you cannot finish within the cap, publish what is done and correct, and list the remainder precisely in the PR body.
+    The independent review happens AFTER you publish, dispatched by the advisor, never inside your seat: when your gates pass, commit, push and open the PR against the base named at the top of this brief. Stop condition: the PR is OPEN at your pushed head.
+
+    CI GUARDS (`make check-ci-fast` does NOT run these; 5 PRs went red on them today): before pushing, ALSO run `cargo test --profile agent -p aida-ci-guards --lib` and `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests`, rc=0 each, in the foreground. Common causes: a new AIDA_* env read needs a disposition (story_2326); printed spec IDs use `friendly_id()`, not `.display_id()`; no vendor-name string literals outside vendors/; a new config.toml read is registered in scripts/config-trust.toml; new authority code belongs under gate/ with its marker. Fix the cause; never raise a baseline to pass.
+
+    TITLES: while the spec stays open, the PR title AND EVERY commit subject end in "(Refs SPEC-ID)". One old commit with the completing "(SPEC-ID)" blocks the PR, and a later commit cannot repair it. Before publishing, run `git log --format=%s origin/main..HEAD` and paste its output in the PR body. Publishing may replace the ID by the agreed number of this same spec (TASK-NNNN). That is allowed and no reason to punt; Refs must stay.
+
+    ## New tests (advisor, 2026-12-07 12:11)
+    If you add a test, run `python3 -m unittest tests/test_ci_structural_guards.py` and list the test in scripts/ci-structural-exclusions.json if it says so. This one file may be changed for that even where this brief limits the files.
+
+    STORE-WRITER INVENTORY (advisor, 2026-12-08 00:01 MST): if `make check-ci-fast` asks for it, update scripts/store-writers.toml, even where this brief limits the files. Change only the entries the check names. It is no reason to punt.
+
+    FIX ROUNDS: a merge of main or integration made by the launcher stays in the branch and does not count as the commit of the round. It is no reason to punt.
+
+    THE BRANCH: The launcher has already checked out the branch named in this brief; do not stop because it exists.
+
+    ISSUE KEYWORDS (advisor, 2026-12-08 17:51 MST): in PR texts, titles and commit messages never write close, fix or resolve (in any form) directly before "#N". GitHub then closes that PR or issue when yours lands. Write "the correction in PR 5492" or put other words between.
+
+    COMMANDS AND FLAGS (advisor, 2026-12-11 01:59 MST): if you add or rename a command or a flag: regenerate docs/internal/cli-format-json-audit.md with its generator (scripts/generate-format-json-audit.py) and run `cargo test --profile agent -p aida-cli --test bug_1502_format_json_audit`, rc=0, before pushing.
+  created_at: 2026-12-13T03:45:51.821284974Z
+  modified_at: 2026-12-13T03:45:51.821284974Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26bac-1b8c-7d11-82ce-d46e1a7402c6
   author: joe
