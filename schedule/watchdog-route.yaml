@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '11:08 advisor: mail-poll-setup on 01a27088 was my heartbeat CronCreate prompt containing ''inbox'' (mentions_mailbox). Deleted 3c358c26 at 11:02; replaced by 7796b279 with no mailbox words. Clears as the 10:56 poll ages out.'
+due_since: 2026-12-13T19:28:14.823733183Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-13T19:23:29.805732352Z
+  job: watchdog
+  error: 'exit 1: '
