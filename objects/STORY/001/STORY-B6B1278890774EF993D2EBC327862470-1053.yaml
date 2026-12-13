@@ -15,7 +15,7 @@ description: |
   5. Tests: setting on main -> interactive start without the question plus the audit row; setting only in a branch-local file -> ignored; headless launch with the setting -> still refused; must-fail for each.
 
   Related: BUG-2953 part 2 (whether a herdr pane may count as an operator terminal) stays open as a separate option; the operator is changing herdr's own source and may later offer a herdr-side proof of human input.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -388,11 +388,32 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a26e55-f957-7681-a4a5-f2cf09bfc9b8
+  author: aida-auto-bump
+  timestamp: 2026-12-13T07:37:37.879538110Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 - id: 01a26e55-fcd7-7553-ada2-8abbaf2f8bd1
   author: dirtlab
   timestamp: 2026-12-13T07:37:38.775051045Z
   session_id: 01a26df4249f
   changes: []
+- id: 01a26e56-210f-71e2-a6fe-ca03f356a2fb
+  author: aida-pull-merge
+  timestamp: 2026-12-13T07:37:48.047522785Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-13T07:37:37.879531156Z","completion_sha":"2b8c286d167a5734dfa822cce61986b1740fd9c0"}'
+    new_value: 'null'
+processing_record:
+- id: 01a26e55-f976-7d61-8503-fe34ac9863cb
+  timestamp: 2026-12-13T07:37:37.910264873Z
+  agent: aida
+  commit_sha: 2b8c286d167a5734dfa822cce61986b1740fd9c0
+  summary: Round 1 full sweep for STORY-4076 (STORY-HOME-1053). Reviewed all six files in landed tree 26dc50c3fb01d18c4bdc9fa234f400eb5b93197d against protected main 7f99cc961785243096be281018714492b769db18 and attributed changes against merge base b1ef8ca20b8. The original PR head is three commits behind. None of the findings depends on code changed by those three commits. Exact-head CI fast gates and compile were running. Judgment is based on source inspection and existing implementer-reported evidence. No local builds or tests were run. Request changes for standing-consent authority, launch behavior, the doctor’s policy read, missing authority-path evidence and premature completion credit. ac3866d0 — unverified. The pinned base’s story_home_1053 parser and reader cases cover both key spellings, invalid values and ordinary worktree/local-ref edits. The newly active grant path does not prove that the bytes it reads belong to the audited origin commit when local Git replacements are present. ac1abd96 — unverified. story_home_1053_config_start and its fake child cover the explicit contained-default herdr case, posture none, the warning and the audit payload. Source inspection confirms the vendor menu dispatches to the same launcher and also shows that both entry points skip the warning and audit with containment defaults off. ac6f3875 — unverified. The existing bug_2908 and bug_2953 fixtures cover the normal consent prompt and refusal rationale. The new strict read can stop an otherwise consentable launch when the origin policy blob is unreadable. ac012598 — unverified. story_home_1053_config_refusals covers the headless and deputy markers, agent identity, grant selector, missing TTY, contained parent and --bg. The base also tests headless preflight. The new path has no lane-marker refusal for a lane-marked caller presenting a TTY. Tests — unverified. The implementer reported must-fail runs for the committed-start and headless refusal tests, and the base records a must-fail run for local-ref fallback in the reader. No launch-level branch-local-only test exercises the new caller’s authority boundary.
+  review_verdict: request-changes
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
