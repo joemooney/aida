@@ -1,0 +1,32 @@
+id: 01a270a8-fa9e-7363-89ba-12e0327f4c8f
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-691
+agreed_id: BUG-2964
+title: The promotion-boundary error names the commit whose subject has no PR number
+description: |
+  `aida pr auto-queue-review` can refuse a promotion PR with "promotion boundary could not be established within 500 commits". On 2026-12-08 the real cause was one commit whose subject did not end in "(#N)". The message did not name that commit, so the operator had to find it by hand (STORY-2822 friction item).
+
+  Code: aida-cli-lib/src/review_git_evidence.rs, near line 540. The loop above it already sees each subject and calls extract_pr_number_from_commit_subject.
+
+  ## Acceptance criteria
+  AC1: When the boundary cannot be found and the walked range has a single-parent commit whose subject has no PR number, the error names the first such commit: its short sha and subject. It also says that a promotion constituent's subject must end in "(#N)". When there is no such commit, the message stays as it is. A unit test with a fixture history covers both cases.
+
+  Scope: error text only. Boundary detection, LIMIT and the result for a successful walk do not change.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T18:27:32.126444006Z
+modified_at: 2026-12-13T18:27:32.126444006Z
+req_type: Bug
+tags:
+- agent-ergonomics
+- integration-feeder
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
