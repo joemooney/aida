@@ -352,7 +352,8 @@ pub(crate) fn containment_admission_in(
     let needs_setting = vendor == crate::vendors::native_setup::KEY;
     let setting = if needs_setting {
         let pin = crate::trusted_config::trusted_default_branch_pin(root);
-        let body = pin.as_ref()
+        let body = pin
+            .as_ref()
             .map(|pin| crate::trusted_config::read_config_at_sha_for_merge(root, &pin.sha))
             .transpose()
             .map_err(|why| {
@@ -364,12 +365,28 @@ pub(crate) fn containment_admission_in(
             .flatten();
         let setting = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
         // trace:STORY-HOME-1056 | ai:codex
-        if let (Some("native"), Some(branch)) =
-            (setting.as_deref(), pin.and_then(|pin| pin.local_branch))
+        let local_pin = pin.as_ref().and_then(|pin| {
+            pin.local_branch.as_deref().map(|branch| (branch, pin.sha.as_str()))
+        });
+        if let (Some("native"), Some((branch, sha))) = (setting.as_deref(), local_pin)
         {
-            if aida_core::git_ops::probe_remote(root, "origin")? {
-                let hint = crate::vendors::native_setup::publish_hint(&branch);
-                anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
+            let published = match aida_core::git_ops::probe_remote(root, "origin") {
+                Ok(false) => Some(true), // A local-only project needs no publication.
+                Ok(true) => crate::forge_lookup::with_forge_lookup_deadline(
+                    crate::FORGE_CLI_CALL_TIMEOUT,
+                    || native_policy_is_published(root, branch, sha),
+                ),
+                Err(_) => None,
+            };
+            match published {
+                Some(false) => {
+                    let hint = crate::vendors::native_setup::publish_hint(branch);
+                    anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
+                }
+                Some(true) => {}
+                None => eprintln!(
+                    "Native containment policy publication could not be verified on origin/{branch}."
+                ),
             }
         }
         setting
@@ -383,6 +400,58 @@ pub(crate) fn containment_admission_in(
         }
     }
     Ok(vendor_containment_posture(vendor, setting.as_deref()))
+}
+
+// trace:STORY-HOME-1056 | ai:codex
+fn native_policy_is_published(root: &Path, branch: &str, policy_sha: &str) -> Option<bool> {
+    use aida_core::git_ops::{host_git_command, remote_branch_head_sha_checked};
+
+    let tip = remote_branch_head_sha_checked(root, "origin", branch)
+        .ok()
+        .flatten()?;
+    if tip == policy_sha {
+        return Some(true);
+    }
+
+    // Use only locally available, unmodified ancestry. Missing parents in a
+    // shallow clone can otherwise look like a definitive negative.
+    let local_git = |args: &[&str]| {
+        let mut git = host_git_command(root);
+        git.env("GIT_NO_LAZY_FETCH", "1")
+            .env("GIT_GRAFT_FILE", "/dev/null")
+            .env("GIT_SHALLOW_FILE", "/dev/null")
+            .args([
+                "--no-replace-objects",
+                "-c",
+                "advice.graftFileDeprecated=false",
+                "-c",
+                "core.commitGraph=false",
+            ])
+            .args(args);
+        crate::forge_lookup::deadline_output(git, std::process::Command::output).ok()
+    };
+    let commit = local_git(&[
+        "rev-parse",
+        "--verify",
+        crate::git_arg_guard::END_OF_OPTIONS,
+        &format!("{tip}^{{commit}}"),
+    ])?;
+    if !commit.status.success() || commit.stdout.strip_suffix(b"\n") != Some(tip.as_bytes()) {
+        return None;
+    }
+    let result = local_git(&[
+        "merge-base",
+        "--is-ancestor",
+        crate::git_arg_guard::END_OF_OPTIONS,
+        policy_sha,
+        &tip,
+    ])?;
+    match result.status.code() {
+        Some(0) => Some(true),
+        // Git can exit 1 and report a missing parent on stderr.
+        Some(1) if result.stderr.is_empty() => Some(false),
+        _ => None,
+    }
 }
 
 // trace:TASK-3047 | ai:codex

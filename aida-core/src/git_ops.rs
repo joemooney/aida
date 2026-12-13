@@ -5696,24 +5696,35 @@ pub fn probe_remote_branch(repo: &Path, remote: &str, branch: &str) -> Result<bo
     Ok(remote_branch_head_sha_checked(repo, remote, branch)?.is_some())
 }
 
-/// A single fallible query distinguishes an absent branch from a failed probe.
-// trace:BUG-2565 | ai:codex
+/// A single fallible query distinguishes an absent branch from a failed probe
+/// and honors an enclosing remote lookup deadline.
+// trace:BUG-2565 STORY-HOME-1056 | ai:codex
 pub fn remote_branch_head_sha_checked(
     repo: &Path,
     remote: &str,
     branch: &str,
 ) -> Result<Option<String>> {
-    let result = remote_git(
-        repo,
+    let args = [
+        "ls-remote",
+        "--heads",
+        "--end-of-options",
         remote,
-        &[
-            "ls-remote",
-            "--heads",
-            "--end-of-options",
-            remote,
-            &format!("refs/heads/{branch}"),
-        ],
-    )?;
+        &format!("refs/heads/{branch}"),
+    ];
+    let result = if let Some(deadline) = CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
+        let mut command = host_remote_git_command(repo, remote);
+        command.env("GIT_TERMINAL_PROMPT", "0");
+        let remaining = deadline
+            .saturating_duration_since(std::time::Instant::now())
+            .min(locked_remote::deadline());
+        anyhow::ensure!(
+            !remaining.is_zero(),
+            "remote branch lookup deadline expired"
+        );
+        run_git_result_with_deadline(command, &args, &[], remaining)?
+    } else {
+        remote_git(repo, remote, &args)?
+    };
     anyhow::ensure!(
         result.success,
         "cannot inspect remote branch {remote}/{branch}: {}",

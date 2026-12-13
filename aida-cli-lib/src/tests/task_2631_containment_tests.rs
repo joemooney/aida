@@ -722,10 +722,8 @@ fn story_home_1056_preconditions_and_existing_policy() {
 fn story_home_1056_origin_requires_operator_push() {
     let repo = story_home_1056_repo("");
     let root = repo.path();
-    let remote = tempfile::tempdir().unwrap();
-    let remote_path = remote.path().to_str().unwrap();
-    git(remote.path(), &["init", "-q", "--bare"]);
-    git(root, &["remote", "add", "origin", remote_path]);
+    let remote = home_1056_s1p_origin(root);
+    let published = crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main");
     assert_eq!(
         story_home_1056_launch_policy(root, || {
             setup_init_native_policy_with_consent(root, true, || Ok(true))
@@ -741,7 +739,145 @@ fn story_home_1056_origin_requires_operator_push() {
         retry.contains("policy committed locally but not pushed: run `git push origin main`"),
         "{retry}"
     );
-    assert!(crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main").is_none());
+    assert!(published.is_some());
+    assert_eq!(
+        crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main"),
+        published
+    );
+}
+
+// trace:STORY-HOME-1056 | ai:codex
+fn home_1056_s1p_origin(root: &Path) -> tempfile::TempDir {
+    let remote = tempfile::tempdir().unwrap();
+    git(remote.path(), &["init", "-q", "--bare"]);
+    git(
+        root,
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    git(
+        root,
+        &[
+            "config",
+            "remote.origin.fetch",
+            "refs/heads/topic:refs/remotes/origin/topic",
+        ],
+    );
+    git(root, &["push", "origin", "main"]);
+    assert!(crate::trusted_config::rev_parse_commit(root, "refs/remotes/origin/main").is_none());
+    remote
+}
+
+#[test]
+fn home_1056_s1p_published_policy_without_tracking_ref() {
+    if home_1056_s1p_check_child_output(false) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    home_1056_s1p_assert_admitted(root);
+
+    git(root, &["checkout", "-qb", "release"]);
+    git(
+        root,
+        &["commit", "-q", "--allow-empty", "-m", "later published tip"],
+    );
+    git(root, &["push", "origin", "release:main"]);
+    home_1056_s1p_assert_admitted(root);
+}
+
+#[test]
+fn home_1056_s1p_local_only_policy_refuses_with_publish_hint() {
+    let repo = story_home_1056_repo("");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    policy(root, "codex = 'native'");
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    let error = story_home_1056_launch_policy(root, || panic!("existing policy"))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("policy committed locally but not pushed: run `git push origin main`"),
+        "{error}"
+    );
+}
+
+fn home_1056_s1p_assert_admitted(root: &Path) {
+    let posture = story_home_1056_launch_policy(root, || panic!("existing policy"));
+    assert_eq!(posture.unwrap(), ContainmentPosture::Native);
+}
+
+fn home_1056_s1p_check_child_output(expect_note: bool) -> bool {
+    let Some(output) = crate::test_env::run_path_isolated_test_output() else {
+        return false;
+    };
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !stderr.contains("policy committed locally but not pushed"),
+        "{stderr}"
+    );
+    assert_eq!(
+        stderr
+            .lines()
+            .filter(|line| line.contains("publication could not be verified"))
+            .count(),
+        usize::from(expect_note),
+        "{stderr}"
+    );
+    true
+}
+
+#[test]
+fn home_1056_s1p_unreachable_origin_admits_with_visible_note() {
+    if home_1056_s1p_check_child_output(true) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let remote = home_1056_s1p_origin(repo.path());
+    remote.close().unwrap();
+    home_1056_s1p_assert_admitted(repo.path());
+}
+
+#[test]
+fn home_1056_s1p_missing_tip_admits_with_visible_note() {
+    if home_1056_s1p_check_child_output(true) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let remote = home_1056_s1p_origin(repo.path());
+    let writer = tempfile::tempdir().unwrap();
+    git(
+        writer.path(),
+        &["clone", "-qb", "main", remote.path().to_str().unwrap(), "."],
+    );
+    git(writer.path(), &["config", "user.name", "test"]);
+    git(writer.path(), &["config", "user.email", "test@example.com"]);
+    git(
+        writer.path(),
+        &[
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "tip missing from first clone",
+        ],
+    );
+    git(writer.path(), &["push", "origin", "main"]);
+    let tip = crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main").unwrap();
+    assert!(crate::trusted_config::rev_parse_commit(repo.path(), &tip).is_none());
+    home_1056_s1p_assert_admitted(repo.path());
+}
+
+#[test]
+fn home_1056_s1p_published_policy_with_tracking_ref() {
+    if home_1056_s1p_check_child_output(false) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    git(root, &["update-ref", "refs/remotes/origin/main", "main"]);
+    home_1056_s1p_assert_admitted(root);
 }
 
 #[test]

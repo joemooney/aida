@@ -150,6 +150,9 @@ def exercise(root, aida):
     remote = root / "origin.git"
     git("init", "-q", "--bare", str(remote))
     git("remote", "add", "origin", str(remote))
+    git("config", "remote.origin.fetch", "refs/heads/topic:refs/remotes/origin/topic")
+    git("push", "origin", "main")
+    published_base = git("ls-remote", "origin", "refs/heads/main")
     result = terminal(*foreground, status=1)
     assert_policy_report(result)
     assert "git push origin refs/heads/main:refs/heads/main" in result, result
@@ -158,7 +161,8 @@ def exercise(root, aida):
     retry = terminal(*foreground, status=1)
     assert "policy committed locally but not pushed: run `git push origin main`" in retry, retry
     assert prompt not in retry and not recording.exists(), retry
-    assert git("rev-parse", "HEAD") == local_commit and not git("ls-remote", "origin")
+    assert git("rev-parse", "HEAD") == local_commit
+    assert git("ls-remote", "origin", "refs/heads/main") == published_base
     git("push", "origin", "refs/heads/main:refs/heads/main")
     result = terminal(*foreground)
     assert prompt not in result and b"--sandbox\nworkspace-write\n" in recording.read_bytes(), result
