@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T22:31:30.346536122Z
+modified_at: 2026-12-13T22:31:33.479832248Z
 req_type: Task
 tags:
 - adopter
@@ -196,6 +196,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 requests changes at 46f7a530a9f5bb3751fd079f66326c076eb93290. TASK-4395 AC1 PASS for the claimed advisor-to-implementer handoff with matching routing. A grant-only advisor add writes role:implementer, the normal text list reads that queue for a grant-only implementer, and a stale personal reviewer row no longer hides the dedicated entry in the tested case. The criterion scanner reports four traced behavioral tests, including parsed list and move/remove coverage. The existing dispatch gates and grant checks remain in place. Five P1 regressions block landing despite the passing handoff. The PR title and task commit subjects carry completing (TASK-4395) trailers. CI was pending at review time, with FAST gates and FAST compile running and no failed checks observed. Review uses source and published evidence. No local build or test commands ran. Comparison pins trusted main at 87d977612cc1ddef293a183e9f1f736389362310, the PR integration merge base at c19716736bf1dbd2517ca45de4daada2665359ff, and current integration at e1cc298a55370f438cc3ecfa0a49604d952ab83f. The head is four commits behind integration. None of the findings depends on code changed by those four commits. The inherited review and watchdog changes are already on pinned main.. Triage reason: re-slice after #5975 closed'
   created_at: 2026-12-13T22:31:30.346534609Z
   modified_at: 2026-12-13T22:31:30.346534609Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27188-6295-7521-9814-2dac1e812a0d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4395):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 46f7a530a9f5
+    Recorded: 2026-12-13T22:23:46.138918579+00:00
+    Findings:
+    1. Rerouting a spec from implementer to reviewer leaves the implementer route live. From a valid advisor grant with AIDA_SESSION_ROLE unset, run `aida queue add X --for implementer --no-scope` then `aida queue add X --for reviewer --no-scope` for the same approved spec and operator identity. On main 87d977612cc1 and integration merge base c19716736bf1, both writes target the operator file and git_backend.rs:3476–3482 replaces the earlier row by UUID. At this head add.rs:281–296 writes the first add to role:implementer and the second to the operator file. The implementer still sees the old route in a default list, while the reviewer sees the new one. Preserve replacement on re-route and cover the reverse of the reviewer-to-implementer sequence.
+    2. `queue remove X --for implementer` can no longer withdraw a legacy personal implementer entry. Start with an approved spec queued under the current operator with for_role=implementer and no role:implementer row, as a grant-only advisor would write on main 87d977612cc1 and integration merge base c19716736bf1. Run the same command from an advisor grant with AIDA_SESSION_ROLE unset. The base reads the personal file and removes the matching route. At this head remove_move.rs:127–151 only looks in role:implementer and exits with `X is not queued`, leaving the implementer route live. If the spec was re-added after upgrade, deleting the dedicated row can instead succeed and expose the old personal implementer row again. Cover both layouts when withdrawing the route.
+    3. The existing `queue move X --top` command stops reaching freshly dispatched work. From a valid advisor grant with AIDA_SESSION_ROLE unset, queue two approved specs via `queue add <SPEC> --for implementer --no-scope`, then move the second to the top without any destination flags. Main 87d977612cc1 and integration merge base c19716736bf1 put both rows in the operator file that move reorders. At this head add writes to role:implementer, while remove_move.rs:218–246 consults that destination only with the new --for flag. The existing move command checks the empty personal queue and refuses. Keep the existing command working and test it separately from the new explicit form.
+    4. A dedicated row targeted to another scope suppresses an eligible personal row before the list checks scope. Put approved X in operator A's personal queue for implementer scope A and in role:implementer for scope B. Both addresses already exist on main via explicit --user and an advisor with its display role set. Run `aida queue list --local` as operator A's implementer session leased to scope A. Main 87d977612cc1 and integration merge base c19716736bf1 keep the personal row and display X. At this head queue_role_fallback.rs:161–188 discards that row by UUID, then list.rs:800–809 filters out the dedicated row for scope B. X disappears. Apply viewer scope and session eligibility before choosing which row wins.
+    5. Grant-only sessions lose visible personal work in the default text list. From a valid advisor grant with AIDA_SESSION_ROLE unset, add an approved spec to the operator queue via `aida queue add X --for any --no-scope`, then run `aida queue list --local` in that session. Main 87d977612cc1 and integration merge base c19716736bf1 use no default role filter and show X. At this head queue_role_fallback.rs:89–94 supplies advisor and list.rs:347–351,753–754,800–809 uses it to exclude the still-present unrouted row. This affects grant-only advisor views even though the requested fallback is for implementer-addressed work. Preserve the existing personal visibility when adding the required role-queue read.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T22:31:33.269111878Z
+  modified_at: 2026-12-13T22:31:33.269111878Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
