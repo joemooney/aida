@@ -15,7 +15,7 @@ description: |
   5. Tests: setting on main -> interactive start without the question plus the audit row; setting only in a branch-local file -> ignored; headless launch with the setting -> still refused; must-fail for each.
 
   Related: BUG-2953 part 2 (whether a herdr pane may count as an operator terminal) stays open as a separate option; the operator is changing herdr's own source and may later offer a herdr-side proof of human input.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -271,6 +271,12 @@ comments:
   created_at: 2026-12-13T07:35:33.584863316Z
   modified_at: 2026-12-13T07:35:33.584863316Z
   session_id: 01a26e50d75a
+- id: 01a26e54-d49a-7830-97b1-b8a0159d1b15
+  author: aida-publication-done
+  content: Implementer push 8c834a28c7db declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T07:36:22.938814415Z
+  modified_at: 2026-12-13T07:36:22.938814415Z
+  session_id: 01a26df4249f
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
@@ -335,6 +341,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26e54-d49a-7830-97b1-b89ffcb86bae
+  author: aida-publication-done
+  timestamp: 2026-12-13T07:36:22.938812788Z
+  session_id: 01a26df4249f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
