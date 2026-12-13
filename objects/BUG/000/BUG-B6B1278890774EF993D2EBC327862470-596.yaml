@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T14:27:43.892522667Z
+modified_at: 2026-12-13T14:31:22.785792263Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1118,6 +1118,18 @@ comments:
   created_at: 2026-12-13T14:27:43.892519201Z
   modified_at: 2026-12-13T14:27:43.892519201Z
   session_id: 01a26fca0ca3
+- id: 01a26fd0-c5a1-77c2-aee3-e9a10cbf0668
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b914e359bee (PR 5954, r1 commit on top of b3665b51).
+    Acceptance evidence: F1 option taken = narrow the reserved namespace to the verified shape session:<64 hex> (is_session_key), refused with a clear error at role add and at resolve; session:ops stays an ordinary role address with its mail (mailbox_identity::tests::bug_2839_ac2a_r1_session_named_role_and_replica_conflict, mailbox_resolver::tests::bug_2839_ac2a_r1_session_shaped_role_refused_at_admission). F2: ResolvedAudience::owned_merge drops an ID when any replica names a session key that is not the caller's; every non-operator fallback (inbox --all, explicit inspection, addressable_for read/thread/ID/archive, gc --phantoms, archive/gc --older-than, MCP inspect_inbox) reads through it. Must-fail mcp::tests::bug_2839_ac2a_r1_session_owner_across_replicas is red with the rule removed (B reads r1-conflict by ID) and green with it. F3: operator success + agent-caller denial via the existing terminal_operator test terminal. F4: verified owner MCP mark_seen is acknowledged for A; B is the verified non-owner control.
+    Probe findings: (1) is_session_key accepts any-case hex and role add/resolve use the same predicate, so admission and the namespace agree. (5) The only raw-merge path left is the terminal operator's read-only --all.
+    Residual risks: a canonical-store read failure (unwrap_or_default) leaves only local replicas for the any-replica check. A pre-existing role named exactly session:<64 hex> is refused at resolve, and mail it already received is hidden. The list/latency/awaiting projections still use the raw merge (deferred). Tests are about 172 lines, over the 150 cap.
+  created_at: 2026-12-13T14:31:22.785792263Z
+  modified_at: 2026-12-13T14:31:22.785792263Z
+  session_id: 01a26f9867d6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
