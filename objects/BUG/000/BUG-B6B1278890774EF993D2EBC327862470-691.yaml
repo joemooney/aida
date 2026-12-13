@@ -11,12 +11,12 @@ description: |
   AC1: When the boundary cannot be found and the walked range has a single-parent commit whose subject has no PR number, the error names the first such commit: its short sha and subject. It also says that a promotion constituent's subject must end in "(#N)". When there is no such commit, the message stays as it is. A unit test with a fixture history covers both cases.
 
   Scope: error text only. Boundary detection, LIMIT and the result for a successful walk do not change.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:32.126444006Z
-modified_at: 2026-12-13T18:32:23.959455181Z
+modified_at: 2026-12-13T18:55:04.713381443Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -49,6 +49,13 @@ history:
   - field_name: tags
     old_value: agent-ergonomics, integration-feeder
     new_value: agent-ergonomics, integration-feeder, track:integration
+- id: 01a270c2-3209-7f81-bb2c-3bf1ba9bb579
+  author: aida-session-start
+  timestamp: 2026-12-13T18:55:04.713379988Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
