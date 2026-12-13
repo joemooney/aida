@@ -1,0 +1,21 @@
+id: 01a26db5-1a13-7fe2-a156-48faabd01013
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-685
+agreed_id: BUG-2958
+title: 'Flaky CI test: bug_2902_local_removal_refused_commit_keeps_claim_exactly sometimes commits although the store objects dir was made read-only (unwrap_err on Ok(Changed))'
+description: 'Train #5922 (member #5912, which touches only codex_bg_receipt.rs) failed CI lib-0 in run 49066033562 on 2026-12-13 04:29Z, and failed again on nextest''s retry. At coordination.rs:3407, remove_local_only_claim returned Ok(Changed) after bug_2902_dirs_mode(objects, 0o555). The test forces the commit to fail by making .git/objects read-only, but on this runner the commit still succeeded. Possible causes: an objects/ subdirectory created after the chmod, or an alternate or pack path, or a privileged or CAP_DAC_OVERRIDE runner. The test has been on main since bfaab2084fa (#5588, 2026-12-09) and is unrelated to the member. Fix: force the failure in a way that does not depend on file permissions (for example an injected commit failure or a pre-commit hook seam), or check that the permission really denies writes and skip with a recorded reason when it does not. Related: BUG-2902.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T04:41:54.963568106Z
+modified_at: 2026-12-13T04:41:54.963568106Z
+req_type: Bug
+filed_at:
+  code_sha: dfe8ca788ae62a04ae03cd04bde278b7d7cde146
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a2f6d1b2616
+  vendor: claude
+  session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
