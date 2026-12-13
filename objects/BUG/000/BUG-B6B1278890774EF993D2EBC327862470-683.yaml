@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-683
 agreed_id: BUG-2956
 title: CI job-log readers fail on gh's terminal-escape refusal, so stall reports cannot name failing tests
 description: 'Since gh began refusing to print API responses that contain terminal escape sequences (''the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway''), every ''gh api .../actions/jobs/<id>/logs'' call AIDA makes fails on GitHub Actions logs, which are full of ANSI colour codes. Seen 2026-12-12 18:35 in the throughput guard''s report for #5906: ''failing tests: not named; cause undetermined: the log of CI (lib-1) was not read''. Call sites: land_stalls.rs:1233, land_ci_base.rs:25, forge.rs:3817. Fix: pass --allow-escape-sequences on these log fetches (only where gh supports the flag; fall back if it is rejected as unknown), and strip ANSI before matching test names. Must-fail test: a fake gh that refuses without the flag. Easy, LIGHT, off gate/.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T02:18:59.239545484Z
-modified_at: 2026-12-13T02:19:16.528786945Z
+modified_at: 2026-12-13T02:22:18.402078026Z
 req_type: Bug
 comments:
 - id: 01a26d32-8368-7390-9666-ad8277152766
@@ -25,6 +25,13 @@ history:
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a26d35-4922-7dc3-87fe-7fa43bc1b161
+  author: aida-session-start
+  timestamp: 2026-12-13T02:22:18.402072690Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: a90f874e39d62419fe06018bf31e491fa865e3ae
