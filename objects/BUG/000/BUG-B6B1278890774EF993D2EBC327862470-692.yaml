@@ -14,10 +14,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T21:05:45.602013472Z
+modified_at: 2026-12-13T21:13:46.907856195Z
 req_type: Bug
 tags:
 - agent-ergonomics
+- deferred-comment:finding-hash:02e1fe5f
+- deferred-comment:finding-hash:60bcb87a
 - deferred-comment:finding-hash:bd62a287
 - integration-feeder
 - track:integration
@@ -86,6 +88,30 @@ comments:
   created_at: 2026-12-13T19:55:44.592902882Z
   modified_at: 2026-12-13T19:55:44.592902882Z
   session_id: 01a270f75880
+- id: 01a27141-2e0e-77d0-92ae-8c624c2d6b41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60bcb87a
+
+    from-review:BUG-2965
+    Reviewed sha: b9a80166c0fc8a9c4e96cb32b43ee62e339d5ce8
+
+    Deferred follow-up for BUG-2964: the behavioral fixture declarations in aida-cli-lib/src/review_git_evidence.rs at lines 718, 731 and 741 have spec-level trace tags only. Add trace:BUG-b6b1278890774ef993d2ebc327862470-691.AC1 so the criteria report can locate the existing coverage.
+  created_at: 2026-12-13T21:13:46.766105235Z
+  modified_at: 2026-12-13T21:13:46.766105235Z
+  session_id: 01a2713e0c9c
+- id: 01a27141-2e9b-7181-9075-79fd8e2c652d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02e1fe5f
+
+    from-review:BUG-2965
+    Reviewed sha: b9a80166c0fc8a9c4e96cb32b43ee62e339d5ce8
+
+    Deferred follow-up for BUG-2965: aida-cli-lib/src/runaway_seats.rs:2660 and :2701 cover distinct bodies and repeated cron prompts but lack criterion test links. Add trace:BUG-b6b1278890774ef993d2ebc327862470-692.AC1 at both declarations.
+  created_at: 2026-12-13T21:13:46.907852495Z
+  modified_at: 2026-12-13T21:13:46.907852495Z
+  session_id: 01a2713e0c9c
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
   author: joe
