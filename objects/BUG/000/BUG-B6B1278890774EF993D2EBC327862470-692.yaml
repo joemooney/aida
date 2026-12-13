@@ -14,10 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:50:55.541017105Z
+modified_at: 2026-12-13T19:55:44.592906760Z
 req_type: Bug
 tags:
 - agent-ergonomics
+- deferred-comment:finding-hash:bd62a287
 - integration-feeder
 - track:integration
 relationships:
@@ -68,6 +69,18 @@ comments:
   created_at: 2026-12-13T19:50:55.541011056Z
   modified_at: 2026-12-13T19:50:55.541011056Z
   session_id: 01a270c7e05b
+- id: 01a270f9-bc50-7dd3-b02f-1651e61cf800
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd62a287
+
+    from-review:BUG-2965
+    Reviewed sha: 69d81a272f2c4a6334f92edc2791e169d9f0c69e
+
+    BUG-2965 AC1 test discoverability at aida-cli-lib/src/runaway_seats.rs:2660 and :2701. Add the AC1 trace `trace:BUG-b6b1278890774ef993d2ebc327862470-692.AC1` at the distinct-peer-body and identical-cron test declarations so `aida criteria` can associate the regression coverage with the acceptance row. The spec-only trace on prompt_hash does not attach either test.
+  created_at: 2026-12-13T19:55:44.592902882Z
+  modified_at: 2026-12-13T19:55:44.592902882Z
+  session_id: 01a270f75880
 history:
 - id: 01a270ad-7b33-7e13-8ad4-cbfce953bf93
   author: joe
