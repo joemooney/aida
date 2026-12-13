@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T18:20:55.766225128Z
+modified_at: 2026-12-13T18:43:58.000045892Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1373,6 +1373,21 @@ comments:
   created_at: 2026-12-13T18:20:55.766221345Z
   modified_at: 2026-12-13T18:20:55.766221345Z
   session_id: 01a270a03ef4
+- id: 01a270b8-05b0-70a2-a13b-39b7309dd7eb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2077ea6853e (PR #5959, fix round 1 of AC2-b; covers F1 and F2 only).
+    F1: addressable_merge plus the sent-mail branch of reconcile keep mail whose every replica's verified from_session equals this session (mailbox_logical.rs). Inbox, receipts, holds_key and inbox <session key> are unchanged. Evidence: the core test bug_2839_ac2b_r1_author_keeps_its_sent_reply (author kept, recipient kept, other role session dropped, author holds no key) and the three-session fixture (author thread, read-by-ID, no receipt, inbox <B key> refused).
+    F2: the fixture scrubs seat context and checks for leaks in the child. A is registered and verified and reads the parent from its own inbox (its registered handle, enrolled by B). The reply's in_reply_to and thread match the parent. The fixture repo now carries .aida/config.toml so the CLI finds the project from its working directory.
+    Red against 951b4e5f: mcp_tests.rs:2525, the author's addressable view lacked its reply.
+    Probes: a forged from_session only shows the forged mail to the victim, with no third-party access. With the stamp, the author can again retract, delete or archive its sent reply, as on main. owned_merge callers (inbox --all, gc) are unchanged.
+    Gates: cli-lib bug_2839/mailbox/mcp_tests 233 ok; core mailbox 347 ok; fmt; ratchets --only-set; ci-guards 56 ok; story_1888/1728 81 ok; check-ci-fast 48 gates ok.
+    Residual: review findings 2-5, 7 and 8 are outside this round per the brief.
+  created_at: 2026-12-13T18:43:58.000045892Z
+  modified_at: 2026-12-13T18:43:58.000045892Z
+  session_id: 01a2707ae1ba
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
