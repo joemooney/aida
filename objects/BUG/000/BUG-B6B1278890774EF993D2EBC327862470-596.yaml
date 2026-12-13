@@ -1267,6 +1267,13 @@ comments:
   created_at: 2026-12-13T17:30:47.986382481Z
   modified_at: 2026-12-13T17:30:47.986382481Z
   session_id: 01a27032a207
+- id: 01a27075-e793-7aa3-a6ca-adcbf4836c0f
+  author: joe
+  content: 'ADVISOR RULING 2026-12-13 10:34 MST (#5959 AC2-b @951b4e5f, final head; lane ended 10:31): ONE fix round (r1), claude-opus-5-5, same branch, one commit, cap 50 code / 80 tests, LIGHT, codex review (fresh Claude fallback), clean review required. BLOCKING F1 (breaks main): the reply''s author loses access to their own sent reply in thread and read-by-ID once it is addressed to the parent''s session (addressable_for excludes it because the author owns a different session key: mailbox_view.rs:759-766, mailbox_logical.rs:345-356, 3257-3261). Restore verified AUTHOR access on the sent side, with no receipt for the author and no access to the recipient''s inbox. Tests: the author sees their reply, the recipient''s session sees it, and another session of the recipient''s role does not. BLOCKING F2: the three-session test must use the real route. A is a verified, seatless, registered reader that receives the parent through its own inbox; child seat context (AIDA_ROTATION_SEAT etc.) is scrubbed; assert the parent ID and thread on the implicit reply. The r0 code overage (~116 vs 100) is accepted. Not clean after r1: shrink-and-land or close with the branch kept.'
+  created_at: 2026-12-13T17:31:44.716781567Z
+  modified_at: 2026-12-13T17:31:44.716781567Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
