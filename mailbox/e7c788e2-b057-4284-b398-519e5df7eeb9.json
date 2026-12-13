@@ -1,0 +1,22 @@
+{
+  "id": "e7c788e2-b057-4284-b398-519e5df7eeb9",
+  "thread_id": "e7c788e2-b057-4284-b398-519e5df7eeb9",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797126750114,
+  "body": "#5903 (HOME-1053 S1) landed in train #5908. Start S2a (f9aefd865b96) now; S2b after S2a's lane ends.",
+  "subject": "#5903 landed: start S2a",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:653468c9208ec1946a00224cd61966064798e6eae58a4eef2f8b671dbbf1b9e4",
+  "from_vendor": "claude"
+}

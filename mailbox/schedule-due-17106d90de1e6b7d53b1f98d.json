@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-17106d90de1e6b7d53b1f98d",
+  "thread_id": "schedule-due-a1a819e844401504f0fa7292",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797126601605,
+  "body": "Route job: landing-drought-route\nFailed job: landing-drought\nTrip: landing-drought@2026-12-13T01:32:57.501449528Z\nError: exit 1: \n\nINVESTIGATE the landing-drought failure in .aida/schedule.log. If the job errored or timed out (exit 124), report 'landing guard unhealthy' to the operator: the guard is blind. Otherwise, for each stuck PR, confirm the cause it names (supervised needs an operator train, full CI tier missing or cancelled, red required check, unknown), then act on its prescribed next action. Page the operator for anything you cannot move.\n\nWhen handled: aida schedule done landing-drought-route\n",
+  "subject": "Scheduled check failed: landing-drought",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "0231f76e-a899-48e8-a48d-680412c99343",
+  "thread_id": "0231f76e-a899-48e8-a48d-680412c99343",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797125746444,
+  "body": "- [STUCK-MERGE] #5905 is approved at ca3f4807 and has not landed for 42 min (approved at ca3f48076007)\n  -> land #5905 (the reconciler shows STALE-CI-BASE: update branch from base)\n- [STUCK-MERGE] #5907 is approved at 5604d975 and has not landed for 31 min (approved at 5604d97599c1)\n  -> land #5907 (the reconciler shows STALE-CI-BASE: update branch from base)\n- [STUCK-MERGE-RED] #5906 is approved at 9e9ec1ff but its CI is red (Build (ubuntu-latest) run 49048779399 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 49048779399 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 49048779399 tested base 0fe6d6a1a6d9, current base is 2c80d2584720), for 41 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway); the log of `CI (lib-1)` was not read (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway)\n  -> read the failed job on #5906: rerun it once if the failure is unrelated to the change, otherwise route rework\n\n5 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 3 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
