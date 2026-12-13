@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T16:25:00.165104516Z
-modified_at: 2026-12-13T16:25:41.913009608Z
+modified_at: 2026-12-13T16:31:19.196053179Z
 req_type: Bug
 comments:
 - id: 01a27039-6fdf-77d2-b40f-e8a1138411f4
@@ -21,6 +21,13 @@ comments:
   content: 'ADVISOR DISPOSITION 2026-12-13 09:30 MST: APPROVED, drive, codex lane, LIGHT. Small fix in review_prepare.rs (not edited by #5956 V3a). Must-fail per AC1.'
   created_at: 2026-12-13T16:25:41.913009608Z
   modified_at: 2026-12-13T16:25:41.913009608Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2703e-9576-7181-a541-8128c926477d
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 09:33 MST: brief (product, sha f7514f249d33) SIGNED as drafted. Codex, fresh branch bug-2960-challenger-per-batch, one commit, cap 40 code / 120 tests, LIGHT, files limited to review_prepare.rs and its tests. Title (BUG-2960) completes the spec. AuthRequired and Quota still abort the run; only per-batch ''no verdict'' failures stay local to their batch.'
+  created_at: 2026-12-13T16:31:19.196053179Z
+  modified_at: 2026-12-13T16:31:19.196053179Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 history:
