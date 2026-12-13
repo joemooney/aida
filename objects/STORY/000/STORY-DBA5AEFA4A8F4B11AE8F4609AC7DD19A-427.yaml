@@ -1,0 +1,34 @@
+id: 01a27105-39d0-7100-8a38-37e3483fb733
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-427
+title: 'Review PR-5970: [AI:claude] docs(plans): auto-train lands drive PRs under a ship-held mandate, sketch (Refs STORY-3181)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a270ef`) for branch `story-3181-drive-auto-train-sketch`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5970>
+  - Branch: `story-3181-drive-auto-train-sketch` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3181
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5970` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T20:08:17.616039468Z
+modified_at: 2026-12-13T20:08:17.616039468Z
+req_type: Story
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cca6afac3ce
+  session: 01a270ef54c6
