@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T17:06:58.099948548Z
+modified_at: 2026-12-13T17:25:36.374282214Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
@@ -636,6 +636,21 @@ comments:
   modified_at: 2026-12-13T16:35:04.034742079Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27070-4861-7b71-b72c-f1212433b3b7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `be4656d398fd334eded204873bcdb043b2e4791a` and the pending round-one patch (SHA-256 `6dbc26e5b06d5d51fff263dedc1c48c3b958331e08a083516dd60f203f3dba99`). The launcher merged main before the round. I inspected the committed merge-base diff, pending changes and untracked-file list.
+
+    - AC1 [evidence: behavioral-test] The existing BUG-2752 PTY runner checks init and re-init policy reporting and writes. The round preserves the operator push instruction when local tracking lacks the consented commit.
+    - AC2 [evidence: behavioral-test] The partial-clone test selects `origin/trunk` through the local symref despite the native policy on `main`. The finalizer refuses the native-stamped child on the trusted AIDA policy. The native case succeeds when the local symref instead points to `origin/main`. The reviewed code fails on the promised blob during the first resolution. Existing narrow-refspec and pre-push-retry coverage exercise the local publication boundary. Real-TTY missing-policy previews check the same refusal and no SSH attempt, vendor invocation, offer, config write or HEAD movement.
+    - The shared resolver preserves main's ref precedence with known local evidence. Only admission and the native-stamped final guard skip discovery probes. The blob read uses main's pinned reader in launch, finalization, setup and published-state diagnostics. Missing and unreadable policy remain distinct. Bypass confirmation again uses the same loader for display and enforcement.
+    - A valid local `origin/HEAD` already selected the same branch in the reviewed code, so the nonconventional branch case alone has no red result. The combined partial-clone regression fails in the reviewed reader and tests the selected branch and the restored reader together. The tracking-ref bootstrap limit, ref peeling, F4, alternate remote names, AC3 and AC4 remain deferred.
+  created_at: 2026-12-13T17:25:36.374282214Z
+  modified_at: 2026-12-13T17:25:36.374282214Z
+  session_id: 01a2705eee54
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
