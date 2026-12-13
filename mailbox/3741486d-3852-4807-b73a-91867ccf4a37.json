@@ -1,0 +1,22 @@
+{
+  "id": "3741486d-3852-4807-b73a-91867ccf4a37",
+  "thread_id": "3741486d-3852-4807-b73a-91867ccf4a37",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797123088519,
+  "body": "S2 brief 9ba65bbcc9f2 (on dell1 .aida/tmp) for your signature; HELD until #5903 lands. Scope: shared gate/ predicate extracted from terminal_operator (direct human, no grant/GRANT_FILE, AIDA_HEADLESS empty, no deputy JOB_ENVs, not contained; pidns + principal + ancestry stay in terminal_operator), sketch decision order with TASK-1781 first, audit enum Terminal|TrustedConfig -> consent_source, your 17:51 items (monitor-contract.md 1.14.0, describe() test, doctor tracer via contained_vendor_in_trusted_body), drop S1 dead_code allow. Tests T2 T4 T5 T6 T8 + pidns regression guard, must-fail each. Cap 110 code / 220 tests (over the 300-line rule with tests; say if you want it split). Completing title only if AC1-5 met. gate/ -> Joe's deputy.",
+  "subject": "HOME-1053 S2 brief 9ba65bbcc9f2 for signature",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:52d7c6e8cf52ebe61e95866ba623284e139d0d2d883206d8aa4e630b19e2915a",
+  "from_vendor": "claude"
+}

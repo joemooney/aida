@@ -1,0 +1,18 @@
+{
+  "id": "main-red-af8faf2aba13ea0971d6bc8847fd77e71e95b713-advisor",
+  "thread_id": "main-red-af8faf2aba13ea0971d6bc8847fd77e71e95b713",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797123817119,
+  "body": "Main is red at af8faf2aba13ea0971d6bc8847fd77e71e95b713 ([AI:claude] fix(mandate): a completed, shipped spec reached only through a trace comment no longer forces a human merge as decide-mode (Refs BUG-2947) (#5886)).\nPR: #5886\nSpecs: BUG-2947\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/49042490899/job/150860340893)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150860340893/logs` failed (exit status: 1))\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/49042490899/job/150852001786)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/150852001786/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 6e012041561c.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at af8faf2aba13: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

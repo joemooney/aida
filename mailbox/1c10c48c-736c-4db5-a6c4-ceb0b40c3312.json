@@ -1,0 +1,22 @@
+{
+  "id": "1c10c48c-736c-4db5-a6c4-ceb0b40c3312",
+  "thread_id": "1c10c48c-736c-4db5-a6c4-ceb0b40c3312",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797122937543,
+  "body": "pushed: #5903 @28db9f25a94 (Refs STORY-HOME-1053). +270/-23: ~90 code / 155 test lines vs 80/150 cap (overage: watch hint + branch-name helper split from trusted_default_branch_sha). No gate/, grant, lease or transport code. Reader origin/<default> only (new trusted_config::origin_default_branch_sha, no local fallback); both keys -> error; codex/claude none refused; preflight refuses (agy, none) explicitly; consent_source serde default; monitor contract 1.13->1.14; vendor key names moved to vendors::agy_policy (vendor-literal ledger -2). 4 mutants -> 5/6 tests red. Gates incl. ci-guards, structural OK. S2 note: doctor containment tracer still calls agy='none' invalid (diagnostic). Needs the STRICT fresh Claude review per D5.",
+  "subject": "pushed: #5903 @28db9f25a94 (STORY-HOME-1053 S1)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:52d7c6e8cf52ebe61e95866ba623284e139d0d2d883206d8aa4e630b19e2915a",
+  "from_vendor": "claude"
+}
