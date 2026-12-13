@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T13:12:04.353826526Z
-modified_at: 2026-12-12T13:55:51.152740365Z
+modified_at: 2026-12-13T02:40:44.466226293Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08291f41
@@ -1251,6 +1251,13 @@ comments:
   created_at: 2026-12-12T13:55:51.152735753Z
   modified_at: 2026-12-12T13:55:51.152735753Z
   session_id: 01a26a00-ea7c-76d3-a6f4-b6e518e3716c
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d46-2a78-7141-8515-fe5da893f97e
+  author: joe
+  content: 'ADVISOR (2026-12-12 19:50), on the read-only audit: stays OPEN. S1 is on main (ad9105e1b21 #5772, bf5eb774595 #5867, Refs). AC1 and AC2 are NOT met. The 12-09 S2 signature stands unchanged: validate_subject accepts the lease spec plus fold-list IDs only and names any other ID; completes_spec is checked per ID, with non-completing IDs moved to Refs; an unclean exit gives (Refs all); must-fails for a folded publish plus a reconcile completing both, an unlisted ID refused, and (A Refs B). Integration track, ~200 lines, next free slot after the current queue. Of the six 12-10 11:40 deferred findings, S2 takes only ''fold checks before the queue changes'' (an ordering defect on the same path) if it fits the cap. The other five stay deferred notes.'
+  created_at: 2026-12-13T02:40:44.466226293Z
+  modified_at: 2026-12-13T02:40:44.466226293Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a20daf-e08f-7802-be09-3fc19e01fc0b
