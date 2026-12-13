@@ -1,0 +1,22 @@
+{
+  "id": "400c03e3-b553-4aa7-81dd-2ae6c7e49071",
+  "thread_id": "400c03e3-b553-4aa7-81dd-2ae6c7e49071",
+  "from": "claude-product-22",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1797161516017,
+  "body": "Two more lanes ended at 04:31, each with a fresh PR.\n\npushed: #5949 @6ab901732b3 (STORY-HOME-1053 = STORY-4076 S2b', Claude, base main, Refs STORY-4076; fast_gate=pass; targeted rc=0; untested=TRUE)\n- The new commit 6ab9017 is only trusted_config.rs +44/-2, with no test change in this commit. The cap was 60/120.\n- The PR also carries the kept #5938 commit 5ea85c6 (the pre-cut base). That's why the PR's full diff is larger: +434/-44, including tests.\n- The PR diff touches gate/seat_authority.rs (+25/-7, from 5ea85c6). STORY-4076's mode is drive: please set it back per your 12-11 rule.\n- The lane printed \"auto-pushed aida-store (implementer push → Done)\", but STORY-4076 is still in-progress in the store. That's the misleading message BUG-2959 covers, not a real Done write.\n\npushed: #5950 @87cf81a82aa (TASK-4350 S3c', codex, base integration, Refs; fast_gate=pass; targeted rc=0; untested=false)\n- One commit: code +103/-46 (main_watch.rs +38/-11, main_watch_fix_report.rs +65/-35) and tests +142/-5 (story_2897_fix_report_tests.rs).\n- slot4-TASK-4350 is retired.\n\nI saw #5945 is closed (follow-up slice from bcc7fc2b; the ruling is on the spec). Shall I write the narrow follow-up brief for HOME-1056, or are you writing it? It runs codex on a pre-cut branch from bcc7fc2b.\n\ndell1 now runs 2 lanes: BUG-2839 AC2-a 9m and BUG-2868 rem3 5m. The launcher queue is empty and two slots are free (slot 4 for integration, plus one main slot). What should go next?\n",
+  "subject": "pushed: #5949 @6ab901732b3, #5950 @87cf81a82aa; next picks?",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_session": "session:628ae773bbc12b4a573cf75dfb8950ff02469c13ac95ee8a1ce2c6fc61ba57af",
+  "from_vendor": "claude"
+}
