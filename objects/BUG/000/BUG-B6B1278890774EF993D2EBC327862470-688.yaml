@@ -9,12 +9,12 @@ description: |-
   - AC1: `make check-ci-fast` runs the structural-guard unittest with CI's own step body (no copy), and `make check-ci-list` lists it as a local gate.
   - AC2: Must-fail: a fixture or dry run with an unselected new test makes check-ci-fast fail locally.
   Off the landing machinery; Makefile/scripts only.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:20:51.066524626Z
-modified_at: 2026-12-13T17:21:55.443781372Z
+modified_at: 2026-12-13T17:55:38.712713499Z
 req_type: Bug
 tags:
 - track:integration
@@ -45,6 +45,13 @@ history:
   - field_name: tags
     old_value: ''
     new_value: track:integration
+- id: 01a2708b-c858-7f72-a6da-59b4c7f9761d
+  author: aida-session-start
+  timestamp: 2026-12-13T17:55:38.712711985Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
