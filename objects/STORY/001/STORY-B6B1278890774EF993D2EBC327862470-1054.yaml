@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T18:11:41.820739263Z
+modified_at: 2026-12-13T18:12:05.293080136Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2b3a9b23
@@ -669,6 +669,13 @@ comments:
   created_at: 2026-12-13T18:11:41.820735004Z
   modified_at: 2026-12-13T18:11:41.820735004Z
   session_id: 01a2709708eb
+- id: 01a2709a-d6f4-7e61-a935-3f54a5d33a10
+  author: joe
+  content: 'ADVISOR ADDENDUM 2026-12-13 11:14 MST to the 10:53 mechanical fixup (applies to the fixup round, not the running r1 lane): review-watch''s CR at 968952ef (NOT a final head, since r1 is still running) adds ONE item beyond the 10:53 list. (4) aida-cli/tests/task_1283_protocol_cli.rs:345 adds a direct std::env::var("PATH"), which fails the ExecContext ratchet in the fast gates job. Use the test command''s existing environment or an explicit fixture PATH, and keep the real relay test. The other blockers in that CR are items (1) store-writers row and (3) bound-vs-generic supervisor test from 10:53. That test must use an UNBOUND generation with a matching current-generation handoff stamped after spawn: it exits once with the bound decision and relaunches with the generic one. The SessionStart --client selector stays deferred (already on the spec). Cap unchanged at 10/50.'
+  created_at: 2026-12-13T18:12:05.293080136Z
+  modified_at: 2026-12-13T18:12:05.293080136Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
