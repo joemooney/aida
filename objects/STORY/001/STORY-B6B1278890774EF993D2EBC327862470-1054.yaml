@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:17:30.475796567Z
+modified_at: 2026-12-13T04:18:05.129297346Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -62,6 +62,18 @@ comments:
   created_at: 2026-12-13T04:17:30.475796567Z
   modified_at: 2026-12-13T04:17:30.475796567Z
   session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26d9f-498d-79f0-817d-6d93ee3817d1
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF 21:25 MST on the 21:22 sketch: SIGNED, with these rulings.
+    Q1: REFUSE every --permission-mode value for agy except bypassPermissions (plus default/unset) in S2. acceptEdits is deferred: agy's accept-edits scope (writes outside the workspace? shell?) is unverified, and a mapping whose meaning we have not checked is the wrong default for permission code. The refusal lists the valid values. A later slice may add it once a probe documents the scope.
+    Q2: do NOT set AGY_CLI_AUTO_COMPACT_OVERRIDE in S1 by default. The S1.0 probe records agy's default compaction point. If AIDA's rotation ceiling is below it, nothing more is needed. If not, S1 sets the override only on a rotating launch, an operator-set value wins, and the PR states the numbers.
+    Q3: split_posture_flags lives in launch_defaults.rs / agent_launch.rs, not gate/, so S2 is NOT a deputy ship unless its diff touches aida-cli-lib/src/gate/. If it does, the lane stops and says so.
+    Placement: S1 runs as an iMac (primary-host) Claude lane, because S1.0 needs agy and dell1 has none. S2 can run on dell1 (no agy run needed; its must-fails use the argv and the gate). S1.3: validate conversationId against a strict charset (e.g. [A-Za-z0-9_-], bounded length) before building any path, and canonicalise the result under agy's data dir; a must-fail covers '..' and a separator. S1.0's probe output goes in the PR body. Both slices: STRICT fresh Claude review; trailers (Refs STORY-HOME-1054) until the last slice. Mode stays guided.
+  created_at: 2026-12-13T04:18:05.129297346Z
+  modified_at: 2026-12-13T04:18:05.129297346Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
