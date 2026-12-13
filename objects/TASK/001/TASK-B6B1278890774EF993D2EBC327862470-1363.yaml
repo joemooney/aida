@@ -13,10 +13,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T01:54:30.020260437Z
+modified_at: 2026-12-13T02:00:59.191254438Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:a4ad9d3b
 - train
 comments:
 - id: 01a26ceb-cc77-7e82-88de-d35f652e7b45
@@ -41,6 +42,18 @@ comments:
   modified_at: 2026-12-13T01:54:30.020260437Z
   session_id: 01a26cef0297
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d21-c437-7b20-80ee-33fb48fb9928
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4ad9d3b
+
+    from-review:PR-5909
+    Reviewed sha: 45480dcd62e0ee5e2390d1f76c38696b7e23fa69
+
+    forge_tier_runs.rs:390-396 (TierSelection::describe): the new annotation takes the attempt from the run's latest run_attempt (self.attempts, filled from the runs list), not from the failed check. The comment says it names the attempt the failed check came from. In an untiered workflow, after a rerun of failed jobs, a failed check from attempt 1 that was not re-run is reported as 'attempt 2'. The judge closure in judge_commit_checks already has c.run_attempt; pass it to describe, falling back to the run's attempt. Reporting only: it never changes a verdict.
+  created_at: 2026-12-13T02:00:59.191250757Z
+  modified_at: 2026-12-13T02:00:59.191250757Z
+  session_id: 01a26d1fa43b
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
