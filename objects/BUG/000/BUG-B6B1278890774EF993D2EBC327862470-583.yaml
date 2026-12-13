@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447Z
-modified_at: 2026-12-13T05:20:23.707627151Z
+modified_at: 2026-12-13T05:31:30.082721603Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:04330eef
@@ -784,6 +784,22 @@ comments:
   created_at: 2026-12-13T05:20:23.707623039Z
   modified_at: 2026-12-13T05:20:23.707623039Z
   session_id: 01a26dd654e0
+- id: 01a26de2-7fa2-7782-b938-83ffb6922b2c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0fd8e447811 (round 2; tests only, gate code untouched).
+    Findings addressed: 1 and 2 (the ones the advisor ruled blocking). 3-6 are deferred as spec notes, as ruled.
+    - bug_2826_unresolvable_trailer_id_refuses: subject '(TASK-999999)' (known TASK prefix, no such spec). Records under an unrelated spec (-140) and under the branch's spec (-138) are both refused with 'does not resolve to exactly one spec', and no verdict is written. Must-fail: with the guard deleted, the test panics 'an unresolvable trailer id must refuse: ()' because the record was admitted.
+    - bug_2826_trailer_before_pr_number_is_read: subject 'fix: x (-140) (#5905)'. -138 is refused and -140 records. Must-fail: with the (#N) skip removed, the test panics 'the branch's spec is outside the trailer: ()' because the record fell back to the branch.
+    - bug_2826_trailing_prose_group_is_not_a_trailer: '(utf-8)' and '(scope)'. The parser returns Some([]), the branch's spec records and -140 is refused. Must-fail: with the known-prefix stop weakened to any extracted id, the test fails with left Some(["UTF-8"]) and right Some([]).
+    Probe: the (scope) case goes through the no-id break, not the known-prefix stop. Only (utf-8) exercises the stop, and the mutation shows that.
+    Gates: the targeted run passed (111 tests), the CI guards passed (56), and fmt is clean. check-ci-fast is pending.
+    Residual: the deferred findings 3-6 stand as written in the CR.
+  created_at: 2026-12-13T05:31:30.082721603Z
+  modified_at: 2026-12-13T05:31:30.082721603Z
+  session_id: 01a26db6270f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
