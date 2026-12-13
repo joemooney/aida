@@ -1886,16 +1886,14 @@ pub(crate) fn require_direct_human() -> Result<()> {
 /// A human at a real terminal in an interactive shell: no role grant, not
 /// headless, not a deputy job, not contained. The operator-terminal check
 /// adds its own pid-namespace, principal and ancestry checks on top; the
-/// committed-config Antigravity start relies on this alone. A headless lane
-/// is never the operator, even with a terminal attached; any lane marker
-/// value, empty included, refuses.
+/// committed-config Antigravity start adds only the lane-marker refusal of
+/// [`standing_consent_context`].
 // trace:STORY-HOME-1053 | ai:claude
 pub(crate) fn interactive_operator_context(
     env: &aida_core::exec_context::Environment,
 ) -> Result<()> {
     anyhow::ensure!(
-        env.get("AIDA_HEADLESS_LANE").is_none()
-            && require_direct_human().is_ok()
+        require_direct_human().is_ok()
             && current_grant_selector().is_none()
             && env.get(GRANT_FILE_ENV).is_none()
             && env.get("AIDA_HEADLESS").unwrap_or_default().is_empty()
@@ -1905,6 +1903,22 @@ pub(crate) fn interactive_operator_context(
         "operator consent requires a plain terminal"
     );
     Ok(())
+}
+
+/// Where the operator's committed choice may stand in for the question: an
+/// interactive operator context that is not a headless lane. The launcher
+/// observes the lane marker (any value, empty included) and passes it in;
+/// only this check refuses on it, never the per-launch question.
+// trace:STORY-4076 | ai:claude
+pub(crate) fn standing_consent_context(
+    env: &aida_core::exec_context::Environment,
+    lane_marked: bool,
+) -> Result<()> {
+    anyhow::ensure!(
+        !lane_marked,
+        "a headless lane cannot use the committed choice"
+    );
+    interactive_operator_context(env)
 }
 
 // trace:TASK-4292 | ai:codex

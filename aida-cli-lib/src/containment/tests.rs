@@ -241,6 +241,7 @@ fn trusted_fixture(root: &Path, policy: &str) {
         vec!["add", ".aida/config.toml"],
         vec!["commit", "-q", "-m", "trusted"],
         vec!["update-ref", "refs/remotes/origin/main", "HEAD"],
+        vec!["remote", "add", "origin", "/nonexistent/aida-origin"],
         vec![
             "symbolic-ref",
             "refs/remotes/origin/HEAD",

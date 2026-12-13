@@ -5842,6 +5842,9 @@ bug_2908_case!(story_home_1053_config_start, 0, 0, 1);
 bug_2908_case!(story_home_1053_config_refusals, 0, 0, 0);
 bug_2908_case!(story_home_1053_menu_start, 0, 0, 1);
 bug_2908_case!(story_home_1053_unreadable_policy, 1, 0, 1);
+// trace:STORY-4076 | ai:claude
+bug_2908_case!(story_4076_empty_marker_question, 1, 0, 1);
+bug_2908_case!(story_4076_stale_marker_question, 1, 0, 1);
 /// Publish `antigravity = "none"` on origin/main and return that commit.
 fn story_home_1053_publish(root: &std::path::Path) -> String {
     let git = |args: &[&str]| {
@@ -5865,6 +5868,7 @@ fn story_home_1053_publish(root: &std::path::Path) -> String {
     git(&["add", ".aida/config.toml"]);
     git(&["commit", "-q", "--no-verify", "-m", "operator choice"]);
     git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(&["remote", "add", "origin", "/nonexistent/aida-origin"]);
     git(&[
         "symbolic-ref",
         "refs/remotes/origin/HEAD",
@@ -5880,7 +5884,7 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
         return;
     }
     let bug = failure.filter(|case| {
-        ["bug_2908_", "bug_2953_", "story_home_1053_"]
+        ["bug_2908_", "bug_2953_", "story_home_1053_", "story_4076_"]
             .iter()
             .any(|prefix| case.starts_with(prefix))
     });
@@ -5892,7 +5896,9 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     crate::test_env::write_project_config_fixture(&root, "store_path = \".aida-store\"\n");
     fs::write(&config, knob).unwrap();
     crate::test_git::commit_fixture(&root);
-    if bug.is_some_and(|case| case.starts_with("story_home_1053_")) {
+    if bug
+        .is_some_and(|case| case.starts_with("story_home_1053_") || case.starts_with("story_4076_"))
+    {
         let origin = story_home_1053_publish(&root);
         // The published policy blob is gone: the strict read fails.
         // trace:STORY-HOME-1053 | ai:claude
@@ -6225,15 +6231,22 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                 terminal(herdr, Some("uncontained"));
                 if case == "story_home_1053_config_refusals" {
                     use crate::gate::seat_authority::{
-                        interactive_operator_context, GRANT_FILE_ENV,
+                        interactive_operator_context, standing_consent_context, GRANT_FILE_ENV,
                     };
                     let env = aida_core::exec_context::Environment::capture;
-                    assert!(interactive_operator_context(&env()).is_ok());
+                    assert!(standing_consent_context(&env(), false).is_ok());
+                    // A herdr-ancestry marked lane is refused the committed
+                    // choice, which it would otherwise use; only the marker
+                    // input refuses it. trace:STORY-4076 | ai:claude
+                    for marker in ["", "stale-lease"] {
+                        let lane = crate::headless_background::LANE_MARKER_ENV;
+                        ambient.set_key(lane, marker);
+                        assert!(standing_consent_context(&env(), false).is_ok());
+                        assert!(standing_consent_context(&env(), true).is_err());
+                        refused(&[], "--vendor claude");
+                        ambient.unset_key(lane);
+                    }
                     for (key, needle) in [
-                        (
-                            crate::headless_background::LANE_MARKER_ENV,
-                            "--vendor claude",
-                        ),
                         (GRANT_FILE_ENV, "--vendor claude"),
                         ("AIDA_HEADLESS", "--vendor claude"),
                         (crate::deputy::JOB_ENV, "--vendor claude"),
@@ -6243,6 +6256,7 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                         (GRANT_ENV, "without an AIDA seat"),
                     ] {
                         ambient.set_key(key, "1");
+                        assert!(standing_consent_context(&env(), false).is_err(), "{key}");
                         assert!(interactive_operator_context(&env()).is_err(), "{key}");
                         refused(&[], needle);
                         ambient.unset_key(key);
@@ -6283,6 +6297,15 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
             // per-launch question is still asked at a plain terminal.
             // trace:STORY-HOME-1053 | ai:claude
             "story_home_1053_unreadable_policy" => {
+                terminal(plain, Some("uncontained"));
+                fs::write(&config, format!("{knob}{table}")).unwrap();
+            }
+            // A plain operator terminal with an empty or stale lane marker:
+            // the published choice is not used and the question is asked.
+            // trace:STORY-4076 | ai:claude
+            "story_4076_empty_marker_question" | "story_4076_stale_marker_question" => {
+                let marker = ["", "stale-lease"][usize::from(case.contains("stale"))];
+                ambient.set_key(crate::headless_background::LANE_MARKER_ENV, marker);
                 terminal(plain, Some("uncontained"));
                 fs::write(&config, format!("{knob}{table}")).unwrap();
             }
@@ -6333,6 +6356,17 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
             .iter()
             .filter(|e| matches!(e.kind, crate::events::EventKind::UncontainedLaunch { .. }));
         assert_eq!(audited.count(), usize::from(!native));
+        if case.starts_with("story_4076_") {
+            let row = events.iter().find_map(|event| match &event.kind {
+                crate::events::EventKind::UncontainedLaunch {
+                    operator_shell_name,
+                    consent_source,
+                    ..
+                } => Some((operator_shell_name.as_str(), consent_source.is_some())),
+                _ => None,
+            });
+            assert_eq!(row, Some(("operator", false)));
+        }
         if case.ends_with("_start") && case.starts_with("story_home_1053_") {
             let origin =
                 crate::trusted_config::rev_parse_commit(&root, "refs/remotes/origin/main").unwrap();
@@ -6414,9 +6448,14 @@ fn task_4292_child_gate() {
     let event = crate::events::read_all(&root).pop().unwrap();
     // A committed choice is named as such; otherwise the terminal operator is.
     // trace:STORY-HOME-1053 | ai:claude
+    // trace:STORY-4076 | ai:claude
     let committed = crate::agent_config::trusted_agy_uncontained_consent(&root)
         .ok()
-        .flatten();
+        .flatten()
+        .filter(|_| {
+            env.get(crate::headless_background::LANE_MARKER_ENV)
+                .is_none()
+        });
     let operator = ["operator", "trusted-config"][usize::from(committed.is_some())];
     assert!(
         matches!(&event.kind, UncontainedLaunch { vendor: name, operator_shell_name, containment_debt, cwd: dir, failure: None, consent_source }
