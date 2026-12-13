@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
+  position: -2313000
+  added_by: role:implementer
+  note: 're-slice after #5972 closed'
+  added_at: 2026-12-13T22:46:16.647870262Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a270dd-1424-7643-92c4-3a999dba981a
   position: -2312000
   added_by: role:implementer
@@ -39,13 +46,6 @@
   added_by: role:implementer
   note: 'r1 CR: AC1 delivery on the adopted-project advisor launch path'
   added_at: 2026-12-13T20:35:12.005438568Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a270e0-88d2-7b83-8258-d6438bab53ab
-  position: -2305000
-  added_by: role:implementer
-  note: 'r1 CR: F0 E2BIG launch regression + F2 ruling author selection'
-  added_at: 2026-12-13T20:19:49.954158629Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a270a8-fa9e-7363-89ba-12e0327f4c8f
