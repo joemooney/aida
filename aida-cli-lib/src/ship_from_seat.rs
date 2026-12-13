@@ -548,9 +548,11 @@ pub(crate) fn post_exit_commit_as(
         if !clean_exit {
             // trace:BUG-2493 | ai:codex
             let (subject, body) = crate::native_publication::split_message(&message);
-            let prefix = subject.rsplit_once('(').expect("validated trailer").0;
-            message =
-                crate::native_publication::join_message(&format!("{prefix}(Refs {spec})"), body);
+            // trace:TASK-3870 | ai:claude — every ID of the group, folded ones too.
+            message = match crate::native_publication::salvage_subject(subject) {
+                Ok(subject) => crate::native_publication::join_message(&subject, body),
+                Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
+            };
         }
         return match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
             Ok(Some(tip)) => PostExitCommit::Committed(tip),
