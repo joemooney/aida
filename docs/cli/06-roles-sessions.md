@@ -1036,6 +1036,8 @@ fail_on = "high" # default; accepts critical, high, medium, low
 paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
 spec_tags = ["security", "architecture"] # default none
 min_changed_lines = 20 # additions plus deletions across the diff; default 0
+min_rework_round = 3 # default none
+max_escalations_per_round = 1 # default 1
 ```
 
 A tag in `spec_tags` on a spec named in the commit messages also triggers the
@@ -1045,6 +1047,14 @@ An empty path list disables the path trigger. AIDA prints findings at or above
 `fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
 and review errors are advisory. Independent approval and merge gates still apply.
 If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
+
+When a spec named in the commit messages has reached rework round
+`min_rework_round`, the review covers the whole branch and its prompt starts with
+the reasons the independent review gave when it sent the work back. This runs
+whatever the paths, tags and line count, at most `max_escalations_per_round`
+times per spec and round. Each run is counted in `.aida/pre-pr-escalations/`
+before the review starts. If the round or the count cannot be read, AIDA runs no
+extra review and says why.
 
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
