@@ -4537,9 +4537,13 @@ fn task_2053_bwrap_task_4023_unknown_keeps_the_folder_and_the_lease() {
     // trace:BUG-2957 | ai:claude
     let unknown = |text: &str| {
         text.contains("could not be read")
-            && ["unpushed commit count", "deadline elapsed", "did not finish within"]
-                .iter()
-                .any(|why| text.contains(why))
+            && [
+                "unpushed commit count",
+                "deadline elapsed",
+                "did not finish within",
+            ]
+            .iter()
+            .any(|why| text.contains(why))
     };
     assert!(unknown(&reason), "{reason}");
     assert!(clone.is_dir() && ref_exists(&fx.main, &pin));
