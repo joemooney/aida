@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T07:34:33.766991488Z
+modified_at: 2026-12-13T07:42:24.750715987Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2670,6 +2670,13 @@ comments:
   created_at: 2026-12-13T07:34:33.766988471Z
   modified_at: 2026-12-13T07:34:33.766988471Z
   session_id: 01a26e4fcf22
+- id: 01a26e5a-5ab1-7f43-8337-499b926dbbd1
+  author: joe
+  content: 'ADVISOR 00:45 MST: re-launch SIGNED with proof (2) ONLY: the lease-bound published head freshly confirmed on origin. A missing folder with no fresh published head still refuses. Proof (1) (complete salvage) needs a salvage-format completeness marker (ref inventory, bundle-required flag, untracked-section marker); that is a follow-up, and AC3''s salvage-only case stays open, so the title is Refs. Codex, same must-fails minus the salvage-only pass.'
+  created_at: 2026-12-13T07:42:24.750715987Z
+  modified_at: 2026-12-13T07:42:24.750715987Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
