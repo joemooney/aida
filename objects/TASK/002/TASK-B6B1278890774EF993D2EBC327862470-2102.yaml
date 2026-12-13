@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-13T03:33:25.169726043Z
+modified_at: 2026-12-13T03:36:07.559264949Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0ab951b9
@@ -291,6 +291,12 @@ comments:
   content: Implementer push 783f38664553 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-13T03:35:02.650072632Z
   modified_at: 2026-12-13T03:35:02.650072632Z
+  session_id: 01a26d4cb067
+- id: 01a26d78-de87-7153-b5bc-8e4bb231cf7f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4277-ac2-rework-round-sweep` at head `783f3866455306833344cc9729dd953a40f1c708`.'
+  created_at: 2026-12-13T03:36:07.559261192Z
+  modified_at: 2026-12-13T03:36:07.559261192Z
   session_id: 01a26d4cb067
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
