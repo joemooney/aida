@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
+  position: -2302000
+  added_by: role:implementer
+  note: '#5960 r0 CR @5b548e5c: 4 P1 deletion-code regressions + production-entry tests'
+  added_at: 2026-12-13T18:09:30.817106078Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24889-5d78-7fc0-a469-fae7cfecc97e
   position: -2301000
   added_by: role:implementer
@@ -15,12 +22,6 @@
   position: -2299000
   added_by: role:implementer
   added_at: 2026-12-13T15:13:26.127323943Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  position: -2297000
-  added_by: role:implementer
-  added_at: 2026-12-13T12:29:57.650735468Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a250f5-36e4-7a61-8823-104ed2a50d12
