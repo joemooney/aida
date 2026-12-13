@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T08:53:13.482392904Z
+modified_at: 2026-12-13T10:09:51.681596430Z
 req_type: Doc
 tags:
 - benchmarks
@@ -857,6 +857,26 @@ comments:
     - **`work3` (`bac5f90c` Part 2 Thorough, `#910`):** Case `1/5` complete (`exit=0`, `8/8` specialist batches, `50/50` files covered).
   created_at: 2026-12-13T08:53:13.482392904Z
   modified_at: 2026-12-13T08:53:13.482392904Z
+- id: 01a26ee1-5841-7941-8e02-be7e4dc140f3
+  author: joe
+  content: |-
+    ## Update 2026-12-13 03:10 MST — `work2` Full Same-Binary `bac5` OFF-vs-ON (`test25` Balanced) & `work4` `bench/cross-batch-import-context` `10/25` Breakthrough (`68.57%`, `+12.32 pp`!)
+
+    - **`work2` — Exact Same-Binary OFF (`AIDA_NO_SECOND_LENS=1`) vs ON (`diverse-second-lens-proxied` @ `bac5f90cb8c`, `test25` Balanced, `#930`/`#931`):**
+      - **24/25 matched (`22` strict + `2` binary-only diagnostics; all `35` Highs in strict set; `1` inactive-CodeGraph skipped in both arms):**
+        - **High Grounded F1:** **`54.17%` → `57.14%` (`+2.97 pp`)** (`13/35` → `14/35`, `12/12` → `13/13 = 100%` P; `12` kept / `+2` gained / `1` lost).
+        - **High AugP:** **`89.23%` → `93.75%` (`+4.52 pp`)**; Overall AugP `90.55%` → `90.62%`; true/false `278/29` → `309/32`; `0` unchallenged; wall `2789s` → `4498s` (`+61.3%`).
+        - **Single-batch vs Multi-batch split (CRITICAL FINDING):**
+          - Single-primary-batch (`5` PRs): **`88.89%` → `88.89%`** (`4/5` → `4/5`, already near ceiling on single-pass!).
+          - Multi-primary-batch (`19` PRs, `30` Highs): **`46.15%` → `50.00%` (`+3.85 pp`, `9/30` → `10/30`, `8` kept / `+2` gained / `1` lost — 100% of the gain occurred in multi-batch PRs!)**.
+    - **`work4` — `bench/cross-batch-import-context` (`8bb7865d116`, `DSL ON + XCTX ON`, `test25` Balanced `10/25` interim, `#929`):**
+      - Cleared the 92-batch Case 2 cleanly under 60m! **`10/25` scored, `0` incomplete, `0` unchallenged:**
+      - **High F1 `68.57%` (`12/23`, `12/12 = 100%` P)** vs exact same 10 cases: `bac5` OFF **`56.25%` (`+12.32 pp`!)**, `bac5` ON **`64.71%` (`+3.86 pp`!)**, `fccd` dual-view **`64.71%` (`+3.86 pp`!)**.
+      - **H+M F1 `71.67%`** (`+5.58 pp` vs `bac5` ON `66.09%`, `+3.29 pp` vs `bac5` OFF `68.38%`), High AugP `90.91%`, Overall AugP `90.42%`, `217/23` true/false; `88` cross-context emission events (`153` mod-import + `137` unmod-import attachments).
+    - **`work3` (`bac5f90cb8c` Part 1 Huge PRs, `#932`):** `2/3` complete, both `exit=0`, `112/112` specialist batches succeeded (`254/265` covered, `27` parsed); Case 3 running.
+    - **Dispatched `work2` (`2×2` factorial completion):** `bench/cross-batch-import-context` (`8bb7865d116`) with `AIDA_NO_SECOND_LENS=1` (`XCTX ON, DSL OFF`) on `test25` Balanced (`25/25`) to isolate the exact causal lift of zero-cost deterministic `cross-batch-import-context` alone!
+  created_at: 2026-12-13T10:09:51.681596430Z
+  modified_at: 2026-12-13T10:09:51.681596430Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
