@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T18:09:18.344137110Z
+modified_at: 2026-12-13T18:09:25.643433250Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3928,6 +3928,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27098-67a7-7ff0-9632-eecb916f9194
+  author: joe
+  timestamp: 2026-12-13T18:09:25.927830133Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
