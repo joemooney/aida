@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T07:37:44.498909023Z
+modified_at: 2026-12-13T07:42:14.475922460Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -308,6 +308,13 @@ comments:
   created_at: 2026-12-13T07:37:44.498905919Z
   modified_at: 2026-12-13T07:37:44.498905919Z
   session_id: 01a26df4249f
+- id: 01a26e5a-32a1-7901-81cf-0bab76b59d9d
+  author: joe
+  content: 'ADVISOR 00:45 MST: status set back to approved (S2b r1 fix round pending; it was marked completed early). Mode stays drive: my 00:44 note saying guided was wrong, and the gate/ deputy ship plus the clean independent review are the controls. The leased force push for F7 (--force-with-lease=<branch>:8c834a28 exactly, one squashed (Refs STORY-HOME-1053) commit, punt if the head moved) is approved.'
+  created_at: 2026-12-13T07:42:14.475922460Z
+  modified_at: 2026-12-13T07:42:14.475922460Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
