@@ -2155,7 +2155,7 @@ fn permission_posture_for_agent(
     });
 
     // trace:TASK-2631 | ai:codex
-    let boundary = crate::session::containment_posture_in(project_root, agent, contained.value);
+    let boundary = crate::session::local_containment_posture(project_root, agent, contained.value);
     let native = matches!(boundary, Ok(crate::session::ContainmentPosture::Native));
     let (tier, tier_source, flags, flags_source) = if native {
         (

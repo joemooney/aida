@@ -352,6 +352,8 @@ pub(crate) fn read_config_at_sha_for_merge(
 ) -> Result<Option<String>, String> {
     let git = |args: &[&str]| {
         let mut cmd = Command::new("git");
+        cmd.env("GIT_NO_LAZY_FETCH", "1")
+            .arg("--no-replace-objects");
         cmd.arg("-C").arg(project_root).args(args);
         let out = crate::forge_lookup::deadline_output(cmd, Command::output)
             .map_err(|e| format!("git {} could not run: {e}", args[0]))?;

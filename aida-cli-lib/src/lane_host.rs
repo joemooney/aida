@@ -313,7 +313,8 @@ fn release_binary_check(installed: &str, latest: Option<&str>, dirty: bool) -> C
 pub(crate) fn containment_checks(root: &Path, vendor: &str, sandbox: bool) -> Vec<Check> {
     let requested =
         crate::agent_config::load_agents_contained(root).map(|configured| sandbox || configured);
-    let posture = requested.and_then(|on| crate::session::containment_posture_in(root, vendor, on));
+    let posture =
+        requested.and_then(|on| crate::session::local_containment_posture(root, vendor, on));
     let mut checks = vec![
         posture_check(posture),
         wrap_check(crate::session::os_wrap_explicit(root)),

@@ -1337,7 +1337,7 @@ pub(crate) fn native_containment_statusline_segment(
         .unwrap_or_else(|| session::resolve_headless_vendor(root).as_str().to_string());
     let requested = session::drain_contained(root).ok()?;
     matches!(
-        session::containment_posture_in(root, &vendor, requested),
+        session::local_containment_posture(root, &vendor, requested),
         Ok(session::ContainmentPosture::Native)
     )
     .then(|| format!("{vendor}: {}", session::ContainmentPosture::Native.label()))

@@ -800,6 +800,74 @@ fn home_1056_s1p_published_policy_under_local_commit() {
     home_1056_s1p_assert_admitted(root);
 }
 
+// trace:STORY-4100 | ai:codex
+#[test]
+fn home_1056_s1pp_published_policy_ignores_other_config_changes() {
+    if home_1056_s1p_check_child_output(false) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    let config = root.join(".aida/config.toml");
+    let body = std::fs::read_to_string(&config).unwrap();
+    for edit in [
+        body.replace("'native'", r#""native" # documented policy"#),
+        format!("{body}\n[project]\nname = 'unrelated setting'\n"),
+    ] {
+        std::fs::write(&config, edit).unwrap();
+        git(
+            root,
+            &["commit", "-qam", "edit config without changing policy"],
+        );
+        home_1056_s1p_assert_admitted(root);
+    }
+}
+
+// trace:STORY-4100 | ai:codex
+#[test]
+fn home_1056_s1pp_codex_statusline_does_not_query_offline_origin() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        assert!(
+            output.stderr.is_empty(),
+            "{:?}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("native sandbox"));
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_HOME", root.to_str()),
+        ("AIDA_CONTAINED", None),
+        ("AIDA_CONTAINMENT_POSTURE", None),
+    ]);
+    let helper = root.join("offline-origin");
+    crate::test_exec::write_executable(&helper, "#!/bin/sh\ntouch origin-contacted\nexit 1\n");
+    git(root, &["config", "protocol.ext.allow", "always"]);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            &format!("ext::{}", helper.display()),
+        ],
+    );
+    git(
+        root,
+        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+    );
+
+    std::env::set_current_dir(root).unwrap();
+    let result =
+        crate::statusline_cmd::handle_statusline_command("never", false, Some("codex"), None);
+    std::env::set_current_dir(env!("CARGO_MANIFEST_DIR")).unwrap();
+    result.unwrap();
+    assert!(!root.join("origin-contacted").exists());
+}
+
 #[test]
 fn home_1056_s1p_ignores_stale_origin_head_for_publication() {
     if home_1056_s1p_check_child_output(false) {

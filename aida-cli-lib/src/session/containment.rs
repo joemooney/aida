@@ -341,6 +341,24 @@ pub(crate) fn containment_posture_in(
     containment_admission_in(root, vendor)?
 }
 
+// trace:STORY-4100 | ai:codex
+pub(crate) fn local_containment_posture(
+    root: &Path,
+    vendor: &str,
+    requested: bool,
+) -> Result<ContainmentPosture> {
+    if !requested {
+        return Ok(ContainmentPosture::None);
+    }
+    let body = crate::trusted_config::local_trusted_default_branch_sha(root)
+        .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+        .transpose()
+        .map_err(anyhow::Error::msg)?
+        .flatten();
+    let setting = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
+    vendor_containment_posture(vendor, setting.as_deref())
+}
+
 // Keep policy-read errors separate from a vendor's refusal to run contained.
 // trace:BUG-2908 | ai:codex
 pub(crate) fn containment_admission_in(
@@ -376,7 +394,7 @@ pub(crate) fn containment_admission_in(
                 Ok(false) => Some(true), // A local-only project needs no publication.
                 Ok(true) => crate::forge_lookup::with_forge_lookup_deadline(
                     crate::FORGE_CLI_CALL_TIMEOUT,
-                    || native_policy_is_published(root, sha),
+                    || native_policy_is_published(root, sha, vendor),
                 ),
                 Err(_) => None,
             };
@@ -405,33 +423,14 @@ pub(crate) fn containment_admission_in(
 }
 
 // trace:STORY-4100 | ai:codex
-fn native_policy_is_published(root: &Path, policy_sha: &str) -> Option<bool> {
-    use aida_core::git_ops::{host_git_command, remote_default_head_sha_checked};
-
-    let tip = remote_default_head_sha_checked(root, "origin").ok()??;
+fn native_policy_is_published(root: &Path, policy_sha: &str, vendor: &str) -> Option<bool> {
+    let tip = aida_core::git_ops::remote_default_head_sha_checked(root, "origin").ok()??;
     if tip == policy_sha {
         return Some(true);
     }
-
-    // A successful empty lookup proves absence; missing objects leave it unknown.
-    let config_oid = |sha: &str| {
-        let mut git = host_git_command(root);
-        git.env("GIT_NO_LAZY_FETCH", "1").args([
-            "--no-replace-objects",
-            "ls-tree",
-            "--full-tree",
-            "--format=%(objectname)",
-            sha,
-            "--",
-            crate::trusted_config::CONFIG_RELPATH,
-        ]);
-        let output =
-            crate::forge_lookup::deadline_output(git, std::process::Command::output).ok()?;
-        output.status.success().then_some(output.stdout)
-    };
-    let local = config_oid(policy_sha)?;
-    let remote = config_oid(&tip)?;
-    (!local.is_empty()).then_some(local == remote)
+    let body = crate::trusted_config::read_config_at_sha_for_merge(root, &tip).ok()?;
+    let published = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor);
+    Some(published.is_ok_and(|value| value.as_deref() == Some("native")))
 }
 
 // trace:TASK-3047 | ai:codex
