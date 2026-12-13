@@ -13,6 +13,7 @@ use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 
 // The landing reconciler discovers through the same pinned forge reads.
 // trace:STORY-2768 | ai:claude
@@ -1015,22 +1016,37 @@ impl Store {
             }
         }
     }
-    fn finish_settlements(&self, settlements: Vec<Settlement>) -> Result<()> {
+    // trace:BUG-2863 | ai:codex
+    fn finish_settlements(&self, settlements: Vec<Settlement>) -> Result<usize> {
+        let deadline = Instant::now() + Duration::from_secs(1);
+        let mut written = 0;
         for mut settlement in settlements {
             let before = &settlement.attempt;
-            if let Err(error) = finish_confirmed_review(&self.root, before) {
+            let mut refusal = None;
+            if let Err(error) = finish_confirmed_review(&self.root, before, deadline) {
+                // Contention leaves the attempt and its snapshot for the next pass.
+                if error
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|error| error.kind() == std::io::ErrorKind::TimedOut)
+                {
+                    continue;
+                }
                 let snapshot = before.review_lease.as_deref().unwrap_or_default();
                 // A concurrent pass may have closed this lease while we waited.
                 if !toml::from_str(snapshot).is_ok_and(|lease| {
                     crate::ownership::reader::review_lease_ended(&self.root, &lease)
                 }) {
+                    let message = format!(
+                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
+                    );
                     settlement.diagnostic = Some(bounded_diagnostic(&format!(
-                        "{}; review completion receipt refused; retained checkout requires recovery: {error:#}",
+                        "{}; {message}",
                         settlement.diagnostic.as_deref().unwrap_or("confirmed exit")
                     )));
+                    refusal = Some(message);
                 }
             }
-            let _lock = self.dir.admission_lock("settling review")?;
+            let lock = self.dir.admission_lock("settling review")?;
             let mut state = self.load()?;
             let Some(attempt) = attempt_mut(&mut state, &settlement.key, &before.token)
                 .filter(|a| a.phase == before.phase && a.review_lease == before.review_lease)
@@ -1042,8 +1058,13 @@ impl Store {
             attempt.diagnostic = settlement.diagnostic.or(attempt.diagnostic.take());
             validate_state(&state, &self.repository)?;
             self.dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
+            drop(lock);
+            if let Some(message) = refusal {
+                eprintln!("{}: {message}", settlement.key);
+            }
+            written += 1;
         }
-        Ok(())
+        Ok(written)
     }
     /// Blocking review identities this watcher has observed, kept per change
     /// outside state.json so pruning (a draft toggle, close and reopen) can
@@ -2883,7 +2904,8 @@ impl Settlement {
 // still receives completion evidence after every process is confirmed gone.
 // Tree, remote coverage and merge-hold guards remain in the pickup path.
 // trace:BUG-2498 | ai:codex
-fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
+// trace:BUG-2863 | ai:codex
+fn finish_confirmed_review(root: &Path, attempt: &Attempt, deadline: Instant) -> Result<()> {
     // Callers have already confirmed all recorded processes gone.
     // trace:TASK-3777 | ai:codex
     if let Some(snapshot) = &attempt.review_lease {
@@ -2891,7 +2913,9 @@ fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
         if crate::lease_path(root, &lease.id).exists()
             && !crate::ownership::reader::review_lease_ended(root, &lease)
         {
-            crate::ownership::reader::review_finished(root, &lease)?;
+            #[cfg(all(test, target_os = "linux"))]
+            tests::bug2863_before_lease_lock();
+            crate::ownership::reader::review_finished_until(root, &lease, Some(deadline))?;
         }
     }
     Ok(())

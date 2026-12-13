@@ -4550,7 +4550,7 @@ mod bug2919_service_log_tests {
 
 // trace:BUG-2863 | ai:codex
 #[cfg(all(test, target_os = "linux"))]
-pub(super) fn bug2863_tick_fixture(store: &Store) -> impl FnOnce(&Store) {
+pub(super) fn bug2863_tick_fixture(store: &Store) -> impl Fn(&Store) {
     let root = &store.root;
     let parent = seat_authority::grant_check(root).into_valid().unwrap();
     rebind(root, "default", &parent).unwrap();

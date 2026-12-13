@@ -7251,20 +7251,18 @@ mod task3883_capped_pickup {
 
 // trace:BUG-2863 | ai:codex
 #[cfg(target_os = "linux")]
-fn bug2863_settlement_fixture<F: FnOnce(&Store) + Send>(prepare: impl FnOnce(&Store) -> F) {
+fn bug2863_settlement_fixture(phase: Phase, run: impl FnOnce(&Store, &Attempt, File)) {
     use crate::{
         ownership::{dual, reader},
         test_env::AmbientGuard,
     };
-    use std::time::{Duration, Instant};
-
     let (temp, store) = fixture();
     let root = temp.path();
     let _env = AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor", "reviewer"]);
     forge::git(root, &["init"]).unwrap();
     let change = change(1, 1, false);
     let reserved = dispatch(select(&store, &change, None, 1).unwrap());
-    let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+    let mut child = Command::new("cat").stdin(Stdio::piped()).spawn().unwrap();
     let dead = Identity::child(&child).unwrap();
     child.kill().unwrap();
     child.wait().unwrap();
@@ -7285,7 +7283,16 @@ fn bug2863_settlement_fixture<F: FnOnce(&Store) + Send>(prepare: impl FnOnce(&St
     store
         .transaction("PR-1", |state| {
             let attempt = attempt_mut(state, "PR-1", &reserved.token).unwrap();
-            attempt.phase = Phase::Running;
+            attempt.phase = phase.clone();
+            if phase == Phase::Superseding {
+                attempt.supersede = Some(Supersede {
+                    by: format!("{:040x}", 2),
+                    requested_at: chrono::Utc::now(),
+                    term_at: None,
+                    kill_at: None,
+                    diagnostic: None,
+                });
+            }
             attempt.dispatcher = Some(dead.clone());
             attempt.identity = Some(dead);
             attempt.review_lease = Some(snapshot.clone());
@@ -7295,63 +7302,193 @@ fn bug2863_settlement_fixture<F: FnOnce(&Store) + Send>(prepare: impl FnOnce(&St
     crate::admission_drain::fixture_drain(root, "operator", "maintenance", 600, chrono::Utc::now())
         .unwrap();
 
-    let settle = prepare(&store);
-    let lock_path = sessions.join(crate::session::LEASE_WRITE_LOCK);
-    let lease_lock = File::create(&lock_path).unwrap();
+    let lease_lock = File::create(sessions.join(crate::session::LEASE_WRITE_LOCK)).unwrap();
     lease_lock.lock_exclusive().unwrap();
-    let observed = std::thread::scope(|scope| {
-        let lease_lock = lease_lock;
-        let worker = scope.spawn(|| settle(&store));
-        // The worker opens a separate descriptor on the existing lease lock
-        // before attempting flock, and retains it while blocked.
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let lease_writer_open = || {
-            std::fs::read_dir("/proc/self/fd")
-                .unwrap()
-                .flatten()
-                .filter(|fd| std::fs::read_link(fd.path()).is_ok_and(|p| p == lock_path))
-                .nth(1)
-                .is_some()
-        };
-        while !lease_writer_open() && !worker.is_finished() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert!(
-            lease_writer_open(),
-            "settlement did not reach the lease-write lock"
-        );
-        let waiter = store.dir.file("admission.lock", true).unwrap();
-        let acquired = crate::gate::kernel_deps::lock_exclusive_until(
-            &waiter,
-            Instant::now() + Duration::from_secs(2),
-        );
-        let observed = acquired.map(|()| store.load().unwrap().entries["PR-1"].attempts[0].clone());
-        drop(waiter);
-        drop(lease_lock);
-        worker.join().unwrap();
-        let observed = observed.expect("waiter did not acquire within bound");
-        assert_eq!(observed.phase, Phase::Running);
-        assert_eq!(observed.review_lease.as_ref(), Some(&snapshot));
-        observed
-    });
+    let observed = store.load().unwrap().entries["PR-1"].attempts[0].clone();
+    let generation = reader::lease_record(root, &lease)
+        .unwrap()
+        .unwrap()
+        .generation;
+
+    run(&store, &observed, lease_lock);
+
     let terminal = &store.load().unwrap().entries["PR-1"].attempts[0];
-    assert_eq!(terminal.phase, Phase::Exited);
+    assert_eq!(
+        terminal.phase,
+        if phase == Phase::Running {
+            Phase::Exited
+        } else {
+            Phase::Superseded
+        }
+    );
     assert!(terminal.review_lease.is_none());
+    assert!(!terminal
+        .diagnostic
+        .as_deref()
+        .unwrap_or_default()
+        .contains("receipt refused"));
     let record = reader::lease_record(root, &lease).unwrap().unwrap();
     assert!(record.holder.is_none());
-    finish_confirmed_review(root, &observed).unwrap();
+    assert_eq!(record.generation, generation + 1);
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+type Bug2863LeaseBoundary = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+#[cfg(target_os = "linux")]
+thread_local! {
+    static BUG2863_LEASE_BOUNDARY: std::cell::RefCell<Option<Bug2863LeaseBoundary>> = const {
+        std::cell::RefCell::new(None)
+    };
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn bug2863_before_lease_lock() {
+    if let Some((ready, proceed)) = BUG2863_LEASE_BOUNDARY.take() {
+        ready.send(()).unwrap();
+        proceed.recv_timeout(Duration::from_secs(5)).unwrap();
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn bug2863_lease_boundary() -> (Bug2863LeaseBoundary, Bug2863LeaseBoundary) {
+    let (ready, reached) = std::sync::mpsc::channel();
+    let (proceed, resume) = std::sync::mpsc::channel();
+    ((ready, resume), (proceed, reached))
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_assert_pending(store: &Store, before: &Attempt) {
+    let waiter = store.dir.file("admission.lock", true).unwrap();
+    crate::gate::kernel_deps::lock_exclusive_until(
+        &waiter,
+        Instant::now() + Duration::from_secs(2),
+    )
+    .expect("raw admission waiter exceeded its bound");
+    let state = store.load().unwrap();
+    let pending = &state.entries["PR-1"].attempts[0];
+    assert!(active(pending));
+    assert_eq!(pending.token, before.token);
+    assert_eq!(pending.phase, before.phase);
+    assert_eq!(pending.review_lease, before.review_lease);
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug2863_check_caller(
+    store: &Store,
+    before: &Attempt,
+    lease_lock: File,
+    settle: impl Fn() + Sync,
+    retry: bool,
+) {
+    std::thread::scope(|scope| {
+        let lease_lock = lease_lock;
+        let (boundary, (proceed, reached)) = bug2863_lease_boundary();
+        let settle = &settle;
+        let (done, finished) = std::sync::mpsc::channel();
+        let worker = scope.spawn(move || {
+            BUG2863_LEASE_BOUNDARY.replace(Some(boundary));
+            settle();
+            done.send(()).unwrap();
+        });
+        reached.recv_timeout(Duration::from_secs(5)).unwrap();
+        bug2863_assert_pending(store, before);
+        if retry {
+            proceed.send(()).unwrap();
+            finished
+                .recv_timeout(Duration::from_secs(3))
+                .expect("settlement exceeded its lease wait bound");
+            bug2863_assert_pending(store, before);
+            drop(lease_lock);
+            settle();
+        } else {
+            drop(lease_lock);
+            proceed.send(()).unwrap();
+        }
+        worker.join().unwrap();
+    });
 }
 
 // trace:BUG-2863 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
 fn bug2863_drained_settlement_does_not_hold_admission_across_lease_lock() {
-    bug2863_settlement_fixture(|_| |store| settle_while_yielded(store).unwrap());
+    for phase in [Phase::Running, Phase::Superseding] {
+        bug2863_settlement_fixture(phase, |store, before, lease_lock| {
+            bug2863_check_caller(
+                store,
+                before,
+                lease_lock,
+                || settle_while_yielded(store).unwrap(),
+                false,
+            );
+        });
+    }
 }
 
 // trace:BUG-2863 | ai:codex
 #[cfg(target_os = "linux")]
 #[test]
 fn bug2863_supervisor_tick_does_not_hold_admission_across_lease_lock() {
-    bug2863_settlement_fixture(service::bug2863_tick_fixture);
+    for phase in [Phase::Running, Phase::Superseding] {
+        bug2863_settlement_fixture(phase, |store, before, lease_lock| {
+            let tick = service::bug2863_tick_fixture(store);
+            bug2863_check_caller(store, before, lease_lock, || tick(store), true);
+        });
+    }
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_closed_prune_retains_pending_settlement() {
+    bug2863_settlement_fixture(Phase::Running, |store, before, lease_lock| {
+        bug2863_check_caller(
+            store,
+            before,
+            lease_lock,
+            || {
+                assert_eq!(store.prune(&BTreeSet::new()).unwrap(), 0);
+            },
+            true,
+        );
+    });
+}
+
+// trace:BUG-2863 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug2863_concurrent_finishers_write_one_terminal_state() {
+    bug2863_settlement_fixture(Phase::Superseding, |store, before, lease_lock| {
+        std::thread::scope(|scope| {
+            let lease_lock = lease_lock;
+            let start = || {
+                let (boundary, signal) = bug2863_lease_boundary();
+                let worker = scope.spawn(move || {
+                    BUG2863_LEASE_BOUNDARY.replace(Some(boundary));
+                    let mut found = Vec::new();
+                    Settlement::collect(
+                        &mut found,
+                        "PR-1",
+                        &mut before.clone(),
+                        Phase::Superseded,
+                        None,
+                    );
+                    store.finish_settlements(found).unwrap()
+                });
+                (worker, signal)
+            };
+            let (first, (go_first, ready_first)) = start();
+            let (second, (go_second, ready_second)) = start();
+            ready_first.recv_timeout(Duration::from_secs(5)).unwrap();
+            ready_second.recv_timeout(Duration::from_secs(5)).unwrap();
+            drop(lease_lock);
+            go_first.send(()).unwrap();
+            go_second.send(()).unwrap();
+            assert_eq!(first.join().unwrap() + second.join().unwrap(), 1);
+        });
+    });
 }
