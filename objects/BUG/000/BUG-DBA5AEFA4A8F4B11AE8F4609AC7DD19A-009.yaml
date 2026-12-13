@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T18:09:28.826423122Z
+modified_at: 2026-12-13T18:09:29.965049529Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3275,6 +3275,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-13T18:09:28.639249624Z
   modified_at: 2026-12-13T18:09:28.639249624Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27098-768e-7481-b8ef-834fc5e85919
+  author: joe
+  content: '#5960 r0 CR @5b548e5c: 4 P1 deletion-code regressions + production-entry tests'
+  created_at: 2026-12-13T18:09:29.742252642Z
+  modified_at: 2026-12-13T18:09:29.742252642Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
