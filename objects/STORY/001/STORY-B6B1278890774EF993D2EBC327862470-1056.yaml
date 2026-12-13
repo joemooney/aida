@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T12:26:02.420956752Z
+modified_at: 2026-12-13T12:48:47.296708225Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:576dc3dd
@@ -337,6 +337,22 @@ comments:
   modified_at: 2026-12-13T11:27:18.672978679Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f72-f1b4-7a91-97bd-ecd45e49446e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `bcc7fc2be9d7b3d3c83456266b42ba010997adc6` and the pending native-seat diff (SHA-256 `0e7d52c321b0ace800cb04fb9821c27db8bd726cc50896141d90aba995a7bb26`). The committed merge-base diff uses `5322f8f0db2db161295d2359dd806679c163cc44`. The newer `origin/main` commits have no overlap with the edited paths. The untracked file list was empty.
+
+    - S1″ (a) [evidence: behavioral-test] `home_1056_s1pp_published_policy_ignores_other_config_changes` admits committed inline-comment, equivalent quoting and unrelated setting changes (aida-cli-lib/src/tests/task_2631_containment_tests.rs:805). `home_1056_s1p_local_only_policy_refuses_with_publish_hint` proves the refusal for a locally added native policy (line 927). Admission uses the parser for both pinned commits and the existing origin default-tip helper (aida-cli-lib/src/session/containment.rs:392 and :426). A missing remote policy or invalid remote TOML disagrees with local native. An unreadable tip takes the inherited unknown path. The strict reader suppresses replacements and lazy fetch.
+    - S1″ (b) [evidence: behavioral-test] `home_1056_s1pp_codex_statusline_does_not_query_offline_origin` calls the Codex statusline handler with a failing origin transport that records invocations. It checks no invocation, empty stderr and the native label (aida-cli-lib/src/tests/task_2631_containment_tests.rs:829). Permission reporting and lane containment diagnostics also use the local reader (aida-cli-lib/src/session/containment.rs:345).
+    - Residual scope. Codex agent-new previews and compete previews still execute shared launch admission as a preflight. They can reach the publication probe on the local default-branch fallback. The stale local origin/HEAD push target and F4/F5 remain deferred. This slice uses the existing local default-branch fallback for native policy and adds no write authority, grant, flag, or alternate-remote route.
+
+    The targeted job exited 0 with 27 passed. The FAST gate exited 0 with 48 gates passed. Formatting, the ratchet manifest and all 11 structural tests passed. The two supplemental Rust guard jobs are queued with the launcher and their results will accompany the host publication declaration.
+  created_at: 2026-12-13T12:48:47.296708225Z
+  modified_at: 2026-12-13T12:48:47.296708225Z
+  session_id: 01a26f5dcb82
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe

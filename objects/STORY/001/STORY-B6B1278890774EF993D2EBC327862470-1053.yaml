@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T12:21:10.378921105Z
+modified_at: 2026-12-13T12:59:48.706386884Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -494,6 +494,26 @@ comments:
   modified_at: 2026-12-13T12:21:10.378921105Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26f76-b7dc-7900-b8f3-66710cd27390
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ac9c8889508e (r1 fix round of PR 5949, final head of the lane; 8117dca7 was a mid-lane push).
+    Acceptance evidence: r1 (1) consent_default_branch_sha: this repo's origin/HEAD, else origin's own ls-remote --symref, under the consent scrub, never forge::probe_default_branch; test story_4076_default_branch_only_from_this_repository (GIT_DIR routes the forge probe to release=none -> no consent). r1 (2) consent_config_at_sha strict String::from_utf8; test story_4076_malformed_utf8_policy_is_unreadable. r1 (3)/(a) marker removed from interactive_operator_context; launcher reads LANE_MARKER_ENV and passes lane_marked to gate::seat_authority::standing_consent_context; gate/ never names headless_background; both story_1888 gate-boundary tests green. r1 (4) consent_git removes only the 7 selectors (+ the S2b replace-ref hardening); merge-policy helpers run plain git as on main; test story_4076_global_safe_directory_still_applies (GIT_TEST_ASSUME_DIFFERENT_OWNER + GIT_CONFIG_GLOBAL safe.directory). (b) discovery needs a configured origin (remote get-url under the scrub); test story_4076_no_configured_origin_grants_nothing (./origin repo live). (c) story_4076_empty_marker_question / story_4076_stale_marker_question: plain-terminal agent new asks and audits operator with no source; config_refusals keeps the herdr-ancestry marked-lane refusal.
+    Must-fail: each of forge-probe fallback, lossy decode, marker back in interactive_operator_context, no remote check, question gated on marker, launcher ignoring marker was applied in source and the matching test went red; then restored.
+    Probes: fail-open none found — every git failure, timeout or decode error yields None/Err, which the launcher turns into the operator question. Format: ls-remote parse reuses forge::parse_ls_remote_symref_head (rejects multiple HEAD symrefs, unsafe names).
+    Residual risks: ls-remote with an ssh origin and no origin/HEAD can block up to the 3s forge call budget (no GIT_SSH_COMMAND batch mode, to avoid reading another repo's core.sshCommand through inherited selectors). Code cap 80 exceeded (~100 added code lines). F3/F5 deferred. Local sandbox-only failure: advisor_watch::tests::codex_fork_honours_configured_containment_without_the_env needs the built CLI fixture.
+  created_at: 2026-12-13T12:53:01.020284710Z
+  modified_at: 2026-12-13T12:53:01.020284710Z
+  session_id: 01a26f34ca4a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a26f7c-f062-7903-99e0-3785776bef1c
+  author: dirtlab
+  content: 'r1 final head ac9c8889 published as PR 5953 (same branch story-home-1053-s2bp-git-scrub). GitHub refused to reopen PR 5949 after the round''s push, so 5953 carries the advisor''s 05:23 ''review the final head''. It covers r1 (1)-(4) plus (a) marker passed in from the launcher, (b) no configured origin means no discovery, (c) launch-level plain-terminal question with an empty or stale marker. Gates: check-ci-fast rc=0 (48), aida-ci-guards 56/56, targeted lib tests green except one sandbox-only fixture (needs the built CLI).'
+  created_at: 2026-12-13T12:59:48.706386884Z
+  modified_at: 2026-12-13T12:59:48.706386884Z
+  session_id: 01a26f34ca4a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
