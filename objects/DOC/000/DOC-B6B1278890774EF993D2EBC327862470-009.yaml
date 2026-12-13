@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T01:53:28.809160842Z
+modified_at: 2026-12-13T04:24:39.958352521Z
 req_type: Doc
 tags:
 - benchmarks
@@ -749,6 +749,20 @@ comments:
       - Implementing hardened revision: ephemeral host-side loopback auth-injecting proxy (real `OPENAI_API_KEY` never enters `bwrap`), fail-closed snapshot export, and honest `confinement_mode` provenance.
   created_at: 2026-12-13T01:53:28.809160842Z
   modified_at: 2026-12-13T01:53:28.809160842Z
+- id: 01a26da5-4f16-7133-82e7-7f167974f748
+  author: joe
+  content: |-
+    ## Update 2026-12-12 21:26 MST — `bench/ro-tool-finder` (`4f91dac86d7`) DROPPED After Decisive Negative Results (`work2` #825, `work3` #828)
+
+    After solving every security/TLS boundary (host loopback auth proxy, zero real credentials in `bwrap`, 157 per-cert validated OS CA roots, fail-closed snapshot), live confined-judge evaluations decisively ruled out tool-calling Finder/Challenger (empirically vindicating AIDA's zero-tool architecture):
+    - **Panel 1 Balanced (`15/15` matched, `work2` #825, +1 Challenger exit-4):**
+      - **High Grounded F1 crashed `-15.16 pp` vs `b4ce` (`86.27% -> 71.11%`, `22/29 -> 16/29`; `16` shared / `6` base-only / `0` RO-only; `-17.35 pp` vs `a2d5` OFF; `-21.48 pp` vs `a2d5` ON `92.59%`!)**
+      - **H+M Grounded F1 crashed `-15.34 pp` (`72.48% -> 57.14%`),** judged true dropped `-37%` (`128 -> 81`), Finder retries jumped `1 -> 8` (`5` omitted-files, `3` uncovered-files).
+    - **Part 2 Large PRs (`5/5`, `work3` #828):**
+      - High covered dropped `7/8 -> 5/8` (`5` kept / `0` gained / `2` lost), overall covered `32/103 -> 21/103`, augmented TP dropped `-54%` (`105/109 [96.3%] -> 48/59 [81.4%]`), `7` retries, `31` unchallenged (`2/5` exit-4).
+    - **Verdict:** **DROPPED** and stopped `work1`/`work3`/`work4`. Next clean 100% zero-tool experiment across all 4 workers: **`bench/dual-view-union`** (Pass 1 `8/12k` `PROMPT_HEAD` -> Challenger in `8/12k` context + Pass 2 `16/24k` reversed-order `PROMPT_HEAD` -> Challenger in `16/24k` context, merged post-Challenger).
+  created_at: 2026-12-13T04:24:39.958352521Z
+  modified_at: 2026-12-13T04:24:39.958352521Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
