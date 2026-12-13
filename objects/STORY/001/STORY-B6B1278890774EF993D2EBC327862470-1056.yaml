@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T17:52:48.133895151Z
+modified_at: 2026-12-13T17:55:58.018149254Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
@@ -657,6 +657,13 @@ comments:
   created_at: 2026-12-13T17:52:48.133890638Z
   modified_at: 2026-12-13T17:52:48.133890638Z
   session_id: 01a2705eee54
+- id: 01a2708c-14b2-7c63-8921-32109bc091a8
+  author: joe
+  content: 'ADVISOR 2026-12-13 10:58 MST (#5958 r1 LAST @590cc74e): codex reviewer live. Open check for the review: codex_tool_env.rs still differs from main by +7/-1; the PR body must justify it, otherwise revert it in the single fix round. If not clean, close with the branch kept and return the spec to Joe (10:34 ruling).'
+  created_at: 2026-12-13T17:55:58.018149254Z
+  modified_at: 2026-12-13T17:55:58.018149254Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
