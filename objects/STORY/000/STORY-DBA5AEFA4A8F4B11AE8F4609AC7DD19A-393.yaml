@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T03:43:05.097836713Z
-modified_at: 2026-12-13T07:49:49.086029891Z
+modified_at: 2026-12-13T07:51:50.515086564Z
 req_type: Story
 relationships:
 - rel_type:
@@ -33,11 +33,11 @@ relationships:
   created_at: 2026-12-13T03:43:12.986773334Z
   created_by: dirtlab
 comments:
-- id: 01a26e61-6e5a-7e22-a3d2-8575e9a77a5a
+- id: 01a26e62-fbf3-7cf3-8e1e-332d474ebfd0
   author: aida-auto-bump
-  content: 'Auto-completed: PR #5918 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-13T07:50:08.730807504Z
-  modified_at: 2026-12-13T07:50:08.730807504Z
+  content: 'Auto-completed: PR #5918 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-12-13T07:51:50.515084096Z
+  modified_at: 2026-12-13T07:51:50.515084096Z
 history:
 - id: 01a26d7f-6782-78b2-9fb6-357d2732882a
   author: dirtlab
@@ -50,9 +50,9 @@ history:
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
   changes: []
-- id: 01a26e61-6e5a-7e22-a3d2-858966eb83f6
+- id: 01a26e62-fbf3-7cf3-8e1e-331117b429f5
   author: aida-auto-bump
-  timestamp: 2026-12-13T07:50:08.730812916Z
+  timestamp: 2026-12-13T07:51:50.515068808Z
   changes:
   - field_name: status
     old_value: Draft
@@ -66,4 +66,5 @@ filed_at:
   session: 01a26d4945ab
 implementation_info:
   implemented: false
-  completed_at: 2026-12-13T07:50:08.730805739Z
+  completed_at: 2026-12-13T07:51:50.515064487Z
+  completion_sha: 69ee1308be96c25136a29f40e06f9fccffb80e00
