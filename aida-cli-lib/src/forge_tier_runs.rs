@@ -73,6 +73,7 @@ pub(crate) fn outcome(row: &Value) -> Result<&str> {
 #[derive(Default, Debug)]
 pub(crate) struct TierSelection {
     conclusions: BTreeMap<String, String>,
+    attempts: BTreeMap<String, u64>,
     pub owned: BTreeSet<String>,
     ignored: BTreeSet<String>,
     pub selected: Vec<TierRun>,
@@ -138,6 +139,10 @@ pub(crate) fn latest_runs_at(
         );
         let id = run["id"].as_u64().context("missing Actions run ID")?;
         ensure!(seen.insert(id), "duplicate Actions run {id}");
+        // trace:TASK-3879 | ai:claude
+        if let Some(attempt) = run["run_attempt"].as_u64() {
+            result.attempts.insert(id.to_string(), attempt);
+        }
         if run["event"].as_str().context("missing Actions event")? != "pull_request" {
             // Other triggers never replace PR checks, but their run state can
             // explain a blocking row (e.g. a pull_request_target hold gate).
@@ -172,20 +177,51 @@ pub(crate) fn latest_runs_at(
             attempt > 0 && number > 0 && id > 0 && !path.trim().is_empty(),
             "invalid Actions run coordinates"
         );
-        let jobs = list(
+        let mut jobs = list(
             &format!("actions/runs/{id}/attempts/{attempt}/jobs"),
             "jobs",
             &mut api,
         )?;
+        let latest = jobs.len();
+        // A rerun of failed jobs lists only the jobs it re-ran. A job the
+        // newer attempts did not re-run keeps its most recent earlier result,
+        // whatever that was, so a re-run job is judged by its latest result.
+        // trace:TASK-3879 | ai:claude
+        let mut names = BTreeSet::new();
+        for job in &jobs {
+            names.insert(
+                job["name"]
+                    .as_str()
+                    .context("missing Actions job name")?
+                    .to_owned(),
+            );
+        }
+        for earlier in (1..attempt).rev() {
+            let path = format!("actions/runs/{id}/attempts/{earlier}/jobs");
+            let mut kept = BTreeSet::new();
+            for job in list(&path, "jobs", &mut api)? {
+                ensure!(
+                    job.get("run_attempt").is_none_or(|value| value == earlier),
+                    "job identity mismatch for run {id} attempt {earlier}"
+                );
+                let name = job["name"].as_str().context("missing Actions job name")?;
+                if !names.contains(name) {
+                    kept.insert(name.to_owned());
+                    jobs.push(job);
+                }
+            }
+            names.extend(kept);
+        }
         let mut tier = None;
         let mut ids = BTreeSet::new();
-        for job in &jobs {
+        for (index, job) in jobs.iter().enumerate() {
             ensure!(
                 job["run_id"] == id
                     && job["head_sha"]
                         .as_str()
                         .is_some_and(|sha| sha.eq_ignore_ascii_case(head))
-                    && job.get("run_attempt").is_none_or(|value| value == attempt),
+                    && (index >= latest
+                        || job.get("run_attempt").is_none_or(|value| value == attempt)),
                 "job identity mismatch for run {id} attempt {attempt}"
             );
             ensure!(
@@ -265,10 +301,14 @@ pub(crate) fn latest_runs_at(
                 })
             {
                 let full_id = full.id;
-                tiers.retain(|tier, run| {
-                    !matches!(*tier, "FAST" | "unavailable") || run.id >= full_id
-                });
+                tiers.retain(|tier, run| *tier != "FAST" || run.id >= full_id);
             }
+        }
+        // A cancelled run with no jobs is no evidence either way: another
+        // tier run of the workflow decides, and alone it still refuses.
+        // trace:TASK-3879 | ai:claude
+        if tiers.len() > 1 {
+            tiers.remove("unavailable");
         }
         for run in tiers.into_values() {
             if run.conclusion == "success" {
@@ -347,7 +387,13 @@ impl TierSelection {
             .get(id)
             .map(String::as_str)
             .unwrap_or("unavailable");
-        format!("run {id} conclusion {conclusion} (check {check_state}, supersession unavailable)")
+        // Name the attempt the failed check came from. trace:TASK-3879 | ai:claude
+        let attempt = (self.attempts.get(id))
+            .map(|attempt| format!("attempt {attempt}, "))
+            .unwrap_or_default();
+        format!(
+            "run {id} conclusion {conclusion} ({attempt}check {check_state}, supersession unavailable)"
+        )
     }
 
     pub fn verify_marker(&self, name: &str, id: Option<&str>) -> Result<()> {
@@ -439,6 +485,16 @@ pub(crate) mod fixture {
             }
             for run in runs {
                 let (id, attempt) = (&run["id"], &run["run_attempt"]);
+                for earlier in 1..attempt.as_u64().unwrap() {
+                    let path =
+                        format!("actions/runs/{id}/attempts/{earlier}/jobs?per_page=100&page=1");
+                    if endpoint == path {
+                        let jobs = &run["fixture_attempts"][earlier.to_string()];
+                        let jobs = jobs.as_array().cloned().unwrap_or_default();
+                        let page = json!({"total_count":jobs.len(),"jobs":jobs});
+                        return Ok(serde_json::to_vec(&page)?);
+                    }
+                }
                 if endpoint
                     != format!("actions/runs/{id}/attempts/{attempt}/jobs?per_page=100&page=1")
                 {
@@ -542,5 +598,116 @@ pub(crate) mod fixture {
                 assert!(error.starts_with("tier unavailable for run 11 attempt 1"));
             }
         }
+    }
+
+    // trace:TASK-3879 | ai:claude
+    use crate::forge::{CheckOutcome, CommitCheck, CommitChecks, CommitCi, CI_AGGREGATOR_CHECK};
+    fn judge(runs: &[Value], checks: Vec<CommitCheck>) -> CommitCi {
+        let (sha, required) = (HEAD.into(), [CI_AGGREGATOR_CHECK]);
+        let selection = read(runs).unwrap();
+        selection
+            .judge_commit_checks(CommitChecks { sha, checks }, &required)
+            .unwrap()
+    }
+    fn job(id: u64, attempt: u64, name: &str, conclusion: &str) -> Value {
+        json!({"id":id,"name":name,"run_id":20,"run_attempt":attempt,"head_sha":HEAD,
+            "status":"completed","conclusion":conclusion})
+    }
+
+    #[test]
+    fn task_3879_jobless_cancelled_run_is_no_evidence() {
+        // PR 4391 run 45099765934 attempt 1: cancelled before any job existed.
+        const ID: u64 = 45099765934;
+        let mut jobless = run(ID, "", "cancelled");
+        jobless["fixture_jobs"] = json!([]);
+        for fast in [10, ID + 1] {
+            let runs = [run(fast, "fast", "success"), jobless.clone()];
+            assert_eq!(read(&runs).unwrap().selected[0].tier, "FAST");
+            assert_eq!(judge(&runs, vec![]), CommitCi::Green, "FAST run {fast}");
+        }
+        assert!(matches!(judge(&[jobless.clone()], vec![]),
+            CommitCi::Failed(names) if names[0].contains("run 45099765934 attempt 1 tier unavailable")));
+        let red = [run(10, "fast", "failure"), jobless];
+        assert!(matches!(judge(&red, vec![]), CommitCi::Failed(_)));
+    }
+
+    #[test]
+    fn task_3879_rerun_of_failed_jobs_keeps_earlier_successes() {
+        let mut rerun = run(20, "", "success");
+        rerun["run_attempt"] = 2.into();
+        rerun["fixture_attempts"] = json!({"1": [
+            job(1, 1, "ci-tier: fast", "success"), job(2, 1, "CI (fast gates)", "success"),
+            job(3, 1, "CI (fast compile)", "failure"), job(4, 1, CI_AGGREGATOR_CHECK, "failure"),
+        ]});
+        rerun["fixture_jobs"] = json!([
+            job(5, 2, "CI (fast compile)", "success"),
+            job(6, 2, CI_AGGREGATOR_CHECK, "success"),
+        ]);
+        let picked = read(std::slice::from_ref(&rerun)).unwrap();
+        let ids: Vec<_> = picked.selected[0].jobs.iter().map(|j| &j["id"]).collect();
+        assert_eq!(picked.selected[0].tier, "FAST");
+        assert_eq!(ids, [5, 6, 1, 2]);
+        assert_eq!(judge(&[rerun], vec![]), CommitCi::Green);
+    }
+
+    #[test]
+    fn task_3879_red_tiered_job_in_a_rerun_still_refuses() {
+        let earlier = [
+            job(1, 1, "ci-tier: fast", "success"),
+            job(2, 1, "CI (fast gates)", "success"),
+            job(3, 1, "CI (fast compile)", "success"),
+            job(4, 1, CI_AGGREGATOR_CHECK, "success"),
+        ];
+        // Red in the latest attempt, whether or not the run reports it.
+        for (conclusion, build) in [("failure", "failure"), ("success", "success")] {
+            let mut rerun = run(20, "", conclusion);
+            rerun["run_attempt"] = 2.into();
+            rerun["fixture_attempts"] = json!({"1": earlier});
+            rerun["fixture_jobs"] = json!([
+                job(5, 2, "CI (fast compile)", "failure"),
+                job(6, 2, CI_AGGREGATOR_CHECK, build),
+            ]);
+            assert!(matches!(judge(&[rerun], vec![]),
+                CommitCi::Failed(names) if names.iter().any(|n| n.starts_with("CI (fast compile)"))));
+        }
+        // Red in attempt 2 and not re-run in attempt 3: attempt 1's success never wins.
+        let mut rerun = run(20, "", "success");
+        rerun["run_attempt"] = 3.into();
+        rerun["fixture_attempts"] = json!({"1": earlier, "2": [
+            job(7, 2, "CI (fast gates)", "failure"), job(8, 2, CI_AGGREGATOR_CHECK, "failure"),
+        ]});
+        rerun["fixture_jobs"] = json!([job(9, 3, CI_AGGREGATOR_CHECK, "success")]);
+        assert!(matches!(judge(&[rerun], vec![]),
+            CommitCi::Failed(names) if names.iter().any(|n| n.starts_with("CI (fast gates)"))));
+    }
+
+    #[test]
+    fn task_3879_untiered_failure_names_its_run_attempt() {
+        let mut audit = run(42, "", "cancelled");
+        audit["path"] = ".github/workflows/audit.yml".into();
+        audit["run_attempt"] = 2.into();
+        audit["fixture_jobs"] = json!([]);
+        let check = |outcome| CommitCheck {
+            name: "audit".into(),
+            outcome,
+            run_id: Some("42".into()),
+            workflow_id: None,
+            cancelled: outcome == CheckOutcome::Failed,
+            job_id: Some(7),
+            run_attempt: Some(2),
+            run_in_progress: false,
+        };
+        let runs = [audit, run(10, "fast", "success")];
+        let detail =
+            "run 42 conclusion cancelled (attempt 2, check cancelled, supersession unavailable)";
+        assert_eq!(
+            judge(&runs, vec![check(CheckOutcome::Failed)]),
+            CommitCi::Failed(vec![format!("audit ({detail})")])
+        );
+        // Reporting only: the untiered check is not made required.
+        assert_eq!(
+            judge(&runs, vec![check(CheckOutcome::Passed)]),
+            CommitCi::Green
+        );
     }
 }

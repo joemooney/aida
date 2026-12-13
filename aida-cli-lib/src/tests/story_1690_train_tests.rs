@@ -7259,8 +7259,13 @@ fn bug2723_train_replaces_cancelled_fast_only_with_verified_full() {
         judge(&[fast.clone(), jobless.clone(), run(12, "full", "success")]),
         TrainCiReadiness::Green
     );
+    // A job-less cancelled run is no evidence; the FULL run decides. trace:TASK-3879 | ai:claude
+    assert_eq!(
+        judge(&[run(10, "full", "success"), jobless.clone()]),
+        TrainCiReadiness::Green
+    );
     assert!(
-        matches!(judge(&[run(10, "full", "success"), jobless]), TrainCiReadiness::InfraRed(detail) if detail.contains("run 11 attempt 1 tier unavailable conclusion cancelled"))
+        matches!(judge(&[jobless]), TrainCiReadiness::InfraRed(detail) | TrainCiReadiness::Red(detail) if detail.contains("run 11 attempt 1 tier unavailable conclusion cancelled"))
     );
     let mut rerun = run(10, "fast", "failure");
     rerun["run_attempt"] = 2.into();
