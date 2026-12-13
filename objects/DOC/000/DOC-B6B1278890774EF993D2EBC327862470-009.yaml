@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T17:47:23.007788507Z
+modified_at: 2026-12-13T18:10:25.067111621Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1112,6 +1112,22 @@ comments:
     - **`work2` — `bench/intent-plus-2hop` (`6e22f9e9505`, `test25` Balanced `10/25` interim `#1056`, `16/25` `#1062`):** At `10/25`, High F1 `64.71%` vs `75.68%` (`11/0/3`), High AugP `93.22%` (`+3.22 pp`), Overall AugP `91.79%`, traps `6` (down from `8`), `0` novel synthesis proposals on first 10 cases (`+2` confirmed on cases 11–16). Waiting for full `25/25` (`work2` & `work4`) to evaluate whether prepending author prose to Pass 1 biases Pass 1 conservatively.
   created_at: 2026-12-13T17:47:23.007788507Z
   modified_at: 2026-12-13T17:47:23.007788507Z
+- id: 01a27099-4eab-73a3-a541-c713a5606fbd
+  author: joe
+  content: |-
+    ## Update 2026-12-13 11:12 MST — `bench/intent-plus-2hop` (`6e22f9e9505`) DROPPED (`70.37% → 60.00%`, `-10.37 pp`) & Full 4-Worker Fleet Pivoted to `bench/pr-wide-synthesis-v2` (`3767ddc666b`)
+
+    - **`work2` — `bench/intent-plus-2hop` (`6e22f9e9505`, `test25` Balanced `24/25` matched `#1070`–`#1072`):**
+      - vs `pr-wide-synthesis` v1 (`819092f7`, `70.37%`): **High F1 dropped `-10.37 pp` (`70.37% → 60.00%`, `19/35 → 15/35`, `14` kept / `+1` gained / `-5` lost!)**; Multi-batch dropped `-13.01 pp` (`66.67% → 53.66%`, `15/30 → 11/30`, `10/1/5`); synthesis proposals halved (`proposed=10/added=7 → proposed=5/added=2`); total true findings dropped `298 → 279` (`-19` true) while High AugP rose `89.41% → 92.59%` and FPs dropped `34 → 28`.
+      - **Root-cause takeaway:** Prepending author prose (`PR Title + PR Description + Commit Messages`) to the top of Finder/Synthesis prompts anchored the LLM on the author narrative and dampened skeptical bug-hunting (fewer proposals, `-19` true findings, `-5` Highs). Meanwhile 2-hop barrel expansion fired in only `1/24` cases.
+      - **Verdict:** **DROPPED** `bench/intent-plus-2hop` (stopped `work4` cleanly at case boundary).
+    - **All 4 workers now on `bench/pr-wide-synthesis-v2` (`3767ddc666b`, 3-chunk holistic PR view + 2 parallel orthogonal lenses + host-brokered multi-hop read-only lookup strictly inside PR-Wide Synthesis + Challenger):**
+      - `work2`: `test25` Balanced (`AIDA_NO_SECOND_LENS=1`, head-to-head vs `70.37%` v1)
+      - `work1`: `test25` Thorough (`AIDA_NO_SECOND_LENS=1`, head-to-head vs `68.76%` v1)
+      - `work3`: Unseen Large PRs Part 2 → Part 1 Thorough (`AIDA_NO_SECOND_LENS=1`, head-to-head vs `78.57%` v1 Pooled)
+      - `work4`: `test25` Balanced FULL 3-LAYER STACK (`AIDA_NO_SECOND_LENS` UNSET: `XCTX v1` + `DSL ON` + `PR-Synthesis v2`).
+  created_at: 2026-12-13T18:10:25.067111621Z
+  modified_at: 2026-12-13T18:10:25.067111621Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
