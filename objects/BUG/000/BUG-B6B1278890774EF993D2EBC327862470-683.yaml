@@ -8,8 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T02:18:59.239545484Z
-modified_at: 2026-12-13T02:51:54.583742749Z
+modified_at: 2026-12-13T03:05:49.277584503Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:602f3a7e
+- deferred-comment:finding-hash:65c2bf5f
 comments:
 - id: 01a26d32-8368-7390-9666-ad8277152766
   author: joe
@@ -37,6 +40,30 @@ comments:
   modified_at: 2026-12-13T02:51:54.583742749Z
   session_id: 01a26d35047c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26d5d-1f49-7461-b581-0d476a66247f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65c2bf5f
+
+    from-review:BUG-2956
+    Reviewed sha: 4fbb57425a029c30c0e269400842bf77e9e73a76
+
+    Two other job-log readers still call 'gh api .../actions/jobs/<id>/logs' without --allow-escape-sequences or escape stripping, so they still fail on the same gh refusal: ci_failures.rs:357 (the rework-prompt CI digest) and pipeline_stall.rs:641. The spec and the advisor ruling scoped this fix to three call sites, so this is a follow-up: route both through ci_failures::read_job_log.
+  created_at: 2026-12-13T03:05:49.129659669Z
+  modified_at: 2026-12-13T03:05:49.129659669Z
+  session_id: 01a26d5ba8de
+- id: 01a26d5d-1fdd-7352-bd98-445d3648c72e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:602f3a7e
+
+    from-review:BUG-2956
+    Reviewed sha: 4fbb57425a029c30c0e269400842bf77e9e73a76
+
+    land_ci_base.rs:27 now strips escapes before checkout_sha, but no test feeds a coloured checkout log through observe(). Only strip_escapes is unit-tested. Follow-up: add a land_ci_base fixture whose job.log wraps the merge-commit line in ANSI codes. This is not gate, sandbox or authority code, so the test-gap follows the project list.
+  created_at: 2026-12-13T03:05:49.277580160Z
+  modified_at: 2026-12-13T03:05:49.277580160Z
+  session_id: 01a26d5ba8de
 history:
 - id: 01a26d32-7861-77b3-9788-4033049e6378
   author: joe
