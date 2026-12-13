@@ -5704,12 +5704,31 @@ pub fn remote_branch_head_sha_checked(
     remote: &str,
     branch: &str,
 ) -> Result<Option<String>> {
+    remote_head_sha_checked(repo, remote, Some(branch))
+}
+
+// trace:STORY-4100 | ai:codex
+pub fn remote_default_head_sha_checked(repo: &Path, remote: &str) -> Result<Option<String>> {
+    remote_head_sha_checked(repo, remote, None)
+}
+
+fn remote_head_sha_checked(
+    repo: &Path,
+    remote: &str,
+    branch: Option<&str>,
+) -> Result<Option<String>> {
+    let reference = branch.map(|branch| format!("refs/heads/{branch}"));
+    let reference = reference.as_deref();
     let args = [
         "ls-remote",
-        "--heads",
+        if branch.is_some() {
+            "--heads"
+        } else {
+            "--symref"
+        },
         "--end-of-options",
         remote,
-        &format!("refs/heads/{branch}"),
+        reference.unwrap_or("HEAD"),
     ];
     let result = if let Some(deadline) = CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
         let mut command = host_remote_git_command(repo, remote);
@@ -5725,23 +5744,39 @@ pub fn remote_branch_head_sha_checked(
     } else {
         remote_git(repo, remote, &args)?
     };
+    let branch = branch.unwrap_or("HEAD");
     anyhow::ensure!(
         result.success,
         "cannot inspect remote branch {remote}/{branch}: {}",
         result.stderr.trim()
     );
+    if reference.is_none() {
+        let fields: Vec<_> = result
+            .stdout
+            .lines()
+            .filter_map(|line| line.strip_suffix("\tHEAD"))
+            .flat_map(str::split_ascii_whitespace)
+            .collect();
+        return Ok(match fields.as_slice() {
+            ["ref:", target, sha] if target.starts_with("refs/heads/") && is_full_git_oid(sha) => {
+                Some((*sha).to_owned())
+            }
+            _ => None,
+        });
+    }
     let mut fields = result.stdout.split_whitespace();
     let Some(sha) = fields.next() else {
         return Ok(None);
     };
     anyhow::ensure!(
-        (sha.len() == 40 || sha.len() == 64)
-            && sha.bytes().all(|b| b.is_ascii_hexdigit())
-            && fields.next() == Some(format!("refs/heads/{branch}").as_str())
-            && fields.next().is_none(),
+        is_full_git_oid(sha) && fields.next() == reference && fields.next().is_none(),
         "invalid remote branch response for {remote}/{branch}"
     );
     Ok(Some(sha.to_string()))
+}
+
+fn is_full_git_oid(sha: &str) -> bool {
+    matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Resolve `<remote>/<branch>`'s head SHA via a single `git ls-remote` query,

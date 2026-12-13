@@ -148,7 +148,7 @@ def exercise(root, aida):
     assert git("rev-parse", "HEAD").strip() == unpublished_base
 
     remote = root / "origin.git"
-    git("init", "-q", "--bare", str(remote))
+    git("init", "-q", "--bare", "-b", "main", str(remote))
     git("remote", "add", "origin", str(remote))
     git("config", "remote.origin.fetch", "refs/heads/topic:refs/remotes/origin/topic")
     git("push", "origin", "main")

@@ -749,7 +749,7 @@ fn story_home_1056_origin_requires_operator_push() {
 // trace:STORY-HOME-1056 | ai:codex
 fn home_1056_s1p_origin(root: &Path) -> tempfile::TempDir {
     let remote = tempfile::tempdir().unwrap();
-    git(remote.path(), &["init", "-q", "--bare"]);
+    git(remote.path(), &["init", "-q", "--bare", "-b", "main"]);
     git(
         root,
         &["remote", "add", "origin", remote.path().to_str().unwrap()],
@@ -784,6 +784,75 @@ fn home_1056_s1p_published_policy_without_tracking_ref() {
     );
     git(root, &["push", "origin", "release:main"]);
     home_1056_s1p_assert_admitted(root);
+}
+
+#[test]
+fn home_1056_s1p_published_policy_under_local_commit() {
+    if home_1056_s1p_check_child_output(false) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    std::fs::write(root.join("README"), "unrelated change").unwrap();
+    git(root, &["add", "README"]);
+    git(root, &["commit", "-qm", "local documentation"]);
+    home_1056_s1p_assert_admitted(root);
+}
+
+#[test]
+fn home_1056_s1p_ignores_stale_origin_head_for_publication() {
+    if home_1056_s1p_check_child_output(false) {
+        return;
+    }
+    let repo = story_home_1056_repo("");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    git(root, &["push", "origin", "main:old-default"]);
+    policy(root, "codex = 'native'");
+    git(root, &["push", "origin", "main"]);
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    git(root, &["branch", "old-default"]);
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/old-default",
+        ],
+    );
+    home_1056_s1p_assert_admitted(root);
+}
+
+#[test]
+fn home_1056_s1p_lookup_timeout_admits_with_visible_note() {
+    if home_1056_s1p_check_child_output(true) {
+        return;
+    }
+    let repo = story_home_1056_repo("codex = 'native'");
+    let root = repo.path();
+    let _remote = home_1056_s1p_origin(root);
+    let helper = root.join("slow-upload-pack");
+    crate::test_exec::write_executable(
+        &helper,
+        "#!/bin/sh\ntouch started\nsleep 5\ntouch completed\n",
+    );
+    git(root, &["config", "protocol.ext.allow", "always"]);
+    git(
+        root,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            &format!("ext::{}", helper.display()),
+        ],
+    );
+
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(2), || {
+        home_1056_s1p_assert_admitted(root);
+    });
+    assert!(root.join("started").exists());
+    assert!(!root.join("completed").exists());
 }
 
 #[test]
