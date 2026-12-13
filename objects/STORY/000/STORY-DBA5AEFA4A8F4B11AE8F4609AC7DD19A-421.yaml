@@ -1,0 +1,32 @@
+id: 01a270a3-79e7-7500-a94e-c3e36cd20ccc
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-421
+title: 'Review PR-5962: [AI:codex] fix(ci): the local fast gate runs the structural-guard unittest that CI runs (BUG-2961)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2708b`) for branch `bug-2961-ci-fast-structural-guard`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5962>
+  - Branch: `bug-2961-ci-fast-structural-guard` → `integration`
+
+  ## Covers
+
+  - BUG-2961
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5962` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T18:21:31.495486057Z
+modified_at: 2026-12-13T18:21:31.495486057Z
+req_type: Story
+filed_at:
+  code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  session: 01a2708b8b75
