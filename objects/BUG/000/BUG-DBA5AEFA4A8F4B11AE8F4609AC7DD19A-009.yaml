@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T18:35:29.338665613Z
+modified_at: 2026-12-13T19:32:36.163251276Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3284,6 +3284,26 @@ comments:
   modified_at: 2026-12-13T18:09:29.742252642Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a270e4-8d1f-7aa2-8db6-0682087084d4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 5b548e5cd39f9562f8d60e6b33b3582a5a4c2af7, including its merge-base diff against origin/main and the pending native-lane changes.
+
+    - AC1 [evidence: behavioral-test] Session end removes the exact clean clone, target and pin with its own MCP claim present. The locked exception is restricted to the exact case-normalized claim filename and scope in leases.rs:2424.
+    - AC2 [evidence: behavioral-test] The same production session-end fixture preserves an unrelated malformed lease while removing the healthy seat. leases.rs:2388 identifies the exact lease and own claim by path. A readable candidate naming the seat and failing typed parsing names its record in the retry diagnostic.
+    - AC3 [evidence: behavioral-test] The lock-timeout regression compares the exact lease, claim and overlay output byte-for-byte, checks the grant remains active, and checks the clone, target and pin. session_end.rs:2011 propagates the retry after shared teardown reopens any retirement.
+    - AC4 [evidence: behavioral-test] The existing session-end holder tests cover a newly visible holder and the explicit override. Inspection of seat_clone.rs:6931 and session_end.rs:1969 confirms the callback runs under the lock before changing cwd, preserving the caller's exemption. Dismiss uses the strict holder scan under the same lock.
+    - AC5 [evidence: behavioral-test] The production session-start, dismiss and force-claim regressions all went red with their corresponding guard change. Dismiss and force-claim assert the exact successor lease is present alongside the clone, target and pin.
+
+    Checked claim filename normalization and escaped TOML paths, zero/one/multiple owners, failed reads, replaced directories, and the holder override and retirement paths. Reclaim admission still refuses unreadable ownership records before selecting a branch owner. No new deletion permission is granted. The rollback receipt race, inode reuse, and round-zero size note were deferred by the advisor.
+
+    The first targeted run caught a regression in the legacy claim-as-lease case. Corrected the locked check to accept a validated legacy claim when ID, scope, timestamp and checkout match. The serial recheck passed that regression and all eight S4 cases. Its sole failure was a fixture creating a scratch directory in the read-only checkout. The broader pass also recorded expected lane failures in Bash trap and host mail-writer fixtures. The fast gate passed all 48 checks. The CI guards passed 56 tests and the CLI gate-path and command-registry guards passed 81.
+  created_at: 2026-12-13T19:32:36.163251276Z
+  modified_at: 2026-12-13T19:32:36.163251276Z
+  session_id: 01a270afd799
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
