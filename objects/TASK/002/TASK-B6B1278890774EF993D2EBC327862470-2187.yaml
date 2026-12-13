@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:26:22.139808670Z
-modified_at: 2026-12-13T21:47:36.057880728Z
+modified_at: 2026-12-13T22:20:54.600441268Z
 req_type: Task
 tags:
 - adopter-experience
@@ -238,6 +238,19 @@ comments:
   created_at: 2026-12-13T21:17:06.904899252Z
   modified_at: 2026-12-13T21:17:06.904899252Z
   session_id: 01a2712e5dac
+- id: 01a2717e-a3c8-7c92-ae0f-457df7f2f624
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 091ce6396de (PR 5982). S1 only: the pure linked_worktree_git_write_set in aida-cli-lib/src/launch/worktree_git.rs.
+    Acceptance evidence: 7 task_home_2187_* tests pass (an exact grant/pin/env set; one test per §4 row with the exact text and an unchanged file tree; the read-only role is never refused). check-ci-fast exit 0, aida-ci-guards 56/56, story_1888/1728 guards ok.
+    Probes: fail-closed on an unreadable config, a non-files ref backend, a symlinked or hard-linked pin, a symlinked path component, a rule metacharacter, an absolute or nested lane name (the lane path is spelled, not joined), a missing pointer, and a pointer into another checkout. The section-header parser tolerates case, inline comments and leading whitespace.
+    Fix applied during review: the lane name is validated before any path is built from it.
+    Residual risks for S2: A/locked and config.worktree may be absent (do not create an empty locked file); merge GIT_CONFIG_COUNT with existing indices. Clippy was not run locally (the lane runner refuses it); CI is the evidence.
+  created_at: 2026-12-13T22:20:54.600441268Z
+  modified_at: 2026-12-13T22:20:54.600441268Z
+  session_id: 01a2715fcd4b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a270e0-208a-7e03-94c2-027177c66099
   author: joe

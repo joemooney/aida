@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-13T22:18:26.509112512Z
+modified_at: 2026-12-13T22:21:07.264893766Z
 req_type: Task
 tags:
 - ci
@@ -26,6 +26,23 @@ relationships:
 - rel_type: Child
   target_id: 01a27162-f221-7613-af13-13455f943cdc
   created_at: 2026-12-13T21:53:02.078253955Z
+comments:
+- id: 01a2717e-d59c-7d01-b605-cae8328d105e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: e1cc298a55370f438cc3ecfa0a49604d952ab83f, with the native seat's pending edits and three untracked additions. Reviewed the origin/main merge-base diff and verified the seat started at origin/integration.
+
+    AC1: [evidence: behavioral-test] PASS. scripts/check-review-imports.py:20 expands use trees, scans qualified references, and compares unique file and path pairs against 28 baseline entries. tests/test_review_imports_guard.py:31 and :50 cover the live tree and additional restricted forms.
+    AC2: [evidence: behavioral-test] PASS. tests/test_review_imports_guard.py:36, :44, and :63 cover named refusals in the copied engine and nested prepare source and a passing stale entry with a shrink hint. Five tests passed.
+    AC3: [evidence: configuration-validation] PASS. .github/workflows/ci.yml:1454 and scripts/ci-gate-tiers.toml:51 match the existing guard wiring. The local no-build fast plan selects the step and the structural unittest passed all 11 tests.
+
+    Checked normalization of grouped imports, aliases and whitespace, nested comments and raw strings, multiple paths per file, duplicate references, and per-file identity. The scanner tracks explicit spelled paths and import leaves without Rust name resolution for indirect aliases or re-exports. No Rust or authority code changed.
+  created_at: 2026-12-13T22:21:07.264893766Z
+  modified_at: 2026-12-13T22:21:07.264893766Z
+  session_id: 01a2717b5d0f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a27165-3def-7463-be6a-7231d39d399a
   author: joe
