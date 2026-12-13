@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T14:07:58.184810149Z
+modified_at: 2026-12-13T14:55:57.803187059Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1018,6 +1018,23 @@ comments:
       - `(DSL ON,  XCTX ON )`: `65.38%` `test25` / `88.89%` Panel 1 → **`77.14%` avg** (`41/65`, `100%` High P on both!)
   created_at: 2026-12-13T14:07:58.184810149Z
   modified_at: 2026-12-13T14:07:58.184810149Z
+- id: 01a26fe7-476b-7d42-b07f-6c5cfc73b19c
+  author: joe
+  content: |-
+    ## Update 2026-12-13 07:56 MST — 🏆 MASSIVE UNSEEN LARGE-PR BREAKTHROUGH: `work3` Part 1 Jumps `50.0% → 71.43%` (`+21.43 pp`!) & Pooled 8 Hits `78.57%` (`8/8` `exit=0`, `-11` Fewer FPs!) (`#1017`/`#1018`)
+
+    - **`work3` — Unseen Large PRs Part 1 (`3` huge `>60`-file PRs) & Pooled 8 (`addda91ee52` `v2`, Thorough, `8/8` ALL `exit=0`, `0` unchallenged, verified case-only bubblewrap judge):**
+      - **Part 1 (`3/3` ALL `exit=0`):**
+        - **High Grounded F1:** `50.00%` (`b4ce`) → `61.54%` (`bac5` / `a2d5` / `f019`) → **🏆 `71.43%` (`+21.43 pp` vs `b4ce`!! `+9.89 pp` vs `bac5`!! `5/9`, `3` kept / `+2` gained / `0` lost!)**
+        - **H+M Grounded F1:** `55.56%` (`b4ce`) → `63.16%` (`bac5`) → **🏆 `70.00%` (`+14.44 pp` vs `b4ce`, `+6.84 pp` vs `bac5`!)**
+        - **High AugP `80.49%`** (`+1.08 pp` vs `bac5`), **Overall AugP `89.24%`** (`+1.16 pp`), judged true/false **`141/17`** (`+8` true, `-1` FP vs `bac5` `133/18`).
+      - **Pooled 8 Unseen Large PRs (`8/8` ALL `exit=0`, `0` unchallenged):**
+        - **High Grounded F1:** `74.07%` (`b4ce` / `bac5` / `f019`) → **🏆 `78.57%` (`+4.50 pp`!, `11/17`, `9` kept / `+2` gained / `1` lost; matches `a2d5` record with ZERO exit-4s!)**
+        - **H+M Grounded F1:** `60.06%` (`b4ce`) → `64.44%` (`bac5`) → **🏆 `68.50%` (`+8.44 pp` vs `b4ce`, `+4.06 pp` vs `bac5`!)**
+        - **Overall AugP:** `86.55%` (`bac5`) → **🏆 `90.45%` (`+3.90 pp`!)**, judged true/false **`284/30`** (**`+33` more true findings and `-11` fewer FPs** vs `bac5` `251/41`!).
+    - **Dispatched `work3`:** `bench/pr-wide-synthesis` (`819092f7146`, `XCTX v1 ON + PR-SYNTHESIS ON + DSL OFF`, single-pass + 1 holistic PR-wide call) on Part 2 → Part 1 Thorough (`8` Unseen Large PRs).
+  created_at: 2026-12-13T14:55:57.803187059Z
+  modified_at: 2026-12-13T14:55:57.803187059Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
