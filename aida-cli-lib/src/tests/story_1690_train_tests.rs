@@ -8197,3 +8197,121 @@ fn story_3607_a_low_rate_limit_ship_records_not_measured_without_check_reads() {
         serde_json::from_str::<serde_json::Value>(expected).unwrap()
     );
 }
+
+// trace:BUG-2833 | ai:codex
+#[test]
+fn bug_2833_d2_retention_needs_all_three_observations() {
+    for bits in 0..8 {
+        let retained = retain_ended_train(bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
+        assert_eq!(retained, bits == 7, "observations {bits:03b}");
+    }
+}
+
+#[test]
+fn bug_2833_d2_handler_keeps_only_green_clean_current_trains() {
+    use crate::ownership::{dual::change, store::OwnershipStore, Ownership, Phase, WorkKey};
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let output = String::from_utf8_lossy(&out.stdout);
+        let prefix = "train PR #1 ended but is green on the current base; ";
+        assert!(output.contains(&format!(
+            "{prefix}a real run keeps it and refuses its members\n"
+        )));
+        assert!(output.contains(&format!("{prefix}land it or close it by hand\n")));
+        assert!(output.contains("#7 not eligible: it is already riding live train PR #1"));
+        return;
+    }
+    let tmp = crate::test_git::submodule::repo();
+    let root = tmp.path();
+    git(root, &["switch", "-qc", "train/ended"]);
+    write(root, "car.txt", "retained train change");
+    commit(root, "train");
+    git(root, &["switch", "-q", "main"]);
+    write(root, ".aida/config.toml", "[forge]\nprovider=\"github\"");
+    git(root, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+    git(root, &["remote", "add", "origin", "./origin.git"]);
+    git(root, &["push", "-q", "origin", "main"]);
+    let gh = r#"#!/bin/sh
+[ "$1" = --version ] && { echo 'gh version 2.60.0'; exit; }
+[ "$2" = -X ] && shift 2 && set -- api "$2"
+echo "$*" >> gh.log
+head=$(git rev-parse train/ended)
+mode=$(cat mode)
+status=completed conclusion=success clean=CLEAN state=OPEN
+[ -e closed ] && state=CLOSED
+case "$mode" in
+red) conclusion=failure ;;
+pending) status=in_progress; conclusion=in_progress ;;
+unclean) clean=BLOCKED ;;
+esac
+common="\"name\":\"CI\",\"path\":\".github/workflows/ci.yml\",\"event\":\"pull_request\",\"pull_requests\":[{\"number\":1,\"base\":{\"ref\":\"main\"}}],\"head_sha\":\"$head\",\"head_repository\":{\"id\":1},\"head_branch\":\"train/ended\",\"workflow_id\":1,\"run_attempt\":1"
+case "$1 $2 $3" in
+'pr list --state') echo '[{"number":1,"headRefName":"train/ended","body":"aida-train-members: #7@abc1234"}]' ;;
+'pr view 1'|'pr view 7'|'pr view 8')
+  [ "$3" = 1 ] || { touch "candidate-$3"; state=CLOSED; }
+  echo "{\"state\":\"$state\",\"headRefOid\":\"$head\",\"headRefName\":\"train/ended\",\"baseRefName\":\"main\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"$clean\",\"body\":\"aida-train-members: #7@abc1234\"}" ;;
+'pr close 1') touch closed ;;
+api\ */check-runs\?*) echo '{"total_count":0,"check_runs":[]}' ;;
+api\ */status\?*) echo "{\"sha\":\"$head\",\"total_count\":2,\"statuses\":[{\"context\":\"merge-hold-gate\",\"state\":\"success\"},{\"context\":\"informational\",\"state\":\"failure\"}]}" ;;
+api\ */branches/main/protection*) echo '{"required_status_checks":{"contexts":["Build (ubuntu-latest)","merge-hold-gate"]}}' ;;
+api\ */rules/branches/main\?*) echo '[]' ;;
+api\ */actions/runs\?*)
+  [ "$mode" = unreadable ] && { echo invalid; exit; }
+  previous="{\"id\":10,\"run_number\":10,\"status\":\"completed\",\"conclusion\":\"success\",$common},"
+  echo "{\"total_count\":2,\"workflow_runs\":[${previous}{\"id\":11,\"run_number\":11,\"status\":\"$status\",\"conclusion\":\"$conclusion\",$common}]}" ;;
+api\ */actions/runs/*/jobs\?*)
+  case "$2" in */10/*) status=completed conclusion=success ;; esac
+  id=$(echo "$2" | cut -d/ -f6)
+  job="\"run_id\":$id,\"head_sha\":\"$head\""
+  echo "{\"total_count\":2,\"jobs\":[{\"id\":1,\"name\":\"ci-tier: full\",\"status\":\"completed\",\"conclusion\":\"success\",$job},{\"id\":2,\"name\":\"Build (ubuntu-latest)\",\"status\":\"$status\",\"conclusion\":\"$conclusion\",$job}]}" ;;
+*) echo "unexpected gh: $*" >&2; exit 1 ;;
+esac
+"#;
+    crate::test_exec::write_executable(&root.join("gh"), gh);
+    let store = OwnershipStore::at(root.join(".aida/ownership"));
+    let key = WorkKey::Train { train: change(1) };
+    let phase = Phase::Closed {
+        why: "ended".into(),
+    };
+    let owner = Ownership {
+        key: key.clone(),
+        generation: 1,
+        holder: None,
+        phase,
+    };
+    let path = store.path_for(&key);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, serde_json::to_vec(&owner).unwrap()).unwrap();
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let vars = [("PATH", Some(path.as_str()))];
+    let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &vars);
+    for mode in "dry green red pending unclean unreadable stale".split_whitespace() {
+        let kept = matches!(mode, "dry" | "green");
+        git(root, &["push", "-q", "origin", "train/ended"]);
+        if mode == "stale" {
+            git(root, &["commit", "--allow-empty", "-qm", "advance main"]);
+            git(root, &["push", "-q", "origin", "main"]);
+        }
+        for name in ["closed", "candidate-7", "candidate-8"] {
+            let _ = std::fs::remove_file(root.join(name));
+        }
+        write(root, "mode", mode);
+        let opts = TrainOptions {
+            prs: &[7, 8],
+            dry_run: mode == "dry",
+            all_ready: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        };
+        let result = pr_train_handler(&opts);
+        assert_eq!(result.is_ok(), opts.dry_run, "{mode}: {result:?}");
+        assert_eq!(root.join("closed").exists(), !kept, "{mode}");
+        let calls = std::fs::read_to_string(root.join("gh.log")).unwrap();
+        assert_eq!(root.join("candidate-7").exists(), !kept, "{mode}: {calls}");
+        assert!(root.join("candidate-8").exists(), "{mode}");
+        if kept {
+            assert_eq!(store.load(&key).unwrap(), Some(owner.clone()));
+            assert!(!git(root, &["ls-remote", "origin", "refs/heads/train/ended"]).is_empty());
+        }
+    }
+}

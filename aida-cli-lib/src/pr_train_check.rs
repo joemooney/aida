@@ -1773,7 +1773,7 @@ mod task3964_stacked_tests {
         let load = move |r: &Path, tip: &str| load_human_gates_for_base(r, base, tip);
         stack_report(&c, base, &mut rows, load);
         assert_eq!(git(&c, &["for-each-ref"]), refs, "--check moved a ref");
-        let tip = fetch_base(&c, base).unwrap();
+        let tip = fetch_origin_branch(&c, base).unwrap();
         let live = build_with(&c, &tip, &members, regen::ledger_gate(&c)).unwrap();
         let live: Vec<u64> = live.cars.iter().map(|car| car.member.pr).collect();
         let check = rows.iter().filter(|r| r.eligible).map(|r| r.pr);

@@ -71,7 +71,7 @@ pub(crate) use verified::VerifiedTrainMerge; // trace:BUG-2846 | ai:claude
 #[cfg(test)]
 pub(crate) use verified::verify_structure;
 
-use crate::forge::ChangeState;
+use crate::forge::{ChangeRef, ChangeState, CommitCi, Forge};
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -2047,8 +2047,8 @@ fn origin_git(repo: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// Fetch `base` from origin and return `origin/<base>`'s commit.
-fn fetch_base(repo: &Path, base: &str) -> Result<String> {
+/// Fetch a branch from origin and return its remote-tracking commit.
+fn fetch_origin_branch(repo: &Path, base: &str) -> Result<String> {
     origin_git(
         repo,
         &[
@@ -3649,7 +3649,7 @@ pub(crate) fn train_abandoned(
 /// closed train PR with no live lease, or a lease whose holder is dead or
 /// TTL-expired, is stale and appears in neither list. BUG-2412: an open train
 /// PR whose recorded owner is dead ([`train_abandoned`]) is not live either;
-/// it is returned in the third list for the caller to close — unless a live
+/// it is returned in the third list for the caller to inspect — unless a live
 /// train merge-lease still names it, in which case it stays open and blocking.
 // trace:BUG-2220 trace:BUG-2412 | ai:claude
 #[allow(clippy::type_complexity)]
@@ -3747,6 +3747,60 @@ fn live_trains(
         leased.push((train, parse_members_line(&body)));
     }
     Ok((open, leased, abandoned))
+}
+
+// trace:BUG-2833 | ai:codex
+fn retain_ended_train(ci: bool, current_base: bool, mergeable_clean: bool) -> bool {
+    ci && current_base && mergeable_clean
+}
+
+fn retained_train_body(
+    repo: &Path,
+    forge: &dyn Forge,
+    change: &ChangeRef,
+) -> Result<Option<String>> {
+    let head = fetch_origin_branch(repo, &change.branch)?;
+    let parent = rev_parse(repo, &format!("{head}^1"))?;
+    let mut checks = forge.commit_checks(&head)?;
+    let mut selection = train_runs_at(repo, &head, change)?;
+    selection
+        .selected
+        .retain(|run| run.tier == "FULL" && run.path == ".github/workflows/ci.yml");
+    let [run] = selection.selected.as_slice() else {
+        return Ok(None);
+    };
+    if run.bucket() != "pass"
+        || selection
+            .newest_unavailable_ci
+            .is_some_and(|order| order > (run.number, run.attempt, run.id))
+    {
+        return Ok(None);
+    }
+    let required = crate::status_prs::train_required_status_checks(&change.base, |endpoint| {
+        train_policy_read(repo, endpoint)
+    })?;
+    let required: Vec<_> = required.iter().map(String::as_str).collect();
+    // Include required contexts from other workflows, such as the merge hold gate.
+    checks
+        .checks
+        .retain(|check| required.contains(&check.name.as_str()));
+    let ci = selection.judge_commit_checks(checks, &required)?;
+    let base_tip = fetch_origin_branch(repo, &change.base)?;
+    let fields = "headRefOid,headRefName,baseRefName,state,mergeable,mergeStateStatus,body";
+    let number = change.id.to_string();
+    let raw = gh_stdout(repo, &["pr", "view", &number, "--json", fields])?;
+    let pr: serde_json::Value = serde_json::from_str(&raw)?;
+    let clean = pr["state"] == "OPEN"
+        && pr["headRefName"] == change.branch
+        && pr["baseRefName"] == change.base
+        && pr["headRefOid"] == head
+        && pr["mergeable"] == "MERGEABLE"
+        && pr["mergeStateStatus"] == "CLEAN";
+    let body = pr["body"].as_str().context("missing train PR body")?;
+    Ok(
+        retain_ended_train(ci == CommitCi::Green, parent == base_tip, clean)
+            .then(|| body.to_owned()),
+    )
 }
 
 /// Why an abandoned train PR is closed, as its closing comment says.
@@ -4516,7 +4570,7 @@ impl TrainForge for LiveTrainForge<'_> {
     }
     fn fetch_main(&mut self) -> Result<String> {
         self.dispatch_check()?;
-        fetch_base(&self.main_worktree, &self.base)
+        fetch_origin_branch(&self.main_worktree, &self.base)
     }
 
     fn lease(&mut self, train_pr: u64) -> std::result::Result<Box<dyn std::any::Any>, String> {
@@ -6343,12 +6397,30 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // second train from carrying a PR already riding a live one — wasted CI
     // and a confused "who landed it". Read the live trains once and refuse
     // such candidates, naming the other train. trace:BUG-2220 | ai:claude
-    let (open_trains, leased_trains, abandoned) = live_trains(&main_worktree)?;
-    // BUG-2412: a train PR whose owning process died (a killed or timed-out
-    // `aida pr train`) would otherwise block its riders forever. Close it so
-    // its members ride this train. trace:BUG-2412 | ai:claude
-    for (train, branch, owner) in &abandoned {
-        close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
+    let (mut open_trains, leased_trains, abandoned) = live_trains(&main_worktree)?;
+    for (train, branch, owner) in abandoned {
+        let change = ChangeRef {
+            id: train,
+            branch,
+            base: base.clone(),
+            url: String::new(),
+            title: None,
+        };
+        let retained = crate::forge_lookup::with_forge_lookup_deadline(
+            crate::full_tier::FORGE_TIMEOUT,
+            || retained_train_body(&main_worktree, forge.as_ref(), &change),
+        );
+        if let Ok(Some(body)) = retained {
+            let action = if opts.dry_run {
+                "a real run keeps it and refuses its members"
+            } else {
+                "land it or close it by hand"
+            };
+            println!("train PR #{train} ended but is green on the current base; {action}");
+            open_trains.push((train, parse_members_line(&body)));
+        } else {
+            close_abandoned_train(&main_worktree, train, &change.branch, &owner, opts.dry_run)?;
+        }
     }
     let holds = if ADVISOR_LOOP.with(std::cell::Cell::get) {
         promotion::enabled_store(&main_worktree)?
@@ -6427,7 +6499,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     };
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
-    let main = fetch_base(&main_worktree, &base)?;
+    let main = fetch_origin_branch(&main_worktree, &base)?;
     sort_for_stacking(&main_worktree, &main, &mut members)?;
     let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
         .iter()
