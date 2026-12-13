@@ -1310,6 +1310,15 @@ macro_rules! reconcile_hint {
     };
 }
 
+// The writer's own refusal when it never took the store write lock; a
+// "still waiting" progress line does not count. trace:BUG-2881 | ai:claude
+fn store_busy(stderr: &[u8]) -> bool {
+    String::from_utf8_lossy(stderr).lines().any(|line| {
+        (line.contains("Timed out after") && line.contains("waiting for the store write lock"))
+            || line.contains("Gave up waiting for the store write lock")
+    })
+}
+
 // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 fn evidence(journal: &Journal) -> Result<Option<String>> {
     let path = canonical_store_path()?;
@@ -1610,6 +1619,15 @@ fn process(
                 )
                 .env("AIDA_HEADLESS", "1")
                 .envs(crate::headless_wait_envs(ceiling_key, &ceiling_value));
+            // The writer gives up on a busy store before the 30 s deadline
+            // below, so a busy store is reported, never a killed writer.
+            // trace:BUG-2881 | ai:claude
+            let lock_secs = aida_core::exec_context::Environment::capture()
+                .var("AIDA_STORE_LOCK_TIMEOUT_SECS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .map_or(20, |secs| secs.min(20));
+            cmd.env("AIDA_STORE_LOCK_TIMEOUT_SECS", lock_secs.to_string());
             let body;
             if action == Action::Create {
                 cmd.arg("add").arg(format!("--title={}", title)).args([
@@ -1655,6 +1673,15 @@ fn process(
             }
             let stopped = !matches!(&result, Ok((status, ..)) if status.signal().is_none());
             let found = evidence(&journal);
+            // The writer itself refused because it never got the store lock,
+            // and the scan after it found no write: nothing was written, and
+            // the same command replays this operation once. trace:BUG-2881 | ai:claude
+            if found.is_err()
+                && matches!(&result, Ok((status, _, stderr))
+                    if status.code().is_some_and(|code| code != 0) && store_busy(stderr))
+            {
+                bail!("The store is busy: the spec writer did not get the store lock, so nothing was written. Running the same `aida intent process` command again is safe once the store is free; it writes the spec once.");
+            }
             destination = if stopped {
                 found.context(UNCERTAIN)
             } else {
@@ -1915,4 +1942,24 @@ pub(crate) fn run(command: &IntakeCommand, json_format: bool) -> Result<()> {
         } => process(&intake, checksum, *action, target, *reconcile, json)?,
     }
     Ok(())
+}
+
+// Only the writer's own lock refusal marks a busy store. trace:BUG-2881 | ai:claude
+#[cfg(test)]
+mod bug_2881_busy_tests {
+    #[test]
+    fn bug_2881_store_busy_is_the_writers_lock_refusal_only() {
+        assert!(super::store_busy(
+            b"Error: Timed out after 1s waiting for the store write lock /s/.aida/store-write.lock (pid 7). Another AIDA command is writing the store; retry when it finishes.\n"
+        ));
+        assert!(super::store_busy(
+            b"Error: Gave up waiting for the store write lock /s at the 30s fail-fast deadline\n"
+        ));
+        assert!(!super::store_busy(
+            b"aida: still waiting for the store write lock: disk busy.\nError: push refused\n"
+        ));
+        assert!(!super::store_busy(
+            b"Error: Timed out after 5s waiting for the network\n"
+        ));
+    }
 }

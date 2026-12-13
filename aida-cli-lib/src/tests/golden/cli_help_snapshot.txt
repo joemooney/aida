@@ -16933,6 +16933,13 @@ Options:
       --wait
           Wait for the train and exit with its exit code
 
+      --when-ready
+          Leave the request with the deputy until the PR could ride a train at its current head; the
+          request fails if the head moves, the PR closes or it expires
+
+      --expires <DUR>
+          How long a --when-ready request may wait (default 6h, at most 24h)
+
       --name <NAME>
           Which deputy
           
@@ -51059,6 +51066,11 @@ Working on aida itself
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
       },
       {
+        "name": "expires",
+        "takes_value": true,
+        "help": "How long a --when-ready request may wait (default 6h, at most 24h)"
+      },
+      {
         "name": "format",
         "takes_value": true,
         "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
@@ -51082,6 +51094,11 @@ Working on aida itself
         "name": "wait",
         "takes_value": false,
         "help": "Wait for the train and exit with its exit code"
+      },
+      {
+        "name": "when-ready",
+        "takes_value": false,
+        "help": "Leave the request with the deputy until the PR could ride a train at its current head; the request fails if the head moves, the PR closes or it expires"
       }
     ],
     "hidden": false

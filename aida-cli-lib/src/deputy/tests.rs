@@ -30,6 +30,7 @@ fn job(body: JobBody, serial: Option<&str>, timeout_secs: u64) -> JobRecord {
         sha256: body.digest(),
         body,
         delegation: None,
+        wait_until_ready: None,
         extra: Default::default(),
     }
 }
@@ -805,6 +806,7 @@ mod worker_fixtures {
             mail_root: None,
             max_jobs: Some(max_jobs),
             aida_program: "bash".into(),
+            ready: Arc::new(|_: &[u64]| Ok(Default::default())),
         }
     }
 

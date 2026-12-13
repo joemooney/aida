@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::policy::{self, TtyDecision};
+use super::ready;
 use super::{
     read_job_file, write_private_new, write_tty_marker, JobBody, JobRecord, JobResult, LedgerRow,
     Spool, TtyMarker, WaitingMarker, JOB_ENV, RC_CANCELLED, RC_REFUSED, RC_TIMEOUT, REQUESTER_ENV,
@@ -71,6 +72,9 @@ pub(crate) struct WorkerConfig {
     pub max_jobs: Option<usize>,
     /// The program an argv job's `aida` resolves to (tests point it at a stub).
     pub aida_program: PathBuf,
+    /// Reads whether waiting train requests' PRs are ready.
+    // trace:BUG-2952 | ai:claude
+    pub ready: super::ready::ReadyProbe,
 }
 
 #[derive(Default)]
@@ -365,6 +369,7 @@ fn claim_round(
     handles: &mut Vec<std::thread::JoinHandle<()>>,
 ) {
     sweep_cancel_requests(spool, cfg, active);
+    let live = ready_scan(spool, cfg);
     for id in spool.list_ids("incoming") {
         // Re-checked before every claim, so a pause or an expiry that lands
         // mid-round takes effect at the next job, not the next round.
@@ -418,6 +423,23 @@ fn claim_round(
             refuse(spool, cfg, &id, Some(&rec), "incoming", &why);
             bump_handled(active);
             continue;
+        }
+        // A waiting train request is claimed only once ready at its bound head.
+        // trace:BUG-2952 | ai:claude
+        if let Some(w) = &rec.wait_until_ready {
+            let step = match ready::well_formed(&rec) {
+                None => ready::Step::Fail(ready::MALFORMED.into()),
+                Some(pr) => ready::step(&w.head, w.expires_at, Utc::now(), live.get(&pr)),
+            };
+            match step {
+                ready::Step::Claim => {}
+                ready::Step::Wait => continue,
+                ready::Step::Fail(why) => {
+                    refuse(spool, cfg, &id, Some(&rec), "incoming", &why);
+                    bump_handled(active);
+                    continue;
+                }
+            }
         }
         let job_file = match spool.claim(&id) {
             Ok(identity) => identity,
@@ -507,6 +529,51 @@ fn claim_round(
                 a.serial.remove(class);
             }
         }));
+    }
+}
+
+/// At most once per scan window, one batched readiness read over every
+/// well-formed, unexpired waiting job's PR. Empty between scans or on a
+/// failed read, so every waiting job keeps waiting.
+// trace:BUG-2952 | ai:claude
+fn ready_scan(spool: &Spool, cfg: &WorkerConfig) -> std::collections::BTreeMap<u64, ready::Live> {
+    let now = Utc::now();
+    let mut prs: Vec<u64> = spool
+        .list_ids("incoming")
+        .iter()
+        .filter_map(|id| read_job_file(&spool.job_path("incoming", id), id).ok())
+        .filter(|rec| {
+            rec.wait_until_ready
+                .as_ref()
+                .is_some_and(|w| now <= w.expires_at)
+        })
+        .filter_map(|rec| ready::well_formed(&rec))
+        .collect();
+    prs.sort_unstable();
+    prs.dedup();
+    if prs.is_empty() || !ready::take_scan(spool, now) {
+        return Default::default();
+    }
+    (cfg.ready)(&prs).unwrap_or_else(|e| {
+        diagnostic(
+            now,
+            format_args!(
+                "deputy {}: readiness read failed; requests keep waiting: {e:#}",
+                cfg.name
+            ),
+        );
+        Default::default()
+    })
+}
+
+/// Tests: one claim round, waiting for whatever it started.
+#[cfg(test)]
+pub(crate) fn claim_once(spool: &Spool, cfg: &WorkerConfig) {
+    let active = Arc::new(Mutex::new(Active::default()));
+    let mut handles = Vec::new();
+    claim_round(spool, cfg, &active, None, &mut handles);
+    for h in handles {
+        let _ = h.join();
     }
 }
 
