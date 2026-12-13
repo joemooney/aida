@@ -3147,7 +3147,7 @@ pub(crate) fn agent_new_antigravity(
         // grants nothing and leaves the per-launch question.
         // trace:STORY-HOME-1053 | ai:claude
         let env = aida_core::exec_context::Environment::capture();
-        let interactive = crate::gate::seat_authority::interactive_operator_context(&env).is_ok();
+        let interactive = crate::gate::seat_authority::standing_consent_context(&env).is_ok();
         let committed = if refused && interactive {
             crate::agent_config::trusted_agy_uncontained_consent(&root).unwrap_or_else(|error| {
                 eprintln!("Your committed choice to start without containment could not be read, so it does not apply here: {error:#}");

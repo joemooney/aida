@@ -6225,15 +6225,28 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                 terminal(herdr, Some("uncontained"));
                 if case == "story_home_1053_config_refusals" {
                     use crate::gate::seat_authority::{
-                        interactive_operator_context, GRANT_FILE_ENV,
+                        interactive_operator_context, standing_consent_context, terminal_operator,
+                        GRANT_FILE_ENV,
                     };
                     let env = aida_core::exec_context::Environment::capture;
-                    assert!(interactive_operator_context(&env()).is_ok());
+                    assert!(standing_consent_context(&env()).is_ok());
+                    // A marked lane is refused the committed choice only; a
+                    // marker-only operator terminal still gets the question.
+                    // trace:STORY-4076 | ai:claude
+                    for marker in ["", "stale-lease"] {
+                        let lane = crate::headless_background::LANE_MARKER_ENV;
+                        ambient.set_key(lane, marker);
+                        assert!(standing_consent_context(&env()).is_err());
+                        assert!(interactive_operator_context(&env()).is_ok());
+                        refused(&[], "--vendor claude");
+                        terminal(plain, Some("uncontained"));
+                        assert_eq!(terminal_operator(None).unwrap(), "operator");
+                        let asked = terminal_operator(Some("uncontained"));
+                        assert_eq!(asked.unwrap(), "operator", "{marker:?}");
+                        terminal(herdr, Some("uncontained"));
+                        ambient.unset_key(lane);
+                    }
                     for (key, needle) in [
-                        (
-                            crate::headless_background::LANE_MARKER_ENV,
-                            "--vendor claude",
-                        ),
                         (GRANT_FILE_ENV, "--vendor claude"),
                         ("AIDA_HEADLESS", "--vendor claude"),
                         (crate::deputy::JOB_ENV, "--vendor claude"),
@@ -6243,6 +6256,7 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                         (GRANT_ENV, "without an AIDA seat"),
                     ] {
                         ambient.set_key(key, "1");
+                        assert!(standing_consent_context(&env()).is_err(), "{key}");
                         assert!(interactive_operator_context(&env()).is_err(), "{key}");
                         refused(&[], needle);
                         ambient.unset_key(key);

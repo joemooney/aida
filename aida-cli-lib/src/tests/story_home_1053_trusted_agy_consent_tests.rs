@@ -167,6 +167,98 @@ fn story_home_1053_replace_refs_cannot_grant() {
     }
 }
 
+// Without origin/HEAD, only this repository's own origin names the default
+// branch: a forge probe that an inherited GIT_DIR routes to another
+// repository's remote grants nothing. Git variables are set only inside the
+// one-test child process. trace:STORY-4076 | ai:claude
+#[test]
+fn story_4076_default_branch_only_from_this_repository() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = repo("agy = \"aida\"", true);
+    let root = dir.path();
+    git(
+        root,
+        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+    );
+    let none = "[contained.vendors]\nagy = \"none\"\n";
+    std::fs::write(root.join(".aida/config.toml"), none).unwrap();
+    git(root, &["commit", "-qam", "release policy"]);
+    git(root, &["update-ref", "refs/remotes/origin/release", "HEAD"]);
+    let upstream = repo("", false);
+    git(upstream.path(), &["branch", "-qm", "release"]);
+    let url = upstream.path().to_str().unwrap();
+    let other = repo("", false);
+    git(other.path(), &["remote", "add", "origin", url]);
+    let other_git = other.path().join(".git");
+    {
+        let gd = other_git.to_str().unwrap();
+        let _env = crate::test_env::EnvVarsGuard::set(&[("GIT_DIR", gd)]);
+        // The fixture is live: the forge probe follows GIT_DIR to "release".
+        let probed = crate::forge::probe_default_branch(root);
+        assert_eq!(probed.as_deref(), Some("release"));
+        assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
+    }
+    assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
+    // This repository's own origin advertising "release" does name it.
+    git(root, &["remote", "add", "origin", url]);
+    let consent = trusted_agy_uncontained_consent(root).unwrap().unwrap();
+    let release = git(root, &["rev-parse", "refs/remotes/origin/release"]);
+    assert_eq!(consent.commit, release);
+}
+
+// A published policy with a byte that is not UTF-8 is unreadable, so it
+// grants nothing; a lossy decode would still have read "none".
+// trace:STORY-4076 | ai:claude
+#[test]
+fn story_4076_malformed_utf8_policy_is_unreadable() {
+    let dir = repo("agy = \"none\"", true);
+    let root = dir.path();
+    let path = root.join(".aida/config.toml");
+    let mut body = std::fs::read(&path).unwrap();
+    body.extend_from_slice(b"# \xff\n");
+    std::fs::write(&path, body).unwrap();
+    git(root, &["commit", "-qam", "malformed byte"]);
+    git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let error = trusted_agy_uncontained_consent(root).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("not valid UTF-8"),
+        "{error:#}"
+    );
+}
+
+// A shared checkout trusted through a GIT_CONFIG_GLOBAL safe.directory still
+// resolves the merge policy and the standing choice; the consent scrub keeps
+// config variables. trace:STORY-4076 | ai:claude
+#[test]
+fn story_4076_global_safe_directory_still_applies() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::trusted_config::{merge_default_branch_sha, read_config_at_sha_for_merge};
+    let dir = repo("agy = \"none\"", true);
+    let root = dir.path();
+    let origin = git(root, &["rev-parse", "refs/remotes/origin/main"]);
+    let global = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(global.path(), "[safe]\n\tdirectory = *\n").unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1"),
+        ("GIT_CONFIG_GLOBAL", global.path().to_str().unwrap()),
+    ]);
+    assert_eq!(merge_default_branch_sha(root), Ok(Some(origin.clone())));
+    let body = read_config_at_sha_for_merge(root, &origin)
+        .unwrap()
+        .unwrap();
+    assert!(body.contains("\"none\""), "{body}");
+    let consent = trusted_agy_uncontained_consent(root).unwrap().unwrap();
+    assert_eq!(consent.commit, origin);
+    // Control: without that entry Git refuses the checkout as foreign-owned.
+    std::fs::write(global.path(), "").unwrap();
+    assert!(read_config_at_sha_for_merge(root, &origin).is_err());
+    assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
+}
+
 // T7: the setting never admits a contained (headless) Antigravity launch.
 #[test]
 fn story_home_1053_headless_preflight_still_refuses_with_setting() {
