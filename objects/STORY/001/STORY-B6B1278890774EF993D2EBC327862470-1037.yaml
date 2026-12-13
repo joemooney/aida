@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-13T15:13:04.864785348Z
+modified_at: 2026-12-13T15:13:25.344946566Z
 req_type: Story
 tags:
 - architecture
@@ -687,6 +687,21 @@ comments:
   created_at: 2026-12-13T15:11:39.285630290Z
   modified_at: 2026-12-13T15:11:39.285630290Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ff7-4296-71a1-8d4e-2f1253397047
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5956):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 35de24be5efe
+    Recorded: 2026-12-13T15:07:48.100124130+00:00
+    Findings:
+    1. Preserve structured reviewer outcomes when redacting output. AC5 requires 'Core's own reviewer uses this command's code path for every vendor call, with the same results as before.' aida-cli-lib/src/launch/review_runner.rs:836–838 now routes Finder stdout through aida-cli-lib/src/launch/vendor_run.rs:263–266 before review_prepare.rs:5699–5716 parses it. With a synthetic parent setting FOO_KEY=warning and a valid Finder finding with severity warning, pinned main 58c20e0549d2452344b1536d0eec081b84cef873 forwards the original field value and aida-core/src/review_engine.rs:2171–2184 ranks it medium. The proposed code replaces the severity value with [REDACTED]. The answer remains valid JSON but the reviewer treats that unknown label as critical, so a warning can now trigger a critical threshold. Similarly, the schema field severity itself can be masked, making a valid batch unparseable. Preserve typed protocol fields internally, redact publishable text, and fail explicitly where a redaction collision cannot be represented safely. Add a regression that checks parsed Finder outcomes under a collision. Parsing serde_json::Value in the added test verifies syntax only.
+    2. Keep success redaction inside the reviewer cutoff. AC5 requires 'with the same results as before,' and the PR explicitly preserves cutoff handling. On pinned main 58c20e0549d2452344b1536d0eec081b84cef873, aida-cli-lib/src/launch/review_runner.rs:836 returns the raw run result directly. In the proposed aida-cli-lib/src/launch/vendor_run.rs:263–266, a bounded success (for example a near-cap response on a Challenger repair) can return from run_guarded just before cutoff, then cross the cutoff during the newly added synchronous credential collection and full-output scan. start still returns Ok, and review_prepare.rs:6037–6045 accepts the late Challenger reply. Main has no post-run scan. The new work creates a late-success window beyond the existing inner deadline check. Check the absolute cutoff after the new work and return DeadlineExceeded on an overrun. Add focused coverage that advances a clock across the cutoff during the success step.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-13T15:13:25.142016294Z
+  modified_at: 2026-12-13T15:13:25.142016294Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
