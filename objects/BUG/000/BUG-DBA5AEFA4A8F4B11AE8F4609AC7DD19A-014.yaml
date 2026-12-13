@@ -2,43 +2,30 @@ id: 01a24e9f-d50d-7bc2-9989-5c5f1f9be345
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014
 agreed_id: BUG-2881
 title: aida intent process can write a spec twice after a kill, and recovery sometimes needs a person
-description: 'Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
+description: |
+  Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
 
-
-  - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn''t check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
-
+  - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn't check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
   - In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs, a leftover Git lock file had to be removed by hand once after `publish`, and `process` failed twice even with `--reconcile`.
-
   - `process` gives up after 30 s when the store lock is busy. Nothing is lost, but waits that long are normal on the home machine.
-
-  - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child''s output.
-
+  - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child's output.
 
   ## Acceptance
-
   1. One message creates at most one spec or comment, also when `process` is killed at any point and `--reconcile` runs at once. If an earlier child may still be writing, `--reconcile` refuses and says what to do.
-
   2. After a killed `publish` or `process`, the next run recovers by itself, or names the one command that does. It never removes a lock whose owner may still be alive.
-
   3. When the store is busy, the message says that nothing was written and that running the command again is safe.
-
-  4. A finished child''s complete output is read on a busy machine too, within the command''s own time limit.
-
+  4. A finished child's complete output is read on a busy machine too, within the command's own time limit.
 
   ## Tests
-
   - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
-
   Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
-
-  '
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-07 03:50:27.341891+00:00
-modified_at: 2026-12-13 02:34:05.153384+00:00
+created_at: 2026-12-07T03:50:27.341891Z
+modified_at: 2026-12-13T04:21:55.301404389Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:13634e5b
@@ -52,553 +39,458 @@ tags:
 comments:
 - id: 01a24ef0-0885-7240-9fa4-d7c20e2bfeb3
   author: joe
-  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 22:40 MST) for slice 1: the approach is signed off. A permanent lock file per message, held by `process` and inherited by its writing child, so it lasts as long as either of them lives; `--reconcile` scans the store only after it holds the lock and refuses while it cannot get it. Codex lane, at most 180 changed lines, tests included, (Refs). Strict review after publish. Three conditions:
-
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:40 MST) for slice 1: the approach is signed off. A permanent lock file per message, held by `process` and inherited by its writing child, so it lasts as long as either of them lives; `--reconcile` scans the store only after it holds the lock and refuses while it cannot get it. Codex lane, at most 180 changed lines, tests included, (Refs). Strict review after publish. Three conditions:
     1. A background process that the child starts and leaves behind (cache refresh, Git maintenance) must not keep the lock. One test shows that the lock is free once `process` and its child have ended, although such a process still runs.
-
     2. If the lock file was replaced between opening and locking it, refuse: after locking, compare the open file with the path.
-
     3. A journal from an older version stays as today, and the message says that the caller confirms the earlier writer has stopped.
-
-    Only criterion 1 of this spec. It starts after the bug fixes queued on 2026-12-06.'
-  created_at: 2026-12-07 05:17:07.984947+00:00
-  modified_at: 2026-12-07 05:17:07.984947+00:00
+    Only criterion 1 of this spec. It starts after the bug fixes queued on 2026-12-06.
+  created_at: 2026-12-07T05:17:07.984947Z
+  modified_at: 2026-12-07T05:17:07.984947Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25099-db8d-72a3-9ec9-94ac44c0f29c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-intent-one-write` at head `5e77dee0b614a9eb7972477ec23d6221f8b83134`.'
-  created_at: 2026-12-07 13:03:10.221754+00:00
-  modified_at: 2026-12-07 13:03:10.221754+00:00
+  created_at: 2026-12-07T13:03:10.221754Z
+  modified_at: 2026-12-07T13:03:10.221754Z
   session_id: 01a250920e1e
 - id: 01a2509a-9622-7db0-aefa-5e9d55461fb3
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-intent-one-write` at head `5e77dee0b614a9eb7972477ec23d6221f8b83134`.'
-  created_at: 2026-12-07 13:03:57.986939+00:00
-  modified_at: 2026-12-07 13:03:57.986939+00:00
+  created_at: 2026-12-07T13:03:57.986939Z
+  modified_at: 2026-12-07T13:03:57.986939Z
   session_id: 01a250920e1e
 - id: 01a2509f-8eaf-7d63-a383-4f48771d740d
   author: joe
-  content: 'ADVISOR RULING (2026-12-07 06:12 MST), slice 1 (one message never creates two specs): one more lane, starting from the saved draft in dell1 ~/salvage/BUG-DELL1-014-20261207. The easy setup for work messages (STORY-HOME-926) waits for it, so it is not parked.
-
+  content: |-
+    ADVISOR RULING (2026-12-07 06:12 MST), slice 1 (one message never creates two specs): one more lane, starting from the saved draft in dell1 ~/salvage/BUG-DELL1-014-20261207. The easy setup for work messages (STORY-HOME-926) waits for it, so it is not parked.
     1. LIMIT: at most 380 changed lines. At most 170 of them in production code; the rest are tests. No new behaviour beyond the brief.
-
     2. FIRST find out why the last targeted run failed (rc=101). If the cause is the design and not a slip in the draft, stop and report it.
-
     3. The missing tests are required: killed after the write; a dead child that wrote nothing; bad lock files (symlink, FIFO, unreadable); two runs at once. In every case there is at most one spec, and no message is lost: it is either processed or still waiting.
-
     4. If it is uncertain whether the child wrote, do not write again. Say so and leave the message for a person.
-
     5. Title and commit subject end in (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014). Fresh branch from current main.
-
     GATE: the targeted tests, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The independent review happens after publishing.
-
-    If this lane does not finish either, park the slice and bring a new design.'
-  created_at: 2026-12-07 13:09:23.759924+00:00
-  modified_at: 2026-12-07 13:09:23.759924+00:00
+    If this lane does not finish either, park the slice and bring a new design.
+  created_at: 2026-12-07T13:09:23.759924Z
+  modified_at: 2026-12-07T13:09:23.759924Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2509f-d5aa-7701-81b5-6de380a6ff69
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Slice 1 draft is 271 changed lines (255 additions, 16 deletions) against the binding 180-line cap. Draft saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-slice-1.patch. The draft covers the per-message lock, inherited writer FD, known background spawn boundaries, legacy notice, and first regression fixtures. Full validation and the remaining fault cases are outstanding. Please keep this native lane unpublished.. No triage reason was given.'
-  created_at: 2026-12-07 13:09:41.930576+00:00
-  modified_at: 2026-12-07 13:09:41.930576+00:00
+  created_at: 2026-12-07T13:09:41.930576Z
+  modified_at: 2026-12-07T13:09:41.930576Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 - id: 01a250d2-5a47-7f50-9e41-001405943291
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 35cf1016def7800bd19874026078afb99eea4af5 and its native working-tree diff. Slice 1 only, 380 changed lines, 164 production.
-
     AC1: [evidence: behavioral-test] The pre-fix binary reproduced two specs and two marked comments in separate FIFO-barrier runs. The new CLI fixture covers both orphan writers, a kill after the write, a dead writer with an empty store result, simultaneous callers and invalid lock paths. The core fixtures cover a replaced lock inode and a surviving detached process. Patched behavior awaits launcher results.
-
-    The probe checked the checksum-derived path, v1/v2 journal decoding, exact marker matching and duplicate evidence, lock identity, and the writer and maintenance descriptor lifetimes. The draft now keeps the parent descriptor to exit and retains the journal when the prior write cannot be verified. Writer authorization still runs through add and comment add. The lock coordinates one clone''s private intake directory. Formatting and diff hygiene passed.'
-  created_at: 2026-12-07 14:04:52.514456+00:00
-  modified_at: 2026-12-07 14:04:52.514456+00:00
+    The probe checked the checksum-derived path, v1/v2 journal decoding, exact marker matching and duplicate evidence, lock identity, and the writer and maintenance descriptor lifetimes. The draft now keeps the parent descriptor to exit and retains the journal when the prior write cannot be verified. Writer authorization still runs through add and comment add. The lock coordinates one clone's private intake directory. Formatting and diff hygiene passed.
+  created_at: 2026-12-07T14:04:52.514456Z
+  modified_at: 2026-12-07T14:04:52.514456Z
   session_id: 01a250c1c873
   harness_version: codex-cli 0.167.0
 - id: 01a250fb-6ebf-7c93-8906-cd060510fef9
   author: dirtlab
-  content: '## Implementer self-review validation
-
+  content: |-
+    ## Implementer self-review validation
     Reviewed HEAD: 35cf1016def7800bd19874026078afb99eea4af5 and final native worktree diff. Slice 1 only, 380 changed lines, 165 production.
-
     AC1: [evidence: behavioral-test] The final fixture at aida-cli/tests/task_3096_intake_transport.rs:1107 passed with all 30 intake transport tests (lane job j20261207T143722694-2-0, rc=0). With only the fixture added to origin/main, the same test failed on two created specs where one was expected (j20261207T144614375-16-0, rc=101). The origin/main binary also produced two operation-marked comments in the FIFO-barrier smoke run, and the patched binary produced one. The replaced-inode and surviving-background lock tests passed (j20261207T143337822-2-0, rc=0). A malformed canonical object kept the journal and prevented replay in a separate smoke run.
-
     The targeted intake, gate-path and command-registry tests passed (114, j20261207T141908229-2-0). All 56 CI guards passed on the final diff (j20261207T143953990-2-0). The final make check-ci-fast passed (j20261207T143659984-3-0, rc=0), including formatting and the read-only store inventory classification for intent evidence.
-
-    The native publication reader rewrites the requested origin trailer to the display ID, including with --canonical-ids. Publication is vetoed by the punt. The host path needs to preserve the validated origin-ID spelling and derive only the Refs marker for this slice.'
-  created_at: 2026-12-07 14:49:44.824204+00:00
-  modified_at: 2026-12-07 14:49:44.824204+00:00
+    The native publication reader rewrites the requested origin trailer to the display ID, including with --canonical-ids. Publication is vetoed by the punt. The host path needs to preserve the validated origin-ID spelling and derive only the Refs marker for this slice.
+  created_at: 2026-12-07T14:49:44.824204Z
+  modified_at: 2026-12-07T14:49:44.824204Z
   session_id: 01a250c1c873
   harness_version: codex-cli 0.167.0
 - id: 01a25103-e4ae-7092-8bb5-a5b0f7af76e7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-intent-one-write-2` at head `35cf1016def7800bd19874026078afb99eea4af5`.'
-  created_at: 2026-12-07 14:58:59.374031+00:00
-  modified_at: 2026-12-07 14:58:59.374031+00:00
+  created_at: 2026-12-07T14:58:59.374031Z
+  modified_at: 2026-12-07T14:58:59.374031Z
   session_id: 01a250c1c873
 - id: 01a25104-3596-75c1-a634-e337094d2163
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-intent-one-write-2` at head `35cf1016def7800bd19874026078afb99eea4af5`.'
-  created_at: 2026-12-07 14:59:20.086051+00:00
-  modified_at: 2026-12-07 14:59:20.086051+00:00
+  created_at: 2026-12-07T14:59:20.086051Z
+  modified_at: 2026-12-07T14:59:20.086051Z
   session_id: 01a250c1c873
 - id: 01a2511e-88a0-7180-871c-b7a99df2ac69
   author: joe
-  content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:40 MST): the one fix round for #5364, slice 1. Continue branch `bug-intent-one-write-2` from head 5a6e9f39fa924252811b803070defd335dd88dad and the same PR. All three blocking findings of the review at that head are right: each one is recovery that works on main and now needs a person. At most 130 more changed lines, tests included. Codex lane on dell1.
-
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:40 MST): the one fix round for #5364, slice 1. Continue branch `bug-intent-one-write-2` from head 5a6e9f39fa924252811b803070defd335dd88dad and the same PR. All three blocking findings of the review at that head are right: each one is recovery that works on main and now needs a person. At most 130 more changed lines, tests included. Codex lane on dell1.
 
     1. THE WRITER NEVER STARTED. `Group::spawn` in aida-core/src/transport_process.rs returns before any process exists. Give that error its own type that the caller can recognise (keep the message text). In `process`, for exactly that error: remove the new journal and say that a retry is available. Every other runner error stays uncertain. Test: a writer path that cannot be executed, then a normal retry creates exactly one spec.
-
     2. STOPPED AFTER THE WRITE WAS DONE. On a signal, a timeout or an output error, call `evidence` before giving up. Exactly one marker: continue and publish the receipt. No marker, or the store cannot be checked: keep the journal and the UNCERTAIN message, as now. Never write again in this path. Test: the parent lives, the writer finishes its write and is then killed by a signal; the same run publishes the receipt and there is one spec.
-
     3. RECEIPT RECOVERY WHILE ANOTHER OPERATION HOLDS THE STORE LOCK. In `evidence`, first do the same strict scan without the store lock. If it reads every object and finds exactly one marker, that is the answer. More than one: ambiguous, as now. No marker, or any read error: do the locked strict scan that is there now; only that one may say "no write happened". Test: a finished write with a kept journal, the store lock held by another process, and recovery publishes the receipt without a second spec.
 
-
     KEEP: the message lock and its inheritance, the refusal while it is held, and the test in which main creates two specs.
-
     NOT in this round (notes for slice 2): lock files left by refused requests; a test through the real background launch; cleanup of the FIFO writer when a test fails.
 
-
-    Commit subject and PR title end in (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014), the full ID. If AIDA''s publisher would shorten it, do not stop for that: finish, pass the gate and report the patch; the product seat publishes it by hand.
-
+    Commit subject and PR title end in (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014), the full ID. If AIDA's publisher would shorten it, do not stop for that: finish, pass the gate and report the patch; the product seat publishes it by hand.
     GATE: the targeted intake transport tests, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The independent review happens after publishing.
-
     If the next review finds another regression against main, the PR is closed and the branch kept.
-
-    '
-  created_at: 2026-12-07 15:28:04.878728+00:00
-  modified_at: 2026-12-07 15:28:04.878728+00:00
+  created_at: 2026-12-07T15:28:04.878728Z
+  modified_at: 2026-12-07T15:28:04.878728Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2511e-bfe1-7221-a3f3-4fd7920407a4
   author: joe
   content: 'Advisor ruling: One fix round for #5364 on branch bug-intent-one-write-2 from 5a6e9f39fa9, at most 130 changed lines: follow the newest ADVISOR BRIEF comment (2026-12-07 08:40).'
-  created_at: 2026-12-07 15:28:19.425222+00:00
-  modified_at: 2026-12-07 15:28:19.425222+00:00
+  created_at: 2026-12-07T15:28:19.425222Z
+  modified_at: 2026-12-07T15:28:19.425222Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2511f-263f-74d0-be4d-1e38187b3fa9
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual native publication gate for slice 1. Both publication dry runs, with and without --canonical-ids, derive (Refs BUG-2881). The host native publication reader rewrites the trailer to the display ID as well. The binding ruling requires the exact (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014) trailer on the commit and PR. Keep the working tree uncommitted, with publication vetoed. The patch is saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-lane-2.patch. The intake integration suite, the two core lock tests and the CI guard suite passed. The final registry and fast-gate runs are still in progress.. No triage reason was given.'
-  created_at: 2026-12-07 15:28:45.631398+00:00
-  modified_at: 2026-12-07 15:28:45.631398+00:00
+  created_at: 2026-12-07T15:28:45.631398Z
+  modified_at: 2026-12-07T15:28:45.631398Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25141-3c9b-7c02-beeb-160f51361c26
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
     Reviewed HEAD: a0416244c61b40b8aa6f513d33be0c2542a6acd6 and the native working-tree diff, against the origin/main merge base. Scope is the three recovery corrections in the 08:40 MST advisor brief. The fix is 129 changed lines, including tests.
 
-
     AC1: [evidence: behavioral-test] The existing orphaned create/comment regression still covers refusal while the message lock is held and reconciliation after the writer stops, at aida-cli/tests/task_3096_intake_transport.rs:1157.
-
     AC2, spawn recovery: [evidence: behavioral-test] writer_spawn_failure_allows_normal_retry (aida-cli/tests/task_3096_intake_transport.rs:1145) uses an executable file with a missing interpreter, checks the retry diagnostic and verifies that the ordinary retry publishes a receipt and leaves one spec.
-
     AC2, signal recovery: [evidence: behavioral-test] signalled_writer_with_evidence_publishes_receipt (aida-cli/tests/task_3096_intake_transport.rs:1150) kills the writer by signal after the canonical write while the intake parent lives. The same run publishes the receipt and leaves one spec.
-
     AC2, store-lock contention: [evidence: behavioral-test] receipt_recovery_with_store_lock_held (aida-cli/tests/task_3096_intake_transport.rs:1919) forces a receipt push refusal, then retries while the test process holds the store lock. The receipt reaches the producer, the journal clears and one spec remains.
 
-
-    The adversarial pass traced marker spelling from writer argv and the comment suffix to exact comparison, compared journal version and target validation at each entry, and checked zero, one and multiple markers. A malformed object routes to the locked scan even if another object contains a marker. Ambiguity, incomplete evidence and an abnormal stop with zero markers retain the journal. Only the typed pre-exec spawn error releases the new journal without a scan. The unchanged message-lock refusal, inherited descriptor and writer authorization still apply. The broader store-busy and subprocess-output timing criteria are outside this fix round. The native publisher''s ID shortening requires manual publication with the original trailer.
-
+    The adversarial pass traced marker spelling from writer argv and the comment suffix to exact comparison, compared journal version and target validation at each entry, and checked zero, one and multiple markers. A malformed object routes to the locked scan even if another object contains a marker. Ambiguity, incomplete evidence and an abnormal stop with zero markers retain the journal. Only the typed pre-exec spawn error releases the new journal without a scan. The unchanged message-lock refusal, inherited descriptor and writer authorization still apply. The broader store-busy and subprocess-output timing criteria are outside this fix round. The native publisher's ID shortening requires manual publication with the original trailer.
 
     Validation at review time: intake integration (33 passed, j20261207T155656253-2-0), core lock tests (2 passed, j20261207T155705228-2-0), CI guards (56 passed, j20261207T155723558-2-0), formatting and diff check all exited 0. The gate-path/registry and fast gate jobs remain in the launcher.
-
-    '
-  created_at: 2026-12-07 16:05:59.433829+00:00
-  modified_at: 2026-12-07 16:05:59.433829+00:00
+  created_at: 2026-12-07T16:05:59.433829Z
+  modified_at: 2026-12-07T16:05:59.433829Z
   session_id: 01a25133f8c7
   harness_version: codex-cli 0.167.0
 - id: 01a2515a-9fa2-7dd1-9cc4-5956a7a85a42
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-intent-one-write-2` at head `3541c3db6c5f183492539f4efc8dbf9eaac6a4fb`.'
-  created_at: 2026-12-07 16:33:43.330175+00:00
-  modified_at: 2026-12-07 16:33:43.330175+00:00
+  created_at: 2026-12-07T16:33:43.330175Z
+  modified_at: 2026-12-07T16:33:43.330175Z
   session_id: 01a25133f8c7
 - id: 01a25165-40f2-7d90-97f8-ab349b2ca80f
   author: joe
-  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-07 09:52 MST), follow-up from the review of PR #5364 at 3541c3db6c5; the PR lands on the operator ruling of 06:09 once full CI is green. To be fixed before real work messages are switched on:
-
-    If the writer exits with an error before writing, and the check afterwards can''t get the store lock (interrupted merge, or another writer for more than five seconds), the journal stays and the writer''s own error text is hidden. The same command then needs --reconcile. Wanted: show the writer''s error text in every case, and allow the plain retry when the refusal is certain. The journal stays whenever the outcome is uncertain. Test with an interrupted merge and with a held store lock.
-
-    '
-  created_at: 2026-12-07 16:45:19.800845+00:00
-  modified_at: 2026-12-07 16:45:19.800845+00:00
+  content: |
+    ADVISOR NOTE (claude-advisor-125, 2026-12-07 09:52 MST), follow-up from the review of PR #5364 at 3541c3db6c5; the PR lands on the operator ruling of 06:09 once full CI is green. To be fixed before real work messages are switched on:
+    If the writer exits with an error before writing, and the check afterwards can't get the store lock (interrupted merge, or another writer for more than five seconds), the journal stays and the writer's own error text is hidden. The same command then needs --reconcile. Wanted: show the writer's error text in every case, and allow the plain retry when the refusal is certain. The journal stays whenever the outcome is uncertain. Test with an interrupted merge and with a held store lock.
+  created_at: 2026-12-07T16:45:19.800845Z
+  modified_at: 2026-12-07T16:45:19.800845Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 - id: 01a251a1-5047-7f10-af8a-fb5c453d9f1d
   author: lane-recovery
   content: Reference merge `f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-07 17:50:56.071969+00:00
-  modified_at: 2026-12-07 17:50:56.071969+00:00
+  created_at: 2026-12-07T17:50:56.071969Z
+  modified_at: 2026-12-07T17:50:56.071969Z
 - id: 01a251a1-e4a4-7ff2-97c1-18045eba5795
   author: aida-auto-bump
-  content: '[aida:refs-landing] f2ffc5deb9e3
-
-    A reference merge (commit f2ffc5deb9e3, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-07 17:51:34.052073+00:00
-  modified_at: 2026-12-07 17:51:34.052073+00:00
+  content: |-
+    [aida:refs-landing] f2ffc5deb9e3
+    A reference merge (commit f2ffc5deb9e3, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T17:51:34.052073Z
+  modified_at: 2026-12-07T17:51:34.052073Z
 - id: 01a251d1-c9a3-7561-b417-d8e3412c3224
   author: joe
-  content: 'FOR SLICE 2 (product seat, 2026-12-07; measured by the work-message seat with its loopback test on the installed build f2ffc5deb9e, seen in two runs):
+  content: |
+    FOR SLICE 2 (product seat, 2026-12-07; measured by the work-message seat with its loopback test on the installed build f2ffc5deb9e, seen in two runs):
 
+    A retry after a busy store now needs `--reconcile`, and no error message says so. The store's lock was held for 45 s. `process` gave up after about 35 s with "Spec writer may have written; journal retained for manual reconciliation". Before #5364, repeating the command worked. Now it fails with "Ambiguous prior spec write ... reconcile manually", and only `--reconcile` finishes it, with one spec and a receipt. Nothing was lost or written twice.
 
-    A retry after a busy store now needs `--reconcile`, and no error message says so. The store''s lock was held for 45 s. `process` gave up after about 35 s with "Spec writer may have written; journal retained for manual reconciliation". Before #5364, repeating the command worked. Now it fails with "Ambiguous prior spec write ... reconcile manually", and only `--reconcile` finishes it, with one spec and a receipt. Nothing was lost or written twice.
-
-
-    This is the case of the advisor''s note of 09:52 (a held store lock), and criteria 2 and 3 of this bug. Suggested for slice 2:
-
+    This is the case of the advisor's note of 09:52 (a held store lock), and criteria 2 and 3 of this bug. Suggested for slice 2:
     1. If the message lock is free and the strict check under the store lock shows no write, the plain command continues by itself. If the outcome is uncertain, the journal stays, as now.
-
     2. Both messages name `--reconcile` and say when it is safe.
-
     3. Test: the store lock is held longer than `process` waits; after its release, the plain command finishes with exactly one spec.
-
 
     Seen once, possibly only load: a pull with 1,600 messages failed after 31 s with "Intake validation deadline exceeded"; an earlier run took 44 s and succeeded.
 
-
     Not urgent and no reason for a revert: no real work messages are sent yet. It has to be fixed before they are.
-
-    '
-  created_at: 2026-12-07 18:43:52.364649+00:00
-  modified_at: 2026-12-07 18:43:52.364649+00:00
+  created_at: 2026-12-07T18:43:52.364649Z
+  modified_at: 2026-12-07T18:43:52.364649Z
   session_id: 01a2519b-c68a-71e1-84f9-d0ac2ee45c31
   harness_version: 2.1.337 (Claude Code)
 - id: 01a25473-1e78-74a3-9e05-1938ddfee36d
   author: joe
-  content: 'PRODUCT (2026-12-08 00:00 MST), numbers for slice 2, from the node-communication seat''s loopback test with the installed build edba0da2b39 (made-up messages only; details in its comment on SPIKE-717):
-
+  content: |
+    PRODUCT (2026-12-08 00:00 MST), numbers for slice 2, from the node-communication seat's loopback test with the installed build edba0da2b39 (made-up messages only; details in its comment on SPIKE-717):
     - 6 of 40 killed `process` runs needed `--reconcile`, because the plain command stopped with "Ambiguous prior spec write". Nothing was lost or written twice.
-
     - The run before had 0 of 40, but shorter earlier runs had shown it too. So #5385 is not named as the cause.
-
     - A busy store ends with the same error. The proposal for slice 2 (the plain command goes on if the message lock is free and the store shows no write) should cover both cases.
-
-    '
-  created_at: 2026-12-08 06:59:20.033741+00:00
-  modified_at: 2026-12-08 06:59:20.033741+00:00
+  created_at: 2026-12-08T06:59:20.033741Z
+  modified_at: 2026-12-08T06:59:20.033741Z
   session_id: 01a2545b-7eeb-73c1-99a7-0b42a37ede9c
   harness_version: 2.1.339 (Claude Code)
 - id: 01a26be9-a081-7dd0-9b07-c085471ef63e
   author: joe
   content: 'ADVISOR SIGNOFF 2026-12-12 13:21 (claude-advisor-126): brief BUG-2881 s2 sha256 7ce4db7445f0 SIGNED, bindings A-E; mode drive. Off machinery (intent_intake.rs only). Reasoning: the replay is safe because it reuses the journal''s operation id, so the intake-op marker is unchanged, and it runs only under this process''s message lock with a full scan under the store lock. A live earlier writer therefore blocks it, and the marker search after the child makes a second write detectable. Note for the lane: T2 must also show that a replay finding the marker on the post-child search reports the existing spec id and creates none. Fresh Claude or agy review after publish; it trains when full CI is green.'
-  created_at: 2026-12-12 20:20:02.625395+00:00
-  modified_at: 2026-12-12 20:20:02.625395+00:00
+  created_at: 2026-12-12T20:20:02.625395Z
+  modified_at: 2026-12-12T20:20:02.625395Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26c06-b799-7860-873d-dcd36d6938b7
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 7ad4ea10348 (slice 2, Refs; AC4 stays open).
-
     Acceptance evidence: [evidence: behavioral-test] T1/T3 bug_2881_rerun_after_busy_store_replays_the_same_operation_once; T2 bug_2881_rerun_finds_an_unread_write_and_creates_no_second_spec (covers both the case where the parent was killed after the child wrote and the replay whose search after the child finds the write); T4 --reconcile asserted on the uncertain, cannot-verify and receipt-without-evidence refusals. Red on main and red under both must-fail mutants (old bail put back; new operation id on replay), then green: 38/38 in task_3096_intake_transport.
-
-    Probes: multiplicity: 2+ markers still bail ''Ambiguous intake operation evidence''. The replay asserts the message lock is held, and a live earlier child keeps that lock through inheritance. Replay of a comment reuses the journal target. Concurrency: the post-child search is unchanged.
-
+    Probes: multiplicity: 2+ markers still bail 'Ambiguous intake operation evidence'. The replay asserts the message lock is held, and a live earlier child keeps that lock through inheritance. Replay of a comment reuses the journal target. Concurrency: the post-child search is unchanged.
     Fixes: none needed after review.
-
-    Residual risk / deviation: binding C says every ''journal retained'' refusal; ''Orphaned duplicate spec write'' and ''Ambiguous intake operation evidence'' were left without the --reconcile sentence because --reconcile refuses them too, so the hint would be false. Flagged in the PR body for the advisor to confirm or overrule.'
-  created_at: 2026-12-12 20:51:49.273798+00:00
-  modified_at: 2026-12-12 20:51:49.273798+00:00
+    Residual risk / deviation: binding C says every 'journal retained' refusal; 'Orphaned duplicate spec write' and 'Ambiguous intake operation evidence' were left without the --reconcile sentence because --reconcile refuses them too, so the hint would be false. Flagged in the PR body for the advisor to confirm or overrule.
+  created_at: 2026-12-12T20:51:49.273798Z
+  modified_at: 2026-12-12T20:51:49.273798Z
   session_id: 01a26beedee3
   harness_version: 2.1.337 (Claude Code)
 - id: 01a26c13-2b43-7fa2-bc06-5781a1bb2344
   author: joe
-  content: '## Deferred review finding — finding-hash:9000d4e6
-
+  content: |-
+    ## Deferred review finding — finding-hash:9000d4e6
 
     from-review:PR-5891
-
     Reviewed sha: 7ad4ea10348bb2cfee0c4fcfed333bb055035a7b
 
-
-    Legacy (version 1) journals now replay on a plain re-run. intent_intake.rs:1578-1590 replays whenever evidence() returns None, whatever journal.version is. Before this PR (main 043a841eba5), any existing journal refused with ''Refusing automatic replay'', and slice 1''s advisor condition 3 kept legacy journals behind --reconcile, where the caller confirms the earlier writer has stopped. A v1 journal was written by a pre-#5364 binary whose child did not hold or inherit the message lock, so the message lock no longer proves that writer is gone. If such a child were still waiting on the store lock, the replay could write a second spec under the same marker; it would be detected afterwards as ambiguous, but not prevented. Reaching it needs a writer from a binary older than 2026-12-07 that is still alive, which the bounded writer waits make practically impossible. Suggested fix: replay only when journal.version == 2, and keep the v1 refusal with the --reconcile hint.'
-  created_at: 2026-12-12 21:05:25.315366+00:00
-  modified_at: 2026-12-12 21:05:25.315366+00:00
+    Legacy (version 1) journals now replay on a plain re-run. intent_intake.rs:1578-1590 replays whenever evidence() returns None, whatever journal.version is. Before this PR (main 043a841eba5), any existing journal refused with 'Refusing automatic replay', and slice 1's advisor condition 3 kept legacy journals behind --reconcile, where the caller confirms the earlier writer has stopped. A v1 journal was written by a pre-#5364 binary whose child did not hold or inherit the message lock, so the message lock no longer proves that writer is gone. If such a child were still waiting on the store lock, the replay could write a second spec under the same marker; it would be detected afterwards as ambiguous, but not prevented. Reaching it needs a writer from a binary older than 2026-12-07 that is still alive, which the bounded writer waits make practically impossible. Suggested fix: replay only when journal.version == 2, and keep the v1 refusal with the --reconcile hint.
+  created_at: 2026-12-12T21:05:25.315366Z
+  modified_at: 2026-12-12T21:05:25.315366Z
   session_id: 01a26c115b65
 - id: 01a26c13-2bcc-7441-b71a-3605942914b2
   author: joe
-  content: '## Deferred review finding — finding-hash:8e22d66a
-
+  content: |-
+    ## Deferred review finding — finding-hash:8e22d66a
 
     from-review:PR-5891
-
     Reviewed sha: 7ad4ea10348bb2cfee0c4fcfed333bb055035a7b
 
-
-    AC3 wording (not claimed by this slice): when the store is busy, the first run still says ''Spec writer may have written; journal retained ...'' and points to --reconcile. BUG-2881 AC3 asks the message to say that nothing was written and that running the same command again is safe, and since this PR a plain re-run does finish the message. A later slice should say that the plain re-run is safe once the store is free.'
-  created_at: 2026-12-12 21:05:25.452141+00:00
-  modified_at: 2026-12-12 21:05:25.452141+00:00
+    AC3 wording (not claimed by this slice): when the store is busy, the first run still says 'Spec writer may have written; journal retained ...' and points to --reconcile. BUG-2881 AC3 asks the message to say that nothing was written and that running the same command again is safe, and since this PR a plain re-run does finish the message. A later slice should say that the plain re-run is safe once the store is free.
+  created_at: 2026-12-12T21:05:25.452141Z
+  modified_at: 2026-12-12T21:05:25.452141Z
   session_id: 01a26c115b65
 - id: 01a26c16-9eef-7711-82de-80dea8c9a12f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s2-retry-after-busy-store` at head `7ad4ea10348bb2cfee0c4fcfed333bb055035a7b`.'
-  created_at: 2026-12-12 21:09:11.535318+00:00
-  modified_at: 2026-12-12 21:09:11.535318+00:00
+  created_at: 2026-12-12T21:09:11.535318Z
+  modified_at: 2026-12-12T21:09:11.535318Z
   session_id: 01a26beedee3
 - id: 01a26c17-5974-7c30-850b-d6c71317bcff
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s2-retry-after-busy-store` at head `unavailable`.'
-  created_at: 2026-12-12 21:09:59.284184+00:00
-  modified_at: 2026-12-12 21:09:59.284184+00:00
+  created_at: 2026-12-12T21:09:59.284184Z
+  modified_at: 2026-12-12T21:09:59.284184Z
   session_id: 01a26beedee3
 - id: 01a26c17-e892-7291-9fa4-5d0141739bd1
   author: joe
   content: 'ADVISOR RULING (advisor-127, 2026-12-12 14:10) on s2 #5891 @7ad4ea10: (1) CONFIRMED: the two refusals ''Ambiguous intake operation evidence'' and ''Orphaned duplicate spec write'' must NOT name --reconcile, because it cannot finish them, and a refusal must never point at a command that cannot work; binding C is narrowed to the refusals --reconcile can resolve. (2) ACCEPTED: dropping the ''Refusing automatic replay'' assertion in explicit_create_comment_and_recovery_do_not_repeat_spec_writes is correct, since that path now replays; T2 covers no-second-spec on replay. Neither blocks; #5891 is approved and trains once full CI is green.'
-  created_at: 2026-12-12 21:10:35.701067+00:00
-  modified_at: 2026-12-12 21:10:35.701067+00:00
+  created_at: 2026-12-12T21:10:35.701067Z
+  modified_at: 2026-12-12T21:10:35.701067Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26c7a-ca2b-7052-bc24-a7d95ea8539a
   author: lane-recovery
   content: Reference merge `2076abb8b0c2b8d5cbab138e661cd086e3637c02` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-12-12 22:58:36.203080+00:00
-  modified_at: 2026-12-12 22:58:36.203080+00:00
+  created_at: 2026-12-12T22:58:36.203080Z
+  modified_at: 2026-12-12T22:58:36.203080Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26c7b-0b65-7c70-bae9-0b2710ddad7a
   author: aida-auto-bump
-  content: '[aida:refs-landing] 2076abb8b0c2
-
-    A reference merge (commit 2076abb8b0c2, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-12 22:58:52.901448+00:00
-  modified_at: 2026-12-12 22:58:52.901448+00:00
+  content: |-
+    [aida:refs-landing] 2076abb8b0c2
+    A reference merge (commit 2076abb8b0c2, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-12T22:58:52.901448Z
+  modified_at: 2026-12-12T22:58:52.901448Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26c7d-41af-75a2-a324-17878a9375fc
   author: aida-auto-bump
-  content: '[aida:refs-landing] 6e012041561c
-
-    A reference merge (commit 6e012041561c, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-12 23:01:17.871510+00:00
-  modified_at: 2026-12-12 23:01:17.871510+00:00
+  content: |-
+    [aida:refs-landing] 6e012041561c
+    A reference merge (commit 6e012041561c, `(Refs BUG-2881)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-12T23:01:17.871510Z
+  modified_at: 2026-12-12T23:01:17.871510Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26ca5-4077-7e71-93bc-87d9ab5f99ca
   author: joe
   content: 'ADVISOR SIGNATURE (advisor-127, 2026-12-12 16:45) AC3+AC4 slice: drive, LIGHT, Claude lane, Refs unless every AC closes. AC3: intent_intake.rs:1646 message states what is known (written or not written), never ''may have written''. AC4: transport_process.rs finished-child output read is bounded by a real deadline (not a fixed 100 ms) and never hangs; a must-fail for each.'
-  created_at: 2026-12-12 23:44:58.804287+00:00
-  modified_at: 2026-12-12 23:44:58.804287+00:00
+  created_at: 2026-12-12T23:44:58.804287Z
+  modified_at: 2026-12-12T23:44:58.804287Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26cd8-34fc-7f83-8961-bb3746e0ba96
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 9e9ec1ff909 (slice AC3+AC4, Refs; AC1/AC2 stay open).
-
-    AC3 [evidence: behavioral-test]: intent_intake.rs: when the writer child exits non-zero with its own store-lock refusal (''Timed out after … waiting for the store write lock'' / ''Gave up waiting for the store write lock''; a ''still waiting'' progress line does not count) AND the scan after it cannot establish absence, the message says nothing was written and running the same command again is safe; journal kept so the re-run replays the same operation (PR 5891). The writer''s lock wait is capped at min(AIDA_STORE_LOCK_TIMEOUT_SECS, 20) s so a busy store is reported before the 30 s deadline kills the writer. ''may have written'' stays only for a signalled/killed writer. Tests: aida-cli task_3096_intake_transport bug_2881_rerun_after_busy_store_replays_the_same_operation_once asserts the new text and no ''may have written'' (red on main: ''Cannot verify the prior write…''); cli-lib bug_2881_store_busy_is_the_writers_lock_refusal_only.
-
-    AC4 [evidence: behavioral-test]: transport_process.rs: after the leader exits, the loop keeps polling the reader results until the caller''s deadline; past it the existing deadline error (kill + reap). Tests bug_2881_output_arriving_after_the_leader_exits_is_read_within_the_deadline (grandchild writes after 1 s) and bug_2881_pipe_held_past_the_deadline_returns_the_deadline_error (returns within deadline+2 s); both red on main with ''Transport graph output incomplete''.
-
-    Probes: 0/1/N — diagnostics off (err_rx None) still returns; read error still ''unreadable''. A writer that wrote then timed out on a later lock: the unlocked scan finds its marker, so busy is not claimed. Residual risk: a caller whose child leaves a helper holding the pipe now waits up to its own deadline instead of failing after 100 ms (intended by the brief).'
-  created_at: 2026-12-13 00:40:38.396727+00:00
-  modified_at: 2026-12-13 00:40:38.396727+00:00
+    AC3 [evidence: behavioral-test]: intent_intake.rs: when the writer child exits non-zero with its own store-lock refusal ('Timed out after … waiting for the store write lock' / 'Gave up waiting for the store write lock'; a 'still waiting' progress line does not count) AND the scan after it cannot establish absence, the message says nothing was written and running the same command again is safe; journal kept so the re-run replays the same operation (PR 5891). The writer's lock wait is capped at min(AIDA_STORE_LOCK_TIMEOUT_SECS, 20) s so a busy store is reported before the 30 s deadline kills the writer. 'may have written' stays only for a signalled/killed writer. Tests: aida-cli task_3096_intake_transport bug_2881_rerun_after_busy_store_replays_the_same_operation_once asserts the new text and no 'may have written' (red on main: 'Cannot verify the prior write…'); cli-lib bug_2881_store_busy_is_the_writers_lock_refusal_only.
+    AC4 [evidence: behavioral-test]: transport_process.rs: after the leader exits, the loop keeps polling the reader results until the caller's deadline; past it the existing deadline error (kill + reap). Tests bug_2881_output_arriving_after_the_leader_exits_is_read_within_the_deadline (grandchild writes after 1 s) and bug_2881_pipe_held_past_the_deadline_returns_the_deadline_error (returns within deadline+2 s); both red on main with 'Transport graph output incomplete'.
+    Probes: 0/1/N — diagnostics off (err_rx None) still returns; read error still 'unreadable'. A writer that wrote then timed out on a later lock: the unlocked scan finds its marker, so busy is not claimed. Residual risk: a caller whose child leaves a helper holding the pipe now waits up to its own deadline instead of failing after 100 ms (intended by the brief).
+  created_at: 2026-12-13T00:40:38.396727Z
+  modified_at: 2026-12-13T00:40:38.396727Z
   session_id: 01a26caa56a3
   harness_version: 2.1.337 (Claude Code)
 - id: 01a26ce4-5463-7033-8312-5c00f374cc4c
   author: joe
-  content: '## Deferred review finding — finding-hash:3849e4a0
-
+  content: |-
+    ## Deferred review finding — finding-hash:3849e4a0
 
     from-review:PR-5906
-
     Reviewed sha: 9e9ec1ff909b0281733203375a96a5c992bafbcf
 
-
-    AC3 wording covers only the path where the post-write store scan also fails (intent_intake.rs: `found.is_err() && store_busy(stderr)`). When the writer refuses on a busy store but the parent''s evidence scan then succeeds with no match (the store freed in between), the user sees the pre-existing ''Spec writer made no confirmed write; retry is available: <stderr>'' instead of the AC3 sentence ''nothing was written ... running the same command again is safe''. Semantically safe (journal removed, retry offered), but the message is not uniform; consider routing store_busy into that branch too.'
-  created_at: 2026-12-13 00:53:52.867061+00:00
-  modified_at: 2026-12-13 00:53:52.867061+00:00
+    AC3 wording covers only the path where the post-write store scan also fails (intent_intake.rs: `found.is_err() && store_busy(stderr)`). When the writer refuses on a busy store but the parent's evidence scan then succeeds with no match (the store freed in between), the user sees the pre-existing 'Spec writer made no confirmed write; retry is available: <stderr>' instead of the AC3 sentence 'nothing was written ... running the same command again is safe'. Semantically safe (journal removed, retry offered), but the message is not uniform; consider routing store_busy into that branch too.
+  created_at: 2026-12-13T00:53:52.867061Z
+  modified_at: 2026-12-13T00:53:52.867061Z
   session_id: 01a26ce1f30d
 - id: 01a26ce4-54ef-79c1-918e-aa9e80c035c6
   author: joe
-  content: '## Deferred review finding — finding-hash:13634e5b
-
+  content: |-
+    ## Deferred review finding — finding-hash:13634e5b
 
     from-review:PR-5906
-
     Reviewed sha: 9e9ec1ff909b0281733203375a96a5c992bafbcf
 
-
-    store_busy() treats any lock-timeout line in the writer''s stderr as proof that nothing was written. If `aida add` ever took the store lock a second time after a successful write (and the parent''s unlocked scan then failed on a concurrent partial object and the locked scan timed out), the ''nothing was written'' sentence would be false. The re-run stays safe because the journal is retained and evidence is scanned first, so this is message accuracy only; worth an assertion or comment pinning that the writer takes the lock once before writing.'
-  created_at: 2026-12-13 00:53:53.007347+00:00
-  modified_at: 2026-12-13 00:53:53.007347+00:00
+    store_busy() treats any lock-timeout line in the writer's stderr as proof that nothing was written. If `aida add` ever took the store lock a second time after a successful write (and the parent's unlocked scan then failed on a concurrent partial object and the locked scan timed out), the 'nothing was written' sentence would be false. The re-run stays safe because the journal is retained and evidence is scanned first, so this is message accuracy only; worth an assertion or comment pinning that the writer takes the lock once before writing.
+  created_at: 2026-12-13T00:53:53.007347Z
+  modified_at: 2026-12-13T00:53:53.007347Z
   session_id: 01a26ce1f30d
 - id: 01a26ce6-5920-7413-8899-0ee77f3b00c2
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s3-busy-message-output-deadline` at head `9e9ec1ff909b0281733203375a96a5c992bafbcf`.'
-  created_at: 2026-12-13 00:56:05.152113+00:00
-  modified_at: 2026-12-13 00:56:05.152113+00:00
+  created_at: 2026-12-13T00:56:05.152113Z
+  modified_at: 2026-12-13T00:56:05.152113Z
   session_id: 01a26caa56a3
 - id: 01a26ce7-8f4f-7990-9043-8fcf3edd2b6a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s3-busy-message-output-deadline` at head `unavailable`.'
-  created_at: 2026-12-13 00:57:24.559328+00:00
-  modified_at: 2026-12-13 00:57:24.559328+00:00
+  created_at: 2026-12-13T00:57:24.559328Z
+  modified_at: 2026-12-13T00:57:24.559328Z
   session_id: 01a26caa56a3
 - id: 01a26cfe-20ff-7762-adc0-2baf85e3948a
   author: joe
-  content: 'ADVISOR (2026-12-12 18:24): #5906 @9e9ec1ff is HELD for rework. Full CI lib-1 is red on the PR''s own change: transport_profile::scan::tests::story_1742_exited_parent_cannot_leave_a_stdout_holding_helper (transport_scan.rs:685, job 150872541182). The new bounded_capture loop in aida-core/src/transport_process.rs only returns once output is ready, so after the leader exits it waits for a background helper that still holds stdout. The helper finishes, the read succeeds and the group is never killed, which breaks the STORY-1742 guarantee (an incomplete read fails and kills the group). REWORK (one round, same lane scope): keep BUG-2881''s slow-reader tolerance only while the PIPE IS STILL OPEN BY THE LEADER''S OWN READ, or bound the post-exit wait to a short grace window (about 100 ms, as before) after which incomplete output fails and the group is SIGKILLed. story_1742 must pass unchanged; add a must-fail pairing both: the slow reader succeeds, the stdout-holding helper is refused
-    and killed. Run the transport_scan and transport_process tests as the targeted cargo run.'
-  created_at: 2026-12-13 01:22:03.455682+00:00
-  modified_at: 2026-12-13 01:22:03.455682+00:00
+  content: 'ADVISOR (2026-12-12 18:24): #5906 @9e9ec1ff is HELD for rework. Full CI lib-1 is red on the PR''s own change: transport_profile::scan::tests::story_1742_exited_parent_cannot_leave_a_stdout_holding_helper (transport_scan.rs:685, job 150872541182). The new bounded_capture loop in aida-core/src/transport_process.rs only returns once output is ready, so after the leader exits it waits for a background helper that still holds stdout. The helper finishes, the read succeeds and the group is never killed, which breaks the STORY-1742 guarantee (an incomplete read fails and kills the group). REWORK (one round, same lane scope): keep BUG-2881''s slow-reader tolerance only while the PIPE IS STILL OPEN BY THE LEADER''S OWN READ, or bound the post-exit wait to a short grace window (about 100 ms, as before) after which incomplete output fails and the group is SIGKILLed. story_1742 must pass unchanged; add a must-fail pairing both: the slow reader succeeds, the stdout-holding helper is refused and killed. Run the transport_scan and transport_process tests as the targeted cargo run.'
+  created_at: 2026-12-13T01:22:03.455682Z
+  modified_at: 2026-12-13T01:22:03.455682Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26d2a-7f9a-76f0-bf30-96b8deccfb76
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: c9760312fee (rework round 1, PR 5906).
-
-    Choice: a bounded grace window (EXIT_OUTPUT_GRACE = 250 ms, named const in aida-core/src/transport_process.rs), not ''pipe held by the leader''s own read''. A pipe held by the leader can''t be reliably told apart from one held by a helper, because both are the same fd.
-
-    Behaviour: after the leader exits, wait for the stdout/stderr readers for at most 250 ms. Never wait until the caller''s deadline. Past the window with output incomplete: SIGKILL the group, reap it, and fail with ''Transport graph output incomplete'' (or ''Transport diagnostics incomplete''). The deadline check still runs first on every loop.
-
+    Choice: a bounded grace window (EXIT_OUTPUT_GRACE = 250 ms, named const in aida-core/src/transport_process.rs), not 'pipe held by the leader's own read'. A pipe held by the leader can't be reliably told apart from one held by a helper, because both are the same fd.
+    Behaviour: after the leader exits, wait for the stdout/stderr readers for at most 250 ms. Never wait until the caller's deadline. Past the window with output incomplete: SIGKILL the group, reap it, and fail with 'Transport graph output incomplete' (or 'Transport diagnostics incomplete'). The deadline check still runs first on every loop.
     Tests: the earlier AC4 tests (bug_2881_output_arriving_after_the_leader_exits_is_read_within_the_deadline, which waited 1 s past exit, and bug_2881_pipe_held_past_the_deadline_returns_the_deadline_error) are REPLACED by a must-fail pair in aida-core/src/tests/task_3096_writer_process_tests.rs:
-
     (a) bug_2881_output_arriving_within_the_exit_grace_window_is_read: red with the grace set to ZERO (panicked at :49 unwrap), green at 250 ms.
-
     (b) bug_2881_helper_holding_stdout_past_the_grace_window_is_refused_and_killed: red on PR head 9e9ec1ff (panicked at :71 unwrap_err on Ok, because the old loop waited for the helper). Green now: refused in under 900 ms, marker absent 1.5 s later.
-
     story_1742 is unchanged. AC3 (the busy-store message) is unchanged.
-
-    Residual risk: a reader thread that takes more than 250 ms to be scheduled under extreme load now fails as incomplete. That is a safe refusal and can be retried.'
-  created_at: 2026-12-13 02:10:31.450643+00:00
-  modified_at: 2026-12-13 02:10:31.450643+00:00
+    Residual risk: a reader thread that takes more than 250 ms to be scheduled under extreme load now fails as incomplete. That is a safe refusal and can be retried.
+  created_at: 2026-12-13T02:10:31.450643Z
+  modified_at: 2026-12-13T02:10:31.450643Z
   session_id: 01a26d1de993
   harness_version: 2.1.337 (Claude Code)
 - id: 01a26d3e-8d75-76b1-a19d-42e8ab13b80d
   author: joe
-  content: '## Deferred review finding — finding-hash:d84a57ac
-
+  content: |-
+    ## Deferred review finding — finding-hash:d84a57ac
 
     from-review:PR-5906
-
     Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
 
-
-    AC4 ("a finished child''s complete output is read on a busy machine too, within the command''s own time limit") rests on a fixed 250 ms post-exit grace window (aida-core/src/transport_process.rs EXIT_OUTPUT_GRACE). This improves on main''s 100 ms recv_timeout (e6f629ae5ef), but at load ~30, a reader thread that goes unscheduled for more than 250 ms still produces ''Transport graph output incomplete'' for a child that exited cleanly. No test exercises scheduler delay, and BUG-2881 stays open under Refs. Follow-up: tell a slow reader apart from a helper that still holds the pipe, for example by polling the pipe fd for POLLHUP after the leader exits, instead of using a fixed window.'
-  created_at: 2026-12-13 02:32:25.717834+00:00
-  modified_at: 2026-12-13 02:32:25.717834+00:00
+    AC4 ("a finished child's complete output is read on a busy machine too, within the command's own time limit") rests on a fixed 250 ms post-exit grace window (aida-core/src/transport_process.rs EXIT_OUTPUT_GRACE). This improves on main's 100 ms recv_timeout (e6f629ae5ef), but at load ~30, a reader thread that goes unscheduled for more than 250 ms still produces 'Transport graph output incomplete' for a child that exited cleanly. No test exercises scheduler delay, and BUG-2881 stays open under Refs. Follow-up: tell a slow reader apart from a helper that still holds the pipe, for example by polling the pipe fd for POLLHUP after the leader exits, instead of using a fixed window.
+  created_at: 2026-12-13T02:32:25.717834Z
+  modified_at: 2026-12-13T02:32:25.717834Z
   session_id: 01a26d3cc0a7
 - id: 01a26d3e-8e02-76b3-8cb6-c1af0baefa01
   author: joe
-  content: '## Deferred review finding — finding-hash:631b8cc3
-
+  content: |-
+    ## Deferred review finding — finding-hash:631b8cc3
 
     from-review:PR-5906
-
     Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
 
-
-    The busy-store bail in aida-cli-lib/src/intent_intake.rs fires on found.is_err() && store_busy(stderr). Its comment says ''the scan after it found no write'', but is_err() means the evidence scan could not finish (lock still busy, an ambiguous match, an invalid object or a store mismatch). In rare cases the message ''nothing was written'' is therefore wrong. One example is an ''Ambiguous intake operation evidence'' state. Another is a lock time-out in a post-write step of the writer while the unlocked scan fails. The journal is kept and a re-run uses the same marker, so no double write follows. Only the wording is at stake. Follow-up: limit the bail to the error from the lock-bounded scan (for example a typed error), or fix the comment.'
-  created_at: 2026-12-13 02:32:25.858296+00:00
-  modified_at: 2026-12-13 02:32:25.858296+00:00
+    The busy-store bail in aida-cli-lib/src/intent_intake.rs fires on found.is_err() && store_busy(stderr). Its comment says 'the scan after it found no write', but is_err() means the evidence scan could not finish (lock still busy, an ambiguous match, an invalid object or a store mismatch). In rare cases the message 'nothing was written' is therefore wrong. One example is an 'Ambiguous intake operation evidence' state. Another is a lock time-out in a post-write step of the writer while the unlocked scan fails. The journal is kept and a re-run uses the same marker, so no double write follows. Only the wording is at stake. Follow-up: limit the bail to the error from the lock-bounded scan (for example a typed error), or fix the comment.
+  created_at: 2026-12-13T02:32:25.858296Z
+  modified_at: 2026-12-13T02:32:25.858296Z
   session_id: 01a26d3cc0a7
 - id: 01a26d3e-8e8d-75e0-af13-497e71f8b158
   author: joe
-  content: '## Deferred review finding — finding-hash:380eb389
-
+  content: |-
+    ## Deferred review finding — finding-hash:380eb389
 
     from-review:PR-5906
-
     Reviewed sha: c9760312feeb751b0e2dccd796e4a8f1aa9336f9
 
-
-    The timing-sensitive unit tests in aida-core/src/tests/task_3096_writer_process_tests.rs could flake on a loaded CI runner. bug_2881_output_arriving_within_the_exit_grace_window_is_read needs `sleep 0.05` plus two printf calls in a background subshell to finish within the 250 ms grace. bug_2881_helper_holding_stdout_past_the_grace_window asserts elapsed < 900 ms. Follow-up: widen the margins, or make the grace window injectable for tests.'
-  created_at: 2026-12-13 02:32:25.997511+00:00
-  modified_at: 2026-12-13 02:32:25.997511+00:00
+    The timing-sensitive unit tests in aida-core/src/tests/task_3096_writer_process_tests.rs could flake on a loaded CI runner. bug_2881_output_arriving_within_the_exit_grace_window_is_read needs `sleep 0.05` plus two printf calls in a background subshell to finish within the 250 ms grace. bug_2881_helper_holding_stdout_past_the_grace_window asserts elapsed < 900 ms. Follow-up: widen the margins, or make the grace window injectable for tests.
+  created_at: 2026-12-13T02:32:25.997511Z
+  modified_at: 2026-12-13T02:32:25.997511Z
   session_id: 01a26d3cc0a7
 - id: 01a26d40-12b0-7241-8931-83a124d2ca3a
   author: joe
   content: 'ADVISOR (2026-12-12 19:35): rework r1 on #5906 @c9760312 has a fresh APPROVED verdict. The fix adds EXIT_OUTPUT_GRACE = 250 ms after the leader exits; past it, incomplete output fails and the group is SIGKILLed and reaped, so STORY-1742 holds (its helper sleeps 1 s). 250 ms instead of ~100 ms is accepted. Merge hold cleared and ci:full added; it trains when the full run is green. This lands on the approval, not on the 12-07 minor-findings ruling.'
-  created_at: 2026-12-13 02:34:05.153384+00:00
-  modified_at: 2026-12-13 02:34:05.153384+00:00
+  created_at: 2026-12-13T02:34:05.153384Z
+  modified_at: 2026-12-13T02:34:05.153384Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
 - id: 01a26d40-ab21-7582-8f9a-416752ff3685
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2881-s3-busy-message-output-deadline` at head `c9760312feeb751b0e2dccd796e4a8f1aa9336f9`.'
-  created_at: 2026-12-13 02:34:44.385219+00:00
-  modified_at: 2026-12-13 02:34:44.385219+00:00
+  created_at: 2026-12-13T02:34:44.385219Z
+  modified_at: 2026-12-13T02:34:44.385219Z
   session_id: 01a26d1de993
+- id: 01a26da2-cbe5-7441-9024-d87de2ead481
+  author: lane-recovery
+  content: Reference merge `6e012041561c8397513d7a954a781e296ad6431f` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-13T04:21:55.301399610Z
+  modified_at: 2026-12-13T04:21:55.301399610Z
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
-  timestamp: 2026-12-07 04:51:00.826984+00:00
+  timestamp: 2026-12-07T04:51:00.826984Z
   changes:
   - field_name: description
-    old_value: 'Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
+    old_value: |
+      Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
 
-
-      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn''t check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
-
+      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn't check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
       - In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs, a leftover Git lock file had to be removed by hand once after `publish`, and `process` failed twice even with `--reconcile`.
-
       - `process` gives up after 30 s when the store lock is busy. Nothing is lost, but waits that long are normal on the home machine.
-
-      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child''s output.
-
+      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child's output.
 
       ## Acceptance
-
       1. One message creates at most one spec or comment, also when `process` is killed at any point and `--reconcile` runs at once. If an earlier child may still be writing, `--reconcile` refuses and says what to do.
-
       2. After a killed `publish` or `process`, the next run recovers by itself, or names the one command that does. It never removes a lock whose owner may still be alive.
-
       3. When the store is busy, the message says that nothing was written and that running the command again is safe.
-
-      4. A finished child''s complete output is read on a busy machine too, within the command''s own time limit.
-
+      4. A finished child's complete output is read on a busy machine too, within the command's own time limit.
 
       ## Tests
-
       - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
-
 
       Draft: no lane before the identity design on STORY-2652 is signed off. Likely two slices: the double write first.
+    new_value: |
+      Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
 
-      '
-    new_value: 'Found by the loopback test SPIKE-717 (defects 6, 7, 8 and 14), binary c84b9a37020.
-
-
-      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn''t check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
-
+      - If `aida intent process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` doesn't check for it and can write a second spec: two specs in 3 of 4 runs, exit 0 each time.
       - In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs, a leftover Git lock file had to be removed by hand once after `publish`, and `process` failed twice even with `--reconcile`.
-
       - `process` gives up after 30 s when the store lock is busy. Nothing is lost, but waits that long are normal on the home machine.
-
-      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child''s output.
-
+      - At a load of about 30, some commands failed with "Transport graph output incomplete" without a fault: the runner waits only 100 ms for a finished child's output.
 
       ## Acceptance
-
       1. One message creates at most one spec or comment, also when `process` is killed at any point and `--reconcile` runs at once. If an earlier child may still be writing, `--reconcile` refuses and says what to do.
-
       2. After a killed `publish` or `process`, the next run recovers by itself, or names the one command that does. It never removes a lock whose owner may still be alive.
-
       3. When the store is busy, the message says that nothing was written and that running the command again is safe.
-
-      4. A finished child''s complete output is read on a busy machine too, within the command''s own time limit.
-
+      4. A finished child's complete output is read on a busy machine too, within the command's own time limit.
 
       ## Tests
-
       - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
-
       Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
-
-      '
 - id: 01a24ef0-dec7-7ae3-870d-fb2459d18d30
   author: joe
-  timestamp: 2026-12-07 05:18:58.247679+00:00
+  timestamp: 2026-12-07T05:18:58.247679Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -607,20 +499,20 @@ history:
     new_value: Approved
 - id: 01a2508a-4493-7431-97a5-24e3b94d120f
   author: joe
-  timestamp: 2026-12-07 12:46:08.531713+00:00
+  timestamp: 2026-12-07T12:46:08.531713Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a25092-7fb0-7ee1-bce6-503493c370d9
   author: aida-session-start
-  timestamp: 2026-12-07 12:55:07.952085+00:00
+  timestamp: 2026-12-07T12:55:07.952085Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a25098-2171-7c33-97f2-0435d61f5f7b
   author: dirtlab
-  timestamp: 2026-12-07 13:01:17.041310+00:00
+  timestamp: 2026-12-07T13:01:17.041310Z
   session_id: 01a250920e1e
   harness_version: codex-cli 0.167.0
   changes:
@@ -629,7 +521,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2509f-d5aa-7701-81b5-6dd684bdce83
   author: joe
-  timestamp: 2026-12-07 13:09:41.930560+00:00
+  timestamp: 2026-12-07T13:09:41.930560Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -638,14 +530,14 @@ history:
     new_value: Approved
 - id: 01a250c2-03f4-77d2-9913-6a12475b52b8
   author: aida-session-start
-  timestamp: 2026-12-07 13:47:02.004664+00:00
+  timestamp: 2026-12-07T13:47:02.004664Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a250e6-d3d8-71b1-a159-5f9191310c76
   author: dirtlab
-  timestamp: 2026-12-07 14:27:14.520276+00:00
+  timestamp: 2026-12-07T14:27:14.520276Z
   session_id: 01a250c1c873
   harness_version: codex-cli 0.167.0
   changes:
@@ -654,7 +546,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2511f-263f-74d0-be4d-1e27c5aaea1e
   author: joe
-  timestamp: 2026-12-07 15:28:45.631389+00:00
+  timestamp: 2026-12-07T15:28:45.631389Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -663,40 +555,40 @@ history:
     new_value: Approved
 - id: 01a25134-3541-7920-bcbf-9fdf7db68889
   author: aida-session-start
-  timestamp: 2026-12-07 15:51:45.729225+00:00
+  timestamp: 2026-12-07T15:51:45.729225Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a251a1-5047-7f10-af8a-fb698af13db4
   author: lane-recovery
-  timestamp: 2026-12-07 17:50:56.071975+00:00
+  timestamp: 2026-12-07T17:50:56.071975Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a26be9-7288-73a3-b6f8-4fe6f7a63576
   author: joe
-  timestamp: 2026-12-12 20:19:51.048035+00:00
+  timestamp: 2026-12-12T20:19:51.048035Z
   session_id: 01a26b46-d6a0-7042-b61c-aa93f81c6db1
   harness_version: 2.1.346 (Claude Code)
   changes: []
 - id: 01a26bef-1a09-7391-887d-65f80eb02644
   author: aida-session-start
-  timestamp: 2026-12-12 20:26:01.609920+00:00
+  timestamp: 2026-12-12T20:26:01.609920Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a26bef-85af-7a32-b6de-c01a64e43617
   author: dirtlab
-  timestamp: 2026-12-12 20:26:29.167774+00:00
+  timestamp: 2026-12-12T20:26:29.167774Z
   session_id: 01a26beedee3
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a26c7a-ca2b-7052-bc24-a7e7b1f9e270
   author: lane-recovery
-  timestamp: 2026-12-12 22:58:36.203095+00:00
+  timestamp: 2026-12-12T22:58:36.203095Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -705,20 +597,20 @@ history:
     new_value: Approved
 - id: 01a26caa-93e0-7fd1-8cbe-82e1a572f2fb
   author: aida-session-start
-  timestamp: 2026-12-12 23:50:48.032793+00:00
+  timestamp: 2026-12-12T23:50:48.032793Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a26cab-0192-73e3-b450-fd835527ce58
   author: dirtlab
-  timestamp: 2026-12-12 23:51:16.114779+00:00
+  timestamp: 2026-12-12T23:51:16.114779Z
   session_id: 01a26caa56a3
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a26cfe-ab7e-7da1-ac4b-3dadf96696c6
   author: joe
-  timestamp: 2026-12-13 01:22:39.102887+00:00
+  timestamp: 2026-12-13T01:22:39.102887Z
   session_id: 01a26ca5-f5f0-7931-a406-b90ec3662125
   harness_version: 2.1.346 (Claude Code)
   changes:
@@ -727,11 +619,18 @@ history:
     new_value: Approved
 - id: 01a26d1e-2d0f-70d2-ac0a-3146aa2e8a94
   author: aida-session-start
-  timestamp: 2026-12-13 01:57:03.887409+00:00
+  timestamp: 2026-12-13T01:57:03.887409Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26da2-cbe5-7441-9024-d88df012aa29
+  author: lane-recovery
+  timestamp: 2026-12-13T04:21:55.301404350Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
