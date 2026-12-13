@@ -413,15 +413,7 @@ pub(crate) fn mark_done_after_push_reported(
     let verdict = crate::lane_recovery::storage_for(project_root)
         .and_then(|storage| push_completion_with(&storage, spec, subject, tip, || {}));
     match verdict {
-        Ok(verdict) => {
-            if verdict.moved {
-                eprintln!("  {shown} → Done (the push completes it for its scope)");
-            }
-            if let Some(e) = verdict.unconfirmed {
-                eprintln!("  warning: could not mark {shown} Done after the push: {e:#}");
-            }
-            verdict.completes
-        }
+        Ok(verdict) => report_push_completion(verdict, &shown, |line| eprintln!("{line}")),
         Err(e) => {
             eprintln!("  warning: could not mark {shown} Done after the push: {e:#}");
             false
@@ -429,9 +421,75 @@ pub(crate) fn mark_done_after_push_reported(
     }
 }
 
+// trace:BUG-2959 | ai:codex
+fn report_push_completion(
+    verdict: PushCompletion,
+    shown: &str,
+    mut emit: impl FnMut(std::fmt::Arguments<'_>),
+) -> bool {
+    if verdict.moved {
+        emit(format_args!(
+            "  {shown} → Done (the push completes it for its scope)"
+        ));
+    }
+    if let Some(e) = verdict.unconfirmed {
+        if verdict.completes || verdict.moved {
+            emit(format_args!(
+                "  warning: could not mark {shown} Done after the push: {e:#}"
+            ));
+        } else {
+            emit(format_args!(
+                "  warning: earlier status writes are not yet on the shared store. \
+                 They are retried on the next landing scan or implementer push."
+            ));
+        }
+    }
+    verdict.completes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bug_2959_non_completing_push_reports_owed_store_push() {
+        let verdict = PushCompletion {
+            completes: false,
+            moved: false,
+            unconfirmed: Some(anyhow::anyhow!("push unconfirmed")),
+        };
+        let mut lines = Vec::new();
+        assert!(!report_push_completion(verdict, "BUG-1", |line| {
+            lines.push(line.to_string());
+        }));
+        assert_eq!(
+            lines,
+            [
+                "  warning: earlier status writes are not yet on the shared store. \
+              They are retried on the next landing scan or implementer push."
+            ]
+        );
+    }
+
+    #[test]
+    fn bug_2959_completing_push_keeps_done_warning() {
+        let verdict = PushCompletion {
+            completes: true,
+            moved: true,
+            unconfirmed: Some(anyhow::anyhow!("push unconfirmed")),
+        };
+        let mut lines = Vec::new();
+        assert!(report_push_completion(verdict, "BUG-1", |line| {
+            lines.push(line.to_string());
+        }));
+        assert_eq!(
+            lines,
+            [
+                "  BUG-1 → Done (the push completes it for its scope)",
+                "  warning: could not mark BUG-1 Done after the push: push unconfirmed",
+            ]
+        );
+    }
 
     fn spec(id: &str, status: RequirementStatus) -> Requirement {
         let mut req = Requirement::new(format!("{id} title"), String::new());
