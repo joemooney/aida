@@ -31,7 +31,9 @@ pub(crate) use check::{
     next_actors, pr_train_check_handler, record_untrained_ship, CheckOptions, NextActor,
 };
 // The deputy's readiness read for waiting train requests. trace:BUG-2952 | ai:claude
-pub(crate) use check::{collect_report, Evidence};
+pub(crate) use check::{collect_report, Evidence, Row};
+#[cfg(test)]
+pub(crate) use check::{read_only_checks, set_test_check_rows};
 // trace:BUG-2767 | ai:claude
 #[path = "pr_train_culprit.rs"]
 pub(crate) mod culprit;

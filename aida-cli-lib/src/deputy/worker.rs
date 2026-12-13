@@ -369,6 +369,12 @@ fn claim_round(
     handles: &mut Vec<std::thread::JoinHandle<()>>,
 ) {
     sweep_cancel_requests(spool, cfg, active);
+    // No free slot claims nothing, so it reads (and stamps) no readiness:
+    // the verdict would be discarded and the window spent.
+    // trace:BUG-2952 | ai:claude
+    if active.lock().unwrap_or_else(|p| p.into_inner()).running >= cfg.workers {
+        return;
+    }
     let live = ready_scan(spool, cfg);
     for id in spool.list_ids("incoming") {
         // Re-checked before every claim, so a pause or an expiry that lands
@@ -589,7 +595,16 @@ fn ready_scan(spool: &Spool, cfg: &WorkerConfig) -> std::collections::BTreeMap<u
 /// Tests: one claim round, waiting for whatever it started.
 #[cfg(test)]
 pub(crate) fn claim_once(spool: &Spool, cfg: &WorkerConfig) {
-    let active = Arc::new(Mutex::new(Active::default()));
+    claim_once_with_running(spool, cfg, 0);
+}
+
+/// Tests: one claim round with `running` worker slots already busy.
+#[cfg(test)]
+pub(crate) fn claim_once_with_running(spool: &Spool, cfg: &WorkerConfig, running: usize) {
+    let active = Arc::new(Mutex::new(Active {
+        running,
+        ..Active::default()
+    }));
     let mut handles = Vec::new();
     claim_round(spool, cfg, &active, None, &mut handles);
     for h in handles {

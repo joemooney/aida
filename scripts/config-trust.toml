@@ -123,6 +123,12 @@ sites = 1
 channels = ["worktree", "write"]
 sites = 2
 
+# STORY-3148: `aida dev provisional` lists the file as an authority path a
+# provisional head's diff may not touch; it compares diff paths, no access.
+[readers."aida-cli-lib/src/dev_provisional.rs"]
+channels = ["prose"]
+sites = 1
+
 # STORY-2338: the script deputy's retention knob from the main checkout's
 # copy. Policy only: who may submit is NOT read from here (a merged PR must
 # not widen the seats whose scripts run as the operator); only the operator's

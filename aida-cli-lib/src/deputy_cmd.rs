@@ -478,6 +478,13 @@ pub(crate) fn submit_waiting(
     };
     spool.submit(&rec)?;
     writeln!(out, "{}", rec.id)?;
+    if let Some(w) = waiting_label(&rec).filter(|_| !a.wait) {
+        eprintln!(
+            "{w} in deputy {:?}. State: `aida deputy status {}`",
+            a.name, rec.id
+        );
+        return Ok(0);
+    }
     if !a.wait {
         eprintln!(
             "queued for deputy {:?}. Result: `aida deputy status {}`; output: `aida deputy log {}`",
@@ -539,11 +546,30 @@ fn waiting_note(spool: &Spool, id: &str) -> Option<String> {
     })
 }
 
+/// `waiting for PR #N at <head>, expires <when>` for a job that waits in
+/// `incoming/` until its PR is ready; `None` for an ordinary queued job.
+// trace:BUG-2952 | ai:claude
+fn waiting_label(rec: &JobRecord) -> Option<String> {
+    let w = rec.wait_until_ready.as_ref()?;
+    let pr = deputy::ready::well_formed(rec).map_or("?".into(), |n| format!("#{n}"));
+    let head = w.head.get(..12).unwrap_or(&w.head);
+    let at = w.expires_at.format("%Y-%m-%d %H:%M UTC");
+    Some(format!("waiting for PR {pr} at {head}, expires {at}"))
+}
+
 pub(crate) fn status(spool: &Spool, a: &DeputyIdArgs, out: &mut dyn Write) -> Result<()> {
     let Some((state, path)) = spool.locate(&a.id)? else {
         bail!("no job {} in deputy {:?}", a.id, a.name);
     };
-    writeln!(out, "job {}: {state}", a.id)?;
+    // trace:BUG-2952 | ai:claude
+    let waiting = (state == "incoming")
+        .then(|| deputy::read_job_file(&path, &a.id).ok())
+        .flatten()
+        .and_then(|rec| waiting_label(&rec));
+    match &waiting {
+        Some(w) => writeln!(out, "job {}: {w}", a.id)?,
+        None => writeln!(out, "job {}: {state}", a.id)?,
+    }
     if state == "running" {
         if let Some(note) = waiting_note(spool, &a.id) {
             writeln!(out, "  state:     {note}")?;
@@ -671,11 +697,18 @@ pub(crate) fn list(spool: &Spool, a: &DeputyListArgs, out: &mut dyn Write) -> Re
         ids.reverse();
         writeln!(out, "{state} ({}):", ids.len())?;
         for id in ids.into_iter().take(a.limit) {
-            let summary = std::fs::read(spool.job_path(state, &id))
+            let rec = std::fs::read(spool.job_path(state, &id))
                 .ok()
-                .and_then(|b| serde_json::from_slice::<JobRecord>(&b).ok())
+                .and_then(|b| serde_json::from_slice::<JobRecord>(&b).ok());
+            let summary = rec
+                .as_ref()
                 .map(|r| r.body.summary())
                 .unwrap_or_else(|| "(unreadable)".into());
+            // trace:BUG-2952 | ai:claude
+            let summary = match rec.as_ref().filter(|_| state == "incoming") {
+                Some(r) => waiting_label(r).map_or(summary.clone(), |w| format!("{w}  {summary}")),
+                None => summary,
+            };
             let rc = spool
                 .read_result(&id)
                 .map(|r| format!("  rc {} ({})", r.rc, r.reason))
