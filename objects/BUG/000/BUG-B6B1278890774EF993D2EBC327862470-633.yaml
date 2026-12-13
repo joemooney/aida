@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T10:52:16.661987613Z
-modified_at: 2026-12-12T23:59:02.610488018Z
+modified_at: 2026-12-13T00:05:41.631254389Z
 req_type: Bug
 tags:
 - coordination
@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:0a29504f
 - deferred-comment:finding-hash:0c8c6051
 - deferred-comment:finding-hash:0dae48e7
+- deferred-comment:finding-hash:0dec2f3e
 - deferred-comment:finding-hash:0fdea737
 - deferred-comment:finding-hash:16dea08d
 - deferred-comment:finding-hash:16e980aa
@@ -1962,6 +1963,18 @@ comments:
   modified_at: 2026-12-12T23:59:02.610488018Z
   session_id: 01a26c9531f6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26cb8-367f-73e3-98fa-5974e8a5c724
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0dec2f3e
+
+    from-review:PR-5901
+    Reviewed sha: 0dfdee62d2496f9e2bacbdb256406a02cfd9fd3f
+
+    Test gap (follow-up): the new Err(PushStarted) branch of unreleased_claim_error (coordination.rs) that must say 'no clear answer from origin ... the claim may have been released' has no test. bug_2902_unconfirmed_push_says_whether_a_push_was_started covers only the not-started Err (empty SHA) and an Ok(Failed{Other}) started outcome; a deadline/wait error wrapped in PushStarted is never fed through unreleased_claim_error, so a regression in push_was_started (aida-core/src/git_ops.rs) that misreads a timed-out push as 'nothing was pushed' would go unnoticed. Add a case built from a real deadline-exceeded push (or a crate-visible constructor) asserting the 'may have been released' wording.
+  created_at: 2026-12-13T00:05:41.631250808Z
+  modified_at: 2026-12-13T00:05:41.631250808Z
+  session_id: 01a26cb6b6c6
 history:
 - id: 01a25549-c7ad-7142-bb63-d65a017963af
   author: joe
