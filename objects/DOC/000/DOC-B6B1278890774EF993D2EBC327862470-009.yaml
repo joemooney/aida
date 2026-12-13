@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T13:18:44.579341180Z
+modified_at: 2026-12-13T13:31:26.772346463Z
 req_type: Doc
 tags:
 - benchmarks
@@ -988,6 +988,18 @@ comments:
     - **`work2` (`8bb7865d`, Panel 1 Balanced `DSL ON + XCTX ON`, `#985`–`#988`):** Zero-LLM audit of the 2 `XCTX`-only Panel-1 misses showed `0` Challenger refutations and `0` equivalent Medium/Low findings. Both-ON run is **`8/16` strictly scored, `0` incomplete**, `18/18` specialist batches succeeded (`51/51` covered) — final `16/16` imminent!
   created_at: 2026-12-13T13:18:44.579341180Z
   modified_at: 2026-12-13T13:18:44.579341180Z
+- id: 01a26f99-e6b4-7273-9fae-e0d96a47fb88
+  author: joe
+  content: |-
+    ## Update 2026-12-13 06:32 MST — `v2` (`addda91ee52`) Full `25/25` Final (`0` `v2`-only Highs → DROPPED in favor of tight `v1` `8bb7865d`) & `work4` Dispatched to `8bb7865d` Single-Pass Thorough
+
+    - **`work4` — `bench/cross-batch-import-context-v2` (`addda91ee52`, `test25` Balanced `25/25` `#990`):**
+      - Combined `25/25`: High F1 `62.75%` (`16/35`, `14/14 = 100%` P), High AugP `92.77%`, H+M F1 `69.08%`, Overall AugP `91.20%`, `342/33` true/false, `0` unchallenged, `1h 54m`.
+      - **Decisive overlap vs `v1` (`8bb7865d`, `65.38%`):** `16` shared, **`0` `v2`-only**, `1` `v1`-only. Tight `v1` (`414` attachments) decisively beat bulky `v2` (`1,105` attachments, incl. `372` noisy stem-grep reverse consumers) on High F1 → **DROPPING `v2`**, standardizing on tight `v1` (`8bb7865d`)!
+    - **Dispatched `work4` (`8bb7865d` already built on disk!):** `test25` **Thorough (`xhigh/xhigh`, `25/25`)** with **`AIDA_NO_SECOND_LENS=1` (`XCTX ON / DSL OFF`, single-pass)** — testing our `66.51%`-on-Balanced single-pass champion at `xhigh/xhigh` alongside `work1` (`8bb7865d` `DSL ON + XCTX ON` Thorough, already `16/25` `#991`).
+    - **`work2` (`8bb7865d` Panel 1 Both-ON, `#992`):** `10/16` attempted (`9` strict + `1` specialist `17/18` reserved for separate diagnostic score).
+  created_at: 2026-12-13T13:31:26.772346463Z
+  modified_at: 2026-12-13T13:31:26.772346463Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
