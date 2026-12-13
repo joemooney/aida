@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T09:09:07.918289634Z
+modified_at: 2026-12-13T09:15:01.735288876Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -46,11 +46,13 @@ tags:
 - deferred-comment:finding-hash:3535cecd
 - deferred-comment:finding-hash:51257320
 - deferred-comment:finding-hash:58040c48
+- deferred-comment:finding-hash:6015eaa3
 - deferred-comment:finding-hash:64cb69ef
 - deferred-comment:finding-hash:6a64fe16
 - deferred-comment:finding-hash:73ba6435
 - deferred-comment:finding-hash:75a4b8f3
 - deferred-comment:finding-hash:76d8f475
+- deferred-comment:finding-hash:78fc9633
 - deferred-comment:finding-hash:7ae2c4cf
 - deferred-comment:finding-hash:84ced9fd
 - deferred-comment:finding-hash:9457988f
@@ -63,7 +65,9 @@ tags:
 - deferred-comment:finding-hash:b38e39ff
 - deferred-comment:finding-hash:b6cf1861
 - deferred-comment:finding-hash:c1b6b800
+- deferred-comment:finding-hash:d291244b
 - deferred-comment:finding-hash:dacb8756
+- deferred-comment:finding-hash:db696d60
 - deferred-comment:finding-hash:deee94b6
 - deferred-comment:finding-hash:e59e7d60
 - deferred-comment:finding-hash:ea937b6f
@@ -2715,6 +2719,54 @@ comments:
   created_at: 2026-12-13T09:09:07.918285193Z
   modified_at: 2026-12-13T09:09:07.918285193Z
   session_id: 01a26e7e0066
+- id: 01a26eaf-234e-71f3-b10f-f0bda379e3a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db696d60
+
+    from-review:PR-5942
+    Reviewed sha: de4100533f85a2990310fc441b670c5daf6f5431
+
+    BUG-2868 AC1 says “An interrupted end can be resumed, by the next launch or the next session end.” In the signed published-head slice, a dead qualifying clone can also have an older sibling mcp-claim.<scope>.toml. After queue pickup ends the real clone lease, the repeat lookup at queue_cmd/work.rs:6712 selects the surviving MCP claim via list_leases and can refuse because it has no matching holder. The new path at session_end.rs:2876–2880 only cleans the real lease and cross-clone claim. Pinned main 5322f8f0db2d already refused the missing clone, but ordinary end's BUG-694 tail reaps the sibling MCP claim. Carry forward the applicable local claim cleanup with exact ownership protection and cover it through the production pickup path.
+  created_at: 2026-12-13T09:15:01.326172193Z
+  modified_at: 2026-12-13T09:15:01.326172193Z
+  session_id: 01a26eaaa07a
+- id: 01a26eaf-23d6-79b2-8af6-ef794dee4103
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6015eaa3
+
+    from-review:PR-5942
+    Reviewed sha: de4100533f85a2990310fc441b670c5daf6f5431
+
+    BUG-2868 AC1 says “It finishes the remaining steps (cargo target, pin, lease) without --discard-unpushed.” For the signed published-head case, let the recorded head H be an ancestor of advertised tip T, with T available in the host object database and only a newer descendant U named by a local ref. seat_clone.rs:1794–1803 filters local ref tips and compares their OIDs with advertised tips. It never checks T directly, so it refuses even though local objects and the fresh advertisement prove coverage. Pinned main 5322f8f0db2d has no missing-folder recovery. Check ancestry against the advertised OIDs themselves when the objects are available, and cover a tip without a coincident local ref.
+  created_at: 2026-12-13T09:15:01.462348424Z
+  modified_at: 2026-12-13T09:15:01.462348424Z
+  session_id: 01a26eaaa07a
+- id: 01a26eaf-245e-7c93-b5c5-9a835ae8990f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d291244b
+
+    from-review:PR-5942
+    Reviewed sha: de4100533f85a2990310fc441b670c5daf6f5431
+
+    BUG-2868 — session_end.rs:2880–2887 drops the existing OtherLease and OtherClone claim notices, then prints an empty Remaining list despite a known retained claim. It also unconditionally reports 'Seat folder absent' after the line 2870 'seat folder reappeared' failure. AC2 says “The messages report what was actually removed and what remains.” Report the observed folder state and preserve explicit retained-claim notices. The pinned base has those notices in ordinary teardown and has no missing-folder success report.
+  created_at: 2026-12-13T09:15:01.598880715Z
+  modified_at: 2026-12-13T09:15:01.598880715Z
+  session_id: 01a26eaaa07a
+- id: 01a26eaf-24e7-70e2-9764-70a19c32dc23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78fc9633
+
+    from-review:PR-5942
+    Reviewed sha: de4100533f85a2990310fc441b670c5daf6f5431
+
+    BUG-2868 — Successful missing-folder recovery returns before the ordinary shell handoff in session_end.rs:2454–2514. A shell with the ending AIDA_SESSION_ID remains pointed at a deleted lease even though session end reports success. On the pinned base an ordinary successful wrapped end emits unset AIDA_SESSION_ID. Preserve the shell update for successful recovery without requiring an existing checkout.
+  created_at: 2026-12-13T09:15:01.735284941Z
+  modified_at: 2026-12-13T09:15:01.735284941Z
+  session_id: 01a26eaaa07a
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
