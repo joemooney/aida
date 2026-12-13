@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T19:07:50.952564940Z
+modified_at: 2026-12-13T20:35:05.353119141Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1135,6 +1135,16 @@ comments:
   modified_at: 2026-12-13T19:07:48.199907014Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2711d-c209-7252-a9da-6ce48b5de207
+  author: joe
+  content: |-
+    2026-12-13 13:36 MST — `bench/pr-wide-synthesis-v2` (`3767ddc666b`, multi-chunk 3x48KiB + 2 orthogonal lenses + host-brokered screened lookup) first full result on `work2` `test25` Balanced (`24/25` matched, `#1106`/`#1108`/`#1110`, strict confined bubblewrap judge, labeled diagnostic):
+    - `test25` Balanced (`24/25`, `AIDA_NO_SECOND_LENS=1`, `35` Highs): High F1 `62.75%` (`16/35`, `13/13 = 100%` P, `15/1/4` vs `v1` `70.37%`), High AugP `90.53%` (`+1.12 pp` vs `v1` `89.41%`), H+M F1 `64.35%` (`74/156`, `65/65 = 100%` P), Overall AugP `90.96%` (`+1.20 pp` vs `v1` `89.76%`), True/False `302/30` (vs `v1` `298/34`: `+4` true, `-4` FPs), Review time `3,932s` (`+9.44%` vs `v1` `3,593s`), Synthesis `18` receipts: `24` chunks, `468/683` files (giant case `68 -> 183/398`), lookups `26` req / `16` fetched, `proposed=22, novel=9, confirmed=9, added=9, refuted=0` (`9/9 = 100%` Challenger confirmation vs `v1` `7/7`).
+    - `work3` Part 2 (`5/5` complete, `#1097`): High F1 `76.92%` (`5/8`, `5/0/2` vs `v1` `93.33%`), High AugP `96.67%` (`+0.24 pp`), H+M F1 `64.62%` (`+1.90 pp`), True/False `127/8` (`+6` true), Synthesis `171/171` files, lookups `17/13`, `proposed=8, novel=4, confirmed=4, added=4, refuted=0` (`4/4 = 100%`). Part 1 (`2/3` done, `#1104`): `106/111` & `116/154` files, `2/2` confirmed added (up from `0` in `v1`), exposed lookup-fallback bug (`8` req / `0` fetched when guessed `path` misses and skips `symbol` grep fallback!).
+    - `work1` `test25` Thorough (`10/25` interim, `#1103`): `9` scored cases `v2` `70.97%` (`11/20`) vs `v1` `75.00%` (`12/20`) vs `b4ce` `66.67%` (`10/20`), `2/2` confirmed.
+    - Pre-main bugs identified in `3767ddc666b`: (1) `fetch_synthesis_multihop_evidence` skips `symbol` grep fallback when guessed `req_path` passes `is_safe_lookup_path` but does not exist at `target_rev`; (2) `saw_any_ok` set before `parse_runner_findings_json` hides silent malformed lens JSON; (3) cross-chunk proposals routed to proposing chunk instead of target-file owning chunk for Challenger.
+  created_at: 2026-12-13T20:35:05.353119141Z
+  modified_at: 2026-12-13T20:35:05.353119141Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
