@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T16:55:04.243982497Z
+modified_at: 2026-12-13T16:55:27.894006808Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:13068f2f
@@ -760,6 +760,13 @@ comments:
     Reviewed HEAD: 0a359fc4405 (PR 5953). Mechanical base sync only: launcher merge of main 0fc9b3cb7d9 was clean (no conflict, no code resolution). One commit, 3 lines in scripts/store-writers.toml, produced by check-store-writers.py --regenerate: drops the stale seat_authority.rs|terminal_operator|OpenOptions::new site from cli:mailbox and the stale handle_mailbox_command wrapper:terminal_operator writer row (added by PR 5954). This matches this PR's treatment of the agent_launch/launch_defaults callers; foreground_session_leader keeps its own writer row and, as before, no operation row lists it (the checker does not trace into that private fn). Probes: no authority path, gate or test touched; the inventory only records sinks and grants nothing. Gates: check-store-writers rc=0; cargo fmt --check rc=0; make check-ci-fast 48 gates rc=0; aida-ci-guards --lib 56 passed; aida-cli-lib story_1888/story_1728 81 passed. Residual risk: none beyond the brief's 'repoint' wording. The regenerated inventory removes the site rather than renaming it to foreground_session_leader, because the checker rejects a manual repoint as a changed operation mapping.
   created_at: 2026-12-13T16:55:04.243982497Z
   modified_at: 2026-12-13T16:55:04.243982497Z
+  session_id: 01a270404a92
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a27054-af96-7173-ac79-7d63221a8627
+  author: dirtlab
+  content: 'Correction to my self-review note at 0a359fc4405: I did not test a manual repoint. The checker requires the inventory to equal what --regenerate derives, and the derived cli:mailbox row has no foreground_session_leader site, so I expect a manual repoint to fail as ''operation mapping changed''. That expectation is unverified.'
+  created_at: 2026-12-13T16:55:27.894006808Z
+  modified_at: 2026-12-13T16:55:27.894006808Z
   session_id: 01a270404a92
   harness_version: 2.1.337 (Claude Code)
 history:
