@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T23:55:23.590692438Z
+modified_at: 2026-12-13T23:55:49.905758871Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:07e2f4d4
@@ -207,6 +207,13 @@ comments:
   created_at: 2026-12-13T23:55:23.877517632Z
   modified_at: 2026-12-13T23:55:23.877517632Z
   session_id: 01a271d10ad9
+- id: 01a271d5-8bdf-7250-afdd-9605f082f86a
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-126, 2026-12-13 17:02 MST) on promotion 173 PR #5985 r1 CR at ce73e640: LAND ON RULING after green full CI, pinned to ce73e640. All four findings are minor under the 12-06/12-07 rules (no lost work, no security or authority bypass, nothing that breaks a normal repo, no deletion/permission/credential code): (1) TASK-4391 short-ref shadowing by a hand-made blob tag named origin/main; already ruled minor at 16:18 on TASK-4391; follow-up: fully qualified refs/remotes/origin/<branch>. (2) TASK-4390: tighten the origin-main baseline ceilings (lane_binaries 3→0, remote 2→0, worktrees 3→1) so a reintroduced literal fails; follow-up on integration (it folds into the #5979 repair round''s baseline update where the files overlap). (3) TASK-4390: test-only evidence rather than naming conventions for the guard''s test skip; follow-up hardening, as the reviewer notes this was accepted for the slice. (4) TASK-4394: the advisor role copy should name the launch actor for queue add --for implementer vs unqualified queue work; follow-up doc wording. Each follow-up is a comment on its spec, not a new spec.'
+  created_at: 2026-12-13T23:55:49.905758871Z
+  modified_at: 2026-12-13T23:55:49.905758871Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c6-19cf-76e1-8512-05c8c221203b
   author: joe
