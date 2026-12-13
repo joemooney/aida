@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4277",
+  "publishes": [
+    {
+      "at": "2026-12-13T07:52:21.286501463Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T04:33:32.207753802Z",
+      "spec": "TASK-4277",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5224,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "233090259fa1ad3dbd0ec0c19bc3e4be79267a41"
+      }
+    },
+    {
+      "ts": "2026-12-06T04:34:10.572386775Z",
+      "spec": "TASK-4277",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR 5224 and completing spec TASK-4277. Reviewed all five files in the merge-base and landed-tree diff against protected main 4f34af082874f156e57f26630887466dfc04c819. Landed tree 0719c103a732314c7f7502e73cbaf76b9a9decdd matches original head 233090259fa1ad3dbd0ec0c19bc3e4be79267a41's tree.\n\nAcceptance worksheet\n- AC1, configured spec tags trigger the pass — unverified. Source and the matching-tag fixture support the host helper, but the interactive existing-MR path skips the trigger through its GitHub-only base lookup.\n- AC2, qualifying rework triggers a full base-to-head sweep with independent refusal context and a cap per round — unverified. The fixtures cover a normal full-range scan, thresholds, and concurrent slot claims. Source inspection shows unverified comments can replace refusal provenance and advance the budget key, a GitLab interactive update can skip the sweep, and an interactive branch advance can publish a different tip from the one scanned.\n- Required tests for tag trigger, round trigger, and cap — verified by source inspection of pre_pr_spec_tag_triggers_without_a_matching_path, pre_pr_rework_round_reviews_full_range_and_respects_caps, and pre_pr_escalation_slots_are_shared_by_concurrent_attempts, plus exact-head FAST compilation. The implementer reports a focused run. I did not run local tests under the reviewer policy.\n- Slice size — verified by the landed diff's 250 net added lines.\n\nRequest changes. The newly inserted review wait also allows an approval or train pin to arrive after the PR-head guard without a final protection check. The findings include follow-ups for unbounded advisory forge lookup, a requirements-store error suppressing the independent path trigger, and push-only updates to already-open changes.\n\nExact-head FAST compile, FAST gates, required aggregate Build, and merge-hold-gate passed. The explicit review claim was refused because its marker directory is read-only from this worktree. This draft is the standalone handoff.",
+        "recovery_hint": "address the review findings, move TASK-4277 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-13T03:33:28.425802014Z",
+      "spec": "TASK-4277",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5917,
+        "verdict": "APPROVED",
+        "reviewed_sha": "783f3866455306833344cc9729dd953a40f1c708"
+      }
+    },
+    {
+      "ts": "2026-12-13T07:48:17.139202672Z",
+      "spec": "TASK-4277",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5917
+      }
+    },
+    {
+      "ts": "2026-12-13T07:52:15.009267998Z",
+      "spec": "TASK-4277",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "59943a7eecb3b7144a4530ab79f7aa40bbcadee8",
+        "pr": 5917,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
