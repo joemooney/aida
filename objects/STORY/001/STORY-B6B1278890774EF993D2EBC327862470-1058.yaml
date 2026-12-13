@@ -1,5 +1,6 @@
 id: 01a26e8d-ed97-7601-aa7d-f526b56386b2
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1058
+agreed_id: STORY-4107
 title: 'Review PR-5941: [AI:claude] chore(integration): a train request refuses a PR riding a live train, and the deputy drops a queued duplicate command [promotion 167] (Refs STORY-3512)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-167`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-13T08:39:09.243770131Z
   session_id: 01a26e84-91cc-75c1-abdb-f612beb353d7
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26e8f-f3c0-7273-9c14-1603709dc252
+  author: joe
+  timestamp: 2026-12-13T08:40:57.536355889Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
