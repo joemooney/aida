@@ -40,17 +40,21 @@ pub(crate) struct WorktreeGitWriteSet {
 const ADMIN_PERMISSION: &str = "this worktree's git admin directory";
 const LANE_PERMISSION: &str = "the lane branch directory";
 const PINNED: [&str; 4] = ["commondir", "gitdir", "locked", "config.worktree"];
+// trace:TASK-HOME-2187 | ai:claude
+const RELATIVE: &str = "the worktree links to it by a relative path, which cannot be granted yet";
 
 /// The write set for `req`, or the refusal text to print before anything starts.
 // trace:TASK-HOME-2187 | ai:claude
 pub(crate) fn linked_worktree_git_write_set(
     req: &WorktreeGitRequest<'_>,
 ) -> Result<WorktreeGitWriteSet, String> {
-    let pointer = aida_core::git_ops::worktree_gitdir_path(req.worktree);
-    let admin = pointer.clone().unwrap_or_else(|| req.worktree.join(".git"));
+    let dot_git = req.worktree.join(".git");
+    let pointer = read_pin(&dot_git).and_then(|body| gitfile_target(&body));
+    let admin = pointer.clone().unwrap_or_else(|| dot_git.clone());
     if !req.publishes {
-        let mut read_only = vec![req.worktree.join(".git")];
-        read_only.extend(pointer.and_then(|a| std::fs::canonicalize(a).ok()));
+        let mut read_only = vec![dot_git];
+        let admin = pointer.map(|a| req.worktree.join(a));
+        read_only.extend(admin.and_then(|a| std::fs::canonicalize(a).ok()));
         return Ok(WorktreeGitWriteSet {
             writable: Vec::new(),
             read_only,
@@ -82,18 +86,22 @@ pub(crate) fn linked_worktree_git_write_set(
     if let Some(reason) = reason {
         return refuse(ADMIN_PERMISSION, &admin, &reason);
     }
+    // trace:TASK-HOME-2187 | ai:claude — relative-link worktrees are a follow-up.
+    if pointer.as_ref().is_some_and(|p| p.is_relative()) {
+        return refuse(ADMIN_PERMISSION, &admin, RELATIVE);
+    }
+    let foreign = "the worktree's .git pointer does not lead to a worktree of this checkout";
+    let in_worktrees = |c: &PathBuf| {
+        std::fs::canonicalize(&admin).is_ok_and(|a| a.parent() == Some(&c.join("worktrees")))
+    };
     let common = std::fs::canonicalize(req.main.join(".git")).ok();
-    let admin_ok = common.as_ref().is_some_and(|c| {
-        pointer.is_some()
-            && crate::contained_boundary::is_linked_worktree_gitdir(&admin)
-            && std::fs::canonicalize(&admin).is_ok_and(|a| a.parent() == Some(&c.join("worktrees")))
-    });
-    let Some(common) = common.filter(|_| admin_ok) else {
-        let reason = "the worktree's .git pointer does not lead to a worktree of this checkout";
-        return refuse(ADMIN_PERMISSION, &admin, reason);
+    let Some(common) = common.filter(|c| pointer.is_some() && in_worktrees(c)) else {
+        return refuse(ADMIN_PERMISSION, &admin, foreign);
     };
     let unpinnable = "its path cannot be granted exactly";
-    // A symlink anywhere in A's path, or a hard-linked pin, would grant or pin another file.
+    // A symlink anywhere in A's path, or a hard-linked or non-regular pin (a
+    // FIFO would block a read), would grant or pin another file. Checked
+    // before any pin is read.
     let pins_ok = PINNED
         .iter()
         .all(|name| match std::fs::symlink_metadata(admin.join(name)) {
@@ -102,6 +110,24 @@ pub(crate) fn linked_worktree_git_write_set(
         });
     if std::fs::canonicalize(&admin).ok().as_ref() != Some(&admin) || !exact(&admin) || !pins_ok {
         return refuse(ADMIN_PERMISSION, &admin, unpinnable);
+    }
+    // trace:TASK-HOME-2187 | ai:claude — A's commondir leads back to C, and its
+    // gitdir backlink names this worktree's own .git: a sibling's admin dir
+    // (same checkout) is never granted.
+    let pin =
+        |name: &str| read_pin(&admin.join(name)).and_then(|b| one_line(&b).map(PathBuf::from));
+    let resolved = pin("commondir").and_then(|c| std::fs::canonicalize(admin.join(c)).ok());
+    if resolved.as_ref() != Some(&common) {
+        return refuse(ADMIN_PERMISSION, &admin, foreign);
+    }
+    let backlink = pin("gitdir");
+    if backlink.as_ref().is_some_and(|b| b.is_relative()) {
+        return refuse(ADMIN_PERMISSION, &admin, RELATIVE);
+    }
+    let this = std::fs::canonicalize(&dot_git).ok();
+    if this.is_none() || backlink.and_then(|b| std::fs::canonicalize(b).ok()) != this {
+        let reason = "that admin directory belongs to another worktree";
+        return refuse(ADMIN_PERMISSION, &admin, reason);
     }
     // Spelled, not joined: an absolute lane name would replace a joined path.
     let lane_dir = |base: &str| PathBuf::from(format!("{}/{base}/{}", common.display(), req.lane));
@@ -112,7 +138,8 @@ pub(crate) fn linked_worktree_git_write_set(
     if !lane_component(req.lane) {
         return refuse(LANE_PERMISSION, &lane_refs, unpinnable);
     }
-    if !matches!(ref_storage(&common).as_deref(), None | Some("files")) {
+    // trace:TASK-HOME-2187 | ai:claude — only a confirmed files backend passes.
+    if ref_storage(&common).as_deref() != Some("files") {
         let reason = "this repository stores branches in one reftable stack, so one lane's \
                       branch cannot be granted alone";
         return refuse(LANE_PERMISSION, &lane_refs, reason);
@@ -120,13 +147,29 @@ pub(crate) fn linked_worktree_git_write_set(
     if !exact(&lane_refs) || !exact(&lane_logs) {
         return refuse(LANE_PERMISSION, &lane_refs, unpinnable);
     }
+    // trace:TASK-HOME-2187 | ai:claude — an existing object dir must be a real,
+    // private directory owned like A, never a link to shared storage.
     let objects = admin.join("aida-objects");
+    let private = |md: &std::fs::Metadata| {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let owner = std::fs::symlink_metadata(&admin).map(|a| a.uid());
+        md.is_dir() && md.permissions().mode() & 0o077 == 0 && owner.is_ok_and(|o| o == md.uid())
+    };
+    match std::fs::symlink_metadata(&objects) {
+        Ok(md) if private(&md) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        _ => return refuse(ADMIN_PERMISSION, &objects, unpinnable),
+    }
+    // trace:TASK-HOME-2187 | ai:claude — git splits an alternate list on ':'.
+    let alternate = common.join("objects").display().to_string();
+    if alternate.contains([':', '\n']) {
+        let reason = "its common object directory path contains ':' or a newline, which git \
+                      would read as several directories";
+        return refuse(ADMIN_PERMISSION, &admin, reason);
+    }
     let env = [
         ("GIT_OBJECT_DIRECTORY", objects.display().to_string()),
-        (
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-            common.join("objects").display().to_string(),
-        ),
+        ("GIT_ALTERNATE_OBJECT_DIRECTORIES", alternate),
         ("GIT_CONFIG_COUNT", "2".into()),
         ("GIT_CONFIG_KEY_0", "gc.auto".into()),
         ("GIT_CONFIG_VALUE_0", "0".into()),
@@ -140,6 +183,43 @@ pub(crate) fn linked_worktree_git_write_set(
         local_branch: Some(format!("aida-lane/{}/{}", req.lane, req.branch)),
         remote_branch: req.branch.to_string(),
     })
+}
+
+/// A small regular file read through a no-follow, non-blocking handle whose
+/// own type and link count are checked before any byte is read: a symlink,
+/// FIFO, device, hard link or oversized file reads as `None`.
+// trace:TASK-HOME-2187 | ai:claude
+fn read_pin(path: &Path) -> Option<String> {
+    use std::io::Read;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    const LIMIT: u64 = 4096;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC)
+        .open(path)
+        .ok()?;
+    let md = file.metadata().ok()?;
+    if !md.is_file() || md.nlink() != 1 || md.len() > LIMIT {
+        return None;
+    }
+    let mut body = String::new();
+    file.take(LIMIT + 1).read_to_string(&mut body).ok()?;
+    (body.len() as u64 <= LIMIT).then_some(body)
+}
+
+/// The whole body as one line: a single trailing newline allowed, nothing after it.
+// trace:TASK-HOME-2187 | ai:claude
+fn one_line(body: &str) -> Option<&str> {
+    let line = body.strip_suffix('\n').unwrap_or(body);
+    let line = line.strip_suffix('\r').unwrap_or(line);
+    (!line.is_empty() && !line.contains(['\n', '\r'])).then_some(line)
+}
+
+/// A gitfile's target, as Git reads it: `gitdir: ` at the very start of the
+/// file, on its only line.
+// trace:TASK-HOME-2187 | ai:claude
+fn gitfile_target(body: &str) -> Option<PathBuf> {
+    one_line(body)?.strip_prefix("gitdir: ").map(PathBuf::from)
 }
 
 /// Expressible as an exact sandbox rule, with no existing component a symlink.
@@ -164,30 +244,50 @@ fn lane_component(lane: &str) -> bool {
         && !lane.contains("..")
 }
 
-/// `extensions.refStorage` from the common config, lowercased. An unreadable
-/// config reads as an unknown backend, which refuses (fails closed).
+/// `extensions.refStorage` from the common config, lowercased, with `files`
+/// when the key is absent. `None` when the config is unreadable or holds a
+/// line this classifier cannot place (a continuation, a malformed header or
+/// key): an unconfirmed backend refuses, never defaults to files.
+// trace:TASK-HOME-2187 | ai:claude
 fn ref_storage(common: &Path) -> Option<String> {
-    let Some(body) = aida_core::seat_clone_detect::read_regular_file(&common.join("config")) else {
-        return Some("unreadable".into());
-    };
+    let body = aida_core::seat_clone_detect::read_regular_file(&common.join("config"))?;
     let mut in_extensions = false;
-    let mut found = None;
-    for line in body.lines().map(str::trim) {
+    let mut found = "files".to_string();
+    for raw in body.lines() {
+        let mut line = raw.trim();
+        if line.ends_with('\\') {
+            return None;
+        }
         if let Some(header) = line.strip_prefix('[') {
-            let name = header
-                .trim_start()
-                .split([']', ' ', '"'])
-                .next()
-                .unwrap_or_default();
+            // `[section]`, `[section.sub]` or `[section "sub"]`, then
+            // optionally the section's first `key = value` on the same line.
+            let end = match header.find('"') {
+                Some(open) => {
+                    let close = open + 1 + header[open + 1..].find('"')?;
+                    close + 1 + header[close + 1..].find(']')?
+                }
+                None => header.find(']')?,
+            };
+            let name = header[..end].trim();
             in_extensions = name.eq_ignore_ascii_case("extensions");
-        } else if let Some((key, value)) = line.split_once('=').filter(|_| in_extensions) {
-            if key.trim().eq_ignore_ascii_case("refstorage") {
-                let value = value.split(['#', ';']).next().unwrap_or_default();
-                found = Some(value.trim().trim_matches('"').to_ascii_lowercase());
-            }
+            line = header[end + 1..].trim();
+        }
+        if line.is_empty() || line.starts_with(['#', ';']) {
+            continue;
+        }
+        let (key, value) = line.split_once('=').unwrap_or((line, ""));
+        let key = key.trim();
+        let key_ok = key.starts_with(|c: char| c.is_ascii_alphabetic())
+            && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+        if !key_ok {
+            return None;
+        }
+        if in_extensions && key.eq_ignore_ascii_case("refstorage") {
+            let value = value.split(['#', ';']).next().unwrap_or_default();
+            found = value.trim().trim_matches('"').to_ascii_lowercase();
         }
     }
-    found
+    Some(found)
 }
 
 #[cfg(test)]

@@ -260,3 +260,169 @@ fn task_home_2187_refuses_a_pointer_to_another_checkout() {
     let want = refusal("Claude", &wt, false, &wt.join(".git"), reason);
     assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
 }
+
+// trace:TASK-HOME-2187 | ai:claude — r1: F1-F6.
+const UNPINNABLE: &str = "its path cannot be granted exactly";
+const FOREIGN: &str = "the worktree's .git pointer does not lead to a worktree of this checkout";
+
+#[test]
+fn task_home_2187_refuses_a_sibling_worktrees_admin_dir_in_the_same_checkout() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    git(
+        &main,
+        &format!("worktree add -q {}", tmp.path().join("wt2").display()),
+    );
+    let sibling = main.join(".git/worktrees/wt2");
+    std::fs::write(wt.join(".git"), format!("gitdir: {}\n", sibling.display())).unwrap();
+    let reason = "that admin directory belongs to another worktree";
+    let want = refusal("Claude", &wt, false, &sibling, reason);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+    // A backlink that is missing names no worktree at all.
+    std::fs::write(
+        wt.join(".git"),
+        format!("gitdir: {}\n", admin(&main).display()),
+    )
+    .unwrap();
+    std::fs::remove_file(admin(&main).join("gitdir")).unwrap();
+    let want = refusal("Claude", &wt, false, &admin(&main), reason);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+}
+
+fn mkfifo(path: &Path) {
+    let _ = std::fs::remove_file(path);
+    let st = Command::new("mkfifo").arg(path).status().unwrap();
+    assert!(st.success());
+}
+
+#[test]
+fn task_home_2187_a_fifo_or_symlinked_pointer_refuses_without_blocking() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    mkfifo(&admin(&main).join("commondir"));
+    let want = refusal("Claude", &wt, false, &admin(&main), UNPINNABLE);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+    // A symlinked commondir is never followed.
+    std::fs::remove_file(admin(&main).join("commondir")).unwrap();
+    std::fs::write(tmp.path().join("cd"), "../..\n").unwrap();
+    std::os::unix::fs::symlink(tmp.path().join("cd"), admin(&main).join("commondir")).unwrap();
+    let want = refusal("Claude", &wt, false, &admin(&main), UNPINNABLE);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+    // A FIFO, then a symlink, at the worktree's own .git.
+    let (main, wt) = fixture(tmp.path(), "main2");
+    let body = std::fs::read_to_string(wt.join(".git")).unwrap();
+    mkfifo(&wt.join(".git"));
+    let want = refusal("Claude", &wt, false, &wt.join(".git"), FOREIGN);
+    assert_eq!(
+        run(tmp.path(), &request(&main, &wt, "l1")),
+        Err(want.clone())
+    );
+    std::fs::remove_file(wt.join(".git")).unwrap();
+    std::fs::write(tmp.path().join("ptr"), body).unwrap();
+    std::os::unix::fs::symlink(tmp.path().join("ptr"), wt.join(".git")).unwrap();
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+}
+
+#[test]
+fn task_home_2187_refuses_malformed_pointers() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    let a = admin(&main).display().to_string();
+    for body in [
+        format!("junk\ngitdir: {a}\n"),
+        format!(" gitdir: {a}\n"),
+        format!("gitdir:{a}\n"),
+        format!("gitdir: {a}\nextra\n"),
+    ] {
+        std::fs::write(wt.join(".git"), &body).unwrap();
+        let want = refusal("Claude", &wt, false, &wt.join(".git"), FOREIGN);
+        assert_eq!(
+            run(tmp.path(), &request(&main, &wt, "l1")),
+            Err(want),
+            "{body:?}"
+        );
+    }
+    // A relative pointer (git worktree --relative-paths) is refused clearly for now.
+    std::fs::write(wt.join(".git"), "gitdir: ../main/.git/worktrees/main-wt1\n").unwrap();
+    let reason = "the worktree links to it by a relative path, which cannot be granted yet";
+    let rel = Path::new("../main/.git/worktrees/main-wt1");
+    let want = refusal("Claude", &wt, false, rel, reason);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+    // A two-line commondir.
+    std::fs::write(wt.join(".git"), format!("gitdir: {a}\n")).unwrap();
+    std::fs::write(admin(&main).join("commondir"), "../..\n../..\n").unwrap();
+    let want = refusal("Claude", &wt, false, &admin(&main), FOREIGN);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+}
+
+#[test]
+fn task_home_2187_only_a_confirmed_files_backend_passes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    let config = main.join(".git/config");
+    let base = std::fs::read_to_string(&config).unwrap();
+    let reason = "this repository stores branches in one reftable stack, so one lane's branch \
+                  cannot be granted alone";
+    let refused = refusal("Claude", &wt, true, &lane(&main), reason);
+    for (extra, ok) in [
+        // Git-valid: the section's first setting on the header line.
+        ("[extensions] refStorage = reftable\n", false),
+        ("[extensions]refstorage=reftable;c\n", false),
+        // A continuation, a malformed key, an unterminated header: unclassified.
+        ("[extensions]\n\trefStorage = files\\\n\ttable\n", false),
+        ("[extensions]\n\tref storage = files\n", false),
+        ("[extensions\n\trefStorage = files\n", false),
+        // A subsection is not the top-level extension.
+        ("[extensions \"x\"] refStorage = reftable\n", true),
+        ("[extensions.x]\n\trefStorage = reftable\n", true),
+        ("[extensions] refStorage = files\n", true),
+    ] {
+        std::fs::write(&config, format!("{base}{extra}")).unwrap();
+        let got = run(tmp.path(), &request(&main, &wt, "l1"));
+        assert_eq!(got.is_ok(), ok, "{extra:?}: {got:?}");
+        if !ok {
+            assert_eq!(got, Err(refused.clone()), "{extra:?}");
+        }
+    }
+}
+
+#[test]
+fn task_home_2187_an_existing_object_dir_must_be_private() {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(tmp.path(), "main");
+    let objects = admin(&main).join("aida-objects");
+    let want = refusal("Claude", &wt, false, &objects, UNPINNABLE);
+    std::os::unix::fs::symlink(main.join(".git/objects"), &objects).unwrap();
+    assert_eq!(
+        run(tmp.path(), &request(&main, &wt, "l1")),
+        Err(want.clone())
+    );
+    std::fs::remove_file(&objects).unwrap();
+    std::fs::write(&objects, "").unwrap();
+    assert_eq!(
+        run(tmp.path(), &request(&main, &wt, "l1")),
+        Err(want.clone())
+    );
+    std::fs::remove_file(&objects).unwrap();
+    // Group- or world-readable: not private (no execute bits, so no fixture mode).
+    std::fs::create_dir(&objects).unwrap();
+    std::fs::set_permissions(&objects, std::fs::Permissions::from_mode(0o640)).unwrap();
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+    std::fs::remove_dir(&objects).unwrap();
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&objects)
+        .unwrap();
+    assert!(run(tmp.path(), &request(&main, &wt, "l1")).is_ok());
+}
+
+#[test]
+fn task_home_2187_refuses_a_common_object_path_git_would_split() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, wt) = fixture(&tmp.path().join("a:b"), "main");
+    let reason = "its common object directory path contains ':' or a newline, which git would \
+                  read as several directories";
+    let want = refusal("Claude", &wt, false, &admin(&main), reason);
+    assert_eq!(run(tmp.path(), &request(&main, &wt, "l1")), Err(want));
+}
