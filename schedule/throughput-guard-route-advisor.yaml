@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-13T03:12:02.579426190Z
+last_run: 2026-12-13T03:46:20.547745745Z
 last_by:
   seat: advisor
-  session: 01a26ca8-660b-7221-9800-d5c226c07dca
+  session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2862 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5906 is approved at c9760312 and has not landed for 59 min (approved at c9760312feeb) -> land #5906 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5912 is approved at e7e32351 and has not landed for 62 min (approved at e7e32351da91) -> land #5912 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5913 is approved at 52aa1af0 and has not landed for 44 min (approved at 52aa1af07e02) -> land #5913 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5915 is approved at 4fbb5742 and has not landed for 26 min (approved at 4fbb57425a02) -> land #5915 (the reconciler shows STALE-CI-BASE: update branch from base)'
-due_since: 2026-12-13T03:32:27.925218472Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-13T03:32:27Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #5716 is approved at c68f9789 but held, and has not landed for 2862 min: supervision hold: core aida review ui is being retired (Joe, 2026-12-10 22:03) (hold has no arming verdict reference) -> rule on the hold on #5716, then land it; [STUCK-MERGE] #5906 is approved at c9760312 and has not landed for 59 min (approved at c9760312feeb) -> land #5906 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5912 is approved at e7e32351 and has not landed for 62 min (approved at e7e32351da91) -> land #5912 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5913 is approved at 52aa1af0 and has not landed for 44 min (approved at 52aa1af07e02) -> land #5913 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #5915 is approved at 4fbb5742 and has not landed for 26 min (approved at 4fbb57425a02) -> land #5915 (the reconciler shows STALE-CI-BASE: update branch from base)'
