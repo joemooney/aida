@@ -14,9 +14,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:57:37.711664682Z
-modified_at: 2026-12-13T20:55:41.446356383Z
+modified_at: 2026-12-13T21:05:26.421676833Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:2d54009f
+- deferred-comment:finding-hash:6dc6a93c
+- deferred-comment:finding-hash:d0152c3b
 - integration-feeder
 - track:integration
 relationships:
@@ -54,6 +57,42 @@ comments:
   created_at: 2026-12-13T20:55:41.446353094Z
   modified_at: 2026-12-13T20:55:41.446353094Z
   session_id: 01a2711933b7
+- id: 01a27139-8a71-7c33-9200-fb1b116fd915
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0152c3b
+
+    from-review:TASK-4390
+    Reviewed sha: d289ea09cbb4e7d1061de69dbbdf645235895a83
+
+    TASK-b6b1278890774ef993d2ebc327862470-2181.AC1 says the guard counts occurrences 'per non-test .rs file under aida-cli-lib/src' and fails for a new file with a literal. At scripts/check-origin-main.py:35–43, an ordinary production module aida-cli-lib/src/test_runner.rs declared with an unconditional mod test_runner in lib.rs and containing const BRANCH: &str = "origin/main"; is skipped at the test_ prefix check. With no baseline entry, the expected result is exit 1 naming the file and crate::default_branch. Source inspection shows the file never reaches the comparison, leaving exit 0. Determine exclusions from actual test-only status or use explicit reviewed exclusions, and add a fixture for a normally compiled module with a test-like filename. Main 5cb2620cf766 has no comparable guard. The failing coverage is introduced in the merge-base diff.
+  created_at: 2026-12-13T21:05:26.129649986Z
+  modified_at: 2026-12-13T21:05:26.129649986Z
+  session_id: 01a27136c0fe
+- id: 01a27139-8b01-7680-800c-37471a762845
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d54009f
+
+    from-review:TASK-4390
+    Reviewed sha: d289ea09cbb4e7d1061de69dbbdf645235895a83
+
+    Deferred follow-up: TASK-4390 is still Done. If this goes forward as a partial (Refs TASK-4390) slice, the advisor should set it to In Progress before landing so BUG-2696 in aida-cli-lib/src/db_reconcile.rs cannot auto-complete it.
+  created_at: 2026-12-13T21:05:26.273103542Z
+  modified_at: 2026-12-13T21:05:26.273103542Z
+  session_id: 01a27136c0fe
+- id: 01a27139-8b95-74b2-9355-05ba7af460c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6dc6a93c
+
+    from-review:TASK-4390
+    Reviewed sha: d289ea09cbb4e7d1061de69dbbdf645235895a83
+
+    Deferred follow-up: attach trace:TASK-b6b1278890774ef993d2ebc327862470-2181.AC1 to the relevant unittest methods in tests/test_origin_main_guard.py. The new rise and fall fixtures exercised AC1 in FAST CI, but neither is linked to the supplied untraced criterion. The implementation's task-level marker does not attach the criterion to a discovered test.
+  created_at: 2026-12-13T21:05:26.421673105Z
+  modified_at: 2026-12-13T21:05:26.421673105Z
+  session_id: 01a27136c0fe
 history:
 - id: 01a270c6-19cf-76e1-8512-05c8c221203b
   author: joe
