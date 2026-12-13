@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T19:33:15.877426895Z
+modified_at: 2026-12-13T19:33:32.772296552Z
 req_type: Task
 tags:
 - adopter
@@ -23,6 +23,14 @@ relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
   created_at: 2026-12-13T19:29:33.583843014Z
+comments:
+- id: 01a270e5-6ac8-7a73-8bfb-122f6493ce85
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 12:44 MST: APPROVED, drain, integration, codex LIGHT. Pick the newest comment whose body starts with ''ADVISOR RULING'' (or ADVISOR DISPOSITION/ADDENDUM) by an advisor author; bound its length in the prompt.'
+  created_at: 2026-12-13T19:33:32.772296552Z
+  modified_at: 2026-12-13T19:33:32.772296552Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270e1-d316-77e1-be21-d9c08c80588f
   author: joe
