@@ -212,6 +212,13 @@ comments:
   created_at: 2026-12-13T02:52:52.873537127Z
   modified_at: 2026-12-13T02:52:52.873537127Z
   session_id: 01a26d272fd6
+- id: 01a26d55-51eb-7200-9a57-f03c4c7ba1c9
+  author: joe
+  content: 'ADVISOR (2026-12-12 19:58): #5913 S2a is APPROVED at 52aa1af0 (no defects) and ci:full is added; it trains when green. Into S2b scope, per the Q5 ruling: the doctor containment tracer reads local_trusted_default_branch_sha / read_config_at_sha, while the consent reader uses origin_default_branch_sha / read_config_at_sha_for_merge. S2b makes the doctor use the same origin-only reader, so doctor and launch cannot disagree about consent. One test: the setting only on local main is reported as not granting.'
+  created_at: 2026-12-13T02:57:17.597184791Z
+  modified_at: 2026-12-13T02:57:17.597184791Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
