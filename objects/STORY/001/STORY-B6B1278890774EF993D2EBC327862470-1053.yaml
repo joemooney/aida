@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T09:22:37.329627346Z
+modified_at: 2026-12-13T09:23:14.829020820Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -354,6 +354,17 @@ comments:
   created_at: 2026-12-13T09:22:37.329623318Z
   modified_at: 2026-12-13T09:22:37.329623318Z
   session_id: 01a26eb3b546
+- id: 01a26eb6-abd7-7db0-85d1-083a6c06398f
+  author: joe
+  content: |-
+    Advisor ruling, #5938 S2b r1 CR at 5ea85c61 (gate/, authority). The one fix round is spent, so under the 12-06 rule #5938 is CLOSED and its branch story-home-1053-s2b-agy-consent-launch is KEPT. A fresh, narrow slice S2b' is built on that kept branch.
+    BLOCKING, and the only scope of S2b': trusted_config::pinned_git must scrub inherited Git repository selectors (GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_NAMESPACE), the same way main_worktree_root_from does; reuse that helper rather than adding a copy. Must-fail test: set GIT_DIR to a second repository whose origin/main config has antigravity = "none" while the launch project's origin/main has none. Consent must NOT be granted, and the audit must not cite the other repository's SHA.
+    DEFERRED (comments here, not in S2b'): F3, the warning and audit event when containment defaults are off (next slice); F5, take the doctor's policy and consent from one evidence snapshot (diagnostic only).
+    Vendor: claude-opus-5-5 (trust-boundary work, codex cyber filter). STRICT. Needs a clean independent review before it lands. Commit uses (Refs STORY-4076).
+  created_at: 2026-12-13T09:23:14.829020820Z
+  modified_at: 2026-12-13T09:23:14.829020820Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
