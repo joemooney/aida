@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T02:18:59.239545484Z
-modified_at: 2026-12-13T02:22:45.523386194Z
+modified_at: 2026-12-13T02:51:54.583742749Z
 req_type: Bug
 comments:
 - id: 01a26d32-8368-7390-9666-ad8277152766
@@ -18,6 +18,25 @@ comments:
   modified_at: 2026-12-13T02:19:16.528786945Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d50-6357-70b0-b9b0-5bfcd8a4eac7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4fbb57425a0
+
+    Acceptance evidence:
+    - (A) flag on the log fetches [evidence: behavioral-test]: land_stalls.rs job_tests and forge.rs job_log_tail go through ci_failures::read_job_log, which passes --allow-escape-sequences and asks once more without it only when gh says 'unknown flag'. land_ci_base.rs already gets the flag from forge::landing_ci_args (BUG-2711 help probe), left as is. Tests: bug_2956_a_coloured_job_log_gh_refuses_without_the_flag_yields_the_clean_test_name (fake gh refuses without the flag), bug_2956_a_gh_without_the_flag_is_asked_again_without_it, bug_2956_any_other_failure_is_not_retried.
+    - Must-fail: with the flag removed from read_job_log, the fake-gh test went red with gh's refusal message, and the no-retry test went red as well. With the flag restored, both pass.
+    - (B) ANSI strip [evidence: behavioral-test]: ci_failures::strip_escapes (CSI and OSC; an unterminated sequence stops at its line end) is applied in read_job_log and in land_ci_base before checkout_sha. Test: bug_2956_ansi_wrapped_failed_lines_are_matched_after_stripping.
+    - (D) nothing under gate/, no new env var or knob.
+
+    Probe findings / fixes: the first version of the stripper let an unterminated ESC ] swallow the rest of the log. I fixed it to stop at the newline and added an assertion for that case. commit_ci_api_tail used to throw gh's stderr away; it now writes stderr to a temp file and puts the first line in the error, so a refusal can be recognised.
+
+    Residual risks: ci_failures.rs:316 (rework-prompt digest) and pipeline_stall.rs:641 also read job logs without the flag and are out of this brief's scope; they are follow-up candidates. landing_ci_api still passes the flag on non-log calls too (pre-existing BUG-2711 behaviour). The code diff is about 83 changed lines against the 40-line cap, mostly from the stderr capture and rustfmt expansion.
+  created_at: 2026-12-13T02:51:54.583742749Z
+  modified_at: 2026-12-13T02:51:54.583742749Z
+  session_id: 01a26d35047c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26d32-7861-77b3-9788-4033049e6378
   author: joe
