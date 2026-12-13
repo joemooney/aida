@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-11T05:19:01.241749353Z
+modified_at: 2026-12-13T15:00:24.946625561Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -561,6 +561,13 @@ comments:
   modified_at: 2026-12-11T05:19:01.241749353Z
   session_id: 01a26377-978d-7fd2-b9bf-d4755b04c54d
   harness_version: 2.1.345 (Claude Code)
+- id: 01a26feb-5bb6-76a1-93bb-146a6e9f76d7
+  author: joe
+  content: 'OPERATOR RULING (Joe, 2026-12-13 07:59 MST, in the product seat, on the product seat''s 07:31 recommendations): #5716 (POST /api/rebut-dismiss, Antigravity) is CLOSED: approved but CI red for two days, and Review Workbench is not a current priority. Branch kept; can be re-sliced later.'
+  created_at: 2026-12-13T15:00:24.946625561Z
+  modified_at: 2026-12-13T15:00:24.946625561Z
+  session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a252e8-45b9-7b83-99b6-783bc2218519
   author: joe
