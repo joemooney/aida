@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T10:23:52.763527190Z
+modified_at: 2026-12-13T10:25:31.388479975Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -999,6 +999,18 @@ comments:
   created_at: 2026-12-13T10:23:52.763523310Z
   modified_at: 2026-12-13T10:23:52.763523310Z
   session_id: 01a26ee99472
+- id: 01a26eef-afbf-7d83-b98d-e5789b00f06c
+  author: joe
+  content: |-
+    Advisor ruling, #5944 (BUG-2839 AC2) r1 CR at 810d2a85. There are six blocking findings: four authority (a session key readable or mutable by non-owners through thread, read-by-ID, MCP read_inbox, archive and GC; the reply route trusting an unreconciled sender stamp) and two P1 regressions (seat replies lost load_for_send relay reconciliation; watched_with leaves own_session None, so the armed wake misses session replies). One round inside the 300-line cap can't fix six findings across CLI, MCP, archive and GC, so #5944 is CLOSED and branch bug-2839-ac2-reply is KEPT. RE-SLICE, enforcement before feature:
+    - AC2-a (lands first, adds no new routing): ONE shared session-address ownership check (reserved session key, caller must own it) used by every reader and mutator: CLI inbox, thread, read-by-ID, archive, gc, and MCP read_inbox. Reuse the guard from the kept branch (mailbox_cmd.rs ~719-761) and move it into the shared path. Must-fail: session B can't read, thread, archive or MCP-read a message addressed to A's session key, with a control showing A can. Operator inspection stays only through an explicit operator check.
+    - AC2-b (on top of AC2-a): the reply-to-verified-session route. Resolve the parent ONCE. Use the logically reconciled sender stamp and refuse when the replicas disagree. Keep load_for_send for seat-routed replies. Make watched_with derive own_session so the armed wake sees the reply. Must-fail: AC2's B-can't-read check, run through the real route.
+    DEFERRED (comments here): the two-read parent race beyond resolve-once, the reachable-session check on the destination, role-catalog independence, stranded/phantom reporting, the session-key metadata projection, and the inbox help text.
+    Both slices: (Refs BUG-2839). This is authority code, so each needs a clean independent review. Codex, falling back to claude-opus-5-5 if the cyber filter refuses.
+  created_at: 2026-12-13T10:25:31.388479975Z
+  modified_at: 2026-12-13T10:25:31.388479975Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
