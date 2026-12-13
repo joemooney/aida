@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-12-13T02:33:35.054189509Z
+modified_at: 2026-12-13T02:38:06.558502734Z
 req_type: Task
 tags:
 - review-debt
@@ -84,6 +84,13 @@ comments:
   created_at: 2026-12-13T02:33:35.054186523Z
   modified_at: 2026-12-13T02:33:35.054186523Z
   session_id: 01a26cf30643
+- id: 01a26d43-c1a6-7a03-807d-b45709f4ce83
+  author: joe
+  content: 'ADVISOR RULING (2026-12-12 19:38) on #5912 @e7e32351 (APPROVED): the deviation is ACCEPTED and the TASK-3388 finding is CLOSED by it. A receipt with no birth bound stays BLOCKED, which is BUG-2748''s fail-closed ''incomplete receipt attribution'', instead of being admitted next to an unrelated process. Admitting there would need proof the holder is unrelated, which an unbounded receipt cannot give. The cost is a recoverable false block (recovery reads environ), not a wrong admission. Items 1 and 2 are closed with evidence. ci:full added.'
+  created_at: 2026-12-13T02:38:06.558502734Z
+  modified_at: 2026-12-13T02:38:06.558502734Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a2119f-8780-7fb2-a46e-d4f365034a84
   author: joe
