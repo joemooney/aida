@@ -57,6 +57,7 @@ fn cover(root: &Path, read_only: bool) -> Option<MemberGateError> {
         read_only,
         actor_probe: None,
         request_full: false,
+        dry_run: false,
         released_member: None,
     };
     checks
