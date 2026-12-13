@@ -1,5 +1,6 @@
 // trace:TASK-3428 | ai:codex
 use crate::{git_arg_guard, network_retry, ReviewForge};
+use aida_term::terminal_text::sanitize_terminal_text;
 use anyhow::{Context, Result};
 use colored::Colorize;
 
@@ -544,9 +545,11 @@ pub(crate) fn promotion_merge_subjects(
         history.is_empty() || first_promotion && history.lines().count() <= LIMIT,
         "promotion boundary could not be established within {LIMIT} commits{}",
         first_unnumbered.map_or_else(String::new, |(sha, subject)| {
+            // trace:BUG-2964 | ai:codex
+            let short_sha = sanitize_terminal_text(sha.get(..12).unwrap_or(sha), false);
+            let subject = sanitize_terminal_text(subject, false);
             format!(
-                ": {} {subject}. A promotion constituent's subject must end in \"(#N)\".",
-                sha.get(..12).unwrap_or(sha)
+                ": {short_sha} {subject}. A promotion constituent's subject must end in \"(#N)\"."
             )
         })
     );
@@ -710,6 +713,7 @@ mod bug_2632_tests {
         (error.to_string(), newer_sha)
     }
 
+    // trace:BUG-2964 | ai:codex
     #[test]
     fn bug_2964_names_first_unnumbered_single_parent_commit() {
         let (error, newer_sha) = bug_2964_boundary_error("older work", "newer work");
@@ -722,12 +726,25 @@ mod bug_2632_tests {
         );
     }
 
+    // trace:BUG-2964 | ai:codex
     #[test]
     fn bug_2964_keeps_boundary_error_without_an_offender() {
         let (error, _) = bug_2964_boundary_error("older work (#1)", "newer work (#2)");
         assert_eq!(
             error,
             "promotion boundary could not be established within 500 commits"
+        );
+    }
+
+    // trace:BUG-2964 | ai:codex
+    #[test]
+    fn bug_2964_renders_the_offending_commit_as_single_line_terminal_text() {
+        let (error, newer_sha) =
+            bug_2964_boundary_error("older work", "\x1b[31mnewer\nwork\x1b[0m");
+        assert!(!error.contains(['\x1b', '\n']), "{error:?}");
+        assert!(
+            error.contains(&format!(": {} newer work.", &newer_sha[..12])),
+            "{error:?}"
         );
     }
 
