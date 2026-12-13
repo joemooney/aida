@@ -9,12 +9,12 @@ description: |
   AC1: A spec comment marked as the lane's ruling (the existing advisor-ruling comment form) is included in the implementer's pickup prompt from `aida queue work`, after the spec text. The newest ruling wins when there are several. A test queues a spec with such a comment and asserts the pickup prompt contains it.
 
   Scope: pickup prompt assembly only.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:28:13.010391275Z
-modified_at: 2026-12-13T22:11:29.111234357Z
+modified_at: 2026-12-13T22:20:00.710827646Z
 req_type: Task
 tags:
 - adopter
@@ -291,6 +291,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2717d-d1a8-7830-8e77-735a42acb117
+  author: dirtlab
+  timestamp: 2026-12-13T22:20:00.808133530Z
+  session_id: 01a2715ca3df
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
@@ -301,3 +310,8 @@ filed_at:
   vendor: claude
   session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
   harness_version: 2.1.346 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: Manual publication gate for PR 5972. F0 and F2 are implemented and all requested local checks passed. The native seat has read-only Git metadata, and its ordinary post-exit push cannot reword 36efb2cb30d to (Refs TASK-4399) while preserving launcher merge a05c1ff24f1. The host must rewrite that history, add the single Refs round commit, paste the verified origin/integration subject log into the PR body, and push with an explicit lease against 36efb2cb30d65ad224dec8b818ca5c4fd7b3a44f. The seat changes are in /tmp/task4399-r1.patch and the PR body draft with validation is in /tmp/task4399-r1-pr-body.md.
+  raised_by: implementer
+  raised_at: 2026-12-13T22:20:00.710827646Z
