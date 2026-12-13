@@ -1,5 +1,6 @@
 id: 01a270c8-3196-7582-925a-3fb918dd5797
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2184
+agreed_id: TASK-4389
 title: 'STORY-3529 S4: read-only status views use the project''s default branch'
 description: |
   Slice of STORY-3529 (AC2 burn-down, read-only status views). These read-only views name 'origin/main' literally: aida-cli-lib/src/status_sections.rs, stacks.rs, idle_in_progress.rs and dispatch_health_ps.rs.
@@ -46,6 +47,12 @@ history:
   author: joe
   timestamp: 2026-12-13T19:05:12.789230423Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a270db-c0c5-74e1-b9d9-9e5dbd5a73fe
+  author: joe
+  timestamp: 2026-12-13T19:22:59.653015578Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:

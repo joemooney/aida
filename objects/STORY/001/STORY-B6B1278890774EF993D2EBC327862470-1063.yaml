@@ -1,5 +1,6 @@
 id: 01a270ce-2ff0-7a91-a644-d8499f5cbb55
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1063
+agreed_id: STORY-4131
 title: Configurable mailbox store sync ([mailbox] sync_to_store = local-only | durable-only | all)
 description: |
   **Recommendation (operator review, 2026-12-13):** Joe agrees with this recommendation unless advisor or product disagree — if either seat disagrees or sees a subtle dependency we missed, surface the disagreement to Joe before changing course.
@@ -49,6 +50,13 @@ tags:
 - mailbox
 - privacy
 - recommendation
+history:
+- id: 01a270db-bb68-7482-bc02-1db26042ac25
+  author: joe
+  timestamp: 2026-12-13T19:22:58.280269766Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
