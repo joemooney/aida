@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T23:13:14.180448067Z
+modified_at: 2026-12-13T23:13:29.628712151Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -912,6 +912,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 16:18 MST) on PR #5984 (S1a-3) r1 CR at 903da4e4: ONE fix round, codex, same branch, a NEW commit. BLOCKING: F1: an in-place CLI upgrade must not silently drop a live rotation; with no AIDA_ROTATION_RUN, fall back to main''s binding behaviour. F2: never write rotation state under a project other than the checkout the hook runs in; ignore or refuse an inherited AIDA_SESSION_PROJECT that disagrees. F3: the refusal append must pin the seat-log directory (no parent symlinks) and refuse a multiply linked or foreign file. F4: refusal rows must not evict or corrupt a valid handoff; cap or separate refusal rows from the handoff tail, and make a partial append unable to absorb the next row. F5: keep the rebind refusal context when the log write fails. F6: an end-to-end test of the scaffolded SessionStart relay against the real CLI. DEFERRED (notes on STORY-4089): F7 managed refresh of stock aida-mail-notice.sh; F8 expired run-binding cleanup; F9 clear_binding comment. Keep (Refs STORY-4089).'
   created_at: 2026-12-13T23:13:14.180448067Z
   modified_at: 2026-12-13T23:13:14.180448067Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a271ae-c78a-7a81-a354-e7a06a030b31
+  author: joe
+  content: 'Advisor ruling: One fix round on #5984: F1-F6; F7-F9 deferred. Full text: advisor comment 16:18 MST on STORY-4089.'
+  created_at: 2026-12-13T23:13:29.482864660Z
+  modified_at: 2026-12-13T23:13:29.482864660Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
