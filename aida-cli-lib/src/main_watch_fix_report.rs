@@ -17,7 +17,6 @@ use crate::main_watch::{
 
 const STATE: &str = "fix-report.json";
 const JOURNAL: &str = "fix-report.jsonl";
-const SAVE_FAILED: &str = "saving the report's entry failed";
 const WATCH_RESERVE: u128 = 300;
 const CALLS_PER_COMMIT: u128 = 12;
 
@@ -39,7 +38,7 @@ fn check_budget(ports: &impl ReportPorts, reads: usize) -> Result<Option<u64>> {
 
 type EpisodeId = (String, DateTime<Utc>);
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 enum EndCount {
     #[serde(rename = "unknown")]
     Unknown,
@@ -312,7 +311,7 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
     };
     let changed = state.episode != active;
     let mut counted = Ok(());
-    if changed || active.is_some() {
+    if changed || (active.is_some() && !matches!(state.ends_seen, Some(EndCount::Known(_)))) {
         if changed {
             if let Some(episode) = state.episode.take() {
                 state.closing.push_back(ClosingEpisode {
@@ -323,20 +322,15 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             }
             state.wait = None;
         }
-        let ends_seen = active.as_ref().map(|(red, _)| {
+        state.ends_seen = active.as_ref().map(|(red, _)| {
             let count = (|| -> Result<usize> {
-                let journal = journal_file(&land, JOURNAL_FILE)?;
+                let ends = journal_file(&land, JOURNAL_FILE)?;
                 let fresh: State = read_state_file(&land, STATE_FILE)?;
                 ensure!(
                     fresh.episode == watch.episode && fresh.pending == watch.pending,
                     "watch changed while counting red ends"
                 );
-                let (ends, latest_is_start) = red_end_summary(&journal, &watch.pending, red);
-                ensure!(
-                    latest_is_start,
-                    "{JOURNAL_FILE} does not hold the start of this red"
-                );
-                Ok(ends)
+                Ok(red_ends(ends.iter().chain(&watch.pending), red).count())
             })()
             .with_context(|| format!("counting prior ends for {red} in {JOURNAL_FILE}"));
             match count {
@@ -355,24 +349,21 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             let dropped = state.closing.remove(oldest).unwrap().episode.0;
             eprintln!("fix-item report: dropped unproven close for {dropped}");
         }
-        if changed || state.ends_seen != ends_seen {
-            state.ends_seen = ends_seen;
-            write_state_file(&land, STATE, &state)?;
-        }
+        write_state_file(&land, STATE, &state)?;
     }
 
     // The active red goes first, so that an old one can't use up its budget.
-    // trace:TASK-4350 | ai:codex
+    // trace:TASK-4350 | ai:claude
     let tracked = track(
         &land, &mut state, &watch, ports, &tip, &policy, &events, now, verify,
     );
     let closed = state.closing.pop_front().map_or(Ok(()), |closing| {
-        let (red, opened) = &closing.episode;
-        let result = (|| -> Result<Option<Event>> {
+        let result = (|| {
+            let (red, opened) = &closing.episode;
             let mut cleared = event(now, "fix_item_cleared", red);
             cleared.id = format!("fix-item-cleared-{red}-{}", opened.to_rfc3339());
             if events.iter().any(|e| e.id == cleared.id) {
-                return Ok(None);
+                return Ok(());
             }
             let ends = journal_file(&land, JOURNAL_FILE)?;
             let missing = if matches!(closing.ends_seen, Some(EndCount::Unknown)) {
@@ -383,21 +374,17 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
             let skip = match closing.ends_seen {
                 Some(EndCount::Known(seen)) => seen,
                 _ => {
-                    let (known, latest_is_start) = red_end_summary(&ends, &watch.pending, red);
-                    ensure!(known == 1 && !latest_is_start, "{missing}");
+                    let known = red_ends(ends.iter().chain(&watch.pending), red).count();
+                    ensure!(known == 1, "{missing}");
                     0
                 }
             };
-            let end = ends
-                .iter()
-                .filter(|e| e.event == "red_end" && e.red_sha == *red)
-                .nth(skip)
-                .context(missing)?;
+            let end = red_ends(ends.iter(), red).nth(skip).context(missing)?;
             let ended = if let Some(sha) = &end.sha {
                 prove_green(ports, sha, &policy.ci_gated_checks)?;
                 end.at
             } else if !ports.reachable(red, &tip)? {
-                closing.noticed
+                end.at
             } else {
                 let green = watch.last_green.as_deref().context("no last green")?;
                 ensure!(
@@ -423,16 +410,10 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
                 },
             );
             verify(ports)?;
-            Ok(Some(cleared))
+            append_to(&land, JOURNAL, &cleared)?;
+            sync_state_dir(&land)
         })()
-        .with_context(|| format!("the end of old red {red} is not proven"))
-        .and_then(|entry| {
-            entry.map_or(Ok(()), |entry| {
-                save_entry(&land, &entry).with_context(|| {
-                    format!("the end of old red {red} is proven, but {SAVE_FAILED}")
-                })
-            })
-        });
+        .with_context(|| format!("the end of old red {} is not proven", closing.episode.0));
         if result.is_err() {
             state.closing.push_back(closing);
         }
@@ -442,7 +423,6 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
     let outcome = match tracked {
         Ok(true) => "reported",
         Ok(false) => "not due yet",
-        Err(ref error) if error.is::<DueSaveFailed>() => "is due",
         Err(_) => "could not be checked",
     };
     combine(combine(tracked.map(drop), counted), closed).with_context(|| {
@@ -455,15 +435,6 @@ pub(crate) fn step(root: &Path, local: &LandingPolicy, ports: &mut impl ReportPo
 
 #[derive(Debug)]
 struct CurrentRed(String);
-
-#[derive(Debug)]
-struct DueSaveFailed;
-
-impl std::fmt::Display for DueSaveFailed {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(SAVE_FAILED)
-    }
-}
 
 impl std::fmt::Display for CurrentRed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -559,13 +530,9 @@ fn track<P: ReportPorts>(
         (now - episode.opened_at).num_minutes(),
         repeat.1.name,
     ));
-    save_entry(land, &due).context(DueSaveFailed)?;
+    append_to(land, JOURNAL, &due)?;
+    sync_state_dir(land)?;
     Ok(true)
-}
-
-fn save_entry(land: &Path, entry: &Event) -> Result<()> {
-    append_to(land, JOURNAL, entry)?;
-    sync_state_dir(land)
 }
 
 fn combine(first: Result<()>, second: Result<()>) -> Result<()> {
@@ -575,17 +542,14 @@ fn combine(first: Result<()>, second: Result<()>) -> Result<()> {
     }
 }
 
-fn red_end_summary(journal: &[Event], pending: &[Event], red: &str) -> (usize, bool) {
+fn red_ends<'a>(
+    events: impl Iterator<Item = &'a Event> + 'a,
+    red: &'a str,
+) -> impl Iterator<Item = &'a Event> {
     let mut seen = BTreeSet::new();
-    journal
-        .iter()
-        .chain(pending)
-        .filter(|e| e.id.is_empty() || seen.insert(e.id.as_str()))
-        .filter(|e| e.red_sha == red && matches!(e.event.as_str(), "red_start" | "red_end"))
-        .fold((0, false), |(count, _), e| {
-            let is_start = e.event == "red_start";
-            (count + usize::from(!is_start), is_start)
-        })
+    events.filter(move |e| {
+        e.event == "red_end" && e.red_sha == red && (e.id.is_empty() || seen.insert(&e.id))
+    })
 }
 
 fn prove_green(ports: &mut impl ReportPorts, sha: &str, names: &[String]) -> Result<()> {
