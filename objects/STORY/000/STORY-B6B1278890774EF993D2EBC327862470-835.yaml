@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-13T19:50:39.683328549Z
+modified_at: 2026-12-13T19:51:46.421109813Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -615,6 +615,25 @@ comments:
       key the cache on the knob and the mandate id?
   created_at: 2026-12-13T19:50:39.683328549Z
   modified_at: 2026-12-13T19:50:39.683328549Z
+  session_id: 01a270ef54c6
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a270f6-19f5-7120-b9e2-26ffd88b4a4a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 20c5fa1330c (S0 sketch; Refs only; docs-only, one new file, 247 lines).
+    Acceptance evidence: [evidence: documentation-inspection] docs/plans/2026-12-13-story-3181-drive-auto-train-sketch.md answers all seven brief questions. I re-checked every file:line citation against main c26618af773 and corrected nine that were off by a few lines before pushing.
+    Probe findings:
+    - Second blocker found: held drive PRs are refused earlier by advisor_loop_train::eligible ("merge hold present") and ready::evaluate ("held:"), before the member gate runs. Handled as an optional slice 2 and open question Q4.
+    - Fail-open found in the reused helper: ship_gate_spec_records_for_ids skips IDs it cannot find. The sketch does not reuse that list; it walks the IDs itself and refuses a missing ID.
+    - Gate-path refusal reuses MandateCover.gate_match, which is built in one place (mandate_ship.rs:921). No new path read.
+    Residual risks:
+    - Mode change after the last read in collect (the same window as deferred finding cc8ca5af).
+    - The 10-minute pre-scan refusal cache delays a knob flip (Q5).
+    - Trace-reached specs are not checked for drive (Q3).
+    - Test-fixture reuse (the store fixture from bug2406_train_tests, the mandate helpers from story_1698) is planned but not yet proven.
+  created_at: 2026-12-13T19:51:46.421109813Z
+  modified_at: 2026-12-13T19:51:46.421109813Z
   session_id: 01a270ef54c6
   harness_version: 2.1.337 (Claude Code)
 history:
