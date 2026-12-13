@@ -21,11 +21,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-13T10:17:28.107958823Z
+modified_at: 2026-12-13T10:33:48.983023605Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
 - deferred-comment:finding-hash:1e9b3d91
+- deferred-comment:finding-hash:26891c47
 - deferred-comment:finding-hash:492844e0
 - deferred-comment:finding-hash:854df565
 - deferred-comment:finding-hash:9014fe36
@@ -869,6 +870,18 @@ comments:
   modified_at: 2026-12-13T10:17:28.107958823Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ef7-46b7-7562-89be-b6f7e3f20038
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:26891c47
+
+    from-review:PR-5946
+    Reviewed sha: fa689b7fb9d696f551897e1e2b57a9a5646a9497
+
+    Deferred follow-up F1 (TASK-4350, prior PR #5553). The recount at lines 313–359 can overwrite Known(1) on watch-journal loss. If the reporter reaches closure with Unknown and only the prior end is available in a restored old backup, lines 383–397 can clear the second episode using the prior green proof. Pinned main 5322f8f0db2db161295d2359dd806679c163cc44 preserved Known(1) and refused that backup. Preserve established opening evidence and bind the selected end to the episode. Retain the requested stale-backup regression test. Also exercise full restoration immediately before the ordinary watch closes, since a downgrade can strand a valid second close when the report never sees the restored journal during an active pass.
+  created_at: 2026-12-13T10:33:48.983020151Z
+  modified_at: 2026-12-13T10:33:48.983020151Z
+  session_id: 01a26ef48e22
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
