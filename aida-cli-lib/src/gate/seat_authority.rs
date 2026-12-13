@@ -1887,7 +1887,7 @@ pub(crate) fn require_direct_human() -> Result<()> {
 pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
     use super::kernel_deps::observe_parent;
     use super::review_authority::{
-        origin_pid_ns, plain_terminal_ancestry, INITIAL_PID_NAMESPACE_INODE,
+        origin_pid_ns, plain_terminal_ancestry_why, INITIAL_PID_NAMESPACE_INODE,
     };
     use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
     let env = aida_core::exec_context::Environment::capture();
@@ -1906,10 +1906,12 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
         "{refusal}"
     );
     let decide = |pid, leader, foreground, observe: ProcessObserver, answer: TerminalAnswer<'_>| {
-        anyhow::ensure!(
-            foreground && leader > 1 && plain_terminal_ancestry(pid, leader, observe),
-            "{refusal}"
-        );
+        anyhow::ensure!(foreground && leader > 1, "{refusal}");
+        // trace:BUG-2953 | ai:claude
+        plain_terminal_ancestry_why(pid, leader, observe).map_err(|why| match why {
+            Some(program) => anyhow::Error::new(AidaAncestor(program)),
+            None => anyhow::anyhow!("{refusal}"),
+        })?;
         anyhow::ensure!(
             confirm.is_none_or(|word| answer(word).as_deref() == Some(word)),
             "confirmation must be typed at a terminal"
@@ -1979,6 +1981,20 @@ fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
         Err(_) => None,
     }
 }
+
+/// The same terminal refusal, naming the AIDA program found in the terminal's
+/// process ancestry. A reason for the message only; nothing reads it to decide.
+// trace:BUG-2953 | ai:claude
+#[derive(Debug)]
+pub(crate) struct AidaAncestor(pub(crate) String);
+
+impl std::fmt::Display for AidaAncestor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("operator consent requires a plain terminal")
+    }
+}
+
+impl std::error::Error for AidaAncestor {}
 
 type ProcessObserver = fn(u32) -> Option<super::kernel_deps::ProcessObservation>;
 type TerminalAnswer<'a> = &'a dyn Fn(&str) -> Option<String>;

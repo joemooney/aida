@@ -48,6 +48,20 @@ pub(crate) fn configured_containment(
     Ok(Ok(session::ContainmentPosture::None))
 }
 
+/// Adds why the operator-terminal check refused, when it names a reason.
+/// Text only: the refusal itself was already made.
+// trace:BUG-2953 | ai:claude
+pub(crate) fn with_consent_reason(error: anyhow::Error, check: &anyhow::Error) -> anyhow::Error {
+    use crate::gate::seat_authority::AidaAncestor;
+    match check.downcast_ref::<AidaAncestor>() {
+        Some(AidaAncestor(program)) => anyhow::anyhow!(
+            "{error:#}\nAn AIDA program ({}) is in this terminal's process ancestry; run it from a terminal that program did not start.",
+            aida_term::terminal_text::sanitize_terminal_text(program, false)
+        ),
+        None => error,
+    }
+}
+
 pub(crate) fn uncontained_seat_hint(error: anyhow::Error) -> anyhow::Error {
     use crate::gate::seat_authority::{current_grant_selector, require_direct_human};
     let env = aida_core::exec_context::Environment::capture();
@@ -127,8 +141,8 @@ pub(crate) fn apply_agent_default_flags(
                     if flag_options.uncontained != Some(false) {
                         return error;
                     }
-                    if crate::gate::seat_authority::terminal_operator(None).is_err() {
-                        return uncontained_seat_hint(error);
+                    if let Err(check) = crate::gate::seat_authority::terminal_operator(None) {
+                        return with_consent_reason(uncontained_seat_hint(error), &check);
                     }
                     anyhow::anyhow!(
                         "{error:#}\nFor one fresh launch without AIDA containment, run `aida agent new {} --uncontained`.",
