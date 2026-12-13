@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T03:18:53.713795642Z
-modified_at: 2026-12-13T02:29:21.211820312Z
+modified_at: 2026-12-13T02:38:35.017629133Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:21635ec9
@@ -350,6 +350,13 @@ comments:
     A reference merge (commit e6f629ae5ef0, `(Refs STORY-3148)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T02:29:21.211816411Z
   modified_at: 2026-12-13T02:29:21.211816411Z
+- id: 01a26d44-30d1-7f72-a7ce-ddc0908e720c
+  author: joe
+  content: 'ADVISOR SIGNATURE (2026-12-12 19:42): slice S4 = the rest of AC2, the diff-class refusal. Operator-only and --reason already exist (dev_provisional.rs operator_refusal). drive, STRICT fresh Claude review (it decides what runs as the live binary), Claude lane, Refs, cap ~100 code / 150 tests. RULING on the classifier: path-based, CONSERVATIVE, fail-closed. The provisional target''s diff against its merge base is REFUSED when any changed path is under gate/, or is a file that defines approval, review-verdict, merge-hold, mandate or containment permissiveness: an explicit list in one const, each entry justified in a comment, and the review checks the list. An unreadable diff, a diff-size or timeout limit, or a missing merge base also refuses. --override "<reason>" (non-empty) admits; the override and its reason are recorded beside the existing who/why record, and the refusal names the matching paths. Must-fail tests: a gate/ path refuses; a listed path refuses; --override admits and records; an empty override is refused; an unreadable diff refuses; a docs-only diff admits. AC3 (service rebind) comes after S4 lands; one slice at a time on this spec.'
+  created_at: 2026-12-13T02:38:35.017629133Z
+  modified_at: 2026-12-13T02:38:35.017629133Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
