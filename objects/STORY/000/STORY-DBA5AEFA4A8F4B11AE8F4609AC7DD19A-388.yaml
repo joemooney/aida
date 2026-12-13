@@ -1,5 +1,6 @@
 id: 01a26d28-0002-7ac2-83dc-e20f4020bc75
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-388
+agreed_id: STORY-4084
 title: 'Review PR-5910: [AI:claude] feat(deputy): a train request can wait in the deputy until its PR is ready at the head it named, and fails if the head moves, the PR closes or it expires (Refs BUG-2952)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26ce0`) for branch `bug-2952-s2-train-request-when-ready`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T02:08:11.282149079Z
   session_id: 01a26ce06b5e
+  changes: []
+- id: 01a26d3a-140e-7012-b938-db3a5c3d347b
+  author: joe
+  timestamp: 2026-12-13T02:27:32.494240904Z
   changes: []
 filed_at:
   code_sha: 2c80d2584720d635990b3f45c294c40c09fe5e49

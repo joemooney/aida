@@ -1,5 +1,6 @@
 id: 01a26d24-4c6f-7e30-8220-7a1f53953b97
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-387
+agreed_id: STORY-4085
 title: 'Review PR-5909: [AI:claude] fix(train): CI tier-run selection survives a job-less cancelled run and a rerun of failed jobs, and names the run of a failed untiered check (Refs TASK-3879)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26cef`) for branch `task-3879-ac1-tier-run-edges`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T02:04:02.406784308Z
   session_id: 01a26cef0297
+  changes: []
+- id: 01a26d3a-147f-7c01-84ea-cd2a805d0b3e
+  author: joe
+  timestamp: 2026-12-13T02:27:32.607520147Z
   changes: []
 filed_at:
   code_sha: 2c80d2584720d635990b3f45c294c40c09fe5e49
