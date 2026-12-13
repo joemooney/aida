@@ -408,6 +408,13 @@ comments:
   created_at: 2026-12-13T03:43:28.051281058Z
   modified_at: 2026-12-13T03:43:28.051281058Z
   session_id: 01a26d4945ab
+- id: 01a26d80-f568-75f2-934f-32d8a96c24ba
+  author: joe
+  content: 'ADVISOR RULING 20:45 MST (size, #5918 @dc94a277): ACCEPTED over the ~100-line code cap (~158 code, 148 tests, +332/-8 total with docs/regen). Reason: it is one AC (AC2 diff-class refusal) whose parts (authority path list, bounded merge-base diff, fail-closed on unreadable diff/empty override, .promoted reason) only make sense together; trimming would land a refusal with a hole. STRICT fresh Claude review; reviewer must check the AUTHORITY_PATHS list (the PR asks for it) and the fail-closed paths.'
+  created_at: 2026-12-13T03:44:57.469248590Z
+  modified_at: 2026-12-13T03:44:57.469248590Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a21612-d92e-7803-b9af-433a3b0c05bb
   author: joe
