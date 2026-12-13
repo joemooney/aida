@@ -1,5 +1,6 @@
 id: 01a270db-4b56-7753-9724-9c9b3db5b69a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2185
+agreed_id: TASK-4394
 title: 'STORY-HOME-1062 S1: the advisor role text in an adopted project says how implementation gets done'
 description: |
   Slice of STORY-HOME-1062 (AC1). In a newly adopted project the advisor seat did not know how implementation gets done there, so it offered to implement its own work.
@@ -28,6 +29,12 @@ history:
   author: joe
   timestamp: 2026-12-13T19:23:56.689809054Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a270e0-218c-7941-9b10-0628ec1ac186
+  author: joe
+  timestamp: 2026-12-13T19:27:46.572088054Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:

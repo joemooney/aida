@@ -1,5 +1,6 @@
 id: 01a270de-d7bb-7861-b0ff-1d489e18ac94
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2187
+agreed_id: TASK-4393
 title: 'STORY-HOME-1062 S3: a contained implementer can commit and push from its git worktree'
 description: |
   Slice of STORY-HOME-1062 (AC3). In a project that uses git worktrees, a Codex implementer ran in a sandbox where .git was read-only. It could not create its branch or claim the spec, and it stopped after starting. A worktree keeps its refs and objects in the main repository's .git, so write access to the worktree alone is not enough.
@@ -19,6 +20,13 @@ tags:
 - adopter-experience
 - onboarding
 - seats
+history:
+- id: 01a270e0-208a-7e03-94c2-027177c66099
+  author: joe
+  timestamp: 2026-12-13T19:27:46.314561811Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main

@@ -1,5 +1,6 @@
 id: 01a270dd-1424-7643-92c4-3a999dba981a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2186
+agreed_id: TASK-4395
 title: 'STORY-HOME-1062 S2: work an advisor queues for the implementer reaches the implementer seat'
 description: |
   Slice of STORY-HOME-1062 (AC2). Queue entries an advisor seat made for the implementer were addressed to the operator's personal identity (user:<name>), so the implementer seat never saw them and stayed idle.
@@ -28,6 +29,12 @@ history:
   author: joe
   timestamp: 2026-12-13T19:25:32.056178040Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a270e0-2272-7130-83b5-b11adb161af1
+  author: joe
+  timestamp: 2026-12-13T19:27:46.802895242Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
