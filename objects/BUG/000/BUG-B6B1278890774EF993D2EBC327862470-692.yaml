@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:27:41.786210693Z
-modified_at: 2026-12-13T19:55:44.592906760Z
+modified_at: 2026-12-13T21:05:45.602013472Z
 req_type: Bug
 tags:
 - agent-ergonomics
@@ -27,6 +27,11 @@ relationships:
   target_id: 01a270f3-807d-7c81-af71-0a55bbacd6de
   created_at: 2026-12-13T19:49:12.186074890Z
   created_by: dirtlab
+- rel_type:
+    custom: implemented-by
+  target_id: 01a27139-20ba-7d13-b78b-56d7bdcafb07
+  created_at: 2026-12-13T21:05:45.327235680Z
+  created_by: joe
 comments:
 - id: 01a270aa-0414-73b2-858c-3d16361b8439
   author: joe
@@ -119,6 +124,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T19:49:15.164927762Z
   session_id: 01a270c7e05b
+  changes: []
+- id: 01a27139-e1cc-7663-927b-57a4c2c2572a
+  author: joe
+  timestamp: 2026-12-13T21:05:48.492988581Z
+  session_id: 01a270d0-e316-79b2-a34e-80bebbfa2c87
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 execution_mode: drain
 filed_at:
