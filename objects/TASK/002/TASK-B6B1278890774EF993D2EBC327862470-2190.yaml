@@ -9,12 +9,12 @@ description: |
   - AC1: a fast-tier CI guard scans aida-core/src/review_engine* and aida-cli-lib/src/review_prepare* (files and submodules) for imports of store, launch and vendors modules, and fails on any import not in a committed baseline that records today's imports exactly.
   - AC2: a must-fail test adds a new store (or launch/vendors) import to a fixture copy of a review module and shows the guard exits non-zero and names the file and import; removing an import from the baseline set still passes (ratchet down only).
   - AC3: the guard runs inside `make check-ci-fast` and CI's fast tier.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T21:52:05.185371550Z
-modified_at: 2026-12-13T21:54:09.004437514Z
+modified_at: 2026-12-13T22:17:44.168082788Z
 req_type: Task
 tags:
 - ci
@@ -48,6 +48,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2717b-bbe8-7281-974b-6db73ac64a9f
+  author: aida-session-start
+  timestamp: 2026-12-13T22:17:44.168073897Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
