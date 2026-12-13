@@ -1151,8 +1151,22 @@ pub(crate) fn resolve_role_instance_for_launch(
     }
 }
 
-// trace:STORY-436 | ai:codex
+// trace:TASK-4394 | ai:codex
 pub(crate) fn role_guidance_for(root: &std::path::Path, role: &str, native_only: bool) -> String {
+    let mut guidance = base_role_guidance(root, role, native_only);
+    if canonical_role_name(role).eq_ignore_ascii_case("advisor") {
+        // Keep this wording identical to the advisor addendum in aida-role-context.sh.
+        guidance.push_str(
+            "\n\nQueue the spec for the implementer seat with `aida queue add <SPEC> --for implementer`.
+Launch it with `aida queue work <SPEC> --vendor <vendor>` to give the implementer its own worktree.
+The advisor never implements work or merges its own code.",
+        );
+    }
+    guidance
+}
+
+// trace:STORY-436 | ai:codex
+fn base_role_guidance(root: &std::path::Path, role: &str, native_only: bool) -> String {
     if role != "unspecified" {
         if let Ok((state, path)) = load_role(root, role) {
             let mut out = String::new();
@@ -1189,7 +1203,7 @@ pub(crate) fn role_guidance_for(root: &std::path::Path, role: &str, native_only:
 /// the product intake seat gets a first-class arm so a fresh machine with no
 /// scaffolded role file still ships seat-specific context; unknown roles fall
 /// through to the generic pointer.
-/// Split out from [`role_guidance_for`] so the arms are unit-testable without a
+/// Split out from [`base_role_guidance`] so the arms are unit-testable without a
 /// machine's role files shadowing them.
 // trace:STORY-718 | ai:claude
 pub(crate) fn default_role_guidance(role: &str) -> String {
@@ -1197,7 +1211,7 @@ pub(crate) fn default_role_guidance(role: &str) -> String {
         return guidance.to_string();
     }
     match role {
-        "advisor" | "dialog" => "You are advising the operator. Triage punts/findings, route implementation, clarify design forks, and avoid changing code unless explicitly asked. Wait for mail through a zero-token shell/event watcher; never create model-side CronCreate, /loop, or ScheduleWakeup mailbox polls.".to_string(),
+        "advisor" | "dialog" => "You are advising the operator. Triage punts/findings, route implementation, and clarify design forks. Wait for mail through a zero-token shell/event watcher; never create model-side CronCreate, /loop, or ScheduleWakeup mailbox polls.".to_string(),
         "implementer" => "You are implementing. Read the assigned spec/brief, work in the supervised worktree, keep changes bounded to acceptance, run relevant tests, commit with the spec trailer, and finish with `aida pr ship`.".to_string(),
         // trace:TASK-1200 | ai:codex
         "product" => "You are wearing the product seat. Groom drafts, capture requirements, sharpen acceptance criteria, and route work to the right queue. Focus on intake and requirement capture; leave strategic counsel and disposition calls to the advisor.".to_string(),
