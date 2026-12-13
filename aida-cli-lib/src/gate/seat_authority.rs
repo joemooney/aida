@@ -1886,8 +1886,8 @@ pub(crate) fn require_direct_human() -> Result<()> {
 /// A human at a real terminal in an interactive shell: no role grant, not
 /// headless, not a deputy job, not contained. The operator-terminal check
 /// adds its own pid-namespace, principal and ancestry checks on top; the
-/// committed-config Antigravity start adds only the lane-marker refusal of
-/// [`standing_consent_context`].
+/// committed-config Antigravity start adds the lane-marker refusal and the
+/// live foreground-terminal check of [`standing_consent_context`].
 // trace:STORY-HOME-1053 | ai:claude
 pub(crate) fn interactive_operator_context(
     env: &aida_core::exec_context::Environment,
@@ -1918,7 +1918,36 @@ pub(crate) fn standing_consent_context(
         !lane_marked,
         "a headless lane cannot use the committed choice"
     );
-    interactive_operator_context(env)
+    interactive_operator_context(env)?;
+    // The same live foreground evidence the operator question needs; the
+    // ancestry check is not added, so a herdr pane still qualifies.
+    // trace:STORY-4076 | ai:claude
+    foreground_session_leader()
+        .map(drop)
+        .ok_or_else(|| anyhow::anyhow!("operator consent requires a plain terminal"))
+}
+
+/// The session leader, when this process owns the foreground process group
+/// of its controlling terminal, in its own session, under a leader above 1.
+// trace:TASK-4292 trace:STORY-4076 | ai:claude
+fn foreground_session_leader() -> Option<u32> {
+    use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
+    #[cfg(test)]
+    if let Some((leader, foreground, ..)) = TASK_4292_TERMINAL.get() {
+        return (foreground && leader > 1).then_some(leader);
+    }
+    let tty = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open("/dev/tty")
+        .ok()?;
+    let fd = tty.as_raw_fd();
+    // SAFETY: these queries use a live terminal descriptor and the current process.
+    let sid = unsafe { libc::getsid(0) };
+    let foreground = unsafe { libc::tcgetsid(fd) == sid && libc::tcgetpgrp(fd) == libc::getpgrp() };
+    let leader = u32::try_from(sid).unwrap_or_default();
+    (foreground && leader > 1).then_some(leader)
 }
 
 // trace:TASK-4292 | ai:codex
@@ -1927,7 +1956,6 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
     use super::review_authority::{
         origin_pid_ns, plain_terminal_ancestry_why, INITIAL_PID_NAMESPACE_INODE,
     };
-    use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
     let env = aida_core::exec_context::Environment::capture();
     let refusal = "operator consent requires a plain terminal";
     let operator = super::kernel_deps::operator_principal_from(&env);
@@ -1955,23 +1983,10 @@ pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
         let answer = |_: &str| answer.map(str::to_owned);
         return decide(4, leader, foreground, observe, &answer);
     }
-    let tty = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(libc::O_NONBLOCK)
-        .open("/dev/tty")
-        .map_err(|_| anyhow::anyhow!("{refusal}"))?;
-    let fd = tty.as_raw_fd();
-    // SAFETY: these queries use a live terminal descriptor and the current process.
-    let sid = unsafe { libc::getsid(0) };
-    let foreground = unsafe { libc::tcgetsid(fd) == sid && libc::tcgetpgrp(fd) == libc::getpgrp() };
-    decide(
-        std::process::id(),
-        u32::try_from(sid).unwrap_or_default(),
-        foreground,
-        observe_parent,
-        &|word| read_terminal_confirmation(word, 60_000),
-    )
+    let leader = foreground_session_leader().ok_or_else(|| anyhow::anyhow!("{refusal}"))?;
+    decide(std::process::id(), leader, true, observe_parent, &|word| {
+        read_terminal_confirmation(word, 60_000)
+    })
 }
 
 fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {

@@ -6235,6 +6235,15 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
                     };
                     let env = aida_core::exec_context::Environment::capture;
                     assert!(standing_consent_context(&env(), false).is_ok());
+                    // Terminal fds outside the terminal's foreground process
+                    // group, or under no session leader, carry no standing
+                    // consent. trace:STORY-4076 | ai:claude
+                    for (leader, foreground) in [(3, false), (1, true)] {
+                        TASK_4292_TERMINAL.set(Some((leader, foreground, herdr, None)));
+                        assert!(standing_consent_context(&env(), false).is_err());
+                        refused(&[], "--vendor claude");
+                    }
+                    terminal(herdr, Some("uncontained"));
                     // A herdr-ancestry marked lane is refused the committed
                     // choice, which it would otherwise use; only the marker
                     // input refuses it. trace:STORY-4076 | ai:claude

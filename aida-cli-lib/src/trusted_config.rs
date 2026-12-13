@@ -57,7 +57,8 @@ fn trusted_default_branch_name(project_root: &Path) -> Option<String> {
 }
 
 /// The pushed default-branch commit for the operator's standing consent, from
-/// this repository alone: its origin/HEAD, else origin's own advertised HEAD.
+/// this repository alone: its origin/HEAD, else the commit origin itself
+/// advertises for HEAD, when this object store holds it.
 /// No forge probe and no local-branch fallback; unresolved means no consent.
 /// Without a configured origin remote nothing is discovered, so `ls-remote`
 /// never reads a path named `origin` as the remote.
@@ -70,22 +71,30 @@ pub(crate) fn consent_default_branch_sha(project_root: &Path) -> Option<String> 
     if url.stdout.trim_ascii().is_empty() {
         return None;
     }
-    let branch = origin_head_ref_in(consent_git, project_root)
-        .and_then(|r| branch_name(&r).map(str::to_owned))
-        .or_else(|| {
-            let mut cmd = consent_git(project_root);
-            cmd.env("GIT_TERMINAL_PROMPT", "0");
-            cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
-            let budget = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT);
-            let out = crate::command_output_with_timeout(cmd, budget.ok()?)?;
-            let out = Some(out).filter(|out| out.status.success())?;
-            crate::forge::parse_ls_remote_symref_head(std::str::from_utf8(&out.stdout).ok()?)
-        })?;
-    exact_commit_in(
-        consent_git,
-        project_root,
-        &format!("refs/remotes/origin/{branch}"),
-    )
+    if let Some(head) = origin_head_ref_in(consent_git, project_root) {
+        let branch = branch_name(&head)?;
+        let tracking = format!("refs/remotes/origin/{branch}");
+        return exact_commit_in(consent_git, project_root, &tracking);
+    }
+    let mut cmd = consent_git(project_root);
+    cmd.env("GIT_TERMINAL_PROMPT", "0");
+    cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
+    let budget = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT);
+    let out = crate::command_output_with_timeout(cmd, budget.ok()?)?;
+    let out = Some(out).filter(|out| out.status.success())?;
+    let text = std::str::from_utf8(&out.stdout).ok()?;
+    crate::forge::parse_ls_remote_symref_head(text)?;
+    // Only the object origin advertises for HEAD, never the local tracking
+    // ref; a commit absent from this object store yields no consent.
+    // trace:STORY-4076 | ai:claude
+    let mut oids = text.lines().filter_map(|line| match line.split_once('\t') {
+        Some((oid, "HEAD")) if !oid.starts_with("ref: ") => Some(oid),
+        _ => None,
+    });
+    let oid = oids.next().filter(|_| oids.next().is_none())?;
+    let hex = matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit());
+    rev_parse_commit_in(consent_git, project_root, hex.then_some(oid)?)
+        .filter(|sha| sha.eq_ignore_ascii_case(oid))
 }
 
 /// The consent config at `sha`, decoded as strict UTF-8: a malformed byte is

@@ -191,7 +191,7 @@ fn story_4076_default_branch_only_from_this_repository() {
     std::fs::write(root.join(".aida/config.toml"), none).unwrap();
     git(root, &["commit", "-qam", "release policy"]);
     git(root, &["update-ref", "refs/remotes/origin/release", "HEAD"]);
-    let upstream = repo("", false);
+    let upstream = repo("agy = \"none\"", false);
     git(upstream.path(), &["branch", "-qm", "release"]);
     let url = upstream.path().to_str().unwrap();
     let other = repo("", false);
@@ -206,11 +206,19 @@ fn story_4076_default_branch_only_from_this_repository() {
         assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
     }
     assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
-    // This repository's own origin advertising "release" does name it.
+    // This repository's own origin names "release", but the local
+    // origin/release policy is not the commit origin advertises: refused.
     git(root, &["remote", "set-url", "origin", url]);
+    let advertised = git(upstream.path(), &["rev-parse", "HEAD"]);
+    let local = git(root, &["rev-parse", "refs/remotes/origin/release"]);
+    assert_ne!(local, advertised);
+    assert_eq!(trusted_agy_uncontained_consent(root).unwrap(), None);
+    // Once its object is here, the advertised commit grants under its own
+    // SHA, even with the local tracking ref left elsewhere.
+    git(root, &["fetch", "-q", "origin", "release"]);
+    git(root, &["update-ref", "refs/remotes/origin/release", &local]);
     let consent = trusted_agy_uncontained_consent(root).unwrap().unwrap();
-    let release = git(root, &["rev-parse", "refs/remotes/origin/release"]);
-    assert_eq!(consent.commit, release);
+    assert_eq!(consent.commit, advertised);
 }
 
 // With no configured origin remote, a repository at ./origin is not the
