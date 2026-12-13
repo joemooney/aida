@@ -23,7 +23,8 @@ pub(super) fn observe(
         .map_err(|e| format!("{e:#}"))?;
     observe_selection(rollup, &selection, &slug, base, |job| {
         let bytes = api(&format!("actions/jobs/{job}/logs"))?;
-        let log = String::from_utf8_lossy(&bytes);
+        // The flag comes from `landing_ci_args`; the colour codes go here. trace:BUG-2956 | ai:claude
+        let log = crate::ci_failures::strip_escapes(&String::from_utf8_lossy(&bytes));
         let merge =
             checkout_sha(&log, pr.id).context("checkout log has no merge commit for this PR")?;
         let commit: Value = serde_json::from_slice(&api(&format!("git/commits/{merge}"))?)?;
