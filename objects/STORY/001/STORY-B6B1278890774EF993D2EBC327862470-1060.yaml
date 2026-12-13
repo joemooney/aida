@@ -1,5 +1,6 @@
 id: 01a26f1f-177b-7b53-8caa-87a639b00e4a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1060
+agreed_id: STORY-4115
 title: 'Review PR-5948: [AI:claude] chore(integration): a push that leaves its spec open reports a pending store push instead of a failed Done mark [promotion 169] (BUG-2959)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-169`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-13T11:17:47.645756247Z
   session_id: 01a26e84-91cc-75c1-abdb-f612beb353d7
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a26f28-735e-7340-821d-f1b5665a9a23
+  author: joe
+  timestamp: 2026-12-13T11:27:31.678948386Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
