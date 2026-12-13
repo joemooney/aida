@@ -221,6 +221,13 @@ comments:
   modified_at: 2026-12-13T23:53:16.450393438Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
+- id: 01a271d3-645c-7451-b246-3ea64075ecb7
+  author: joe
+  content: 'Advisor ruling: Repair round on #5979 plus the r1 findings: compile fix; keep main''s worktree-view comparison; walker fall-through for status callers only (queue done gate unchanged); update check-origin-main baseline counts. Full text: advisor comments 16:56 and 17:00 MST on TASK-4392.'
+  created_at: 2026-12-13T23:53:28.924655030Z
+  modified_at: 2026-12-13T23:53:28.924655030Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
