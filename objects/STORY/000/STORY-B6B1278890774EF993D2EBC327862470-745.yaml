@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-13T18:27:57.052099918Z
+modified_at: 2026-12-13T18:49:15.830154626Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -592,6 +592,13 @@ comments:
   created_at: 2026-12-13T18:27:57.052099918Z
   modified_at: 2026-12-13T18:27:57.052099918Z
   session_id: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270bc-e007-7043-85a1-75bbf7ab523f
+  author: joe
+  content: 'ADVISOR GROOMING 2026-12-13 11:50 MST (Joe''s request via product, after landings fell to 11 today): of the 64 approved specs with no mode, 10 are set to drain (BUG-2721, BUG-2863, STORY-3537/3758/3933/3935/3674, TASK-4281, DOC-209/210), 14 to drive (BUG-2861, TASK-4345/3807/3810/4013, STORY-3506/3665/3610, SPIKE-720, and the umbrellas STORY-3529/3530/3962/3963/2660, which get sliced) and 2 to operator (TASK-3134/3868). 38 stay supervised (containment, authority, gate/, train or landing, deletion, grants, trusted config). Proposed to Joe: turn on [landing] auto_train_supervised_under_mandate for drive only, since auto-train refuses drive specs today; and a 5th dell1 lane for drain specs.'
+  created_at: 2026-12-13T18:49:15.830154626Z
+  modified_at: 2026-12-13T18:49:15.830154626Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
