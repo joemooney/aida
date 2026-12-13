@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T16:55:55.219925791Z
+modified_at: 2026-12-13T17:47:23.007788507Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1095,6 +1095,23 @@ comments:
       - **Dispatched `work4` onto `bench/intent-plus-2hop` (`6e22f9e9505`) at `--profile thorough` (`xhigh/xhigh`)** on `test25` (`25/25`, `AIDA_NO_SECOND_LENS=1`, `XCTX` + `PR-Synthesis` + `Stated PR Intent` + `2-Hop Barrel`) for head-to-head Thorough comparison against `work1` (`pr-wide-synthesis` Thorough) and `work2` (`intent-plus-2hop` Balanced, already cleared Case 2 `#1049`).
   created_at: 2026-12-13T16:55:55.219925791Z
   modified_at: 2026-12-13T16:55:55.219925791Z
+- id: 01a27084-37ff-7ab0-9c8e-fbd624dc91f0
+  author: joe
+  content: |-
+    ## Update 2026-12-13 10:48 MST — 🏆 DOUBLE REPLICATION OF `bench/pr-wide-synthesis` (`819092f7146`): `work1` Hits `68.76%` on `test25` Thorough (`+6.01 pp`!) & `work3` Hits `78.57%` Pooled Large PRs (Faster Than `b4ce`!)
+
+    - **`work1` — `bench/pr-wide-synthesis` (`819092f7146`, `XCTX v1 + 1-Call PR-Synthesis`, `test25` Thorough `25/25` `#1061`–`#1064`, verified case-only bubblewrap judge):**
+      - **High Grounded F1:** **`62.75%` (`b4ce` Thorough) → 🏆 `68.76%` (`+6.01 pp`!! `19/35`, `15/16` P; `15` shared / `4` synthesis-only / `1` base-only)**
+      - **H+M Grounded F1:** **`66.39%` → `68.76%` (`+2.37 pp`)**, **Overall AugP `92.74%` → `93.22%` (`+0.48 pp`)**, judged true/false **`345/27 → 371/27` (`+26` true, `0` extra FPs!)**, traps `16/16`, `0` unchallenged, wall `122.1m` (`~2×` faster than `fccd` Thorough `239.8m`!).
+      - Beat `fccd` Thorough (`62.75%`) by `+6.01 pp` (`15` shared / `4` synth-only / `1` dual-only) and beat `8bb` Specialist-ON Thorough on `23` pairs (`15` shared / `3` synth-only / `0` `8bb`-only!).
+      - Synthesis receipts (`19` runs): `proposed=8, novel=5, confirmed=5, added=5, refuted=0` (**`100%` Challenger confirmation!**).
+    - **`work3` — `bench/pr-wide-synthesis` (`819092f7146`, Unseen Large PRs `8/8` ALL `exit=0`, `0` unchallenged `#1058`–`#1060`):**
+      - Part 2 (`5` PRs): **`93.33%`** (`7/8`, `96.43%` High AugP, `95.28%` Overall AugP); Part 1 (`3` huge PRs): **`61.54%`** (`+11.54 pp` vs `b4ce`, note all 3 had partial synthesis input `44/111`, `42/154`, `68/398` → `proposed=0`).
+      - **Pooled 8:** **🏆 `78.57%` High F1 (`11/17`, `+4.50 pp` vs `b4ce` `74.07%`)**, `90.00%` Overall AugP, wall **`6,432s` (`-1.2%` faster than single-pass `b4ce` `6,512s`, `-25.7%` faster than specialist `8,653s`!)**.
+      - Across ALL 3 workers (`work1` `5/5`, `work2` `7/7`, `work3` `1/1`): **13/13 = 100.0% Challenger confirmation on novel synthesis proposals!**
+    - **`work2` — `bench/intent-plus-2hop` (`6e22f9e9505`, `test25` Balanced `10/25` interim `#1056`, `16/25` `#1062`):** At `10/25`, High F1 `64.71%` vs `75.68%` (`11/0/3`), High AugP `93.22%` (`+3.22 pp`), Overall AugP `91.79%`, traps `6` (down from `8`), `0` novel synthesis proposals on first 10 cases (`+2` confirmed on cases 11–16). Waiting for full `25/25` (`work2` & `work4`) to evaluate whether prepending author prose to Pass 1 biases Pass 1 conservatively.
+  created_at: 2026-12-13T17:47:23.007788507Z
+  modified_at: 2026-12-13T17:47:23.007788507Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
