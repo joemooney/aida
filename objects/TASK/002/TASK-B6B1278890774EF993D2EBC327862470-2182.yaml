@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T18:59:40.341993552Z
-modified_at: 2026-12-13T21:09:47.317638795Z
+modified_at: 2026-12-13T21:09:49.611263067Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0415e15c
@@ -132,6 +132,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-13T21:09:42.377539631Z
   modified_at: 2026-12-13T21:09:42.377539631Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a2713d-908d-7613-8d8a-ae20f5b46a58
+  author: joe
+  content: 'Deferred from the #5976 r1 review (advisor 14:22, not blocking): F4. If origin/HEAD names refs/remotes/origin/<b> and a local tag named origin/<b> exists, git shortens the target to remotes/origin/<b>; the helper rejects that and falls back. Also, an origin/main tag pointing at a non-commit breaks the short-name peel. Resolve full refnames (refs/remotes/origin/<b>) instead of short names.'
+  created_at: 2026-12-13T21:09:49.611263067Z
+  modified_at: 2026-12-13T21:09:49.611263067Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
 history:
