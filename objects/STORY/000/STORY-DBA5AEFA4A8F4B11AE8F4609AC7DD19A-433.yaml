@@ -1,5 +1,6 @@
 id: 01a27158-21d7-7712-892d-7933f09539c2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-433
+agreed_id: STORY-4149
 title: 'Review PR-5979: [AI:codex] fix(status): read-only status views use the project''s default branch (TASK-4392)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a27131`) for branch `task-home-2183-status-default-branch`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T21:39:04.043668984Z
   session_id: 01a271314b2d
+  changes: []
+- id: 01a27161-082d-7b32-8e6f-68036b8c1088
+  author: joe
+  timestamp: 2026-12-13T21:48:34.221139070Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
