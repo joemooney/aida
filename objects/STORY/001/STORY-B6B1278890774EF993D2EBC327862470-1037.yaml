@@ -28,10 +28,12 @@ tags:
 - deferred-comment:finding-hash:0439e010
 - deferred-comment:finding-hash:23df5179
 - deferred-comment:finding-hash:34890a6c
+- deferred-comment:finding-hash:351bc993
 - deferred-comment:finding-hash:46e138e7
 - deferred-comment:finding-hash:4c2d9fbf
 - deferred-comment:finding-hash:5388f220
 - deferred-comment:finding-hash:5e4f2c9e
+- deferred-comment:finding-hash:a4cd4952
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:c0a348a5
 - deferred-comment:finding-hash:c376473f
@@ -761,6 +763,30 @@ comments:
   created_at: 2026-12-13T17:10:12.515155095Z
   modified_at: 2026-12-13T17:10:12.515155095Z
   session_id: 01a27042db40
+- id: 01a27063-69fa-73b2-b4c7-582763dfb7e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:351bc993
+
+    from-review:PR-5956
+    Reviewed sha: 664d58e9d3cd3064268592acf79edc078acbf7e5
+
+    Deferred follow-up: Update the opening PR #5956 description and test evidence for 664d58e9d3c. Those sections still describe reviewer success redaction and tests from the superseded initial head. The V3a shrink addendum gives the current behavior and evidence.
+  created_at: 2026-12-13T17:11:33.114491303Z
+  modified_at: 2026-12-13T17:11:33.114491303Z
+  session_id: 01a270618dde
+- id: 01a27063-6a84-7fb1-bee5-c43bddce7045
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4cd4952
+
+    from-review:PR-5956
+    Reviewed sha: 664d58e9d3cd3064268592acf79edc078acbf7e5
+
+    Deferred follow-up: In aida-cli-lib/src/launch/review_runner.rs:1849–1862, make the fixture match its 8+ byte metadata comment. The auth-file value warning has seven bytes and the collector ignores JSON keys, so this fixture detects mutation via the synthetic access token alone. An innocuous auth metadata value of severity echoed as the Finder key would also exercise the original metadata collision.
+  created_at: 2026-12-13T17:11:33.252414173Z
+  modified_at: 2026-12-13T17:11:33.252414173Z
+  session_id: 01a270618dde
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
