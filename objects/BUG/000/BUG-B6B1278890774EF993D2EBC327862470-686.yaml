@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T10:11:20.495402107Z
-modified_at: 2026-12-13T10:47:10.436923144Z
+modified_at: 2026-12-13T10:48:17.478151463Z
 req_type: Bug
 tags:
 - track:integration
@@ -59,6 +59,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2959-refs-push-wording` at head `61a8522a5140f138eb2f37e40eae0c0dd9df4ad2`.'
   created_at: 2026-12-13T10:47:10.436917815Z
   modified_at: 2026-12-13T10:47:10.436917815Z
+  session_id: 01a26eec8984
+- id: 01a26f04-8746-7e80-a36e-0682d5ae5e71
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2959-refs-push-wording` at head `unavailable`.'
+  created_at: 2026-12-13T10:48:17.478140633Z
+  modified_at: 2026-12-13T10:48:17.478140633Z
   session_id: 01a26eec8984
 history:
 - id: 01a26ee3-33d6-78f2-91b6-38b81aab13d4
