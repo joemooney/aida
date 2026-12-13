@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T20:56:25.222322727Z
+modified_at: 2026-12-13T20:56:46.022367455Z
 req_type: Task
 tags:
 - adopter
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-2186-advisor-queue-addressing` at head `6185152ac47f74fdb394fbf44de9ab26f7d5be1c`.'
   created_at: 2026-12-13T20:56:25.222319311Z
   modified_at: 2026-12-13T20:56:25.222319311Z
+  session_id: 01a2710933d0
+- id: 01a27131-9ac6-7a80-ba8f-3a7aad49e8f6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2186-advisor-queue-addressing` at head `unavailable`.'
+  created_at: 2026-12-13T20:56:46.022363391Z
+  modified_at: 2026-12-13T20:56:46.022363391Z
   session_id: 01a2710933d0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
