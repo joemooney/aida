@@ -421,6 +421,12 @@ comments:
   modified_at: 2026-12-13T10:09:10.345852684Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ee1-2452-7782-8ced-1ecf89cf45bd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-1054-s1a1-relay-identity` at head `5eb8e4ee2fa602dffed674c8f519df92294cf5c2`.'
+  created_at: 2026-12-13T10:09:38.386991975Z
+  modified_at: 2026-12-13T10:09:38.386991975Z
+  session_id: 01a26e8d91ff
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
