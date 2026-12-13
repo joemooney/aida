@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T10:11:20.495402107Z
-modified_at: 2026-12-13T10:22:25.167687444Z
+modified_at: 2026-12-13T10:27:27.994442198Z
 req_type: Bug
 tags:
 - track:integration
@@ -26,6 +26,22 @@ comments:
   modified_at: 2026-12-13T10:11:56.195608740Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26ef1-76db-70d1-988e-a86d93ca31aa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8e5d70cbb243812cafcd551731c9ccb049614dfb (integration base), plus the uncommitted native-seat patch in `aida-cli-lib/src/publication_completion.rs`. The merge-base diff against origin/main also includes three existing integration files unrelated to this pickup.
+
+    - AC1: [evidence: behavioral-test] The two false flags select the single-line store-retry warning (lines 435–444). The test at line 455 asserts the full emitted line and return value.
+    - AC2: [evidence: behavioral-test] The completing verdict keeps the original Done warning, including its formatted error. The test at line 475 asserts both emitted lines and the return value. The decision-error branch and store operations are unchanged.
+    - AC3: [evidence: behavioral-test] In an isolated run of the reporting helper and both tests, restoring the old warning made only the non-completing test fail.
+
+    Probe findings: Both branches use the caller's existing ID rendering where applicable and introduce no parsing or iteration. Zero unconfirmed errors emit no warning. The new warning remains a single line even if the underlying error contains newlines or arbitrary text because it uses fixed text. No actionable findings. Independent review and host publication are pending.
+  created_at: 2026-12-13T10:27:27.994442198Z
+  modified_at: 2026-12-13T10:27:27.994442198Z
+  session_id: 01a26eec8984
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a26ee3-33d6-78f2-91b6-38b81aab13d4
   author: joe
