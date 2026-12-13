@@ -487,6 +487,13 @@ comments:
     A reference merge (commit 58c20e0549d2, `(Refs STORY-4089)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T13:02:48.653017308Z
   modified_at: 2026-12-13T13:02:48.653017308Z
+- id: 01a26fbc-ae29-7903-9227-52de080ef268
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 07:12 MST: S1a-2 brief (product, sha 0e43d9fb9575) SIGNED as drafted from my 01:20 split: items (a)-(d), must-fails 1-5 plus the Stop mutation, claude-opus-5-5, STRICT, fresh branch story-home-1054-s1a2-generation-binding, Refs, cap 80/160. The file-level wait on agent_launch.rs is lifted for this slice because #5953 is parked and the edit stays inside the rotation loop (~7684-7900), clear of the agent_new_* hunks under #5953/#5955. A diff outside the rotation loop in agent_launch.rs is a stop-and-ask. Review: a codex reviewer (cross-vendor, STRICT).'
+  created_at: 2026-12-13T14:09:25.739951148Z
+  modified_at: 2026-12-13T14:09:25.739951148Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
