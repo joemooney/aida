@@ -9,12 +9,12 @@ description: |
   AC1: The advisor role text that AIDA installs for an adopted project (the role/discipline template the SessionStart hook injects) says in two or three sentences how work gets built: queue the spec for the implementer seat (`aida queue add <SPEC> --for implementer`) and have it launched with `aida queue work <SPEC> --vendor <vendor>`, which gives the implementer its own worktree. It also says the advisor never implements. A template test pins the text. `make sync-templates` and `make check-templates` pass.
 
   Scope: template text and its test only.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T19:53:10.263226308Z
+modified_at: 2026-12-13T20:26:05.490367960Z
 req_type: Task
 tags:
 - adopter
@@ -32,6 +32,12 @@ comments:
   modified_at: 2026-12-13T19:33:24.949298359Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27115-8532-7e91-8b4b-2e874ce75dcf
+  author: aida-publication-done
+  content: Implementer push eb3ca127cdb3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T20:26:05.490367466Z
+  modified_at: 2026-12-13T20:26:05.490367466Z
+  session_id: 01a270f71ac6
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
@@ -70,6 +76,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27115-8532-7e91-8b4b-2e76f72d2284
+  author: aida-publication-done
+  timestamp: 2026-12-13T20:26:05.490365466Z
+  session_id: 01a270f71ac6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
