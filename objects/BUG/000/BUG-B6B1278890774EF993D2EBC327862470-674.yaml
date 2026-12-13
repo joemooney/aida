@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T09:10:12.920866416Z
-modified_at: 2026-12-12T23:56:29.381232894Z
+modified_at: 2026-12-13T01:03:15.933862604Z
 req_type: Bug
 comments:
 - id: 01a26985-9a21-7630-a745-5eec3209dc14
@@ -92,6 +92,13 @@ comments:
     A reference merge (commit af8faf2aba13, `(Refs BUG-2947)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-12T23:56:29.381229783Z
   modified_at: 2026-12-12T23:56:29.381229783Z
+- id: 01a26cec-ed56-7780-b147-1acfe4d25036
+  author: joe
+  content: 'ADVISOR RULING (2026-12-12 18:06), on the read-only audit against #5886 (landed 16:54): AC1 MET in its 12:02 narrowed form (completed+shipped trace-only specs expire; named/open/unshipped/unreadable still refuse; t2, t3). AC3 MET (t1 must-fail). AC2 NARROWED and MET: the refusal names its source class (''named by the PR'' vs ''reached through a trace comment'', t4); file:line and title/body/commit granularity are dropped. The class already tells a reader whether to go source-diving, and a gate/ slice of 100-150 lines needing a human merge buys too little (13:10 non-blocking ruling). COMPLETED.'
+  created_at: 2026-12-13T01:03:15.933862604Z
+  modified_at: 2026-12-13T01:03:15.933862604Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26985-8f25-7050-b881-9a582b7fa1ad
   author: joe
