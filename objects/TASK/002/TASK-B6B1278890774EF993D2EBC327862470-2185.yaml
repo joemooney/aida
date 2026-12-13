@@ -1,0 +1,30 @@
+id: 01a270db-4b56-7753-9724-9c9b3db5b69a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2185
+title: 'STORY-HOME-1062 S1: the advisor role text in an adopted project says how implementation gets done'
+description: |
+  Slice of STORY-HOME-1062 (AC1). In a newly adopted project the advisor seat did not know how implementation gets done there, so it offered to implement its own work.
+
+  ## Acceptance criteria
+  AC1: The advisor role text that AIDA installs for an adopted project (the role/discipline template the SessionStart hook injects) says in two or three sentences how work gets built: queue the spec for the implementer seat (`aida queue add <SPEC> --for implementer`) and have it launched with `aida queue work <SPEC> --vendor <vendor>`, which gives the implementer its own worktree. It also says the advisor never implements. A template test pins the text. `make sync-templates` and `make check-templates` pass.
+
+  Scope: template text and its test only.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T19:22:29.590676505Z
+modified_at: 2026-12-13T19:22:29.590676505Z
+req_type: Task
+tags:
+- adopter-experience
+- onboarding
+- seats
+filed_at:
+  code_sha: cca6afac3ce003e00e390a79afb162797db74646
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0fc9b3cb7d9
+  vendor: claude
+  session: 01a2708c-96cc-70b0-ae9a-a5ed5f789262
+  harness_version: 2.1.346 (Claude Code)
