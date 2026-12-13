@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T09:07:02.498034003Z
+modified_at: 2026-12-13T09:07:05.449486175Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -879,6 +879,13 @@ comments:
   modified_at: 2026-12-09T00:58:05.928788092Z
   session_id: 01a2580e-23c9-7683-a470-0fbb61544c5c
   harness_version: 2.1.340 (Claude Code)
+- id: 01a26ea7-e13c-7750-8a0a-28b49e914bcc
+  author: joe
+  content: 'ADVISOR 02:14 MST: SIGNED, the AC2-only slice for slot 4. When the parent message carries the verified sender session (Part A, #5513), a reply without --to goes to that session''s own inbox and NEVER falls back to the shared role inbox. If the parent has no verified session, or that session has ended, refuse with ''reply with --to <seat|role|id>'' and write nothing. Must-fail: a seatless sender''s reply never lands in the role inbox (red on main). Touches no grants or leases: it reads only the recorded sender session. Codex, drive, LIGHT, Refs (AC1 ''mailbox whoami'' needs a sketch and stays open).'
+  created_at: 2026-12-13T09:07:05.449486175Z
+  modified_at: 2026-12-13T09:07:05.449486175Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
