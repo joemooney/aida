@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T08:04:34.301227157Z
+modified_at: 2026-12-13T08:05:16.388194702Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -289,6 +289,13 @@ comments:
   created_at: 2026-12-13T08:04:34.301223518Z
   modified_at: 2026-12-13T08:04:34.301223518Z
   session_id: 01a26e6a8b19
+- id: 01a26e6f-48ac-7262-a755-22b686c4f96e
+  author: joe
+  content: 'ADVISOR RULING 01:08 MST: #5932 CLOSED with the branch kept (story-home-1054-s1-agy-rotate @60b3a7e6), under the 12-06 one-fix-round rule. My 23:06 S1 approval of the deviations is WITHDRAWN. The codex full sweep at 60b3a7e6 found: (SEC1) confined_transcript (lines 43-62) takes the canonicalized conversation dir as its trust root, so a brain/<id> symlink escapes it; the failed-canonicalize fallback returns an unchecked path; the token reader and the Stop reader re-open separately (race); a FIFO blocks at open. (SEC2) normalise_hook_payload lets a mixed camelCase+snake_case payload or an Err path reach rotation with unchecked transcript_path/conversation key. (AC1) relaunch never fires: the handoff written from agy''s tool shell has native_session_id None (agent_handle.rs:1170-1176), so fresh_handoff (Some,None) rejects it; exit relaunch (agent_launch.rs:7807-7827) needs the same ID. (REG) the SessionStart notice injects ''Seat rotation: off'' into UNSUPERVISED agy sessions. Plus: config-default rotate=true silently dropped on the uncontained-consent start; no relay-readiness check for older installs or a missing ''timeout''; fullyIdle/continuationActive Stop semantics untested; a u64 overflow in record_context_tokens; the relaunch prompt claims a handoff autoload that agy lacks. RE-SLICE (sketch first, my signoff, CLAUDE lane since it is trust-boundary work): S1a = the generation-bound handoff identity (writer binds to the supervised generation''s conversation ID) plus the relay identified independently of the payload, with authoritative validation and only supervised sessions getting notices. S1b = the transcript read anchored to the brain dir (open the dir once, O_NOFOLLOW, regular file, bounded read, one open shared by both readers) plus checked token addition. S1c = config-default rotate on the consent start, relay readiness, Stop idle semantics. Reuse the probe fixtures from the kept branch.'
+  created_at: 2026-12-13T08:05:16.388194702Z
+  modified_at: 2026-12-13T08:05:16.388194702Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
