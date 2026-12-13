@@ -1,5 +1,6 @@
 id: 01a26cbb-0295-7950-834b-0a7f892c993f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-382
+agreed_id: STORY-4079
 title: 'Review PR-5901: [AI:claude] fix(leases): prune-stale names the hub that accepted a removal and says when a claim was not touched (Refs BUG-2902)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26c95`) for branch `bug-2902-prune-hub-wording`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T00:08:56.120176252Z
   session_id: 01a26c9531f6
+  changes: []
+- id: 01a26cd2-4b9f-7bb2-a39d-ff7805940da1
+  author: joe
+  timestamp: 2026-12-13T00:34:10.975499271Z
   changes: []
 filed_at:
   code_sha: 6e012041561c8397513d7a954a781e296ad6431f
