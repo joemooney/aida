@@ -18,6 +18,13 @@ modified_at: 2026-12-13T22:31:04.670371194Z
 req_type: Task
 tags:
 - adopter-experience
+- deferred-comment:finding-hash:0a651a6f
+- deferred-comment:finding-hash:15a334bc
+- deferred-comment:finding-hash:428b98ae
+- deferred-comment:finding-hash:511276fe
+- deferred-comment:finding-hash:59bf5261
+- deferred-comment:finding-hash:aedb49c5
+- deferred-comment:finding-hash:b291d834
 - onboarding
 - seats
 relationships:
@@ -257,6 +264,90 @@ comments:
   created_at: 2026-12-13T22:29:47.823376789Z
   modified_at: 2026-12-13T22:29:47.823376789Z
   session_id: 01a2715fcd4b
+- id: 01a27186-eec7-7261-bb67-1f33a31a1a92
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15a334bc
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:49, 85–104 — Read worktree identity metadata through bounded regular-file handles. S1 promises a refusal for a non-regular pin before launch. For a FIFO at A/commondir without a writer, is_linked_worktree_gitdir calls read_to_string before the pin type check and can wait indefinitely instead of returning the refusal. The same read follows a commondir symlink and is unbounded, and the reused .git reader performs an unbounded read after a separate is_file check. Use the existing bounded, nonblocking, no-follow handle read with the required link-count validation before interpreting authority-bearing metadata.
+  created_at: 2026-12-13T22:29:58.087155801Z
+  modified_at: 2026-12-13T22:29:58.087155801Z
+  session_id: 01a27183e64d
+- id: 01a27186-ef9c-7ba0-b177-58bb7efaf53b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:511276fe
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:49, 85–104 — Refuse malformed worktree pointers. S1 promises a pointer refusal when the pointer does not lead to a worktree of this checkout. The container-display helper accepts a gitdir directive on a later line after unrelated text, while Git requires the gitfile prefix at the start of the file. A malformed pointer with an otherwise valid target therefore returns a write set where Git refuses the worktree. Validate the gitfile format at this policy boundary. Evidence: https://github.com/git/git/blob/v2.52.0/setup.c#L869-L925
+  created_at: 2026-12-13T22:29:58.300402029Z
+  modified_at: 2026-12-13T22:29:58.300402029Z
+  session_id: 01a27183e64d
+- id: 01a27186-f058-7b31-9979-c2f51d2a7874
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59bf5261
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:115–118, 169–190 — Do not default a missed Git setting to the files backend. S1 claims it refuses when the ref backend is not files. Git accepts a section header followed by its first setting on the same line. With a valid reftable config in that form, this line scanner consumes the header and ignores the setting, then treats the absent result as files. The scanner also conflates readable malformed input with a valid default and can mistake a subsection's setting for the top-level extension. Parse Git's repository config grammar or reject syntax the preflight cannot classify. Evidence: https://github.com/git/git/blob/v2.52.0/config.c#L986-L1054
+  created_at: 2026-12-13T22:29:58.488006028Z
+  modified_at: 2026-12-13T22:29:58.488006028Z
+  session_id: 01a27183e64d
+- id: 01a27186-f138-7250-b4e2-6965648e92f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:428b98ae
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:85–89, 123–128 — Verify that the returned object directory is actually lane-private. S1 §2 promises a lane-private object directory and a read-only common alternate. An already existing symlink at A/aida-objects is never examined, so the helper returns success even if the directory resolves to shared storage and cannot serve as the private writable directory. A pre-existing non-directory at that location also returns success. Validate this derived path before returning the write set. Also preserve the signed §4 check on the common-dir path itself, since canonicalizing main/.git before exactness checks can mask a symlink in that spelling when A is already canonical.
+  created_at: 2026-12-13T22:29:58.712511375Z
+  modified_at: 2026-12-13T22:29:58.712511375Z
+  session_id: 01a27183e64d
+- id: 01a27186-f207-7ae1-a973-97ae0a7d9b30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a651a6f
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:124–128 — Encode the common object store as a single Git alternate. S1 §2 says the alternate is C/objects. A valid checkout path containing a colon passes root_rule_path but is emitted unquoted. Git parses the value as multiple alternate directories and ordinarily cannot find the base objects. Apply Git's single-entry quoting or refuse the unrepresentable value. Evidence: https://git-scm.com/docs/git/2.49.0.html#Documentation/git.txt-codeGITALTERNATEOBJECTDIRECTORIEScode
+  created_at: 2026-12-13T22:29:58.919549269Z
+  modified_at: 2026-12-13T22:29:58.919549269Z
+  session_id: 01a27183e64d
+- id: 01a27186-f2e4-7cc0-8fda-15c16e20ee63
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b291d834
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:85–104 — Handle valid relative worktree metadata. A sibling worktree created with Git's supported relative-links option points to its own admin dir through a relative path. The helper joins that spelling onto the worktree path, then rejects it because it differs from its canonical form. A symlink-free, pinnable admin directory should be accepted after safe resolution and identity validation. Evidence: https://git-scm.com/docs/git-worktree#Documentation/git-worktree.txt---relative-paths
+  created_at: 2026-12-13T22:29:59.140916825Z
+  modified_at: 2026-12-13T22:29:59.140916825Z
+  session_id: 01a27183e64d
+- id: 01a27186-f3cf-77c2-b4c2-2dae0d34cc5e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aedb49c5
+
+    from-review:PR-5982
+    Reviewed sha: 091ce6396de564c314fd54e974d896fceb2f8c1c
+
+    aida-cli-lib/src/launch/worktree_git.rs:115–121 — Name the actual permission failure in the refusal. S1 claims the first missing permission is named. An unreadable config is reported as a confirmed reftable stack, and an unpinnable reflog directory is reported with the ref directory path even when that path passes. Distinguish unknown backend evidence from a confirmed reftable and show the actual failed path in the diagnostic.
+  created_at: 2026-12-13T22:29:59.375566065Z
+  modified_at: 2026-12-13T22:29:59.375566065Z
+  session_id: 01a27183e64d
 - id: 01a27187-f2de-7172-8034-91dabecab8e5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-home-2187-s1-worktree-write-set` at head `unavailable`.'
