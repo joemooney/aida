@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T04:18:05.129297346Z
+modified_at: 2026-12-13T04:18:53.178496111Z
 req_type: Story
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
@@ -73,6 +73,13 @@ comments:
     Placement: S1 runs as an iMac (primary-host) Claude lane, because S1.0 needs agy and dell1 has none. S2 can run on dell1 (no agy run needed; its must-fails use the argv and the gate). S1.3: validate conversationId against a strict charset (e.g. [A-Za-z0-9_-], bounded length) before building any path, and canonicalise the result under agy's data dir; a must-fail covers '..' and a separator. S1.0's probe output goes in the PR body. Both slices: STRICT fresh Claude review; trailers (Refs STORY-HOME-1054) until the last slice. Mode stays guided.
   created_at: 2026-12-13T04:18:05.129297346Z
   modified_at: 2026-12-13T04:18:05.129297346Z
+  session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26da0-0566-7b93-94e2-30ef49d610bd
+  author: joe
+  content: 'ADVISOR 21:19 MST: the product''s change to the plan is ACCEPTED. S1.0 runs now as a local iMac probe (scratch git dir, project-level hooks only, never ~/.gemini, at most three agy -p calls, no skip-permissions), and its result goes on this spec. S1 then runs as a dell1 Claude lane like S2. Condition: S1''s fixture transcripts and hook payloads are copied from the probe''s real output, redacted (no prompt text, no account data), and the PR cites the probe comment. If the probe leaves transcript_path AND conversationId unsettled, S1 becomes ''refuse --rotate with reason'', per the sketch.'
+  created_at: 2026-12-13T04:18:53.178496111Z
+  modified_at: 2026-12-13T04:18:53.178496111Z
   session_id: 01a26d7e-20fe-7c53-9256-02b04eddddb9
   harness_version: 2.1.346 (Claude Code)
 history:
