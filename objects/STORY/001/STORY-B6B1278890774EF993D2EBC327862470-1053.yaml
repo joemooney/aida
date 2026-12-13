@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T02:07:10.041324374Z
+modified_at: 2026-12-13T02:43:03.116678952Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:3ec7db00
@@ -187,6 +187,19 @@ comments:
     A reference merge (commit 0c01ddcd9ba9, `(Refs STORY-4076)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-13T01:57:33.389896730Z
   modified_at: 2026-12-13T01:57:33.389896730Z
+- id: 01a26d48-474c-7163-a3d9-e2467eb45a4d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 52aa1af07e0 (S2a, Refs only).
+    Acceptance evidence: (c) tracer [evidence: behavioral-test] story_home_1053_doctor_accepts_committed_agy_none (agy and antigravity = "none" -> configured_posture "none", reaches the filesystem stage) and story_home_1053_doctor_refuses_codex_none_and_both_agy_keys; must-fail: restoring the old literal-key parser turned both red, restored green. (b) [evidence: behavioral-test] watch::story_home_1053_watch_line_names_the_consent_source covers describe() and the rendered --all line with and without consent_source. (a) [evidence: documentation-inspection] monitor-contract.md header 1.14.0 matches monitor_contract::VERSION; migration note added.
+    Probes: (1) the tracer and launch now share one reader, so the key set, case-sensitive exact compare and both-keys rule cannot drift. (2) [contained] non-table still refuses in the tracer (kept explicitly; the shared reader would treat it as absent). (3) both keys -> refused even with equal values. (4) error text: only the reader's top-level message is printed; it names fixed keys, never config values, so the redaction test stays green. (5) authority: diagnostic only; ordinary_launch_supported/aida_containment_applied stay false; no gate/ or launch code touched.
+    Changed test: task_2705_policy_and_partial_backend_remain_closed now matches the reader's wording '"aida" or "native"' instead of 'aida or native' (same strength).
+    Residual: agy = "none" lets the tracer go on to the fixed filesystem/egress probe, so the report may read ready with posture none; that is the probe's existing meaning (backend readiness, not launch admission). Lane-only failure: advisor_watch::tests::codex_fork_honours_configured_containment_without_the_env needs the built CLI binary (sandbox fixture).
+  created_at: 2026-12-13T02:43:03.116678952Z
+  modified_at: 2026-12-13T02:43:03.116678952Z
+  session_id: 01a26d272fd6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
