@@ -16,20 +16,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T06:05:44.130895230Z
-modified_at: 2026-12-13T14:25:33.551182364Z
+modified_at: 2026-12-13T14:33:59.264977206Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:154f813b
+- deferred-comment:finding-hash:2466443b
 - deferred-comment:finding-hash:38bf5724
+- deferred-comment:finding-hash:47f13ae2
 - deferred-comment:finding-hash:576dc3dd
 - deferred-comment:finding-hash:607e41b7
 - deferred-comment:finding-hash:7682dce5
+- deferred-comment:finding-hash:793ee9c8
 - deferred-comment:finding-hash:7dd5bdb7
 - deferred-comment:finding-hash:920cec7d
 - deferred-comment:finding-hash:af63676f
 - deferred-comment:finding-hash:c2f3a9c6
 - deferred-comment:finding-hash:d3e3853d
 - deferred-comment:finding-hash:dbf56713
+- deferred-comment:finding-hash:ed92b5de
 - deferred-comment:finding-hash:ef9f44b8
 comments:
 - id: 01a26e02-745d-7fa2-a5c6-bcb042c242da
@@ -464,6 +468,54 @@ comments:
   modified_at: 2026-12-13T14:26:35.499169697Z
   session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26fd3-2741-7190-bb94-4afb3000397b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2466443b
+
+    from-review:PR-5955
+    Reviewed sha: b10b25daf94c097829581e5af2b9fe62d7e62a8a
+
+    F1 says Codex previews 'never contact origin'. In a partial clone on an upstream Git 2.43 build without the later backport, keep origin/HEAD and its commit and tree locally available but omit the promised config blob. A Codex preview should stay local. local_containment_git only disables replacement objects and sets GIT_NO_LAZY_FETCH, which upstream Git v2.43.0 does not honor. Its git show can start a fetch from origin. The base could already fetch a missing blob, so this finding is against the new offline claim. AIDA documents a Git 2.40 minimum for contained mode. Cover an admitted older Git or use a transport denial scoped to this reader. Upstream implementation and backport history https://code.googlesource.com/git/+/7b70e9efb18c2cc3f219af399bd384c5801ba1d7
+  created_at: 2026-12-13T14:33:58.849074235Z
+  modified_at: 2026-12-13T14:33:58.849074235Z
+  session_id: 01a26fce26a0
+- id: 01a26fd3-27cb-7151-9428-e59d9c62bf62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:793ee9c8
+
+    from-review:PR-5955
+    Reviewed sha: b10b25daf94c097829581e5af2b9fe62d7e62a8a
+
+    When local origin/HEAD selects old-default but the remote advertises main, a known mismatch still suggests pushing old-default. The push will not update the branch this check compared. Preserve the advertised target for the recovery instruction. See session/containment.rs:388 and vendors/mod.rs:549.
+  created_at: 2026-12-13T14:33:58.987435456Z
+  modified_at: 2026-12-13T14:33:58.987435456Z
+  session_id: 01a26fce26a0
+- id: 01a26fd3-2855-7892-b4bb-37541c656a9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47f13ae2
+
+    from-review:PR-5955
+    Reviewed sha: b10b25daf94c097829581e5af2b9fe62d7e62a8a
+
+    AC1 says the command 'says exactly what it changed'. config_cmd.rs:1866 reads HEAD separately after committing. A concurrent commit can move HEAD and be reported as the policy commit. Return the created commit identity from the committing operation.
+  created_at: 2026-12-13T14:33:59.125873740Z
+  modified_at: 2026-12-13T14:33:59.125873740Z
+  session_id: 01a26fce26a0
+- id: 01a26fd3-28e0-7993-999d-b11a893cb000
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ed92b5de
+
+    from-review:PR-5955
+    Reviewed sha: b10b25daf94c097829581e5af2b9fe62d7e62a8a
+
+    The signed AC2 exception says 'With a remote, print the push command and stop'. In a repository whose only remote is upstream, the accepted inline offer commits and continues without publication because launch_defaults.rs:52 and config_cmd.rs:1870 recognize only origin.
+  created_at: 2026-12-13T14:33:59.264973401Z
+  modified_at: 2026-12-13T14:33:59.264973401Z
+  session_id: 01a26fce26a0
 history:
 - id: 01a26e02-6407-7ec0-af65-36371f02d719
   author: joe
