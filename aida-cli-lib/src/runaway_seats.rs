@@ -865,7 +865,15 @@ fn set_turn_prompt(
 /// Short, content-free key for an injected prompt: a hash of its collapsed
 /// leading text, so the same tick with a different trailing timestamp keys
 /// together and the text itself is never stored or reported.
+/// Cross-session messages use their sender and full body.
+// trace:BUG-2965 | ai:codex
 fn prompt_hash(text: &str) -> String {
+    let short_hash = |digest: sha2::digest::Output<Sha256>| {
+        digest.iter().take(4).map(|b| format!("{b:02x}")).collect()
+    };
+    if let Some(digest) = peer_message_digest(text) {
+        return short_hash(digest);
+    }
     let collapsed: String = text
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -873,8 +881,25 @@ fn prompt_hash(text: &str) -> String {
         .chars()
         .take(80)
         .collect();
-    let digest = Sha256::digest(collapsed.as_bytes());
-    digest.iter().take(4).map(|b| format!("{b:02x}")).collect()
+    short_hash(Sha256::digest(collapsed.as_bytes()))
+}
+
+fn peer_message_digest(text: &str) -> Option<sha2::digest::Output<Sha256>> {
+    let envelope = text.trim().strip_prefix("<cross-session-message ")?;
+    let (attributes, body) = envelope.split_once(">\n")?;
+    let (sender, _) = attributes
+        .strip_prefix("from=\"")
+        .or_else(|| attributes.strip_prefix("from-session=\""))?
+        .split_once('"')?;
+    let body = body.strip_suffix("\n</cross-session-message>")?;
+    (!sender.is_empty()).then(|| {
+        Sha256::new()
+            .chain_update(b"cross-session-message\0")
+            .chain_update(sender)
+            .chain_update([0])
+            .chain_update(body)
+            .finalize()
+    })
 }
 
 /// Rough interval of a 5-field cron expression's minute field, when the hour
@@ -2595,6 +2620,88 @@ mod tests {
         }
         let state = fs::read_to_string(src.state_path.unwrap()).unwrap();
         assert!(!state.contains("mailbox inbox"));
+    }
+
+    fn bug_2965_peer_message(sender: &str, body: &str) -> String {
+        format!("<cross-session-message from=\"{sender}\">\n{body}\n</cross-session-message>")
+    }
+
+    fn bug_2965_repeated_prompt(prompt: impl Fn(i64) -> String) -> Option<String> {
+        let tmp = tempfile::tempdir().unwrap();
+        let transcript: String = (0..70)
+            .map(|i| {
+                let line = serde_json::json!({
+                    "type": "user",
+                    "timestamp": ts(i * 50),
+                    "sessionId": "s",
+                    "isMeta": true,
+                    "promptSource": "system",
+                    "message": {"role": "user", "content": prompt(i)},
+                });
+                format!("{line}\n")
+            })
+            .collect();
+        write(&tmp.path().join("claude"), "s.jsonl", &transcript);
+        let (findings, coverage) = scan(
+            "aida",
+            &sources(tmp.path()),
+            &WatchdogPolicy::default(),
+            t0() + Duration::minutes(59),
+            &HashMap::new(),
+        );
+        assert_eq!(coverage.sessions, 1);
+        findings
+            .into_iter()
+            .find(|f| f.id == "repeated-prompt:s")
+            .map(|f| f.summary)
+    }
+
+    #[test]
+    fn bug_2965_distinct_peer_bodies_do_not_repeat() {
+        let finding = bug_2965_repeated_prompt(|i| {
+            bug_2965_peer_message(
+                "advisor@01a0bfde-0000-7000-8000-000000000001",
+                &format!("Please review the latest integration changes and report back with your findings on item {i}."),
+            )
+        });
+        assert!(finding.is_none(), "unexpected finding: {finding:?}");
+    }
+
+    #[test]
+    fn bug_2965_distinct_peer_senders_do_not_repeat() {
+        let finding = bug_2965_repeated_prompt(|i| {
+            bug_2965_peer_message(&format!("advisor-{i}"), "Please check integration.")
+        });
+        assert!(finding.is_none(), "unexpected finding: {finding:?}");
+    }
+
+    #[test]
+    fn bug_2965_identical_peer_messages_still_repeat() {
+        let finding = bug_2965_repeated_prompt(|_| {
+            bug_2965_peer_message("advisor@example", "Please check integration.")
+        })
+        .expect("identical peer messages should trip repeated-prompt");
+        assert!(finding.contains("fired 70 times"), "{finding}");
+        assert!(!finding.contains("advisor@example"), "{finding}");
+        assert!(!finding.contains("Please check integration"), "{finding}");
+    }
+
+    #[test]
+    fn bug_2965_peer_wrapper_metadata_does_not_change_the_key() {
+        let finding = bug_2965_repeated_prompt(|i| {
+            format!(
+                "<cross-session-message from-session=\"session_01a0bfde\" from-name=\"Advisor {i}\">\nPlease check integration.\n</cross-session-message>"
+            )
+        })
+        .expect("the same sender and body should trip despite changing wrapper metadata");
+        assert!(finding.contains("fired 70 times"), "{finding}");
+    }
+
+    #[test]
+    fn bug_2965_identical_injected_cron_prompts_still_repeat() {
+        let finding = bug_2965_repeated_prompt(|_| TICK.to_string())
+            .expect("identical cron prompts should trip repeated-prompt");
+        assert!(finding.contains("fired 70 times"), "{finding}");
     }
 
     /// Restart recommendation is opt-in and, when on, names the context.
