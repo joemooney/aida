@@ -1,0 +1,32 @@
+id: 01a27164-4041-71d3-8cdb-d893c6103f0a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2190
+title: A CI ratchet stops new store, launch and vendor imports into the review engine and review prepare modules
+description: |
+  Slice 1 of STORY-HOME-1066 (standalone review crate). A structural CI ratchet that keeps the review engine and review prepare modules from gaining new couplings to the AIDA store, the launch layer or the vendor registry before the in-place split and crate extraction.
+
+  ## Acceptance
+  - AC1: a fast-tier CI guard scans aida-core/src/review_engine* and aida-cli-lib/src/review_prepare* (files and submodules) for imports of store, launch and vendors modules, and fails on any import not in a committed baseline that records today's imports exactly.
+  - AC2: a must-fail test adds a new store (or launch/vendors) import to a fixture copy of a review module and shows the guard exits non-zero and names the file and import; removing an import from the baseline set still passes (ratchet down only).
+  - AC3: the guard runs inside `make check-ci-fast` and CI's fast tier.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-13T21:52:05.185371550Z
+modified_at: 2026-12-13T21:52:05.185371550Z
+req_type: Task
+tags:
+- ci
+- extraction
+- integration-feeder
+- review
+- track:integration
+filed_at:
+  code_sha: 5cb2620cf76619822a615e7beb8daf83ff5b933f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5cb2620cf76
+  vendor: claude
+  session: 01a2710b-a394-7e82-9437-028f4be9bd82
+  harness_version: 2.1.346 (Claude Code)
