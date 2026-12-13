@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '12:45: same two aging mail-poll-setup trips; 01a270d0 is the integration seat (its sweep prompt says ''aida mailbox send''); asked it to reword at 12:41.'
+due_since: 2026-12-13T21:20:29.738919494Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-13T21:13:25.626476826Z
+  job: watchdog
+  error: 'exit 1: '
