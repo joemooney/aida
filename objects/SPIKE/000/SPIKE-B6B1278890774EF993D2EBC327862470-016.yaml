@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T04:13:57.223148771Z
-modified_at: 2026-12-13T04:14:20.554761389Z
+modified_at: 2026-12-13T04:17:32.945165696Z
 req_type: Spike
+comments:
+- id: 01a26d9e-cbd6-7b23-8442-b79bd9053602
+  author: joe
+  content: 'Answered on STORY-HOME-1054 (2026-12-12 21:20): signal exists (agy transcript token counts + Stop hook), no-approval flag --dangerously-skip-permissions, coexists with bwrap in principle; open items need one probe run.'
+  created_at: 2026-12-13T04:17:32.945165696Z
+  modified_at: 2026-12-13T04:17:32.945165696Z
+  session_id: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26d9b-db8a-7dc3-a92a-d1da7a9f31be
   author: joe
