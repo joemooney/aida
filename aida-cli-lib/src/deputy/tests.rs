@@ -949,7 +949,8 @@ mod worker_fixtures {
         spool.submit(&s1).unwrap();
         let s2 = job(sh("sleep 1"), Some("ship"), 30);
         spool.submit(&s2).unwrap();
-        let q = job(sh("sleep 1"), None, 30);
+        // A different argv: the same one would be dropped as a duplicate.
+        let q = job(sh("sleep 1; true"), None, 30);
         spool.submit(&q).unwrap();
         run(&spool, &cfg(3));
         let r1 = spool.read_result(&s1.id).unwrap();
@@ -963,6 +964,30 @@ mod worker_fixtures {
             rq.started_at.unwrap() < r1.finished_at,
             "quick job waited on ship"
         );
+    }
+
+    /// Two queued jobs with the same argv: one runs, the other is dropped
+    /// at claim with its reason, never started.
+    // trace:STORY-3512 | ai:claude
+    #[test]
+    fn story_3512_same_argv_as_a_running_job_is_dropped_with_its_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        let spool = spool_in(&dir);
+        let a = job(sh("sleep 1"), None, 30);
+        spool.submit(&a).unwrap();
+        let b = job(sh("sleep 1"), None, 30);
+        spool.submit(&b).unwrap();
+        worker::claim_once(&spool, &cfg(2));
+        let mut rs = [&a, &b].map(|j| spool.read_result(&j.id).unwrap());
+        rs.sort_by_key(|r| r.rc);
+        assert_eq!((rs[0].rc, rs[0].reason.as_str()), (0, "ok"));
+        assert_eq!(rs[1].rc, RC_REFUSED);
+        let want = format!(
+            "refused:duplicate-argv (the same command is already running as job {})",
+            rs[0].id
+        );
+        assert_eq!(rs[1].reason, want);
+        assert!(rs[1].started_at.is_none());
     }
 
     #[test]

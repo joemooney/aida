@@ -441,6 +441,16 @@ fn claim_round(
                 }
             }
         }
+        // The same argv already claimed or running: drop this one, recorded.
+        // trace:STORY-3512 | ai:claude
+        if let Some(other) = running_same_argv(spool, &rec) {
+            let why = format!(
+                "refused:duplicate-argv (the same command is already running as job {other})"
+            );
+            refuse(spool, cfg, &id, Some(&rec), "incoming", &why);
+            bump_handled(active);
+            continue;
+        }
         let job_file = match spool.claim(&id) {
             Ok(identity) => identity,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -530,6 +540,16 @@ fn claim_round(
             }
         }));
     }
+}
+
+/// A claimed job with no result yet whose argv is exactly `rec`'s.
+// trace:STORY-3512 | ai:claude
+fn running_same_argv(spool: &Spool, rec: &JobRecord) -> Option<String> {
+    spool.list_ids("running").into_iter().find(|id| {
+        *id != rec.id
+            && spool.read_result(id).is_none()
+            && read_job_file(&spool.job_path("running", id), id).is_ok_and(|r| r.body == rec.body)
+    })
 }
 
 /// At most once per scan window, one batched readiness read over every
