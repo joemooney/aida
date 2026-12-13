@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T22:30:27.985471712Z
+modified_at: 2026-12-13T22:31:16.520268313Z
 req_type: Task
 tags:
 - adopter
@@ -182,6 +182,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-127, 2026-12-13 15:37 MST) on PR #5975 r2 (last round) CR at 46f7a530: CLOSE AND RE-SLICE, branch kept. All five findings break queue behaviour that works on main (reroute leaves the implementer route live; remove --for implementer misses legacy personal rows; move --top misses freshly dispatched work; a dedicated row for another scope hides an eligible personal row; grant-only advisor list hides unrouted personal work). Under the 12-06 rules that blocks. Root cause: this round moved the WRITE side (add writes role:implementer), and every personal-file consumer (move, remove, reroute, list scope) then diverged. NEW SLICE (TASK-4395 S2, drain, integration, codex LIGHT, at most ~60 code lines): keep main''s write path unchanged (add writes the operator file with for_role). Fix only the READ side: an implementer session, including grant-only with AIDA_SESSION_ROLE unset (resolve the role from the validated grant, as #5975''s list_session_role does), lists the operator-file rows routed for_role=implementer as well as any role:implementer rows. Dedupe by UUID only when the scopes match, and keep main''s default no-role filter for non-implementer sessions. No changes to move or remove. Tests: AC1 handoff plus one test for each of the five #5975 findings, proving each still behaves as on main. Trailer: (TASK-4395) only if AC1 is fully met, else Refs.'
   created_at: 2026-12-13T22:30:27.763877310Z
   modified_at: 2026-12-13T22:30:27.763877310Z
+  session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a27188-207e-7f92-a646-afcc45b4f455
+  author: joe
+  content: 'Advisor ruling: Read-side-only re-slice (TASK-4395 S2): see the advisor comment of 15:37 MST on this spec. Keep main''s write path; implementer list reads for_role=implementer operator rows plus role:implementer; no move/remove changes; one test per #5975 finding.'
+  created_at: 2026-12-13T22:31:16.350117177Z
+  modified_at: 2026-12-13T22:31:16.350117177Z
   session_id: 01a27168-4f7e-7bb0-ab5f-a301dd10ecc1
   harness_version: 2.1.346 (Claude Code)
 history:
