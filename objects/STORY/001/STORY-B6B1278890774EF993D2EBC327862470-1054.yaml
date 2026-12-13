@@ -22,15 +22,22 @@ modified_at: 2026-12-13T15:19:50.055878522Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
+- deferred-comment:finding-hash:42ed970c
 - deferred-comment:finding-hash:4324e4c4
 - deferred-comment:finding-hash:56d6d5a5
 - deferred-comment:finding-hash:60dbaf38
 - deferred-comment:finding-hash:68ad52de
 - deferred-comment:finding-hash:79ad2962
 - deferred-comment:finding-hash:7a36b603
+- deferred-comment:finding-hash:8d8b035c
 - deferred-comment:finding-hash:92c3abdd
+- deferred-comment:finding-hash:94684cba
+- deferred-comment:finding-hash:a1244cc3
 - deferred-comment:finding-hash:aeffc2e1
 - deferred-comment:finding-hash:c5647fe2
+- deferred-comment:finding-hash:c8566ede
+- deferred-comment:finding-hash:d6857abd
+- deferred-comment:finding-hash:e4f7187d
 - deferred-comment:finding-hash:e8632225
 - deferred-comment:finding-hash:eeb53295
 - deferred-comment:finding-hash:f8b7f928
@@ -506,6 +513,90 @@ comments:
   modified_at: 2026-12-13T15:03:42.497165464Z
   session_id: 01a26fc0e176
   harness_version: 2.1.337 (Claude Code)
+- id: 01a26ffb-4f9d-7631-8ed5-604a938e855e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1244cc3
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    The signed binding criterion says the SessionStart or first supervised Antigravity hook records the binding. The installed SessionStart uses aida-mail-notice.sh, whose notice() drops the client selector before invoking awaiting. rotation_gate therefore refuses that real camelCase payload as an old hook. The explicitly tagged Stop path in status_awaiting.rs:1553–1570 bypasses the new binding call entirely. A fresh session has no binding after SessionStart and an explicitly tagged Stop with no prior bind also leaves it absent. A handoff before a successful tagged PreInvocation then records None. Pinned main had no binding. Wire the accepted installed entry points to a single first-bind path and cover the actual SessionStart relay.
+  created_at: 2026-12-13T15:17:50.621574395Z
+  modified_at: 2026-12-13T15:17:50.621574395Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-5027-74b2-94eb-164751da27f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6857abd
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    The signed criterion requires a different conversation on the same generation to be refused and logged. notice_rotation_turn at status_awaiting.rs:1641–1646 emits its sole diagnostic to stderr. The installed tagged PreInvocation relay discards stderr at antigravity-hooks.json:33 and filters stdout to Seat rotation lines, leaving the refusal invisible in normal use. The direct CLI fixture observes stderr and misses the installed behavior. Route the refusal through the relay's visible output or an existing durable diagnostic sink and assert it through the installed relay.
+  created_at: 2026-12-13T15:17:50.759915006Z
+  modified_at: 2026-12-13T15:17:50.759915006Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-50b2-7d42-b7c4-1a75bc8f600d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4f7187d
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    The claimed clean start for a new run under the same handle fails when stale binding removal fails. run_rotating_agent restarts its local generation at 1 on each supervisor run and clear_binding at agent_rotation.rs:327–331 discards every unlink error. A previous generation's readable binding in a directory that has become read-only remains authoritative, even after the new hook refuses its different conversation. A lingering earlier hook can also republish into the reused key after a successful clear. Pinned main had no persistent conversation binding. Give each supervisor run a distinct generation namespace or otherwise fence stale writers, and never treat an uncleared old binding as current.
+  created_at: 2026-12-13T15:17:50.898298666Z
+  modified_at: 2026-12-13T15:17:50.898298666Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-513c-78b1-809b-c97fd3b0bad7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42ed970c
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    The claimed generation-bound relaunch accepts handoffs from earlier generations when the same conversation ID is seen again. bound_rotation_decision at agent_rotation.rs:370–380 delegates to fresh_handoff, whose Some/Some branch checks only the ID. HandoffWriter logs generation, but HandoffRecord drops it and the ID match ignores spawned_at. When generation 2 binds the same conversation as generation 1 and exits without writing a handoff, the first generation's retained note can relaunch it again, or a retained final note can supply generation 2's Final verdict. Require a handoff owned by the current run and generation and cover repeated conversation IDs. Pinned main did not admit Antigravity to this decision path.
+  created_at: 2026-12-13T15:17:51.036461759Z
+  modified_at: 2026-12-13T15:17:51.036461759Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-51c6-7fa3-b655-6b212c42c700
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94684cba
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    The claimed writer and supervisor read the same binding, but agent_launch_project_root_from deliberately falls back to the discovered linked checkout when its main checkout lacks .aida/config.toml. The hook and handoff writer still resolve main_worktree_root_from, while run_rotating_agent reads plan.project_root at agent_launch.rs:7806. For an initialized linked checkout with an uninitialized main worktree, the hook and writer can share a binding the supervisor never sees, and the supervisor exits. Use one resolved binding and handoff root across the three callers. Pinned main had no Antigravity binding to reconcile.
+  created_at: 2026-12-13T15:17:51.174960679Z
+  modified_at: 2026-12-13T15:17:51.174960679Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-5251-7141-9e64-f790e0e9e881
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8d8b035c
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    Deferred follow-up. Keep the generation binding filesystem changes on Antigravity's path. agent_launch.rs:7750–7751 calculates the vendor predicate but unconditionally removes a conversation sibling for real Claude and Codex launches as well. Pinned main never touched that sibling, and no current in-repo producer for a Claude or Codex conversation file was found. Scope the cleanup to Antigravity.
+  created_at: 2026-12-13T15:17:51.313348800Z
+  modified_at: 2026-12-13T15:17:51.313348800Z
+  session_id: 01a26ff7becc
+- id: 01a26ffb-52db-78f2-b21a-df57ec75b2dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8566ede
+
+    from-review:PR-5957
+    Reviewed sha: be7f3267afe9d6ec0754376d0c7917ed1076749f
+
+    Deferred follow-up. The signed 07:12 S1a-2 brief capped the slice at 80 code lines and 160 test lines. The PR discloses roughly 115 code and 220 test lines, and the pinned diff has 221 test insertions across its two test files. Obtain an explicit cap exception or reduce the slice while retaining its behavioral evidence.
+  created_at: 2026-12-13T15:17:51.451428349Z
+  modified_at: 2026-12-13T15:17:51.451428349Z
+  session_id: 01a26ff7becc
 - id: 01a26ffc-1d81-78a0-be2f-8f82580ca268
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-home-1054-s1a2-generation-binding` at head `be7f3267afe9d6ec0754376d0c7917ed1076749f`.'
