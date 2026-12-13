@@ -93,7 +93,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T23:25:22.308013066Z
-modified_at: 2026-12-13T21:48:27.721996338Z
+modified_at: 2026-12-13T23:05:37.839446987Z
 req_type: Doc
 tags:
 - benchmarks
@@ -1167,6 +1167,15 @@ comments:
       - `bench/adversarial-intent-lens` (`7f2c78b29d1`, strictly additive post-batch Adversarial Intent Distillation `<=5` falsifiable claims + suspect-file-prioritized Verification Lens + Challenger, zero Pass-1 touch): `work3` (Unseen Large PRs, `git`-only) + `work4` (`test25` Balanced, `json+git` with sanitized `RB_PR_JSON`, dispatched `#222`).
   created_at: 2026-12-13T21:48:27.721996338Z
   modified_at: 2026-12-13T21:48:27.721996338Z
+- id: 01a271a7-952f-7912-88fb-205388000f34
+  author: joe
+  content: |-
+    2026-12-13 16:07 MST — `bench/xctx-targeted` (`acae794f5b8`) RETIRED after `work2` `test25` Balanced (`#1149`) + `bench/adversarial-intent-lens` (`7f2c78b29d1`) Part 2 (`work3` `#1147`):
+    - `bench/xctx-targeted` (`work2` `22/25` strict-primary, `#1149`): High F1 `70.37% -> 57.14%` (`19/35 -> 14/35`, `12/12` P, `14/0/5` — 0 gained, 5 lost!), High AugP `89.41% -> 89.02%`, H+M `65.77% -> 65.16%`, Overall AugP `89.91% -> 88.96%`, True/False `285/32 -> 274/34` (`-11` true / `+2` FPs), review wall `+5.72%`. Reverse-caller attachments (`mod_imports` `112 -> 173`, `rev=50`) bloated Pass-1 prompts and mid-file symbol windowing (`centered=38/119`) dropped top-of-file types/exports (`0` Java/Kotlin/Shell misses recovered; TS/JS misses `7 -> 10`). Retired & stopped `work1` Thorough run cleanly. `XCTX v1` (`819092f7146`) remains the proven context sweet spot.
+    - `bench/adversarial-intent-lens` (`work3` Unseen Large PRs Part 2, `5/5`, `source=git` only, `#1147`): High F1 `85.71%` (`6/8`, `6/0/1` vs `v1` `93.33%`), High AugP `96.43%` (`27/28`), **H+M F1 `62.72% -> 68.14%` (`+5.42 pp`!)**, True/False `121/6 -> 125/10`, `5/5` receipts `status=ok`, `25` claims, `1/1` Challenger-confirmed addition (`0` refuted), wall `+12.4%`. Part 1 running on `work3`; full `json+git` (`RB_PR_JSON` title+body) running on `work4` (`test25` Balanced).
+    - Pivoting `work1` & `work2` to **Model Diversity (Gemini / Cross-Model Complementarity)** on top of our proven `v1` (`819092f7146`) champion.
+  created_at: 2026-12-13T23:05:37.839446987Z
+  modified_at: 2026-12-13T23:05:37.839446987Z
 history:
 - id: 01a2676e-0e48-71d2-952b-4f6467c2a9b6
   author: joe
