@@ -9,12 +9,12 @@ description: |-
   - AC1: session-hygiene ignores git-ignored paths when it decides a seat clone has uncommitted work (tracked modifications and untracked non-ignored files still count).
   - AC2: Must-fail: a seat clone with only ignored files and HEAD on origin is not reported; a control with one untracked non-ignored file is still reported.
   Read-only check; no deletion or permission code.
-status: NeedsAttention
+status: Rejected
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T17:21:14.846000225Z
-modified_at: 2026-12-13T18:33:42.082300777Z
+modified_at: 2026-12-13T18:33:46.170987857Z
 req_type: Bug
 tags:
 - track:integration
@@ -43,6 +43,13 @@ comments:
   content: 'ADVISOR 2026-12-13 11:37 MST: CLOSED as not reproducible. Every probe behind the hygiene ''uncommitted work'' row is a plain git status --porcelain: dispatch_health_ps.rs uses porcelain -z, and git_ops::worktree_is_dirty_shallow uses status --porcelain --ignore-submodules=dirty. Neither ever lists gitignored files, and the seat_clone probes pass --ignored=no since BUG-2742/#4487. The lane''s fixture gave 0 rows for an ignored-only tree. The 12-10 row most likely came from seat files that were NOT ignored in that clone (a missing exclude rule), not from ignored ones. If it recurs, capture that clone''s git status --porcelain and git check-ignore -v output, and refile with that evidence.'
   created_at: 2026-12-13T18:33:42.082300777Z
   modified_at: 2026-12-13T18:33:42.082300777Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a270ae-afba-76f1-9204-650252b6f693
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: design-fork: The scheduled hygiene report uses seat_clone::dispatch_snapshot, also called by clone_reap_branch on the seat-deletion path for legacy branchless leases. Both clone status probes already pass --ignored=no on origin/integration (05dfdf52997, prior BUG-2742 / PR 4487). An isolated dry-run with the installed binary at 0fc9b3cb7d9 and a published seat HEAD produced 0 salvageable trees for an ignored-only checkout and 1 each for an ordinary untracked file and a tracked edit. The reported incident did not reproduce in that fixture. The brief requires stopping at the shared deletion code; the original cron diagnostic and running binary SHA are needed to identify any separate reporting defect.. No triage reason was given.'
+  created_at: 2026-12-13T18:33:46.170978452Z
+  modified_at: 2026-12-13T18:33:46.170978452Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
 history:
@@ -80,6 +87,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a270ae-afba-76f1-9204-64fde34d4130
+  author: joe
+  timestamp: 2026-12-13T18:33:46.170952268Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54
@@ -90,8 +106,3 @@ filed_at:
   vendor: claude
   session: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
   harness_version: 2.1.346 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: The scheduled hygiene report uses seat_clone::dispatch_snapshot, also called by clone_reap_branch on the seat-deletion path for legacy branchless leases. Both clone status probes already pass --ignored=no on origin/integration (05dfdf52997, prior BUG-2742 / PR 4487). An isolated dry-run with the installed binary at 0fc9b3cb7d9 and a published seat HEAD produced 0 salvageable trees for an ignored-only checkout and 1 each for an ordinary untracked file and a tracked edit. The reported incident did not reproduce in that fixture. The brief requires stopping at the shared deletion code; the original cron diagnostic and running binary SHA are needed to identify any separate reporting defect.
-  raised_by: implementer
-  raised_at: 2026-12-13T18:30:07.072088641Z
