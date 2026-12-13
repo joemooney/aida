@@ -14,7 +14,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:22:29.590676505Z
-modified_at: 2026-12-13T19:33:06.620009379Z
+modified_at: 2026-12-13T19:33:24.949298359Z
 req_type: Task
 tags:
 - adopter
@@ -24,6 +24,14 @@ relationships:
 - rel_type: Child
   target_id: 01a270ca-846f-7540-a510-a31dc6ee724e
   created_at: 2026-12-13T19:23:53.768229646Z
+comments:
+- id: 01a270e5-4c7a-77e1-9599-9bb903acbe0c
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 12:44 MST: APPROVED, drain, integration, codex LIGHT. Edit the template MASTER under aida-core/templates, then run make sync-templates and make check-templates; never edit a generated mirror.'
+  created_at: 2026-12-13T19:33:24.949298359Z
+  modified_at: 2026-12-13T19:33:24.949298359Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270dc-9f91-7430-9bd5-5281ad7f9412
   author: joe
