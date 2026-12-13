@@ -1,0 +1,13 @@
+{
+ "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/966fe5a3-3e60-4e79-9ab6-77be144878a2",
+ "conversationId": "966fe5a3-3e60-4e79-9ab6-77be144878a2",
+ "cwd": "/work/project",
+ "hookEventName": "SessionStart",
+ "lastUserInput": "<redacted>",
+ "modelName": "gemini-4-neon-high",
+ "rootConversationId": "966fe5a3-3e60-4e79-9ab6-77be144878a2",
+ "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/966fe5a3-3e60-4e79-9ab6-77be144878a2/.system_generated/logs/transcript_full.jsonl",
+ "workspacePaths": [
+  "/work/project"
+ ]
+}

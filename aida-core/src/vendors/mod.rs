@@ -224,7 +224,7 @@ pub static PROFILES: [VendorProfile; 3] = [
         hooks: HookLayout {
             backend: HookBackend::NamedEntries,
             template: "antigravity-hooks.json",
-            events: &["PreInvocation", "SessionStart"],
+            events: &["PreInvocation", "SessionStart", "Stop"],
             wiring: ".agents/hooks.json",
             handlers: ".agents/hooks",
         },

@@ -1,5 +1,6 @@
 //! Vendor-facing rendering and effectful launch adapters over the core registry.
 // trace:STORY-2539 | ai:codex
+pub(crate) mod agy_rotation; // trace:STORY-HOME-1054 | ai:claude
 pub(crate) mod profile;
 pub(crate) mod review_runner;
 pub(crate) mod terminal_quote;
