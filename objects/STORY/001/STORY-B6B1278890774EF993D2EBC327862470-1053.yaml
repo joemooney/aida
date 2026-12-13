@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T10:34:49.138557536Z
+modified_at: 2026-12-13T11:20:50.369599898Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -383,6 +383,19 @@ comments:
   created_at: 2026-12-13T09:27:34.208685949Z
   modified_at: 2026-12-13T09:27:34.208685949Z
   session_id: 01a26e5e48ac
+- id: 01a26f22-53c1-7e21-906b-61ab676dacad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6ab901732b3 (S2b' on the kept #5938 branch).
+    Acceptance evidence: trusted_config::pinned_git now calls worktree_gc::scrub_inherited_git_env (the helper main_worktree_root_from uses; no second variable list; the helper already drops every inherited GIT_* name, so it covers GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_NAMESPACE, GIT_CEILING_DIRECTORIES and GIT_CONFIG*, and was not extended). Test trusted_config::tests::story_home_1053_inherited_git_selector_cannot_supply_consent, run in a one-test child process: with GIT_DIR or GIT_COMMON_DIR pointing at another repository whose origin/main has antigravity = "none", consent for this repository is None and origin_default_branch_sha returns this repository's SHA, never the other's.
+    Must-fail: scrub call removed -> GIT_DIR case: consent granted from the other repository (red). GIT_COMMON_DIR case alone: red on the SHA assertion (None instead of this repository's SHA). With git 2.43 an inherited GIT_COMMON_DIR keeps refs from the discovered repository and reads objects from the other one, so it misdirects the read and fails closed, but cannot grant from the other repository.
+    Probes: fail-open: no; the scrub only removes variables. Explicit GIT_NO_REPLACE_OBJECTS is kept, because the helper skips names set on the command.
+    Residual risks: (1) read_config_at_sha (not on the consent path) still uses a bare git command; out of scope under brief (C). (2) forge::probe_default_branch (reached only when origin/HEAD is absent) is not pinned; it supplies only a branch name, and the SHA is still read through pinned_git. (3) Callers of pinned_git that relied on an inherited GIT_CONFIG_GLOBAL now read the user's global config. The local filtered tests are green; CI's full tier is the evidence for the merge and promotion suites.
+  created_at: 2026-12-13T11:20:50.369599898Z
+  modified_at: 2026-12-13T11:20:50.369599898Z
+  session_id: 01a26ef7f057
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
   author: joe
