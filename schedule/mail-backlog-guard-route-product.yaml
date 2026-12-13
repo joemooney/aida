@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-product
-last_run: 2026-12-12T07:14:14.638380179Z
+last_run: 2026-12-13T04:48:54.449354219Z
 last_by:
   seat: product
-  session: 01a26911-c5cf-72e2-91f7-1716fc2522ab
+  session: 01a26d47-e16b-78f0-b3aa-f2f01e9235b8
   vendor: claude
 result: done
-note: 'product: unread [request] from aida-relay, 33m old: Relay seat grant renewal due'
-due_since: 2026-12-13T04:41:44.009186872Z
-due_reason: on CronJobFired:mail-backlog-guard-route-product
-due_failure:
-  trip_id: mail-backlog-guard-route-product@2026-12-13T04:41:44Z
-  job: mail-backlog
-  error: 'product: unread [request] from aida-relay, 33m old: Relay seat grant renewal due'
