@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T22:52:49.169289761Z
+modified_at: 2026-12-13T22:58:14.595875668Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -28,6 +28,7 @@ tags:
 - deferred-comment:finding-hash:42585ad9
 - deferred-comment:finding-hash:42ed970c
 - deferred-comment:finding-hash:4324e4c4
+- deferred-comment:finding-hash:48052c05
 - deferred-comment:finding-hash:56d6d5a5
 - deferred-comment:finding-hash:60dbaf38
 - deferred-comment:finding-hash:68ad52de
@@ -44,11 +45,13 @@ tags:
 - deferred-comment:finding-hash:c5647fe2
 - deferred-comment:finding-hash:c8566ede
 - deferred-comment:finding-hash:d6857abd
+- deferred-comment:finding-hash:dac1ea57
 - deferred-comment:finding-hash:ded47867
 - deferred-comment:finding-hash:e4f7187d
 - deferred-comment:finding-hash:e8632225
 - deferred-comment:finding-hash:eeb53295
 - deferred-comment:finding-hash:f8b7f928
+- deferred-comment:finding-hash:fa678eb3
 comments:
 - id: 01a26d9b-e791-7d83-bf90-9c8528f83502
   author: joe
@@ -868,6 +871,42 @@ comments:
   created_at: 2026-12-13T22:52:49.169285517Z
   modified_at: 2026-12-13T22:52:49.169285517Z
   session_id: 01a271739b23
+- id: 01a271a0-d0b1-7203-98b3-409686d00b85
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa678eb3
+
+    from-review:PR-5984
+    Reviewed sha: 903da4e4b73b792f87811aa497c6713c1fe2a504
+
+    Deferred follow-up on STORY-4089. The SessionStart fix reaches newly scaffolded or force-refreshed handlers. Ordinary init preserves an existing aida-mail-notice.sh at lines 292–299 even when it is the previous stock script, so those installations still invoke untagged awaiting and cannot bind at SessionStart. Provide a managed refresh or document the required refresh while preserving customized handlers.
+  created_at: 2026-12-13T22:58:14.321111063Z
+  modified_at: 2026-12-13T22:58:14.321111063Z
+  session_id: 01a2719d76fb
+- id: 01a271a0-d13a-7ca2-865e-bf956b7d48a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48052c05
+
+    from-review:PR-5984
+    Reviewed sha: 903da4e4b73b792f87811aa497c6713c1fe2a504
+
+    Deferred follow-up on STORY-4089. UUID-scoped binding files can accumulate across interrupted runs. Cleanup in agent_launch.rs:7857 occurs only after a successful child wait, and an exiting hook can publish its old run's file after cleanup. The prior fixed generation filename was reused on the next run. Add lifecycle cleanup for expired run bindings that preserves live bindings.
+  created_at: 2026-12-13T22:58:14.458773028Z
+  modified_at: 2026-12-13T22:58:14.458773028Z
+  session_id: 01a2719d76fb
+- id: 01a271a0-d1c3-7893-8dea-392473a39562
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dac1ea57
+
+    from-review:PR-5984
+    Reviewed sha: 903da4e4b73b792f87811aa497c6713c1fe2a504
+
+    Deferred follow-up on STORY-4089. The comment above clear_binding still says the supervisor clears the generation it is about to spawn. The changed supervisor clears the generation it just read after exit. Update the comment to describe the behavior the test asserts.
+  created_at: 2026-12-13T22:58:14.595871746Z
+  modified_at: 2026-12-13T22:58:14.595871746Z
+  session_id: 01a2719d76fb
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
