@@ -14,6 +14,133 @@ use super::tests::{clone_invocations, fixture, git_ok, ref_exists, Fixture};
 use super::*;
 use std::path::{Path, PathBuf};
 
+fn destroy(main: &Path, clone: &Path, mode: DestroyMode, head: Option<&str>) -> Result<Destroyed> {
+    super::destroy(
+        main,
+        clone,
+        mode,
+        TeardownIdentity::Directory(dir_identity(clone).ok(), head),
+    )
+}
+
+// trace:BUG-2868 | ai:claude
+const S4_OLD: &str = "c0ffee286801";
+const S4_NEW: &str = "c0ffee286802";
+
+fn bug_2868_s4_successor(fx: &Fixture) -> (PathBuf, SessionLease, String, String) {
+    std::fs::create_dir(fx.main.join("target")).unwrap();
+    let original = seat(fx, "s4", S4_OLD);
+    let stale = crate::leases::read_exact_lease(&fx.main, S4_OLD)
+        .unwrap()
+        .unwrap();
+    let head = seat_git(&original, &["rev-parse", "HEAD"]);
+    std::fs::rename(&original, fx.root.join("previous-seat")).unwrap();
+    release_pin(&fx.main, &pin_ref(&original).unwrap()).unwrap();
+    crate::session_reap::release_lease_files(&fx.main, S4_OLD);
+    let successor = seat(fx, "s4", S4_NEW);
+    assert_eq!(original, successor);
+    assert_eq!(seat_git(&successor, &["rev-parse", "HEAD"]), head);
+    let target = target_dir(fx, &successor);
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("successor-output"), "kept").unwrap();
+    let base = pinned_base(&fx.main, &successor).unwrap();
+    std::fs::write(
+        fx.main.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    (successor, stale, head, base)
+}
+
+fn bug_2868_s4_assert_successor(fx: &Fixture, clone: &Path, base: &str) {
+    assert_eq!(
+        (
+            target_dir(fx, clone).join("successor-output").is_file(),
+            pinned_base(&fx.main, clone).as_deref(),
+        ),
+        (true, Some(base)),
+        "successor target and base pin must survive",
+    );
+    assert!(clone.is_dir());
+}
+
+#[test]
+fn bug_2868_s4_held_lock_keeps_target_and_pin() {
+    let fx = fixture();
+    let (clone, _, _, base) = bug_2868_s4_successor(&fx);
+    let _lock = lock_mutation(&fx.main, &clone).unwrap();
+    let started = std::time::Instant::now();
+    let outcome = destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap();
+    assert!(matches!(outcome, Destroyed::Kept { reason, .. } if reason.contains("mutation lock")));
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+}
+
+#[test]
+fn bug_2868_s4_reap_one_clone_keeps_successor() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let (clone, stale, head, base) = bug_2868_s4_successor(&fx);
+    let _ambient = fixture_pr_history_with_env(&fx, &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))]);
+    let reap = |lease| crate::session_reap::reap_one_clone(&fx.main, lease, Some(&head));
+    let row = reap(&stale);
+    assert!(row.contains("seat identity changed"), "{row}");
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    let successor = crate::leases::read_exact_lease(&fx.main, S4_NEW)
+        .unwrap()
+        .unwrap();
+    let _lock = lock_mutation(&fx.main, &clone).unwrap();
+    let row = reap(&successor);
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    assert!(row.contains("mutation lock"), "{row}");
+}
+
+#[test]
+fn bug_2868_s4_force_cleanup_lease_keeps_successor() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let (clone, stale, _, base) = bug_2868_s4_successor(&fx);
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        &fx.main,
+        None,
+        &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
+    );
+    assert!(!crate::leases::force_cleanup_lease(&fx.main, &stale));
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    let successor = crate::leases::read_exact_lease(&fx.main, S4_NEW)
+        .unwrap()
+        .unwrap();
+    let _lock = lock_mutation(&fx.main, &clone).unwrap();
+    let removed = crate::leases::force_cleanup_lease(&fx.main, &successor);
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    assert!(!removed);
+}
+
+#[test]
+fn bug_2868_s4_session_end_keeps_successor() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let (clone, _, _, base) = bug_2868_s4_successor(&fx);
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        &fx.main,
+        None,
+        &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
+    );
+    let _lock = lock_mutation(&fx.main, &clone).unwrap();
+    end_session(S4_NEW, false).unwrap();
+    bug_2868_s4_assert_successor(&fx, &clone, &base);
+    assert!(!crate::lease_path(&fx.main, S4_NEW).exists());
+}
+
 #[test]
 fn bug_2868_s7c_session_end_keeps_merge_only_clone() {
     use crate::gate::seat_authority::{read_grant, test_support::mint_grant_for};
@@ -3142,6 +3269,13 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
 }
 
 fn fixture_pr_history(fx: &Fixture) -> crate::test_env::AmbientGuard {
+    fixture_pr_history_with_env(fx, &[])
+}
+
+fn fixture_pr_history_with_env(
+    fx: &Fixture,
+    extra: &[(&'static str, Option<&str>)],
+) -> crate::test_env::AmbientGuard {
     std::fs::write(fx.main.join(".aida/test-pr-history"), "[]").unwrap();
     let shims = fx.root.join("shims");
     std::fs::create_dir_all(&shims).unwrap();
@@ -3160,7 +3294,9 @@ esac
     );
     let environment = aida_core::exec_context::Environment::capture();
     let path = format!("{}:{}", shims.display(), environment.var("PATH").unwrap());
-    crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))])
+    let mut env = vec![("PATH", Some(path.as_str()))];
+    env.extend_from_slice(extra);
+    crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &env)
 }
 
 /// A legacy MCP claim must inspect the physical clone through the sandbox,

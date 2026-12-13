@@ -1648,7 +1648,7 @@ pub(crate) fn reap_one_clone(
         project_root,
         &lease.worktree_path,
         crate::seat_clone::DestroyMode::KeepUnshipped,
-        Some(tip),
+        crate::seat_clone::TeardownIdentity::Lease(lease, Some(tip)),
         &shipped,
         retirement,
     ) {

@@ -4763,7 +4763,7 @@ pub(crate) fn reclaim_exited_branch_clone(
                 root,
                 path,
                 crate::seat_clone::DestroyMode::KeepUnshipped,
-                None,
+                crate::seat_clone::TeardownIdentity::Lease(&lease, None),
             )
         },
         kept_for_transient_admission,

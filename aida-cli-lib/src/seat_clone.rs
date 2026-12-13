@@ -482,6 +482,19 @@ pub(crate) fn create(
     })
 }
 
+/// [`create`] under the seat-name mutation lock. The caller holds the returned
+/// lock through target setup and lease publication.
+// trace:BUG-2868 | ai:claude
+pub(crate) fn create_with_lock(
+    main: &Path,
+    dest: &Path,
+    branch: &str,
+    base_ref: &str,
+) -> Result<(CreatedClone, std::fs::File)> {
+    let mutation = lock_mutation(main, dest).map_err(|e| refusal(dest, e))?;
+    create(main, dest, branch, base_ref).map(|created| (created, mutation))
+}
+
 /// A pin left behind for `dest` whose clone is gone blocks every later launch
 /// at that path ("reference already exists"). Release it when no clone
 /// directory and no clone lease account for it; `release_orphan_pin`
@@ -6726,9 +6739,53 @@ pub(crate) enum Destroyed {
     },
 }
 
+/// Exclusive non-blocking lock on the seat name, shared by creation and teardown.
+/// The lock file is kept after unlock so a name always has one lock inode.
+// trace:BUG-2868 | ai:claude
+pub(crate) fn lock_mutation(main: &Path, seat: &Path) -> Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let name = seat.file_name().context("seat path has no name")?;
+    let dir = main.join(".git/aida-seat-mutation-locks");
+    std::fs::create_dir_all(&dir)?;
+    let lock = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(dir.join(name))?;
+    anyhow::ensure!(
+        lock.metadata()?.is_file(),
+        "seat mutation lock is not a file"
+    );
+    fs2::FileExt::try_lock_exclusive(&lock).context("seat mutation lock unavailable")?;
+    Ok(lock)
+}
+
+/// The evidence a teardown caller scanned: the seat's lease, or the directory
+/// identity it judged (`None`: the seat was absent), plus the expected HEAD.
+pub(crate) enum TeardownIdentity<'a> {
+    Directory(Option<(u64, u64)>, Option<&'a str>),
+    Lease(&'a SessionLease, Option<&'a str>),
+}
+
+/// The scanned lease is still the only lease record for this seat name.
+fn seat_lease_matches(main: &Path, seat: &Path, old: &SessionLease) -> bool {
+    crate::leases::list_clone_lease_records(main, true).is_ok_and(|leases| {
+        let mut matching = leases
+            .iter()
+            .filter(|lease| lease.worktree_path.file_name() == seat.file_name());
+        matching.next().is_some_and(|live| {
+            live.id == old.id
+                && live.started_at == old.started_at
+                && live.worktree_path == old.worktree_path
+        }) && matching.next().is_none()
+    })
+}
+
 /// Tear down the seat clone at `clone` of the main checkout `main`:
 ///
-/// 1. refuse unless `clone` is at a seat-clone location of `main`;
+/// 1. take the seat-name mutation lock (bounded wait, else keep), refuse unless
+///    `clone` is at a seat-clone location of `main`, and keep unless it is
+///    still the seat the caller scanned;
 /// 2. [`probe`] it: unknown, or any submodule, keeps it (fail closed), and
 ///    so does a HEAD other than `expect_head` when the caller pinned one;
 /// 3. salvage unpushed or uncommitted work, then keep or go on per `mode`;
@@ -6743,9 +6800,9 @@ pub(crate) fn destroy(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
 ) -> Result<Destroyed> {
-    destroy_with_shipped(main, clone, mode, expect_head, &[])
+    destroy_with_shipped(main, clone, mode, identity, &[])
 }
 
 /// [`destroy`], reading the clone with [`probe_counting_origin`]: commits that
@@ -6755,10 +6812,10 @@ pub(crate) fn destroy_with_shipped(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
     shipped: &[String],
 ) -> Result<Destroyed> {
-    destroy_retained(main, clone, mode, expect_head, shipped, None)
+    destroy_retained(main, clone, mode, identity, shipped, None)
 }
 
 /// [`destroy_with_shipped`] for a caller that already retired the clone's
@@ -6771,11 +6828,11 @@ pub(crate) fn destroy_retained(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
 ) -> Result<Destroyed> {
-    destroy_retained_policy(main, clone, mode, expect_head, shipped, retired, true)
+    destroy_retained_policy(main, clone, mode, identity, shipped, retired, true)
 }
 
 // Lifecycle GC reports build outputs without deleting them.
@@ -6784,18 +6841,18 @@ pub(crate) fn destroy_retained_preserving_target(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
 ) -> Result<Destroyed> {
-    destroy_retained_policy(main, clone, mode, expect_head, shipped, retired, false)
+    destroy_retained_policy(main, clone, mode, identity, shipped, retired, false)
 }
 
 fn destroy_retained_policy(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
     shipped: &[String],
     retired: Option<aida_core::mailbox_lifecycle::guard::Retirement>,
     remove_target: bool,
@@ -6805,7 +6862,7 @@ fn destroy_retained_policy(
         main,
         clone,
         mode,
-        expect_head,
+        identity,
         shipped,
         &mut retired,
         remove_target,
@@ -6819,11 +6876,30 @@ fn destroy_inner(
     main: &Path,
     clone: &Path,
     mode: DestroyMode,
-    expect_head: Option<&str>,
+    identity: TeardownIdentity<'_>,
     shipped: &[String],
     retired: &mut Option<aida_core::mailbox_lifecycle::guard::Retirement>,
     remove_target: bool,
 ) -> Result<Destroyed> {
+    // Lock before any probe or mutation; a busy lock keeps everything.
+    // trace:BUG-2868 | ai:claude
+    let kept = |reason| {
+        Ok(Destroyed::Kept {
+            reason,
+            salvage: None,
+            retention: None,
+        })
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let _mutation = loop {
+        match lock_mutation(main, clone) {
+            Ok(lock) => break lock,
+            Err(_) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(25))
+            }
+            Err(error) => return kept(format!("could not take the seat mutation lock: {error:#}")),
+        }
+    };
     refuse_primary_checkout(clone, main)?;
     if !is_seat_clone_location(main, clone) {
         anyhow::bail!(
@@ -6832,6 +6908,20 @@ fn destroy_inner(
             clone.display(),
             main.display()
         );
+    }
+    // Under the lock: a successor that re-created this seat name keeps it all.
+    // trace:BUG-2868 | ai:claude
+    let (same_seat, expect_head) = match identity {
+        TeardownIdentity::Lease(lease, head) => (seat_lease_matches(main, clone, lease), head),
+        TeardownIdentity::Directory(Some(id), head) => (dir_identity(clone).ok() == Some(id), head),
+        TeardownIdentity::Directory(None, head) => (
+            std::fs::symlink_metadata(clone)
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+            head,
+        ),
+    };
+    if !same_seat {
+        return kept("seat identity changed since the scan or is unreadable".into());
     }
     let mut salvaged = None;
     // A pinned retain keeps the clone even if publication moves. trace:BUG-2868 | ai:codex

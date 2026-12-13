@@ -2352,6 +2352,13 @@ pub(crate) fn read_lease_file_for_gate(
 pub(crate) fn list_clone_reclaim_leases(
     project_root: &std::path::Path,
 ) -> Result<Vec<SessionLease>, String> {
+    list_clone_lease_records(project_root, false)
+}
+
+pub(crate) fn list_clone_lease_records(
+    project_root: &std::path::Path,
+    allow_legacy_clone_claims: bool,
+) -> Result<Vec<SessionLease>, String> {
     // Read each original once, before filtering by branch or accepting a lock-only entry.
     // trace:BUG-2715 | ai:codex
     let dir = leases_dir(project_root);
@@ -2379,7 +2386,8 @@ pub(crate) fn list_clone_reclaim_leases(
         match toml::from_str::<SessionLease>(&raw) {
             Ok(lease)
                 if path.file_stem().and_then(|stem| stem.to_str()) == Some(lease.id.as_str())
-                    || (lease.tree_kind != crate::seat_clone::TreeKind::Clone
+                    || ((allow_legacy_clone_claims
+                        || lease.tree_kind != crate::seat_clone::TreeKind::Clone)
                         && path == crate::mcp_claim::mcp_claim_path(&dir, &lease.scope)) =>
             {
                 leases.push(lease)
@@ -3666,7 +3674,7 @@ pub(crate) fn force_cleanup_lease(project_root: &std::path::Path, lease: &Sessio
             project_root,
             &lease.worktree_path,
             crate::seat_clone::DestroyMode::RetainUnshipped,
-            None,
+            crate::seat_clone::TeardownIdentity::Lease(lease, None),
             &[],
             retirement,
         ) {

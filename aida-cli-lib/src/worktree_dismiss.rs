@@ -77,7 +77,14 @@ pub fn handle_dismiss(path: Option<&str>, category: Option<&str>) -> Result<()> 
         if crate::seat_clone::seat_clone_root(&target).as_deref() == Some(target.as_path())
             || crate::seat_clone::is_seat_clone_location(&project_root, &target)
         {
-            if let Err(error) = dismiss_seat_clone(&project_root, &target, &actor, &now, recheck) {
+            if let Err(error) = dismiss_seat_clone(
+                &project_root,
+                &target,
+                &actor,
+                &now,
+                judged.as_ref().map(|(_, id)| *id),
+                recheck,
+            ) {
                 report_protected_target(&target, explicit, error)?;
             }
             continue;
@@ -347,6 +354,7 @@ fn dismiss_seat_clone(
     target: &Path,
     actor: &str,
     now: &str,
+    identity: Option<DirIdentity>,
     recheck: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     eprintln!("Dismissing seat clone: {}", target.display());
@@ -362,7 +370,7 @@ fn dismiss_seat_clone(
         project_root,
         target,
         crate::seat_clone::DestroyMode::SalvageUnshipped,
-        None,
+        crate::seat_clone::TeardownIdentity::Directory(identity, None),
     ) {
         Ok(crate::seat_clone::Destroyed::Removed { salvage }) => salvage,
         Ok(crate::seat_clone::Destroyed::Kept { reason, .. }) => {

@@ -2982,6 +2982,9 @@ pub(crate) fn session_start_with_receipt(
     };
     let base = origin_only_base.as_deref().or(base);
     let mut cloned_base_sha = None;
+    // The seat-name lock spans clone, target and pin setup until the lease is written.
+    // trace:BUG-2868 | ai:claude
+    let mut clone_mutation = None;
 
     // BUG-2169: owns a just-made seat clone until the lease is written; any
     // error in between removes the clone and releases its pin.
@@ -3037,7 +3040,12 @@ pub(crate) fn session_start_with_receipt(
             Some(branch) => crate::seat_clone::fetch_explicit_base(&project_root, branch)?,
             None => base_ref,
         };
-        match crate::seat_clone::create(&project_root, &worktree_path, &branch_name, &base_ref) {
+        match crate::seat_clone::create_with_lock(
+            &project_root,
+            &worktree_path,
+            &branch_name,
+            &base_ref,
+        ) {
             Ok(created) => Some(created),
             Err(error) => {
                 let Some(note) = crate::seat_clone::origin_failure_fallback(
@@ -3067,7 +3075,8 @@ pub(crate) fn session_start_with_receipt(
     } else {
         None
     };
-    if let Some(created) = created_clone {
+    if let Some((created, mutation)) = created_clone {
+        clone_mutation = Some(mutation);
         eprintln!(
             "{} private clone for this contained seat: {} [{}] at {}",
             crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -3875,6 +3884,7 @@ pub(crate) fn session_start_with_receipt(
     if let Some(guard) = clone_cleanup.as_mut() {
         guard.disarm();
     }
+    drop(clone_mutation);
     // BUG-2223: the adopted orphan's lease record goes only once its successor
     // is written, so the tree is never unleased; the tree itself stays.
     // trace:BUG-2223 | ai:claude

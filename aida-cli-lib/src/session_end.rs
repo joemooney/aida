@@ -1970,7 +1970,10 @@ pub(crate) fn session_end_with_discard_unpushed(
             } else {
                 crate::seat_clone::DestroyMode::RetainUnshipped
             },
-            merge_only.as_ref().map(|proof| proof[0].as_str()),
+            crate::seat_clone::TeardownIdentity::Lease(
+                &target,
+                merge_only.as_ref().map(|proof| proof[0].as_str()),
+            ),
             &[],
             retirement.take(),
         ) {

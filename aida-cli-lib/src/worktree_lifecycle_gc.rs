@@ -1403,7 +1403,7 @@ fn remove_with(
             main,
             &row.path,
             crate::seat_clone::DestroyMode::KeepUnshipped,
-            row.head.as_deref(),
+            crate::seat_clone::TeardownIdentity::Directory(row.identity, row.head.as_deref()),
             &remotely_covered_head,
             retired,
         )? {

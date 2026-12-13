@@ -77,7 +77,10 @@ fn destroy_retained_reopens_a_retirement_when_it_keeps_the_clone() {
         &fx.main,
         &clone,
         DestroyMode::KeepUnshipped,
-        Some("0000000000000000000000000000000000000000"),
+        TeardownIdentity::Directory(
+            Some(dir_identity(&clone).unwrap()),
+            Some("0000000000000000000000000000000000000000"),
+        ),
         &[],
         Some(retirement),
     );
