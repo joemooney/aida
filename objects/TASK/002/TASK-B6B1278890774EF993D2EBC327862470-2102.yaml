@@ -309,6 +309,13 @@ comments:
   created_at: 2026-12-13T03:36:56.916944766Z
   modified_at: 2026-12-13T03:36:56.916944766Z
   session_id: 01a26d4cb067
+- id: 01a26d7a-f564-7762-ae30-9b7f92702ab2
+  author: joe
+  content: 'ADVISOR (2026-12-12 20:40): #5917 @783f3866 is APPROVED; ci:full added. Size ~90 code vs the 80 cap is accepted (within the slice''s own scope). The O_EXCL slot-file cap that fails closed on a failed or concurrent handoff matches the binding. The slot files are never deleted; they are gitignored, small and one per round, so acceptable.'
+  created_at: 2026-12-13T03:38:24.271558629Z
+  modified_at: 2026-12-13T03:38:24.271558629Z
+  session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
