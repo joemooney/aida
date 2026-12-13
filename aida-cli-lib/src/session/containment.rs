@@ -351,8 +351,9 @@ pub(crate) fn containment_admission_in(
     // The others keep their default posture. trace:TASK-4366 | ai:claude
     let needs_setting = vendor == crate::vendors::native_setup::KEY;
     let setting = if needs_setting {
-        let body = crate::trusted_config::trusted_default_branch_sha(root)
-            .map(|sha| crate::trusted_config::read_config_at_sha_for_merge(root, &sha))
+        let pin = crate::trusted_config::trusted_default_branch_pin(root);
+        let body = pin.as_ref()
+            .map(|pin| crate::trusted_config::read_config_at_sha_for_merge(root, &pin.sha))
             .transpose()
             .map_err(|why| {
                 anyhow::anyhow!(
@@ -361,7 +362,17 @@ pub(crate) fn containment_admission_in(
                 )
             })?
             .flatten();
-        crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?
+        let setting = crate::agent_config::contained_vendor_in_trusted_body(body.as_deref(), vendor)?;
+        // trace:STORY-HOME-1056 | ai:codex
+        if let (Some("native"), Some(branch)) =
+            (setting.as_deref(), pin.and_then(|pin| pin.local_branch))
+        {
+            if aida_core::git_ops::probe_remote(root, "origin")? {
+                let hint = crate::vendors::native_setup::publish_hint(&branch);
+                anyhow::bail!("`{vendor}` has no trusted native policy; refusing to launch: {hint}");
+            }
+        }
+        setting
     } else {
         crate::agent_config::load_contained_vendor(root, vendor)?
     };

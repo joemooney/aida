@@ -44,9 +44,29 @@ pub(crate) const CONFIG_RELPATH: &str = ".aida/config.toml";
 /// Preserve the committed local default as the bootstrap fallback.
 // trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
+    trusted_default_branch_pin(project_root).map(|pin| pin.sha)
+}
+
+/// Keep the name of the local default branch when its commit supplied the pin.
+// trace:STORY-HOME-1056 | ai:codex
+pub(crate) struct TrustedDefaultBranchPin {
+    pub sha: String,
+    pub local_branch: Option<String>,
+}
+
+pub(crate) fn trusted_default_branch_pin(project_root: &Path) -> Option<TrustedDefaultBranchPin> {
     let branch = trusted_default_branch_name(project_root)?;
-    exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
-        .or_else(|| exact_commit(project_root, &format!("refs/heads/{branch}")))
+    if let Some(sha) = exact_commit(project_root, &format!("refs/remotes/origin/{branch}")) {
+        return Some(TrustedDefaultBranchPin {
+            sha,
+            local_branch: None,
+        });
+    }
+    let sha = exact_commit(project_root, &format!("refs/heads/{branch}"))?;
+    Some(TrustedDefaultBranchPin {
+        sha,
+        local_branch: Some(branch),
+    })
 }
 
 fn trusted_default_branch_name(project_root: &Path) -> Option<String> {

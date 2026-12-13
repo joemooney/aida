@@ -734,6 +734,13 @@ fn story_home_1056_origin_requires_operator_push() {
         .to_string(),
         "Rerun `aida agent new codex ...` after pushing the policy."
     );
+    let retry = story_home_1056_launch_policy(root, || panic!("local opt-in already committed"))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        retry.contains("policy committed locally but not pushed: run `git push origin main`"),
+        "{retry}"
+    );
     assert!(crate::trusted_config::rev_parse_commit(remote.path(), "refs/heads/main").is_none());
 }
 

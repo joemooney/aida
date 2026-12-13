@@ -542,10 +542,14 @@ pub(crate) mod native_setup {
         let body = read_config_at_sha(root, &local)?;
         let policy =
             crate::agent_config::contained_vendor_in_trusted_body(Some(&body), KEY).ok()?;
+        (policy.as_deref() == Some("native")).then(|| publish_hint(branch))
+    }
+
+    pub fn publish_hint(branch: &str) -> String {
         let branch = crate::cast_recording::shell_quote(branch);
-        (policy.as_deref() == Some("native")).then(|| format!(
+        format!(
             "policy committed locally but not pushed: run `git push origin {branch}` (or your remote), or land the commit through your protected-branch workflow"
-        ))
+        )
     }
     pub const OTHER_FIX: &str = "use a supported vendor: aida agent new claude";
 }
