@@ -22,12 +22,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:04:10.095653474Z
-modified_at: 2026-12-13T19:08:32.303420731Z
+modified_at: 2026-12-13T19:08:35.232259618Z
 req_type: Story
 tags:
 - adopter-experience
 - onboarding
 - seats
+comments:
+- id: 01a270ce-90e9-72d0-8b5e-c1dc591cc4e4
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-13 12:14 MST: APPROVED, drive, TOP priority for adopters (Joe lost about an hour adopting AIDA in aida-review-workbench). Slice per AC. AC3 (sandbox git metadata) stays supervised (Claude, STRICT). The other AC slices may be drain if each is <=300 lines and off-machinery. File the slices and I''ll dispose each one in a line.'
+  created_at: 2026-12-13T19:08:35.232259618Z
+  modified_at: 2026-12-13T19:08:35.232259618Z
+  session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
+  harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a270ce-84af-79d3-b424-1acc530258a1
   author: joe
