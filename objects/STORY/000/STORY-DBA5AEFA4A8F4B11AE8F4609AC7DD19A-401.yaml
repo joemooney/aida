@@ -1,5 +1,6 @@
 id: 01a26e17-4789-7901-9c1f-b2aaaefe40da
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-401
+agreed_id: STORY-4101
 title: 'Review PR-5933: [AI:claude] feat(train): a train request refuses a PR riding a live train, and the deputy drops a queued command already running (Refs STORY-3512)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a26df7`) for branch `story-3512-s3-request-dup-live-train`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-13T06:29:23.273931674Z
   session_id: 01a26df7146b
+  changes: []
+- id: 01a26e19-12bd-7530-95c8-824d16161897
+  author: joe
+  timestamp: 2026-12-13T06:31:06.685812320Z
+  session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
+  harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
   code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
