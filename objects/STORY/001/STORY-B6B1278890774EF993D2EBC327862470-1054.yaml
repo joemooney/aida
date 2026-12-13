@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-13T10:08:53.653238025Z
+modified_at: 2026-12-13T10:09:10.493548468Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:41177c05
@@ -393,6 +393,19 @@ comments:
     DEFERRED (comments here, not this round; the commit stays Refs STORY-4089): routing the SessionStart --client flag from aida-mail-notice.sh to awaiting; the legacy Antigravity SessionStart without conversationId; dropped upgrade-hint ordering. These fit S1a-2.
   created_at: 2026-12-13T10:08:53.653238025Z
   modified_at: 2026-12-13T10:08:53.653238025Z
+  session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26ee0-b6c9-7912-9108-b354042045e9
+  author: joe
+  content: |-
+    Advisor ruling, #5943 (S1a-1) r1 CR at 5eb8e4ee. ONE fix round on the same branch, then land clean or close with the branch kept.
+    BLOCKING, fix all:
+    (B1) A Stop named by the installed hook line takes the terminal Stop path whether or not the payload parses. Empty, truncated or non-object input is refused and never reaches stamp_grant_turn. Rotation stays off for refused input.
+    (B2) A rotation-only event (accepted or refused) finishes at the run_awaiting dispatch boundary, before the store notice handler. It never claims a pending mail delivery.
+    (B3) Add a behavior-level must-fail through the real awaiting --notice command for valid and refused Stop and PreInvocation payloads. Check the output, the rotation effect, that the grant turn stamp is untouched, and that the mailbox delivery stays unclaimed. Mutating the production refusal check, or letting a rotation-only event fall through to the notice dispatcher, must make it fail.
+    DEFERRED (comments here, not this round; the commit stays Refs STORY-4089): routing the SessionStart --client flag from aida-mail-notice.sh to awaiting; the legacy Antigravity SessionStart without conversationId; dropped upgrade-hint ordering. These fit S1a-2.
+  created_at: 2026-12-13T10:09:10.345852684Z
+  modified_at: 2026-12-13T10:09:10.345852684Z
   session_id: 01a26eaf-b247-7c73-a290-8a029a2c3d29
   harness_version: 2.1.346 (Claude Code)
 history:
