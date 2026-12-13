@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:24:26.532834019Z
-modified_at: 2026-12-13T21:14:04.918044462Z
+modified_at: 2026-12-13T21:39:07.476323239Z
 req_type: Task
 tags:
 - adopter
@@ -134,6 +134,24 @@ comments:
   modified_at: 2026-12-13T21:05:42.524668021Z
   session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27158-62b6-7420-8046-f21e113df298
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `a7d31ea00621a1a058ef34bdd8d95acac6cb46db`, the merge-base diff from `5cb2620cf76619822a615e7beb8daf83ff5b933f`, and the native worktree diff (SHA-256 `08cd86c685500354a2a73f98f49e82027f5927e0ee806c843b4817ec4ff572de`).
+
+    AC1: [evidence: behavioral-test] `task_home_2186_role_row_not_shadowed` drives reviewer then implementer adds for one operator and checks implementer pickup. `task_home_2186_grant_without_env_lists_role_rows` checks the parsed list command's JSON under a validated implementer grant with the shell role unset. `task_home_2186_move_remove_role_row` drives move and removal under the advisor grant and verifies one removal message across two attempts. The first targeted build passed all 18 tests. The final-tree rerun is queued.
+
+    The merge at `aida-cli-lib/src/queue_role_fallback.rs:153` applies canonical route matching before deduplication and gives the dedicated implementer row first choice of each UUID. The empty and duplicate cases retain the queue ordering for other rows. The list at `aida-cli-lib/src/queue_cmd/list.rs:347` uses validated grant evidence for the default when the shell role is absent. Explicit list roles take precedence.
+
+    Move and remove retain the existing dispatch checks before resolving the local queue address. An explicit user takes precedence, global remove uses its existing dispatch path, and the local remove match uses the same case-insensitive role comparison as the queue writer. The routing probe and absent-row probe passed. The change uses the existing store's serialized queue writes. No actionable findings in the routing diff.
+
+    The generated help snapshot passed its comparison against the rebuilt test binary. Source checks passed for formatting, the ratchet set, structural tests, ExecContext and store-writer inventories. All 56 shared CI guard tests passed. The remaining CI jobs are in the launcher queue.
+  created_at: 2026-12-13T21:39:07.476323239Z
+  modified_at: 2026-12-13T21:39:07.476323239Z
+  session_id: 01a27140ff2c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a270de-1418-7aa1-8839-726785c388f9
   author: joe
