@@ -9,12 +9,12 @@ description: |
   AC1: Each real ref use in those four files resolves the project's default branch through crate::default_branch, the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the view reads origin/trunk.
 
   Scope: read-only views only. Ship, land, gc, lease, gate, mandate, trusted-config and rebase code stay out; they are later drive slices. At most 300 changed lines.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-13T20:56:51.045566604Z
+modified_at: 2026-12-13T21:38:11.788983302Z
 req_type: Task
 tags:
 - integration-feeder
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-13T19:08:22.118639342Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a27157-88cc-7ff3-809d-74c36bda7e92
+  author: aida-publication-done
+  content: Implementer push f44783d083f7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-13T21:38:11.788982655Z
+  modified_at: 2026-12-13T21:38:11.788982655Z
+  session_id: 01a271314b2d
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
@@ -79,6 +85,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a27157-88cc-7ff3-809d-74bd42809e2c
+  author: aida-publication-done
+  timestamp: 2026-12-13T21:38:11.788980483Z
+  session_id: 01a271314b2d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
