@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T17:19:27.563183795Z
-modified_at: 2026-12-13T01:05:54.525673039Z
+modified_at: 2026-12-13T01:54:30.020260437Z
 req_type: Task
 tags:
 - ci
@@ -26,6 +26,21 @@ comments:
   modified_at: 2026-12-13T01:02:02.125920133Z
   session_id: 01a26ca8-660b-7221-9800-d5c226c07dca
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26d1b-d404-76d2-8369-fb17133aa2ae
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 45480dcd62e (PR 5909, AC1 slice, Refs; AC2 open).
+    AC1(a) [evidence: behavioral-test] task_3879_jobless_cancelled_run_is_no_evidence: a job-less cancelled run is dropped only when the workflow has another tier run; alone it still refuses. newest_unavailable_ci is unchanged, so ci_tested's FULL check is not loosened.
+    AC1(b) [evidence: behavioral-test] task_3879_rerun_of_failed_jobs_keeps_earlier_successes: earlier attempts are read newest first; a name the newer attempts did not run keeps its most recent earlier result, whatever it was (stricter than success-only, fail-closed).
+    AC1(c) [evidence: behavioral-test] task_3879_untiered_failure_names_its_run_attempt: main already named the run id; this adds the attempt. Reporting only.
+    (D) [evidence: behavioral-test] task_3879_red_tiered_job_in_a_rerun_still_refuses: must-fail shown by walking attempts oldest first (red at :680).
+    Probe findings fixed before publishing: a duplicate job name within one earlier attempt would have hidden its second entry; now every job from that attempt is kept.
+    Residual risks: if the job-less run was the only ci:full run, an older green FAST run now decides train selection (by design per brief); a run on attempt N costs N job-list reads. One story_1690 assertion changed from refuse to Green, as (a) requires.
+  created_at: 2026-12-13T01:54:30.020260437Z
+  modified_at: 2026-12-13T01:54:30.020260437Z
+  session_id: 01a26cef0297
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e92-7e9f-78f0-be65-a0aeedf9232c
   author: joe
