@@ -1,5 +1,6 @@
 id: 01a26e01-d742-7521-8424-cfc216b1791d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1056
+agreed_id: STORY-4100
 title: 'Codex seats start in a fresh project without config surgery: one-step posture opt-in and --permission-mode honoured or refused'
 description: |
   Starting a Codex seat in a fresh AIDA project fails with no single fix path: `aida agent new codex --role implementer --rotate --no-resume [--permission-mode bypassPermissions]` prints "codex ignores --permission-mode" and refuses: "codex cannot run an AIDA-contained session without a trusted policy ... aida init --agent codex, or commit [contained.vendors] codex = \"native\" on the trusted default branch". The operator uses Codex as the only allowed vendor in some environments, so Codex must start with as little friction as Claude does.
@@ -80,6 +81,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a26e14-5a52-70e3-badd-61b0185f5826
+  author: joe
+  timestamp: 2026-12-13T06:25:57.330895609Z
+  changes: []
 execution_mode: guided
 filed_at:
   code_sha: b1ef8ca20b8b56a273815fd78cc5a0a8de826776
