@@ -3,6 +3,10 @@
   "spec": "TASK-3870",
   "publishes": [
     {
+      "at": "2026-12-13T07:07:42.893782059Z",
+      "closed_by": "auto-bump"
+    },
+    {
       "at": "2026-12-13T07:08:16.260819058Z",
       "closed_by": "auto-bump"
     }
@@ -18,6 +22,26 @@
         "actor": "joe",
         "from": "Needs Attention",
         "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-11T06:39:28.899445152Z",
+      "spec": "TASK-3870",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "11 changes are open and the limit is 10; TASK-3870 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-11T23:49:45.231342900Z",
+      "spec": "TASK-3870",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "12 changes are open and the limit is 10; TASK-3870 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
       }
     },
     {
@@ -49,6 +73,16 @@
       "kind": {
         "event": "PrMerged",
         "pr": 5923
+      }
+    },
+    {
+      "ts": "2026-12-13T07:07:42.519874257Z",
+      "spec": "TASK-3870",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bf5eb774595243669911212faee67fc3f7ab72db",
+        "pr": 5867,
+        "closed_by": "auto-bump"
       }
     },
     {
