@@ -252,6 +252,7 @@ pub(super) fn handle_queue_command(
             let session_role_for_routing = std::env::var("AIDA_SESSION_ROLE")
                 .ok()
                 .filter(|s| !s.is_empty());
+            let explicit_route = r#for.is_some();
             let r#for: Option<String> = match r#for.as_deref() {
                 Some("any") => None,
                 // TASK-586 / TASK-747: canonicalize the route target on add so
@@ -275,10 +276,22 @@ pub(super) fn handle_queue_command(
                         _ => role,
                     }),
             };
+            // A validated advisor seat can dispatch without a shell role label.
+            // trace:TASK-HOME-2186 | ai:codex
+            let addressing_role = if explicit_route
+                && r#for.as_deref() == Some("implementer")
+                && user.is_none()
+                && !*global
+                && role::effective_role_with_roster().0 == "advisor"
+            {
+                Some("advisor")
+            } else {
+                session_role_for_routing.as_deref()
+            };
             let user_id = queue_role_fallback::coordination_role_queue_user(
                 user.is_some(),
                 r#for.as_deref(),
-                session_role_for_routing.as_deref(),
+                addressing_role,
             )
             .unwrap_or_else(|| get_user(user));
 

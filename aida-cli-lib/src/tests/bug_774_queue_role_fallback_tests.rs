@@ -470,6 +470,70 @@ fn role_queue_entry_is_visible_to_implementer_identity() {
     );
 }
 
+// trace:TASK-HOME-2186 | ai:codex
+#[test]
+fn task_home_2186_advisor_grant_addresses_work_to_implementer_queue() {
+    use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
+
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().join(".aida-store");
+    let spec = seed_spec(&root, "TASK-218600");
+    let storage = Storage::new(&root);
+    let cli = crate::TEST_CLI
+        .try_parse_from([
+            "aida",
+            "queue",
+            "add",
+            "TASK-218600",
+            "--for",
+            "implementer",
+        ])
+        .unwrap();
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+
+    {
+        let _advisor = AmbientGuard::hermetic_with_seat_and(
+            project.path(),
+            "advisor",
+            &[],
+            &[("AIDA_SESSION_ROLE", None)],
+        );
+        crate::queue_cmd::handle_queue_command(&args.inner, &storage, &root).unwrap();
+    }
+
+    assert_eq!(storage.queue_users().unwrap(), ["role:implementer"]);
+    assert!(storage
+        .queue_list(HERMETIC_TEST_USER, false)
+        .unwrap()
+        .is_empty());
+
+    let _implementer = AmbientGuard::hermetic_with_seat(project.path(), "implementer", &[]);
+    let session_role = queue_role_fallback::session_role_env();
+    let role = queue_role_fallback::fallback_role(None, session_role.as_deref());
+    let view = queue_role_fallback::queue_list_with_role_fallback(
+        &storage,
+        &crate::current_user_id(None),
+        role.as_deref(),
+        false,
+    )
+    .unwrap();
+    let (role_filter, only_unrouted) =
+        crate::resolve_queue_role_filter(None, false, session_role.as_deref());
+    let view: Vec<_> = view
+        .into_iter()
+        .filter(|entry| {
+            crate::entry_matches_role_filter(
+                entry.for_role.as_deref(),
+                role_filter.as_deref(),
+                only_unrouted,
+            )
+        })
+        .collect();
+    assert_eq!(view.len(), 1);
+    assert_eq!(view[0].requirement_id, spec);
+    assert_eq!(view[0].user_id, "role:implementer");
+}
+
 /// BUG-901: a drain launched from a coordination/advisor shell still works the
 /// implementer lane. The queued row may live under the operator's shell
 /// identity, not the orchestrator child's identity; role routing is the
