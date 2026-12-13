@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-13T07:33:36.555349794Z
+modified_at: 2026-12-13T07:34:13.945714041Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -2658,6 +2658,12 @@ comments:
   modified_at: 2026-12-13T06:30:39.190242136Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a26e52-dcb9-7a32-8f36-b09541ccbc8f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-rem-resume-missing-seat` at head `7f99cc961785243096be281018714492b769db18`.'
+  created_at: 2026-12-13T07:34:13.945710736Z
+  modified_at: 2026-12-13T07:34:13.945710736Z
+  session_id: 01a26e4fcf22
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
