@@ -285,6 +285,8 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
     let agy = |generation: &str| {
         let mut cmd = aida(&p.repo, &p.home);
         cmd.env("AIDA_AGENT_TYPE", "antigravity")
+            // trace:STORY-4089 | ai:codex
+            .env("AIDA_ROTATION_RUN", ROTATION_RUN)
             .env("AIDA_ROTATION_SEAT", "advisor")
             .env("AIDA_AGENT_NAME", "agy-advisor-01")
             .env("AIDA_ROTATION_GENERATION", generation)
@@ -305,9 +307,9 @@ fn story_home_1054_s1a2_agy_shell_handoff_carries_the_bound_conversation() {
         "{}",
         text(&rebind)
     );
-    let binding = p
-        .repo
-        .join(".aida/handoff/advisor/.rotation-agy-advisor-01-1.conversation");
+    let binding = p.repo.join(format!(
+        ".aida/handoff/advisor/.rotation-agy-advisor-01-1.{ROTATION_RUN}.conversation"
+    ));
     assert_eq!(fs_read(&binding), bound);
     // A decoy session variable is never the agy handoff's id.
     for (generation, expected) in [("1", Some(bound)), ("2", None)] {
@@ -356,6 +358,7 @@ fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
         path.unwrap_or_default().to_string_lossy()
     );
     cmd.env("PATH", path)
+        .env("AIDA_ROTATION_RUN", ROTATION_RUN)
         .env("AIDA_ROTATION_SEAT", "advisor")
         .env("AIDA_AGENT_NAME", "agy-advisor-01")
         .env("AIDA_ROTATION_GENERATION", "2")
@@ -374,11 +377,14 @@ fn story_home_1054_s1a2_installed_stop_relay_binds_the_generation() {
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success(), "{}", text(&out));
-    let binding = p
-        .repo
-        .join(".aida/handoff/advisor/.rotation-agy-advisor-01-2.conversation");
+    let binding = p.repo.join(format!(
+        ".aida/handoff/advisor/.rotation-agy-advisor-01-2.{ROTATION_RUN}.conversation"
+    ));
     assert_eq!(fs_read(&binding), "966fe5a3-3e60-4e79-9ab6-77be144878a2");
 }
+
+// trace:STORY-4089 | ai:codex
+const ROTATION_RUN: &str = "712bc173-5237-46f9-ada3-f86c1703be05";
 
 fn fs_read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))

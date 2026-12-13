@@ -542,20 +542,22 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
 // real `sh` child standing in for agy. `bind` writes the binding the
 // generation's first hook records; `handoff` logs a note of this generation.
 // trace:STORY-4089 | ai:claude
+// trace:STORY-4089 | ai:codex
 const AGY: &str = r#"#!/bin/sh
 case "$1" in --version) echo "agy 1.0.0"; exit 0;; esac
 gen="$AIDA_ROTATION_GENERATION"
+run="$AIDA_ROTATION_RUN"
 d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
 mkdir -p "$d"
 echo "gen=$gen" >> "$AIDA_PROJECT_ROOT/generations.log"
-bind() { printf %s "$1" > "$d/.rotation-$AIDA_AGENT_NAME-$gen.conversation"; }
+bind() { printf %s "$1" > "$d/.rotation-$AIDA_AGENT_NAME-$gen.$run.conversation"; }
 handoff() {
   ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   printf '<!-- seat handoff: seat=%s written=%s handle=%s -->\nx\n' "$AIDA_ROTATION_SEAT" "$ts" "$AIDA_AGENT_NAME" > "$d/gen$gen.md"
   sid=""
   [ -n "$1" ] && sid=$(printf ',"native_session_id":"%s"' "$1")
-  printf '{"ts":"%s","seat":"%s","event":"handoff","path":".aida/handoff/%s/gen%s.md","handle":"%s","generation":%s%s}\n' \
-    "$ts" "$AIDA_ROTATION_SEAT" "$AIDA_ROTATION_SEAT" "$gen" "$AIDA_AGENT_NAME" "$gen" "$sid" >> "$d/log.jsonl"
+  printf '{"ts":"%s","seat":"%s","event":"handoff","path":".aida/handoff/%s/gen%s.md","handle":"%s","generation":%s,"rotation_run":"%s"%s}\n' \
+    "$ts" "$AIDA_ROTATION_SEAT" "$AIDA_ROTATION_SEAT" "$gen" "$AIDA_AGENT_NAME" "$gen" "$run" "$sid" >> "$d/log.jsonl"
 }
 A=966fe5a3-3e60-4e79-9ab6-77be144878a2
 "#;
@@ -579,7 +581,7 @@ fn supervise_agy(fx: &Fixture, body: &str) -> usize {
         on_gap: &mut |_| {},
         tick: &mut || panic!("unexpected relaunch wait"),
     };
-    run_rotating_agent(
+    let outcome = run_rotating_agent(
         &fx.binary,
         &config,
         &plan,
@@ -593,6 +595,7 @@ fn supervise_agy(fx: &Fixture, body: &str) -> usize {
         || {},
     )
     .unwrap();
+    assert!(matches!(outcome, RotationOutcome::Exited(status) if status.success()));
     generations(fx).len()
 }
 
@@ -618,30 +621,121 @@ exit 0
     assert_eq!(supervise_agy(&fx, body), 2, "{:?}", generations(&fx));
 }
 
-/// A binding and note left by an earlier run's generation 1 are cleared
-/// before the spawn: a generation that binds nothing exits.
+// trace:STORY-4089 | ai:codex
 #[cfg(unix)]
 #[test]
-fn story_home_1054_s1a2_agy_stale_binding_is_reset_before_the_spawn() {
+fn story_4089_agy_same_conversation_requires_its_own_generation_handoff() {
     let fx = fixture("");
-    let stale = "0123abcd-0000-4000-8000-000000000000";
-    let dir = fx.project.join(".aida/handoff/advisor");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join(format!(".rotation-{HANDLE}-1.conversation")),
-        stale,
-    )
-    .unwrap();
-    let writer = crate::seat_rotation::HandoffWriter {
-        handle: Some(HANDLE.into()),
-        native_session_id: Some(stale.into()),
-        generation: Some(1),
-        ..Default::default()
-    };
-    let earlier = chrono::Utc::now() - chrono::Duration::minutes(5);
-    crate::seat_rotation::write_handoff_by(&fx.project, "advisor", "old", earlier, &writer)
+    let body = r#"
+case "$gen" in
+  1) bind "$A"; handoff "$A" ;;
+  2) bind "$A" ;;
+esac
+exit 0
+"#;
+    assert_eq!(supervise_agy(&fx, body), 2, "{:?}", generations(&fx));
+}
+
+// trace:STORY-4089 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_4089_agy_ignores_readable_bindings_and_handoffs_from_an_earlier_run() {
+    let stale = "966fe5a3-3e60-4e79-9ab6-77be144878a2";
+    for action in ["handoff \"$A\"", "bind \"$A\""] {
+        let fx = fixture("");
+        let old_run = uuid::Uuid::new_v4();
+        let writer = crate::seat_rotation::HandoffWriter {
+            handle: Some(HANDLE.into()),
+            native_session_id: Some(stale.into()),
+            generation: Some(1),
+            rotation_run: Some(old_run),
+            ..Default::default()
+        };
+        let payload = serde_json::json!({"conversationId": stale}).to_string();
+        crate::agent_rotation::bind_hook_conversation(&fx.project, "advisor", &payload, &writer)
+            .unwrap();
+        let earlier = chrono::Utc::now() - chrono::Duration::minutes(5);
+        crate::seat_rotation::write_handoff_by(&fx.project, "advisor", "old", earlier, &writer)
+            .unwrap();
+
+        let body = format!("if [ \"$gen\" = 1 ]; then {action}; fi\nexit 0\n");
+        assert_eq!(
+            supervise_agy(&fx, &body),
+            1,
+            "{action}: {:?}",
+            generations(&fx)
+        );
+        assert_eq!(
+            crate::agent_rotation::bound_conversation(&fx.project, "advisor", HANDLE, 1, old_run)
+                .as_deref(),
+            Some(stale)
+        );
+    }
+}
+
+// trace:STORY-4089 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_4089_agy_linked_checkout_shares_one_rotation_root() {
+    const HOOK: &str = "AIDA_HOOK_PAYLOAD";
+    const PAYLOAD: &str = r#"{"conversationId":"abcdef"}"#;
+    if matches!(
+        aida_core::exec_context::Environment::capture().var(HOOK),
+        Ok(PAYLOAD)
+    ) {
+        let client =
+            crate::vendors::agy_rotation::RelayClient(aida_core::vendors::LaunchVendor::Agy);
+        crate::status_awaiting::emit_notice_time_line(Some(client), Some("Stop"));
+        let _env = crate::test_env::EnvVarsGuard::set(&[(HOOK, r#"{"conversationId":"fedcba"}"#)]);
+        crate::status_awaiting::emit_notice_time_line(Some(client), Some("Stop"));
+        let body = std::env::current_dir().unwrap().join("note");
+        crate::session_misc::session_handoff_seat(
+            body.to_str(),
+            false,
+            None,
+            false,
+            false,
+            None,
+            None,
+            None,
+            false,
+            false,
+        )
         .unwrap();
-    assert_eq!(supervise_agy(&fx, "exit 0\n"), 1, "{:?}", generations(&fx));
+        return;
+    }
+
+    let mut fx = fixture("");
+    let main = fx.project.with_file_name("main");
+    std::fs::create_dir(&main).unwrap();
+    aida_testkit::test_git::commit_fixture(&main);
+    let linked = main.with_file_name("linked");
+    let output = aida_testkit::test_git::git_command()
+        .current_dir(&main)
+        .args(["worktree", "add", "-q", "--detach"])
+        .arg(&linked)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    fx.project = linked;
+    std::fs::create_dir(fx.project.join(".aida")).unwrap();
+    std::fs::write(fx.project.join("note"), "carry on").unwrap();
+    let exe = crate::aida_bin::current_executable_path().unwrap();
+    let module = module_path!().split_once("::").unwrap().1;
+    let body = format!(
+        "if [ \"$gen\" = 1 ]; then {HOOK}='{PAYLOAD}' {} --exact {module}::story_4089_agy_linked_checkout_shares_one_rotation_root; else test -f \"$AIDA_ROTATION_HANDOFF\"; fi\n",
+        aida_core::work_binding::shell_quote(exe.to_str().unwrap())
+    );
+    assert_eq!(supervise_agy(&fx, &body), 2);
+    let log = std::fs::read_to_string(main.join(".aida/handoff/advisor/log.jsonl")).unwrap();
+    let records = crate::agent_rotation::read_handoff_log(&main, "advisor");
+    assert_eq!(records[0].event, "binding-refused");
+    assert!(
+        log.contains("refused to rebind") && log.contains("fedcba"),
+        "{log}"
+    );
+    assert_eq!(records[1].native_session_id.as_deref(), Some("abcdef"));
+    assert!(crate::agent_rotation::read_handoff_log(&fx.project, "advisor").is_empty());
 }
 
 /// Another vendor's rotation leaves a conversation sibling alone.

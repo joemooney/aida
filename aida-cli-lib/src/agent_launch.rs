@@ -7674,6 +7674,8 @@ pub(crate) fn native_post_exit_spec<'a>(
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct RotationEnv<'a> {
     generation: u64,
+    // trace:STORY-4089 | ai:codex
+    run: Option<uuid::Uuid>,
     seat: &'a str,
     /// The handoff file the supervisor matched, and its log stamp.
     handoff: Option<(&'a std::path::Path, &'a str)>,
@@ -7685,6 +7687,7 @@ impl RotationEnv<'_> {
     pub(crate) fn for_publication_test(generation: u64) -> Self {
         Self {
             generation,
+            run: None,
             seat: "publication-test",
             handoff: None,
             previous_session: None,
@@ -7756,6 +7759,13 @@ fn run_rotating_agent(
         &plan.name,
         plan.role.as_deref(),
     )?;
+    // trace:STORY-4089 | ai:codex
+    let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
+    let run_id = agy.then(|| run.run_id.parse()).transpose()?;
+    let mut state_root = plan.project_root.clone();
+    if agy {
+        state_root = main_worktree_root_from(&state_root);
+    }
     if let Some(lease_id) = &plan.lease_id {
         session::stamp_lease_active_pid_at(&plan.project_root, lease_id, std::process::id())
             .context("cannot bind rotation supervisor ownership")?;
@@ -7787,14 +7797,6 @@ fn run_rotating_agent(
             );
             return Ok(RotationOutcome::Exited(std::process::ExitStatus::default()));
         }
-        // An Antigravity generation is known only by the conversation its
-        // first hook binds; none is left over from an earlier run.
-        // trace:STORY-4089 | ai:claude
-        // Other vendors' rotations never touch a conversation binding.
-        let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
-        if agy {
-            agent_rotation::clear_binding(&plan.project_root, &seat, &plan.name, generation);
-        }
         // A relay grant can still expire between the gate's last check and
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
@@ -7817,6 +7819,7 @@ fn run_rotating_agent(
                 mail_wake,
                 Some(RotationEnv {
                     generation,
+                    run: run_id,
                     seat: &seat,
                     handoff: handoff
                         .as_ref()
@@ -7847,18 +7850,22 @@ fn run_rotating_agent(
         // recorded it on the generation's row; until then (or if it never
         // does) freshness falls back to `ts >= spawn` plus the handle.
         // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
-        let session_id = if agy {
-            agent_rotation::bound_conversation(&plan.project_root, &seat, &plan.name, generation)
+        // trace:STORY-4089 | ai:codex
+        let session_id = if let Some(run) = run_id {
+            let bound =
+                agent_rotation::bound_conversation(&state_root, &seat, &plan.name, generation, run);
+            agent_rotation::clear_binding(&state_root, &seat, &plan.name, generation, run);
+            bound
         } else {
             agent_rotation::generation_session_id(
                 plan.native_session_id.as_deref(),
                 exit.native_session_id.as_deref(),
             )
         };
-        let mut records = agent_rotation::read_handoff_log(&plan.project_root, &seat);
+        let mut records = agent_rotation::read_handoff_log(&state_root, &seat);
         // An Antigravity relaunch needs this generation's own handoff, not
         // an earlier one that bound the same conversation. trace:STORY-4089 | ai:claude
-        records.retain(|r| !agy || r.generation == Some(generation));
+        records.retain(|r| !agy || r.generation == Some(generation) && r.rotation_run == run_id);
         let decide = if agy {
             agent_rotation::bound_rotation_decision
         } else {
@@ -7903,7 +7910,7 @@ fn run_rotating_agent(
         relaunches.push(exited_at);
         generation += 1;
         on_gap(generation);
-        handoff = Some((plan.project_root.join(next), stamp.to_rfc3339()));
+        handoff = Some((state_root.join(next), stamp.to_rfc3339()));
         previous_session = session_id;
         plan.native_session_id = agent_native_session_id_for_new(config.agent_type);
         reseed_session_args(
@@ -8150,6 +8157,7 @@ pub(crate) fn run_agent_generation_with_io(
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
     command
         .env_remove(crate::agent_rotation::GENERATION_ENV)
+        .env_remove(crate::agent_rotation::RUN_ENV) // trace:STORY-4089 | ai:codex
         .env_remove(crate::agent_rotation::HANDOFF_ENV)
         .env_remove(crate::agent_rotation::PREVIOUS_SESSION_ENV)
         .env_remove(crate::agent_rotation::HANDOFF_STAMP_ENV)
@@ -8161,6 +8169,9 @@ pub(crate) fn run_agent_generation_with_io(
                 rotation.generation.to_string(),
             )
             .env(crate::agent_rotation::SEAT_ENV, rotation.seat);
+        if let Some(run) = rotation.run {
+            command.env(crate::agent_rotation::RUN_ENV, run.to_string());
+        }
         // The seat names the pid a renewed relay grant must be bound to.
         // trace:BUG-2585 | ai:claude
         let renew_pid = crate::gate::seat_authority::current_grant_id()

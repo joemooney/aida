@@ -18,9 +18,12 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use uuid::Uuid;
 
 /// The generation (1-based) a supervised child runs as.
 pub(crate) const GENERATION_ENV: &str = "AIDA_ROTATION_GENERATION";
+// trace:STORY-4089 | ai:codex
+pub(crate) const RUN_ENV: &str = "AIDA_ROTATION_RUN";
 /// The fresh handoff file a relaunched child loads at SessionStart.
 pub(crate) const HANDOFF_ENV: &str = "AIDA_ROTATION_HANDOFF";
 /// The native session id of the generation a relaunched child replaces.
@@ -130,6 +133,9 @@ pub(crate) struct HandoffRecord {
     // trace:STORY-4089 | ai:claude
     #[serde(default)]
     pub generation: Option<u64>,
+    // trace:STORY-4089 | ai:codex
+    #[serde(default)]
+    pub rotation_run: Option<Uuid>,
 }
 
 /// The generation being judged.
@@ -306,10 +312,17 @@ fn turn_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<P
 }
 
 /// The Antigravity conversation a supervised generation bound, beside its
-/// turn state. Keyed by the generation, so no other generation reaches it.
-// trace:STORY-4089 | ai:claude
-fn binding_path(root: &Path, seat: &str, handle: &str, generation: u64) -> Option<PathBuf> {
-    turn_path(root, seat, handle, generation).map(|p| p.with_extension("conversation"))
+/// turn state, keyed by both supervisor run and generation.
+// trace:STORY-4089 | ai:codex
+fn binding_path(
+    root: &Path,
+    seat: &str,
+    handle: &str,
+    generation: u64,
+    run: Uuid,
+) -> Option<PathBuf> {
+    turn_path(root, seat, handle, generation)
+        .map(|p| p.with_extension(format!("{run}.conversation")))
 }
 
 /// The conversation this generation bound, if any.
@@ -319,17 +332,19 @@ pub(crate) fn bound_conversation(
     seat: &str,
     handle: &str,
     generation: u64,
+    run: Uuid,
 ) -> Option<String> {
-    let raw = bounded_rotation_file(&binding_path(root, seat, handle, generation)?, 64).ok()?;
+    let raw =
+        bounded_rotation_file(&binding_path(root, seat, handle, generation, run)?, 64).ok()?;
     crate::vendors::agy_rotation::checked_conversation_id(&raw)
         .ok()
         .map(str::to_string)
 }
 
-/// The binding a supervisor clears before it spawns `generation`.
+/// Remove the binding after the supervisor has read the exited generation.
 // trace:STORY-4089 | ai:claude
-pub(crate) fn clear_binding(root: &Path, seat: &str, handle: &str, generation: u64) {
-    if let Some(path) = binding_path(root, seat, handle, generation) {
+pub(crate) fn clear_binding(root: &Path, seat: &str, handle: &str, generation: u64, run: Uuid) {
+    if let Some(path) = binding_path(root, seat, handle, generation, run) {
         let _ = std::fs::remove_file(path);
     }
 }
@@ -344,14 +359,18 @@ pub(crate) fn bind_hook_conversation(
     payload: &str,
     writer: &crate::seat_rotation::HandoffWriter,
 ) -> Result<()> {
-    let (Some(handle), Some(generation)) = (writer.handle.as_deref(), writer.generation) else {
+    let (Some(handle), Some(generation), Some(run)) = (
+        writer.handle.as_deref(),
+        writer.generation,
+        writer.rotation_run,
+    ) else {
         return Ok(());
     };
     let value: serde_json::Value = serde_json::from_str(payload)?;
     let raw = value["conversationId"].as_str().unwrap_or_default();
     let id =
         crate::vendors::agy_rotation::checked_conversation_id(raw).map_err(anyhow::Error::msg)?;
-    let path = binding_path(root, seat, handle, generation).context("unsafe rotation seat")?;
+    let path = binding_path(root, seat, handle, generation, run).context("unsafe rotation seat")?;
     std::fs::create_dir_all(path.parent().expect("binding parent"))?;
     let tmp = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
     std::fs::write(&tmp, id)?;
@@ -359,11 +378,27 @@ pub(crate) fn bind_hook_conversation(
     let _ = std::fs::remove_file(&tmp);
     match linked {
         Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => Err(e.into()),
-        _ => match bound_conversation(root, seat, handle, generation) {
+        _ => match bound_conversation(root, seat, handle, generation, run) {
             Some(bound) if bound == id => Ok(()),
-            _ => anyhow::bail!(
-                "rotation: refused to rebind generation {generation} of {handle} to conversation {id}"
-            ),
+            _ => {
+                // trace:STORY-4089 | ai:codex
+                let message = format!(
+                    "rotation: refused to rebind generation {generation} of {handle} to conversation {id}"
+                );
+                let record = serde_json::json!({
+                    "ts": Utc::now(), "seat": seat, "event": "binding-refused",
+                    "generation": generation, "rotation_run": run, "handle": handle, "message": message,
+                });
+                use std::os::unix::fs::OpenOptionsExt;
+                let mut log = std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+                    .open(path.with_file_name("log.jsonl"))?;
+                anyhow::ensure!(log.metadata()?.is_file(), "handoff log is not regular");
+                log.write_all(format!("{record}\n").as_bytes())?;
+                anyhow::bail!("{message}");
+            }
         },
     }
 }

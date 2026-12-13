@@ -9,6 +9,8 @@ const PRE_INVOCATION: &str = include_str!("fixtures/story_home_1054/agy-hook-Pre
 const BOUND: &str = "966fe5a3-3e60-4e79-9ab6-77be144878a2";
 const OTHER: &str = "0123abcd-0000-4000-8000-000000000000";
 const SEAT: &str = "advisor";
+// trace:STORY-4089 | ai:codex
+const RUN: uuid::Uuid = uuid::Uuid::from_u128(1);
 const HANDLE: &str = "agy-advisor-01";
 
 fn hook(generation: Option<u64>) -> HandoffWriter {
@@ -18,6 +20,7 @@ fn hook(generation: Option<u64>) -> HandoffWriter {
         generation,
         final_: false,
         snapshot_owner: None,
+        rotation_run: Some(RUN),
     }
 }
 
@@ -28,11 +31,11 @@ fn payload(id: &str) -> String {
 /// The handoff the agy tool shell writes: its id is the binding, only.
 fn handoff(root: &Path, generation: u64, spawned_at: DateTime<Utc>) -> RotationDecision {
     let mut writer = hook(Some(generation));
-    writer.native_session_id = bound_conversation(root, SEAT, HANDLE, generation);
+    writer.native_session_id = bound_conversation(root, SEAT, HANDLE, generation, RUN);
     let now = spawned_at + chrono::Duration::minutes(5);
     write_handoff_by(root, SEAT, "carry on", now, &writer).unwrap();
     // The supervisor reads the same binding at decision time.
-    let bound = bound_conversation(root, SEAT, HANDLE, generation);
+    let bound = bound_conversation(root, SEAT, HANDLE, generation, RUN);
     let run = GenerationRun {
         seat: SEAT,
         handle: HANDLE,
@@ -55,7 +58,7 @@ fn story_home_1054_s1a2_bound_generation_handoff_relaunches() {
     let root = tempfile::tempdir().unwrap();
     bind_hook_conversation(root.path(), SEAT, PRE_INVOCATION, &hook(Some(1))).unwrap();
     assert_eq!(
-        bound_conversation(root.path(), SEAT, HANDLE, 1).as_deref(),
+        bound_conversation(root.path(), SEAT, HANDLE, 1, RUN).as_deref(),
         Some(BOUND)
     );
     let decision = handoff(root.path(), 1, Utc::now() - chrono::Duration::hours(1));
@@ -76,7 +79,7 @@ fn story_home_1054_s1a2_rebinding_a_generation_is_refused() {
         .to_string();
     assert!(refused.contains("refused to rebind"), "{refused}");
     assert_eq!(
-        bound_conversation(root.path(), SEAT, HANDLE, 1).as_deref(),
+        bound_conversation(root.path(), SEAT, HANDLE, 1, RUN).as_deref(),
         Some(BOUND)
     );
 }
@@ -108,18 +111,18 @@ fn story_home_1054_s1a2_no_binding_exits_never_a_timestamp_match() {
 fn story_home_1054_s1a2_another_generation_cannot_read_or_write_the_binding() {
     let root = tempfile::tempdir().unwrap();
     bind_hook_conversation(root.path(), SEAT, PRE_INVOCATION, &hook(Some(1))).unwrap();
-    assert_eq!(bound_conversation(root.path(), SEAT, HANDLE, 2), None);
+    assert_eq!(bound_conversation(root.path(), SEAT, HANDLE, 2, RUN), None);
     bind_hook_conversation(root.path(), SEAT, &payload(OTHER), &hook(Some(2))).unwrap();
     assert_eq!(
-        bound_conversation(root.path(), SEAT, HANDLE, 1).as_deref(),
+        bound_conversation(root.path(), SEAT, HANDLE, 1, RUN).as_deref(),
         Some(BOUND)
     );
     assert_eq!(
-        bound_conversation(root.path(), SEAT, HANDLE, 2).as_deref(),
+        bound_conversation(root.path(), SEAT, HANDLE, 2, RUN).as_deref(),
         Some(OTHER)
     );
     // The supervisor clears only the generation it is about to spawn.
-    clear_binding(root.path(), SEAT, HANDLE, 2);
-    assert_eq!(bound_conversation(root.path(), SEAT, HANDLE, 2), None);
-    assert!(bound_conversation(root.path(), SEAT, HANDLE, 1).is_some());
+    clear_binding(root.path(), SEAT, HANDLE, 2, RUN);
+    assert_eq!(bound_conversation(root.path(), SEAT, HANDLE, 2, RUN), None);
+    assert!(bound_conversation(root.path(), SEAT, HANDLE, 1, RUN).is_some());
 }

@@ -1516,7 +1516,8 @@ fn arm_launch_mail_wake(
 /// must never read stdin: scripted callers may attach an open pipe whose writer
 /// outlives this process. An ordinary notice with malformed metadata renders
 /// the time line with no session key. Rotation relays omit the time line.
-fn emit_notice_time_line(
+// trace:STORY-4089 | ai:codex
+pub(crate) fn emit_notice_time_line(
     client: Option<crate::vendors::agy_rotation::RelayClient>,
     event: Option<&str>,
 ) {
