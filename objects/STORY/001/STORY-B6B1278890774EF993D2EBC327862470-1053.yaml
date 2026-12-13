@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T23:44:07.755646872Z
-modified_at: 2026-12-13T15:00:23.154259589Z
+modified_at: 2026-12-13T15:02:12.917578811Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15ccb38b
@@ -660,6 +660,13 @@ comments:
   created_at: 2026-12-13T15:00:23.154259589Z
   modified_at: 2026-12-13T15:00:23.154259589Z
   session_id: 01a26fc0-8aa1-7b90-940b-9ff9cf6a9b79
+  harness_version: 2.1.346 (Claude Code)
+- id: 01a26fed-017c-7292-b57f-3416b6bba29a
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-13 08:04 MST: S2b'''''' r1 brief (product, sha 6c5518800b9f) SIGNED for Joe''s 07:59 exception round on #5953: items (1) foreground re-check after the policy lookup with a must-fail, and (2) the diagnostic probe stays local-only with a failing-transport test. Claude, one commit on the #5953 branch, cap 40/120, edits in agent_launch.rs only at ~3140-3180 and ~410-425 (else stop). Not clean means close. Execution mode is set to GUIDED: this is gate-authority code and Joe merges it himself, so neither the auto-train nor the advisor lands it; the advisor routes the approved head to Joe.'
+  created_at: 2026-12-13T15:02:12.917578811Z
+  modified_at: 2026-12-13T15:02:12.917578811Z
+  session_id: 01a26f62-d968-7fb2-8a91-3aa66594233f
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a26ca5-2263-7701-b18c-f2ae2f99e0f4
