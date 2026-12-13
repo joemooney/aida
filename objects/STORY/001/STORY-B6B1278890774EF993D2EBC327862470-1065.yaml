@@ -1,5 +1,6 @@
 id: 01a27139-20ba-7d13-b78b-56d7bdcafb07
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1065
+agreed_id: STORY-4145
 title: 'Review PR-5977: [AI:claude] chore(integration): promote BUG-2965 and BUG-2964 to main (BUG-2965 BUG-2964)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-172`.
@@ -46,6 +47,12 @@ history:
   author: joe
   timestamp: 2026-12-13T21:06:01.462775398Z
   session_id: 01a270d0-e316-79b2-a34e-80bebbfa2c87
+  harness_version: 2.1.346 (Claude Code)
+  changes: []
+- id: 01a2713e-acbc-7d72-a796-3a960c1857b0
+  author: joe
+  timestamp: 2026-12-13T21:11:02.588171503Z
+  session_id: 01a270f7-a95f-7c03-95df-99f263a0303a
   harness_version: 2.1.346 (Claude Code)
   changes: []
 filed_at:
